@@ -1,0 +1,472 @@
+<?php
+
+namespace App\Models;
+
+use DateTimeInterface;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
+use Laravel\Passport\HasApiTokens;
+use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
+use Log;
+class User extends Authenticatable
+{
+    use HasApiTokens, HasFactory, Notifiable, UserRoleTrait, AuthenticationLoggable, RetrievingByTypeTrait;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var string[]
+     */
+    protected $fillable = [
+        'reference',
+        'lastname',
+        'firstname',
+        'username',
+        'username_panelys',
+        'email',
+        'phone',
+        'other_phone',
+        'type',
+        'password',
+        'agribusiness_id',
+        'buyer_id',
+        'departement',
+        'is_active',
+        'last_password_change_date'
+    ];
+
+	public $HOST = 'https://partnerapi.panelys.com';
+    public $_username = 'gelico@panelyscash.com';
+    public $_password = 'QgDiR3suDGS8+tTTQDFMM=';
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var array
+     */
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * The attributes that should be cast.
+     *
+     * @var array
+     */
+    protected $casts = [
+        'email_verified_at' => 'datetime',
+        'created_at' => 'datetime:Y-m-d H:i:s',
+        'updated_at' => 'datetime:Y-m-d H:i:s',
+    ];
+
+    protected function serializeDate(DateTimeInterface $date)
+    {
+        return $date->format('Y-m-d H:i:s');
+    }
+
+    /**
+     * @var string
+     */
+    protected $keyType = 'string';
+
+    /**
+     * @var int
+     */
+    protected $perPage = 10;
+
+    /**
+     * @var bool
+     */
+    public $incrementing = false;
+
+    public static function boot()
+    {
+        parent::boot();
+
+        static::creating(function($model)
+        {
+            if (is_null($model->id)) {
+                $model->id = Str::uuid();
+            }
+        });
+    }
+
+    public function roles()
+    {
+        return $this->belongsToMany(Role::class, 'role_user')->withTimestamps();
+    }
+
+    public function storages()
+    {
+        return $this->belongsToMany(Storage::class, 'storage_user')->withTimestamps();
+    }
+
+    public function recharge_requests()
+    {
+        return $this->hasMany(RechargeRequest::class);
+    }
+
+    public function agribusiness()
+    {
+        return $this->belongsTo(Agribusiness::class);
+    }
+
+    public function buyer()
+    {
+        return $this->belongsTo(Buyer::class);
+    }
+
+    public function purchases()
+    {
+        return $this->hasMany(Purchase::class);
+    }
+
+    public function userStorages()
+    {
+        return $this->hasMany(UserStorage::class);
+    }
+
+    public function quantityBuyed()
+    {
+        return $this->purchases()
+            ->get()
+            ->reduce(function ($total, $purchase) {
+                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                        return $t + $item->weight;
+                    }, 0));
+            }, 0);
+    }
+
+	public function isActive() 
+    {
+        return $this->is_active;
+    }
+
+    public function getToken()
+    {
+    	
+        $username = '';
+        $password = '';
+    
+    	if(!is_null($this->agribusiness_id) || !is_null($this->buyer_id)){
+        	
+        	$username = $this->_username;
+        	$password = $this->_password;
+        }
+    
+    
+    	if($username=='' || $password=='')
+        	return false;
+    
+    
+        $url = $this->HOST."/api/users/signin";
+
+        $curl = curl_init($url);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        $headers = array(
+        "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        $data = <<<DATA
+        {
+        "username": "$username",
+        "password": "$password"
+        }
+        DATA;
+
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+        $resp = curl_exec($curl);
+        curl_close($curl);
+    
+        return json_decode($resp)->access_token ?? false;
+    }
+
+
+    public function token()
+    {
+        	
+       $username = $this->_username;
+       $password = $this->_password;
+    
+    
+    	if($username=='' || $password=='')
+        	return false;
+    
+    
+        $url = $this->HOST."/api/users/signin";
+
+        $curl = curl_init($url);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        $headers = array(
+        "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        $data = <<<DATA
+        {
+        "username": "$username",
+        "password": "$password"
+        }
+        DATA;
+
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+        $resp = curl_exec($curl);
+        curl_close($curl);
+    
+        return json_decode($resp)->access_token ?? false;
+    }
+	
+
+    public function getSolde($token)
+    {
+    	 
+    	$url = $this->HOST."/api/partner/getVirtualAccountSold";
+
+        $curl = curl_init($url);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        $headers = array(
+        "Authorization: Bearer $token",
+        "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        $data = '{"posId":'.$this->agribusiness->pos_id.',"username":""}';
+
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+        $resp = curl_exec($curl);
+        curl_close($curl);
+    
+    	// dd($resp);
+    
+        return json_decode($resp);
+    }
+
+
+
+    public function RechargementS3AwsPanelys($data)
+    {
+    	 
+    	$url = $this->HOST."/api/partner/doCoopProvision";
+    
+    	$token = $this->getToken();
+    
+        $curl = curl_init($url);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        $headers = array(
+        "Authorization: Bearer ".$token,
+        "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+        $resp = curl_exec($curl);
+        curl_close($curl);
+    
+    	
+    
+        return json_decode($resp);
+    }
+	
+
+    public function fee($token,$amount,$number){
+
+      $url = $this->HOST."/api/calculateFeesByAccount";
+
+      $curl = curl_init($url);
+      curl_setopt($curl, CURLOPT_URL, $url);
+      curl_setopt($curl, CURLOPT_POST, true);
+      curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+      $headers = array(
+        "Authorization: Bearer $token",
+        "Content-Type: application/json",
+      );
+      curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+      $data = <<<DATA
+      {
+        "channelCode": "C03",
+        "accountNumber": "$number",
+        "serviceCode": "S0040",
+        "transactionAmount": $amount
+      }
+      DATA;
+
+      curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+      //for debug only!
+      curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+      curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+      $resp = curl_exec($curl);
+      curl_close($curl);
+      return json_decode($resp);
+
+    }
+
+
+    public function feeInverse($token,$amount,$number){
+
+      $url = $this->HOST."/api/getFeesInverse";
+
+      $curl = curl_init($url);
+      curl_setopt($curl, CURLOPT_URL, $url);
+      curl_setopt($curl, CURLOPT_POST, true);
+      curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+      $headers = array(
+        "Authorization: Bearer $token",
+        "Content-Type: application/json",
+      );
+      curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+      $data = <<<DATA
+      {
+        "channelCode": "C03",
+        "accountNumber": "$number",
+        "serviceCode": "S0040",
+        "transactionAmount": $amount
+      }
+      DATA;
+
+      curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+      //for debug only!
+      curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+      curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+      $resp = curl_exec($curl);
+      curl_close($curl);
+      return json_decode($resp);
+
+    }
+
+    public function getSoldeByUser($token)
+    {
+    	 
+    	$url = $this->HOST."/api/partner/getVirtualAccountSold";
+
+        $curl = curl_init($url);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        $headers = array(
+        "Authorization: Bearer $token",
+        "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        $data = '{"username":'.$this->username_panelys.'}';
+
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+        $resp = curl_exec($curl);
+        curl_close($curl);
+    
+        return json_decode($resp);
+    }
+
+	
+    public function RechargementUser($token,$users,$amount)
+    {
+        Log::info("ammmmouunnttt");
+        Log::info($amount);
+        Log::info("inside rechargement User");
+    	$receiverNumber = $users->username_panelys;
+        
+        Log::info("receiver Number");
+        Log::info($receiverNumber);
+
+        $object_solde = $this->getSolde($token);
+
+        Log::info("object solde");
+        Log::info(json_encode($object_solde));
+    
+        if(isset($object_solde->object) && count($object_solde->object)>0):
+           
+    		foreach($object_solde->object as $data){
+
+		        if($data->isManager){
+
+        	        $senderNumber = $data->username;
+		            $posId = $data->posId;
+            	}
+            }
+        else:
+            return false;
+    	endif;
+    	 
+    	$url = $this->HOST."/api/partner/virtualAccountTransferSupervisorToAgent";
+
+        $curl = curl_init($url);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        $headers = array(
+        "Authorization: Bearer $token",
+        "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        $data = '{"amount":'.$amount.',"posId":'.$posId.',"receiverNumber":'.$receiverNumber.',"senderNumber":'.$senderNumber.'}';
+        Log::info("data object sent to panelys");
+        Log::info($data);
+ 	  	//dd($data);
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+        $resp = curl_exec($curl);
+        curl_close($curl);
+
+    
+        return json_decode($resp);
+    }
+	
+	
+	
+}

@@ -1,0 +1,101 @@
+<?php
+
+use App\Http\Controllers\API\Auth\LoginController;
+use App\Http\Controllers\API\Auth\LogoutController;
+use App\Http\Controllers\API\Auth\ForgotPasswordController;
+use App\Http\Controllers\API\CertificationController;
+use App\Http\Controllers\API\FarmerController;
+use App\Http\Controllers\API\PhoneCodeController;
+use App\Http\Controllers\API\PurchaseController;
+use App\Http\Controllers\API\RechargeRequestController;
+use App\Http\Controllers\API\SealedController;
+use App\Http\Controllers\API\StorageController;
+use App\Http\Controllers\API\PaiementController;
+use App\Http\Controllers\API\PurchaseSmsController;
+use App\Http\Controllers\API\PushController;
+use App\Http\Controllers\API\UserController;
+use App\Http\Controllers\API\PanelysController;
+use App\Http\Controllers\API\YearController;
+use App\Http\Controllers\API\AgribusinessController;
+use App\Http\Controllers\API\Auth\AuthPanelysController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| API Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register API routes for your application. These
+| routes are loaded by the RouteServiceProvider within a group which
+| is assigned the "api" middleware group. Enjoy building your API!
+|
+*/
+
+Route::prefix('v1/')->group(function () {
+
+    Route::post('login', LoginController::class)->name('login');
+    Route::post('logout', LogoutController::class)->name('logout');
+
+    Route::get('me', [UserController::class, 'me']);
+
+	Route::get('farmers', [FarmerController::class, 'index']);
+    Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
+
+    Route::get('purchases', [PurchaseController::class, 'index']);
+    Route::post('purchase/store', [PurchaseController::class, 'store']);
+    Route::post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
+    Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
+    Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
+    Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
+
+    Route::post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
+
+	Route::get('payment-failed', [PaiementController::class, 'failed']);
+	Route::post('payment-retry', [PaiementController::class, 'retry']);
+
+    Route::get('storages', [StorageController::class, 'index']);
+    Route::post('recharge/request', [RechargeRequestController::class, 'create']);
+
+	Route::get('scelles', [SealedController::class, 'index']);
+    Route::get('scelles/used', [SealedController::class, 'used']);
+
+	Route::get('phone-code/{phone}', [PhoneCodeController::class, 'create']);
+	Route::post('phone-code/verify', [PhoneCodeController::class, 'verify']);
+
+	Route::get('balance', [PushController::class, 'balance']);
+	Route::post('transfer', [PushController::class, 'transfer']);
+
+	Route::get('certifications', [CertificationController::class, 'index']);
+
+	Route::get('years', [YearController::class, 'index']);
+
+	/**
+     * Forgot password
+     */
+    Route::post('password/forgot', [ForgotPasswordController::class, 'forgot']);
+
+    /**
+     * Change password
+     */
+    Route::post('password/change', [ForgotPasswordController::class, 'change']);
+
+	/**
+     * New password
+     */
+    Route::post('password/reset', [ForgotPasswordController::class, 'reset']);
+
+	Route::post('update-farmer-phone', [PanelysController::class, 'updatePhoneNumber']);
+
+    Route::get('purchases-sidore', [PurchaseController::class, 'sidore']);
+    Route::get('transactions-sidore', [PurchaseController::class, 'transactions']);
+    Route::post('update-pos-id', [AgribusinessController::class, 'updatePosId']);
+    Route::post('create-coop', [AgribusinessController::class, 'createAgribusiness']);
+    Route::post('create-delegue', [UserController::class, 'createDelegue']);
+    Route::post('update-status-rechargement', [RechargementController::class, 'updateStatus']);
+    Route::post('update-delegue', [UserController::class, 'updateDelegue']);
+
+
+
+
+});
+

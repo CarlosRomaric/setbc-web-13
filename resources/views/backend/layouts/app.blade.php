@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ config('app.name') }}@yield('title')</title>
+
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" />
+    <meta name="csrf_token" content="{{ csrf_token() }}" id="csrf_token" data-turbolinks-permanent>
+
+    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
+    <link href="{{ asset('assets/css/font-awesome-all.min.css') }}" rel="stylesheet" />
+	<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+	<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    @livewireStyles
+    <style>
+		@media (min-width: 768px){
+			.md\:px-6 {
+    			padding-left: 1rem;
+    			padding-right: 1rem;
+			}
+		}
+
+		td{
+        	font-weight:bolder;
+        }
+		
+        [x-cloak] { display: none !important; }
+        .text-gray-500 {
+    		color: #000 !important;
+    		font-weight: bolder;
+		}
+		.btn-green{
+        	background: #678635;
+    		color: #f9fafb;
+        	font-size:12px
+        }
+		.btn-green:hover{
+    		color: #678635;
+        }
+        .md\:py-4 {
+            padding-top: 1rem;
+            padding-bottom: 1rem;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+        .swal-button {
+            background-color: #042229;
+            color: #fff;
+            border: none;
+            box-shadow: none;
+            border-radius: 5px;
+            font-weight: 600;
+            font-size: 14px;
+            padding: 10px 24px;
+            margin: 0;
+            cursor: pointer;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 26px;
+            position: absolute;
+            top: 1px;
+            right: 1px;
+            width: 20px;
+            display: none;
+        }
+
+        .select2-container--default .select2-selection--single {
+            background-color: #fff;
+            border: 1px solid #aaa;
+            border-radius: 4px;
+            height: 48px;
+            padding: 10px;
+        }
+    </style>
+    @stack('styles')
+</head>
+<body class="antialiased bg-gray-50">
+<style>
+    .alert-success {
+        color: #155724;
+        background-color: #d4edda;
+        border-color: #c3e6cb;
+    }
+    .alert {
+        margin-top:30px;
+        position: relative;
+        padding: 0.75rem 1.25rem;
+        margin-bottom: 1rem;
+        border: 1px solid transparent;
+        border-radius: 0.25rem;
+    }
+    .alert-danger {
+        color: #721c24;
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+    }
+    .text-gray-500 {
+        --tw-text-opacity: 1;
+        color: rgba(107, 114, 128, var(--tw-text-opacity));
+        text-align: left;
+    }
+	.btn-primary:hover{
+    	color: #063844 !important;
+    	background: #ebebeb !important;
+     }
+    .swal-button--Traiter {
+        background-color: #678635;  
+    }
+    .swal-button--Traiter:hover {
+        background-color: #3d5020;  
+    }
+
+	.swal-button--cancel:hover {
+    	color: #555;
+    	background-color: #3d5020;
+	}
+
+    .swal-button--Refuser {
+        background-color: #063844;  
+    }
+    .swal-footer {
+        text-align: center;
+    }
+    .swal2-styled.swal2-confirm {
+        border: 0;
+        border-radius: 0.25em;
+        background: initial;
+        background-color: #678635;
+        color: #fff;
+        font-size: 1em;
+    }
+    .swal2-styled.swal2-deny {
+        border: 0;
+        border-radius: 0.25em;
+        background: initial;
+        background-color: #063844;
+        color: #fff;
+        font-size: 1em;
+    }
+</style>
+<div class="flex relative" x-data="{navOpen: false}">
+
+    @include('backend.partials.sidebar')
+
+    <!-- PAGE CONTENT -->
+    <main class="flex-1 h-screen overflow-y-scroll overflow-x-hidden">
+        <div class="md:hidden justify-between items-center bg-black text-white flex">
+            <h1 class="text-2xl font-bold px-4">SETBC</h1>
+            <button @click="navOpen = !navOpen" class="btn p-4 focus:outline-none hover:bg-gray-800">
+                <!-- <img src="{{ asset('assets/images/embleme_civ.png') }}" width="24" height="24" alt="Emblème Côte d'Ivoire"> -->
+                <svg class="w-6 h-6 fill-current" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </div>
+        <section class="max-w-7xl mx-auto py-4 px-5">
+            <div class="flex justify-between items-center border-b border-gray-300">
+                <h1 class="text-2xl font-semibold pt-2 pb-6"> 
+                    @if (count(explode('/',url()->current()))>4)
+                        <button onclick="go_back()" class="btn btn-primary btn-sm"> <i class="fa fa-arrow-left"></i> </button> 
+                    @endif
+                    @yield('section-title')
+                </h1>
+                <div class=" items-center">
+                    @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue())
+                        <h1 class="text-base font-semibold pt-2 pb-6">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                    @endif
+                    @if (auth()->user()->isBuyerAdmin() || auth()->user()->isPisteur())
+                        <h1 class="text-base font-semibold pt-2 pb-6">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
+                    @endif
+                    @if (auth()->user()->isAdmin())
+                        <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" >Le Conseil du Café-Cacao</h1> <div><img style="width: 300px" src="{{asset('assets/images/banner-hm-2.png')}}"></div>
+                    @endif
+                    @if (auth()->user()->isPanelysAgent())
+                        <h1 class="text-base font-semibold pt-2 pb-6">PANELYS</h1>
+                    @endif
+                    @if (auth()->user()->isDeveloper())
+                        <h1 class="text-base font-semibold pt-2 pb-6">DEVELOPERS</h1>
+                    @endif
+                </div>
+            </div>
+			@php
+				$link = explode('/',url()->current())[5] ?? '';
+				$link2 =  explode('/',url()->current())[3] ?? '';
+				$link3 =  explode('/',url()->current())[4] ?? '';
+				$link2_array = ['demandes-creations-delegues','users','chargements','historique-chargements','adgs','roles','acheteurs','historique-achat','generer-scelles','rechargements','alertes','campagnes','delegations','delegation','magasins','paiement-attente','magasiniers','alerte-recharges','fournisseurs','permissions'];
+				$link_array = ['show','permissions'];
+				$link3_array = ['show','permissions','agribusinesses_sign'];
+			@endphp
+			@if(!in_array($link,$link_array) && !in_array($link2,$link2_array) && !in_array($link3,$link3_array))
+            <p style="padding-top: 10px;font-weight: 700;">Choisir la spéculation concernée</p>
+			<select id="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
+				@foreach(App\Models\Speculation::All() as $speculation)
+    				<option value="{{ $speculation->id }}" {{session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
+   				 @endforeach
+  			</select>
+			@endif
+            @yield('content')
+        </section>
+    </main>
+    <!-- END OF PAGE CONTENT -->
+</div>
+
+<script src="https://unpkg.com/imask"></script>
+<script src="https://code.jquery.com/jquery-3.6.0.js" integrity="sha256-H+K7U5CnXl1h5ywQfKtSj8PCmoN9aaq30gDh27Xc0jk=" crossorigin="anonymous"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+  (function () {
+    /**
+     * Input mask
+     */
+    var maskElementList = [].slice.call(document.querySelectorAll('[data-mask]'))
+    maskElementList.map(function (maskEl) {
+      return new IMask(maskEl, {
+        mask: maskEl.dataset.mask,
+        lazy: maskEl.dataset['mask-visible'] === 'true'
+      })
+    });
+  })();
+</script>
+
+@livewireScripts
+@livewire('livewire-ui-modal')
+
+<script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+
+<x-livewire-alert::scripts />
+<script src="{{ asset('js/app.js') }}"></script>
+
+<script>
+function go_back(){
+   history.back();
+}
+
+function popup_year(){
+    Swal.fire({
+        title: "Création de campagne",
+        text: "Vous êtes sur le point de créer une campagne, voulez vous continuer?",
+        icon: "warning",
+        buttons: true,
+        dangerMode: true,
+        buttons: ["Oui", "Non"],
+	    showCancelButton: true,
+  		confirmButtonText: 'Oui',
+  		cancelButtonText: 'Non',
+     }).then((is_true) => {
+    
+           if (is_true.isConfirmed) {
+               Livewire.emit('openModal', 'year.create-year');
+           }
+     })
+}
+
+  // $('.disabled').parent().parent().parent().parent().parent().css('background',"#b7b7b7");
+
+  function enable_year(url){
+       Swal.fire({
+           title: "Activation de campagne",
+           text: "Vous êtes sur le point de activer cette campagne, voulez vous continuer?",
+           icon: "warning",
+           buttons: true,
+           dangerMode: true,
+           buttons: ["Oui", "Non"],
+           showDenyButton: true,
+  		   confirmButtonText: 'Oui',
+  		   denyButtonText: 'Non',
+          }).then((is_true) => {
+              if (is_true) {
+                  window.location=url;
+              }
+       });
+   }
+
+   function no_seade(message){
+		Swal.fire(message);
+   }
+
+		$(document).on('click', '.SwalBtn1', function() {
+        if($('.SwalBtn1').attr('alt')==''){
+            window.location=$('.SwalBtn2').attr('alt')+'?state=1';
+        }else{
+			Livewire.emit('openModal', 'delegue.recharger-delegue',{user:$('.SwalBtn1').attr('alt'),recharge_request:$('.SwalBtn1').data('id')});
+        }
+	    swal.clickConfirm();
+    });
+    $(document).on('click', '.SwalBtn2', function() {
+        window.location=$('.SwalBtn2').attr('alt')+'?state=3';
+    	swal.clickConfirm();
+    });
+    $(document).on('click', '.SwalBtn3', function() {
+        //Some code 2 
+    	swal.clickConfirm();
+    });
+
+
+   function sweet_confirm(text,url,id='',idRequest=''){
+   
+   
+       Swal.fire({
+           title: 'Confirmation',
+           text: text,
+           icon: "warning",html: text +
+            "<br><br>" +
+            '<button type="button" role="button" tabindex="0"  alt="'+id+'" data-id="'+idRequest+'" class="SwalBtn1 swal2-confirm swal2-styled" style="background:#678635">' + 'Valider' + '</button>' +
+            '<button type="button"  role="button" tabindex="0" alt="'+url+'" class="SwalBtn2 customSwalBtn swal2-cancel swal2-styled">' + 'Refuser' + '</button>' +
+            '<button type="button" role="button" tabindex="0" class="SwalBtn3 customSwalBtn swal2-cancel swal2-styled" style="background:#063844">' + 'Annuler' + '</button>',
+        	showCancelButton: false,
+        	showConfirmButton: false});
+    }
+
+	$('#speculation').on('change',()=>{
+    	window.location='/dashboard-speculation'+'?speculation_id='+$('#speculation').val();
+    });
+
+	function confirm_status(link,title,message){
+    
+     	Swal.fire({
+           title: title,
+           text: message,
+           icon: "warning",
+           buttons: true,
+           dangerMode: true,
+           buttons: ["Oui", "Non"],
+           showDenyButton: true,
+  		   confirmButtonText: 'Oui',
+  		   denyButtonText: 'Non',
+          }).then((is_true) => {
+              if (is_true.isConfirmed) {
+                 window.location=link;
+              }
+       })
+    }
+
+</script>
+    
+@stack('scripts')
+@yield('script')
+</body>
+
+</html>

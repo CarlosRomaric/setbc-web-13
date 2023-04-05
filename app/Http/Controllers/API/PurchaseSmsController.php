@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Jobs\SendSmsJob;
+use App\Models\Farmer;
+use App\Models\Purchase;
+use App\Models\PurchaseSms;
+use App\Models\User;
+use Carbon\Carbon;
+use Exception;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Panelys\Push\Facades\Push as PanelysPush;
+use Illuminate\Support\Facades\Log;
+
+class PurchaseSmsController extends Controller
+{
+
+    /**
+     * PurchaseSmsController constructor.
+     */
+    public function __construct()
+    {
+        //$this->middleware('auth:api');
+    }
+
+    /**
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function store(Request $request)
+    {
+        $result = null;
+    	$errorReason = null;
+
+    	$data = $request->all()['sms']['body'];
+
+    	$user = User::where('id', '=', $data['ID_Del_pist'])->first();
+    	$amount = $data['Mt_a_payer'];
+    	$quantity = $data['Qte_achete'];
+    	$posId = $user->agribusiness->pos_id;
+    	$senderNumber = $user->username_panelys;
+
+    	$farmer = Farmer::where('phone', '=', $data['Contact_prod'])->first();
+    	$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();
+    	if ($purchaseSms && $purchaseSms->status == 'PAYE' && !is_null($purchaseSms->reference_panelys)) {
+       		return response()->json([
+            	'success' => false,
+            	'message' => 'The purchase has already been paid.'
+        	], 400);
+        }
+
+    	$purchaseSms = PurchaseSms::firstOrCreate(['reference' => $data['reference']], [
+        	'purchase_id' => null,
+        	'status' => 'EN ATTENTE',
+        	'amount_push' => $amount,
+        	'quantity' => $quantity,
+        	'user_id' => $user->id,
+        	'year_id' => $data['year_id'],
+        ]);
+
+    	try {
+          	$result = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier);
+    		Log::debug($result);
+        } catch(Exception $e) {
+        	$errorReason = $e->getMessage();
+            Log::debug($errorReason);
+        }
+
+    	if (is_array($result) && $result['success']) {
+
+        	$reference = $result['data']['transactionId'];
+
+        	$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();
+            PurchaseSms::find($purchaseSms->id)->update([
+            	'reference_panelys' => $reference,
+            	'status' => 'PAYE'
+            ]);
+
+        	if ($purchaseSms->purchase) {
+            	Purchase::where('reference', '=', $purchaseSms->reference_panelys)
+                	->orWhere('reference_synchro', '=', $purchaseSms->reference)
+                	->update(['reference' => $reference, 'status' => 'PAYE']);
+            }
+
+        	$this->sendPurchaseReceiptSms($farmer->phone, $amount, $quantity, $reference, $user, $purchaseSms);
+
+        	return response()->json([
+            	'success' => true,
+            	'message' => 'Purchase sms has been successfully completed.',
+            	'data' => $result['data']
+        	], 200);
+        }
+
+    	$this->sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $user->phone, $purchaseSms);
+
+        return response()->json([
+            'success' => false,
+            'message' => 'Purchase sms failed.'
+        ], 400);
+
+    }
+
+	private function sendPurchaseReceiptSms($farmerPhoneNumber, $amount, $quantity, $reference, $user, $purchaseSms)
+    {
+    	try {
+
+        	$date = Carbon::now()->format('d/m/Y H:i:s');
+
+            $addresses = [$farmerPhoneNumber, $user->phone, '0748900455', '0709851750'];
+
+            $content = "Recu d'achat {$purchaseSms->year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
+            //Sms::send($addresses, $content);
+        	SendSmsJob::dispatch($addresses, $content);
+
+        } catch (Exception $e) {
+			Log::error($e->getMessage());
+        }
+    }
+
+	private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agentNumber, $purchaseSms)
+    {
+    	try {
+            $addresses = [$agentNumber, $farmer->phone, '0748900455', '0709851750'];
+            $content = "Le paiement de $amount XOF ($quantity Kg de {$purchaseSms->year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support.";
+            //Sms::send($addresses, $content);
+        	SendSmsJob::dispatch($addresses, $content);
+
+        } catch (Exception $e) {
+			Log::error($e->getMessage());
+        }
+    }
+
+}

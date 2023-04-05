@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Http\Livewire\Farmer;
+
+use App\Models\Farmer;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+
+class FarmerTable extends DataTableComponent
+{
+    use LivewireAlert;
+
+    protected $listeners = ['refreshList' => 'query'];
+
+    public array $sortNames = [
+        'lastname' => 'Nom',
+        'firstname' => 'Prénoms',
+        'created_at' => 'Crée le',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    protected string $tableName = 'farmers';
+
+    public function exportSelected()
+    {
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function destroySelected()
+    {
+        if ($this->selectedKeys() < 1) {
+            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+
+        } else {
+            DB::table($this->tableName)
+                ->whereIn('id', $this->selectedKeys())
+                ->delete();
+        }
+
+        $this->resetAll();
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Photo/Matricule', 'picture')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.farmer.picture', compact('row'));
+                }),
+            Column::make('Nom et prénoms', 'lastname')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.farmer.fullname', compact('row'));
+                })
+                ->sortable(),
+            Column::make('Département/Délégation')
+                ->format(function ($value, $column, $row) {
+                	return view('backend.farmer.department', compact('row'));
+                })
+                ->sortable(),
+            Column::make('Qte vendue /Quota')
+                ->format(function ($value, $column, $row) {
+                	
+			    	if(is_null(session()->get('year_id'))){
+	                    //return (DB::select("SELECT SUM(`weight`) as `weight`
+        	            //FROM purchase_items,purchases,years,users
+            	        //WHERE purchase_items.purchase_id=purchases.id AND years.id= purchases.year_id AND state=1 AND users.id=purchases.user_id AND users.agribusiness_id='".auth()->user()->agribusiness_id."'
+                	    //AND farmer_id='$row->id'")[0]->weight+0).' / '.$row->getQuotaFarmers();
+	                    return (DB::select("SELECT SUM(`weight`) as `weight`
+        	            FROM purchase_items,purchases,years
+            	        WHERE purchase_items.purchase_id=purchases.id AND years.id= purchases.year_id AND state=1 
+                	    AND farmer_id='$row->id'")[0]->weight+0).' / '.$row->getQuotaFarmers();
+                    }else{
+                    
+	                    return (DB::select("SELECT SUM(`weight`) as `weight`
+        	            FROM purchase_items,purchases,years
+            	        WHERE purchase_items.purchase_id=purchases.id AND years.id= purchases.year_id AND years.id='".session()->get('year_id')."' 
+                	    AND farmer_id='$row->id'")[0]->weight+0).' / '.$row->getQuotaFarmers(session()->get('year_id'));
+                    }
+                }),
+            Column::make('Montant réglé')
+                ->format(function ($value, $column, $row) {
+                    return format_amount($row->totalAmountQuery($row->id));
+                }),
+            Column::make('Montant réglé en PUSH / CASH (FCFA)', 'amount_push')
+                ->format(function ($value, $column, $row) {
+                	$data['amount_no_push'] = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
+                	$data['amount_push'] = format_amount($row->totalPushAmountQuery($row->id));
+                    return view('backend.farmer.amount', compact('data'));
+                }),
+            Column::make('Actions', 'id')
+                ->format(function($value, $column, $row) {
+                    if (Gate::check('PRODUCTEUR EDITION') || Gate::check('PRODUCTEUR DETAIL')) {
+
+                        $nameOne = "";
+                        $nameTwo = "";
+                        $linkTwo = "";
+
+                        if (Gate::check('PRODUCTEUR EDITION')) {
+                            $nameOne = "Modifier";
+                        }
+
+                        if (Gate::check('PRODUCTEUR DETAIL')) {
+                            $nameTwo = "Détails";
+                            $linkTwo = route('backend.farmers.show', ['farmer' => $value]);
+                        }
+
+                        return view('backend.farmer.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                    }
+                    return null;
+                })
+        ];
+    }
+
+    public function query(): Builder
+    {
+    
+    	if(auth()->user()->type=="DELEGATION"){
+        
+    		return Farmer::query()
+            	->with('agribusiness')
+           		->whereHas('agribusiness', function ($query) {
+                	$query->where('delegation_id', '=', auth()->user()->delegation_id);
+            	})
+            	->when($this->getFilter('search'), function ($query, $search) {
+                	$query->where('identifier', 'like', '%'.$search.'%');
+	                $query->where('lastname', 'like', '%'.$search.'%');
+    	            $query->orWhere('firstname', 'like', '%'.$search.'%');
+        	        $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
+            	});
+        
+        }
+    	
+    
+        return Farmer::query()
+            ->retrievingForAgribusinessAndBuyer()
+            //->orderBy('lastname')
+            //->orderBy('firstname')
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where('identifier', 'like', '%'.$search.'%');
+                $query->orWhere('lastname', 'like', '%'.$search.'%');
+                $query->orWhere('firstname', 'like', '%'.$search.'%');
+                $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
+                // $query->orWhere('civility', 'like', '%'.$search.'%');
+                // $query->orWhere('phone', 'like', '%'.$search.'%');
+                // $query->orWhere('birthday', 'like', '%'.$search.'%');
+                // $query->orWhere('birth_place', 'like', '%'.$search.'%');
+                // $query->orWhere('residence', 'like', '%'.$search.'%');
+                // $query->orWhere('delegation', 'like', '%'.$search.'%');
+                // $query->orWhereHas('agribusiness', function ($query) use ($search) {
+                //     $query->where('name', 'like', '%'.$search.'%');
+                //     $query->orWhere('sigle', 'like', '%'.$search.'%');
+                //     $query->orWhere('address', 'like', '%'.$search.'%');
+                //     $query->orWhere('address', 'like', '%'.$search.'%');
+                //     $query->orWhere('created_year', 'like', '%'.$search.'%');
+                // });
+                // $query->orWhereHas('buyer', function ($query) use ($search) {
+                //     $query->where('name', 'like', '%'.$search.'%');
+                //     $query->orWhere('lastname', 'like', '%'.$search.'%');
+                //     $query->orWhere('firstname', 'like', '%'.$search.'%');
+                //     $query->orWhere('phone', 'like', '%'.$search.'%');
+                //     $query->orWhere('address', 'like', '%'.$search.'%');
+                //     $query->orWhere('created_year', 'like', '%'.$search.'%');
+                //     $query->orWhere('type', 'like', '%'.$search.'%');
+                // });
+            });
+    }
+}

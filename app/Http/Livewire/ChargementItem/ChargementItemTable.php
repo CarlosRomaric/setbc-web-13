@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Http\Livewire\ChargementItem;
+
+use App\Models\Lot;
+use App\Models\Year;
+use App\Models\ChargementItem;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+
+class ChargementItemTable extends DataTableComponent
+{
+    use LivewireAlert;
+
+    protected $listeners = ['refreshList' => 'query'];
+    public $lot;
+
+    public array $sortNames = [
+        'created_at' => 'Crée le',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    protected string $tableName = 'lots';
+
+    public function exportSelected()
+    {
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+    
+    public function mount()
+    {
+        $this->lot = new Lot();
+    }
+
+    public function destroySelected()
+    {
+        if ($this->selectedKeys() < 1) {
+            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+
+        } else {
+            DB::table($this->tableName)
+                ->whereIn('id', $this->selectedKeys())
+                ->delete();
+        }
+
+        $this->resetAll();
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Magasin','storage_id')
+            ->format(function ($value, $column, $row) {
+                return $row->storage->name.' '.$row->storage->description;
+            }),
+            Column::make('Quantité chargée','weight'),
+            Column::make('Utilisateur')
+            ->format(function ($value, $column, $row) {
+                return $row->user->firstname.' '.$row->user->lastname;
+            }),
+            Column::make('Date','')
+            ->format(function ($value, $column, $row) {
+                return date("d-m-Y",strtotime($row->created_at));
+            })
+        ];
+
+    }
+
+    public function query(): Builder
+    {
+        if(is_null(session()->get('chargement_id'))){
+            return ChargementItem::query()
+                ->orderBy('created_at')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    // $query->where('delegation_name', 'like', '%'.$search.'%');
+                });
+        }else{
+            
+            return ChargementItem::query()
+                ->orderBy('created_at')
+                ->where('chargement_id','=',session()->get('chargement_id'))
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    // $query->where('delegation_name', 'like', '%'.$search.'%');
+                });
+        }
+    }
+}

@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Livewire\Delegation;
+
+use App\Models\Culture;
+use App\Models\Farmer;
+use App\Models\Delegation;
+use App\Models\Sealed;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use LivewireUI\Modal\ModalComponent;
+
+class EditDelegation extends ModalComponent
+{
+    use LivewireAlert;
+
+    public $delegation;
+
+    protected $rules = [
+        'delegation.matricule' => 'required|string',
+        'delegation.city' => 'required|string',
+        'delegation.delegation_name' => 'required|string',
+        'delegation.manager_lastname' => 'required|string',
+        'delegation.manager_firstname' => 'required|string',
+        'delegation.manager_phone_2' => 'unique:users,phone|numeric|digits:10',
+        'delegation.manager_email' => 'required|string',
+        'delegation.manager_phone' => 'required|unique:users,phone|numeric|digits:10',
+    ];
+
+    public function mount(Delegation $delegation)
+    {
+        $this->delegation = $delegation;
+    }
+
+    public function save()
+    {
+        $this->validate();
+        $this->delegation->update();
+
+        $this->reset();
+        $this->closeModal();
+
+        $this->alert('success', 'Enregistrement reussi.', [
+            'position' => 'top-end',
+            'timer' => 3000,
+            'toast' => true,
+            'text' => '',
+            'width' => '300',
+        ]);
+
+        $this->emit('refreshList');
+    }
+
+    public function render()
+    {
+        return view('livewire.delegation.edit-delegation');
+    }
+}

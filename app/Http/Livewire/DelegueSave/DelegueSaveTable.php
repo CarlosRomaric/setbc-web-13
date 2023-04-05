@@ -1,0 +1,124 @@
+<?php
+
+namespace App\Http\Livewire\DelegueSave;
+
+use App\Models\Permission;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use App\Models\User;
+use App\Models\DelegueSave;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+
+class DelegueSaveTable extends DataTableComponent
+{
+    use LivewireAlert;
+
+    protected $listeners = ['refreshList' => 'query'];
+
+    public array $sortNames = [
+        'lastname' => 'Nom',
+        'firstname' => 'Prénoms',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    protected string $tableName = 'users';
+
+    public function exportSelected()
+    {
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function destroySelected()
+    {
+        if ($this->selectedKeys() < 1) {
+            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+
+        } else {
+            DB::table($this->tableName)
+                ->whereIn('id', $this->selectedKeys())
+                ->delete();
+        }
+
+        $this->resetAll();
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Matricule', 'reference')
+                ->sortable(),
+            Column::make('Nom et prénoms')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.user.fullname', compact('row'));
+                }),
+            Column::make('Email', 'email'),
+            Column::make('Contact', 'phone')
+                ->sortable(),
+            Column::make('Statut')
+                ->format(function ($value, $column, $row) {
+
+                    if($row->status==0):
+                        return 'En attente de validation CCC';
+                    elseif($row->status==1):
+                        return User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
+                    elseif($row->status==3):
+                        return 'Création de compte refusé';
+                    endif;
+
+                }),
+            Column::make('Actions', 'id')
+                ->format(function($value, $column, $row) {
+                    $nameThree = "";
+                    $linkThree = "";
+                    if (Gate::check('DELEGUE DEMANDE VALIDATION') && $row->status==0) {
+                        $nameThree = "Traiter la demande";
+                        $linkThree = route('backend.delegue-saves.status', ['delegue_save' => $value]);
+                        return view('backend.delegue-save.actions', compact('linkThree','nameThree','row'));
+                    }
+                    return null;
+                })
+        	];  
+        
+    }
+
+    public function query(): Builder
+    {
+        
+    	if(auth()->user()->type=="COOPERATIVE"){
+    
+            return DelegueSave::query()
+                ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('reference', 'like', '%'.$search.'%');
+                    $query->orWhere('lastname', 'like', '%'.$search.'%');
+                    $query->orWhere('firstname', 'like', '%'.$search.'%');
+                    $query->orWhere('email', 'like', '%'.$search.'%');
+                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                });
+        }
+        
+        return DelegueSave::query()
+        ->when($this->getFilter('search'), function ($query, $search) {
+            $query->where('reference', 'like', '%'.$search.'%');
+            $query->orWhere('lastname', 'like', '%'.$search.'%');
+            $query->orWhere('firstname', 'like', '%'.$search.'%');
+            $query->orWhere('email', 'like', '%'.$search.'%');
+            $query->orWhere('phone', 'like', '%'.$search.'%');
+        });
+    }
+}
