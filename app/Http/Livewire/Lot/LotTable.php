@@ -68,13 +68,6 @@ class LotTable extends DataTableComponent
     {
         return [
             Column::make('N° Lot', 'num'),
-//             Column::make('Date de commande','created_at')
-//                 ->format(function ($value, $column, $row) {
-
-//                     return date('d-m-Y H:i:s',strtotime($row->created_at));
-
-//                 })
-//                 ->sortable(),
             Column::make('Département')
                 ->format(function ($value, $column, $row) {
 
@@ -92,64 +85,6 @@ class LotTable extends DataTableComponent
 
                     return ($row->number - $used).'/'.$row->number;
                 }),
-            // Column::make('Statut')
-            //     ->format(function ($value, $column, $row) {
-
-            //         $state = $row->state=="PENDING" ? 'Commande en cours'  : 'Réceptionné';
-            //     	$state = $row->state=="DISTRIBUTED" ? 'Distribué' : $state;
-                
-            //     	return $state;
-            //     }),
-            //  Column::make('Actions', 'id')
-            //      ->format(function($value, $column, $row) {
-
-            //          $nameOne = '';
-            //          $linkOne = '';
-
-            //          if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
-            //          	if($row->state=='PENDING'):
-
-            //             	 $nameOne = "Valider la réception <i class='fa fa-check' ></i>";
-            //              	$linkOne = route('backend.lots.received', ['lot' => $value]);
-
-	        //              elseif($row->state=='RECEIVED'):	
-
-    	    //                  $nameOne = "Valider la distribution <i class='fa fa-check' ></i>";
-        	//                  $linkOne = route('backend.lots.distributed', ['lot' => $value]);
-            // 	         endif;
-            //          }
-                 
-            //         return view('backend.lot.actions', compact('nameOne', 'linkOne', 'row'));
-            //      })
-            // Column::make('Non Utilisé')
-            //     ->format(function ($value, $column, $row) {
-                    
-            //         return DB::table('sealeds')
-            //         ->where('lot_id', '=', $row->id)
-            //         ->where('statut', '=', 'NO USED')
-            //         ->get()->count();
-            //     })
-            // ->sortable(),
-            // Column::make('Actions', 'id')
-            //     ->format(function($value, $column, $row) {
-
-            //         $nameOne = '';
-            //         $linkOne = '';
-
-            //         if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
-
-            //             // $nameOne = "Imprimer les scéllés";
-            //             $nameOne = "";
-            //             $linkOne = route('backend.lots.print', ['lot' => $value]);
-                    
-            //         endif;
-
-            //         $nameTwo = "Détails";
-            //         // $linkTwo = route('backend.lots.sealeds', ['lot' => $value]);
-            //         $linkTwo ='';
-
-            //         return view('backend.lot.actions', compact('nameTwo', 'linkTwo','nameOne', 'linkOne', 'row'));
-            //     })
         ];
     }
 

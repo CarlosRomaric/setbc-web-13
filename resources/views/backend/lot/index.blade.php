@@ -7,5 +7,5 @@
     @endif
 @endsection
 @section('content')
-    @livewire('lot.index',["data"=>$data])
+    @livewire('lot.index')
 @endsection

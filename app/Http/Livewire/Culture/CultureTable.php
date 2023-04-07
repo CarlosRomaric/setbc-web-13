@@ -62,17 +62,17 @@ class CultureTable extends DataTableComponent
             Column::make('TOTAL ACHETÉ')
                 ->format(function ($value, $column, $row) {
 
-                    return $this->total_purchase_weight();
+                    return 0;
                 }),
             Column::make('EN COURS DE RECEPTION')
                 ->format(function ($value, $column, $row) {
 
-                    return $this->total_purchase_weight_in_progress();
+                    return 0;
                 }),
             Column::make('RÉCEPTIONNÉ')
                 ->format(function ($value, $column, $row) {
 
-                    return $this->total_purchase_weight_receiving();
+                    return 0;
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
@@ -90,46 +90,6 @@ class CultureTable extends DataTableComponent
                 })
         ];
     }
-    public function total_purchase(){
-
-        if(auth()->user()->type=='CONSEIL'){
-            return Purchase::all()->count();
-        }else{
-            return DB::select("SELECT COUNT(purchases.id) as total_purchase FROM purchases,users WHERE users.id=purchases.user_id 
-                                AND users.agribusiness_id = '".auth()->user()->agribusiness_id."'")[0]->total_purchase+0;
-        }
-    }
-
-    private function total_purchase_weight()
-    {
-        if(auth()->user()->type=='CONSEIL'){
-            return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases WHERE purchase_items.purchase_id=purchases.id ")[0]->total_weight+0;
-        }else{
-            return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,users WHERE purchase_items.purchase_id=purchases.id 
-                            AND users.id=purchases.user_id AND users.agribusiness_id = '".auth()->user()->agribusiness_id."'")[0]->total_weight+0;
-        }
-    }
-    
-    private function total_purchase_weight_receiving()
-    {
-                            
-        if(auth()->user()->type=='CONSEIL'){
-            return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items WHERE purchase_items.purchase_id=purchases.id 
-                                AND verified_purchase_items.purchase_item_id=purchase_items.id
-                                AND verified_purchase_items.status='CORRECT' ")[0]->total_weight+0;
-        }else{
-            return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users WHERE purchase_items.purchase_id=purchases.id 
-                                AND verified_purchase_items.purchase_item_id=purchase_items.id
-                                AND verified_purchase_items.status='CORRECT' 
-                                AND users.id=purchases.user_id AND users.agribusiness_id = '".auth()->user()->agribusiness_id."'")[0]->total_weight+0;
-        }
-    }
-
-    private function total_purchase_weight_in_progress()
-    {
-        return $this->total_purchase_weight()-$this->total_purchase_weight_receiving();;
-    }
-    
 
     public function query(): Builder
     {

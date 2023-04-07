@@ -79,12 +79,7 @@ class CreateChargementItem extends ModalComponent
 
         foreach($this->chargement->storages as $data):
 
-            $data->stock = format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchases,verified_purchases,purchase_items,verified_purchase_items,speculations,years WHERE purchase_items.purchase_id = purchases.id
-                    AND verified_purchases.purchase_id=purchases.id  AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id AND years.id=purchases.year_id 
-                    AND speculations.id=years.speculation_id AND speculation_name='$speculation_data->speculation_name'
-                    AND verified_purchases.storage_id='$data->id'
-            ")[0]->total_weight+0);
-
+            $data->stock = $speculation_data->speculation_name=='Cacao' ? $data->getCacaoStockAttribute() : $data->getCafeStockAttribute() ;
             $this->storages[] = $data;
             
         endforeach;

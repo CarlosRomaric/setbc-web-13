@@ -20,10 +20,12 @@ class StorageController extends Controller
      * @return Application|Factory|View
      * @throws AuthorizationException
      */
+
+	public $year;
+
     public function index()
     {
         $this->authorize('MAGASIN LISTE');
-
         return view('backend.storage.index');
     }
     
@@ -31,25 +33,26 @@ class StorageController extends Controller
     {
         $this->authorize('MAGASIN LISTE');
 
-        session()->put('storage_id',$storage->id);
-     	$query = '';
-    
-    	if(!is_null(session()->get('year_id'))){
-    		// $query = " year_id='".session()->get('year_id')."' AND";
-        	$year = Year::find(session()->get('year_id'));
-        	$speculation = Speculation::find($year->speculation_id);
-        	$query = "years.speculation_id=speculations.id AND years.id=purchases.year_id AND speculations.speculation_name='$speculation->speculation_name' AND";
-    	}
-    
+    	$this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
 
-        $weight = DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,verified_purchases,verified_purchase_items,years,speculations
-                    WHERE $query purchase_items.purchase_id=purchases.id AND verified_purchases.purchase_id=purchases.id AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id
-                    AND storage_id='$storage->id'")[0]->weight+0;
-        $total = DB::select("SELECT count(purchase_items.id) as `total`
-                    FROM purchase_items,purchases,verified_purchases,verified_purchase_items,years,speculations
-                    WHERE $query purchase_items.purchase_id=purchases.id AND verified_purchases.purchase_id=purchases.id AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id
-                    AND storage_id='$storage->id'")[0]->total+0;
+        session()->put('storage_id',$storage->id);
+    
+        $total = $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+            return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+                    $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+                    if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name==$this->year->speculation->speculation_name)
+                        return $t + 1;
+                }, 0));
+        }, 0);
+
+                            
+        $weight = $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+            return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+                    $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+                    if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name==$this->year->speculation->speculation_name)
+                        return $t + $Verified_purchase_item->purchaseItem->weight;
+                }, 0));
+        }, 0);
 
         return view('backend.storage.show',compact('storage','weight','total'));
     }

@@ -111,6 +111,11 @@ class User extends Authenticatable
         return $this->belongsTo(Agribusiness::class);
     }
 
+    public function delegation()
+    {
+        return $this->belongsTo(Delegation::class);
+    }
+
     public function buyer()
     {
         return $this->belongsTo(Buyer::class);

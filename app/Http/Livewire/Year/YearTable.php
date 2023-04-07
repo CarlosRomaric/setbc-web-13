@@ -123,19 +123,39 @@ class YearTable extends DataTableComponent
                 }),
             Column::make('Quantitée achetée (KG)')
                 ->format(function($value, $column, $row) {
-                                
-                    if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
-                        $data = format_double(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases WHERE purchase_items.purchase_id=purchases.id AND year_id='$row->id' ")[0]->total_weight+0);
+                                        
+                    if(auth()->user()->type=='CONSEIL'){
+
+                        $data = $row->purchases->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                return $t + $item->weight;
+                            }, 0));
+                        }, 0);
+
                     }elseif(auth()->user()->type=='DELEGATION'){
-        				$data = format_double(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,users,agribusinesses WHERE  purchases.year_id='$row->id' AND purchase_items.purchase_id=purchases.id 
-                    	        AND users.id=purchases.user_id AND users.agribusiness_id = agribusinesses.id AND agribusinesses.delegation_id='".auth()->user()->delegation_id."'")[0]->total_weight+0);
-        			}
-                	else{
-                        $data = format_double(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,users WHERE purchase_items.purchase_id=purchases.id
-                                             AND year_id='$row->id' AND users.id=purchases.user_id AND users.agribusiness_id = '".auth()->user()->agribusiness_id."'")[0]->total_weight+0);
+
+                        $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
+                            return $total + $agribusiness->users->reduce(function ($total, $users) use ($row)  {
+                                return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                        return $t + $item->weight;
+                                    }, 0));
+                                }, 0);
+                            }, 0);
+                        }, 0);
+
+                    }else{
+                        
+                        $data = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
+                            return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                    return $t + $item->weight;
+                                }, 0));
+                            }, 0);
+                        }, 0);
                     }
                 
-                    $data = '<b>'.format_double($data).'</b>';
+                    $data = format_double($data);
                 	return view('backend.actions.html', compact('data'));
 
                 }),

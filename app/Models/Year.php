@@ -22,6 +22,11 @@ class Year extends Model
         return $this->hasMany(QuotaFarmer::class);
     }
 
+    public function purchases()
+    {
+        return $this->hasMany(Purchase::class);
+    }
+
     public function speculation()
     {
         return $this->belongsTo(Speculation::class);

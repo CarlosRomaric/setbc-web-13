@@ -3,6 +3,8 @@
 namespace App\Http\Livewire\Farmer;
 
 use App\Models\Farmer;
+use App\Models\Year;
+use App\Models\Speculation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -76,22 +78,16 @@ class FarmerTable extends DataTableComponent
             Column::make('Qte vendue /Quota')
                 ->format(function ($value, $column, $row) {
                 	
-			    	if(is_null(session()->get('year_id'))){
-	                    //return (DB::select("SELECT SUM(`weight`) as `weight`
-        	            //FROM purchase_items,purchases,years,users
-            	        //WHERE purchase_items.purchase_id=purchases.id AND years.id= purchases.year_id AND state=1 AND users.id=purchases.user_id AND users.agribusiness_id='".auth()->user()->agribusiness_id."'
-                	    //AND farmer_id='$row->id'")[0]->weight+0).' / '.$row->getQuotaFarmers();
-	                    return (DB::select("SELECT SUM(`weight`) as `weight`
-        	            FROM purchase_items,purchases,years
-            	        WHERE purchase_items.purchase_id=purchases.id AND years.id= purchases.year_id AND state=1 
-                	    AND farmer_id='$row->id'")[0]->weight+0).' / '.$row->getQuotaFarmers();
-                    }else{
-                    
-	                    return (DB::select("SELECT SUM(`weight`) as `weight`
-        	            FROM purchase_items,purchases,years
-            	        WHERE purchase_items.purchase_id=purchases.id AND years.id= purchases.year_id AND years.id='".session()->get('year_id')."' 
-                	    AND farmer_id='$row->id'")[0]->weight+0).' / '.$row->getQuotaFarmers(session()->get('year_id'));
-                    }
+			    	$year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
+
+                    $weight =  $row->purchases()->where('year_id',$year->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                return $t + $item->weight;
+                            }, 0));
+                    }, 0);
+
+                    return $weight.' / '.$row->getQuotaFarmers();
+
                 }),
             Column::make('Montant réglé')
                 ->format(function ($value, $column, $row) {

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use App\Models\Year;
 use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
@@ -28,6 +29,8 @@ class DelegueTable extends DataTableComponent
         'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
+
+    public $year;
 
     protected string $tableName = 'users';
 
@@ -71,37 +74,27 @@ class DelegueTable extends DataTableComponent
                 ->sortable(),
             Column::make('Qte achetée (Kg)')
                 ->format(function ($value, $column, $row) {
-                    //return $row->quantityBuyed();
                 
-		    	if(is_null(session()->get('year_id'))){
-                    return format_amount(DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id=purchases.year_id AND state=1
-                    AND `user_id`='$row->id'")[0]->weight+0);
-                }else{
-                    return format_amount(DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id=purchases.year_id AND years.id='".session()->get('year_id')."'
-                    AND `user_id`='$row->id'")[0]->weight+0);
-                }
-                }),
+                    return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                return $t + $item->weight;
+                            }, 0));
+                    }, 0);
+
+            }),
             Column::make('Qte livrée (Kg)')
                 ->format(function ($value, $column, $row) {
 					
-                
-			    	if(is_null(session()->get('year_id'))){
-    
-                		return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                            AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchase_items.status='CORRECT' AND  purchases.year_id= years.id AND years.state=1
-                            AND users.id=purchases.user_id AND `user_id`='$row->id'")[0]->total_weight+0);
-                    }else{
-                    	
-                		return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                            AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchase_items.status='CORRECT' AND  purchases.year_id= years.id AND years.id='".session()->get('year_id')."'
-                            AND users.id=purchases.user_id AND `user_id`='$row->id'")[0]->total_weight+0);
-                    }
+			    	
+                    return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                                    return $total + $purchase_item->weight;
+                                }, 0));
+                            }, 0));
+                    }, 0);
+
+                    
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
@@ -113,10 +106,8 @@ class DelegueTable extends DataTableComponent
                     $linkThree = "";
                 
                 	if(auth()->user()->type="CONSEIL"){
-                    	// dd($row);
 	                    $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                      	$linkThree = route('backend.users.status', ['user' => $value]);
-	                    // $linkThree =  '#';
                     }
                 	
                     if (Gate::check('DELEGUE EDITION')) {
@@ -129,8 +120,6 @@ class DelegueTable extends DataTableComponent
         }else{
         
         return [
-            // Column::make('Matricule', 'reference')
-            //     ->sortable(),
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.fullname', compact('row'));
@@ -142,7 +131,6 @@ class DelegueTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                 
         			$token = $row->getToken();
-        			//var_dump($token);
         			if($token==false)
             			return 'Solde indisponible';
                 
@@ -154,40 +142,30 @@ class DelegueTable extends DataTableComponent
                     	return 0;
                 
                 }),
-            Column::make('Qte achetée (Kg)')
-                ->format(function ($value, $column, $row) {
-                    //return $row->quantityBuyed();
-                
-		    	if(is_null(session()->get('year_id'))){
-                    return format_amount(DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id=purchases.year_id AND state=1
-                    AND `user_id`='$row->id'")[0]->weight+0);
-                }else{
-                    return format_amount(DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id=purchases.year_id AND years.id='".session()->get('year_id')."'
-                    AND `user_id`='$row->id'")[0]->weight+0);
-                }
-                }),
-            Column::make('Qte livrée (Kg)')
-                ->format(function ($value, $column, $row) {
-					
-                
-			    	if(is_null(session()->get('year_id'))){
+                Column::make('Qte achetée (Kg)')
+                    ->format(function ($value, $column, $row) {
+                    
+                        return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                    return $t + $item->weight;
+                                }, 0));
+                        }, 0);
     
-                		return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                            AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchase_items.status='CORRECT' AND  purchases.year_id= years.id AND years.state=1
-                            AND users.id=purchases.user_id AND `user_id`='$row->id'")[0]->total_weight+0);
-                    }else{
-                    	
-                		return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                            AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchase_items.status='CORRECT' AND  purchases.year_id= years.id AND years.id='".session()->get('year_id')."'
-                            AND users.id=purchases.user_id AND `user_id`='$row->id'")[0]->total_weight+0);
-                    }
                 }),
+                Column::make('Qte livrée (Kg)')
+                    ->format(function ($value, $column, $row) {
+                        
+                        
+                        return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                                    return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                                        return $total + $purchase_item->weight;
+                                    }, 0));
+                                }, 0));
+                        }, 0);
+    
+                        
+                    }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     $nameOne = "";
@@ -212,6 +190,8 @@ class DelegueTable extends DataTableComponent
     public function query(): Builder
     {
     
+        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
+                
     	if(auth()->user()->type=="DELEGATION"){
         
     		return User::query()
