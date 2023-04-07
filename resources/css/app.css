@@ -1,0 +1,166 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+[x-cloak] {
+    display: none;
+}
+
+@font-face {
+    font-family: 'interregular';
+    src: url('/assets/webfonts/inter-regular-webfont.woff2') format('woff2'),
+    url('/assets/webfonts/inter-regular-webfont.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'interbold';
+    src: url('/assets/webfonts/inter-bold-webfont.woff2') format('woff2'),
+    url('/assets/webfonts/inter-bold-webfont.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'interlight';
+    src: url('/assets/webfonts/inter-light-webfont.woff2') format('woff2'),
+    url('/assets/webfonts/inter-light-webfont.woff') format('woff');
+    font-weight: normal;
+    font-style: normal;
+}
+
+body {
+    font-family: 'interregular', sans-serif;
+}
+
+.form-label {
+    @apply mb-2 block text-gray-800 select-none;
+}
+
+.form-input,
+.form-textarea,
+.form-select {
+    @apply p-2 leading-normal block w-full border text-gray-800 bg-white font-sans rounded text-left appearance-none relative;
+
+&:focus-within,
+&:focus,
+&.focus {
+     @apply outline-none border-green-600;
+     box-shadow: 0 0 0 2px theme('colors.green.600');
+ }
+
+&::placeholder {
+     @apply text-gray-600 opacity-100;
+ }
+}
+
+.form-select {
+    @apply pr-6;
+
+    background-image: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAYAAAAMJL+VAAAABGdBTUEAALGPC/xhBQAAAQtJREFUOBG1lEEOgjAQRalbGj2OG9caOACn4ALGtfEuHACiazceR1PWOH/CNA3aMiTaBDpt/7zPdBKy7M/DCL9pGkvxxVp7KsvyJftL5rZt1865M+Ucq6pyyF3hNcI7Cuu+728QYn/JQA5yKaempxuZmQngOwEaYx55nu+1lQh8GIatMGi+01NwBcEmhxBqK4nAPZJ78K0KKFAJmR3oPp8+Iwgob0Oa6+TLoeCvRx+mTUYf/FVBGTPRwDkfLxnaSrRwcH0FWhNOmrkWYbE2XEicqgSa1J0LQ+aPCuQgZiLnwewbGuz5MGoAhcIkCQcjaTBjMgtXGURMVHC1wcQEy0J+Zlj8bKAnY1/UzDe2dbAVqfXn6wAAAABJRU5ErkJggg==');
+    background-size: 0.7rem;
+    background-repeat: no-repeat;
+    background-position: right 0.7rem center;
+
+&::-ms-expand {
+     @apply opacity-0;
+ }
+}
+
+.form-error {
+    @apply text-red-500 mt-2 text-sm;
+}
+
+.form-input.error,
+.form-textarea.error,
+.form-select.error {
+    @apply border-red-400;
+
+&:focus {
+     box-shadow: 0 0 0 1px theme('colors.red.400');
+ }
+}
+
+.custom-checkbox-label input:checked + svg {
+    display: block !important;
+}
+
+
+.btn-primary {
+    @apply px-6 py-3 rounded-md bg-customPrimary-normal cursor-pointer text-white text-sm font-bold whitespace-nowrap;
+
+&:hover,
+&:focus {
+     @apply bg-customPrimary-dark;
+ }
+}
+
+.btn-cancel {
+    @apply px-6 py-3 rounded-md bg-white border-customPrimary-normal cursor-pointer text-customPrimary-normal text-sm font-bold whitespace-nowrap;
+
+&:hover,
+&:focus {
+     @apply bg-customPrimary-dark text-white;
+ }
+}
+
+.btn-spinner,
+.btn-spinner:after {
+    border-radius: 50%;
+    width: 1.5em;
+    height: 1.5em;
+}
+
+.btn-spinner {
+    font-size: 10px;
+    position: relative;
+    text-indent: -9999em;
+    border-top: 0.2em solid white;
+    border-right: 0.2em solid white;
+    border-bottom: 0.2em solid white;
+    border-left: 0.2em solid transparent;
+    transform: translateZ(0);
+    animation: spinning 1s infinite linear;
+}
+
+@keyframes spinning {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.custom-loader,
+.custom-loader:after {
+    border-radius: 50%;
+    width: 3.5em;
+    height: 3.5em;
+}
+
+.custom-loader {
+    font-size: 10px;
+    position: relative;
+    text-indent: -9999em;
+    border-top: 0.2em solid #5a67d8;
+    border-right: 0.2em solid #5a67d8;
+    border-bottom: 0.2em solid #5a67d8;
+    border-left: 0.2em solid transparent;
+    transform: translateZ(0);
+    animation: spinning 1s infinite linear;
+}
+
+@keyframes spinning {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.group-item.active {
+    @apply text-left shadow-none py-2 px-4
+    border-l-4 border-white bg-green-500 bg-green-500 opacity-75;
+}

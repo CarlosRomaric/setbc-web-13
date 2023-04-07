@@ -1,0 +1,157 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Models\Agribusiness;
+use App\Models\User;
+use App\Models\AgribusinessSign;
+use App\Models\Departement;
+use App\Models\Role;
+use Illuminate\Http\Request;
+use App\Http\Requests\API\PosIdUpdateRequest;
+use App\Utilities\OSms;
+use Illuminate\Support\Facades\Mail;
+
+class AgribusinessController extends Controller
+{
+
+    /**
+     * AgribusinessController constructor.
+     */
+    public function __construct()
+    {
+        $this->middleware('auth:api');
+    }
+
+	public function updatePosId(Request $request) 
+    {
+    	if (!$request->user()->isPartner()) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Accès non autorisé."
+            ], 403);
+        } 
+    
+        $agribusiness = Agribusiness::where('reference', '=', $request->get('reference'))->first();
+    	if (is_null($agribusiness)) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Cette coopérative est inexistant."
+            ], 400);
+        }
+    
+    	if ($agribusiness->reference == $request->get('reference')) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Ce posId existe déjà dans la base de données."
+            ], 400);
+        }
+    
+    	$agribusiness->update([
+        	'pos_id' => $request->get('pos_id')
+        ]);
+    
+    	return response()->json([
+            	'success' => true,
+            	'message' => "Modification du posId effectuée avec succès."
+            ], 200);
+    
+    }
+
+	public function createAgribusiness(Request $request) 
+    {
+    
+    	if(is_null($request->get('username')) || is_null($request->get('posId'))){
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Paramètres incorrectes"
+            ], 403);
+        }
+    	
+    	if (!$request->user()->isPartner()) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Accès non autorisé."
+            ], 403);
+        } 
+    
+        $agribusiness_sign = AgribusinessSign::where('phone', '=', str_replace('225','',$request->get('username')))->first();
+    
+    	if (is_null($agribusiness_sign)) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Information inexistante."
+            ], 400);
+        }
+    	
+        $agribusiness = Agribusiness::where('reference', '=', $agribusiness_sign->matricule)->first();
+    
+    	if (is_null($agribusiness)) {
+        
+        	$departement = Departement::find($agribusiness_sign->departement);
+			$agribusiness = new Agribusiness;
+			$agribusiness->name = $agribusiness_sign->name;
+			$agribusiness->reference = $agribusiness_sign->matricule;
+			$agribusiness->sigle = $agribusiness_sign->sigle;
+			$agribusiness->address = $agribusiness_sign->address;
+			$agribusiness->email = $agribusiness_sign->email;
+			$agribusiness->created_year = date('Y');
+			$agribusiness->sms_amount = 0;
+			$agribusiness->delegation_id = $agribusiness_sign->delegation_id;
+			$agribusiness->departement = $departement->name;
+			$agribusiness->city = $agribusiness_sign->city;
+			$agribusiness->phone = $agribusiness_sign->phone;
+			$agribusiness->manager = $agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname;
+			$agribusiness->pos_id = $request->get('posId');
+			$agribusiness->status = 1;
+			$agribusiness->save();
+			
+        	global $user;
+        
+			$user = new User;	
+			$user->reference = $agribusiness_sign->deleguecontact;
+			$user->lastname = $agribusiness_sign->deleguelastname;
+			$user->firstname = $agribusiness_sign->deleguefirstname;
+			$user->delegation_id = '';
+			$user->email = $agribusiness_sign->delegueemail;
+			$user->username = $agribusiness_sign->deleguecontact;
+			$user->username_panelys = $request->get('username');
+			$user->phone = $agribusiness_sign->deleguecontact;
+			$user->type = 'COOPERATIVE';
+			$user->agribusiness_id = $agribusiness->id;
+			$user->buyer_id = null;
+			$user->is_active = 1;
+			$user->password = bcrypt($agribusiness_sign->deleguecontact);
+			$sms = new OSms();
+			$sms->getTokenFromConsumerKey();
+			$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
+			
+    		$data = ['user' => $user,'password'=>$user->phone];
+        	Mail::send('backend.user.mail', $data, function($message)
+			{
+            	global $user;
+    			$message->to($user->email, $user->lastname.' '.$user->firstname)->subject('Création de compte admin coopérative');
+			});
+
+        	if ($user->save()) {
+			
+				$user->roles()->sync(Role::whereName('ADMIN. COOPERATIVE')->first()->id);
+			
+				return response()->json([
+					'success' => true,
+					'message' => "Coopérative ajoutée avec succés"
+				], 200);
+			}
+        
+        }
+   		
+    	
+        
+		return response()->json([
+			'success' => true,
+			'message' => "Coopérative dèjà existante"
+		], 200);
+    	
+    }
+}

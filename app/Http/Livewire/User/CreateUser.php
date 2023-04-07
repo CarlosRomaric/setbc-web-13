@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Http\Livewire\User;
+
+use App\Models\Agribusiness;
+use App\Models\Buyer;
+use App\Models\User;
+use App\Models\Role;
+use App\Models\Delegation;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use LivewireUI\Modal\ModalComponent;
+use Illuminate\Support\Facades\Mail;
+
+class CreateUser extends ModalComponent
+{
+    use LivewireAlert;
+
+    public $user;
+    public $type;
+    public $password;
+    public $password_confirmation;
+
+    public $showingAgribusiness = false;
+    public $showingBuyer = false;
+	public $showingDelegation = false;
+
+    protected $rules = [
+        'user.reference' => 'required|string|unique:users,reference',
+        'user.lastname' => 'required|string',
+    	'user.delegation_id'=> 'nullable|exists:delegations,id',
+        'user.firstname' => 'required|string',
+        'user.email' => 'required|unique:users,email|min:8',
+        'user.username' => 'required|unique:users,username',
+        'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+        'type' => 'required',
+        'user.agribusiness_id' => 'nullable|exists:agribusinesses,id',
+        'user.buyer_id' => 'nullable|exists:buyers,id',
+        'password' => 'required|min:4|same:password_confirmation',
+        'password_confirmation' => 'required|min:4|same:password',
+    ];
+
+    public function mount()
+    {
+        $this->user = $user ?? new User();
+    }
+
+    public function save()
+    {
+        $this->validate();
+
+        $this->user->password = bcrypt($this->password);
+        $this->user->type = $this->type;
+       	$this->user->is_active = 1;
+    
+    	
+    	if(!is_null(auth()->user()->buyer_id)){
+        	$this->user->buyer_id = auth()->user()->buyer_id;
+        }elseif(!is_null(auth()->user()->agribusiness_id)){
+        	$this->user->agribusiness_id = auth()->user()->agribusiness_id;
+        }
+    	
+    	if(is_null($this->user->agribusiness_id)){
+	        $this->user->departement = '';
+        }else{
+        	$agribusiness = Agribusiness::find($this->user->agribusiness_id);
+        	$this->user->departement = $agribusiness->departement;
+        }
+        
+        $this->user->save();
+    
+    	$data = ['user' => $this->user,'password'=>$this->password];
+
+		// Mail::send('backend.user.mail', $data, function($message)
+		// {
+    	// 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
+		// });
+    
+
+        $this->setRole();
+
+        $this->reset();
+        $this->closeModal();
+
+        $this->alert('success', 'Enregistrement reussi.', [
+            'position' => 'top-end',
+            'timer' => 3000,
+            'toast' => true,
+            'text' => '',
+            'width' => '300',
+        ]);
+
+        $this->emit('refreshList');
+    }
+
+    public function setRole() 
+    {
+        if ($this->type == "ACHETEUR") {
+            $this->user->roles()->sync(Role::whereName('ADMIN. ACHETEUR')->first()->id);
+        }
+
+        if ($this->type == "COOPERATIVE") {
+            $this->user->roles()->sync(Role::whereName('ADMIN. COOPERATIVE')->first()->id);
+        }
+
+        if ($this->type == "CONSEIL") {
+            $this->user->roles()->sync(Role::whereName('ADMINISTRATEUR')->first()->id);
+        }
+    
+        if ($this->type == "DELEGUE") {
+            $this->user->roles()->sync(Role::whereName('DELEGUE')->first()->id);
+        }
+    
+        if ($this->type == "PISTEUR") {
+            $this->user->roles()->sync(Role::whereName('PISTEUR')->first()->id);
+        }
+    
+        if ($this->type == "MAGASINIER") {
+            $this->user->roles()->sync(Role::whereName('MAGASINIER')->first()->id);
+        }
+    
+        if ($this->type == "DELEGATION") {
+            $this->user->roles()->sync(Role::whereName('DELEGATION')->first()->id);
+        }
+    
+        if ($this->type == "PARTNER") {
+            $this->user->roles()->sync(Role::whereName('PARTNER')->first()->id);
+        }
+
+        if ($this->type == "ADG") {
+            $this->user->roles()->sync(Role::whereName('ADG')->first()->id);
+        }
+    }
+
+    public function updatedType($value)
+    {	
+        if ($value === "COOPERATIVE") {
+            $this->showingAgribusiness = true;
+            $this->showingBuyer = false;
+            $this->showingDelegation = false;
+        } else if ($value === "ACHETEUR") {
+            $this->showingBuyer = true;
+            $this->showingAgribusiness = false;
+            $this->showingDelegation = false;
+        } else if ($value === "DELEGUE") {
+            $this->showingBuyer = false;
+            $this->showingAgribusiness = true;
+            $this->showingDelegation = false;
+        } else if ($value === "PISTEUR") {
+            $this->showingBuyer = true;
+            $this->showingAgribusiness = false;
+            $this->showingDelegation = false;
+        } else if ($value === "DELEGATION") {
+            $this->showingDelegation = true;
+            $this->showingAgribusiness = false;
+            $this->showingBuyer = false;
+        } else if ($value === "ADG") {
+            $this->showingDelegation = false;
+            $this->showingAgribusiness = true;
+            $this->showingBuyer = false;
+        } else {
+            $this->showingAgribusiness = false;
+            $this->showingBuyer = false;
+            $this->showingDelegation = false;
+        }
+    }
+
+    public function render()
+    {
+        return view('livewire.user.create-user', [
+            'agribusinesses' => Agribusiness::orderBy('name')->get(),
+            'buyers' => Buyer::orderBy('name')->get(),
+            'delegations' => Delegation::orderBy('delegation_name')->get()
+        ]);
+    }
+}

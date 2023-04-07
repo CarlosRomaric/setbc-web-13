@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Http\Livewire\Lot;
+
+use App\Models\Culture;
+use App\Models\Farmer;
+use App\Models\Lot;
+use App\Models\Sealed;
+use App\Models\SealedBadge;
+use App\Models\Departement;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use LivewireUI\Modal\ModalComponent;
+
+class CreateLot extends ModalComponent
+{
+    use LivewireAlert;
+
+    public $lot;
+
+    protected $rules = [
+        'lot.number' => 'required|numeric|max:1000000',
+        'lot.departement_id' => 'required|numeric',
+    ];
+
+    public function mount()
+    {
+        $this->lot = new Lot();
+    }
+
+    public function save()
+    {
+        $this->validate();
+
+        $departement_code = sprintf('%02d',$this->lot->departement->code_ccc);
+        $this->lot->user_id = auth()->user()->id;
+
+        $current_year = date('y');
+        $current_month = date('m');
+        $this->lot->num = 'CCC-'.$departement_code.'-'.$current_year.'-'.sprintf('%04d',Lot::all()->count() + 1);
+        $this->lot->save();
+        $lot_id = $this->lot->id;
+    	
+   
+        for($i=1; $i <= $this->lot->number; $i++) {
+        
+        	if($i%101==0 || $i==1){
+            	$sealed_badge = new SealedBadge;
+            	$sealed_badge->save();
+	            $sealed_badge_id = $sealed_badge->id;
+            }
+
+        	$increment = sprintf('%06d',$i);
+        	$ss = substr(($current_year + $departement_code)*5,-2);
+            $sealed = new Sealed;
+            // $sealed->code = sprintf('%02d',$this->lot->num)."$current_year".sprintf('%03d',$i);
+            $sealed->code = $departement_code.$current_month.$current_year.$increment.$ss;
+        	$sealed->sealed_badge_id = $sealed_badge_id;
+            $sealed->statut = 'NO USED';
+            $sealed->lot_id = $lot_id;
+            $sealed->save();
+        }
+    	
+    	//mail('isholalamine41@gmail.com','isholalamine41@gmail.com','isholalamine41@gmail.com')
+    	Lot::send_sealeds($this->lot);
+
+        $this->reset();
+        $this->closeModal();
+
+        $this->alert('success', 'Enregistrement reussi.', [
+            'position' => 'top-end',
+            'timer' => 3000,
+            'toast' => true,
+            'text' => '',
+            'width' => '300',
+        ]);
+
+        $this->emit('refreshList');
+    }
+
+    public function render()
+    {
+        return view('livewire.lot.create-lot', [
+            'departements' =>Departement::orderBy('name')->get(),
+        ]);
+    }
+}

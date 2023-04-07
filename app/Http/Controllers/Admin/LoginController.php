@@ -1,0 +1,293 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\Tools\ThrottlesLogins;
+use App\Models\User;
+use App\Models\Delegation;
+use App\Models\AgribusinessSign;
+use App\Models\Departement;
+use App\Http\Requests\Password\ForgotPasswordRequest;
+use App\Notifications\Password\PasswordResetNotification;
+use App\Http\Controllers\Tools\CredentialsTrait;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Http\Requests\Auth\SignUpRequest;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Password;
+use App\Models\PasswordReset;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
+use Carbon\Carbon;
+use App\Notifications\Password\PasswordForgotNotification;
+use App\Http\Requests\Password\ResetPasswordRequest;
+
+class LoginController extends Controller
+{
+    use CredentialsTrait, ThrottlesLogins;
+
+    public $maxAttempts = 5;
+
+    public $decayMinutes = 10;
+
+    public function showLoginForm()
+    {
+        return view('backend.auth.login');
+    }
+
+	public function area (){
+    	return ['NORD', 'SUD', 'EST', 'OUEST', 'NORD_EST', 'NORD_OUEST', 'SUD_EST', 'SUD_OUEST'];
+    }
+
+    public function showForgetForm()
+    {
+        return view('backend.auth.forget');
+    }
+
+    public function showSignUpForm()
+    {
+        return view('backend.auth.sign-up',['area'=>$this->area(),'cities'=>$this->cities(),'delegations'=>Delegation::all(),'departements'=>Departement::all()]);
+    }
+
+	public function cities(){
+    	
+        $url = url('/js/ci.json');
+        
+        //dd($url);
+
+        $curl = curl_init($url);
+        //curl_setopt($curl, CURLOPT_TIMEOUT, 2);
+        //dd($curl);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        //for debug only!
+        // curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        // curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+         $resp = curl_exec($curl);
+         curl_close($curl);
+    
+        return json_decode($resp);
+
+    }
+
+    public function login(LoginRequest $request)
+    {
+    	//dd($request->login);
+    	// If the class is using the ThrottlesLogins trait, we can automatically throttle
+        // the login attempts for this application. We'll key this by the username and
+        // the IP address of the client making these requests into this application.
+        if (method_exists($this, 'hasTooManyLoginAttempts') &&
+            $this->hasTooManyLoginAttempts($request)) {
+            $this->fireLockoutEvent($request);
+
+            return $this->sendLockoutResponse($request);
+        }
+    
+        if (auth()->attempt($this->credentials($request), $request->has('remember_me'))) {
+        
+    		if (isset(auth()->user()->agribusiness) && auth()->user()->agribusiness->status == 0){
+        
+       			$this->accessDenied($request);
+            	return back()->withInput($request->input())->with([
+            		'status' => 'error',
+            		'message' => 'Votre compte a été désactivé, merci de vous renseigner auprès de votre délégation régionale.'
+        		]);
+	        }
+        
+    		if (auth()->user()->is_active == 0) {
+        
+       			$this->accessDenied($request); 	
+            
+            	return back()->withInput($request->input())->with([
+            		'status' => 'error',
+            		'message' => 'Votre compte a été désactivé,  merci de vous renseigner auprès de votre délégation régionale.'
+        		]);
+	        }
+
+            if (auth()->user()->isDelegue() || auth()->user()->isPisteur() || auth()->user()->isPartner()) {
+                $this->accessDenied($request);
+            }
+        
+        	$this->clearLoginAttempts($request);
+        
+            return redirect()->route('backend.dashboard');
+        }
+    
+    	// If the login attempt was unsuccessful we will increment the number of attempts
+        // to login and redirect the user back to the login form. Of course, when this
+        // user surpasses their maximum number of attempts they will get locked out.
+        $this->incrementLoginAttempts($request);
+
+        $countLoginAttempts = $this->maxAttempts - $this->countLoginAttempts($request);
+
+        return back()->withInput($request->input())->with([
+            'status' => 'error',
+            'message' => "Echec de connexion, ".($countLoginAttempts > 0 ? "il vous reste ".($countLoginAttempts === 1 ? "une tentative" : "$countLoginAttempts tentatives")."" : "votre dernière tentative ").", veuillez vérifier vos informations puis réessayer."
+        ]);
+    }
+
+
+	
+    public function sign_up(SignUpRequest $request)
+    {
+        //dd($request->all());
+    	$request->phone = str_replace(' ','',$request->phone);
+    	$request->deleguecontact = str_replace(' ','',$request->deleguecontact);
+        $delegation = Delegation::where('identifier','=',$request->delegation_id)->first();
+    
+    
+    	$agribusiness_sign = new AgribusinessSign;
+    	$agribusiness_sign->matricule = $request->matricule;
+    	$agribusiness_sign->name = $request->name;
+    	$agribusiness_sign->sigle = $request->sigle;
+    	$agribusiness_sign->delegation_id = $delegation->id;
+    	$agribusiness_sign->departement = $request->departement;
+    	$agribusiness_sign->managerfistname = $request->managerfistname;
+    	$agribusiness_sign->managerlastname = $request->managerlastname;
+    	$agribusiness_sign->phone = $request->phone;
+    	$agribusiness_sign->address = $request->address;
+    	$agribusiness_sign->area = $request->area;
+    	$agribusiness_sign->city = $request->city;
+    	$agribusiness_sign->email = $request->email;
+    	$agribusiness_sign->choice_bank = ($request->choice_bank == 'null' || $request->choice_bank == null) ? '[""]':json_encode($request->choice_bank);
+
+    	$agribusiness_sign->photo_commercial_register = $request->photo_commercial_register->store('commercial-register','public');
+    	$agribusiness_sign->photo_dfe = $request->photo_dfe->store('dfe','public');
+    	$agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager','public');
+    	$agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
+    	$agribusiness_sign->picture_back_identity_document_manager = $request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public');
+    	
+        $agribusiness_sign->deleguelastname = $request->deleguelastname;
+    	$agribusiness_sign->deleguefirstname = $request->deleguefirstname;
+    	$agribusiness_sign->deleguecontact = $request->deleguecontact;
+    	$agribusiness_sign->delegueemail = $request->delegueemail;
+    	$agribusiness_sign->deleguecity = $request->deleguecity;
+    	$agribusiness_sign->deleguebirthdate = $request->deleguebirthdate;
+    	$agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
+    	$agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
+    	$agribusiness_sign->delegue_number = $request->delegue_number;
+
+    	$agribusiness_sign->picture_front_identity_document_focal_point = $request->picture_front_identity_document_focal_point->store('piece-recto-identite-point-focal','public');
+    	$agribusiness_sign->picture_back_identity_document_focal_point = $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public');
+
+        $agribusiness_sign->sections_number = $request->sections_number;
+        $agribusiness_sign->producers_number = $request->producers_number;
+    	$agribusiness_sign->producers_file = $request->producers_file->store('fichier-producteurs','public');
+   		
+        
+    	if($agribusiness_sign->save()){
+        
+        	$user = new User;
+        	AgribusinessSign::post($user->token(),$agribusiness_sign);
+    		return redirect('/sign-up')->with([
+            	'message' => "Votre demande d'enregistrement a été envoyer avec succès vos <b>accès</b> vous seront envoyer par <b>sms</b> apres validation",
+            	'status' => 'success'
+        	]);  
+            // $data = [
+            //     'message' => "Votre demande d'enregistrement a été envoyer avec succès vos <b>accès</b> vous seront envoyer par <b>sms</b> apres validation",
+            //     'status' => 'success'
+            // ];
+           // return response()->json(['message'=>'success','status'=>'201', 'object'=>$data]);
+        }else{
+    		return redirect('/sign-up')->with([
+            	'message' => "Une erreur c'est produite veuillez réessayer",
+            	'status' => 'error'
+        	]);  
+            // $data = $validate->errors();
+            //  return response()->json(['message'=>'error','status'=>'400']);
+        }
+    }
+
+
+	public function forget(ForgotPasswordRequest $request)
+    {
+        $user = User::where('email', '=', request('email'))->first();
+
+        if ($user == null) {
+            return back()->withInput($request->input())->with([
+                'status' => 'error',
+                'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
+            ]);
+            return redirect()->route('backend.auth.forget');
+        }
+
+        $passwordReset = PasswordReset::updateOrCreate($request->only('email'), [
+            'token' => Str::random(60),
+            'created_at' => Carbon::now()
+        ]);
+
+        $user->notify(new PasswordForgotNotification($user, $passwordReset));
+    
+    	return redirect('/')->with([
+            'status' => 'success',
+            'message' => "Un email a été envoyé à {$request->get('email')}, veuillez suivre les instructions
+            pour la réinitialisation de votre mot de passe."
+        ]);  
+    }
+
+
+    public function restore()
+    {	
+    	$uppercase = preg_match('@[A-Z]@', request('password'));
+        $lowercase = preg_match('@[a-z]@', request('password'));
+        $number    = preg_match('@[0-9]@', request('password'));
+
+        if(!$uppercase || !$lowercase || !$number || strlen( request('password')) < 8) {
+        	return redirect()->back()->with([
+                'status' => 'error',
+                'message' => 'Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule et un chiffre.'
+                ]);
+        	exit();
+        }
+                                
+    	if(request('password')!=request('password_confirmation')){
+        
+            return back()->with([
+                'status' => 'error',
+                'message' => 'Les mot de passe sont differents.'
+                ]);
+        }
+    
+        $passwordReset = PasswordReset::where("token", request('token'))->firstOrFail();
+        if (Carbon::now()->diffInHours(Carbon::parse($passwordReset->created_at)) > 24) {
+            return back()->with([
+                'status' => 'error',
+                'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
+                ]);
+        }
+    
+
+        $user = User::where('email', $passwordReset->email)->firstOrFail();
+        $user->update(['password' => bcrypt(request('password'))]);
+
+        PasswordReset::where('email', $user->email)->delete();
+
+        $user->notify(new PasswordResetNotification($user));
+
+    	return redirect('/')->with([
+            'message' => 'Votre mot de passe a été réinitialisé avec succès.',
+            'status' => 'success'
+            ]);  
+    }
+
+    private function accessDenied(Request $request)
+    {
+        auth()->logout();
+        return back()->withInput($request->input())->with([
+            'status' => 'error',
+            'message' => 'Echec de connexion, vous n\'êtes pas autoriser à vous connecter à cet espace.'
+        ]);
+    }
+
+    public function ajax_departement(Request $request)
+    {
+        $delegation_id = $request->input('delegation_id');
+        $departements = Departement::where('delegation_id','=',$delegation_id)->get();
+        return response()->json($departements);
+    }
+    
+
+
+}

@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Http\Controllers\API\Auth;
+
+use App\Http\Controllers\Tools\CredentialsTrait;
+use App\Http\Controllers\Tools\ThrottlesLogins;
+use App\Http\Requests\API\Auth\LoginRequest;
+use Carbon\Carbon;
+use App\Models\User;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Controller;
+use Laravel\Passport\RefreshTokenRepository;
+
+class LoginController extends Controller
+{
+    use CredentialsTrait, ThrottlesLogins;
+
+    public $maxAttempts = 5;
+
+    public $decayMinutes = 10;
+
+    /**
+     * Login default action
+     *
+     * @param LoginRequest $request
+     * @return mixed
+     */
+    public function __invoke(LoginRequest $request)
+    {
+        if (method_exists($this, 'hasTooManyLoginAttempts') &&
+            $this->hasTooManyLoginAttempts($request)) {
+            $this->fireLockoutEvent($request);
+
+            return $this->sendLockoutResponse($request);
+        }
+
+        if (!$this->attemptLogin($request)) {
+            return $this->unauthenticated($request);
+        }
+
+        return $this->userToken($request);
+    }
+
+    /**
+     * Set User Token
+     *
+     * @param Request $request
+     * @return mixed
+     */
+    protected function userToken(Request $request)
+    {
+        $user = $request->user();
+
+        if ((!$user->isDelegue() && !$user->isPisteur() && !$user->isMagasinier() && !$user->isPartner()) || !$user->isActive()) {
+            return $this->accessDenied();
+        }
+
+        $tokenResult = $this->createUserToken($user);
+
+        $token = $tokenResult->token;
+
+        $this->rememberUser($token);
+
+        if ($token->save()) {
+            return $this->sendLoginResponse($tokenResult, $user, $request);
+        }
+        return $this->resourceNotFound();
+    }
+
+    /**
+     * Send Login Response
+     *
+     * @param $tokenResult
+     * @param $user
+     * @param $request
+     * @return JsonResponse
+     */
+    protected function sendLoginResponse($tokenResult, $user, $request)
+    {
+        $this->clearLoginAttempts($request);
+
+        return response()->json([
+            'success' => [
+                'token_type' => 'Bearer',
+                'expires_at' =>
+                    Carbon::parse($tokenResult->token->expires_at)
+                      ->toDateTimeString(),
+                'token' => $tokenResult->accessToken,
+                'data' => User::with('agribusiness', 'buyer', 'roles', 'storages')
+                    ->where('id', $user->id)
+                    ->first()
+            ],
+        ]);
+    }
+
+    /**
+     * Create user token
+     *
+     * @param User $user
+     * @return mixed
+     */
+    protected function createUserToken(User $user)
+    {
+        return $user->createToken('Personal access token', ['*']);
+    }
+
+    /**
+     * Set Remember
+     *
+     * @param $token
+     */
+    protected function rememberUser($token)
+    {
+        $token->expires_at = now()->addMonths(12);
+    }
+
+    /**
+     * Attempt to log the user into the application.
+     *
+     * @param Request $request
+     * @return bool|JsonResponse
+     */
+    protected function attemptLogin(Request $request)
+    {
+        return Auth::attempt(
+            array_merge(
+                $this->credentials($request)
+            ),
+            true
+        );
+    }
+
+    /**
+     * Unauthenticated
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function unauthenticated($request): JsonResponse
+    {
+        // If the login attempt was unsuccessful we will increment the number of attempts
+        // to login and redirect the user back to the login form. Of course, when this
+        // user surpasses their maximum number of attempts they will get locked out.
+        $this->incrementLoginAttempts($request);
+
+        $countLoginAttempts = $this->maxAttempts - $this->countLoginAttempts($request);
+
+        return response()->json([
+            'success' => false,
+            'message' => "Echec de connexion, ".($countLoginAttempts > 0 ? "il vous reste ".($countLoginAttempts === 1 ? "une tentative" : "$countLoginAttempts tentatives")."" : "votre dernière tentative ").", veuillez vérifier vos informations puis réessayer."
+        ], 401);
+    }
+
+    /**
+     * resourceNotFound
+     *
+     * @return JsonResponse
+     */
+    public function resourceNotFound(): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'L\'opération ne s\'est pas bien passée, veuillez réessayer.'
+        ], 400);
+    }
+
+    /**
+     * resourceNotFound
+     *
+     * @return JsonResponse
+     */
+    public function accessDenied(): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'Accès non autorisé.'
+        ], 403);
+    }
+}

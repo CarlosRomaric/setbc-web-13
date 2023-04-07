@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Http\Livewire\Chargement;
+
+use App\Models\Lot;
+use App\Models\Year;
+use App\Models\Chargement;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+
+class ChargementTable extends DataTableComponent
+{
+    use LivewireAlert;
+
+    protected $listeners = ['refreshList' => 'query'];
+    public $lot;
+
+    public array $sortNames = [
+        'created_at' => 'Crée le',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    protected string $tableName = 'lots';
+
+    public function exportSelected()
+    {
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+    
+    public function mount()
+    {
+        $this->lot = new Lot();
+    }
+
+    public function destroySelected()
+    {
+        if ($this->selectedKeys() < 1) {
+            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+
+        } else {
+            DB::table($this->tableName)
+                ->whereIn('id', $this->selectedKeys())
+                ->delete();
+        }
+
+        $this->resetAll();
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Utilisateur')
+            ->format(function ($value, $column, $row) {
+                return $row->user->firstname.' '.$row->user->lastname;
+            }),
+            Column::make('Quantité','quantity'),
+            Column::make('Quantité chargée')
+            ->format(function ($value, $column, $row) {
+                return $row->chargementItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0);
+            }),
+            Column::make('Statut','')
+            ->format(function ($value, $column, $row) {
+
+                $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0);
+                
+                return $load_quantity==$row->quantity ? 'Chargement éffectué' : 'Chargement initié';
+            }),
+            Column::make('Date','')
+            ->format(function ($value, $column, $row) {
+                return date("d-m-Y",strtotime($row->date));
+            }),
+            Column::make('Action(s)', 'id')
+            ->format(function($value, $column, $row) {
+                
+                $nameOne = '';   
+                $nameTwo = '';
+                $nameThree = '';
+
+                $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0);
+                
+           		if(Gate::check('CHARGEMENT DETAIL AJOUT') && $load_quantity<$row->quantity) {    
+                    $nameThree = 'Ajouter un chargement';
+                }
+                
+           		if(Gate::check('CHARGEMENT DETAIL LISTE')) {    
+                    $nameTwo = 'Détails';
+                    $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
+                }
+
+           		if(Gate::check('CHARGEMENT EDITION')) {    
+           			$nameOne = "Modifier";
+        		}
+
+                return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
+            })
+        ];
+    }
+
+    public function query(): Builder
+    {
+        
+        return Chargement::query()
+            ->orderBy('created_at')
+            ->when($this->getFilter('search'), function ($query, $search) {
+                // $query->where('delegation_name', 'like', '%'.$search.'%');
+            });
+    }
+}

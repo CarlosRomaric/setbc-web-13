@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Livewire\DelegueSave;
+
+use App\Models\Agribusiness;
+use App\Models\Role;
+use App\Models\DelegueSave;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use LivewireUI\Modal\ModalComponent;
+use Illuminate\Support\Facades\Mail;
+use App\Utilities\OSms;
+
+class CreateDelegueSave extends ModalComponent
+{
+    use LivewireAlert;
+
+    public $delegue_save;
+	public $agribusiness_id;
+
+    protected $rules = [
+        'delegue_save.reference' => 'required|string|unique:users,reference',
+        'delegue_save.lastname' => 'required|string',
+        'delegue_save.firstname' => 'required|string',
+        'delegue_save.email' => 'required|email|unique:users,email|min:8',
+        'delegue_save.phone' => 'required|unique:users,phone|numeric',
+        'delegue_save.agribusiness_id' => 'required|string',
+        'delegue_save.username' => 'required|string',
+        'delegue_save.address' => 'string',
+        'delegue_save.birthdate' => 'string',
+        'delegue_save.birthplace' => 'string',
+        'delegue_save.city' => 'required|string',
+        'delegue_save.user_id' => 'required|string',
+    ];
+
+    public function mount()
+    {
+        $this->delegue_save = new DelegueSave();
+    }
+
+    public function save()
+    {
+        $this->delegue_save->user_id = auth()->user()->id;
+        $this->delegue_save->phone = $this->delegue_save->phone;
+        $this->delegue_save->username = $this->delegue_save->phone;
+
+    	if(is_null($this->agribusiness_id)){
+	        $this->delegue_save->agribusiness_id = auth()->user()->agribusiness_id;
+        }else{
+	        $this->delegue_save->agribusiness_id = $this->agribusiness_id;
+        }
+        	
+        $agribusiness = Agribusiness::find($this->delegue_save->agribusiness_id);
+        $this->validate();
+        $this->delegue_save->save(); 
+
+        // DelegueSave::post(auth()->user()->token(),$this->delegue_save,$agribusiness->pos_id);
+
+        $this->reset();
+        $this->closeModal();
+
+        $this->alert('success', 'Enregistrement reussi.', [
+            'position' => 'top-end',
+            'timer' => 3000,
+            'toast' => true,
+            'text' => '',
+            'width' => '300',
+        ]);
+
+    	return redirect()->to('/demandes-creations-delegues');
+    }
+
+    public function render()
+    {	
+   		$agribusinesses = Agribusiness::all();
+        return view('livewire.delegue-save.create-delegue-save',compact('agribusinesses'));
+    }
+}

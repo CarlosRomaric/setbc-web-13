@@ -1,0 +1,127 @@
+<?php
+
+namespace App\Http\Livewire\Delegation;
+
+use App\Models\Delegation;
+use App\Models\Lot;
+use App\Models\Year;
+use App\Models\Agribusiness;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+
+class DelegationTable extends DataTableComponent
+{
+    use LivewireAlert;
+
+    protected $listeners = ['refreshList' => 'query'];
+    public $lot;
+
+    public array $sortNames = [
+        'created_at' => 'Crée le',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    protected string $tableName = 'delegations';
+
+    public function exportSelected()
+    {
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+    
+    public function mount()
+    {
+        $this->lot = new Lot();
+    }
+
+    public function destroySelected()
+    {
+        if ($this->selectedKeys() < 1) {
+            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+
+        } else {
+            DB::table($this->tableName)
+                ->whereIn('id', $this->selectedKeys())
+                ->delete();
+        }
+
+        $this->resetAll();
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Délégation','delegation_name')
+        		->format(function ($value, $column, $row) {
+                
+                	$data = "<b>$row->delegation_name</b>";
+                	return view('backend.actions.html', compact('data'));
+                })
+                ->sortable(),
+            Column::make('Nom responsable','manager_lastname')
+        		->format(function ($value, $column, $row) {
+                
+                	$data = "<b>$row->manager_lastname</b>";
+                	return view('backend.actions.html', compact('data'));
+                })
+                ->sortable(),
+            Column::make('Prénom responsable','manager_firstname')
+        		->format(function ($value, $column, $row) {
+                
+                	$data = "<b>$row->manager_firstname</b>";
+                	return view('backend.actions.html', compact('data'));
+                })
+                ->sortable(),
+            Column::make('Contact du reponsable','manager_phone')
+        		->format(function ($value, $column, $row) {
+                
+                	$data = "<b>$row->manager_phone</b>";
+                	return view('backend.actions.html', compact('data'));
+                })
+                ->sortable(),
+            //Column::make('Email du reponsable','manager_email')
+              //  ->sortable(),
+            Column::make('Action(s)', 'id')
+                ->format(function($value, $column, $row) {
+
+                    $nameOne = "";
+                    $nameTwo = "";
+                    $linkTwo = "";
+
+                    // $nameOne = "Modifier";
+
+                    $nameTwo = "Consulter la liste des Coopératives";
+                    $linkTwo = route('backend.agribusinesses.delegation', ['delegation' => $value]);
+
+                    return view('backend.delegation.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                })
+
+        ];
+    }
+
+    public function query(): Builder
+    {
+        
+    return Delegation::query()
+        ->orderBy('delegation_name')
+        ->when($this->getFilter('search'), function ($query, $search) {
+            $query->where('delegation_name', 'like', '%'.$search.'%');
+        });
+    }
+}

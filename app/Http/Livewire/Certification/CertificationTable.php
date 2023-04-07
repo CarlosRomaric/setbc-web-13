@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Http\Livewire\Certification;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use App\Models\Certification;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+
+class CertificationTable extends DataTableComponent
+{
+    use LivewireAlert;
+
+    protected $listeners = ['refreshList' => 'query'];
+
+    public array $sortNames = [
+        'name' => 'Nom',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    protected string $tableName = 'certifications';
+
+    public function exportSelected()
+    {
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function destroySelected()
+    {
+        if ($this->selectedKeys() < 1) {
+            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+
+        } else {
+            DB::table($this->tableName)
+                ->whereIn('id', $this->selectedKeys())
+                ->delete();
+        }
+
+        $this->resetAll();
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Nom', 'name')
+                ->sortable(),
+            Column::make('Code', 'code'),
+            Column::make('Spéculation', 'speculation_id')
+                ->format(function ($value, $column, $row) {
+                    return $row->speculation ? $row->speculation->speculation_name : "";
+                }),
+            Column::make('Actions', 'id')
+                ->format(function($value, $column, $row) {
+                    $nameOne = "";
+                    $linkOne = "";
+                    $nameTwo = "";
+                    $linkTwo = "";
+                    $nameThree = "";
+                    $linkThree = "";
+                    if (Gate::check('CERTIFICATION EDITION')) {
+                        $nameOne = "Modifier";
+                        return view('backend.certifications.actions', compact('nameOne', 'row'));
+                    }
+                    return null;
+                })
+        ];
+    }
+
+    public function query(): Builder
+    {
+        return Certification::query()->orderBy('name');
+    }
+}

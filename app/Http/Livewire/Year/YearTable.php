@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Http\Livewire\Year;
+
+use App\Models\Year;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+
+class YearTable extends DataTableComponent
+{
+    use LivewireAlert;
+
+    protected $listeners = ['refreshList' => 'query'];
+
+    public array $sortNames = [
+        'name' => 'Année',
+        'price' => 'Prix bord champ (FCFA)',
+        'created_at' => 'Crée le',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    protected string $tableName = 'years';
+
+    public function exportSelected()
+    {
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function destroySelected()
+    {
+        if ($this->selectedKeys() < 1) {
+            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+
+        } else {
+            DB::table($this->tableName)
+                ->whereIn('id', $this->selectedKeys())
+                ->delete();
+        }
+
+        $this->resetAll();
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Spéculation')
+                ->format(function($value, $column, $row) {
+                    return $row->speculation->speculation_name;
+                }),
+            Column::make('Campagne')
+                ->format(function($value, $column, $row) {
+                	$state = '';
+                	if($row->state==1){
+                        $state =  'En cours';
+                    }
+                    if($row->state==3){
+                        $state =  'Clôturé';
+                    }
+                    if($row->state==0){
+                        $state =  "En attende d'activation";
+                    }
+                
+                	$data = '<div class="flex flex-row text-cent">
+                        <div class="flex flex-col px">
+                            <div class="text-md font-bold">'.$row->name.'</div>
+                            <div class="text-md font-bold" style="font-size:12px">('.$row->type.' - '.$state.')</div>
+                        </div>
+                    </div>';
+
+                	return view('backend.actions.html', compact('data'));
+                }),
+            Column::make('Période')
+                ->format(function($value, $column, $row) {
+                
+                    $start = date('d-m-Y',strtotime($row->year_start_at));
+                    $end = date('d-m-Y',strtotime($row->year_end_at));
+                
+                	$data = '<div class="flex flex-row text-cent">
+                        <div class="flex flex-col px">
+                            <div class="text-md font-bolder">Du <b>'.$start.'</b></div>
+                            <div class="text-md font-bolder">Au <b>'.$end.'</b></div>
+                        </div>
+                    </div>';
+
+                	return view('backend.actions.html', compact('data'));
+                }),
+            Column::make('Quantitée attendue (KG)')
+                ->format(function($value, $column, $row) {
+
+                    $data = 0;
+
+                    if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
+                        foreach($row->QuotaFarmers()->get() as $quota_farmer){
+                            $data += $quota_farmer->quota;
+                        }
+                    else:
+                		if(!is_null(auth()->user()->agribusiness)){  
+                        	foreach(auth()->user()->agribusiness->Farmers()->get() as $farmer){
+                            	$data += $farmer->QuotaFarmers->where('year_id',$row->id)->first()->quota ?? 0;
+                        	}
+                        }
+                    endif;
+
+                    $data = '<b>'.format_double($data).'</b>';
+                	
+                	return view('backend.actions.html', compact('data'));
+                }),
+            Column::make('Quantitée achetée (KG)')
+                ->format(function($value, $column, $row) {
+                                
+                    if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
+                        $data = format_double(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases WHERE purchase_items.purchase_id=purchases.id AND year_id='$row->id' ")[0]->total_weight+0);
+                    }elseif(auth()->user()->type=='DELEGATION'){
+        				$data = format_double(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,users,agribusinesses WHERE  purchases.year_id='$row->id' AND purchase_items.purchase_id=purchases.id 
+                    	        AND users.id=purchases.user_id AND users.agribusiness_id = agribusinesses.id AND agribusinesses.delegation_id='".auth()->user()->delegation_id."'")[0]->total_weight+0);
+        			}
+                	else{
+                        $data = format_double(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,users WHERE purchase_items.purchase_id=purchases.id
+                                             AND year_id='$row->id' AND users.id=purchases.user_id AND users.agribusiness_id = '".auth()->user()->agribusiness_id."'")[0]->total_weight+0);
+                    }
+                
+                    $data = '<b>'.format_double($data).'</b>';
+                	return view('backend.actions.html', compact('data'));
+
+                }),
+            //Column::make('Potentiel de production (kg/HA)','yield')
+               // ->sortable(),
+            Column::make('Prix Bord Champ (FCFA/KG)', 'price')
+                ->format(function($value, $column, $row) {
+                             
+                    $data = '<b>'.format_double($row->price).'</b>';
+                	return view('backend.actions.html', compact('data'));
+                }),
+            Column::make('Action(s)', 'id')
+                ->format(function($value, $column, $row) {
+
+
+                    if (Gate::check('CAMPAGNE EDITION')) {
+                        
+                        $nameTwo = "";
+                        $linkTwo = "";
+                        $nameOne = "";
+                        $linkThree = "";
+                        $nameThree = "Consulter";
+
+                        if (Gate::check('ACTIVE CAMPAGNE')) {
+                          //  if($this->query()->get()->first()->id==$row->id):
+                                if($row->state==0){
+                                    $nameTwo = "Activer";
+                                    $linkTwo = route('backend.years.activer', ['year' => $value]);
+                                }
+                          //  endif;
+                        }
+                    
+                        if($row->state==0):
+                            $nameOne = "Modifier";
+                        endif;
+
+                        return view('backend.year.actions', compact('nameOne','linkTwo','nameTwo','linkThree','nameThree', 'row'));
+                    }
+                    return null;
+                })
+        ];
+    }
+
+    public function query(): Builder
+    {
+        return Year::query()
+            ->orderBy('created_at','DESC')
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where('name', 'like', '%'.$search.'%');
+                $query->orWhere('type', 'like', '%'.$search.'%');
+                $query->orWhere('price', 'like', '%'.$search.'%');
+                // $query->orWhere('price', 'like', '%'.$search.'%');
+            });
+    }
+}
