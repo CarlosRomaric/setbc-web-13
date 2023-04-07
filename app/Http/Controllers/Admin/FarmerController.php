@@ -69,9 +69,7 @@ class FarmerController extends Controller
 	public function import(Request $request)
     {
     
-    	// created_at
-    	// return DB::select("DELETE FROM farmers where created_at>='2022-10-23' ");
-    	// dd();
+    	dd();
     	$file = fopen(public_path('/csv/'.$request->get('file_name').'.csv'), 'r');
         $i = 1;
 

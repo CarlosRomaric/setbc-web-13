@@ -22,19 +22,13 @@ class LotController extends Controller
      */
     public function index()
     {
-    
-    	$data = DB::select("SELECT * FROM orders,users,agribusinesses
-                    WHERE users.id= orders.user_id
-                    AND agribusinesses.id='".auth()->user()->agribusiness_id."'");
-    
-        return view('backend.lot.index',["data"=>$data]);
+        return view('backend.lot.index');
     }
 
     public function print(Lot $lot)
     {
         $sealeds = $lot->Sealeds()->get();
     	$departement =  Departement::where('id','=',$lot->departement_id)->first();
-        //$pdf = PDF::loadView('backend.lot.print', compact('sealeds','lot'))->setPaper('a4', 'landscape');
         $pdf = PDF::loadView('backend.lot.print', compact('sealeds','lot','departement'))->setPaper('a4');
         return $pdf->stream();
     }

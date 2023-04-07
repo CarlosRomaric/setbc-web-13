@@ -25,14 +25,16 @@ class Agribusiness extends Model
 
     public static function agribusinessBuyQuery($agribusinessId)
     {
-    	
-    	if(is_null(session()->get('year_id'))){
-	        return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,users,years WHERE  purchases.year_id= years.id AND years.state=1 AND purchase_items.purchase_id=purchases.id 
-                            AND users.id=purchases.user_id AND users.agribusiness_id = '$agribusinessId' ")[0]->total_weight+0;
-        }else{
-	        return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,users,years WHERE  purchases.year_id= years.id AND years.id='".session()->get('year_id')."' AND purchase_items.purchase_id=purchases.id 
-                            AND users.id=purchases.user_id AND users.agribusiness_id = '$agribusinessId' ")[0]->total_weight+0;
-        }
+    	$year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
+        $agribusiness = Agribusiness::find($agribusinessId);
+
+        return  $agribusiness->users->reduce(function ($total, $users) use ($year) {
+            return $total + $users->purchases()->where('year_id',$year->id)->get()->reduce(function ($total, $purchase) {
+                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0));
+            }, 0);
+        }, 0);
     }
     
     public function delegation()

@@ -12,10 +12,5 @@ class Index extends Component
     {
         return view('livewire.lot.index');
     }
-
-	public function mount($data)
-    {
-        $this->data = $data;
-    }
 	
 }

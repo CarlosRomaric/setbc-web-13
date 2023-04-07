@@ -1,18 +1,18 @@
 <?php return array (
   'app' => 
   array (
-    'name' => 'SETBC',
+    'name' => 'Laravel',
     'fullname' => 'Système d\'enregistrement des transactions bord champ',
-    'devise' => 'FCFA',
-    'env' => 'production',
+    'devise' => 'XOF',
+    'env' => 'local',
     'debug' => true,
-    'url' => 'http://setbc.ci',
+    'url' => 'http://localhost',
     'asset_url' => NULL,
     'timezone' => 'UTC',
     'locale' => 'fr',
     'fallback_locale' => 'en',
     'faker_locale' => 'en_US',
-    'key' => 'base64:M2/Hl56POeBWoAyVOTsdAucPDD/wCQuruexqYNDw5ec=',
+    'key' => 'base64:iJim/XxwfmCpL9YCJn8NbgSF3NgqygoVR8CTrJLOHcQ=',
     'cipher' => 'AES-256-CBC',
     'providers' => 
     array (
@@ -231,7 +231,7 @@
       'file' => 
       array (
         'driver' => 'file',
-        'path' => '/home/setbc.ci/public_html/storage/framework/cache/data',
+        'path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\framework/cache/data',
       ),
       'memcached' => 
       array (
@@ -275,7 +275,7 @@
         'driver' => 'octane',
       ),
     ),
-    'prefix' => 'setbc_cache',
+    'prefix' => 'laravel_cache',
   ),
   'cors' => 
   array (
@@ -322,11 +322,11 @@
       array (
         'driver' => 'mysql',
         'url' => NULL,
-        'host' => 'localhost',
+        'host' => '127.0.0.1',
         'port' => '3306',
         'database' => 'setbc_ci',
-        'username' => 'setbc_ci',
-        'password' => 'P5dIF8CkW6SPB48',
+        'username' => 'root',
+        'password' => '',
         'unix_socket' => '',
         'charset' => 'utf8mb4',
         'collation' => 'utf8mb4_unicode_ci',
@@ -342,11 +342,11 @@
       array (
         'driver' => 'pgsql',
         'url' => NULL,
-        'host' => 'localhost',
+        'host' => '127.0.0.1',
         'port' => '3306',
         'database' => 'setbc_ci',
-        'username' => 'setbc_ci',
-        'password' => 'P5dIF8CkW6SPB48',
+        'username' => 'root',
+        'password' => '',
         'charset' => 'utf8',
         'prefix' => '',
         'prefix_indexes' => true,
@@ -357,11 +357,11 @@
       array (
         'driver' => 'sqlsrv',
         'url' => NULL,
-        'host' => 'localhost',
+        'host' => '127.0.0.1',
         'port' => '3306',
         'database' => 'setbc_ci',
-        'username' => 'setbc_ci',
-        'password' => 'P5dIF8CkW6SPB48',
+        'username' => 'root',
+        'password' => '',
         'charset' => 'utf8',
         'prefix' => '',
         'prefix_indexes' => true,
@@ -374,7 +374,7 @@
       'options' => 
       array (
         'cluster' => 'redis',
-        'prefix' => 'setbc_database_',
+        'prefix' => 'laravel_database_',
       ),
       'default' => 
       array (
@@ -401,7 +401,7 @@
         'database' => '0',
         'options' => 
         array (
-          'prefix' => 'setbc_horizon:',
+          'prefix' => 'laravel_horizon:',
         ),
       ),
     ),
@@ -413,10 +413,10 @@
     'convert_entities' => true,
     'defines' => 
     array (
-      'font_dir' => '/home/setbc.ci/public_html/storage/fonts',
-      'font_cache' => '/home/setbc.ci/public_html/storage/fonts',
-      'temp_dir' => '/tmp',
-      'chroot' => '/home/setbc.ci/public_html',
+      'font_dir' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\fonts',
+      'font_cache' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\fonts',
+      'temp_dir' => 'C:\\Users\\HP\\AppData\\Local\\Temp',
+      'chroot' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main',
       'enable_font_subsetting' => false,
       'pdf_backend' => 'CPDF',
       'default_media_type' => 'screen',
@@ -536,7 +536,7 @@
     ),
     'temporary_files' => 
     array (
-      'local_path' => '/home/setbc.ci/public_html/storage/framework/cache/laravel-excel',
+      'local_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\framework/cache/laravel-excel',
       'remote_disk' => NULL,
       'remote_prefix' => NULL,
       'force_resync_remote' => NULL,
@@ -550,13 +550,13 @@
       'local' => 
       array (
         'driver' => 'local',
-        'root' => '/home/setbc.ci/public_html/storage/app',
+        'root' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app',
       ),
       'public' => 
       array (
         'driver' => 'local',
-        'root' => '/home/setbc.ci/public_html/storage/app/public',
-        'url' => 'http://setbc.ci/storage',
+        'root' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/public',
+        'url' => 'http://localhost/storage',
         'visibility' => 'public',
       ),
       's3' => 
@@ -573,7 +573,7 @@
     ),
     'links' => 
     array (
-      '/home/setbc.ci/public_html/public/storage' => '/home/setbc.ci/public_html/storage/app/public',
+      'C:\\Users\\HP\\Desktop\\setbc-backend-main\\public\\storage' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/public',
     ),
   ),
   'geoip' => 
@@ -586,7 +586,7 @@
       'maxmind_database' => 
       array (
         'class' => 'Torann\\GeoIP\\Services\\MaxMindDatabase',
-        'database_path' => '/home/setbc.ci/public_html/storage/app/geoip.mmdb',
+        'database_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/geoip.mmdb',
         'update_url' => 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=&suffix=tar.gz',
         'locales' => 
         array (
@@ -608,7 +608,7 @@
         'class' => 'Torann\\GeoIP\\Services\\IPApi',
         'secure' => true,
         'key' => NULL,
-        'continent_path' => '/home/setbc.ci/public_html/storage/app/continents.json',
+        'continent_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/continents.json',
         'lang' => 'en',
       ),
       'ipgeolocation' => 
@@ -616,7 +616,7 @@
         'class' => 'Torann\\GeoIP\\Services\\IPGeoLocation',
         'secure' => true,
         'key' => NULL,
-        'continent_path' => '/home/setbc.ci/public_html/storage/app/continents.json',
+        'continent_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/continents.json',
         'lang' => 'en',
       ),
       'ipdata' => 
@@ -675,7 +675,7 @@
     'domain' => NULL,
     'path' => 'horizon',
     'use' => 'default',
-    'prefix' => 'setbc_horizon:',
+    'prefix' => 'laravel_horizon:',
     'middleware' => 
     array (
       0 => 'web',
@@ -787,13 +787,13 @@
       'single' => 
       array (
         'driver' => 'single',
-        'path' => '/home/setbc.ci/public_html/storage/logs/laravel.log',
+        'path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\logs/laravel.log',
         'level' => 'debug',
       ),
       'daily' => 
       array (
         'driver' => 'daily',
-        'path' => '/home/setbc.ci/public_html/storage/logs/laravel.log',
+        'path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\logs/laravel.log',
         'level' => 'debug',
         'days' => 14,
       ),
@@ -844,7 +844,7 @@
       ),
       'emergency' => 
       array (
-        'path' => '/home/setbc.ci/public_html/storage/logs/laravel.log',
+        'path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\logs/laravel.log',
       ),
     ),
   ),
@@ -856,11 +856,11 @@
       'smtp' => 
       array (
         'transport' => 'smtp',
-        'host' => 'email-smtp.us-east-1.amazonaws.com',
-        'port' => '465',
-        'encryption' => 'ssl',
-        'username' => 'AKIAUFBAR4KX6FPW7EPL',
-        'password' => 'BPF8iUiLMhvUmbe3/nt3F3eEGlTSqm62TsQDjrV3uWRd',
+        'host' => 'mailhog',
+        'port' => '1025',
+        'encryption' => NULL,
+        'username' => NULL,
+        'password' => NULL,
         'timeout' => NULL,
         'auth_mode' => NULL,
       ),
@@ -902,15 +902,15 @@
     ),
     'from' => 
     array (
-      'address' => 'noreply@setbc.ci',
-      'name' => 'SETBC',
+      'address' => NULL,
+      'name' => 'Laravel',
     ),
     'markdown' => 
     array (
       'theme' => 'default',
       'paths' => 
       array (
-        0 => '/home/setbc.ci/public_html/resources/views/vendor/mail',
+        0 => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\resources\\views/vendor/mail',
       ),
     ),
   ),
@@ -966,7 +966,7 @@
   ),
   'queue' => 
   array (
-    'default' => 'redis',
+    'default' => 'sync',
     'connections' => 
     array (
       'sync' => 
@@ -1027,7 +1027,7 @@
       2 => '127.0.0.1',
       3 => '127.0.0.1:8000',
       4 => '::1',
-      5 => 'setbc.ci',
+      5 => 'localhost',
     ),
     'guard' => 
     array (
@@ -1065,7 +1065,7 @@
     'lifetime' => 10,
     'expire_on_close' => false,
     'encrypt' => false,
-    'files' => '/home/setbc.ci/public_html/storage/framework/sessions',
+    'files' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\framework/sessions',
     'connection' => NULL,
     'table' => 'sessions',
     'store' => NULL,
@@ -1074,7 +1074,7 @@
       0 => 2,
       1 => 100,
     ),
-    'cookie' => 'setbc_session',
+    'cookie' => 'laravel_session',
     'path' => '/',
     'domain' => NULL,
     'secure' => true,
@@ -1188,9 +1188,9 @@
   array (
     'paths' => 
     array (
-      0 => '/home/setbc.ci/public_html/resources/views',
+      0 => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\resources\\views',
     ),
-    'compiled' => '/home/setbc.ci/public_html/storage/framework/views',
+    'compiled' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\framework\\views',
   ),
   'flare' => 
   array (
@@ -1259,7 +1259,7 @@
   'livewire' => 
   array (
     'class_namespace' => 'App\\Http\\Livewire',
-    'view_path' => '/home/setbc.ci/public_html/resources/views/livewire',
+    'view_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\resources\\views/livewire',
     'layout' => 'layouts.app',
     'asset_url' => NULL,
     'app_url' => NULL,
