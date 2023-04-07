@@ -47,21 +47,17 @@ class Push
 
     public function balanceByPosId($posId)
     {
-        $token = new Token();
-        $response = Http::acceptJson()
-            ->withToken($token->get())
+        return Http::acceptJson()
+            ->withToken($this->token)
             ->post(config('panelys-push.host')."/api/partner/getVirtualAccountSold", [
                 'posId' => $posId,
                 'username' => '',
             ])->json();
-
-        return $response;
     }
 
     public function transfer($amount, $posId, $senderNumber, $receiverNumber)
     {
     	try {
-
         	$response = Http::acceptJson()
             ->withToken($this->token)
             ->post(config('panelys-push.host')."/api/partner/deposit", [
@@ -92,7 +88,6 @@ class Push
             	'data' => $e->getMessage()
         	];
         }
-
     }
 
 	public function transferByMatricule($amount, $posId, $senderNumber, $matricule)
