@@ -26,6 +26,7 @@ class CreateAgribusinessSignsTable extends Migration
             $table->string('email_pca')->nullable();
             $table->string('managerfistname')->nullable();
             $table->string('managerlastname')->nullable();
+            $table->string('city')->nullable();
             $table->string('phone');
             $table->string('address');
             $table->string('area');
