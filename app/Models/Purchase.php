@@ -82,7 +82,7 @@ class Purchase extends Model
         
         $years = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
     
-        if(auth()->user()->type=='CONSEIL'){
+        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
 
             return $years->purchases()->whereYear('created_at',$year)->whereMonth('created_at',$month)->get()->reduce(function ($total, $purchase) use ($month,$year,$years) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -120,7 +120,7 @@ class Purchase extends Model
     	    
         $years = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
     
-        if(auth()->user()->type=='CONSEIL'){
+        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
 
             return $years->purchases()->whereYear('created_at',$year)->whereMonth('created_at',$month)->get()->reduce(function ($total, $purchase) use ($month,$year,$years) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {

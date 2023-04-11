@@ -10,6 +10,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use App\Models\Year;
+use App\Models\Speculation;
 use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
@@ -174,11 +175,13 @@ class DelegueTable extends DataTableComponent
                     $linkTwo = route('backend.purchases.user', ['user' => $row]);
                     $nameThree = "";
                     $nameFor = "Recharger";
+                    $nameFive = "Debiter";
                     $linkFor = 'delegue.recharger-delegue';
+                    $linkFive = 'delegue.debiter-delegue';
                     $linkThree = "";
                     if (Gate::check('DELEGUE EDITION')) {
                         $nameOne = "Modifier";
-                        return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo','nameFor','linkFor', 'row'));
+                        return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo','nameFor','nameFive','linkFor','linkFive', 'row'));
                     }
                     return null;
                 })

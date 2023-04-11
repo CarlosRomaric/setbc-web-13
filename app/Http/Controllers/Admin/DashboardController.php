@@ -193,7 +193,7 @@ class DashboardController extends Controller
 
     public function total_purchase(){
     
-        if(auth()->user()->type=='CONSEIL'){
+        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
 
             return $this->year->purchases->count();
 
@@ -221,7 +221,7 @@ class DashboardController extends Controller
     private function total_purchase_weight()
     {
     
-        if(auth()->user()->type=='CONSEIL'){
+        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
 
             return $this->year->purchases->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -256,7 +256,7 @@ class DashboardController extends Controller
     private function total_purchase_month_weight()
     {
     
-        if(auth()->user()->type=='CONSEIL'){
+        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
 
             return $this->year->purchases()->whereYear('created_at',date('Y'))->whereMonth('created_at',date('m'))->get()->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -292,7 +292,7 @@ class DashboardController extends Controller
     private function total_purchase_day_weight()
     {
     
-        if(auth()->user()->type=='CONSEIL'){
+        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
 
             return $this->year->purchases()->whereDate('created_at',date('Y-m-d'))->get()->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -381,7 +381,7 @@ class DashboardController extends Controller
     private function total_purchase_delegue()
     {
 
-        if(auth()->user()->type=='CONSEIL'){
+        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
 
             return $this->year->purchases->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {

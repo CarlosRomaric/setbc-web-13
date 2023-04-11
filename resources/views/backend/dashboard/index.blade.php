@@ -181,7 +181,7 @@
             </div>
 
             {{-- <div class="col-md-4">
-                @if(auth()->user()->type=='CONSEIL')
+                @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
                     <h4 class="h4-prime"><b>COOPERATIVE</b></h4>
                     <div class="bg bg-6 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
                         <div class="space-y-2">
@@ -250,7 +250,7 @@
                 <div id="chart" style="height:400px"></div>
             </div>
         </div>
-    @if(auth()->user()->type=='CONSEIL')
+    @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
 	    <div><div id="chart-3" style="height:550px"></div></div>
     @endif	
     
