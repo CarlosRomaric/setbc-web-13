@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\GetSelectedYear;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
@@ -45,15 +46,7 @@ class AgribusinessController extends Controller
         $this->authorize('COOPERATIVE LISTE');
 
         $this->agribusiness = $agribusiness;
-
-        if (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) {
-            $this->year = Year::query()
-                ->where('state', '=', 1)
-                ->whereHas('speculation', fn ($query) => $query->where('speculation_name', '=', 'Cacao'))
-                ->first();
-        } else {
-            $this->year = Year::find(session()->get('year_id'));
-        }
+        $this->year = (new GetSelectedYear)->run();
 
         session()->put('agribusiness_id', $agribusiness->id);
 
