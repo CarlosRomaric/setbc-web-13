@@ -4,10 +4,8 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\Farmer;
-use App\Models\Year;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Log;
 
 class FarmerController extends Controller
 {
@@ -22,8 +20,6 @@ class FarmerController extends Controller
 
     public function index(Request $request)
     {
-        Log::info("user department");
-        Log::info($request->user()->departement);
         $farmers = Farmer::query()
             ->orderBy('lastname')
             ->orderBy('firstname')
@@ -51,8 +47,6 @@ class FarmerController extends Controller
                 ];
             });
 
-            Log::info(count($farmers));
-        
         return response()->json($farmers, 200);
     }
 

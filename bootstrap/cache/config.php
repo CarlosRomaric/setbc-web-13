@@ -1,18 +1,18 @@
 <?php return array (
   'app' => 
   array (
-    'name' => 'Laravel',
+    'name' => 'SETBC',
     'fullname' => 'Système d\'enregistrement des transactions bord champ',
-    'devise' => 'XOF',
+    'devise' => 'FCFA',
     'env' => 'local',
     'debug' => true,
-    'url' => 'http://localhost',
+    'url' => 'http://setbc.ci',
     'asset_url' => NULL,
     'timezone' => 'UTC',
     'locale' => 'fr',
     'fallback_locale' => 'en',
     'faker_locale' => 'en_US',
-    'key' => 'base64:iJim/XxwfmCpL9YCJn8NbgSF3NgqygoVR8CTrJLOHcQ=',
+    'key' => 'base64:M2/Hl56POeBWoAyVOTsdAucPDD/wCQuruexqYNDw5ec=',
     'cipher' => 'AES-256-CBC',
     'providers' => 
     array (
@@ -231,7 +231,7 @@
       'file' => 
       array (
         'driver' => 'file',
-        'path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\framework/cache/data',
+        'path' => '/Users/salioudiabate/codes/laravel/setbc/storage/framework/cache/data',
       ),
       'memcached' => 
       array (
@@ -275,7 +275,7 @@
         'driver' => 'octane',
       ),
     ),
-    'prefix' => 'laravel_cache',
+    'prefix' => 'setbc_cache',
   ),
   'cors' => 
   array (
@@ -314,7 +314,7 @@
       array (
         'driver' => 'sqlite',
         'url' => NULL,
-        'database' => 'setbc_ci',
+        'database' => 'db_setbc_ci',
         'prefix' => '',
         'foreign_key_constraints' => true,
       ),
@@ -322,11 +322,11 @@
       array (
         'driver' => 'mysql',
         'url' => NULL,
-        'host' => '127.0.0.1',
+        'host' => 'localhost',
         'port' => '3306',
-        'database' => 'setbc_ci',
+        'database' => 'db_setbc_ci',
         'username' => 'root',
-        'password' => '',
+        'password' => 'root',
         'unix_socket' => '',
         'charset' => 'utf8mb4',
         'collation' => 'utf8mb4_unicode_ci',
@@ -342,11 +342,11 @@
       array (
         'driver' => 'pgsql',
         'url' => NULL,
-        'host' => '127.0.0.1',
+        'host' => 'localhost',
         'port' => '3306',
-        'database' => 'setbc_ci',
+        'database' => 'db_setbc_ci',
         'username' => 'root',
-        'password' => '',
+        'password' => 'root',
         'charset' => 'utf8',
         'prefix' => '',
         'prefix_indexes' => true,
@@ -357,11 +357,11 @@
       array (
         'driver' => 'sqlsrv',
         'url' => NULL,
-        'host' => '127.0.0.1',
+        'host' => 'localhost',
         'port' => '3306',
-        'database' => 'setbc_ci',
+        'database' => 'db_setbc_ci',
         'username' => 'root',
-        'password' => '',
+        'password' => 'root',
         'charset' => 'utf8',
         'prefix' => '',
         'prefix_indexes' => true,
@@ -374,7 +374,7 @@
       'options' => 
       array (
         'cluster' => 'redis',
-        'prefix' => 'laravel_database_',
+        'prefix' => 'setbc_database_',
       ),
       'default' => 
       array (
@@ -401,7 +401,7 @@
         'database' => '0',
         'options' => 
         array (
-          'prefix' => 'laravel_horizon:',
+          'prefix' => 'setbc_horizon:',
         ),
       ),
     ),
@@ -413,10 +413,10 @@
     'convert_entities' => true,
     'defines' => 
     array (
-      'font_dir' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\fonts',
-      'font_cache' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\fonts',
-      'temp_dir' => 'C:\\Users\\HP\\AppData\\Local\\Temp',
-      'chroot' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main',
+      'font_dir' => '/Users/salioudiabate/codes/laravel/setbc/storage/fonts',
+      'font_cache' => '/Users/salioudiabate/codes/laravel/setbc/storage/fonts',
+      'temp_dir' => '/var/folders/xh/9t1bpch15k9332wkq1b2mmh00000gn/T',
+      'chroot' => '/Users/salioudiabate/codes/laravel/setbc',
       'enable_font_subsetting' => false,
       'pdf_backend' => 'CPDF',
       'default_media_type' => 'screen',
@@ -536,7 +536,7 @@
     ),
     'temporary_files' => 
     array (
-      'local_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\framework/cache/laravel-excel',
+      'local_path' => '/Users/salioudiabate/codes/laravel/setbc/storage/framework/cache/laravel-excel',
       'remote_disk' => NULL,
       'remote_prefix' => NULL,
       'force_resync_remote' => NULL,
@@ -550,13 +550,13 @@
       'local' => 
       array (
         'driver' => 'local',
-        'root' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app',
+        'root' => '/Users/salioudiabate/codes/laravel/setbc/storage/app',
       ),
       'public' => 
       array (
         'driver' => 'local',
-        'root' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/public',
-        'url' => 'http://localhost/storage',
+        'root' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/public',
+        'url' => 'http://setbc.ci/storage',
         'visibility' => 'public',
       ),
       's3' => 
@@ -573,7 +573,7 @@
     ),
     'links' => 
     array (
-      'C:\\Users\\HP\\Desktop\\setbc-backend-main\\public\\storage' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/public',
+      '/Users/salioudiabate/codes/laravel/setbc/public/storage' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/public',
     ),
   ),
   'geoip' => 
@@ -586,7 +586,7 @@
       'maxmind_database' => 
       array (
         'class' => 'Torann\\GeoIP\\Services\\MaxMindDatabase',
-        'database_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/geoip.mmdb',
+        'database_path' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/geoip.mmdb',
         'update_url' => 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=&suffix=tar.gz',
         'locales' => 
         array (
@@ -608,7 +608,7 @@
         'class' => 'Torann\\GeoIP\\Services\\IPApi',
         'secure' => true,
         'key' => NULL,
-        'continent_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/continents.json',
+        'continent_path' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/continents.json',
         'lang' => 'en',
       ),
       'ipgeolocation' => 
@@ -616,7 +616,7 @@
         'class' => 'Torann\\GeoIP\\Services\\IPGeoLocation',
         'secure' => true,
         'key' => NULL,
-        'continent_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\app/continents.json',
+        'continent_path' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/continents.json',
         'lang' => 'en',
       ),
       'ipdata' => 
@@ -675,7 +675,7 @@
     'domain' => NULL,
     'path' => 'horizon',
     'use' => 'default',
-    'prefix' => 'laravel_horizon:',
+    'prefix' => 'setbc_horizon:',
     'middleware' => 
     array (
       0 => 'web',
@@ -787,13 +787,13 @@
       'single' => 
       array (
         'driver' => 'single',
-        'path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\logs/laravel.log',
+        'path' => '/Users/salioudiabate/codes/laravel/setbc/storage/logs/laravel.log',
         'level' => 'debug',
       ),
       'daily' => 
       array (
         'driver' => 'daily',
-        'path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\logs/laravel.log',
+        'path' => '/Users/salioudiabate/codes/laravel/setbc/storage/logs/laravel.log',
         'level' => 'debug',
         'days' => 14,
       ),
@@ -844,7 +844,7 @@
       ),
       'emergency' => 
       array (
-        'path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\logs/laravel.log',
+        'path' => '/Users/salioudiabate/codes/laravel/setbc/storage/logs/laravel.log',
       ),
     ),
   ),
@@ -856,11 +856,11 @@
       'smtp' => 
       array (
         'transport' => 'smtp',
-        'host' => 'mailhog',
-        'port' => '1025',
-        'encryption' => NULL,
-        'username' => NULL,
-        'password' => NULL,
+        'host' => 'email-smtp.us-east-1.amazonaws.com',
+        'port' => '465',
+        'encryption' => 'ssl',
+        'username' => 'AKIAUFBAR4KX6FPW7EPL',
+        'password' => 'BPF8iUiLMhvUmbe3/nt3F3eEGlTSqm62TsQDjrV3uWRd',
         'timeout' => NULL,
         'auth_mode' => NULL,
       ),
@@ -902,15 +902,15 @@
     ),
     'from' => 
     array (
-      'address' => NULL,
-      'name' => 'Laravel',
+      'address' => 'noreply@setbc.ci',
+      'name' => 'SETBC',
     ),
     'markdown' => 
     array (
       'theme' => 'default',
       'paths' => 
       array (
-        0 => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\resources\\views/vendor/mail',
+        0 => '/Users/salioudiabate/codes/laravel/setbc/resources/views/vendor/mail',
       ),
     ),
   ),
@@ -966,7 +966,7 @@
   ),
   'queue' => 
   array (
-    'default' => 'sync',
+    'default' => 'redis',
     'connections' => 
     array (
       'sync' => 
@@ -1027,7 +1027,7 @@
       2 => '127.0.0.1',
       3 => '127.0.0.1:8000',
       4 => '::1',
-      5 => 'localhost',
+      5 => 'setbc.ci',
     ),
     'guard' => 
     array (
@@ -1065,7 +1065,7 @@
     'lifetime' => 10,
     'expire_on_close' => false,
     'encrypt' => false,
-    'files' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\framework/sessions',
+    'files' => '/Users/salioudiabate/codes/laravel/setbc/storage/framework/sessions',
     'connection' => NULL,
     'table' => 'sessions',
     'store' => NULL,
@@ -1074,7 +1074,7 @@
       0 => 2,
       1 => 100,
     ),
-    'cookie' => 'laravel_session',
+    'cookie' => 'setbc_session',
     'path' => '/',
     'domain' => NULL,
     'secure' => true,
@@ -1188,9 +1188,9 @@
   array (
     'paths' => 
     array (
-      0 => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\resources\\views',
+      0 => '/Users/salioudiabate/codes/laravel/setbc/resources/views',
     ),
-    'compiled' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\storage\\framework\\views',
+    'compiled' => '/Users/salioudiabate/codes/laravel/setbc/storage/framework/views',
   ),
   'flare' => 
   array (
@@ -1259,7 +1259,7 @@
   'livewire' => 
   array (
     'class_namespace' => 'App\\Http\\Livewire',
-    'view_path' => 'C:\\Users\\HP\\Desktop\\setbc-backend-main\\resources\\views/livewire',
+    'view_path' => '/Users/salioudiabate/codes/laravel/setbc/resources/views/livewire',
     'layout' => 'layouts.app',
     'asset_url' => NULL,
     'app_url' => NULL,
