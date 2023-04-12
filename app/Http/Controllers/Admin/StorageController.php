@@ -18,10 +18,12 @@ class StorageController extends Controller
      * @return Application|Factory|View
      * @throws AuthorizationException
      */
+
+	public $year;
+
     public function index()
     {
         $this->authorize('MAGASIN LISTE');
-
         return view('backend.storage.index');
     }
 

@@ -93,13 +93,12 @@ class AgribusinessController extends Controller
 
     public function year()
     {
-    	$data =  $this->year;
-        return date('Y', strtotime($this->year->year));
+    	$data = $this->year;
     }
 
     public function total_purchase()
     {
-        return  $this->agribusiness->users->reduce(function ($total, $users) {
+        return $this->agribusiness->users->reduce(function ($total, $users) {
             return $total + $users->purchases->reduce(function ($total, $purchase) {
                 return $purchase->year_id == $this->year->id ? 1 : 0;
             }, 0);
