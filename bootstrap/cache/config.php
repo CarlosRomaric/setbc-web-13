@@ -1,18 +1,18 @@
 <?php return array (
   'app' => 
   array (
-    'name' => 'SETBC',
+    'name' => 'BO SETBC',
     'fullname' => 'Système d\'enregistrement des transactions bord champ',
-    'devise' => 'FCFA',
+    'devise' => 'XOF',
     'env' => 'local',
     'debug' => true,
-    'url' => 'http://setbc.ci',
+    'url' => 'http://localhost',
     'asset_url' => NULL,
     'timezone' => 'UTC',
     'locale' => 'fr',
     'fallback_locale' => 'en',
     'faker_locale' => 'en_US',
-    'key' => 'base64:M2/Hl56POeBWoAyVOTsdAucPDD/wCQuruexqYNDw5ec=',
+    'key' => 'base64:RmLEQ1pgJv9BJUm0jOFA2LHx82O/NtIetlh7deA3tSE=',
     'cipher' => 'AES-256-CBC',
     'providers' => 
     array (
@@ -231,7 +231,7 @@
       'file' => 
       array (
         'driver' => 'file',
-        'path' => '/Users/salioudiabate/codes/laravel/setbc/storage/framework/cache/data',
+        'path' => 'C:\\laragon\\www\\setbc-backend\\storage\\framework/cache/data',
       ),
       'memcached' => 
       array (
@@ -275,7 +275,7 @@
         'driver' => 'octane',
       ),
     ),
-    'prefix' => 'setbc_cache',
+    'prefix' => 'bo_setbc_cache',
   ),
   'cors' => 
   array (
@@ -314,7 +314,7 @@
       array (
         'driver' => 'sqlite',
         'url' => NULL,
-        'database' => 'db_setbc_ci',
+        'database' => 'setbc-test',
         'prefix' => '',
         'foreign_key_constraints' => true,
       ),
@@ -322,11 +322,11 @@
       array (
         'driver' => 'mysql',
         'url' => NULL,
-        'host' => 'localhost',
+        'host' => '127.0.0.1',
         'port' => '3306',
-        'database' => 'db_setbc_ci',
+        'database' => 'setbc-test',
         'username' => 'root',
-        'password' => 'root',
+        'password' => '',
         'unix_socket' => '',
         'charset' => 'utf8mb4',
         'collation' => 'utf8mb4_unicode_ci',
@@ -342,11 +342,11 @@
       array (
         'driver' => 'pgsql',
         'url' => NULL,
-        'host' => 'localhost',
+        'host' => '127.0.0.1',
         'port' => '3306',
-        'database' => 'db_setbc_ci',
+        'database' => 'setbc-test',
         'username' => 'root',
-        'password' => 'root',
+        'password' => '',
         'charset' => 'utf8',
         'prefix' => '',
         'prefix_indexes' => true,
@@ -357,11 +357,11 @@
       array (
         'driver' => 'sqlsrv',
         'url' => NULL,
-        'host' => 'localhost',
+        'host' => '127.0.0.1',
         'port' => '3306',
-        'database' => 'db_setbc_ci',
+        'database' => 'setbc-test',
         'username' => 'root',
-        'password' => 'root',
+        'password' => '',
         'charset' => 'utf8',
         'prefix' => '',
         'prefix_indexes' => true,
@@ -374,7 +374,7 @@
       'options' => 
       array (
         'cluster' => 'redis',
-        'prefix' => 'setbc_database_',
+        'prefix' => 'bo_setbc_database_',
       ),
       'default' => 
       array (
@@ -401,7 +401,7 @@
         'database' => '0',
         'options' => 
         array (
-          'prefix' => 'setbc_horizon:',
+          'prefix' => 'bo_setbc_horizon:',
         ),
       ),
     ),
@@ -413,10 +413,10 @@
     'convert_entities' => true,
     'defines' => 
     array (
-      'font_dir' => '/Users/salioudiabate/codes/laravel/setbc/storage/fonts',
-      'font_cache' => '/Users/salioudiabate/codes/laravel/setbc/storage/fonts',
-      'temp_dir' => '/var/folders/xh/9t1bpch15k9332wkq1b2mmh00000gn/T',
-      'chroot' => '/Users/salioudiabate/codes/laravel/setbc',
+      'font_dir' => 'C:\\laragon\\www\\setbc-backend\\storage\\fonts',
+      'font_cache' => 'C:\\laragon\\www\\setbc-backend\\storage\\fonts',
+      'temp_dir' => 'C:\\Users\\CC3AF~1.NGU\\AppData\\Local\\Temp',
+      'chroot' => 'C:\\laragon\\www\\setbc-backend',
       'enable_font_subsetting' => false,
       'pdf_backend' => 'CPDF',
       'default_media_type' => 'screen',
@@ -536,7 +536,7 @@
     ),
     'temporary_files' => 
     array (
-      'local_path' => '/Users/salioudiabate/codes/laravel/setbc/storage/framework/cache/laravel-excel',
+      'local_path' => 'C:\\laragon\\www\\setbc-backend\\storage\\framework/cache/laravel-excel',
       'remote_disk' => NULL,
       'remote_prefix' => NULL,
       'force_resync_remote' => NULL,
@@ -550,13 +550,13 @@
       'local' => 
       array (
         'driver' => 'local',
-        'root' => '/Users/salioudiabate/codes/laravel/setbc/storage/app',
+        'root' => 'C:\\laragon\\www\\setbc-backend\\storage\\app',
       ),
       'public' => 
       array (
         'driver' => 'local',
-        'root' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/public',
-        'url' => 'http://setbc.ci/storage',
+        'root' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/public',
+        'url' => 'http://localhost/storage',
         'visibility' => 'public',
       ),
       's3' => 
@@ -573,7 +573,7 @@
     ),
     'links' => 
     array (
-      '/Users/salioudiabate/codes/laravel/setbc/public/storage' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/public',
+      'C:\\laragon\\www\\setbc-backend\\public\\storage' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/public',
     ),
   ),
   'geoip' => 
@@ -586,7 +586,7 @@
       'maxmind_database' => 
       array (
         'class' => 'Torann\\GeoIP\\Services\\MaxMindDatabase',
-        'database_path' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/geoip.mmdb',
+        'database_path' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/geoip.mmdb',
         'update_url' => 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=&suffix=tar.gz',
         'locales' => 
         array (
@@ -608,7 +608,7 @@
         'class' => 'Torann\\GeoIP\\Services\\IPApi',
         'secure' => true,
         'key' => NULL,
-        'continent_path' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/continents.json',
+        'continent_path' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/continents.json',
         'lang' => 'en',
       ),
       'ipgeolocation' => 
@@ -616,7 +616,7 @@
         'class' => 'Torann\\GeoIP\\Services\\IPGeoLocation',
         'secure' => true,
         'key' => NULL,
-        'continent_path' => '/Users/salioudiabate/codes/laravel/setbc/storage/app/continents.json',
+        'continent_path' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/continents.json',
         'lang' => 'en',
       ),
       'ipdata' => 
@@ -675,7 +675,7 @@
     'domain' => NULL,
     'path' => 'horizon',
     'use' => 'default',
-    'prefix' => 'setbc_horizon:',
+    'prefix' => 'bo_setbc_horizon:',
     'middleware' => 
     array (
       0 => 'web',
@@ -787,13 +787,13 @@
       'single' => 
       array (
         'driver' => 'single',
-        'path' => '/Users/salioudiabate/codes/laravel/setbc/storage/logs/laravel.log',
+        'path' => 'C:\\laragon\\www\\setbc-backend\\storage\\logs/laravel.log',
         'level' => 'debug',
       ),
       'daily' => 
       array (
         'driver' => 'daily',
-        'path' => '/Users/salioudiabate/codes/laravel/setbc/storage/logs/laravel.log',
+        'path' => 'C:\\laragon\\www\\setbc-backend\\storage\\logs/laravel.log',
         'level' => 'debug',
         'days' => 14,
       ),
@@ -844,7 +844,7 @@
       ),
       'emergency' => 
       array (
-        'path' => '/Users/salioudiabate/codes/laravel/setbc/storage/logs/laravel.log',
+        'path' => 'C:\\laragon\\www\\setbc-backend\\storage\\logs/laravel.log',
       ),
     ),
   ),
@@ -856,11 +856,11 @@
       'smtp' => 
       array (
         'transport' => 'smtp',
-        'host' => 'email-smtp.us-east-1.amazonaws.com',
+        'host' => 'smtp.googlemail.com',
         'port' => '465',
         'encryption' => 'ssl',
-        'username' => 'AKIAUFBAR4KX6FPW7EPL',
-        'password' => 'BPF8iUiLMhvUmbe3/nt3F3eEGlTSqm62TsQDjrV3uWRd',
+        'username' => 'info.ahio225@gmail.com',
+        'password' => 'bycwvegjcxetwnmx',
         'timeout' => NULL,
         'auth_mode' => NULL,
       ),
@@ -902,15 +902,15 @@
     ),
     'from' => 
     array (
-      'address' => 'noreply@setbc.ci',
-      'name' => 'SETBC',
+      'address' => 'info.ahio225@gmail.com',
+      'name' => 'BO SETBC',
     ),
     'markdown' => 
     array (
       'theme' => 'default',
       'paths' => 
       array (
-        0 => '/Users/salioudiabate/codes/laravel/setbc/resources/views/vendor/mail',
+        0 => 'C:\\laragon\\www\\setbc-backend\\resources\\views/vendor/mail',
       ),
     ),
   ),
@@ -966,7 +966,7 @@
   ),
   'queue' => 
   array (
-    'default' => 'redis',
+    'default' => 'sync',
     'connections' => 
     array (
       'sync' => 
@@ -1027,7 +1027,7 @@
       2 => '127.0.0.1',
       3 => '127.0.0.1:8000',
       4 => '::1',
-      5 => 'setbc.ci',
+      5 => 'localhost',
     ),
     'guard' => 
     array (
@@ -1065,7 +1065,7 @@
     'lifetime' => 10,
     'expire_on_close' => false,
     'encrypt' => false,
-    'files' => '/Users/salioudiabate/codes/laravel/setbc/storage/framework/sessions',
+    'files' => 'C:\\laragon\\www\\setbc-backend\\storage\\framework/sessions',
     'connection' => NULL,
     'table' => 'sessions',
     'store' => NULL,
@@ -1074,7 +1074,7 @@
       0 => 2,
       1 => 100,
     ),
-    'cookie' => 'setbc_session',
+    'cookie' => 'bo_setbc_session',
     'path' => '/',
     'domain' => NULL,
     'secure' => true,
@@ -1188,9 +1188,9 @@
   array (
     'paths' => 
     array (
-      0 => '/Users/salioudiabate/codes/laravel/setbc/resources/views',
+      0 => 'C:\\laragon\\www\\setbc-backend\\resources\\views',
     ),
-    'compiled' => '/Users/salioudiabate/codes/laravel/setbc/storage/framework/views',
+    'compiled' => 'C:\\laragon\\www\\setbc-backend\\storage\\framework\\views',
   ),
   'flare' => 
   array (
@@ -1259,7 +1259,7 @@
   'livewire' => 
   array (
     'class_namespace' => 'App\\Http\\Livewire',
-    'view_path' => '/Users/salioudiabate/codes/laravel/setbc/resources/views/livewire',
+    'view_path' => 'C:\\laragon\\www\\setbc-backend\\resources\\views/livewire',
     'layout' => 'layouts.app',
     'asset_url' => NULL,
     'app_url' => NULL,
