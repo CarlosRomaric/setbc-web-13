@@ -42,32 +42,15 @@ class FarmerController extends Controller
             ->where(
                 'departement', '=', $request->user()->departement
             )
-            ->get()
-            ->filter(fn ($farmer) => !empty($farmer->phone) && substr($farmer->phone, 0, 2) != '99')
-            ->transform(function ($farmer) {
-                return [
-                    'id' => $farmer->id,
-                    'identifier' => $farmer->identifier,
-                    'agribusiness' => $farmer->agribusiness,
-                    'lastname' => $farmer->lastname,
-                    'firstname' => $farmer->firstname,
-                    'civility' => $farmer->civility,
-                    'phone' => $farmer->phone,
-                    'birth_place' => $farmer->birth_place,
-                    'birthday' => Carbon::parse($farmer->birthday)->format('d/m/Y'),
-                    'residence' => $farmer->residence,
-                    'delegation' => $farmer->delegation,
-                	'departement' => $farmer->departement,
-                    'picture' => $farmer->picture,
-                    'created_at' => Carbon::parse($farmer->created_at)->format('Y-m-d H:i:s'),
-                    'updated_at' => Carbon::parse($farmer->updated_at)->format('Y-m-d H:i:s')
-                ];
-            })->first();
+            ->where(DB::raw("substring(phone,1, 2)"), '!=', '99')
+            ->orderBy('lastname')
+            ->orderBy('firstname')
+            ->first();
 
         return response()->json([
             'success' => true,
-            'message' => 'Farmers list returned successfully.',
-            'data' => $farmer
+            'message' => 'Farmer information returned successfully.',
+            'data' => new FarmerResource($farmer)
         ]);
     }
 
