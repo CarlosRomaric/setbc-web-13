@@ -10,7 +10,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Passport\HasApiTokens;
 use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
-use Log;
+
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, UserRoleTrait, AuthenticationLoggable, RetrievingByTypeTrait;
@@ -37,10 +37,6 @@ class User extends Authenticatable
         'is_active',
         'last_password_change_date'
     ];
-
-	public $HOST = 'https://partnerapi.panelys.com';
-    public $_username = 'gelico@panelyscash.com';
-    public $_password = 'QgDiR3suDGS8+tTTQDFMM=';
 
     /**
      * The attributes that should be hidden for serialization.
@@ -141,29 +137,26 @@ class User extends Authenticatable
             }, 0);
     }
 
-	public function isActive() 
+	public function isActive()
     {
         return $this->is_active;
     }
 
     public function getToken()
     {
-    	
         $username = '';
         $password = '';
-    
+
     	if(!is_null($this->agribusiness_id) || !is_null($this->buyer_id)){
-        	
-        	$username = $this->_username;
-        	$password = $this->_password;
+
+            $username = config('panelys-push.username');
+            $password = config('panelys-push.password');
         }
-    
-    
-    	if($username=='' || $password=='')
+
+    	if ($username == '' || $password == '')
         	return false;
-    
-    
-        $url = $this->HOST."/api/users/signin";
+
+        $url = config('panelys-push.host')."/api/users/signin";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -190,23 +183,19 @@ class User extends Authenticatable
 
         $resp = curl_exec($curl);
         curl_close($curl);
-    
+
         return json_decode($resp)->access_token ?? false;
     }
-
 
     public function token()
     {
-        	
-       $username = $this->_username;
-       $password = $this->_password;
-    
-    
-    	if($username=='' || $password=='')
+       $username = config('panelys-push.username');
+       $password = config('panelys-push.password');
+
+    	if ($username == '' || $password == '')
         	return false;
-    
-    
-        $url = $this->HOST."/api/users/signin";
+
+        $url = config('panelys-push.host')."/api/users/signin";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -233,15 +222,14 @@ class User extends Authenticatable
 
         $resp = curl_exec($curl);
         curl_close($curl);
-    
+
         return json_decode($resp)->access_token ?? false;
     }
-	
+
 
     public function getSolde($token)
     {
-    	 
-    	$url = $this->HOST."/api/partner/getVirtualAccountSold";
+    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -264,21 +252,16 @@ class User extends Authenticatable
 
         $resp = curl_exec($curl);
         curl_close($curl);
-    
-    	// dd($resp);
-    
+
         return json_decode($resp);
     }
 
-
-
     public function RechargementS3AwsPanelys($data)
     {
-    	 
-    	$url = $this->HOST."/api/partner/doCoopProvision";
-    
+    	$url = config('panelys-push.host')."/api/partner/doCoopProvision";
+
     	$token = $this->getToken();
-    
+
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
         curl_setopt($curl, CURLOPT_POST, true);
@@ -297,16 +280,14 @@ class User extends Authenticatable
 
         $resp = curl_exec($curl);
         curl_close($curl);
-    
-    	
-    
+
         return json_decode($resp);
     }
-	
 
-    public function fee($token,$amount,$number){
 
-      $url = $this->HOST."/api/calculateFeesByAccount";
+    public function fee($token, $amount, $number) {
+
+      $url = config('panelys-push.host')."/api/calculateFeesByAccount";
 
       $curl = curl_init($url);
       curl_setopt($curl, CURLOPT_URL, $url);
@@ -336,14 +317,14 @@ class User extends Authenticatable
 
       $resp = curl_exec($curl);
       curl_close($curl);
-      return json_decode($resp);
 
+      return json_decode($resp);
     }
 
 
     public function feeInverse($token,$amount,$number){
 
-      $url = $this->HOST."/api/getFeesInverse";
+      $url = config('panelys-push.host')."/api/getFeesInverse";
 
       $curl = curl_init($url);
       curl_setopt($curl, CURLOPT_URL, $url);
@@ -373,14 +354,14 @@ class User extends Authenticatable
 
       $resp = curl_exec($curl);
       curl_close($curl);
-      return json_decode($resp);
 
+      return json_decode($resp);
     }
 
     public function getSoldeByUser($token)
     {
-    	 
-    	$url = $this->HOST."/api/partner/getVirtualAccountSold";
+
+    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -403,29 +384,19 @@ class User extends Authenticatable
 
         $resp = curl_exec($curl);
         curl_close($curl);
-    
+
         return json_decode($resp);
     }
 
-	
     public function RechargementUser($token,$users,$amount)
     {
-        Log::info("ammmmouunnttt");
-        Log::info($amount);
-        Log::info("inside rechargement User");
     	$receiverNumber = $users->username_panelys;
-        
-        Log::info("receiver Number");
-        Log::info($receiverNumber);
 
         $object_solde = $this->getSolde($token);
 
-        Log::info("object solde");
-        Log::info(json_encode($object_solde));
-    
-        if(isset($object_solde->object) && count($object_solde->object)>0):
-           
-    		foreach($object_solde->object as $data){
+        if (isset($object_solde->object) && count($object_solde->object) > 0):
+
+    		foreach($object_solde->object as $data) {
 
 		        if($data->isManager){
 
@@ -436,8 +407,8 @@ class User extends Authenticatable
         else:
             return false;
     	endif;
-    	 
-    	$url = $this->HOST."/api/partner/virtualAccountTransferSupervisorToAgent";
+
+    	$url = config('panelys-push.host')."/api/partner/virtualAccountTransferSupervisorToAgent";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -451,9 +422,7 @@ class User extends Authenticatable
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
         $data = '{"amount":'.$amount.',"posId":'.$posId.',"receiverNumber":'.$receiverNumber.',"senderNumber":'.$senderNumber.'}';
-        Log::info("data object sent to panelys");
-        Log::info($data);
- 	  	//dd($data);
+
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
 
         //for debug only!
@@ -463,10 +432,8 @@ class User extends Authenticatable
         $resp = curl_exec($curl);
         curl_close($curl);
 
-    
+
         return json_decode($resp);
     }
-	
-	
-	
+
 }

@@ -12,10 +12,9 @@ class DelegueSave extends Model
         'updated_at'
     ];
 
-    public static function post($token,$delegue_save,$pos_id)
+    public static function post($token, $delegue_save, $pos_id)
     {
-    	 
-    	$url = "https://partnerapi.panelys.com/api/initDelgCreation";
+    	$url = config('panelys-push.host')."/api/initDelgCreation";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -47,7 +46,7 @@ class DelegueSave extends Model
 
         $resp = curl_exec($curl);
         curl_close($curl);
-    
+
         return json_decode($resp);
     }
 }

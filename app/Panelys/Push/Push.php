@@ -24,7 +24,7 @@ class Push
     {
         $response = Http::acceptJson()
             ->withToken($this->token)
-            ->post("https://partnerapi.panelys.com/api/partner/getVirtualAccountSold", [
+            ->post(config('panelys-push.host')."/api/partner/getVirtualAccountSold", [
                 'posId' => '',
                 'username' => $username,
             ])->json();
@@ -50,7 +50,7 @@ class Push
         $token = new Token();
         $response = Http::acceptJson()
             ->withToken($token->get())
-            ->post("https://partnerapi.panelys.com/api/partner/getVirtualAccountSold", [
+            ->post(config('panelys-push.host')."/api/partner/getVirtualAccountSold", [
                 'posId' => $posId,
                 'username' => '',
             ])->json();
@@ -61,16 +61,16 @@ class Push
     public function transfer($amount, $posId, $senderNumber, $receiverNumber)
     {
     	try {
-        
+
         	$response = Http::acceptJson()
             ->withToken($this->token)
-            ->post("https://partnerapi.panelys.com/api/partner/deposit", [
+            ->post(config('panelys-push.host')."/api/partner/deposit", [
                 'amount' => $amount,
                 'posId' => $posId,
                 'senderNumber' => $senderNumber,
                 'receiverNumber' => $receiverNumber,
             ])->json();
-    
+
        		if (is_array($response) && array_key_exists('code', $response) && $response['code'] === '00') {
             	return [
                 	'success' => true,
@@ -84,7 +84,7 @@ class Push
             	'message' => 'UV transfer to the farmer failed.',
             	'data' => $response
         	];
-        
+
         } catch (Exception $e) {
         	return [
             	'success' => false,
@@ -92,7 +92,7 @@ class Push
             	'data' => $e->getMessage()
         	];
         }
-        
+
     }
 
 	public function transferByMatricule($amount, $posId, $senderNumber, $matricule)
@@ -101,7 +101,7 @@ class Push
 
             $response = Http::acceptJson()
                 ->withToken($this->token)
-                ->post("https://partnerapi.panelys.com/api/partner/depositbyMatricule", [
+                ->post(config('panelys-push.host')."/api/partner/depositbyMatricule", [
                     'amount' => $amount,
                     'posId' => $posId,
                     'senderNumber' => $senderNumber,
