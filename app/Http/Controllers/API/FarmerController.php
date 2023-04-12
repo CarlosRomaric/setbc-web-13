@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\FarmerResource;
 use App\Models\Farmer;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class FarmerController extends Controller
@@ -43,8 +42,6 @@ class FarmerController extends Controller
                 'departement', '=', $request->user()->departement
             )
             ->where(DB::raw("substring(phone,1, 2)"), '!=', '99')
-            ->orderBy('lastname')
-            ->orderBy('firstname')
             ->first();
 
         return response()->json([
@@ -53,6 +50,5 @@ class FarmerController extends Controller
             'data' => new FarmerResource($farmer)
         ]);
     }
-
 
 }
