@@ -30,7 +30,11 @@ class FarmerController extends Controller
             ->where(DB::raw("substring(phone,1, 2)"), '!=', '99')
             ->paginate($request->get('perPage', 100));
 
-        return FarmerResource::collection($farmers);
+        return FarmerResource::collection($farmers)
+            ->additional([
+                'success' => true,
+                'message' => 'Returned farmers list.'
+            ]);
     }
 
     public function findByIdentifier(Request $request, $identifier)
@@ -44,11 +48,11 @@ class FarmerController extends Controller
             ->where(DB::raw("substring(phone,1, 2)"), '!=', '99')
             ->first();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Farmer information returned successfully.',
-            'data' => new FarmerResource($farmer)
-        ]);
+        return (new FarmerResource($farmer))
+            ->additional([
+                'success' => true,
+                'message' => 'Farmer information returned successfully.',
+            ]);
     }
 
 }
