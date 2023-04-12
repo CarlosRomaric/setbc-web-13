@@ -70,40 +70,30 @@ class PisteurTable extends DataTableComponent
                 ->sortable(),
             Column::make('Contact', 'phone')
                 ->sortable(),
-            Column::make('Qte achetée (Kg)')
-                ->format(function ($value, $column, $row) {
-                    //return $row->quantityBuyed();
-                
-		    	if(is_null(session()->get('year_id'))){
-                    return format_amount(DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id=purchases.year_id AND state=1
-                    AND `user_id`='$row->id'")[0]->weight+0);
-                }else{
-                    return format_amount(DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id=purchases.year_id AND years.id='".session()->get('year_id')."'
-                    AND `user_id`='$row->id'")[0]->weight+0);
-                }
-                }),
-            Column::make('Qte livrée (Kg)')
-                ->format(function ($value, $column, $row) {
-					
-                
-			    	if(is_null(session()->get('year_id'))){
+                Column::make('Qte achetée (Kg)')
+                    ->format(function ($value, $column, $row) {
+                    
+                        return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                    return $t + $item->weight;
+                                }, 0));
+                        }, 0);
     
-                		return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                            AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchase_items.status='CORRECT' AND  purchases.year_id= years.id AND years.state=1
-                            AND users.id=purchases.user_id AND `user_id`='$row->id'")[0]->total_weight+0);
-                    }else{
-                    	
-                		return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                            AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchase_items.status='CORRECT' AND  purchases.year_id= years.id AND years.id='".session()->get('year_id')."'
-                            AND users.id=purchases.user_id AND `user_id`='$row->id'")[0]->total_weight+0);
-                    }
                 }),
+                Column::make('Qte livrée (Kg)')
+                    ->format(function ($value, $column, $row) {
+                        
+                        
+                        return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                                    return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                                        return $total + $purchase_item->weight;
+                                    }, 0));
+                                }, 0));
+                        }, 0);
+    
+                        
+                    }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     $nameOne = "";
@@ -155,40 +145,30 @@ class PisteurTable extends DataTableComponent
                     	return 0;
                 
                 }),
-            Column::make('Qte achetée (Kg)')
-                ->format(function ($value, $column, $row) {
-                    //return $row->quantityBuyed();
-                
-		    	if(is_null(session()->get('year_id'))){
-                    return DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id=purchases.year_id AND state=1
-                    AND `user_id`='$row->id'")[0]->weight+0;
-                }else{
-                    return DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id=purchases.year_id AND years.id='".session()->get('year_id')."'
-                    AND `user_id`='$row->id'")[0]->weight+0;
-                }
-                }),
-            Column::make('Qte livrée (Kg)')
-                ->format(function ($value, $column, $row) {
-					
-                
-			    	if(is_null(session()->get('year_id'))){
+                Column::make('Qte achetée (Kg)')
+                    ->format(function ($value, $column, $row) {
+                    
+                        return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                    return $t + $item->weight;
+                                }, 0));
+                        }, 0);
     
-                		return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                            AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchase_items.status='CORRECT' AND  purchases.year_id= years.id AND years.state=1
-                            AND users.id=purchases.user_id AND `user_id`='$row->id'")[0]->total_weight+0;
-                    }else{
-                    	
-                		return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                            AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchase_items.status='CORRECT' AND  purchases.year_id= years.id AND years.id='".session()->get('year_id')."'
-                            AND users.id=purchases.user_id AND `user_id`='$row->id'")[0]->total_weight+0;
-                    }
                 }),
+                Column::make('Qte livrée (Kg)')
+                    ->format(function ($value, $column, $row) {
+                        
+                        
+                        return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                                    return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                                        return $total + $purchase_item->weight;
+                                    }, 0));
+                                }, 0));
+                        }, 0);
+    
+                        
+                    }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     $nameOne = "";

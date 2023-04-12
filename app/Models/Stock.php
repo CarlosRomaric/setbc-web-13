@@ -26,19 +26,20 @@ class Stock
 
     public static function agribusinessVerifiedStockQuery($agribusinessId)
     {
-    
-    	if(is_null(session()->get('year_id'))){
 
-	        return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                           AND verified_purchase_items.purchase_item_id=purchase_items.id
-                           AND verified_purchase_items.status='CORRECT'  AND  purchases.year_id= years.id AND years.state=1
-                           AND users.id=purchases.user_id AND users.agribusiness_id = '$agribusinessId' ")[0]->total_weight+0;
-        }else{
-	        return DB::select("SELECT SUM(`weight`) as total_weight FROM purchase_items,purchases,verified_purchase_items,users,years WHERE purchase_items.purchase_id=purchases.id 
-                           AND verified_purchase_items.purchase_item_id=purchase_items.id
-                           AND verified_purchase_items.status='CORRECT'  AND  purchases.year_id= years.id AND years.id='".session()->get('year_id')."'
-                           AND users.id=purchases.user_id AND users.agribusiness_id = '$agribusinessId' ")[0]->total_weight+0;
-        }
+        $years = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
+    
+    	$agribusiness = Agribusiness::find($agribusinessId);
+
+        return $agribusiness->storages->reduce(function ($total, $storage) use ($years) {
+            return $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) use ($years) {
+                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) use ($years) {
+                        $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+                        if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name==$years->speculation->speculation_name)
+                            return $t + $Verified_purchase_item->purchaseItem->weight;
+                    }, 0));
+            }, 0);
+        }, 0);
     }
 
     public static function agribusinessUnVerifiedStock($agribusinessId)

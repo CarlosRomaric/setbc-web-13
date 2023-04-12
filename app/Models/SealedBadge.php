@@ -15,7 +15,7 @@ class SealedBadge extends Model
     ];
 
 
-    public function Sealeds()
+    public function sealeds()
     {
         return $this->hasMany(Sealed::class);
     }

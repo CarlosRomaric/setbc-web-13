@@ -49,4 +49,5 @@ class DelegueSave extends Model
 
         return json_decode($resp);
     }
+
 }

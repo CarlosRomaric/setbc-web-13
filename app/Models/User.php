@@ -111,6 +111,11 @@ class User extends Authenticatable
         return $this->belongsTo(Agribusiness::class);
     }
 
+    public function delegation()
+    {
+        return $this->belongsTo(Delegation::class);
+    }
+
     public function buyer()
     {
         return $this->belongsTo(Buyer::class);
@@ -322,9 +327,9 @@ class User extends Authenticatable
     }
 
 
-    public function feeInverse($token,$amount,$number){
-
-      $url = config('panelys-push.host')."/api/getFeesInverse";
+    public function feeInverse($token,$amount,$number)
+    {
+        $url = config('panelys-push.host')."/api/getFeesInverse";
 
       $curl = curl_init($url);
       curl_setopt($curl, CURLOPT_URL, $url);
@@ -360,7 +365,6 @@ class User extends Authenticatable
 
     public function getSoldeByUser($token)
     {
-
     	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
 
         $curl = curl_init($url);
@@ -388,25 +392,21 @@ class User extends Authenticatable
         return json_decode($resp);
     }
 
-    public function RechargementUser($token,$users,$amount)
+    public function rechargementUser($token, $users, $amount)
     {
     	$receiverNumber = $users->username_panelys;
 
         $object_solde = $this->getSolde($token);
 
-        if (isset($object_solde->object) && count($object_solde->object) > 0):
+        if (isset($object_solde->object) && count($object_solde->object) > 0) {
+            foreach($object_solde->object as $data) {
 
-    		foreach($object_solde->object as $data) {
-
-		        if($data->isManager){
-
-        	        $senderNumber = $data->username;
-		            $posId = $data->posId;
-            	}
+                if ($data->isManager) {
+                    $senderNumber = $data->username;
+                    $posId = $data->posId;
+                }
             }
-        else:
-            return false;
-    	endif;
+        }
 
     	$url = config('panelys-push.host')."/api/partner/virtualAccountTransferSupervisorToAgent";
 
@@ -431,7 +431,6 @@ class User extends Authenticatable
 
         $resp = curl_exec($curl);
         curl_close($curl);
-
 
         return json_decode($resp);
     }

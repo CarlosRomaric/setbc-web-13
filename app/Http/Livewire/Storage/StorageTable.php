@@ -9,6 +9,8 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use App\Models\Storage;
+use App\Models\Year;
+use App\Models\Purchase;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 
@@ -70,36 +72,56 @@ class StorageTable extends DataTableComponent
             Column::make('Qté Receptionée Café (Kg)','id')
                 ->format(function ($value, $column, $row) {
 
-                    return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM years,purchases,verified_purchases,purchase_items,verified_purchase_items,speculations WHERE purchase_items.purchase_id = purchases.id
-                            AND verified_purchases.purchase_id=purchases.id AND years.id=purchases.year_id AND years.state=1 AND speculations.id=years.speculation_id AND speculation_name='Café' AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchases.storage_id='$row->id '
-                    ")[0]->total_weight+0);
+                    return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                                if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
+                                    return $t + $Verified_purchase_item->purchaseItem->weight;
+                            }, 0));
+                    }, 0);
+
                 }),
             Column::make('Qté Receptionée Cacao (Kg)','id')
                 ->format(function ($value, $column, $row) {
 
-                    return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM years,purchases,verified_purchases,purchase_items,verified_purchase_items,speculations WHERE purchase_items.purchase_id = purchases.id
-                            AND verified_purchases.purchase_id=purchases.id AND years.id=purchases.year_id AND years.state=1 AND speculations.id=years.speculation_id AND speculation_name='Cacao' AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchases.storage_id='$row->id '
-                    ")[0]->total_weight+0);
+                    return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                                if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
+                                    return $t + $Verified_purchase_item->purchaseItem->weight;
+                            }, 0));
+                    }, 0);
                 }),
             Column::make('Qté en stock Café (Kg)')
                 ->format(function ($value, $column, $row) {
 
-                    return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchases,verified_purchases,purchase_items,verified_purchase_items,speculations,years WHERE purchase_items.purchase_id = purchases.id
-                            AND verified_purchases.purchase_id=purchases.id  AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id AND years.id=purchases.year_id
-                            AND speculations.id=years.speculation_id AND speculation_name='Café'
-                            AND verified_purchases.storage_id='$row->id '
-                    ")[0]->total_weight+0);
+                    return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                                if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café')
+                                    return $t + $Verified_purchase_item->purchaseItem->weight;
+                            }, 0));
+                    }, 0);
                 }),
             Column::make('Qté en stock Cacao (Kg)')
                 ->format(function ($value, $column, $row) {
 
-                    return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchases,verified_purchases,purchase_items,verified_purchase_items,speculations,years WHERE purchase_items.purchase_id = purchases.id
-                            AND verified_purchases.purchase_id=purchases.id  AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id AND years.id=purchases.year_id 
-                            AND speculations.id=years.speculation_id AND speculation_name='Cacao'
-                            AND verified_purchases.storage_id='$row->id '
-                    ")[0]->total_weight+0);
+                    return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                                if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao')
+                                    return $t + $Verified_purchase_item->purchaseItem->weight;
+                            }, 0));
+                    }, 0);
+
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
