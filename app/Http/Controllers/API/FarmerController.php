@@ -7,6 +7,7 @@ use App\Http\Resources\FarmerResource;
 use App\Models\Farmer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class FarmerController extends Controller
 {
@@ -27,6 +28,7 @@ class FarmerController extends Controller
             ->where(
                 'departement', '=', $request->user()->departement
             )
+            ->where(DB::raw("substring(phone,1, 2)"), '!=', '99')
             ->paginate($request->get('perPage', 100));
 
         return FarmerResource::collection($farmers);
