@@ -124,6 +124,5 @@ class DepartementsTableSeeder extends Seeder
         Departement::create(['name'=>'Séguéla','32']);
         Departement::create(['name'=>'Attiégoukaro','33']);
         Departement::create(['name'=>'Yamoussoukro','33']);
-
     }
 }
