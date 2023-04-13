@@ -2,9 +2,7 @@
 
 namespace App\Http\Livewire\Farmer;
 
-use App\Models\Farmer;
-use App\Models\Year;
-use App\Models\Speculation;
+use App\Actions\GetSelectedYear;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -77,17 +75,14 @@ class FarmerTable extends DataTableComponent
                 ->sortable(),
             Column::make('Qte vendue /Quota')
                 ->format(function ($value, $column, $row) {
-                	
-			    	$year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
+			    	$year = (new GetSelectedYear())->run();
 
-                    $weight =  $row->purchases()->where('year_id',$year->id)->get()->reduce(function ($total, $purchase) {
+                    $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                 return $t + $item->weight;
                             }, 0));
                     }, 0);
-
                     return $weight.' / '.$row->getQuotaFarmers();
-
                 }),
             Column::make('Montant réglé')
                 ->format(function ($value, $column, $row) {
@@ -125,9 +120,8 @@ class FarmerTable extends DataTableComponent
 
     public function query(): Builder
     {
-    
-    	if(auth()->user()->type=="DELEGATION"){
-        
+    	if (auth()->user()->type == "DELEGATION") {
+
     		return Farmer::query()
             	->with('agribusiness')
            		->whereHas('agribusiness', function ($query) {
@@ -137,12 +131,10 @@ class FarmerTable extends DataTableComponent
                 	$query->where('identifier', 'like', '%'.$search.'%');
 	                $query->where('lastname', 'like', '%'.$search.'%');
     	            $query->orWhere('firstname', 'like', '%'.$search.'%');
-        	        $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
+        	        $query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
             	});
-        
         }
-    	
-    
+
         return Farmer::query()
             ->retrievingForAgribusinessAndBuyer()
             //->orderBy('lastname')
@@ -151,7 +143,7 @@ class FarmerTable extends DataTableComponent
                 $query->where('identifier', 'like', '%'.$search.'%');
                 $query->orWhere('lastname', 'like', '%'.$search.'%');
                 $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
+                $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
                 // $query->orWhere('civility', 'like', '%'.$search.'%');
                 // $query->orWhere('phone', 'like', '%'.$search.'%');
                 // $query->orWhere('birthday', 'like', '%'.$search.'%');

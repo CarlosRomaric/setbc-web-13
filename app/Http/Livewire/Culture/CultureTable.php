@@ -2,13 +2,13 @@
 
 namespace App\Http\Livewire\Culture;
 
+use App\Models\Culture;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\Culture;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 
@@ -61,27 +61,18 @@ class CultureTable extends DataTableComponent
                 ->sortable(),
             Column::make('TOTAL ACHETÉ')
                 ->format(function ($value, $column, $row) {
-
                     return 0;
                 }),
             Column::make('EN COURS DE RECEPTION')
                 ->format(function ($value, $column, $row) {
-
                     return 0;
                 }),
             Column::make('RÉCEPTIONNÉ')
                 ->format(function ($value, $column, $row) {
-
                     return 0;
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "";
-                    $linkTwo = "";
-                    $nameThree = "";
-                    $linkThree = "";
                     if (Gate::check('SPECULATION EDITION')) {
                         $nameOne = "Modifier";
                         return view('backend.culture.actions', compact('nameOne', 'row'));

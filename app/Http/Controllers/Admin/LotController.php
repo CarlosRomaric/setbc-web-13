@@ -51,6 +51,7 @@ class LotController extends Controller
     public function sealeds(Lot $lot)
     {
         session()->put('lot_id', $lot->id);
+
         return view('backend.lot.sealeds', compact('lot'));
     }
 }

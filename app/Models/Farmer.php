@@ -2,9 +2,8 @@
 
 namespace App\Models;
 
+use App\Actions\GetSelectedYear;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\Builder;
-use DB;
 
 class Farmer extends Model
 {
@@ -25,16 +24,19 @@ class Farmer extends Model
         return $this->belongsTo(Agribusiness::class);
     }
 
-    public function QuotaFarmers()
+    public function quotaFarmers()
     {
         return $this->hasMany(QuotaFarmer::class);
     }
 
-    public function getQuotaFarmers($year_id=null)
+    public function getQuotaFarmers($year_id = null)
     {
-        $year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
-        $data = QuotaFarmer::where([['farmer_id',$this->id],['year_id',$year->id]])->get();
-       
+        $year = (new GetSelectedYear())->run();
+        $data = QuotaFarmer::query()
+            ->where('farmer_id', '=', $this->id)
+            ->where('year_id', '=', $year->id)
+            ->get();
+
         return isset($data[0]) ? $data[0]->quota+0 : 0;
     }
 
@@ -74,7 +76,7 @@ class Farmer extends Model
     {
        $amount = 0;
 	   $year = new Year;
-       foreach($year->where('state','=',1)->first()->purchases()->get() as $purchase):
+       foreach($year->where('state','=', 1)->first()->purchases()->get() as $purchase):
 
             foreach($purchase->purchaseItems()->get() as $purchaseItem):
 
@@ -105,7 +107,7 @@ class Farmer extends Model
 
     public function totalAmountQuery($id)
     {
-       $farmer=Farmer::find($id);
+       $farmer = Farmer::find($id);
 
         return $farmer->purchases->reduce(function ($total, $purchase) {
             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -114,7 +116,6 @@ class Farmer extends Model
         }, 0);
     }
 
-    
     public function purchases()
     {
         return $this->hasMany(Purchase::class);
@@ -122,20 +123,19 @@ class Farmer extends Model
 
     public function totalWeigthCorrectQuery($id)
     {
-        $farmer=Farmer::find($id);
- 
+        $farmer = Farmer::find($id);
+
          return $farmer->purchases->reduce(function ($total, $purchase) {
              return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                      return $t + $item->weight;
                  }, 0));
          }, 0);
-    
     }
 
     public function totalPushAmountQuery($id)
     {
-        $farmer=Farmer::find($id);
-        
+        $farmer = Farmer::find($id);
+
         return $farmer->purchase()->with('purchaseItems')->get()
             ->reduce(function($total, $item) {
                 return $total + $item->amount_push;

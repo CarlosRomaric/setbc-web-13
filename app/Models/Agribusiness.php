@@ -106,17 +106,17 @@ class Agribusiness extends Model
         return $this->hasMany(Storage::class);
     }
 
-    public function Farmers()
+    public function farmers()
     {
         return $this->hasMany(Farmer::class);
     }
 
-    public function Users()
+    public function users()
     {
         return $this->hasMany(User::class);
     }
 
-    public function AgribusinessAmount()
+    public function agribusinessAmount()
     {
     	$token = User::getToken()->access_token;
     }
