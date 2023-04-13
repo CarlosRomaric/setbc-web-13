@@ -93,11 +93,9 @@ class PisteurTable extends DataTableComponent
                     $nameThree = "";
                     $linkThree = "";
 
-                	if(auth()->user()->type="CONSEIL"){
-                    	// dd($row);
+                	if (auth()->user()->type == "CONSEIL") {
 	                    $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                      	$linkThree = route('backend.users.status', ['user' => $value]);
-	                    // $linkThree =  '#';
                     }
 
                     if (Gate::check('DELEGUE EDITION')) {
@@ -136,13 +134,11 @@ class PisteurTable extends DataTableComponent
                 }),
                 Column::make('Qte achetée (Kg)')
                     ->format(function ($value, $column, $row) {
-
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
                                 }, 0));
                         }, 0);
-
                 }),
                 Column::make('Qte livrée (Kg)')
                     ->format(function ($value, $column, $row) {

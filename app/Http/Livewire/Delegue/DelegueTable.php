@@ -95,7 +95,7 @@ class DelegueTable extends DataTableComponent
                     $linkThree = "";
 
                 	if (auth()->user()->type == "CONSEIL") {
-	                    $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
+	                    $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                      	$linkThree = route('backend.users.status', ['user' => $value]);
                     }
 
@@ -118,7 +118,6 @@ class DelegueTable extends DataTableComponent
                 ->sortable(),
             Column::make('Solde')
                 ->format(function ($value, $column, $row) {
-
         			$token = $row->getToken();
         			if ($token == false)
             			return 'Solde indisponible';
@@ -129,21 +128,17 @@ class DelegueTable extends DataTableComponent
 	    				return format_amount($object_solde->object[0]->balance);
                		else
                     	return 0;
-
                 }),
                 Column::make('Qte achetée (Kg)')
                     ->format(function ($value, $column, $row) {
-
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
                                 }, 0));
                         }, 0);
-
                 }),
                 Column::make('Qte livrée (Kg)')
                     ->format(function ($value, $column, $row) {
-
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
                                     return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
@@ -151,7 +146,6 @@ class DelegueTable extends DataTableComponent
                                     }, 0));
                                 }, 0));
                         }, 0);
-
                     }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
@@ -174,8 +168,7 @@ class DelegueTable extends DataTableComponent
     {
         $this->year = (new GetSelectedYear())->run();
 
-    	if(auth()->user()->type == "DELEGATION") {
-
+    	if (auth()->user()->type == "DELEGATION") {
     		return User::query()
             	->where('type', '=', 'DELEGUE')
             	->with('agribusiness')

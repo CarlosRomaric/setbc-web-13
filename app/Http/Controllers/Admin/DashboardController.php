@@ -8,7 +8,6 @@ use App\Models\Agribusiness;
 use App\Models\PaiementFailed;
 use App\Models\PurchaseSms;
 use App\Models\Speculation;
-use App\Models\User;
 use App\Models\Year;
 use App\Models\YearStat;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -33,7 +32,7 @@ class DashboardController extends Controller
         $this->authorize('TABLEAU DE BORD');
 
     	$this->year = (new GetSelectedYear())->run();
-        $year_id = $this->year->id;
+        $this->year_id = $this->year->id;
 
         return view('backend.dashboard.index', [
             'data' => $this->formatData()
@@ -109,7 +108,6 @@ class DashboardController extends Controller
 
 	private function achat_attendue()
     {
-
         $attendue = 0;
         $achat = 0;
 
@@ -166,7 +164,6 @@ class DashboardController extends Controller
                     }, 0);
                 }, 0);
             }, 0);
-
     	}
 
    	 	return $attendue == 0 ? 0 : ($achat / $attendue) * 100;
@@ -191,7 +188,6 @@ class DashboardController extends Controller
             return $this->year->purchases->count();
 
         } elseif(auth()->user()->type == 'DELEGATION') {
-
             return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
                 return $total + $agribusiness->users->reduce(function ($total, $users) {
                     return $total + $users->purchases->reduce(function ($total, $purchase) {
@@ -208,6 +204,7 @@ class DashboardController extends Controller
                 }, 0);
             }, 0);
         }
+
     }
 
     private function total_purchase_weight()
@@ -221,7 +218,6 @@ class DashboardController extends Controller
             }, 0);
 
         } elseif(auth()->user()->type == 'DELEGATION') {
-
             return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
                 return $total + $agribusiness->users->reduce(function ($total, $users) {
                     return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
@@ -233,7 +229,6 @@ class DashboardController extends Controller
             }, 0);
 
         } else {
-
             return auth()->user()->agribusiness->users->reduce(function ($total, $users) {
                 return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -247,13 +242,11 @@ class DashboardController extends Controller
     private function total_purchase_month_weight()
     {
         if (auth()->user()->type == 'CONSEIL') {
-
             return $this->year->purchases()->whereYear('created_at',date('Y'))->whereMonth('created_at',date('m'))->get()->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0));
             }, 0);
-
         } elseif(auth()->user()->type == 'DELEGATION') {
 
             return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
@@ -267,7 +260,6 @@ class DashboardController extends Controller
             }, 0);
 
         } else {
-
             return auth()->user()->agribusiness->users->reduce(function ($total, $users) {
                 return $total + $users->purchases()->where('year_id',$this->year->id)->whereYear('created_at',date('Y'))->whereMonth('created_at',date('m'))->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -277,7 +269,6 @@ class DashboardController extends Controller
             }, 0);
         }
     }
-
 
     private function total_purchase_day_weight()
     {
@@ -387,7 +378,6 @@ class DashboardController extends Controller
                     }, 0);
                 }, 0);
             }, 0);
-
         } else {
 
             return auth()->user()->agribusiness->users->reduce(function ($total, $users) {

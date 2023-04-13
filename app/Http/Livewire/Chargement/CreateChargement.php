@@ -39,7 +39,6 @@ class CreateChargement extends ModalComponent
 
     public function save()
     {
-
         $this->chargement->user_id = $this->user->id;
         $this->chargement->speculation_id = $this->speculation;
         $this->chargement->load_quantity = 0;
@@ -56,14 +55,13 @@ class CreateChargement extends ModalComponent
             'width' => '300',
         ]);
 
-
         $this->reset();
         $this->closeModal();
         $this->emit('refreshList');
     }
 
-    public function updatedSpeculation($value){
-
+    public function updatedSpeculation($value)
+    {
         $this->storages = [];
 
         $speculation_data = Speculation::find($this->speculation);

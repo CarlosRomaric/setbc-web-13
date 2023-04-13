@@ -9,11 +9,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use App\Models\Storage;
-<<<<<<< HEAD
 use App\Models\Year;
-use App\Models\Purchase;
-=======
->>>>>>> 2fa7fcf (initial commit)
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 
@@ -74,8 +70,6 @@ class StorageTable extends DataTableComponent
                 }),
             Column::make('Qté Receptionée Café (Kg)','id')
                 ->format(function ($value, $column, $row) {
-
-<<<<<<< HEAD
                     return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
                         return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
@@ -85,18 +79,9 @@ class StorageTable extends DataTableComponent
                                     return $t + $Verified_purchase_item->purchaseItem->weight;
                             }, 0));
                     }, 0);
-
-=======
-                    return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM years,purchases,verified_purchases,purchase_items,verified_purchase_items,speculations WHERE purchase_items.purchase_id = purchases.id
-                            AND verified_purchases.purchase_id=purchases.id AND years.id=purchases.year_id AND years.state=1 AND speculations.id=years.speculation_id AND speculation_name='Café' AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchases.storage_id='$row->id '
-                    ")[0]->total_weight+0);
->>>>>>> 2fa7fcf (initial commit)
                 }),
             Column::make('Qté Receptionée Cacao (Kg)','id')
                 ->format(function ($value, $column, $row) {
-
-<<<<<<< HEAD
                     return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
                         return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
@@ -106,38 +91,22 @@ class StorageTable extends DataTableComponent
                                     return $t + $Verified_purchase_item->purchaseItem->weight;
                             }, 0));
                     }, 0);
-=======
-                    return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM years,purchases,verified_purchases,purchase_items,verified_purchase_items,speculations WHERE purchase_items.purchase_id = purchases.id
-                            AND verified_purchases.purchase_id=purchases.id AND years.id=purchases.year_id AND years.state=1 AND speculations.id=years.speculation_id AND speculation_name='Cacao' AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id
-                            AND verified_purchases.storage_id='$row->id '
-                    ")[0]->total_weight+0);
->>>>>>> 2fa7fcf (initial commit)
                 }),
             Column::make('Qté en stock Café (Kg)')
                 ->format(function ($value, $column, $row) {
-
-<<<<<<< HEAD
                     return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
                         return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
                                 $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
 
-                                if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café')
+                                if ($Verified_purchase_item->status == 'CORRECT' && $year->speculation->speculation_name == 'Café')
                                     return $t + $Verified_purchase_item->purchaseItem->weight;
+                                return $t;
                             }, 0));
                     }, 0);
-=======
-                    return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchases,verified_purchases,purchase_items,verified_purchase_items,speculations,years WHERE purchase_items.purchase_id = purchases.id
-                            AND verified_purchases.purchase_id=purchases.id  AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id AND years.id=purchases.year_id
-                            AND speculations.id=years.speculation_id AND speculation_name='Café'
-                            AND verified_purchases.storage_id='$row->id '
-                    ")[0]->total_weight+0);
->>>>>>> 2fa7fcf (initial commit)
                 }),
             Column::make('Qté en stock Cacao (Kg)')
                 ->format(function ($value, $column, $row) {
-
-<<<<<<< HEAD
                     return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
                         return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
@@ -147,25 +116,13 @@ class StorageTable extends DataTableComponent
                                     return $t + $Verified_purchase_item->purchaseItem->weight;
                             }, 0));
                     }, 0);
-
-=======
-                    return format_amount(DB::select("SELECT SUM(`weight`) as total_weight FROM purchases,verified_purchases,purchase_items,verified_purchase_items,speculations,years WHERE purchase_items.purchase_id = purchases.id
-                            AND verified_purchases.purchase_id=purchases.id  AND verified_purchase_items.status='CORRECT' AND verified_purchase_items.purchase_item_id=purchase_items.id AND years.id=purchases.year_id 
-                            AND speculations.id=years.speculation_id AND speculation_name='Cacao'
-                            AND verified_purchases.storage_id='$row->id '
-                    ")[0]->total_weight+0);
->>>>>>> 2fa7fcf (initial commit)
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
                     $nameTwo = "";
                     $linkTwo = "";
-                    $nameThree = "";
-                    $linkThree = "";
                     if (Gate::check('MAGASIN EDITION')) {
-                        
+
                         if (Gate::check('MAGASIN LISTE')) {
                             $nameTwo = "Détails";
                             $linkTwo = route('backend.storage.show', ['storage' => $row->id]);;
@@ -181,9 +138,8 @@ class StorageTable extends DataTableComponent
 
     public function query(): Builder
     {
-    
-    	if(auth()->user()->type=="DELEGATION"){
-        
+    	if (auth()->user()->type == "DELEGATION") {
+
     		return Storage::query()
             	->with('agribusiness')
            		->whereHas('agribusiness', function ($query) {
@@ -209,9 +165,8 @@ class StorageTable extends DataTableComponent
                     	$query->orWhere('type', 'like', '%'.$search.'%');
                 	});
             	});
-        
         }
-    
+
         return Storage::query()
             //->latest('created_at')
             ->retrievingForAgribusinessAndBuyer()

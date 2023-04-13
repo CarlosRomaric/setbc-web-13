@@ -2,9 +2,8 @@
 
 namespace App\Models;
 
+use App\Actions\GetSelectedYear;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\Builder;
-use DB;
 
 class Farmer extends Model
 {
@@ -30,24 +29,14 @@ class Farmer extends Model
         return $this->hasMany(QuotaFarmer::class);
     }
 
-    public function getQuotaFarmers($year_id=null)
+    public function getQuotaFarmers($year_id = null)
     {
-<<<<<<< HEAD
-        $year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
-        $data = QuotaFarmer::where([['farmer_id',$this->id],['year_id',$year->id]])->get();
+        $year = (new GetSelectedYear())->run();
+        $data = QuotaFarmer::query()
+            ->where('farmer_id', '=', $this->id)
+            ->where('year_id', '=', $year->id)
+            ->get();
 
-=======
-    	if(is_null($year_id)){
-	    	$data = DB::select("SELECT quota FROM quota_farmers,years
-                    WHERE years.id= quota_farmers.year_id AND state=1
-                    AND farmer_id='$this->id'");
-        }else{
-
-	    	$data = DB::select("SELECT quota FROM quota_farmers,years
-                    WHERE years.id= quota_farmers.year_id AND years.id='$year_id'
-                    AND farmer_id='$this->id'");
-        }
->>>>>>> 2fa7fcf (initial commit)
         return isset($data[0]) ? $data[0]->quota+0 : 0;
     }
 
@@ -87,7 +76,7 @@ class Farmer extends Model
     {
        $amount = 0;
 	   $year = new Year;
-       foreach($year->where('state','=',1)->first()->purchases()->get() as $purchase):
+       foreach($year->where('state','=', 1)->first()->purchases()->get() as $purchase):
 
             foreach($purchase->purchaseItems()->get() as $purchaseItem):
 
@@ -118,8 +107,7 @@ class Farmer extends Model
 
     public function totalAmountQuery($id)
     {
-<<<<<<< HEAD
-       $farmer=Farmer::find($id);
+       $farmer = Farmer::find($id);
 
         return $farmer->purchases->reduce(function ($total, $purchase) {
             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -128,52 +116,30 @@ class Farmer extends Model
         }, 0);
     }
 
-
     public function purchases()
     {
         return $this->hasMany(Purchase::class);
-=======
-        return DB::select("SELECT SUM(`amount`) as `amount`
-                FROM purchase_items,purchases,years
-                WHERE purchase_items.purchase_id=purchases.id AND years.id= purchases.year_id AND state=1
-                AND farmer_id='$id'")[0]->amount+0;
->>>>>>> 2fa7fcf (initial commit)
     }
 
     public function totalWeigthCorrectQuery($id)
     {
-<<<<<<< HEAD
-        $farmer=Farmer::find($id);
+        $farmer = Farmer::find($id);
 
          return $farmer->purchases->reduce(function ($total, $purchase) {
              return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                      return $t + $item->weight;
                  }, 0));
          }, 0);
-=======
-        return DB::select("SELECT SUM(`weight`) as `weight`
-                    FROM purchase_items,purchases,years
-                    WHERE purchase_items.purchase_id=purchases.id AND years.id= purchases.year_id AND state=1
-                    AND farmer_id='$id'")[0]->weight+0;
->>>>>>> 2fa7fcf (initial commit)
-
     }
 
     public function totalPushAmountQuery($id)
     {
-<<<<<<< HEAD
-        $farmer=Farmer::find($id);
+        $farmer = Farmer::find($id);
 
         return $farmer->purchase()->with('purchaseItems')->get()
             ->reduce(function($total, $item) {
                 return $total + $item->amount_push;
             }, 0);
-=======
-        return DB::select("SELECT SUM(`amount_push`) as `amount_push`
-                FROM purchases,years
-                WHERE years.id= purchases.year_id AND state=1
-                AND farmer_id='$id'")[0]->amount_push+0;
->>>>>>> 2fa7fcf (initial commit)
     }
 
 }

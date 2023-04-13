@@ -3,7 +3,7 @@
 namespace App\Models;
 
 use DateTimeInterface;
-use DB;
+use Illuminate\Support\Facades\DB;
 
 class RechargeRequest extends Model
 {

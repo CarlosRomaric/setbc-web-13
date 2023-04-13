@@ -75,7 +75,6 @@ class FarmerTable extends DataTableComponent
                 ->sortable(),
             Column::make('Qte vendue /Quota')
                 ->format(function ($value, $column, $row) {
-
 			    	$year = (new GetSelectedYear())->run();
 
                     $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
@@ -83,8 +82,7 @@ class FarmerTable extends DataTableComponent
                                 return $t + $item->weight;
                             }, 0));
                     }, 0);
-
-                    return $weight.' / '.$row->getquotaFarmers();
+                    return $weight.' / '.$row->getQuotaFarmers();
                 }),
             Column::make('Montant réglé')
                 ->format(function ($value, $column, $row) {

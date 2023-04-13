@@ -5,7 +5,7 @@ namespace App\Models;
 use App\Actions\GetSelectedYear;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
-use DB;
+use Illuminate\Support\Facades\DB;
 
 class Purchase extends Model
 {
@@ -115,13 +115,13 @@ class Purchase extends Model
         }
     }
 
-	public static function statPurchaseAmountByMonth($month, $year, $agribuisness_id=null, $delegation_id=null)
+	public static function statPurchaseAmountByMonth($month, $year, $agribuisness_id = null, $delegation_id = null)
     {
         $selectYear = (new GetSelectedYear())->run();
 
         if (auth()->user()->type == 'CONSEIL') {
 
-            return $selectYear->purchases()->whereYear('created_at',$year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
+            return $selectYear->purchases()->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->amount;
                 }, 0));

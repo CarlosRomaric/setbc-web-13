@@ -272,4 +272,5 @@
         }
 
     </style>
+
 @endsection
