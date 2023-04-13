@@ -3,7 +3,6 @@
 namespace App\Http\Livewire\Year;
 
 use App\Models\Year;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -75,7 +74,7 @@ class YearTable extends DataTableComponent
                     if($row->state==0){
                         $state =  "En attende d'activation";
                     }
-                
+
                 	$data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
                             <div class="text-md font-bold">'.$row->name.'</div>
@@ -87,10 +86,10 @@ class YearTable extends DataTableComponent
                 }),
             Column::make('Période')
                 ->format(function($value, $column, $row) {
-                
+
                     $start = date('d-m-Y',strtotime($row->year_start_at));
                     $end = date('d-m-Y',strtotime($row->year_end_at));
-                
+
                 	$data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
                             <div class="text-md font-bolder">Du <b>'.$start.'</b></div>
@@ -105,26 +104,25 @@ class YearTable extends DataTableComponent
 
                     $data = 0;
 
-                    if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
-                        foreach($row->QuotaFarmers()->get() as $quota_farmer){
+                    if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
+                        foreach($row->quotaFarmers()->get() as $quota_farmer) {
                             $data += $quota_farmer->quota;
                         }
                     else:
-                		if(!is_null(auth()->user()->agribusiness)){  
-                        	foreach(auth()->user()->agribusiness->Farmers()->get() as $farmer){
+                		if (!is_null(auth()->user()->agribusiness)) {
+                        	foreach(auth()->user()->agribusiness->farmers()->get() as $farmer) {
                             	$data += $farmer->QuotaFarmers->where('year_id',$row->id)->first()->quota ?? 0;
                         	}
                         }
                     endif;
 
                     $data = '<b>'.format_double($data).'</b>';
-                	
+
                 	return view('backend.actions.html', compact('data'));
                 }),
             Column::make('Quantitée achetée (KG)')
                 ->format(function($value, $column, $row) {
-                                        
-                    if(auth()->user()->type=='CONSEIL'){
+                    if (auth()->user()->type == 'CONSEIL') {
 
                         $data = $row->purchases->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -132,10 +130,10 @@ class YearTable extends DataTableComponent
                             }, 0));
                         }, 0);
 
-                    }elseif(auth()->user()->type=='DELEGATION'){
+                    } elseif(auth()->user()->type == 'DELEGATION') {
 
                         $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
-                            return $total + $agribusiness->users->reduce(function ($total, $users) use ($row)  {
+                            return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
                                 return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
                                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                         return $t + $item->weight;
@@ -144,8 +142,8 @@ class YearTable extends DataTableComponent
                             }, 0);
                         }, 0);
 
-                    }else{
-                        
+                    } else {
+
                         $data = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
                             return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
                                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -154,25 +152,22 @@ class YearTable extends DataTableComponent
                             }, 0);
                         }, 0);
                     }
-                
+
                     $data = format_double($data);
                 	return view('backend.actions.html', compact('data'));
-
                 }),
             //Column::make('Potentiel de production (kg/HA)','yield')
                // ->sortable(),
             Column::make('Prix Bord Champ (FCFA/KG)', 'price')
                 ->format(function($value, $column, $row) {
-                             
                     $data = '<b>'.format_double($row->price).'</b>';
                 	return view('backend.actions.html', compact('data'));
                 }),
             Column::make('Action(s)', 'id')
                 ->format(function($value, $column, $row) {
 
-
                     if (Gate::check('CAMPAGNE EDITION')) {
-                        
+
                         $nameTwo = "";
                         $linkTwo = "";
                         $nameOne = "";
@@ -180,15 +175,13 @@ class YearTable extends DataTableComponent
                         $nameThree = "Consulter";
 
                         if (Gate::check('ACTIVE CAMPAGNE')) {
-                          //  if($this->query()->get()->first()->id==$row->id):
-                                if($row->state==0){
-                                    $nameTwo = "Activer";
-                                    $linkTwo = route('backend.years.activer', ['year' => $value]);
-                                }
-                          //  endif;
+                            if ($row->state == 0) {
+                                $nameTwo = "Activer";
+                                $linkTwo = route('backend.years.activer', ['year' => $value]);
+                            }
                         }
-                    
-                        if($row->state==0):
+
+                        if ($row->state == 0):
                             $nameOne = "Modifier";
                         endif;
 

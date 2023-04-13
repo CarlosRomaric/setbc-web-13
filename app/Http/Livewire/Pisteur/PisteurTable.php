@@ -2,7 +2,6 @@
 
 namespace App\Http\Livewire\Pisteur;
 
-use App\Models\Permission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -58,11 +57,8 @@ class PisteurTable extends DataTableComponent
 
  	public function columns(): array
     {
-    
-    	if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION"){
+    	if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "DELEGATION") {
         	return [
-            // Column::make('Matricule', 'reference')
-            //     ->sortable(),
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.fullname', compact('row'));
@@ -72,18 +68,14 @@ class PisteurTable extends DataTableComponent
                 ->sortable(),
                 Column::make('Qte achetée (Kg)')
                     ->format(function ($value, $column, $row) {
-                    
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
                                 }, 0));
                         }, 0);
-    
                 }),
                 Column::make('Qte livrée (Kg)')
                     ->format(function ($value, $column, $row) {
-                        
-                        
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
                                     return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
@@ -91,8 +83,6 @@ class PisteurTable extends DataTableComponent
                                     }, 0));
                                 }, 0));
                         }, 0);
-    
-                        
                     }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
@@ -102,14 +92,14 @@ class PisteurTable extends DataTableComponent
                     $linkTwo = route('backend.purchases.user', ['user' => $row]);
                     $nameThree = "";
                     $linkThree = "";
-                
+
                 	if(auth()->user()->type="CONSEIL"){
                     	// dd($row);
 	                    $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                      	$linkThree = route('backend.users.status', ['user' => $value]);
 	                    // $linkThree =  '#';
                     }
-                	
+
                     if (Gate::check('DELEGUE EDITION')) {
                         $nameOne = "Modifier";
                         return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo','nameThree','linkThree', 'row'));
@@ -117,8 +107,8 @@ class PisteurTable extends DataTableComponent
                     return null;
                 })
         	];
-        }else{
-        
+        } else {
+
         return [
             // Column::make('Matricule', 'reference')
             //     ->sortable(),
@@ -131,34 +121,31 @@ class PisteurTable extends DataTableComponent
                 ->sortable(),
             Column::make('Solde')
                 ->format(function ($value, $column, $row) {
-                
+
         			$token = $row->getToken();
         			//var_dump($token);
         			if($token==false)
             			return 'Solde indisponible';
-                
+
                 	$object_solde = $row->getSoldeByUser($token);
-                
+
                 	if(isset($object_solde->object) && count($object_solde->object)>0)
 	    				return $object_solde->object[0]->balance;
                		else
                     	return 0;
-                
                 }),
                 Column::make('Qte achetée (Kg)')
                     ->format(function ($value, $column, $row) {
-                    
+
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
                                 }, 0));
                         }, 0);
-    
+
                 }),
                 Column::make('Qte livrée (Kg)')
                     ->format(function ($value, $column, $row) {
-                        
-                        
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
                                     return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
@@ -166,8 +153,6 @@ class PisteurTable extends DataTableComponent
                                     }, 0));
                                 }, 0));
                         }, 0);
-    
-                        
                     }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
@@ -186,10 +171,8 @@ class PisteurTable extends DataTableComponent
                     return null;
                 })
         	];
-        
         }
     }
-
 
     public function query(): Builder
     {

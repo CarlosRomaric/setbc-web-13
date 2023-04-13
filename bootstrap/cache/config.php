@@ -1,18 +1,31 @@
 <?php return array (
   'app' => 
   array (
+<<<<<<< HEAD
     'name' => 'BO SETBC',
     'fullname' => 'Système d\'enregistrement des transactions bord champ',
     'devise' => 'XOF',
     'env' => 'local',
     'debug' => true,
     'url' => 'http://localhost',
+=======
+    'name' => 'SETBC',
+    'fullname' => 'Système d\'enregistrement des transactions bord champ',
+    'devise' => 'FCFA',
+    'env' => 'production',
+    'debug' => true,
+    'url' => 'http://setbc.ci',
+>>>>>>> 2fa7fcf (initial commit)
     'asset_url' => NULL,
     'timezone' => 'UTC',
     'locale' => 'fr',
     'fallback_locale' => 'en',
     'faker_locale' => 'en_US',
+<<<<<<< HEAD
     'key' => 'base64:RmLEQ1pgJv9BJUm0jOFA2LHx82O/NtIetlh7deA3tSE=',
+=======
+    'key' => 'base64:M2/Hl56POeBWoAyVOTsdAucPDD/wCQuruexqYNDw5ec=',
+>>>>>>> 2fa7fcf (initial commit)
     'cipher' => 'AES-256-CBC',
     'providers' => 
     array (
@@ -231,7 +244,11 @@
       'file' => 
       array (
         'driver' => 'file',
+<<<<<<< HEAD
         'path' => 'C:\\laragon\\www\\setbc-backend\\storage\\framework/cache/data',
+=======
+        'path' => '/home/setbc.ci/public_html/storage/framework/cache/data',
+>>>>>>> 2fa7fcf (initial commit)
       ),
       'memcached' => 
       array (
@@ -275,7 +292,11 @@
         'driver' => 'octane',
       ),
     ),
+<<<<<<< HEAD
     'prefix' => 'bo_setbc_cache',
+=======
+    'prefix' => 'setbc_cache',
+>>>>>>> 2fa7fcf (initial commit)
   ),
   'cors' => 
   array (
@@ -314,7 +335,11 @@
       array (
         'driver' => 'sqlite',
         'url' => NULL,
+<<<<<<< HEAD
         'database' => 'setbc-test',
+=======
+        'database' => 'setbc_ci',
+>>>>>>> 2fa7fcf (initial commit)
         'prefix' => '',
         'foreign_key_constraints' => true,
       ),
@@ -322,11 +347,19 @@
       array (
         'driver' => 'mysql',
         'url' => NULL,
+<<<<<<< HEAD
         'host' => '127.0.0.1',
         'port' => '3306',
         'database' => 'setbc-test',
         'username' => 'root',
         'password' => '',
+=======
+        'host' => 'localhost',
+        'port' => '3306',
+        'database' => 'setbc_ci',
+        'username' => 'setbc_ci',
+        'password' => 'P5dIF8CkW6SPB48',
+>>>>>>> 2fa7fcf (initial commit)
         'unix_socket' => '',
         'charset' => 'utf8mb4',
         'collation' => 'utf8mb4_unicode_ci',
@@ -342,11 +375,19 @@
       array (
         'driver' => 'pgsql',
         'url' => NULL,
+<<<<<<< HEAD
         'host' => '127.0.0.1',
         'port' => '3306',
         'database' => 'setbc-test',
         'username' => 'root',
         'password' => '',
+=======
+        'host' => 'localhost',
+        'port' => '3306',
+        'database' => 'setbc_ci',
+        'username' => 'setbc_ci',
+        'password' => 'P5dIF8CkW6SPB48',
+>>>>>>> 2fa7fcf (initial commit)
         'charset' => 'utf8',
         'prefix' => '',
         'prefix_indexes' => true,
@@ -357,11 +398,19 @@
       array (
         'driver' => 'sqlsrv',
         'url' => NULL,
+<<<<<<< HEAD
         'host' => '127.0.0.1',
         'port' => '3306',
         'database' => 'setbc-test',
         'username' => 'root',
         'password' => '',
+=======
+        'host' => 'localhost',
+        'port' => '3306',
+        'database' => 'setbc_ci',
+        'username' => 'setbc_ci',
+        'password' => 'P5dIF8CkW6SPB48',
+>>>>>>> 2fa7fcf (initial commit)
         'charset' => 'utf8',
         'prefix' => '',
         'prefix_indexes' => true,
@@ -374,7 +423,11 @@
       'options' => 
       array (
         'cluster' => 'redis',
+<<<<<<< HEAD
         'prefix' => 'bo_setbc_database_',
+=======
+        'prefix' => 'setbc_database_',
+>>>>>>> 2fa7fcf (initial commit)
       ),
       'default' => 
       array (
@@ -401,7 +454,11 @@
         'database' => '0',
         'options' => 
         array (
+<<<<<<< HEAD
           'prefix' => 'bo_setbc_horizon:',
+=======
+          'prefix' => 'setbc_horizon:',
+>>>>>>> 2fa7fcf (initial commit)
         ),
       ),
     ),
@@ -413,10 +470,17 @@
     'convert_entities' => true,
     'defines' => 
     array (
+<<<<<<< HEAD
       'font_dir' => 'C:\\laragon\\www\\setbc-backend\\storage\\fonts',
       'font_cache' => 'C:\\laragon\\www\\setbc-backend\\storage\\fonts',
       'temp_dir' => 'C:\\Users\\CC3AF~1.NGU\\AppData\\Local\\Temp',
       'chroot' => 'C:\\laragon\\www\\setbc-backend',
+=======
+      'font_dir' => '/home/setbc.ci/public_html/storage/fonts',
+      'font_cache' => '/home/setbc.ci/public_html/storage/fonts',
+      'temp_dir' => '/tmp',
+      'chroot' => '/home/setbc.ci/public_html',
+>>>>>>> 2fa7fcf (initial commit)
       'enable_font_subsetting' => false,
       'pdf_backend' => 'CPDF',
       'default_media_type' => 'screen',
@@ -536,7 +600,11 @@
     ),
     'temporary_files' => 
     array (
+<<<<<<< HEAD
       'local_path' => 'C:\\laragon\\www\\setbc-backend\\storage\\framework/cache/laravel-excel',
+=======
+      'local_path' => '/home/setbc.ci/public_html/storage/framework/cache/laravel-excel',
+>>>>>>> 2fa7fcf (initial commit)
       'remote_disk' => NULL,
       'remote_prefix' => NULL,
       'force_resync_remote' => NULL,
@@ -550,13 +618,22 @@
       'local' => 
       array (
         'driver' => 'local',
+<<<<<<< HEAD
         'root' => 'C:\\laragon\\www\\setbc-backend\\storage\\app',
+=======
+        'root' => '/home/setbc.ci/public_html/storage/app',
+>>>>>>> 2fa7fcf (initial commit)
       ),
       'public' => 
       array (
         'driver' => 'local',
+<<<<<<< HEAD
         'root' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/public',
         'url' => 'http://localhost/storage',
+=======
+        'root' => '/home/setbc.ci/public_html/storage/app/public',
+        'url' => 'http://setbc.ci/storage',
+>>>>>>> 2fa7fcf (initial commit)
         'visibility' => 'public',
       ),
       's3' => 
@@ -573,7 +650,11 @@
     ),
     'links' => 
     array (
+<<<<<<< HEAD
       'C:\\laragon\\www\\setbc-backend\\public\\storage' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/public',
+=======
+      '/home/setbc.ci/public_html/public/storage' => '/home/setbc.ci/public_html/storage/app/public',
+>>>>>>> 2fa7fcf (initial commit)
     ),
   ),
   'geoip' => 
@@ -586,7 +667,11 @@
       'maxmind_database' => 
       array (
         'class' => 'Torann\\GeoIP\\Services\\MaxMindDatabase',
+<<<<<<< HEAD
         'database_path' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/geoip.mmdb',
+=======
+        'database_path' => '/home/setbc.ci/public_html/storage/app/geoip.mmdb',
+>>>>>>> 2fa7fcf (initial commit)
         'update_url' => 'https://download.maxmind.com/app/geoip_download?edition_id=GeoLite2-City&license_key=&suffix=tar.gz',
         'locales' => 
         array (
@@ -608,7 +693,11 @@
         'class' => 'Torann\\GeoIP\\Services\\IPApi',
         'secure' => true,
         'key' => NULL,
+<<<<<<< HEAD
         'continent_path' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/continents.json',
+=======
+        'continent_path' => '/home/setbc.ci/public_html/storage/app/continents.json',
+>>>>>>> 2fa7fcf (initial commit)
         'lang' => 'en',
       ),
       'ipgeolocation' => 
@@ -616,7 +705,11 @@
         'class' => 'Torann\\GeoIP\\Services\\IPGeoLocation',
         'secure' => true,
         'key' => NULL,
+<<<<<<< HEAD
         'continent_path' => 'C:\\laragon\\www\\setbc-backend\\storage\\app/continents.json',
+=======
+        'continent_path' => '/home/setbc.ci/public_html/storage/app/continents.json',
+>>>>>>> 2fa7fcf (initial commit)
         'lang' => 'en',
       ),
       'ipdata' => 
@@ -675,7 +768,11 @@
     'domain' => NULL,
     'path' => 'horizon',
     'use' => 'default',
+<<<<<<< HEAD
     'prefix' => 'bo_setbc_horizon:',
+=======
+    'prefix' => 'setbc_horizon:',
+>>>>>>> 2fa7fcf (initial commit)
     'middleware' => 
     array (
       0 => 'web',
@@ -787,13 +884,21 @@
       'single' => 
       array (
         'driver' => 'single',
+<<<<<<< HEAD
         'path' => 'C:\\laragon\\www\\setbc-backend\\storage\\logs/laravel.log',
+=======
+        'path' => '/home/setbc.ci/public_html/storage/logs/laravel.log',
+>>>>>>> 2fa7fcf (initial commit)
         'level' => 'debug',
       ),
       'daily' => 
       array (
         'driver' => 'daily',
+<<<<<<< HEAD
         'path' => 'C:\\laragon\\www\\setbc-backend\\storage\\logs/laravel.log',
+=======
+        'path' => '/home/setbc.ci/public_html/storage/logs/laravel.log',
+>>>>>>> 2fa7fcf (initial commit)
         'level' => 'debug',
         'days' => 14,
       ),
@@ -844,7 +949,11 @@
       ),
       'emergency' => 
       array (
+<<<<<<< HEAD
         'path' => 'C:\\laragon\\www\\setbc-backend\\storage\\logs/laravel.log',
+=======
+        'path' => '/home/setbc.ci/public_html/storage/logs/laravel.log',
+>>>>>>> 2fa7fcf (initial commit)
       ),
     ),
   ),
@@ -856,11 +965,19 @@
       'smtp' => 
       array (
         'transport' => 'smtp',
+<<<<<<< HEAD
         'host' => 'smtp.googlemail.com',
         'port' => '465',
         'encryption' => 'ssl',
         'username' => 'info.ahio225@gmail.com',
         'password' => 'bycwvegjcxetwnmx',
+=======
+        'host' => 'email-smtp.us-east-1.amazonaws.com',
+        'port' => '465',
+        'encryption' => 'ssl',
+        'username' => 'AKIAUFBAR4KX6FPW7EPL',
+        'password' => 'BPF8iUiLMhvUmbe3/nt3F3eEGlTSqm62TsQDjrV3uWRd',
+>>>>>>> 2fa7fcf (initial commit)
         'timeout' => NULL,
         'auth_mode' => NULL,
       ),
@@ -902,15 +1019,24 @@
     ),
     'from' => 
     array (
+<<<<<<< HEAD
       'address' => 'info.ahio225@gmail.com',
       'name' => 'BO SETBC',
+=======
+      'address' => 'noreply@setbc.ci',
+      'name' => 'SETBC',
+>>>>>>> 2fa7fcf (initial commit)
     ),
     'markdown' => 
     array (
       'theme' => 'default',
       'paths' => 
       array (
+<<<<<<< HEAD
         0 => 'C:\\laragon\\www\\setbc-backend\\resources\\views/vendor/mail',
+=======
+        0 => '/home/setbc.ci/public_html/resources/views/vendor/mail',
+>>>>>>> 2fa7fcf (initial commit)
       ),
     ),
   ),
@@ -966,7 +1092,11 @@
   ),
   'queue' => 
   array (
+<<<<<<< HEAD
     'default' => 'sync',
+=======
+    'default' => 'redis',
+>>>>>>> 2fa7fcf (initial commit)
     'connections' => 
     array (
       'sync' => 
@@ -1027,7 +1157,11 @@
       2 => '127.0.0.1',
       3 => '127.0.0.1:8000',
       4 => '::1',
+<<<<<<< HEAD
       5 => 'localhost',
+=======
+      5 => 'setbc.ci',
+>>>>>>> 2fa7fcf (initial commit)
     ),
     'guard' => 
     array (
@@ -1065,7 +1199,11 @@
     'lifetime' => 10,
     'expire_on_close' => false,
     'encrypt' => false,
+<<<<<<< HEAD
     'files' => 'C:\\laragon\\www\\setbc-backend\\storage\\framework/sessions',
+=======
+    'files' => '/home/setbc.ci/public_html/storage/framework/sessions',
+>>>>>>> 2fa7fcf (initial commit)
     'connection' => NULL,
     'table' => 'sessions',
     'store' => NULL,
@@ -1074,7 +1212,11 @@
       0 => 2,
       1 => 100,
     ),
+<<<<<<< HEAD
     'cookie' => 'bo_setbc_session',
+=======
+    'cookie' => 'setbc_session',
+>>>>>>> 2fa7fcf (initial commit)
     'path' => '/',
     'domain' => NULL,
     'secure' => true,
@@ -1188,9 +1330,15 @@
   array (
     'paths' => 
     array (
+<<<<<<< HEAD
       0 => 'C:\\laragon\\www\\setbc-backend\\resources\\views',
     ),
     'compiled' => 'C:\\laragon\\www\\setbc-backend\\storage\\framework\\views',
+=======
+      0 => '/home/setbc.ci/public_html/resources/views',
+    ),
+    'compiled' => '/home/setbc.ci/public_html/storage/framework/views',
+>>>>>>> 2fa7fcf (initial commit)
   ),
   'flare' => 
   array (
@@ -1259,7 +1407,11 @@
   'livewire' => 
   array (
     'class_namespace' => 'App\\Http\\Livewire',
+<<<<<<< HEAD
     'view_path' => 'C:\\laragon\\www\\setbc-backend\\resources\\views/livewire',
+=======
+    'view_path' => '/home/setbc.ci/public_html/resources/views/livewire',
+>>>>>>> 2fa7fcf (initial commit)
     'layout' => 'layouts.app',
     'asset_url' => NULL,
     'app_url' => NULL,

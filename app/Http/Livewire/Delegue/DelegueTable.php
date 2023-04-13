@@ -2,14 +2,13 @@
 
 namespace App\Http\Livewire\Delegue;
 
-use App\Models\Permission;
+use App\Actions\GetSelectedYear;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\Year;
 use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
@@ -63,8 +62,6 @@ class DelegueTable extends DataTableComponent
     {
     	if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION"){
         	return [
-            // Column::make('Matricule', 'reference')
-            //     ->sortable(),
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.fullname', compact('row'));
@@ -74,18 +71,14 @@ class DelegueTable extends DataTableComponent
                 ->sortable(),
             Column::make('Qte achetée (Kg)')
                 ->format(function ($value, $column, $row) {
-                
                     return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                 return $t + $item->weight;
                             }, 0));
                     }, 0);
-
             }),
             Column::make('Qte livrée (Kg)')
                 ->format(function ($value, $column, $row) {
-					
-			    	
                     return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
                                 return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
@@ -93,23 +86,19 @@ class DelegueTable extends DataTableComponent
                                 }, 0));
                             }, 0));
                     }, 0);
-
-                    
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
                     $nameTwo = "Détails";
                     $linkTwo = route('backend.purchases.user', ['user' => $row]);
                     $nameThree = "";
                     $linkThree = "";
-                
-                	if(auth()->user()->type="CONSEIL"){
+
+                	if (auth()->user()->type == "CONSEIL") {
 	                    $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                      	$linkThree = route('backend.users.status', ['user' => $value]);
                     }
-                	
+
                     if (Gate::check('DELEGUE EDITION')) {
                         $nameOne = "Modifier";
                         return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo','nameThree','linkThree', 'row'));
@@ -117,8 +106,8 @@ class DelegueTable extends DataTableComponent
                     return null;
                 })
         	];
-        }else{
-        
+        } else {
+
         return [
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
@@ -129,33 +118,32 @@ class DelegueTable extends DataTableComponent
                 ->sortable(),
             Column::make('Solde')
                 ->format(function ($value, $column, $row) {
-                
+
         			$token = $row->getToken();
-        			if($token==false)
+        			if ($token == false)
             			return 'Solde indisponible';
-                
+
                 	$object_solde = $row->getSoldeByUser($token);
-                
+
                 	if(isset($object_solde->object) && count($object_solde->object)>0)
 	    				return format_amount($object_solde->object[0]->balance);
                		else
                     	return 0;
-                
+
                 }),
                 Column::make('Qte achetée (Kg)')
                     ->format(function ($value, $column, $row) {
-                    
+
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
                                 }, 0));
                         }, 0);
-    
+
                 }),
                 Column::make('Qte livrée (Kg)')
                     ->format(function ($value, $column, $row) {
-                        
-                        
+
                         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
                                     return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
@@ -163,19 +151,14 @@ class DelegueTable extends DataTableComponent
                                     }, 0));
                                 }, 0));
                         }, 0);
-    
-                        
+
                     }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
                     $nameTwo = "Détails";
                     $linkTwo = route('backend.purchases.user', ['user' => $row]);
-                    $nameThree = "";
                     $nameFor = "Recharger";
                     $linkFor = 'delegue.recharger-delegue';
-                    $linkThree = "";
                     if (Gate::check('DELEGUE EDITION')) {
                         $nameOne = "Modifier";
                         return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo','nameFor','linkFor', 'row'));
@@ -183,17 +166,16 @@ class DelegueTable extends DataTableComponent
                     return null;
                 })
         	];
-        
+
         }
     }
 
     public function query(): Builder
     {
-    
-        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
-                
-    	if(auth()->user()->type=="DELEGATION"){
-        
+        $this->year = (new GetSelectedYear())->run();
+
+    	if(auth()->user()->type == "DELEGATION") {
+
     		return User::query()
             	->where('type', '=', 'DELEGUE')
             	->with('agribusiness')
@@ -208,9 +190,8 @@ class DelegueTable extends DataTableComponent
                 	$query->orWhere('phone', 'like', '%'.$search.'%');
                 	$query->orWhere('username', 'like', '%'.$search.'%');
             	});
-        
         }
-    
+
         return User::query()
             ->retrievingByType()
             //->orderBy('lastname')

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Actions\GetSelectedYear;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use DB;
@@ -78,23 +79,23 @@ class Purchase extends Model
         });
     }
 
-	public static function statPurchaseWeightByMonth($month,$year,$agribuisness_id=null,$delegation_id=null){
-        
-        $years = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
-    
-        if(auth()->user()->type=='CONSEIL'){
+	public static function statPurchaseWeightByMonth($month, $year, $agribuisness_id = null, $delegation_id = null)
+    {
+        $selectYear = (new GetSelectedYear())->run();
 
-            return $years->purchases()->whereYear('created_at',$year)->whereMonth('created_at',$month)->get()->reduce(function ($total, $purchase) use ($month,$year,$years) {
+        if (auth()->user()->type == 'CONSEIL') {
+
+            return $selectYear->purchases()->whereYear('created_at',$year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0));
             }, 0);
 
-        }elseif(auth()->user()->type=='DELEGATION'){
+        } elseif(auth()->user()->type == 'DELEGATION') {
 
-            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($month,$year,$years){
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases()->where('year_id',$years->id)->whereYear('created_at',$year)->whereMonth('created_at',$month)->get()->reduce(function ($total, $purchase) {
+            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($month, $year, $selectYear) {
+                return $total + $agribusiness->users->reduce(function ($total, $users) use ($month, $year, $selectYear) {
+                    return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                             return $t + $item->weight;
                         }, 0));
@@ -102,37 +103,35 @@ class Purchase extends Model
                 }, 0);
             }, 0);
 
-        }else{
-            
-            return auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($month,$year,$years) {
-                return $total + $users->purchases()->where('year_id',$years->id)->whereYear('created_at',$year)->whereMonth('created_at',$month)->get()->reduce(function ($total, $purchase) {
+        } else {
+
+            return auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($month, $year, $selectYear) {
+                return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                         return $t + $item->weight;
                     }, 0));
                 }, 0);
             }, 0);
         }
-
     }
 
+	public static function statPurchaseAmountByMonth($month, $year, $agribuisness_id=null, $delegation_id=null)
+    {
+        $selectYear = (new GetSelectedYear())->run();
 
-	public static function statPurchaseAmountByMonth($month,$year,$agribuisness_id=null,$delegation_id=null){
-    	    
-        $years = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
-    
-        if(auth()->user()->type=='CONSEIL'){
+        if (auth()->user()->type == 'CONSEIL') {
 
-            return $years->purchases()->whereYear('created_at',$year)->whereMonth('created_at',$month)->get()->reduce(function ($total, $purchase) use ($month,$year,$years) {
+            return $selectYear->purchases()->whereYear('created_at',$year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->amount;
                 }, 0));
             }, 0);
 
-        }elseif(auth()->user()->type=='DELEGATION'){
+        } elseif(auth()->user()->type == 'DELEGATION') {
 
-            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($month,$year,$years){
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases()->where('year_id',$years->id)->whereYear('created_at',$year)->whereMonth('created_at',$month)->get()->reduce(function ($total, $purchase) {
+            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($month,$year, $selectYear) {
+                return $total + $agribusiness->users->reduce(function ($total, $users) use($month, $year, $selectYear) {
+                    return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                             return $t + $item->amount;
                         }, 0));
@@ -140,10 +139,10 @@ class Purchase extends Model
                 }, 0);
             }, 0);
 
-        }else{
-            
-            return auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($month,$year,$years) {
-                return $total + $users->purchases()->where('year_id',$years->id)->whereYear('created_at',$year)->whereMonth('created_at',$month)->get()->reduce(function ($total, $purchase) {
+        } else {
+
+            return auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($month, $year, $selectYear) {
+                return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                         return $t + $item->amount;
                     }, 0));
@@ -152,22 +151,21 @@ class Purchase extends Model
         }
     }
 
-	public static function statPurchaseWeightByDelegation(){
-
-        $years = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
+	public static function statPurchaseWeightByDelegation()
+	{
+        $year = (new GetSelectedYear())->run();
 
         $data = DB::table('purchase_items')
         ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
         ->join('users', 'users.id', '=', 'purchases.user_id')
         ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
         ->join('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
-        ->where('year_id',$years->id)
+        ->where('year_id', '=', $year->id)
         ->select('delegations.delegation_name as delegation_name', DB::raw('SUM(purchase_items.weight) as total_weight'))
         ->groupBy('delegations.delegation_name')
         ->get();
 
     	 return $data;
     }
-
 
 }

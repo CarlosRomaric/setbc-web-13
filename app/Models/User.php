@@ -153,7 +153,6 @@ class User extends Authenticatable
         $password = '';
 
     	if(!is_null($this->agribusiness_id) || !is_null($this->buyer_id)){
-
             $username = config('panelys-push.username');
             $password = config('panelys-push.password');
         }
@@ -289,9 +288,8 @@ class User extends Authenticatable
         return json_decode($resp);
     }
 
-
-    public function fee($token, $amount, $number) {
-
+    public function fee($token, $amount, $number)
+    {
       $url = config('panelys-push.host')."/api/calculateFeesByAccount";
 
       $curl = curl_init($url);
@@ -326,10 +324,9 @@ class User extends Authenticatable
       return json_decode($resp);
     }
 
-
     public function feeInverse($token,$amount,$number)
     {
-        $url = config('panelys-push.host')."/api/getFeesInverse";
+      $url = config('panelys-push.host')."/api/getFeesInverse";
 
       $curl = curl_init($url);
       curl_setopt($curl, CURLOPT_URL, $url);

@@ -19,7 +19,6 @@ class AgribusinessSign extends Model
 
     public static function post($token, $agribusiness_sign)
     {
-
     	$url = config('panelys-push.host')."/api/initCoopCreation";
 
     	$path = url('/storage').'/';
