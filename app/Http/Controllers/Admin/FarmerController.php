@@ -38,7 +38,9 @@ class FarmerController extends Controller
 
 	public function import2(Request $request)
     {
-	$file = fopen(public_path('/csv/'.$request->get('file_name').'.csv'), 'r');
+
+	    $file = fopen(public_path('/csv/'.$request->get('file_name').'.csv'), 'r');
+
         $i = 1;
 
         while (($line = fgetcsv($file)) !== FALSE) {
@@ -62,6 +64,7 @@ class FarmerController extends Controller
             $i++;
         }
         fclose($file);
+
     	return "Farmers file has successfully imported.";
     }
 
@@ -111,16 +114,16 @@ class FarmerController extends Controller
 
                     $data[5] = '07'.$data[5];
 
-                } elseif(in_array($start,$prefix[2])) {
+                } elseif(in_array($start, $prefix[2])) {
 
                     $data[5] = '05'.$data[5];
 
                 }
             }
 
-        	$count = Farmer::where('phone','=',trim($data[4]))->count();
+        	$count = Farmer::where('phone','=', trim($data[4]))->count();
 
-        	if($count == 0) {
+        	if ($count == 0) {
 
                 Farmer::updateOrCreate(['identifier' => $data[0]], [
                     'identifier'        => $data[0],
@@ -129,19 +132,20 @@ class FarmerController extends Controller
                     'firstname'         => $data[3],
                     'phone'             => trim($data[4]),
                     'other_phone'       => trim($data[5]),
-                    'birthday'          => date('Y-m-d',strtotime($data[6])),
+                    'birthday'          => date('Y-m-d', strtotime($data[6])),
                     'residence'         => $data[7],
                     'sub_prefecture'    => $data[8],
                     'departement'       => $data[9],
                     'delegation'        => $data[10],
                 ]);
             }
+
             $i++;
         }
+
         fclose($file);
 
     	return "Farmers file has successfully imported.";
     }
-
 
 }
