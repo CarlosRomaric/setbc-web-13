@@ -9,35 +9,35 @@
     <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" />
     <meta name="csrf_token" content="{{ csrf_token() }}" id="csrf_token" data-turbolinks-permanent>
 
-    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
-    <link href="{{ asset('assets/css/font-awesome-all.min.css') }}" rel="stylesheet" />
-	<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-	<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <link href="{{ asset('css/app.css').'?asset_version='.config('app.asset_version') }}" rel="stylesheet">
+    <link href="{{ asset('assets/css/font-awesome-all.min.css').'?asset_version='.config('app.asset_version') }}" rel="stylesheet" />
+	<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css?asset_version={{ config('app.asset_version') }}" rel="stylesheet" />
+	<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js?asset_version={{ config('app.asset_version') }}"></script>
 
     @livewireStyles
     <style>
-		@media (min-width: 768px){
+		@media (min-width: 768px) {
 			.md\:px-6 {
     			padding-left: 1rem;
     			padding-right: 1rem;
 			}
 		}
 
-		td{
+		td {
         	font-weight:bolder;
         }
-		
+
         [x-cloak] { display: none !important; }
         .text-gray-500 {
     		color: #000 !important;
     		font-weight: bolder;
 		}
-		.btn-green{
+		.btn-green {
         	background: #678635;
     		color: #f9fafb;
         	font-size:12px
         }
-		.btn-green:hover{
+		.btn-green:hover {
     		color: #678635;
         }
         .md\:py-4 {
@@ -107,10 +107,10 @@
     	background: #ebebeb !important;
      }
     .swal-button--Traiter {
-        background-color: #678635;  
+        background-color: #678635;
     }
     .swal-button--Traiter:hover {
-        background-color: #3d5020;  
+        background-color: #3d5020;
     }
 
 	.swal-button--cancel:hover {
@@ -119,7 +119,7 @@
 	}
 
     .swal-button--Refuser {
-        background-color: #063844;  
+        background-color: #063844;
     }
     .swal-footer {
         text-align: center;
@@ -156,9 +156,9 @@
         </div>
         <section class="max-w-7xl mx-auto py-4 px-5">
             <div class="flex justify-between items-center border-b border-gray-300">
-                <h1 class="text-2xl font-semibold pt-2 pb-6"> 
+                <h1 class="text-2xl font-semibold pt-2 pb-6">
                     @if (count(explode('/',url()->current()))>4)
-                        <button onclick="go_back()" class="btn btn-primary btn-sm"> <i class="fa fa-arrow-left"></i> </button> 
+                        <button onclick="go_back()" class="btn btn-primary btn-sm"> <i class="fa fa-arrow-left"></i> </button>
                     @endif
                     @yield('section-title')
                 </h1>
@@ -226,9 +226,8 @@
 
 <script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-
 <x-livewire-alert::scripts />
-<script src="{{ asset('js/app.js') }}"></script>
+<script src="{{ asset('js/app.js').'?asset_version='.config('app.asset_version') }}"></script>
 
 <script>
 function go_back(){
@@ -247,7 +246,6 @@ function popup_year(){
   		confirmButtonText: 'Oui',
   		cancelButtonText: 'Non',
      }).then((is_true) => {
-    
            if (is_true.isConfirmed) {
                Livewire.emit('openModal', 'year.create-year');
            }
@@ -274,31 +272,30 @@ function popup_year(){
        });
    }
 
-   function no_seade(message){
+   function no_seade(message) {
 		Swal.fire(message);
    }
 
-		$(document).on('click', '.SwalBtn1', function() {
-        if($('.SwalBtn1').attr('alt')==''){
+    $(document).on('click', '.SwalBtn1', function() {
+        if ($('.SwalBtn1').attr('alt')=='') {
             window.location=$('.SwalBtn2').attr('alt')+'?state=1';
-        }else{
+        } else {
 			Livewire.emit('openModal', 'delegue.recharger-delegue',{user:$('.SwalBtn1').attr('alt'),recharge_request:$('.SwalBtn1').data('id')});
         }
 	    swal.clickConfirm();
     });
+
     $(document).on('click', '.SwalBtn2', function() {
         window.location=$('.SwalBtn2').attr('alt')+'?state=3';
     	swal.clickConfirm();
     });
+
     $(document).on('click', '.SwalBtn3', function() {
-        //Some code 2 
+        //Some code 2
     	swal.clickConfirm();
     });
 
-
-   function sweet_confirm(text,url,id='',idRequest=''){
-   
-   
+   function sweet_confirm(text,url,id='',idRequest='') {
        Swal.fire({
            title: 'Confirmation',
            text: text,
@@ -311,12 +308,12 @@ function popup_year(){
         	showConfirmButton: false});
     }
 
-	$('#speculation').on('change',()=>{
+	$('#speculation').on('change',()=> {
     	window.location='/dashboard-speculation'+'?speculation_id='+$('#speculation').val();
     });
 
-	function confirm_status(link,title,message){
-    
+	function confirm_status(link, title, message) {
+
      	Swal.fire({
            title: title,
            text: message,
@@ -335,7 +332,7 @@ function popup_year(){
     }
 
 </script>
-    
+
 @stack('scripts')
 @yield('script')
 </body>

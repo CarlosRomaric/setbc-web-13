@@ -60,6 +60,8 @@ return [
 
     'asset_url' => env('ASSET_URL', null),
 
+    'asset_version' => env('ASSET_VERSION', \Ramsey\Uuid\Uuid::uuid4()->toString()),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
