@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Year;
 
 use App\Models\Year;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
