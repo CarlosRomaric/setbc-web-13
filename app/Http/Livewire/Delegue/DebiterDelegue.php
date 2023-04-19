@@ -73,7 +73,7 @@ class DebiterDelegue extends ModalComponent
             	
             	$sms = new OSms();
             	$sms->getTokenFromConsumerKey();
-            	$sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "Vous avez reçu un rechargement de $this->amount FCFA [SETBC]");
+            	$sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "Votre compte à été  débité de $this->amount FCFA [SETBC]");
             
 	        	// }elseif(!is_null($true->code) && $true->code==99){
 	        	// $this->alert('warning', $true->response);
