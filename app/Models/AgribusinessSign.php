@@ -3,29 +3,24 @@
 namespace App\Models;
 
 use DateTimeInterface;
-use Models\Delegation;
-use Log;
 
 class AgribusinessSign extends Model
 {
-    //protected $table =  'agribusinesses_sign';
-    
+
     protected $dates = [
         'created_at',
         'updated_at'
     ];
-
-    
 
     protected function serializeDate(DateTimeInterface $date)
     {
         return $date->format('Y-m-d H:i:s');
     }
 
-    public static function post($token,$agribusiness_sign)
+    public static function post($token, $agribusiness_sign)
     {
-    	 
-    	$url = "https://partnerapi.panelys.com/api/initCoopCreation";
+    	$url = config('panelys-push.host')."/api/initCoopCreation";
+
     	$path = url('/storage').'/';
 
         $curl = curl_init($url);
@@ -67,14 +62,9 @@ class AgribusinessSign extends Model
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
 
         $resp = curl_exec($curl);
-        Log::info("response from partnerapi");
-        Log::info($resp);
         curl_close($curl);
-    
-    	//dd($resp);
-    
+
         return json_decode($resp);
     }
-
 
 }

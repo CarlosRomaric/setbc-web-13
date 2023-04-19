@@ -1,0 +1,174 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\SousPrefecture;
+use Illuminate\Database\Seeder;
+
+class SousPrefectureTable extends Seeder
+{
+    /**
+     * Run the database seeds.
+     *
+     * @return void
+     */
+    public function run()
+    {
+        SousPrefecture::truncate();
+
+        SousPrefecture::create(['name'=>'Abobo','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Adjame','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Attecoube','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Cocody','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Plateau','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Yopougon','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Koumassi','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Port-Bouet ','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Treichville','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Brofodoumé','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Anyama','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'Songon','departement_id'=>'1']);
+        SousPrefecture::create(['name'=>'agboville','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Aboude','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Ananguie','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Attobrou ','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Azaguié','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Céchi','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Grand-Morié','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Guessiguié ','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Loviguié ','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Oress-Krobou ','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Rubino ','departement_id'=>'2']);
+        SousPrefecture::create(['name'=>'Sikensi  ','departement_id'=>'3']);
+        SousPrefecture::create(['name'=>'Gomon   ','departement_id'=>'3']);
+        SousPrefecture::create(['name'=>'Tiassalé    ','departement_id'=>'4']);
+        SousPrefecture::create(['name'=>'Gbolouville ','departement_id'=>'4']);
+        SousPrefecture::create(['name'=>'Morokro  ','departement_id'=>'4']);
+        SousPrefecture::create(['name'=>'N’Douci ','departement_id'=>'4']);
+        SousPrefecture::create(['name'=>'Taabo ','departement_id'=>'5']);
+        SousPrefecture::create(['name'=>'Pacobo ','departement_id'=>'5']);
+        SousPrefecture::create(['name'=>'Koro ','departement_id'=>'6']);
+        SousPrefecture::create(['name'=>'Ouaninou ','departement_id'=>'7']);
+        SousPrefecture::create(['name'=>'Saboudougou   ','departement_id'=>'7']);
+        SousPrefecture::create(['name'=>'Gbelo   ','departement_id'=>'7']);
+        SousPrefecture::create(['name'=>'Gouekan  ','departement_id'=>'7']);
+        SousPrefecture::create(['name'=>'Santa ','departement_id'=>'7']);
+        SousPrefecture::create(['name'=>'Touba ','departement_id'=>'8']);
+        SousPrefecture::create(['name'=>'Dioman  ','departement_id'=>'8']);
+        SousPrefecture::create(['name'=>'Foungbesso   ','departement_id'=>'8']);
+        SousPrefecture::create(['name'=>'Guintéguéla ','departement_id'=>'8']);
+        SousPrefecture::create(['name'=>'Boundiali ','departement_id'=>'9']);
+        SousPrefecture::create(['name'=>'Baya  ','departement_id'=>'9']);
+        SousPrefecture::create(['name'=>'Ganaoni ','departement_id'=>'9']);
+        SousPrefecture::create(['name'=>'Kasséré  ','departement_id'=>'9']);
+        SousPrefecture::create(['name'=>'Siempurgo ','departement_id'=>'9']);
+        SousPrefecture::create(['name'=>'Kouto ','departement_id'=>'10']);
+        SousPrefecture::create(['name'=>'Blességué  ','departement_id'=>'10']);
+        SousPrefecture::create(['name'=>'Gbon','departement_id'=>'10']);
+        SousPrefecture::create(['name'=>'Kolia ','departement_id'=>'10']);
+        SousPrefecture::create(['name'=>'Sianhala  ','departement_id'=>'10']);
+        SousPrefecture::create(['name'=>'Tengréla  ','departement_id'=>'11']);
+        SousPrefecture::create(['name'=>'Débété   ','departement_id'=>'11']);
+        SousPrefecture::create(['name'=>'Kanakono    ','departement_id'=>'11']);
+        SousPrefecture::create(['name'=>'Papara ','departement_id'=>'11']);
+        SousPrefecture::create(['name'=>'Tengréla  ','departement_id'=>'11']);
+        SousPrefecture::create(['name'=>'Didievi  ','departement_id'=>'12']);
+        SousPrefecture::create(['name'=>'Bollo   ','departement_id'=>'12']);
+        SousPrefecture::create(['name'=>'Molonou-Blé  ','departement_id'=>'12']);
+        SousPrefecture::create(['name'=>'Raviart ','departement_id'=>'12']);
+        SousPrefecture::create(['name'=>'Tié-N\'Diékro ','departement_id'=>'12']);
+        SousPrefecture::create(['name'=>'Tiébissou ','departement_id'=>'13']);
+        SousPrefecture::create(['name'=>'Lomokankro ','departement_id'=>'13']);
+        SousPrefecture::create(['name'=>'Molonou  ','departement_id'=>'13']);
+        SousPrefecture::create(['name'=>'Yakpabo-Sakassou ','departement_id'=>'13']);
+        SousPrefecture::create(['name'=>'Toumodi ','departement_id'=>'14']);
+        SousPrefecture::create(['name'=>'Angoda  ','departement_id'=>'14']);
+        SousPrefecture::create(['name'=>'Kokoumbo ','departement_id'=>'14']);
+        SousPrefecture::create(['name'=>'Kpouébo ','departement_id'=>'14']);
+        SousPrefecture::create(['name'=>'Djekanou ','departement_id'=>'15']);
+        SousPrefecture::create(['name'=>'Bonikro  ','departement_id'=>'15']);
+        SousPrefecture::create(['name'=>'Kounahiri  ','departement_id'=>'16']);
+        SousPrefecture::create(['name'=>'Kongasso   ','departement_id'=>'16']);
+        SousPrefecture::create(['name'=>'Mankono','departement_id'=>'17']);
+        SousPrefecture::create(['name'=>'Bouandougou ','departement_id'=>'17']);
+        SousPrefecture::create(['name'=>'Marandalah  ','departement_id'=>'17']);
+        SousPrefecture::create(['name'=>'Sarhala   ','departement_id'=>'17']);
+        SousPrefecture::create(['name'=>'Tiéningboué ','departement_id'=>'17']);
+        SousPrefecture::create(['name'=>'Dianra ','departement_id'=>'18']);
+        SousPrefecture::create(['name'=>'Dianra-Village  ','departement_id'=>'18']);
+        SousPrefecture::create(['name'=>'Bouna','departement_id'=>'19']);
+        SousPrefecture::create(['name'=>'Bouka','departement_id'=>'19']);
+        SousPrefecture::create(['name'=>'Ondefidouo ','departement_id'=>'19']);
+        SousPrefecture::create(['name'=>'Youndouo  ','departement_id'=>'19']);
+        SousPrefecture::create(['name'=>'Doropo  ','departement_id'=>'20']);
+        SousPrefecture::create(['name'=>'Danoa   ','departement_id'=>'20']);
+        SousPrefecture::create(['name'=>'Kalamon ','departement_id'=>'20']);
+        SousPrefecture::create(['name'=>'Niamoue  ','departement_id'=>'20']);
+        SousPrefecture::create(['name'=>'Tehini ','departement_id'=>'21']);
+        SousPrefecture::create(['name'=>'Gogo  ','departement_id'=>'21']);
+        SousPrefecture::create(['name'=>'Tougbo   ','departement_id'=>'21']);
+        SousPrefecture::create(['name'=>'Bloléquin  ','departement_id'=>'22']);
+        SousPrefecture::create(['name'=>'Doké    ','departement_id'=>'22']);
+        SousPrefecture::create(['name'=>'Diboké ','departement_id'=>'22']);
+        SousPrefecture::create(['name'=>'Tinhou','departement_id'=>'22']);
+        SousPrefecture::create(['name'=>'Zéaglo  ','departement_id'=>'22']);
+        SousPrefecture::create(['name'=>'Guiglo  ','departement_id'=>'23']);
+        SousPrefecture::create(['name'=>'Bedy-Goazon  ','departement_id'=>'23']);
+        SousPrefecture::create(['name'=>'Kaade  ','departement_id'=>'23']);
+        SousPrefecture::create(['name'=>'Nizahon ','departement_id'=>'23']);
+        SousPrefecture::create(['name'=>'Toulépleu  ','departement_id'=>'24']);
+        SousPrefecture::create(['name'=>'Bakoubly  ','departement_id'=>'24']);
+        SousPrefecture::create(['name'=>'Meo ','departement_id'=>'24']);
+        SousPrefecture::create(['name'=>'Nezobly    ','departement_id'=>'24']);
+        SousPrefecture::create(['name'=>'Péhé ','departement_id'=>'24']);
+        SousPrefecture::create(['name'=>'Tiobly ','departement_id'=>'24']);
+        SousPrefecture::create(['name'=>'Taï  ','departement_id'=>'25']);
+        SousPrefecture::create(['name'=>'Zagne ','departement_id'=>'25']);
+        SousPrefecture::create(['name'=>'Kaniasso  ','departement_id'=>'26']);
+        SousPrefecture::create(['name'=>'Goulia   ','departement_id'=>'26']);
+        SousPrefecture::create(['name'=>'Mahandiana-Sokourani ','departement_id'=>'26']);
+        SousPrefecture::create(['name'=>'Minignan ','departement_id'=>'27']);
+        SousPrefecture::create(['name'=>'Kimbirila-Nord ','departement_id'=>'27']);
+        SousPrefecture::create(['name'=>'Sokoro ','departement_id'=>'27']);
+        SousPrefecture::create(['name'=>'Tienko  ','departement_id'=>'27']);
+        SousPrefecture::create(['name'=>'Béoumi  ','departement_id'=>'28']);
+        SousPrefecture::create(['name'=>'Bodokro ','departement_id'=>'28']);
+        SousPrefecture::create(['name'=>'Kondrobo ','departement_id'=>'28']);
+        SousPrefecture::create(['name'=>'Lolobo  ','departement_id'=>'28']);
+        SousPrefecture::create(['name'=>'Marabadiassa   ','departement_id'=>'28']);
+        SousPrefecture::create(['name'=>'N\'Guessankro','departement_id'=>'28']);
+        SousPrefecture::create(['name'=>'Botro','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Diabo ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Krofoinsou  ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Languibonou   ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Bouaké   ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Bouaké-Ville    ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Bouaké-SP','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Bounda ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Brobo  ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Djébonoua   ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Mamini ','departement_id'=>'29']);
+        SousPrefecture::create(['name'=>'Sakassou ','departement_id'=>'30']);
+        SousPrefecture::create(['name'=>'Ayaou-Sran ','departement_id'=>'30']);
+        SousPrefecture::create(['name'=>'Dibri-Assirikro ','departement_id'=>'30']);
+        SousPrefecture::create(['name'=>'Toumodi-Sakassou','departement_id'=>'30']);
+        SousPrefecture::create(['name'=>'Fresco','departement_id'=>'31']);
+        SousPrefecture::create(['name'=>'Dahiri ','departement_id'=>'31']);
+        SousPrefecture::create(['name'=>'Gbagbam  ','departement_id'=>'31']);
+        SousPrefecture::create(['name'=>'Gagnoa  ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Bayota   ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Dahiepa-Keh   ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Dignago ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Dougroupalegnaoa  ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Doukouyo   ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Galebre-Galébouo   ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Gnagbodougnoa  ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Guibéroua   ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Ouragahio    ','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Sérihio','departement_id'=>'32']);
+        SousPrefecture::create(['name'=>'Oumé','departement_id'=>'33']);
+        SousPrefecture::create(['name'=>'Diégonéfla ','departement_id'=>'33']);
+        SousPrefecture::create(['name'=>'Guépahouo  ','departement_id'=>'33']);
+        SousPrefecture::create(['name'=>'Tonla   ','departement_id'=>'33']);
+    }
+}

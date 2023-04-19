@@ -10,14 +10,14 @@
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,600" rel="stylesheet">
 
-    <link href="{{ asset('css/app.css') }}" rel="stylesheet">
-    <link href="{{ asset('css/custom.css') }}" rel="stylesheet">
+    <link href="{{ asset('css/app.css').'?asset_version='.config('app.asset_version') }}" rel="stylesheet">
+    <link href="{{ asset('css/custom.css').'?asset_version='.config('app.asset_version') }}" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/css/all.min.css" integrity="sha512-SzlrxWUlpfuzQ+pcUCosxcglQRNAq/DZjVsC0lE40xsADsfeQoEypE+enwcOiGjk/bSuGGKHEyjSoQ1zVisanQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
-    
+
 </head>
 <style>
-	.title{
+	.title {
     	text-align: center!important;
     	color: #768801 !important;
     	text-transform: capitalize;
@@ -25,13 +25,15 @@
 	    padding-bottom: 28px;
 		width: 100%;
 	}
-	.form-control{
+
+	.form-control {
         margin-bottom: 24px;
-    	box-shadow: 0px 0px 6px #00000029;
+    	box-shadow: 0 0 6px #00000029;
     	height: 57px;
     	border-bottom: 3px solid #778801;
         font-size:20px;
     }
+
 	::placeholder {
   		color: #768801 !important;
 	}
@@ -53,7 +55,7 @@
 	}
 
 	@media only screen and (max-width: 600px) {
-  		
+
 		.px-24 {
     		padding-left: 2rem;
     		padding-right: 2rem;
@@ -84,7 +86,7 @@
 <body>
 <div id="app" class="">
     <div class=" row">
-        
+
         <div class="col-md-8" >
 			<div style="box-shadow: 0px 0px 35px #00000029;padding-left: 70px;">
 				<img src="{{ asset('assets/images/banner-ham.png') }}" style="width:55%;padding:10px;" >
@@ -139,15 +141,15 @@
         </div>
     </div>
 </div>
-<script src="{{ asset('js/app.js') }}"></script>
+<script src="{{ asset('js/app.js').'?asset_version='.config('app.asset_version') }}"></script>
 <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script>
 <script>
-    $('.show').on('click',()=>{
+    $('.show').on('click',()=> {
         $('.show').addClass('hidden');
         $('.hide').removeClass('hidden');
         $('#password').attr('type','text');
     });
-    $('.hide').on('click',()=>{
+    $('.hide').on('click',() => {
         $('.hide').addClass('hidden');
         $('.show').removeClass('hidden');
         $('#password').attr('type','password');

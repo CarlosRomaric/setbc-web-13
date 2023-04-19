@@ -17,7 +17,7 @@ class Year extends Model
         return $date->format('Y-m-d H:i:s');
     }
 
-    public function QuotaFarmers()
+    public function quotaFarmers()
     {
         return $this->hasMany(QuotaFarmer::class);
     }

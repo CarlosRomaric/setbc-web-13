@@ -1,9 +1,9 @@
 <?php
 
 use Illuminate\Database\Seeder;
-use App\Region;
+use App\Models\Region;
 
-class RegionsTableSeeder extends Seeder
+class RegionsV2TableSeeder extends Seeder
 {
     /**
      * Run the database seeds.

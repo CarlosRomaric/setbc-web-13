@@ -3,13 +3,10 @@
 namespace App\Http\Livewire\Chargement;
 
 use App\Models\Chargement;
-use App\Models\StorageChargement;
 use App\Models\Speculation;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use Livewire\WithFileUploads;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\DB;
 
 class CreateChargement extends ModalComponent
 {
@@ -41,8 +38,7 @@ class CreateChargement extends ModalComponent
     }
 
     public function save()
-    {       	
-
+    {
         $this->chargement->user_id = $this->user->id;
         $this->chargement->speculation_id = $this->speculation;
         $this->chargement->load_quantity = 0;
@@ -50,7 +46,7 @@ class CreateChargement extends ModalComponent
         $this->validate();
         $this->chargement->save();
         $create = $this->chargement->storages()->sync($this->storage_id);
-    	
+
         $this->alert('success', 'Chargement enregistrer avec succès.', [
             'position' => 'top-end',
             'timer' => 3000,
@@ -58,15 +54,14 @@ class CreateChargement extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-    
 
         $this->reset();
         $this->closeModal();
         $this->emit('refreshList');
     }
 
-    public function updatedSpeculation($value){
-
+    public function updatedSpeculation($value)
+    {
         $this->storages = [];
 
         $speculation_data = Speculation::find($this->speculation);
@@ -74,13 +69,14 @@ class CreateChargement extends ModalComponent
         foreach(auth()->user()->agribusiness->storages as $data):
 
             $data->stock = $speculation_data->speculation_name=='Cacao' ? $data->getCacaoStockAttribute() : $data->getCafeStockAttribute() ;
+
             $this->storages[] = $data;
-            
+
         endforeach;
     }
 
     public function render()
     {
-        return view('livewire.chargement.create-chargement',['storages'=>[]]);
+        return view('livewire.chargement.create-chargement');
     }
 }

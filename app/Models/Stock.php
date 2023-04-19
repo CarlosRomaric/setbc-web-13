@@ -2,7 +2,7 @@
 
 
 namespace App\Models;
-use DB;
+use App\Actions\GetSelectedYear;
 
 class Stock
 {
@@ -23,20 +23,19 @@ class Stock
         }, 0);
     }
 
-
     public static function agribusinessVerifiedStockQuery($agribusinessId)
     {
+        $selectYear = (new GetSelectedYear())->run();
 
-        $years = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
-    
     	$agribusiness = Agribusiness::find($agribusinessId);
 
-        return $agribusiness->storages->reduce(function ($total, $storage) use ($years) {
-            return $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) use ($years) {
-                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) use ($years) {
+        return $agribusiness->storages->reduce(function ($total, $storage) use ($selectYear) {
+            return $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) use ($selectYear) {
+                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) use ($selectYear) {
                         $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
-                        if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name==$years->speculation->speculation_name)
+                        if($Verified_purchase_item->status == 'CORRECT' && $year->speculation->speculation_name == $selectYear->speculation->speculation_name)
                             return $t + $Verified_purchase_item->purchaseItem->weight;
+                        return $t;
                     }, 0));
             }, 0);
         }, 0);
@@ -51,12 +50,8 @@ class Stock
             })
             ->get();
 
-        return $purchase->reduce(function ($total, $item) {
-                     return $total + $item->weight;
-                }, 0);
-
+        return $purchase->reduce(fn ($total, $item) => $total + $item->weight, 0);
     }
-
 
     public static function buyerVerifiedStock($buyerId)
     {
@@ -69,9 +64,7 @@ class Stock
             ->where('status', 'CORRECT')
             ->get();
 
-        return $purchases->reduce(function ($total, $item) {
-            return $total + $item->purchaseItem->weight;
-        }, 0);
+        return $purchases->reduce(fn ($total, $item) => $total + $item->purchaseItem->weight, 0);
     }
 
     public static function buyerUnVerifiedStock($buyerId)
@@ -83,9 +76,7 @@ class Stock
             })
             ->get();
 
-        return $purchase->reduce(function ($total, $item) {
-            return $total + $item->weight;
-        }, 0);
+        return $purchase->reduce(fn ($total, $item) => $total + $item->weight, 0);
     }
 
 }

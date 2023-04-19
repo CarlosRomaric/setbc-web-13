@@ -3,8 +3,6 @@
 namespace App\Models;
 
 use DateTimeInterface;
-use PDF;
-use Illuminate\Support\Facades\Mail;
 
 class SealedBadge extends Model
 {
@@ -14,8 +12,7 @@ class SealedBadge extends Model
         'updated_at'
     ];
 
-
-    public function Sealeds()
+    public function sealeds()
     {
         return $this->hasMany(Sealed::class);
     }

@@ -58,7 +58,7 @@
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Quantité/Quota</h1>
-                                <h1 class="text-md">{{ format_amount($farmer->totalWeigthCorrectQuery($farmer->id)) }}/{{ format_amount($farmer->getQuotaFarmers()) }} </h1>
+                                <h1 class="text-md">{{ format_amount($farmer->totalWeigthCorrectQuery($farmer->id)) }}/{{ format_amount($farmer->getquotaFarmers()) }} </h1>
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Montant global reçu</h1>
@@ -76,7 +76,7 @@
 
                     <h1 class="text-xl font-bold">Parcelles du producteur</h1>
                     <hr>
-        
+
                     <div class="py-4">
                         @canany(['PARCELLE AJOUT'])
                             <a onclick="Livewire.emit('openModal', 'plot.create-plot', {{ json_encode(['farmer' => $farmer->id]) }})" class="btn-primary" style="float:right">Ajouer une parcelle <i class="fa fa-plus" ></i></a>
@@ -102,7 +102,7 @@
     <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
 
     <script>
-        
+
         @foreach($farmer->plot as $plot)
             @if ($plot->latitude && $plot->longitude)
                 var map = L.map('mapid').setView([{{ $plot->latitude }}, {{ $plot->longitude }}], {{ config('leaflet.zoom_level') }});
@@ -116,18 +116,18 @@
         var markers = L.markerClusterGroup();
         var popupContent;
         let marker;
-        
+
         @foreach($farmer->plot as $plot)
             @if ($plot->latitude && $plot->longitude)
-                
+
                 marker = L.marker([{{ $plot->latitude }}, {{ $plot->longitude }}])
                 .bindPopup(function (layer) {
                     return layer.feature.properties.map_popup_content;
                 });
-                
-                
+
+
                 map.on('click', function(e) {
-                    
+
                     let latitude = '{{ $plot->latitude }}';
                     let longitude = '{{ $plot->longitude }}';
 
@@ -141,7 +141,7 @@
 
             @endif
         @endforeach
-        
+
         map.addLayer(markers);
 
     </script>

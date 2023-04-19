@@ -3,13 +3,9 @@
 namespace App\Http\Livewire\Lot;
 
 use App\Models\Lot;
-use App\Models\Year;
-use App\Models\Agribusiness;
 use App\Models\Departement;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
@@ -38,7 +34,7 @@ class LotTable extends DataTableComponent
     {
         return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
     }
-    
+
     public function mount()
     {
         $this->lot = new Lot();
@@ -70,14 +66,11 @@ class LotTable extends DataTableComponent
             Column::make('N° Lot', 'num'),
             Column::make('Département')
                 ->format(function ($value, $column, $row) {
-
-                	$departement =  Departement::where('id','=',$row->departement_id)->first();
+                	$departement = Departement::where('id','=',$row->departement_id)->first();
                     return $departement->name ?? '';
-
                 }),
             Column::make('Restant / Total')
                 ->format(function ($value, $column, $row) {
-                    
                     $used = DB::table('sealeds')
                     ->where('lot_id', '=', $row->id)
                     ->where('statut', '=', 'USED')
@@ -91,9 +84,9 @@ class LotTable extends DataTableComponent
     public function query(): Builder
     {
     	global $delegation_id;
-    	$delegation_id = is_null(auth()->user()->agribusiness)==true ? null : auth()->user()->agribusiness->delegation->id;
-        
-        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
+    	$delegation_id = is_null(auth()->user()->agribusiness) ? null : auth()->user()->agribusiness->delegation->id;
+
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
 
             return Lot::query()
                 ->with(['delegation'])

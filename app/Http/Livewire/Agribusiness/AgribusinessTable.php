@@ -101,7 +101,7 @@ class AgribusinessTable extends DataTableComponent
                     $nameThree = "";
                     $linkThree = "";
                          
-                    if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
+                    if(auth()->user()->type=='CONSEIL'){
                         
                         $nameTwo = "Consulter le tableau de bord";
                         $linkTwo =  "/cooperatives/$value/show";

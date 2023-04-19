@@ -2,24 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\GetSelectedYear;
 use App\Http\Controllers\Controller;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use App\Models\Agribusiness;
-use App\Models\AgribusinessSign;
 use App\Models\Delegation;
-use App\Models\Farmer;
-use App\Models\Year;
-use App\Models\Purchase;
-use App\Models\Storage;
 use App\Models\PurchaseSms;
-use App\Models\Role;
 use App\Models\PaiementFailed;
-
-use DB;
-use Illuminate\Http\Request;
 
 class AgribusinessController extends Controller
 {
@@ -36,46 +28,49 @@ class AgribusinessController extends Controller
     {
         $this->authorize('COOPERATIVE LISTE');
 
-        session()->put('delegation_id',$delegation->id);
-        return view('backend.agribusiness.index',compact('delegation'));
+        session()->put('delegation_id', $delegation->id);
+
+        return view('backend.agribusiness.index', compact('delegation'));
     }
 
     public function agribusinesses_sign()
     {
         $this->authorize('DEMANDE COOPERATIVE LISTE');
+
         return view('backend.agribusiness-sign.index');
     }
 
     public function show(Agribusiness $agribusiness)
     {
         $this->authorize('COOPERATIVE LISTE');
-        $this->agribusiness = $agribusiness;
 
-        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
-    
-        session()->put('agribusiness_id',$agribusiness->id);
-        return view('backend.agribusiness.show', ['data' => $this->formatData()]);
+        $this->agribusiness = $agribusiness;
+        $this->year = (new GetSelectedYear)->run();
+
+        session()->put('agribusiness_id', $agribusiness->id);
+
+        return view('backend.agribusiness.show', [
+            'data' => $this->formatData()
+        ]);
     }
 
     public function formatData()
     {
         return [
             "agribusiness"=> $this->agribusiness,
-            'total_purchase_weight'=> $this->total_purchase_weight()/1000,
+            'total_purchase_weight'=> $this->total_purchase_weight() / 1000,
             'total_purchase_sms'=> $this->total_purchase_sms(),
             'year'=> $this->year(),
             'total_purchase' => $this->total_purchase(),
             'total_purchase_delegue'=> $this->total_purchase_delegue(),
             'year_name'=> $this->year_name(),
-            'year'=> $this->year(),
-        	'no_sync'=>$this->no_sync_purchase()/1000,
+        	'no_sync'=>$this->no_sync_purchase() / 1000,
             'agribusiness_name'=> $this->agribusiness->name,
         	'paiement_failed_total_amount' => $this->paiementFailedTotalAmount(),
         ];
     }
 
-    
-	public function paiementFailedTotalAmount() 
+	public function paiementFailedTotalAmount()
     {
     	if (auth()->user()->isAdmin()) {
     		return PaiementFailed::query()
@@ -89,10 +84,8 @@ class AgribusinessController extends Controller
     		})
     		->sum('amount');
     	}
-    
     }
 
-    
     public function year_name()
     {
         return $this->year->name;
@@ -100,26 +93,22 @@ class AgribusinessController extends Controller
 
     public function year()
     {
-    	$data =  $this->year;
-        return date('Y',strtotime($this->year->year));
+    	$data = $this->year;
     }
 
-    
-    public function total_purchase(){
-
-        return  $this->agribusiness->users->reduce(function ($total, $users) {
+    public function total_purchase()
+    {
+        return $this->agribusiness->users->reduce(function ($total, $users) {
             return $total + $users->purchases->reduce(function ($total, $purchase) {
                 return $purchase->year_id == $this->year->id ? 1 : 0;
             }, 0);
         }, 0);
-        
     }
 
     private function total_purchase_weight()
     {
-    
         return $this->agribusiness->users->reduce(function ($total, $users) {
-            return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+            return $total + $users->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0));
@@ -129,15 +118,13 @@ class AgribusinessController extends Controller
 
     private function total_purchase_delegue()
     {
-        
         return $this->agribusiness->users->reduce(function ($total, $users) {
-            return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+            return $total + $users->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->amount;
                 }, 0));
             }, 0);
         }, 0);
-
     }
 
 	private function total_purchase_sms()
@@ -153,7 +140,7 @@ class AgribusinessController extends Controller
                     })
                      ->when(!in_array(auth()->user()->type, ['CONSEIL', 'DEVELOPER', 'PANELYS']), function ($query) {
                         $query->whereHas('user', function($query) {
-                            $query->where('agribusiness_id', '=', $this->agribusiness_id);
+                            $query->where('agribusiness_id', '=', $this->agribusiness->id);
                         });
                    })
                    ->sum('amount_push');
@@ -172,7 +159,7 @@ class AgribusinessController extends Controller
                  })
                  ->when(!in_array(auth()->user()->type, ['CONSEIL', 'DEVELOPER', 'PANELYS']), function ($query) {
                       $query->whereHas('user', function($query) {
-                         $query->where('agribusiness_id', '=', $this->agribusiness_id);
+                         $query->where('agribusiness_id', '=', $this->agribusiness->id);
                      });
                  })
                  ->sum('quantity');
@@ -180,13 +167,11 @@ class AgribusinessController extends Controller
 
     public function status(Agribusiness $agribusiness)
     {
-        $agribusiness->status = $agribusiness->status == 0 ? 1 : 0;
-        $agribusiness->update();
+        $agribusiness->update([
+            'status' => !$agribusiness->status
+        ]);
 
         return redirect()->back();
     }
 
- 
-    
-    
 }

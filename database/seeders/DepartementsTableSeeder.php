@@ -1,7 +1,7 @@
 <?php
 
 use Illuminate\Database\Seeder;
-use App\Departement;
+use App\Models\Departement;
 
 class DepartementsTableSeeder extends Seeder
 {
@@ -124,6 +124,5 @@ class DepartementsTableSeeder extends Seeder
         Departement::create(['name'=>'Séguéla','32']);
         Departement::create(['name'=>'Attiégoukaro','33']);
         Departement::create(['name'=>'Yamoussoukro','33']);
-
     }
 }
