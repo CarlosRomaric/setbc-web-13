@@ -183,7 +183,7 @@ class DashboardController extends Controller
 
     public function total_purchase()
     {
-        if (auth()->user()->type == 'CONSEIL') {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
             return $this->year->purchases->count();
 
@@ -209,7 +209,7 @@ class DashboardController extends Controller
 
     private function total_purchase_weight()
     {
-        if (auth()->user()->type == 'CONSEIL') {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
             return $this->year->purchases->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -241,7 +241,7 @@ class DashboardController extends Controller
 
     private function total_purchase_month_weight()
     {
-        if (auth()->user()->type == 'CONSEIL') {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             return $this->year->purchases()->whereYear('created_at',date('Y'))->whereMonth('created_at',date('m'))->get()->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
@@ -272,7 +272,7 @@ class DashboardController extends Controller
 
     private function total_purchase_day_weight()
     {
-        if (auth()->user()->type == 'CONSEIL') {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
             return $this->year->purchases()->whereDate('created_at',date('Y-m-d'))->get()->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -308,7 +308,7 @@ class DashboardController extends Controller
     {
     	if (is_null(session()->get('year_id'))) {
 
-                if (auth()->user()->type == 'CONSEIL') {
+                if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
                         return PurchaseSms::query()
                                 ->where('status', '=', 'EN ATTENTE')
@@ -333,7 +333,7 @@ class DashboardController extends Controller
 
                 $yearId = $this->year_id;
 
-                if (auth()->user()->type == 'CONSEIL') {
+                if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
                         return PurchaseSms::query()
                                 ->where('status', '=', 'EN ATTENTE')
                                 ->whereHas('year', function($query) use($yearId) {
@@ -359,7 +359,7 @@ class DashboardController extends Controller
 
     private function total_purchase_delegue()
     {
-        if (auth()->user()->type == 'CONSEIL') {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
             return $this->year->purchases->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -410,7 +410,7 @@ class DashboardController extends Controller
     {
     	if (is_null(session()->get('year_id'))) {
 
-                if (auth()->user()->type == 'CONSEIL') {
+                if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
                         return PurchaseSms::query()
                                 ->whereNull('purchase_id')
@@ -434,7 +434,7 @@ class DashboardController extends Controller
 
                 $yearId = $this->year_id;
 
-                if (auth()->user()->type == 'CONSEIL') {
+                if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
                         return PurchaseSms::query()
                                 ->whereNull('purchase_id')
                                 ->whereHas('year', function($query) use($yearId) {

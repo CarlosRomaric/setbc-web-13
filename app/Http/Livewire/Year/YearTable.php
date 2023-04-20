@@ -123,7 +123,7 @@ class YearTable extends DataTableComponent
                 }),
             Column::make('Quantitée achetée (KG)')
                 ->format(function($value, $column, $row) {
-                    if (auth()->user()->type == 'CONSEIL') {
+                    if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
                         $data = $row->purchases->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                 return $t + $item->weight;

@@ -83,7 +83,7 @@ class Purchase extends Model
     {
         $selectYear = (new GetSelectedYear())->run();
 
-        if (auth()->user()->type == 'CONSEIL') {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
             return $selectYear->purchases()->whereYear('created_at',$year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -119,7 +119,7 @@ class Purchase extends Model
     {
         $selectYear = (new GetSelectedYear())->run();
 
-        if (auth()->user()->type == 'CONSEIL') {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
             return $selectYear->purchases()->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
