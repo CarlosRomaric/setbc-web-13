@@ -516,7 +516,7 @@
                     x: {
                         type: 'category',
                         categories: [
-                            'Janvier', 'Fevrier','Mars', 'Avril', 'Mai', 'Juin', 'Juillet','Aôut','Septembre','Octobre','Novembre','Decembre'
+                            'Jan', 'Fev','Mars', 'Avr', 'Mai', 'Juin', 'Juil','Aôut','Sep','Oct','Nov','Dec'
                             ]
                     },y : {
                             tick: {
@@ -575,7 +575,7 @@
                     x: {
                         type: 'category',
                         categories: [
-                            'Janvier', 'Fevrier','Mars', 'Avril', 'Mai', 'Juin', 'Juillet','Aôut','Septembre','Octobre','Novembre','Decembre'
+                            'Jan', 'Fev','Mars', 'Avr', 'Mai', 'Juin', 'Juil','Aôut','Sep','Oct','Nov','Dec'
                             ]
                     },y : {
                             tick: {
