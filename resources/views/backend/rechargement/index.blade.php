@@ -7,7 +7,7 @@
 </style>
 @endpush
 @section('section-title') 
-    Rechargements
+    Rechargement
 @endsection
 @section('content')
     @canany(['RECHARGEMENT LISTE'])
