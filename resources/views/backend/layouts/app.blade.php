@@ -164,10 +164,10 @@
                 </h1>
                 <div class=" items-center">
                     @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue())
-                        <h1 class="text-base font-semibold pt-2 pb-6">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                        <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                     @endif
                     @if (auth()->user()->isBuyerAdmin() || auth()->user()->isPisteur())
-                        <h1 class="text-base font-semibold pt-2 pb-6">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
+                        <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
                     @endif
                     @if (auth()->user()->isAdmin())
                         <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" >Le Conseil du Café-Cacao</h1> <div><img style="width: 300px" src="{{asset('assets/images/banner-hm-2.png')}}"></div>
