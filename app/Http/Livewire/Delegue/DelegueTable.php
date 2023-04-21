@@ -125,7 +125,7 @@ class DelegueTable extends DataTableComponent
                 	$object_solde = $row->getSoldeByUser($token);
 
                 	if(isset($object_solde->object) && count($object_solde->object)>0)
-	    				return format_amount($object_solde->object[0]->balance);
+	    				return format_amount($object_solde->object[0]->balance).' FCFA';
                		else
                     	return 0;
                 }),
