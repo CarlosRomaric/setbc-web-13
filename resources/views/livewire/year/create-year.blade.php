@@ -40,8 +40,10 @@
                             focus:border-gray-500 {{ $errors->has('type') ? ' border-red-500' : '' }}"
                         id="type" name="type">
                         <option value="">Sélectionner un type</option>
-                        <option>Petite campagne</option>
-                        <option>Grande campagne</option>
+                        <option>Campagne principale</option>
+                        <option>Campagne intermédiaire</option>
+                        <!-- <option>Petite campagne</option>
+                        <option>Grande campagne</option> -->
                     </select>
                     @error('year.type')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
