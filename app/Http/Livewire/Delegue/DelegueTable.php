@@ -116,7 +116,7 @@ class DelegueTable extends DataTableComponent
                 ->sortable(),
             Column::make('Contact', 'phone')
                 ->sortable(),
-            Column::make('Solde')
+            Column::make('Solde Actuel')
                 ->format(function ($value, $column, $row) {
         			$token = $row->getToken();
         			if ($token == false)

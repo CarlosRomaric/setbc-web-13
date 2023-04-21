@@ -14,7 +14,7 @@
             <span class="inline-block btn-green bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none focus:shadow-outline rounded shadow mx-1">{!! $nameThree !!}</span>
         </a>
     @endif
-    @if(isset($nameOne) && !empty($nameOne))
+    <!-- @if(isset($nameOne) && !empty($nameOne))
         @if($nameOne !== "Modifier")
             <a href="{{$linkOne}}" class="flex items-center text-center my-2 mx-1">
                 <span class="inline-block bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none cursor-pointer focus:shadow-outline rounded shadow mx-1">{{ $nameOne }}</span>
@@ -26,5 +26,5 @@
                 </span>
             </a>
         @endif
-    @endif
+    @endif -->
 </div>
