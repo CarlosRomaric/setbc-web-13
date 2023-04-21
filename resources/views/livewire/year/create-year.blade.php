@@ -47,7 +47,7 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
+                <!-- <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="name">
                         Libellé
                     </label>
@@ -59,7 +59,7 @@
                     @error('year.name')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div>
+                </div> -->
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="year">
                        Date de création
