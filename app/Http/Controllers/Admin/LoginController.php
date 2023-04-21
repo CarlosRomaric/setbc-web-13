@@ -49,6 +49,11 @@ class LoginController extends Controller
         return view('backend.auth.sign-up',['area'=>$this->area(),'cities'=>$this->cities(),'delegations'=>Delegation::all(),'departements'=>Departement::all()]);
     }
 
+    public function showSignUpFormCoop()
+    {
+        return view('backend.auth.signup', ['delegations'=>Delegation::all()]);
+    }
+
 	public function cities(){
     	
         $url = url('/js/ci.json');
