@@ -101,13 +101,13 @@
                 </div>
                 <div x-data="{ mask: '0000' }" x-init="IMask($refs.tare, { mask })" class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="tare">
-                        La tare <small>(Kg)</small>
+                        tare <small>(Kg)</small>
                     </label>
                     <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.tare') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="year.tare"
-                        name="tare" x-ref="tare" type="text" maxlength="4" placeholder="La tare">
+                        name="tare" x-ref="tare" type="text" maxlength="4" placeholder="tare">
                     @error('year.tare')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
