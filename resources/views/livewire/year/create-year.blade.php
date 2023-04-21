@@ -140,19 +140,7 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div x-data="{ mask: '000' }" x-init="IMask($refs.push_percent, { mask })" class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="push_percent">
-                       	Pourcentage a payé en monnaie électronique (Push)
-                    </label>
-                    <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.push_percent') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="year.push_percent"
-                        name="push_percent" x-ref="push_percent" type="text" maxlength="4" placeholder="Pourcentage">
-                    @error('year.push_percent')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
-                </div>
+               
                 {{-- <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="month_start_at">
                         Mois de debut de la campagne
@@ -168,7 +156,7 @@
                 </div> --}}
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="year_start_at">
-                        Date de debut de la campagne
+                        Date de debut
                     </label>
                     <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.year_start_at') ? ' border-red-500' : '' }} rounded
@@ -201,7 +189,7 @@
                 </div> --}}
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="year_end_at">
-                        Date de fin de la campagne
+                        Date de fin 
                     </label>
                     <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.year_end_at') ? ' border-red-500' : '' }} rounded
@@ -212,7 +200,21 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+                <div x-data="{ mask: '000' }" x-init="IMask($refs.push_percent, { mask })" class="w-full px-3 mb-6 md:mb-0">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="push_percent">
+                       	Pourcentage a payé en monnaie électronique (Push)
+                    </label>
+                    <input
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.push_percent') ? ' border-red-500' : '' }} rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                        wire:model.lazy="year.push_percent"
+                        name="push_percent" x-ref="push_percent" type="text" maxlength="4" placeholder="Pourcentage">
+                    @error('year.push_percent')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                    @enderror
+                </div>
             </div>
+            
         </x-slot>
 
         <x-slot name="buttons">
