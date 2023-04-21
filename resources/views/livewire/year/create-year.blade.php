@@ -202,7 +202,8 @@
                 </div>
                 <div x-data="{ mask: '000' }" x-init="IMask($refs.push_percent, { mask })" class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="push_percent">
-                       	Pourcentage a payé en monnaie électronique (Push)
+                       	<!-- Pourcentage a payé en monnaie électronique (Push) -->
+                           Pourcentage ("%") à payer sur carte producteur
                     </label>
                     <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.push_percent') ? ' border-red-500' : '' }} rounded
