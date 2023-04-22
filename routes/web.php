@@ -59,6 +59,7 @@ Route::name('backend.')->group(function () {
         Route::get('/login', [LoginController::class, 'showLoginForm']);
         Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
         Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
+        
         Route::post('login', [LoginController::class, 'login'])->name('auth.login');
         Route::post('sign-up', [LoginController::class, 'sign_up'])->name('auth.sign-up');
         Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');
