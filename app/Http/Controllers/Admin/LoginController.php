@@ -189,7 +189,8 @@ class LoginController extends Controller
         $agribusiness_sign->sections_number = $request->sections_number;
         $agribusiness_sign->producers_number = $request->producers_number;
     	$agribusiness_sign->producers_file = $request->producers_file->store('fichier-producteurs','public');
-   		
+   		$agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
+   		$agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
         if(!empty($request->manager_focal_point)){
 
             $agribusiness_sign->picture_front_identity_document_focal_point = $agribusiness_sign->picture_front_identity_document_manager;
