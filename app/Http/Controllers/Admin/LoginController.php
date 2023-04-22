@@ -167,7 +167,6 @@ class LoginController extends Controller
     	$agribusiness_sign->photo_commercial_register = $request->photo_commercial_register->store('commercial-register','public');
     	$agribusiness_sign->photo_dfe = $request->photo_dfe->store('dfe','public');
     	$agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager','public');
-
         $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
     	$agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
     	$agribusiness_sign->picture_back_identity_document_manager = $request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public');
