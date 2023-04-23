@@ -188,14 +188,12 @@
                     <span>Magasiniers</span>
                 </a>
             @endcanany
-            @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent() || auth()->user()->isDelegation())
-                <a href="{{ route('backend.lots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('generer-scelles*')) ? ' bg-customPrimary-light' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 172 172"style=" fill:#000000;">
-                        <g fill="none" fill-rule="nonzero" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" font-family="none" font-weight="none" font-size="none" text-anchor="none" style="mix-blend-mode: normal"><path d="M0,172v-172h172v172z" fill="none"></path><g fill="#ffffff"><path d="M10.32,30.96v110.08h6.88v-110.08zM24.08,30.96v110.08h10.32v-110.08zM41.28,30.96v110.08h27.52v-110.08zM75.68,30.96v110.08h6.88v-110.08zM89.44,30.96v110.08h10.32v-110.08zM106.64,30.96v110.08h6.88v-110.08zM120.4,30.96v110.08h13.76v-110.08zM141.04,30.96v110.08h6.88v-110.08zM154.8,30.96v110.08h6.88v-110.08z"></path></g></g>
-                    </svg>
-                    <span>Scellés</span>
-                </a>
-            @endif
+            <a href="{{ route('backend.lots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('generer-scelles*')) ? ' bg-customPrimary-light' : '' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 172 172"style=" fill:#000000;">
+                    <g fill="none" fill-rule="nonzero" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" font-family="none" font-weight="none" font-size="none" text-anchor="none" style="mix-blend-mode: normal"><path d="M0,172v-172h172v172z" fill="none"></path><g fill="#ffffff"><path d="M10.32,30.96v110.08h6.88v-110.08zM24.08,30.96v110.08h10.32v-110.08zM41.28,30.96v110.08h27.52v-110.08zM75.68,30.96v110.08h6.88v-110.08zM89.44,30.96v110.08h10.32v-110.08zM106.64,30.96v110.08h6.88v-110.08zM120.4,30.96v110.08h13.76v-110.08zM141.04,30.96v110.08h6.88v-110.08zM154.8,30.96v110.08h6.88v-110.08z"></path></g></g>
+                </svg>
+                <span>Scellés</span>
+            </a>
              @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
                     
 				<div class="block" x-data="{open: false}">
@@ -247,7 +245,7 @@
                         </a>
                     </div>
                 </div>
-             @else
+             @elseif(!auth()->user()->isDelegation())
                <a href="{{ route('backend.recharge-requests.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('alerte-recharges*', 'roles*', 'permissions*')) ? ' bg-customPrimary-light text-white' : '' }}  ">
                 	<svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
                     viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">
