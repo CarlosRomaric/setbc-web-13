@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\DelegueController;
 use App\Http\Controllers\Admin\DelegueSaveController;
 use App\Http\Controllers\Admin\FarmerController;
 use App\Http\Controllers\Admin\AlertController;
+ use App\Http\Controllers\Admin\FarmerImportController;
  use App\Http\Controllers\Admin\FarmerKoController;
  use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Admin\LoginController;
@@ -182,6 +183,10 @@ Route::name('backend.')->group(function () {
 
         Route::prefix('producteurs-ko')->group(function() {
             Route::get('/', [FarmerKoController::class, 'index'])->name('farmers-ko.index');
+        });
+
+        Route::prefix('producteurs-importation')->group(function() {
+            Route::get('/', [FarmerImportController::class, 'index'])->name('farmers-import.index');
         });
 
         Route::prefix('producteurs')->group(function() {
