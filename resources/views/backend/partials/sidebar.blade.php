@@ -50,7 +50,7 @@
                     </a>
                 @endcanany
             @endif
-            @if(auth()->user()->type!="DELEGATION")
+            @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
             	@canany(['COOPERATIVE LISTE', 'COOPERATIVE AJOUT', 'COOPERATIVE EDITION', 'COOPERATIVE SUPPRESSION'])
                 	<a href="{{ route('backend.delegations.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegations*')) ? ' bg-customPrimary-light' : '' }}">
                    		<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -92,16 +92,14 @@
                     <span>Demande création délégué</span>
                 </a>
             @endcanany
-            @if(auth()->user()->type!="DELEGATION")
-            	@canany(['ACHETEUR LISTE', 'ACHETEUR AJOUT', 'ACHETEUR EDITION', 'ACHETEUR SUPPRESSION'])
-                	<a href="{{ route('backend.buyers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('acheteurs*')) ? ' bg-customPrimary-light' : '' }}">
-                   		<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    	    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-                    	</svg>
-                    	<span>Acheteurs</span>
-                	</a>
-            	@endcanany
-            @endif
+            @canany(['ACHETEUR LISTE', 'ACHETEUR AJOUT', 'ACHETEUR EDITION', 'ACHETEUR SUPPRESSION'])
+                <a href="{{ route('backend.buyers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('acheteurs*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                    </svg>
+                    <span>Acheteurs</span>
+                </a>
+            @endcanany
             @canany(['MAGASIN LISTE', 'MAGASIN AJOUT', 'MAGASIN EDITION', 'MAGASIN SUPPRESSION'])
                 <a href="{{ route('backend.storages.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('magasins*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -110,26 +108,14 @@
                     <span>Magasins</span>
                 </a>
             @endcanany
-            @if(!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent())
-                @canany(['ACHAT HISTORIQUE'])
-                    <!--<a href="#" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded ">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                        </svg>
-                        <span>Stocks</span>
-                    </a>-->
-                @endcanany
-            @endif
-            @if(auth()->user()->type!="DELEGATION")
-            	@canany(['PISTEUR LISTE', 'PISTEUR AJOUT', 'PISTEUR EDITION', 'PISTEUR SUPPRESSION'])
-                	<a href="{{ route('backend.pisteurs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('pisteurs*')) ? ' bg-customPrimary-light' : '' }}">
-                    	<svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    	    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    	</svg>
-                    	<span>Pisteurs</span>
-                	</a>
-            	@endcanany
-            @endif
+            @canany(['PISTEUR LISTE', 'PISTEUR AJOUT', 'PISTEUR EDITION', 'PISTEUR SUPPRESSION'])
+                <a href="{{ route('backend.pisteurs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('pisteurs*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <span>Pisteurs</span>
+                </a>
+            @endcanany
             @canany(['PRODUCTEUR LISTE', 'PRODUCTEUR AJOUT', 'PRODUCTEUR EDITION', 'PRODUCTEUR SUPPRESSION'])
                 <a href="{{ route('backend.farmers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('producteurs*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -202,23 +188,14 @@
                     <span>Magasiniers</span>
                 </a>
             @endcanany
-            @canany(['USER LISTE'])
-                @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
-                    <a href="{{ route('backend.lots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('generer-scelles*')) ? ' bg-customPrimary-light' : '' }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 172 172"style=" fill:#000000;">
-                            <g fill="none" fill-rule="nonzero" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" font-family="none" font-weight="none" font-size="none" text-anchor="none" style="mix-blend-mode: normal"><path d="M0,172v-172h172v172z" fill="none"></path><g fill="#ffffff"><path d="M10.32,30.96v110.08h6.88v-110.08zM24.08,30.96v110.08h10.32v-110.08zM41.28,30.96v110.08h27.52v-110.08zM75.68,30.96v110.08h6.88v-110.08zM89.44,30.96v110.08h10.32v-110.08zM106.64,30.96v110.08h6.88v-110.08zM120.4,30.96v110.08h13.76v-110.08zM141.04,30.96v110.08h6.88v-110.08zM154.8,30.96v110.08h6.88v-110.08z"></path></g></g>
-                        </svg>
-                        <span>Scellés</span>
-                    </a>
-                @elseif(auth()->user()->type!='DELEGATION')
-                    <a href="{{ route('backend.lots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('generer-scelles*')) ? ' bg-customPrimary-light' : '' }}">
-                        <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 172 172"style=" fill:#000000;">
-                            <g fill="none" fill-rule="nonzero" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" font-family="none" font-weight="none" font-size="none" text-anchor="none" style="mix-blend-mode: normal"><path d="M0,172v-172h172v172z" fill="none"></path><g fill="#ffffff"><path d="M10.32,30.96v110.08h6.88v-110.08zM24.08,30.96v110.08h10.32v-110.08zM41.28,30.96v110.08h27.52v-110.08zM75.68,30.96v110.08h6.88v-110.08zM89.44,30.96v110.08h10.32v-110.08zM106.64,30.96v110.08h6.88v-110.08zM120.4,30.96v110.08h13.76v-110.08zM141.04,30.96v110.08h6.88v-110.08zM154.8,30.96v110.08h6.88v-110.08z"></path></g></g>
-                        </svg>
-                        <span>Scellés</span>
-                    </a>
-                @endif
-            @endcanany
+            @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent() || auth()->user()->isDelegation())
+                <a href="{{ route('backend.lots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('generer-scelles*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 172 172"style=" fill:#000000;">
+                        <g fill="none" fill-rule="nonzero" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" font-family="none" font-weight="none" font-size="none" text-anchor="none" style="mix-blend-mode: normal"><path d="M0,172v-172h172v172z" fill="none"></path><g fill="#ffffff"><path d="M10.32,30.96v110.08h6.88v-110.08zM24.08,30.96v110.08h10.32v-110.08zM41.28,30.96v110.08h27.52v-110.08zM75.68,30.96v110.08h6.88v-110.08zM89.44,30.96v110.08h10.32v-110.08zM106.64,30.96v110.08h6.88v-110.08zM120.4,30.96v110.08h13.76v-110.08zM141.04,30.96v110.08h6.88v-110.08zM154.8,30.96v110.08h6.88v-110.08z"></path></g></g>
+                    </svg>
+                    <span>Scellés</span>
+                </a>
+            @endif
              @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
                     
 				<div class="block" x-data="{open: false}">
@@ -270,7 +247,7 @@
                         </a>
                     </div>
                 </div>
-             @elseif(auth()->user()->type!='DELEGATION')
+             @else
                <a href="{{ route('backend.recharge-requests.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('alerte-recharges*', 'roles*', 'permissions*')) ? ' bg-customPrimary-light text-white' : '' }}  ">
                 	<svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
                     viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">

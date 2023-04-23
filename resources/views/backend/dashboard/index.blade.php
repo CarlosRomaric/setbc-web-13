@@ -463,7 +463,7 @@
 
     @endif
 
-    @push('script')
+    @push('scripts')
 
         <link href="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.css" rel="stylesheet" />
         <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
