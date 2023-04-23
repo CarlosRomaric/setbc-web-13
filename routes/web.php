@@ -187,6 +187,7 @@ Route::name('backend.')->group(function () {
 
         Route::prefix('producteurs-importation')->group(function() {
             Route::get('/', [FarmerImportController::class, 'index'])->name('farmers-import.index');
+            Route::post('/create', [FarmerImportController::class, 'create'])->name('farmers-import.create');
         });
 
         Route::prefix('producteurs')->group(function() {
