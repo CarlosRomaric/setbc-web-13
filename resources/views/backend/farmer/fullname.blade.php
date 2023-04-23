@@ -1,9 +1,4 @@
 <div class="flex flex-row">
-    {{--@if ($row->picture)
-        <div>
-            <img class="w-20 h-24 rounded-full" src="{{ asset("storage/{$row->picture}") }}" alt="Photo du producteur">
-        </div>
-    @endif--}}
     <div class="flex flex-col px-4">
         <div class="text-md font-bold">{{ "{$row->civility}. {$row->lastname}" }}</div>
         <div class="text-md">{{ $row->firstname }}</div>
