@@ -339,7 +339,7 @@
                         </div>
                     </a>
                 </div>
-                
+
             </div>
             <div class="col-md-4">
                 <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
@@ -464,145 +464,6 @@
 
     @endif
 
-    @push('script')
-
-        <link href="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.css" rel="stylesheet" />
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
-        <script>
-            let chart = c3.generate({bindto:'#chart',
-                data: {
-                    // type: 'line',
-                    types: {
-                        '{{date("Y")}}': 'bar',
-                        '{{date("Y")-1}}': 'line',
-                    },
-                    colors: {
-                        '{{date("Y")}}': '#678635',
-                        '{{date("Y")-1}}': '#1f77b4',
-                    },
-                    columns: [
-                                [
-                                '{{date("Y")}}',
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('01',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('02',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('03',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('04',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('05',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('06',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('07',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('08',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('09',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('10',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('11',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('12',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
-                                ],[
-                                '{{date("Y")-1}}',
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('01',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('02',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('03',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('04',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('05',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('06',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('07',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('08',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('09',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('10',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('11',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseAmountByMonth('12',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
-                                ]
-                            ]
-                },
-                axis: {
-                    x: {
-                        type: 'category',
-                        categories: [
-                            'Jan', 'Fev','Mars', 'Avr', 'Mai', 'Juin', 'Juil','Aôut','Sep','Oct','Nov','Dec'
-                            ]
-                    },y : {
-                            tick: {
-                                format: function (d) {
-                                    return d.toLocaleString()+' FCFA';
-                                }
-                            }
-                        }
-                }
-            });
-
-            let chart1 = c3.generate({bindto:'#chart-1',
-                data: {
-                    // type: 'bar',
-                    types: {
-                        '{{date("Y")}}': 'bar',
-                        '{{date("Y")-1}}': 'line',
-                    },
-                    colors: {
-                        '{{date("Y")}}': '#063844',
-                        '{{date("Y")-1}}': '#1f77b4',
-                    },
-                    columns: [
-                            [
-                                '{{date("Y")}}',
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('01',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('02',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('03',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('04',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('05',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('06',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('07',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('08',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('09',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('10',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('11',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('12',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
-                                ],[
-                                '{{date("Y")-1}}',
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('01',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('02',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('03',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('04',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('05',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('06',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('07',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('08',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('09',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('10',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('11',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                                    {{ App\Models\Purchase::statPurchaseWeightByMonth('12',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
-                                ]
-                            ]
-                },
-                axis: {
-                    x: {
-                        type: 'category',
-                        categories: [
-                            'Jan', 'Fev','Mars', 'Avr', 'Mai', 'Juin', 'Juil','Aôut','Sep','Oct','Nov','Dec'
-                            ]
-                    },y : {
-                            tick: {
-                                format: function (d) {
-                                    return d+' t';
-                                }
-                            }
-                        }
-                }
-            });
-
-            var chart3 = c3.generate({bindto:'#chart-3',
-                data: {
-                    columns: [
-                        @foreach(App\Models\Purchase::statPurchaseWeightByDelegation() as $data)
-                            ['{{$data->delegation_name}}: {{($data->total_weight+0)/1000}} t', {{($data->total_weight+0)/1000}}],
-                        @endforeach
-                    ],
-                    type : 'pie'
-                }
-            });
-
-        </script>
-
-    @endpush
-
     <style>
         .green-dark{
             background:#063844;
@@ -714,4 +575,141 @@
     </style>
 
 @endsection
+@push('scripts')
 
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.css" rel="stylesheet" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
+    <script>
+        let chart = c3.generate({bindto:'#chart',
+            data: {
+                // type: 'line',
+                types: {
+                    '{{date("Y")}}': 'bar',
+                    '{{date("Y")-1}}': 'line',
+                },
+                colors: {
+                    '{{date("Y")}}': '#678635',
+                    '{{date("Y")-1}}': '#1f77b4',
+                },
+                columns: [
+                    [
+                        '{{date("Y")}}',
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('01',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('02',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('03',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('04',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('05',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('06',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('07',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('08',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('09',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('10',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('11',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('12',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
+                    ],[
+                        '{{date("Y")-1}}',
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('01',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('02',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('03',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('04',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('05',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('06',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('07',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('08',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('09',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('10',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('11',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseAmountByMonth('12',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
+                    ]
+                ]
+            },
+            axis: {
+                x: {
+                    type: 'category',
+                    categories: [
+                        'Jan', 'Fev','Mars', 'Avr', 'Mai', 'Juin', 'Juil','Aôut','Sep','Oct','Nov','Dec'
+                    ]
+                },y : {
+                    tick: {
+                        format: function (d) {
+                            return d.toLocaleString()+' FCFA';
+                        }
+                    }
+                }
+            }
+        });
+
+        let chart1 = c3.generate({bindto:'#chart-1',
+            data: {
+                // type: 'bar',
+                types: {
+                    '{{date("Y")}}': 'bar',
+                    '{{date("Y")-1}}': 'line',
+                },
+                colors: {
+                    '{{date("Y")}}': '#063844',
+                    '{{date("Y")-1}}': '#1f77b4',
+                },
+                columns: [
+                    [
+                        '{{date("Y")}}',
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('01',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('02',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('03',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('04',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('05',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('06',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('07',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('08',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('09',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('10',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('11',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('12',date('Y'),auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
+                    ],[
+                        '{{date("Y")-1}}',
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('01',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('02',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('03',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('04',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('05',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('06',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('07',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('08',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('09',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('10',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('11',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
+                        {{ App\Models\Purchase::statPurchaseWeightByMonth('12',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
+                    ]
+                ]
+            },
+            axis: {
+                x: {
+                    type: 'category',
+                    categories: [
+                        'Jan', 'Fev','Mars', 'Avr', 'Mai', 'Juin', 'Juil','Aôut','Sep','Oct','Nov','Dec'
+                    ]
+                },y : {
+                    tick: {
+                        format: function (d) {
+                            return d+' t';
+                        }
+                    }
+                }
+            }
+        });
+
+        var chart3 = c3.generate({bindto:'#chart-3',
+            data: {
+                columns: [
+                        @foreach(App\Models\Purchase::statPurchaseWeightByDelegation() as $data)
+                    ['{{$data->delegation_name}}: {{($data->total_weight+0)/1000}} t', {{($data->total_weight+0)/1000}}],
+                    @endforeach
+                ],
+                type : 'pie'
+            }
+        });
+
+    </script>
+
+@endpush

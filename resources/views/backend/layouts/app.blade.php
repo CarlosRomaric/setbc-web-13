@@ -334,7 +334,6 @@ function popup_year(){
 </script>
 
 @stack('scripts')
-@yield('script')
 </body>
 
 </html>
