@@ -237,7 +237,6 @@ class PurchaseController extends Controller
 
     	try {
         	$result = PanelysPush::transferByMatricule($request->get('amount_push'), $posId, $senderNumber, $farmer->identifier);
-    		Log::debug($result);
         } catch(Exception $e) {
         	$errorReason = $e->getMessage();
         }

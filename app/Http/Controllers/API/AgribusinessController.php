@@ -146,12 +146,49 @@ class AgribusinessController extends Controller
         
         }
    		
-    	
         
 		return response()->json([
 			'success' => true,
 			'message' => "Coopérative dèjà existante"
 		], 200);
     	
+    }
+
+	public function disabledAgribusiness(Request $request) 
+    {
+    	if (!$request->user()->isPartner()) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Accès non autorisé."
+            ], 403);
+        } 
+		
+    	if(is_null($request->get('status')) || is_null($request->get('posId'))){
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Paramètres incorrectes"
+            ], 403);
+        }
+    
+        $agribusiness = Agribusiness::where('pos_id', '=', $request->get('posId'))->first();
+		$status =  $request->get('status')==true ? 1 : 0;
+
+    	if (is_null($agribusiness)) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Cette coopérative est inexistant."
+            ], 400);
+        }
+    
+    
+    	$agribusiness->update([
+        	'status' => $status
+        ]);
+    
+    	return response()->json([
+            	'success' => true,
+            	'message' => $status==1 ? "Coopérative activée avec succès." : "Coopérative désactivée avec succès."
+            ], 200);
+    
     }
 }

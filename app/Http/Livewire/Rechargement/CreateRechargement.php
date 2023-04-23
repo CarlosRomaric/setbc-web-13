@@ -55,9 +55,6 @@ class CreateRechargement extends ModalComponent
     {
     	$amount = str_replace(' ','',$this->rechargement->amount);
     	$fee = $this->user->fee($this->token, $amount, $this->number);
-        Log::info("log fee value");
-        Log::info($fee);
-    	// dd($fee);
     	if (isset($fee->object)) {
         	$this->fee = format_amount($fee->object->fees);
         	$this->amount = format_amount($amount + $fee->object->fees);
