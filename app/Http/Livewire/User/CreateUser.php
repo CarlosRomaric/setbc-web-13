@@ -51,6 +51,8 @@ class CreateUser extends ModalComponent
         $this->user->password = bcrypt($this->password);
         $this->user->type = $this->type;
        	$this->user->is_active = 1;
+
+        dd($this->user->delegation_id);
     
     	
     	if(!is_null(auth()->user()->buyer_id)){
@@ -70,11 +72,10 @@ class CreateUser extends ModalComponent
     
     	$data = ['user' => $this->user,'password'=>$this->password];
 
-		// Mail::send('backend.user.mail', $data, function($message)
-		// {
-    	// 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
-		// });
-    
+		Mail::send('backend.user.mail', $data, function($message)
+		{
+    		$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
+		});
 
         $this->setRole();
 
