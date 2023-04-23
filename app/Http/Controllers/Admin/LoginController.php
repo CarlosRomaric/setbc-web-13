@@ -51,6 +51,10 @@ class LoginController extends Controller
         return view('backend.auth.sign-up',['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }
 
+    public function showSignUpFormCoop()
+    {
+        return view('backend.auth.signup', ['delegations'=>Delegation::all()]);
+    }
 
 	public function cities(){
     	

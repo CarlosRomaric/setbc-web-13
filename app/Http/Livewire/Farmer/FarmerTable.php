@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Farmer;
 
 use App\Actions\GetSelectedYear;
+use App\Models\Farmer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
