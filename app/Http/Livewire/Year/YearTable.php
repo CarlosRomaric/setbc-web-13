@@ -58,7 +58,7 @@ class YearTable extends DataTableComponent
 
     public function columns(): array
     {
-        if(auth()->user()->type='COOPERATIVE'){
+        if (auth()->user()->type == "COOPERATIVE") {
             return [
                 Column::make('Spéculation')
                     ->format(function($value, $column, $row) {
@@ -164,9 +164,6 @@ class YearTable extends DataTableComponent
                         $data = '<b>'.format_double($row->price).'</b>';
                         return view('backend.actions.html', compact('data'));
                     }),
-    
-              
-               
             ];
         }else{
             return [
@@ -274,8 +271,7 @@ class YearTable extends DataTableComponent
                         $data = '<b>'.format_double($row->price).'</b>';
                         return view('backend.actions.html', compact('data'));
                     }),
-    
-                    Column::make('Action(s)', 'id')
+                Column::make('Action(s)', 'id')
                     ->format(function($value, $column, $row) {
     
                         if (Gate::check('CAMPAGNE EDITION')) {
@@ -301,10 +297,9 @@ class YearTable extends DataTableComponent
                         }
                         return null;
                     })
-            
             ];
         }
-        
+
     }
 
     public function query(): Builder
