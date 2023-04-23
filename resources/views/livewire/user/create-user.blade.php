@@ -203,7 +203,7 @@
                             wire:model.lazy="user.delegation_id"
                             class="block appearance-none w-full bg-gray-200 border
                             text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white
-                             focus:border-gray-500 "
+                             focus:border-gray-500 ">
                             <option value="">Sélectionner une delegation</option>
                             @foreach($delegations as $delegation)
                                 <option value="{{ $delegation->id }}">{{ $delegation->delegation_name }}</option>

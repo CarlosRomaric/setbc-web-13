@@ -63,7 +63,6 @@ class PurchaseSmsController extends Controller
 
     	try {
           	$result = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier);
-    		Log::debug($result);
         } catch(Exception $e) {
         	$errorReason = $e->getMessage();
             Log::debug($errorReason);

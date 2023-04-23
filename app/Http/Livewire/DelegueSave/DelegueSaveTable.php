@@ -59,40 +59,78 @@ class DelegueSaveTable extends DataTableComponent
 
     public function columns(): array
     {
-        return [
-            Column::make('Matricule', 'reference')
-                ->sortable(),
-            Column::make('Nom et prénoms')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.user.fullname', compact('row'));
-                }),
-            Column::make('Email', 'email'),
-            Column::make('Contact', 'phone')
-                ->sortable(),
-            Column::make('Statut')
-                ->format(function ($value, $column, $row) {
-
-                    if($row->status==0):
-                        return 'En attente de validation CCC';
-                    elseif($row->status==1):
-                        return User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
-                    elseif($row->status==3):
-                        return 'Création de compte refusé';
-                    endif;
-
-                }),
-            Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    $nameThree = "";
-                    $linkThree = "";
-                    if (Gate::check('DELEGUE DEMANDE VALIDATION') && $row->status==0) {
-                        $nameThree = "Traiter la demande";
-                        $linkThree = route('backend.delegue-saves.status', ['delegue_save' => $value]);
-                        return view('backend.delegue-save.actions', compact('linkThree','nameThree','row'));
-                    }
-                    return null;
-                })
-        	];  
+        if(auth()->user()->type=='COOPERATIVE'){
+            return [
+                Column::make('Matricule', 'reference')
+                    ->sortable(),
+                Column::make('Nom et prénoms')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.user.fullname', compact('row'));
+                    }),
+                Column::make('Email', 'email'),
+                Column::make('Contact', 'phone')
+                    ->sortable(),
+                Column::make('Statut')
+                    ->format(function ($value, $column, $row) {
+    
+                        if($row->status==0):
+                            return 'En attente de validation CCC';
+                        elseif($row->status==1):
+                            return User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
+                        elseif($row->status==3):
+                            return 'Création de compte refusé';
+                        endif;
+    
+                    }),
+                // Column::make('Actions', 'id')
+                //     ->format(function($value, $column, $row) {
+                //         $nameThree = "";
+                //         $linkThree = "";
+                //         if (Gate::check('DELEGUE DEMANDE VALIDATION') && $row->status==0) {
+                //             $nameThree = "Traiter la demande";
+                //             $linkThree = route('backend.delegue-saves.status', ['delegue_save' => $value]);
+                //             return view('backend.delegue-save.actions', compact('linkThree','nameThree','row'));
+                //         }
+                //         return null;
+                //     })
+                ];  
+        }else{
+            return [
+                Column::make('Matricule', 'reference')
+                    ->sortable(),
+                Column::make('Nom et prénoms')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.user.fullname', compact('row'));
+                    }),
+                Column::make('Email', 'email'),
+                Column::make('Contact', 'phone')
+                    ->sortable(),
+                Column::make('Statut')
+                    ->format(function ($value, $column, $row) {
+    
+                        if($row->status==0):
+                            return 'En attente de validation CCC';
+                        elseif($row->status==1):
+                            return User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
+                        elseif($row->status==3):
+                            return 'Création de compte refusé';
+                        endif;
+    
+                    }),
+                Column::make('Actions', 'id')
+                    ->format(function($value, $column, $row) {
+                        $nameThree = "";
+                        $linkThree = "";
+                        if (Gate::check('DELEGUE DEMANDE VALIDATION') && $row->status==0) {
+                            $nameThree = "Traiter la demande";
+                            $linkThree = route('backend.delegue-saves.status', ['delegue_save' => $value]);
+                            return view('backend.delegue-save.actions', compact('linkThree','nameThree','row'));
+                        }
+                        return null;
+                    })
+                ];  
+        }
+      
         
     }
 

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Livewire\AgribusinessesSign;
+namespace App\Http\Livewire\AgribusinessSign;
 
 use Livewire\Component;
 

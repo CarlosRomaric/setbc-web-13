@@ -76,14 +76,6 @@
                     <span>Demandes Coopératives</span>
                 </a>
             @endcanany
-            @canany(['DELEGUE LISTE', 'DELEGUE AJOUT', 'DELEGUE EDITION', 'DELEGUE SUPPRESSION'])
-                <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegues*')) ? ' bg-customPrimary-light' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <span>Délégués</span>
-                </a>
-            @endcanany
             @canany(['DELEGUE DEMANDE CREATION LISTE'])
                 <a href="{{ route('backend.delegue-saves.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegue-saves*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -92,6 +84,15 @@
                     <span>Demande création délégué</span>
                 </a>
             @endcanany
+            @canany(['DELEGUE LISTE', 'DELEGUE AJOUT', 'DELEGUE EDITION', 'DELEGUE SUPPRESSION'])
+                <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegues*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <span>Délégués</span>
+                </a>
+            @endcanany
+          
             @if(auth()->user()->type!="DELEGATION")
             	@canany(['ACHETEUR LISTE', 'ACHETEUR AJOUT', 'ACHETEUR EDITION', 'ACHETEUR SUPPRESSION'])
                 	<a href="{{ route('backend.buyers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('acheteurs*')) ? ' bg-customPrimary-light' : '' }}">
@@ -138,14 +139,14 @@
                     <span>Producteurs</span>
                 </a>
             @endcanany
-            @if (!auth()->user()->isDeveloper())
+            @canany(['PRODUCTEUR KO'])
                 <a href="{{ route('backend.farmers-ko.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('producteurs-ko')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                     </svg>
                     <span>Producteurs KO</span>
                 </a>
-            @endif
+            @endcanany
             @canany(['ADG LISTE'])
                 <a href="{{ route('backend.adgs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('adgs*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -255,8 +256,8 @@
                                 Alertes
                                 @php $data = App\Models\Alert::where('state','=',0)->get() @endphp
                                 @php $new_user = App\Models\User::where([['first_activation','=',0],['type','=','DELEGUE']])->get() @endphp
-                                @if($data->count()+$new_user->count()>0)
-                                    <span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data->count()+$new_user->count()}}</span>
+                                @if($data->count()+$new_user->count() > 0)
+                                    <span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data->count() + $new_user->count()}}</span>
                                 @endif
                             </span>
                         </div>
@@ -266,14 +267,14 @@
                     <div x-show="open" class="text-sm border-l-2 border-customPrimary-light ml-6 mr-2 pl-1 my-2.5 flex flex-col gap-y-1">
                         <a href="{{ route('backend.alerts.index') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
                             Demande de scellé
-                            @if($data->count()>0)
-                             	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;"  class="blink">{{$data->count()}}</span>
+                            @if($data->count() > 0)
+                             	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;"  class="blink">{{ $data->count() }}</span>
                             @endif
                         </a>
                         <a href="{{ route('backend.alerts.activation') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
                             Activation compte
-                            @if($new_user->count()>0)
-                             	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;" class=" blink">{{$new_user->count()}}</span>
+                            @if($new_user->count() > 0)
+                             	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;" class=" blink">{{ $new_user->count() }}</span>
                             @endif
                         </a>
                     </div>
@@ -343,7 +344,7 @@
                 @endcanany
                 @canany(['UTILITAIRE'])
                     <div class="block" x-data="{open: false}">
-                        <div @click="open = !open" class="flex items-center justify-between hover:bg-customPrimary-light text-white hover:text-white cursor-pointer py-2.5 px-2 rounded {{ (request()->is('authentification-logs*')) ? ' bg-customPrimary-light' : '' }}">
+                        <div @click="open = !open" class="flex items-center justify-between hover:bg-customPrimary-light text-white hover:text-white cursor-pointer py-2.5 px-2 rounded {{ (request()->is('authentification-logs*', 'telescope*', 'horizon*')) ? ' bg-customPrimary-light' : '' }}">
                             <div class="flex items-center space-x-2">
                                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path></svg>
                                 <span>Utilitaire</span>
@@ -354,6 +355,12 @@
                         <div x-show="open" class="text-sm border-l-2 border-customPrimary-light ml-6 mr-2 pl-1 my-2.5 flex flex-col gap-y-1">
                             <a href="{{ route('backend.logs.authentification') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('authentification-logs*')) ? ' bg-customPrimary-light' : '' }}">
                                 Log des authentifications
+                            </a>
+                            <a href="{{ url('/telescope') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('telescope*')) ? ' bg-customPrimary-light' : '' }}">
+                                TELESCOPE
+                            </a>
+                            <a href="{{ url('/horizon') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('horizon*')) ? ' bg-customPrimary-light' : '' }}">
+                                HORIZON
                             </a>
                         </div>
                     </div>

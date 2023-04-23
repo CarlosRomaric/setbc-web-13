@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
 use Carbon\Carbon;
 use App\Notifications\Password\PasswordForgotNotification;
 use App\Http\Requests\Password\ResetPasswordRequest;
+use App\Models\Certification;
 
 class LoginController extends Controller
 {
@@ -46,7 +47,13 @@ class LoginController extends Controller
 
     public function showSignUpForm()
     {
-        return view('backend.auth.sign-up',['area'=>$this->area(),'cities'=>$this->cities(),'delegations'=>Delegation::all(),'departements'=>Departement::all()]);
+        // return view('backend.auth.sign-up',['area'=>$this->area(),'cities'=>$this->cities(),'delegations'=>Delegation::all(),'departements'=>Departement::all()]);
+        return view('backend.auth.sign-up',['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
+    }
+
+    public function showSignUpFormCoop()
+    {
+        return view('backend.auth.signup', ['delegations'=>Delegation::all()]);
     }
 
 	public function cities(){
@@ -146,19 +153,29 @@ class LoginController extends Controller
     	$agribusiness_sign->departement = $request->departement;
     	$agribusiness_sign->managerfistname = $request->managerfistname;
     	$agribusiness_sign->managerlastname = $request->managerlastname;
+
+        $agribusiness_sign->name_pca = $request->name_pca;
+    	$agribusiness_sign->firstname_pca = $request->firstname_pca;
+    	$agribusiness_sign->phone_pca = $request->phone_pca;
+    	$agribusiness_sign->email_pca = $request->email_pca;
+
     	$agribusiness_sign->phone = $request->phone;
     	$agribusiness_sign->address = $request->address;
     	$agribusiness_sign->area = $request->area;
     	$agribusiness_sign->city = $request->city;
     	$agribusiness_sign->email = $request->email;
+
     	$agribusiness_sign->choice_bank = ($request->choice_bank == 'null' || $request->choice_bank == null) ? '[""]':json_encode($request->choice_bank);
+    	$agribusiness_sign->certification_id = ($request->certification_id == 'null' || $request->certification == null) ? '[""]':json_encode($request->certification_id);
 
     	$agribusiness_sign->photo_commercial_register = $request->photo_commercial_register->store('commercial-register','public');
     	$agribusiness_sign->photo_dfe = $request->photo_dfe->store('dfe','public');
     	$agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager','public');
+        $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
     	$agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
     	$agribusiness_sign->picture_back_identity_document_manager = $request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public');
     	
+
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
     	$agribusiness_sign->deleguefirstname = $request->deleguefirstname;
     	$agribusiness_sign->deleguecontact = $request->deleguecontact;
@@ -169,34 +186,42 @@ class LoginController extends Controller
     	$agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
     	$agribusiness_sign->delegue_number = $request->delegue_number;
 
+    	$agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
     	$agribusiness_sign->picture_front_identity_document_focal_point = $request->picture_front_identity_document_focal_point->store('piece-recto-identite-point-focal','public');
     	$agribusiness_sign->picture_back_identity_document_focal_point = $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public');
 
         $agribusiness_sign->sections_number = $request->sections_number;
         $agribusiness_sign->producers_number = $request->producers_number;
     	$agribusiness_sign->producers_file = $request->producers_file->store('fichier-producteurs','public');
-   		
+   		$agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
+   		$agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
+        if(!empty($request->manager_focal_point)){
+
+            $agribusiness_sign->picture_front_identity_document_focal_point = $agribusiness_sign->picture_front_identity_document_manager;
+            $agribusiness_sign->picture_back_identity_document_focal_point = $agribusiness_sign->picture_back_identity_document_manager;
+
+        }else{
+
+            $agribusiness_sign->picture_front_identity_document_focal_point = $request->picture_front_identity_document_focal_point->store('piece-recto-identite-point-focal','public');
+    	    $agribusiness_sign->picture_back_identity_document_focal_point = $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public');
+
+        }
         
     	if($agribusiness_sign->save()){
         
         	$user = new User;
         	AgribusinessSign::post($user->token(),$agribusiness_sign);
-    		return redirect('/sign-up')->with([
-            	'message' => "Votre demande d'enregistrement a été envoyer avec succès vos <b>accès</b> vous seront envoyer par <b>sms</b> apres validation",
-            	'status' => 'success'
-        	]);  
-            // $data = [
-            //     'message' => "Votre demande d'enregistrement a été envoyer avec succès vos <b>accès</b> vous seront envoyer par <b>sms</b> apres validation",
-            //     'status' => 'success'
-            // ];
-           // return response()->json(['message'=>'success','status'=>'201', 'object'=>$data]);
+    		// return redirect('/sign-up')->with([
+            // 	'message' => "Votre demande d'enregistrement a été envoyer avec succès vos <b>accès</b> vous seront envoyer par <b>sms</b> apres validation",
+            // 	'status' => 'success'
+        	// ]);  
+            return response()->json(['message' => 'votre demande d\iniation de votre coopérative a bien été enregistré avec succès']);
         }else{
-    		return redirect('/sign-up')->with([
-            	'message' => "Une erreur c'est produite veuillez réessayer",
-            	'status' => 'error'
-        	]);  
-            // $data = $validate->errors();
-            //  return response()->json(['message'=>'error','status'=>'400']);
+    		// return redirect('/sign-up')->with([
+            // 	'message' => "Une erreur c'est produite veuillez réessayer",
+            // 	'status' => 'error'
+        	// ]);  
+            return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
     }
 
