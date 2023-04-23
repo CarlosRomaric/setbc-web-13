@@ -76,14 +76,6 @@
                     <span>Demandes Coopératives</span>
                 </a>
             @endcanany
-            @canany(['DELEGUE LISTE', 'DELEGUE AJOUT', 'DELEGUE EDITION', 'DELEGUE SUPPRESSION'])
-                <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegues*')) ? ' bg-customPrimary-light' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <span>Délégués</span>
-                </a>
-            @endcanany
             @canany(['DELEGUE DEMANDE CREATION LISTE'])
                 <a href="{{ route('backend.delegue-saves.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegue-saves*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -92,6 +84,15 @@
                     <span>Demande création délégué</span>
                 </a>
             @endcanany
+            @canany(['DELEGUE LISTE', 'DELEGUE AJOUT', 'DELEGUE EDITION', 'DELEGUE SUPPRESSION'])
+                <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegues*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <span>Délégués</span>
+                </a>
+            @endcanany
+          
             @if(auth()->user()->type!="DELEGATION")
             	@canany(['ACHETEUR LISTE', 'ACHETEUR AJOUT', 'ACHETEUR EDITION', 'ACHETEUR SUPPRESSION'])
                 	<a href="{{ route('backend.buyers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('acheteurs*')) ? ' bg-customPrimary-light' : '' }}">
