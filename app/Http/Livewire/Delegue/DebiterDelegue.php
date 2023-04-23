@@ -57,6 +57,7 @@ class DebiterDelegue extends ModalComponent
 
     public function denied() 
     {
+
     	$this->amount = str_replace(' ','',$this->amount);
        	$true = $this->user->DebitUser($this->token,$this->user,$this->amount);
 
@@ -92,7 +93,17 @@ class DebiterDelegue extends ModalComponent
 
     public function save()
     {
-    	
+        
+        if($this->solde==0){
+            $this->alert('warning', 'Le solde du délégué est à 0FCFA, il ne peut être débité');
+            return;
+        }
+
+        if($this->solde<$this->amount){
+            $this->alert('warning', 'Le montant à débiter es supérieur au solde du délégué');
+            return;
+        }
+
          $this->alert('warning', 'Vous êtes sur le point de debiter '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
             'showDenyButton' => true,
             'denyButtonText' => 'Confirmer',
