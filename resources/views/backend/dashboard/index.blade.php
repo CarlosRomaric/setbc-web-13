@@ -463,7 +463,6 @@
         </div>
 
     @endif
-
     <style>
         .green-dark{
             background:#063844;

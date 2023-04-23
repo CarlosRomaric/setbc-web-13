@@ -131,6 +131,11 @@ trait UserRoleTrait
     {
         return self::hasRole('PANELYS');
     }
+    
+    public function isDelegation()
+    {
+        return self::hasRole('DELEGATION');
+    }
 
     /**
      * @return bool

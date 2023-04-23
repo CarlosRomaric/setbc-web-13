@@ -118,6 +118,93 @@ class PurchaseTable extends DataTableComponent
         $year_id = session()->get('year_id');
         $year_purchase_id = session()->get('year_purchase_id');
     
+        
+        if (auth()->user()->type == "DELEGATION") {
+
+            if(isset($year_purchase_id) && !is_null($year_purchase_id)){
+                
+                return Purchase::query()
+                    ->with('user', 'farmer', 'purchaseItems','year')
+                    ->latest('created_at')
+                    ->whereHas('year', function ($query) {
+                        $query->where('id', '=',session()->get('year_purchase_id'));
+                    })
+                    ->whereHas('user', function ($query) {
+                        $query->whereHas('agribusiness', function ($query) {
+                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
+                        });
+                    })
+                    ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('reference', 'like', '%'.$search.'%');
+                    $query->orWhere('type', 'like', '%'.$search.'%');
+                    $query->orWhere('origin', 'like', '%'.$search.'%');
+                    $query->orWhere('status', 'like', '%'.$search.'%');
+                    $query->orWhere('certifications', 'like', '%'.$search.'%');
+                    $query->orWhereHas('purchaseItems', function ($query) use ($search) {
+                        $query->where('code', 'like', '%'.$search.'%');
+                    });
+                    $query->orWhereHas('farmer', function ($query) use ($search) {
+                        $query->where('lastname', 'like', '%'.$search.'%');
+                        $query->orWhere('firstname', 'like', '%'.$search.'%');
+                        $query->orWhere('phone', 'like', '%'.$search.'%');
+                        $query->orWhere('residence', 'like', '%'.$search.'%');
+                        $query->orWhere('delegation', 'like', '%'.$search.'%');
+                    });
+                    $query->orWhereHas('user', function ($query) use ($search) {
+                        $query->where('lastname', 'like', '%'.$search.'%');
+                        $query->orWhere('firstname', 'like', '%'.$search.'%');
+                        $query->orWhere('phone', 'like', '%'.$search.'%');
+                        $query->orWhere('email', 'like', '%'.$search.'%');
+                        $query->orWhere('username', 'like', '%'.$search.'%');
+                    });
+                    $query->orWhereHas('year', function ($query) use ($search) {
+                        $query->where('name', 'like', '%'.$search.'%');
+                        $query->orWhere('price', 'like', '%'.$search.'%');
+                    });
+                });
+
+            }else{
+                return Purchase::query()
+                    ->with('user', 'farmer', 'purchaseItems','year')
+                    ->latest('created_at')
+                    ->whereHas('year', function ($query) {
+                        $query->where('state', '=', 1);
+                    })
+                    ->whereHas('user', function ($query) {
+                        $query->whereHas('agribusiness', function ($query) {
+                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
+                        });
+                    })
+                    ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('reference', 'like', '%'.$search.'%');
+                    $query->orWhere('type', 'like', '%'.$search.'%');
+                    $query->orWhere('origin', 'like', '%'.$search.'%');
+                    $query->orWhere('status', 'like', '%'.$search.'%');
+                    $query->orWhere('certifications', 'like', '%'.$search.'%');
+                    $query->orWhereHas('purchaseItems', function ($query) use ($search) {
+                        $query->where('code', 'like', '%'.$search.'%');
+                    });
+                    $query->orWhereHas('farmer', function ($query) use ($search) {
+                        $query->where('lastname', 'like', '%'.$search.'%');
+                        $query->orWhere('firstname', 'like', '%'.$search.'%');
+                        $query->orWhere('phone', 'like', '%'.$search.'%');
+                        $query->orWhere('residence', 'like', '%'.$search.'%');
+                        $query->orWhere('delegation', 'like', '%'.$search.'%');
+                    });
+                    $query->orWhereHas('user', function ($query) use ($search) {
+                        $query->where('lastname', 'like', '%'.$search.'%');
+                        $query->orWhere('firstname', 'like', '%'.$search.'%');
+                        $query->orWhere('phone', 'like', '%'.$search.'%');
+                        $query->orWhere('email', 'like', '%'.$search.'%');
+                        $query->orWhere('username', 'like', '%'.$search.'%');
+                    });
+                    $query->orWhereHas('year', function ($query) use ($search) {
+                        $query->where('name', 'like', '%'.$search.'%');
+                        $query->orWhere('price', 'like', '%'.$search.'%');
+                    });
+                });
+            }
+        }
     
         if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin() && !isset($agribusiness_id)) {
 
@@ -275,49 +362,6 @@ class PurchaseTable extends DataTableComponent
                 });
             });
         }
-
-        if (auth()->user()->type == "DELEGATION") {
-            return Purchase::query()
-                ->with('user', 'farmer', 'purchaseItems','year')
-                ->latest('created_at')
-            	->whereHas('year', function ($query) {
-                	$query->where('state', '=', 1);
-            	})
-            	->whereHas('user', function ($query) {
-            		$query->whereHas('agribusiness', function ($query) {
-                		$query->where('delegation_id', '=', auth()->user()->delegation_id);
-            		});
-            	})
-                ->when($this->getFilter('search'), function ($query, $search) {
-            	$query->where('reference', 'like', '%'.$search.'%');
-            	$query->orWhere('type', 'like', '%'.$search.'%');
-            	$query->orWhere('origin', 'like', '%'.$search.'%');
-            	$query->orWhere('status', 'like', '%'.$search.'%');
-            	$query->orWhere('certifications', 'like', '%'.$search.'%');
-            	$query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                    $query->where('code', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('user', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('year', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                	$query->orWhere('price', 'like', '%'.$search.'%');
-                });
-            });
-        }
-    
     	
         if(isset($year_purchase_id) && !is_null($year_purchase_id)){
 
