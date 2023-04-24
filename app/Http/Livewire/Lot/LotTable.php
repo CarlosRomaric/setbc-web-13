@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Lot;
 
 use App\Models\Lot;
 use App\Models\Departement;
+use App\Models\Delegation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -86,6 +87,8 @@ class LotTable extends DataTableComponent
     	global $delegation_id;
     	$delegation_id = is_null(auth()->user()->agribusiness) ? null : auth()->user()->agribusiness->delegation->id;
 
+        // dd($delegation_id);
+
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
 
             return Lot::query()
@@ -96,17 +99,31 @@ class LotTable extends DataTableComponent
                     });
                 });
         else:
-            return Lot::query()
-                ->with(['delegation'])
-                ->whereHas('delegation', function ($query) {
-                	global $delegation_id;
-                    $query->where('delegation_id', '=', $delegation_id);
-                })
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->whereHas('delegation', function ($query) use ($search) {
-                        $query->where('delegation_name', 'like', '%'.$search.'%');
+            
+            if (auth()->user()->isDelegation()):
+                return Lot::query()
+                    ->with('departement')
+                    ->whereHas('departement', function ($query) {
+                        $query->where('delegation_id', '=', Delegation::find(auth()->user()->delegation_id)->identifier);
+                    })
+                    ->when($this->getFilter('search'), function ($query, $search) {
+                        $query->whereHas('delegation', function ($query) use ($search) {
+                            $query->where('delegation_name', 'like', '%'.$search.'%');
+                        });
                     });
-                });
+            else:
+                return Lot::query()
+                    ->with(['delegation'])
+                    ->whereHas('delegation', function ($query) {
+                        global $delegation_id;
+                        $query->where('delegation_id', '=', $delegation_id);
+                    })
+                    ->when($this->getFilter('search'), function ($query, $search) {
+                        $query->whereHas('delegation', function ($query) use ($search) {
+                            $query->where('delegation_name', 'like', '%'.$search.'%');
+                        });
+                    });
+            endif;
         endif;
     }
 }
