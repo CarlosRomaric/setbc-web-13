@@ -44,7 +44,12 @@ class Lot extends Model
     {
         return $this->belongsTo(Departement::class);
     }
-
+    
+    public function departements()
+    {
+        return $this->hasMany(Departement::class);
+    }
+    
     public static function send_sealeds(Lot $lot)
     {
         $sealeds = $lot->sealeds()->get();
