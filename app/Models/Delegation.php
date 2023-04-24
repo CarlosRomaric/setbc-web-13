@@ -23,5 +23,11 @@ class Delegation extends Model
         return $this->hasMany(Citie::class);
     }
 
+    
+    public function departements()
+    {
+        return $this->hasMany(Agribusiness::class);
+    }
+
  
 }
