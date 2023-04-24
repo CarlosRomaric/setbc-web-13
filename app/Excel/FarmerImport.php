@@ -4,6 +4,8 @@
 namespace App\Excel;
 
 
+use App\Models\Delegation;
+use App\Models\Farmer;
 use App\Utilities\IvoryCoastNewNumberingPlan;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Collection;
@@ -32,9 +34,23 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
                 $matricule = $item[7];
                 $matriculeFixed = $item[8];
                 $locality = $item[9];
-                $delegation = $item[10];
-                $department = $item[10];
 
+                $delegation = Delegation::query()->where('identifier', '=', substr($item[13], 0, 2))->first();
+                $department = $item[14];
+
+                Farmer::updateOrCreate(['identifier' => $matricule], [
+                    'identifier'        => $matricule,
+                    'civility'          => $gender,
+                    'firstname'         => $firstName,
+                    'lastname'          => $lastName,
+                    'phone'             => $phone,
+                    'other_phone'       => null,
+                    'birthday'          => date('Y-m-d', strtotime($birthDay)),
+                    'residence'         => $residence,
+                    'sub_prefecture'    => null,
+                    'departement'       => $department,
+                    'delegation'        => $delegation ? $delegation->delegation_name : null,
+                ]);
             }
         }
     }
