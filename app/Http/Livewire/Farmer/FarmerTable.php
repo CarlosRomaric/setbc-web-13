@@ -12,6 +12,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Models\Farmer;
 
 class FarmerTable extends DataTableComponent
 {
@@ -124,9 +125,13 @@ class FarmerTable extends DataTableComponent
     	if (auth()->user()->type == "DELEGATION") {
 
     		return Farmer::query()
-            	->with('agribusiness')
-           		->whereHas('agribusiness', function ($query) {
-                	$query->where('delegation_id', '=', auth()->user()->delegation_id);
+            	->with('purchases')
+           		->whereHas('purchases', function ($query) {
+                	$query->whereHas('user', function ($query) {
+                        $query->whereHas('agribusiness', function ($query) {
+                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
+                        });
+                    });
             	})
             	->when($this->getFilter('search'), function ($query, $search) {
                 	$query->where('identifier', 'like', '%'.$search.'%');
