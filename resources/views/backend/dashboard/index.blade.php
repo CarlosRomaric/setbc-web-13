@@ -456,16 +456,16 @@
             <div>
                 <label>Quantité achetés</label>
                 <div id="chart-1" style="height:400px"></div>
+                
             </div>
             <div>
                 <label>Montants dépensés</label>
                 <div id="chart" style="height:400px"></div>
             </div>
 
-            <div>
-                <label>Montants dépensés</label>
-                <div id="chart- style="height:400px"></div>
-            </div>
+             <p>
+               <strong>NB</strong> : Cliquez sur une année pour afficher son histogramme
+             </p>
         </div>
 
     @endif
@@ -630,10 +630,7 @@
                         {{ App\Models\Purchase::statPurchaseAmountByMonth('11',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
                         {{ App\Models\Purchase::statPurchaseAmountByMonth('12',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
                     ], 
-                    [
-                        '{{ date("Y")-2 }}',
-                        {{ App\Models\Purchase::statPurchaseAmountByMonth('01',date('Y')-2,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
-                    ]
+                   
                 ]
             },
             axis: {
