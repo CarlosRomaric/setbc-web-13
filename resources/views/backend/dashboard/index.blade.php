@@ -332,7 +332,7 @@
                         </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g">Paiements échoués</p>
+                            <p class="text-xs text-gray-400 uppercase g">Paiements en attente</p>
                             <div class="flex items-center space-x-2">
                                 <h1 class="text-xl font-semibold g-title">{{ format_amount($data['paiement_failed_total_amount']) }} <small>FCFA</small></h1>
                             </div>
