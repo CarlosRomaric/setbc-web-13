@@ -23,7 +23,7 @@ class SignUpRequest extends FormRequest
      */
     public function rules()
     {
-        return [
+        $rules = [
         	'matricule' => 'required|string|unique:agribusinesses,reference',
             'name' => 'required|string',
             'sigle' => 'required|string',
@@ -45,15 +45,16 @@ class SignUpRequest extends FormRequest
             'portrait_photo_manager' => 'image',
             'picture_front_identity_document_manager' => 'required|image',
             'picture_back_identity_document_manager' => 'image',
-            'deleguelastname' => 'required|string',
-            'deleguefirstname' => 'required|string',
-            'deleguecontact' => 'required|string|unique:users,phone',
-            'delegueemail' => 'required|email|unique:users,email',
-            // 'deleguecity' => 'required|string',
-            // 'choice_bank' => 'required|string',
+            'deleguelastname' => 'required_if:managerAndFocalPoint,off',
+            'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
+            'deleguecontact' => 'required_if:managerAndFocalPoint,off|unique:users,phone',
+            'delegueemail' => 'required_if:managerAndFocalPoint,off|email|unique:users,email',
+            //'deleguecity' => 'required|string',
+            'choice_bank' => 'required',
+            'certification_id' => 'required',
             // 'deleguebirthdate' => 'string',
             // 'deleguebirthplace' => 'string',
-            'picture_front_identity_document_focal_point' => 'required|image',
+            'picture_front_identity_document_focal_point' => 'image',
             'picture_back_identity_document_focal_point' => 'image',
             'g-recaptcha-response' => function ($attribute, $value, $fail){
                 //qa
@@ -73,5 +74,11 @@ class SignUpRequest extends FormRequest
                 }
              },
         ];
+
+        if ($this->input('managerAndFocalPoint')=='on') {
+            $rules['delegueemail'] = 'nullable';
+        }
+
+        return $rules;
     }
 }
