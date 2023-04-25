@@ -23,7 +23,7 @@ class SignUpRequest extends FormRequest
      */
     public function rules()
     {
-        return [
+        $rules = [
         	'matricule' => 'required|string|unique:agribusinesses,reference',
             'name' => 'required|string',
             'sigle' => 'required|string',
@@ -48,7 +48,7 @@ class SignUpRequest extends FormRequest
             'deleguelastname' => 'required_if:managerAndFocalPoint,off',
             'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
             'deleguecontact' => 'required_if:managerAndFocalPoint,off|unique:users,phone',
-            'delegueemail' => 'required_if:managerAndFocalPoint,off|unique:users,email',
+            'delegueemail' => 'required_if:managerAndFocalPoint,off|email|unique:users,email',
             //'deleguecity' => 'required|string',
             'choice_bank' => 'required',
             'certification_id' => 'required',
@@ -74,5 +74,11 @@ class SignUpRequest extends FormRequest
                 }
              },
         ];
+
+        if ($this->input('managerAndFocalPoint')=='on') {
+            $rules['delegueemail'] = 'nullable';
+        }
+
+        return $rules;
     }
 }
