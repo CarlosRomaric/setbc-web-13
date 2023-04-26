@@ -464,7 +464,7 @@
             </div>
 
              <p>
-               <strong>NB</strong> : Cliquez sur une année pour afficher son histogramme
+               <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
              </p>
         </div>
 
