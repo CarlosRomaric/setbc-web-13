@@ -292,7 +292,7 @@
                     </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g">Quantité en stock</p>
+                        <p class="text-xs text-gray-400 uppercase g">Quantités en stock</p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xl font-semibold g-title">{{ format_amount($data['total_purchase_sms']) }} <small>FCFA</small></h1>
                         </div>
@@ -454,7 +454,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6">
             <div>
-                <label>Quantité achetés</label>
+                <label>Quantités achetées</label>
                 <div id="chart-1" style="height:400px"></div>
                 
             </div>
@@ -464,7 +464,7 @@
             </div>
 
              <p>
-               <strong>NB</strong> : Cliquez sur une année pour afficher son histogramme
+               <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
              </p>
         </div>
 
