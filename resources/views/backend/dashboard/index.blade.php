@@ -454,7 +454,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6">
             <div>
-                <label>Quantité achetés</label>
+                <label>Quantités achetées</label>
                 <div id="chart-1" style="height:400px"></div>
                 
             </div>
