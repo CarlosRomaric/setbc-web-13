@@ -53,18 +53,18 @@ class PurchaseController extends Controller
 
 
 	public function sidore(){
-    
+
     	if (!$request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
         }
-    
+
     	$json_response = [];
-    
+
     	foreach(VerifiedPurchaseItem::all() as $data){
-        
+
         		$datas = [
                      "producteur_id"=>$data->verifiedPurchase->purchase->farmer->identifier,
                      "cooperative_id"=>$data->verifiedPurchase->purchase->user->agribusiness->reference,
@@ -85,35 +85,35 @@ class PurchaseController extends Controller
                      // "departement"=>$data->verifiedPurchase->purchase->user->agribusiness->departement,
                      // "delegation"=>$data->verifiedPurchase->purchase->user->agribusiness->delegation->delegation_name,
             		];
-        
+
         	$json_response[]=$datas;
         }
-    
+
         return response()->json(['purchases'=>$json_response], 200);
     }
 
 	public function transactions(){
-    
-    	
+
+
     	if (!$request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
-        } 
-    
+        }
+
     	$json_response = [];
-    
+
     	foreach(Purchase::all() as $data){
-        
+
         		$amount = $data->purchaseItems->reduce(function ($total, $item) {
                         	return $total + $item->amount;
                     	}, 0);
-        
+
         		$weight = $data->purchaseItems->reduce(function ($total, $item) {
                         	return $total + $item->weight;
                     	}, 0);
-        
+
         		$datas = [
                      "producteur_id"=>$data->farmer->identifier,
                      "cooperative_id"=>$data->user->agribusiness->reference,
@@ -127,10 +127,10 @@ class PurchaseController extends Controller
                      "longitude"=>$data->longitude,
                      "date_paiement"=>date('d-m-Y H:i:s',strtotime($data->created_at)),
             		];
-        
+
         	$json_response[]=$datas;
         }
-    
+
         return response()->json(["transactions"=>$json_response], 200);
     }
 
@@ -191,10 +191,10 @@ class PurchaseController extends Controller
                 'meta' => []
             ], 400);
         }
-        $amount_push = $request->get('amount_push'); 
-        $amount_push = (int)$amount_push;
-    
-    	if (is_float($amount_push)) {
+
+        $amountPush = (int) $request->get('amount_push');
+
+    	if (is_float($amountPush)) {
         	return response()->json([
                 'success' => false,
                 'message' => 'Le format du montant est incorrect.',
@@ -206,7 +206,7 @@ class PurchaseController extends Controller
             'reference' => $reference,
             'farmer_id' => $request->get('farmer_id'),
             'user_id' => $user->id,
-            'amount_push' => $amount_push,
+            'amount_push' => $amountPush,
             'latitude' => $request->get('latitude'),
             'longitude' => $request->get('longitude'),
             'origin' => 'ONLINE',
@@ -236,7 +236,7 @@ class PurchaseController extends Controller
     	$senderNumber = $user->username_panelys;
 
     	try {
-        	$result = PanelysPush::transferByMatricule($request->get('amount_push'), $posId, $senderNumber, $farmer->identifier);
+        	$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier);
         } catch(Exception $e) {
         	$errorReason = $e->getMessage();
         }
@@ -274,7 +274,7 @@ class PurchaseController extends Controller
             	'pos_id' => $posId,
             	'sender' => $senderNumber,
             	'receiver' => $farmer->phone,
-            	'amount' => $request->get('amount_push'),
+            	'amount' => $amountPush,
             	'type' => 'ONLINE',
             	'reference' => $reference,
             	'reason' => (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason),
@@ -283,7 +283,7 @@ class PurchaseController extends Controller
 
         	Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
 
-        	$this->sendPurchasePaymentFailedSms($quantity, $request->get('amount_push'), $farmer, $user, $year);
+        	$this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year);
 
         	if (!$paiementFailed) {
                 return response()->json([
@@ -358,8 +358,10 @@ class PurchaseController extends Controller
                 'meta' => []
             ], 200);
         }
-    
-    	if (is_float($request->get('amount_push'))) {
+
+    	$amountPush = (int) $request->get('amount_push');
+
+    	if (is_float($amountPush)) {
         	return response()->json([
                 'success' => false,
                 'message' => 'Le format du montant est incorrect.',
@@ -373,7 +375,7 @@ class PurchaseController extends Controller
             'reference' => (!is_null($purchaseSms) && $purchaseSms->reference_panelys) ? $purchaseSms->reference_panelys : $reference,
             'farmer_id' => $request->get('farmer_id'),
             'user_id' => $user->id,
-            'amount_push' => $request->get('amount_push'),
+            'amount_push' => $amountPush,
             'latitude' => $request->get('latitude'),
             'longitude' => $request->get('longitude'),
             'origin' => 'OFFLINE',
@@ -424,6 +426,7 @@ class PurchaseController extends Controller
     	$errorReason = null;
         $result = null;
     	$reference = $request->get('id');
+        $amountPush = (int) $request->get('amount_push');
 
     	$purchaseSms = PurchaseSms::where('reference', '=', $reference)->first();
     	if ($purchaseSms) {
@@ -435,7 +438,7 @@ class PurchaseController extends Controller
             }
         } else {
         	try {
-        		$result = PanelysPush::transferByMatricule($request->get('amount_push'), $posId, $senderNumber, $farmer->identifier);
+        		$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier);
         	} catch(Exception $e) {
         		$errorReason = $e->getMessage();
         	}
@@ -447,7 +450,7 @@ class PurchaseController extends Controller
             	$paiementFailed = PaiementFailed::where('reference', '=', $reference)->first();
             	if ($paiementFailed) {
                 	PaiementFailed::find($paiementFailed->id)->update(['status' => 'PAYE']);
-                	//$paiementFailed->delete();
+                	$paiementFailed->delete();
                 }
 
         		$date = Carbon::now()->format('d/m/Y H:i');
@@ -466,7 +469,7 @@ class PurchaseController extends Controller
             		'pos_id' => $posId,
             		'sender' => $senderNumber,
             		'receiver' => $farmer->phone,
-            		'amount' => $request->get('amount_push'),
+            		'amount' => $amountPush,
             		'type' => $type,
             		'reference' => $reference,
             		'reason' => is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data']) ? $result['data']['msg'] : json_encode($errorReason),
@@ -481,7 +484,7 @@ class PurchaseController extends Controller
 
         		Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
 
-        		$this->sendPurchasePaymentFailedSms($quantity, $request->get('amount_push'), $farmer, $user, $year);
+        		$this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year);
             }
         }
     }
@@ -610,7 +613,7 @@ class PurchaseController extends Controller
                     ->first()
                     ->id
             ]);
-        
+
         	$verifiedPurchaseReceipt = VerifiedPurchase::with('purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'items', 'user', 'storage')
                 ->where('id', '=', $verifiedPurchase->id)
                 ->whereHas('items', function ($query) use($item) {
