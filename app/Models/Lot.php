@@ -14,7 +14,6 @@ class Lot extends Model
 
 	public $lot;
 
-
     public function agribusiness()
     {
         return $this->belongsTo(Agribusiness::class);
