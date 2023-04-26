@@ -31,6 +31,7 @@
                         wire:model.lazy="date"
                         type="text" placeholder="">
                 </div>
+                {{--
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
                         Quantité à charger (KG)
@@ -43,7 +44,8 @@
                     @error('chargement.quantity')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div>
+                </div>    
+                --}}
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
                         Spéculation
