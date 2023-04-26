@@ -36,7 +36,7 @@ class FarmerImportController extends Controller
     public function create(Request $request)
     {
         $this->validate($request, [
-            'file' => 'required'
+            'file' => 'required|file'
         ]);
 
         Excel::queueImport(new FarmerImport, $request->file('file'));
