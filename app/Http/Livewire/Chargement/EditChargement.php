@@ -19,7 +19,7 @@ class EditChargement extends ModalComponent
 	public $date;
     public $speculation;
     public $storages = [];
-    public $storage_id = [];
+    public $storage_id;
 
     protected $rules = [
         'chargement.user_id' => 'required|exists:users,id',
@@ -59,7 +59,7 @@ class EditChargement extends ModalComponent
         //     ]);
         //     return false;
         // }
-
+        $this->storage_id = [$this->storage_id];
         $this->validate();
         $this->chargement->update();
         $create = $this->chargement->storages()->sync($this->storage_id);
