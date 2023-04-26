@@ -332,7 +332,7 @@
                         </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g">Paiements échoués</p>
+                            <p class="text-xs text-gray-400 uppercase g">Paiements en attente</p>
                             <div class="flex items-center space-x-2">
                                 <h1 class="text-xl font-semibold g-title">{{ format_amount($data['paiement_failed_total_amount']) }} <small>FCFA</small></h1>
                             </div>
@@ -356,7 +356,8 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-l">Solde Disponible</p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if (is_numeric($data['agribusiness_solde'])): <small>FCFA</small>@endif</h1>
+                            
+                            <h1 class="text-xl font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if (is_numeric($data['agribusiness_solde'])): <small>FCFA</small> @endif</h1>
                         </div>
                     </div>
                 </div>
@@ -455,11 +456,16 @@
             <div>
                 <label>Quantité achetés</label>
                 <div id="chart-1" style="height:400px"></div>
+                
             </div>
             <div>
                 <label>Montants dépensés</label>
                 <div id="chart" style="height:400px"></div>
             </div>
+
+             <p>
+               <strong>NB</strong> : Cliquez sur une année pour afficher son histogramme
+             </p>
         </div>
 
     @endif
@@ -580,12 +586,15 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
     <script>
+        function name(params) {
+            
+        }
         let chart = c3.generate({bindto:'#chart',
             data: {
                 // type: 'line',
                 types: {
                     '{{date("Y")}}': 'bar',
-                    '{{date("Y")-1}}': 'line',
+                    '{{date("Y")-1}}': 'bar',
                 },
                 colors: {
                     '{{date("Y")}}': '#678635',
@@ -620,7 +629,8 @@
                         {{ App\Models\Purchase::statPurchaseAmountByMonth('10',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
                         {{ App\Models\Purchase::statPurchaseAmountByMonth('11',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
                         {{ App\Models\Purchase::statPurchaseAmountByMonth('12',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
-                    ]
+                    ], 
+                   
                 ]
             },
             axis: {
@@ -644,7 +654,7 @@
                 // type: 'bar',
                 types: {
                     '{{date("Y")}}': 'bar',
-                    '{{date("Y")-1}}': 'line',
+                    '{{date("Y")-1}}': 'bar',
                 },
                 colors: {
                     '{{date("Y")}}': '#063844',
@@ -696,14 +706,14 @@
                     }
                 }
             }
-        });
+        }); 
 
         var chart3 = c3.generate({bindto:'#chart-3',
             data: {
                 columns: [
                         @foreach(App\Models\Purchase::statPurchaseWeightByDelegation() as $data)
-                    ['{{$data->delegation_name}}: {{($data->total_weight+0)/1000}} t', {{($data->total_weight+0)/1000}}],
-                    @endforeach
+                            ['{{$data->delegation_name}}: {{($data->total_weight+0)/1000}} t', {{($data->total_weight+0)/1000}}],
+                         @endforeach
                 ],
                 type : 'pie'
             }
