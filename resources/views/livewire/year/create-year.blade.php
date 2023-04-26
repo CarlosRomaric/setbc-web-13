@@ -20,7 +20,7 @@
                         text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white
                             focus:border-gray-500 {{ $errors->has('speculation_id') ? ' border-red-500' : '' }}"
                         id="speculation_id" name="speculation_id">
-                        <option value="">Sélectionner une spéculaton</option>
+                        <option value="">Sélectionner une spéculation</option>
                         @foreach($speculations as $speculation)
                            <option value="{{ $speculation->id }}">{{ $speculation->speculation_name }}</option>
                         @endforeach
