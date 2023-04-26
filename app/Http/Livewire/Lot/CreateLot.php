@@ -39,10 +39,10 @@ class CreateLot extends ModalComponent
         $this->lot->num = 'CCC-'.$departement_code.'-'.$current_year.'-'.sprintf('%04d',Lot::all()->count() + 1);
         $this->lot->save();
         $lot_id = $this->lot->id;
-    	
-   
-        for($i=1; $i <= $this->lot->number; $i++) {
-        
+
+
+        for ($i = 1; $i <= $this->lot->number; $i++) {
+
         	if($i%101==0 || $i==1){
             	$sealed_badge = new SealedBadge;
             	$sealed_badge->save();
@@ -59,9 +59,8 @@ class CreateLot extends ModalComponent
             $sealed->lot_id = $lot_id;
             $sealed->save();
         }
-    	
-    	//mail('isholalamine41@gmail.com','isholalamine41@gmail.com','isholalamine41@gmail.com')
-    	Lot::send_sealeds($this->lot);
+
+        Lot::send_sealeds($this->lot);
 
         $this->reset();
         $this->closeModal();
