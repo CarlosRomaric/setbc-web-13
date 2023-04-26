@@ -44,12 +44,12 @@ class Lot extends Model
     {
         return $this->belongsTo(Departement::class);
     }
-    
+
     public function departements()
     {
         return $this->hasMany(Departement::class);
     }
-    
+
     public static function send_sealeds(Lot $lot)
     {
         $sealeds = $lot->sealeds()->get();
@@ -62,7 +62,14 @@ class Lot extends Model
         		];
 
         Mail::send('backend.lot.mail', $data, function($message) use ($data) {
-    		$message->to(['ekjd06@yahoo.fr','isholalamine41@gmail.com','a.kongo@panelyscash.com'], '')->subject($data["objet"]);
+
+            $message->to([
+    		    'ekjd06@yahoo.fr',
+                'isholalamine41@gmail.com',
+                'a.kongo@panelyscash.com',
+                'i.fleifel@panelys.com'
+            ], '')->subject($data["objet"]);
+
         	$file = "storage/documents/scellé-".time().".pdf";
          	$pdf = \PDF::loadView('backend.lot.print',[
          	    "sealeds" => $data["sealeds"],

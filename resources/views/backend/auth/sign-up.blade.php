@@ -483,7 +483,7 @@
                     @endif
                 </div> 
                 <div class="col-md-4" >
-                    <input  class="form-control" name="phone_pca" placeholder="Contact" value="{{ old('phone_pca') }}">
+                    <input  class="form-control ci-phone" name="phone_pca" placeholder="Contact" value="{{ old('phone_pca') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('phone_pca'))
                     <p class="text-red-500 text-sm">Contact du PCA obligatoire</p>
