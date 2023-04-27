@@ -11,18 +11,19 @@ use App\Utilities\IvoryCoastNewNumberingPlan;
 use Exception;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
+use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Events\AfterImport;
 use Maatwebsite\Excel\Events\ImportFailed;
 
-class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
+class FarmerImport implements ToCollection, WithChunkReading, WithHeadingRow, ShouldQueue
 {
 
     public $inserted = [];
     public $errors = [];
+    public $currentItem;
 
     public function chunkSize(): int
     {
@@ -36,14 +37,13 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
 
     private function store($collection)
     {
-        foreach ($collection as $key => $item) {
+        try {
 
-            if ($key != 0) {
+            foreach ($collection as $key => $item) {
 
-                Log::debug(json_encode($collection));
+                $this->currentItem = $item;
 
                 if (!in_array($item[7], $this->inserted) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
-                    try {
 
                         $firstName = $item[0];
                         $lastName = $item[1];
@@ -75,16 +75,17 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
 
                         array_push($this->inserted, $matricule);
 
-                    } catch (Exception $e) {
-                        array_push($this->errors, [
-                            'matricule' => $item[7],
-                            'message' => $e->getMessage()
-                        ]);
 
-                        $this->store($collection);
-                    }
                 }
             }
+
+        } catch (Exception $e) {
+            array_push($this->errors, [
+                'matricule' => $this->currentItem[7],
+                'message' => $e->getMessage()
+            ]);
+
+            $this->store($collection);
         }
     }
 
@@ -102,5 +103,10 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
                     ->send(new FarmerImportedMail($this->inserted, $this->errors));
             }
         ];
+    }
+
+    public function headingRow(): int
+    {
+        return 1;
     }
 }
