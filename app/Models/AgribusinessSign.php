@@ -39,7 +39,7 @@ class AgribusinessSign extends Model
                     "contact": "'.$agribusiness_sign->phone.'",
                     "address": "'.$agribusiness_sign->address.'",
                     "area": "'.$agribusiness_sign->area.'",
-                    "city": "'.$agribusiness_sign->city.'",
+                    "city": "'.$agribusiness_sign->area.'",
                     "postalCode": "00225",
                     "email": "'.$agribusiness_sign->email.'",
                     "photoCommercialRegister": "'.$path.$agribusiness_sign->photo_commercial_register.'",
