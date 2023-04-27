@@ -40,7 +40,7 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
 
             if ($key != 0) {
 
-                Log::info(json_encode($collection));
+                Log::debug(json_encode($collection));
 
                 if (!in_array($item[7], $this->inserted) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
                     try {
