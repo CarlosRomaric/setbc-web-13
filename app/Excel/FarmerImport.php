@@ -38,7 +38,7 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
 
             if ($key != 0) {
 
-                if (!in_array($this->inserted, $item[7]) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
+                if (!in_array($item[7], $this->inserted) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
                     try {
 
                         $firstName = $item[0];
