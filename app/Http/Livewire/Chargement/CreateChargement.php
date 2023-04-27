@@ -18,7 +18,7 @@ class CreateChargement extends ModalComponent
 	public $date;
     public $speculation;
     public $storages = [];
-    public $storage_id = [];
+    public $storage_id;
 
     protected $rules = [
         'chargement.user_id' => 'required|exists:users,id',
@@ -39,6 +39,7 @@ class CreateChargement extends ModalComponent
 
     public function save()
     {
+        $this->storage_id = [$this->storage_id];
         $this->chargement->user_id = $this->user->id;
         $this->chargement->speculation_id = $this->speculation;
         $this->chargement->load_quantity = 0;
