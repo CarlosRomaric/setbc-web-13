@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Excel\FarmerImport;
 use App\Http\Controllers\Controller;
+use App\Jobs\FarmerImportJob;
 use App\Models\Farmer;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
@@ -12,9 +13,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-use Maatwebsite\Excel\Facades\Excel;
 
 class FarmerImportController extends Controller
 {
@@ -48,11 +47,27 @@ class FarmerImportController extends Controller
             'file' => 'required|file'
         ]);
 
-        Excel::queueImport(new FarmerImport, $request->file('file'));
+        $farmerCSV    = file($request->file);
+        $chunks       = array_chunk($farmerCSV,1000);
+        $header       = [];
+
+        $items = [];
+
+        foreach ($chunks as $key => $chunk) {
+            $data = array_map('str_getcsv', $chunk);
+            if ($key == 0) {
+                $header = $data[0];
+                unset($data[0]);
+            }
+
+            array_push($items, $data);
+        }
+
+        FarmerImportJob::dispatch($items);
 
         return back()->with([
             'status' => 'success',
-            'message' => 'Importation en cours.'
+            'message' => 'Importation en cours, vous recevrez le rapport par email une fois l\'importation terminée.'
         ]);
     }
 
