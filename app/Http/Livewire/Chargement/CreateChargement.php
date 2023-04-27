@@ -18,11 +18,11 @@ class CreateChargement extends ModalComponent
 	public $date;
     public $speculation;
     public $storages = [];
-    public $storage_id = [];
+    public $storage_id;
 
     protected $rules = [
         'chargement.user_id' => 'required|exists:users,id',
-        'chargement.quantity' => 'required|numeric|min:0.1',
+        // 'chargement.quantity' => 'required|numeric|min:0.1',
         // 'chargement.load_quantity' => 'required|numeric|min:0.1',
         'chargement.date' => 'required|date',
         'chargement.speculation_id' => 'required|exists:speculations,id',
@@ -39,9 +39,11 @@ class CreateChargement extends ModalComponent
 
     public function save()
     {
+        $this->storage_id = [$this->storage_id];
         $this->chargement->user_id = $this->user->id;
         $this->chargement->speculation_id = $this->speculation;
         $this->chargement->load_quantity = 0;
+        $this->chargement->quantity = 0;
         $this->chargement->date = date('Y-m-d');
         $this->validate();
         $this->chargement->save();
@@ -69,7 +71,6 @@ class CreateChargement extends ModalComponent
         foreach(auth()->user()->agribusiness->storages as $data):
 
             $data->stock = $speculation_data->speculation_name=='Cacao' ? $data->getCacaoStockAttribute() : $data->getCafeStockAttribute() ;
-
             $this->storages[] = $data;
 
         endforeach;
