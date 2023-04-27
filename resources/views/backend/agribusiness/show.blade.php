@@ -161,8 +161,6 @@
                 </div>
             </div>
         </div>
-    </div>
-
     <style>
         .green-dark{
             background:#063844;

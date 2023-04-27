@@ -23,7 +23,7 @@ class SignUpRequest extends FormRequest
      */
     public function rules()
     {
-        return [
+        $rules = [
         	'matricule' => 'required|string|unique:agribusinesses,reference',
             'name' => 'required|string',
             'sigle' => 'required|string',
@@ -34,7 +34,7 @@ class SignUpRequest extends FormRequest
             'phone' => 'required|string',
             'address' => 'required|string',
             'area' => 'string',
-            'city' => 'required|string',
+            // 'city' => 'required|string',
             'email' => 'required|email',
             'sections_number' => 'required|string',
             'producers_number' => 'required|string',
@@ -44,17 +44,18 @@ class SignUpRequest extends FormRequest
             'photo_dfe' => 'required|image',
             'portrait_photo_manager' => 'image',
             'picture_front_identity_document_manager' => 'required|image',
-            'picture_back_identity_document_manager' => 'required|image',
-            'deleguelastname' => 'required|string',
-            'deleguefirstname' => 'required|string',
-            'deleguecontact' => 'required|string|unique:users,phone',
-            'delegueemail' => 'required|email|unique:users,email',
-            'deleguecity' => 'required|string',
-            // 'choice_bank' => 'required|string',
+            'picture_back_identity_document_manager' => 'image',
+            'deleguelastname' => 'required_if:managerAndFocalPoint,off',
+            'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
+            'deleguecontact' => 'required_if:managerAndFocalPoint,off|unique:users,phone',
+            'delegueemail' => 'required_if:managerAndFocalPoint,off|email|unique:users,email',
+            //'deleguecity' => 'required|string',
+            'choice_bank' => 'required',
+            'certification_id' => 'required',
             // 'deleguebirthdate' => 'string',
             // 'deleguebirthplace' => 'string',
-            'picture_front_identity_document_focal_point' => 'required|image',
-            'picture_back_identity_document_focal_point' => 'required|image',
+            'picture_front_identity_document_focal_point' => 'image',
+            'picture_back_identity_document_focal_point' => 'image',
             'g-recaptcha-response' => function ($attribute, $value, $fail){
                 //qa
                $secretKey = '6LciKSolAAAAAJl2LI2RMlHKR1U3ETXhRpKOWNUf';
@@ -73,5 +74,11 @@ class SignUpRequest extends FormRequest
                 }
              },
         ];
+
+        if ($this->input('managerAndFocalPoint')=='on') {
+            $rules['delegueemail'] = 'nullable';
+        }
+
+        return $rules;
     }
 }

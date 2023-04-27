@@ -9,7 +9,9 @@ use App\Http\Controllers\Admin\DelegueController;
 use App\Http\Controllers\Admin\DelegueSaveController;
 use App\Http\Controllers\Admin\FarmerController;
 use App\Http\Controllers\Admin\AlertController;
-use App\Http\Controllers\Admin\RechargeRequestController;
+ use App\Http\Controllers\Admin\FarmerImportController;
+ use App\Http\Controllers\Admin\FarmerKoController;
+ use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\LogoutController;
 use App\Http\Controllers\Admin\MagasinierController;
@@ -45,10 +47,6 @@ use App\Http\Controllers\Admin\ChargementItemController;
 | routes are loaded by the RouteServiceProvider within a group which
 | contains the "web" middleware group. Now create something great!
 |
-Route::get('/link', function () {
-    Artisan::call('storage:link');
-    Artisan::call('optimize');
-});
 */
 
 
@@ -59,6 +57,8 @@ Route::name('backend.')->group(function () {
         Route::get('/login', [LoginController::class, 'showLoginForm']);
         Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
         Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
+
+        Route::get('/signup', [LoginController::class, 'showSignUpFormCoop'])->name('auth.showSignUpFormCoop');
         Route::post('login', [LoginController::class, 'login'])->name('auth.login');
         Route::post('sign-up', [LoginController::class, 'sign_up'])->name('auth.sign-up');
         Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');
@@ -75,17 +75,17 @@ Route::name('backend.')->group(function () {
         Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
         Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
         Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
-    
+
 
         Route::prefix('profile')->group(function() {
             Route::get('/{user}/edit', [ProfileController::class, 'edit'])->name('profile.edit');
             Route::post('/{user}/update', [ProfileController::class, 'update'])->name('profile.update');
         });
-    
+
     	Route::prefix('certifications')->group(function() {
             Route::get('/', [CertificationController::class, 'index'])->name('certifications.index');
         });
-    
+
     	Route::prefix('paiement-attente')->group(function() {
             Route::get('/', [PaiementFailedController::class, 'index'])->name('paiement-failed.index');
         });
@@ -104,7 +104,7 @@ Route::name('backend.')->group(function () {
             Route::get('/{user}/storages', [MagasinierController::class, 'createAssignStorage'])->name('magasiniers.storage.create');
             Route::post('/{user}/storages', [MagasinierController::class, 'storeAssignStorage'])->name('magasiniers.storage.store');
         });
-    
+
     	Route::prefix('adgs')->group(function() {
             Route::get('/', [AdgController::class, 'index'])->name('adgs.index');
         });
@@ -151,7 +151,7 @@ Route::name('backend.')->group(function () {
             Route::get('/{lot}/received', [LotController::class, 'received'])->name('lots.received');
             Route::get('/{lot}/distributed', [LotController::class, 'distributed'])->name('lots.distributed');
         });
-    
+
         Route::prefix('chargements')->group(function() {
             Route::get('/', [ChargementController::class, 'index'])->name('chargements.index');
         });
@@ -159,26 +159,35 @@ Route::name('backend.')->group(function () {
         Route::prefix('historique-chargements')->group(function() {
             Route::get('/', [ChargementItemController::class, 'index'])->name('chargement_items.index');
         });
-        
+
         Route::prefix('alertes')->group(function() {
             Route::get('/', [AlertController::class, 'index'])->name('alerts.index');
             Route::get('/activation', [AlertController::class, 'activation'])->name('alerts.activation');
             Route::get('/{alert}/treaty', [AlertController::class, 'treaty'])->name('alerts.treaty');
         });
-    
+
         Route::prefix('alerte-recharges')->group(function() {
             Route::get('/', [RechargeRequestController::class, 'index'])->name('recharge-requests.index');
             Route::get('/{recharge_request}/treaty', [RechargeRequestController::class, 'treaty'])->name('recharge-requests.treaty');
             Route::get('/{recharge_request}/show', [RechargeRequestController::class, 'show'])->name('recharge-requests.show');
         });
-    
+
         Route::prefix('rechargements')->group(function() {
             Route::get('/', [RechargementController::class, 'index'])->name('rechargements.index');
             Route::get('/historique', [RechargementController::class, 'show'])->name('rechargements.show');
         });
-        
+
         Route::prefix('delegations')->group(function() {
             Route::get('/', [DelegationController::class, 'index'])->name('delegations.index');
+        });
+
+        Route::prefix('producteurs-ko')->group(function() {
+            Route::get('/', [FarmerKoController::class, 'index'])->name('farmers-ko.index');
+        });
+
+        Route::prefix('producteurs-importation')->group(function() {
+            Route::get('/', [FarmerImportController::class, 'index'])->name('farmers-import.index');
+            Route::post('/create', [FarmerImportController::class, 'create'])->name('farmers-import.create');
         });
 
         Route::prefix('producteurs')->group(function() {
