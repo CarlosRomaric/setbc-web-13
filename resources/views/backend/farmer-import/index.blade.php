@@ -23,9 +23,7 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <button class="btn-primary mx-3" type="submit">
-                    {{ __('Valider') }}
-                </button>
+                <input type="submit" class="btn-primary mx-3" value="{{ __('Valider') }}" />
             </form>
         </div>
         <div class="w-7/12">
