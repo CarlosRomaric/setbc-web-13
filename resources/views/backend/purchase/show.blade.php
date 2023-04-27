@@ -20,7 +20,7 @@
             <div class="flex flex-row">
                 <div class="w-4/12 flex gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
-                        <h1 class="text-xl font-bold">Info. sur le producteur</h1>
+                        <h1 class="text-xl font-bold">Informations du producteur</h1>
                         <hr>
                         <div class="py-2">
                             @if ($purchase->farmer && $purchase->farmer->picture)

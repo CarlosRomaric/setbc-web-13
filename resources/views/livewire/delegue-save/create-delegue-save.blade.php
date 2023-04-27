@@ -76,7 +76,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <!-- <div class="w-full px-3 mb-6 md:mb-0">
+                <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
                         Adresse email
                     </label>
@@ -88,7 +88,7 @@
                     @error('delegue_save.email')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div> -->
+                </div>
                 <!-- <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="address">
                         Adresse
@@ -115,7 +115,8 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
+
+                <!-- <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="city">
                     Ville
                     </label>
@@ -127,7 +128,7 @@
                     @error('delegue_save.city')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div>
+                </div> -->
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="birthdate">
                         Date de naissance
@@ -141,7 +142,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
+                <!-- <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="birthplace">
                         Lieu de naissance
                     </label>
@@ -153,7 +154,7 @@
                     @error('delegue_save.birthplace')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div>
+                </div> -->
             </div>
         </x-slot>
 

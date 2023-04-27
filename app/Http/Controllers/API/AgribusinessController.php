@@ -100,7 +100,7 @@ class AgribusinessController extends Controller
 			$agribusiness->sms_amount = 0;
 			$agribusiness->delegation_id = $agribusiness_sign->delegation_id;
 			$agribusiness->departement = $departement->name;
-			$agribusiness->city = $agribusiness_sign->city;
+			$agribusiness->city = $agribusiness_sign->address;
 			$agribusiness->phone = $agribusiness_sign->phone;
 			$agribusiness->manager = $agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname;
 			$agribusiness->pos_id = $request->get('posId');

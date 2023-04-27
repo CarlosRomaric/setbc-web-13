@@ -61,8 +61,8 @@ class Lot extends Model
         			"departement" => $departement
         		];
 
-        Mail::send('backend.lot.mail', $data, function($message) use ($data) {
-
+        //Mail::send('backend.lot.mail', $data, function($message) use ($data) {
+            $message->to(['ekjd06@yahoo.fr','isholalamine41@gmail.com','a.kongo@panelyscash.com','i.fleifel@panelys.com'], '')->subject($data["objet"]);
             $message->to([
     		    'ekjd06@yahoo.fr',
                 'isholalamine41@gmail.com',
