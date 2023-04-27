@@ -34,7 +34,7 @@ class PurchaseController extends Controller
      */
     public function __construct()
     {
-        // $this->middleware('auth:api');
+        $this->middleware('auth:api');
     }
 
     public function index(Request $request)
@@ -94,7 +94,7 @@ class PurchaseController extends Controller
 
 	public function transactionsolder()
     {
-    
+
     	if (!$request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
@@ -134,30 +134,30 @@ class PurchaseController extends Controller
         return response()->json(["transactions"=>$json_response], 200);
     }
 
-    
+
 	public function transactions(){
-    
-    	
+
+
     	// if (!$request->user()->isPartner()) {
         // 	return response()->json([
         //     	'success' => false,
         //     	'message' => "Accès non autorisé."
         //     ], 403);
-        // } 
-    
+        // }
+
     	$json_response = [];
-        
-    
+
+
     	foreach(Purchase::all() as $data){
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
             if($data->verifiedPurchase){
-                
+
                 $purchase_items = [];
 
                 foreach($data->purchaseItems as $purchaseItems){
-                    
+
                     $purchase_items[]= [
                         "reference_setbc" => $data->reference,
                         "code_scelle" => $purchaseItems->code,
@@ -169,15 +169,15 @@ class PurchaseController extends Controller
                     ];
 
                 }
-                
+
                 $amount = $data->purchaseItems->reduce(function ($total, $item) {
                             return $total + $item->amount;
                         }, 0);
-        
+
                 $weight = $data->purchaseItems->reduce(function ($total, $item) {
                             return $total + $item->weight;
                         }, 0);
-                        
+
                 $datas = [
                     "reference_achat" => $data->reference,
                     "producteur_id" => $data->farmer->identifier,
@@ -203,7 +203,7 @@ class PurchaseController extends Controller
                 ];
 
             }
-        
+
         	$json_response[]=$datas;
         }
         // dd(["transactions"=>$json_response]);
