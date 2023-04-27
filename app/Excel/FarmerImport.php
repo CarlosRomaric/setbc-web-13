@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
+use Maatwebsite\Excel\Events\AfterImport;
 use Maatwebsite\Excel\Events\ImportFailed;
 
 class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
@@ -74,15 +75,12 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
 
                         array_push($this->inserted, $matricule);
 
-                        Mail::to('ekjd06@yahoo.fr')
-                            ->cc('diabate.ci@gmail.com')
-                            ->send(new FarmerImportedMail($this->inserted, $this->errors));
-
                     } catch (Exception $e) {
                         array_push($this->errors, [
                             'matricule' => $item[7],
                             'message' => $e->getMessage()
                         ]);
+
                         $this->store($collection);
                     }
                 }
@@ -98,6 +96,11 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
                     ->cc('diabate.ci@gmail.com')
                     ->send(new FarmerImportedMail($this->inserted, $this->errors));
             },
+            AfterImport::class => function(AfterImport $event) {
+                Mail::to('ekjd06@yahoo.fr')
+                    ->cc('diabate.ci@gmail.com')
+                    ->send(new FarmerImportedMail($this->inserted, $this->errors));
+            }
         ];
     }
 }

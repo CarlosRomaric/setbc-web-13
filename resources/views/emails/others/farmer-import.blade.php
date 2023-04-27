@@ -281,7 +281,7 @@
                                         L'importation des producteurs est terminée,
                                         <br>vous trouverez le rapport ci-dessous:
                                         <br/>
-                                        Insertions reussies: {{ count($inserted) }}<br/>
+                                        Insertions reussies: {{ count($inserted) - count($errors) }}<br/>
                                         Insertions échouées: {{ count($errors) }}<br/>
                                     </td>
                                 </tr>
