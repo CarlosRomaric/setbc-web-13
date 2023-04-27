@@ -11,14 +11,14 @@
 
         <x-slot name="content">
             <div class="grid gap-4 sm:grid-cols-2 sm:gap-6">
-                @if (auth()->user()->type=="CONSEIL")
+                @if (auth()->user()->type == "CONSEIL")
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="agribusiness_id">
                         Coopérative
                     </label>
                     <div class="relative">
                         <select
-                            wire:model.lazy="agribusiness_id" 
+                            wire:model.lazy="agribusiness_id"
                             class="block appearance-none w-full bg-gray-200 border js-example-basic-single select2
                             text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white
                              focus:border-gray-500 {{ $errors->has('agribusiness_id') ? ' border-red-500' : '' }}"
@@ -76,7 +76,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <!-- <div class="w-full px-3 mb-6 md:mb-0">
+                <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
                         Adresse email
                     </label>
@@ -88,7 +88,7 @@
                     @error('delegue_save.email')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div> -->
+                </div>
                 <!-- <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="address">
                         Adresse
@@ -115,7 +115,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
+                <!--<div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="city">
                     Ville
                     </label>
@@ -127,7 +127,7 @@
                     @error('delegue_save.city')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div>
+                </div>-->
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="birthdate">
                         Date de naissance
@@ -141,7 +141,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
+                <!--<div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="birthplace">
                         Lieu de naissance
                     </label>
@@ -153,7 +153,7 @@
                     @error('delegue_save.birthplace')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div>
+                </div>-->
             </div>
         </x-slot>
 
