@@ -545,7 +545,7 @@
                 </div>
                 
                 <div class="col-md-4" >
-                    <label> Pièce d'identité du Gérant (Recto)</label>
+                    <label id="input-front-identity-manager-label"> Pièce d'identité du Gérant (Recto)</label>
                     <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" >
                     <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                     <!-- <div class="invalid-feedback"></div> -->
@@ -555,7 +555,7 @@
                     @endif
                 </div>
                 <div class="col-md-4" class="pi-verso-manager">
-                    <label>Pièce d'identité du Gérant (Verso)</label>
+                    <label id="input-back-identity-manager-label">Pièce d'identité du Gérant (Verso)</label>
                     <input  class="dropify" id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
                     <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                     <!-- <div class="invalid-feedback"></div> -->
@@ -623,7 +623,7 @@
                 <div class="col-md-12" ></div>
 
                 <div class="col-md-4" >
-                    <label for="input-front-identity-delegue">Pièce d'identité du point focal (Recto) </label>
+                    <label for="input-front-identity-delegue" id="input-front-identity-delegue-label">Pièce d'identité du point focal (Recto) </label>
                     <input  class="dropify" id="input-front-identity-delegue"  name="picture_front_identity_document_focal_point" type="file" data-max-file-size="2M" >
                     <!-- <div class="invalid-feedback"></div>     -->
                     @if($errors->has('picture_front_identity_document_focal_point'))
@@ -632,7 +632,7 @@
                 </div>
 
                 <div class="col-md-4" >
-                    <label for="input-back-identity-delegue">Pièce d'identité du point focal (Verso)</label>
+                    <label for="input-back-identity-delegue" id="input-back-identity-delegue-label">Pièce d'identité du point focal (Verso)</label>
                     <input  class="dropify" id="input-back-identity-delegue"  name="picture_back_identity_document_focal_point" type="file" data-max-file-size="2M" >
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('picture_back_identity_document_focal_point'))
@@ -858,17 +858,21 @@
 
         $('#type_piece_gerant').change(function(){
             if($(this).val() === 'Autres'){
+                $('#input-back-identity-manager-label').parent().hide();
                 $('#input-back-identity-manager').parent().hide();
             }else{
+                $('#input-back-identity-manager-label').parent().show()
                 $('#input-back-identity-manager').parent().show()
             }
         });
 
         $('#type_piece_delegue').change(function(){
             if($(this).val() === 'Autres'){
+                $('#input-back-identity-delegue-label').parent().hide();
                 $('#input-back-identity-delegue').parent().hide();
             }else{
-                $('#input-back-identity-delegue').parent().show()
+                $('#input-back-identity-delegue-label').parent().show();
+                $('#input-back-identity-delegue').parent().show();
             }
         });
     });
