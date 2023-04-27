@@ -24,7 +24,7 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
 
     public function chunkSize(): int
     {
-        return 1000;
+        return 100;
     }
 
     public function collection(Collection $collection)
