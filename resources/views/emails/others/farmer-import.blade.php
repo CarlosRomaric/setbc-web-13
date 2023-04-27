@@ -285,6 +285,16 @@
                                         Insertions échouées: {{ count($errors) }}<br/>
                                     </td>
                                 </tr>
+                                @if (count($errors) > 0)
+                                    <tr>
+                                        <td>Liste des erreurs:</td>
+                                    </tr>
+                                    @foreach($errors as $error)
+                                        <tr>
+                                            <td>{{ $error }}</td>
+                                        </tr>
+                                    @endforeach
+                                @endif
                             </table>
                         </td>
                     </tr>

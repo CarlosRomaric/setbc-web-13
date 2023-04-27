@@ -1,0 +1,99 @@
+<?php
+
+
+namespace App\Jobs;
+
+
+use App\Mail\FarmerImportedMail;
+use App\Models\Delegation;
+use App\Models\Farmer;
+use App\Utilities\IvoryCoastNewNumberingPlan;
+use Exception;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Mail;
+
+class FarmerImportJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public $data;
+    public $headers;
+    public $currentItem;
+    public $inserted = [];
+    public $errors = [];
+
+    /**
+     * FarmerImportJob constructor.
+     * @param $data
+     */
+    public function __construct($data)
+    {
+        $this->data = $data;
+    }
+
+    public function handle()
+    {
+        $this->store();
+
+        Mail::to('ekjd06@yahoo.fr')
+            ->cc('diabate.ci@gmail.com')
+            ->send(new FarmerImportedMail($this->inserted, $this->errors));
+    }
+
+    public function store()
+    {
+        try {
+
+            foreach ($this->data as $key => $item) {
+
+                $this->currentItem = $item;
+
+                if (!in_array($item[7], $this->inserted) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
+
+                    $firstName = $item[0];
+                    $lastName = $item[1];
+                    $phone = (new IvoryCoastNewNumberingPlan())->convertNumber($item[2]);
+                    $birthDay = $item[3];
+                    $residence = $item[4];
+                    $username = $item[5];
+                    $gender = $item[6];
+                    $matricule = $item[7];
+                    $matriculeFixed = $item[8];
+                    $locality = $item[9];
+
+                    $delegation = Delegation::query()->where('identifier', '=', substr($item[13], 0, 2))->first();
+                    $department = $item[14];
+
+                    Farmer::updateOrCreate(['identifier' => $matricule], [
+                        'identifier'             => $matricule,
+                        'matricule_fixed'        => $matriculeFixed,
+                        'civility'               => $gender,
+                        'firstname'              => $firstName,
+                        'lastname'               => $lastName,
+                        'phone'                  => $phone,
+                        'other_phone'            => null,
+                        'birthday'               => $birthDay ? date('Y-m-d', strtotime($birthDay)) : null,
+                        'residence'              => $residence,
+                        'sub_prefecture'         => null,
+                        'departement'            => $department,
+                        'delegation'             => $delegation ? $delegation->delegation_name : null,
+                    ]);
+
+                    array_push($this->inserted, $matricule);
+                }
+            }
+
+        } catch (Exception $e) {
+            array_push($this->errors, [
+                'matricule' => $this->currentItem[7],
+                'message' => $e->getMessage()
+            ]);
+
+            $this->store();
+        }
+    }
+}

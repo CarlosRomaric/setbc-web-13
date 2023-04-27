@@ -74,8 +74,6 @@ class FarmerImport implements ToCollection, WithChunkReading, WithHeadingRow, Sh
                         ]);
 
                         array_push($this->inserted, $matricule);
-
-
                 }
             }
 
