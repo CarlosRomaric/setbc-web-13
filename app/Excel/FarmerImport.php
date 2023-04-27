@@ -11,6 +11,7 @@ use App\Utilities\IvoryCoastNewNumberingPlan;
 use Exception;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
@@ -37,6 +38,8 @@ class FarmerImport implements ToCollection, WithChunkReading, ShouldQueue
         foreach ($collection as $key => $item) {
 
             if ($key != 0) {
+
+                Log::info(json_encode($collection));
 
                 if (!in_array($item[7], $this->inserted) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
                     try {
