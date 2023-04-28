@@ -21,7 +21,7 @@ class CreateDelegueSave extends ModalComponent
         'delegue_save.reference' => 'required|string|unique:users,reference',
         'delegue_save.lastname' => 'required|string',
         'delegue_save.firstname' => 'required|string',
-        'delegue_save.email' => 'required|email|unique:users,email|min:8',
+        //'delegue_save.email' => 'required|email|unique:users,email|min:8',
         'delegue_save.phone' => 'required|unique:users,phone|numeric',
         'delegue_save.agribusiness_id' => 'required|string',
         'delegue_save.username' => 'required|string',
@@ -52,6 +52,7 @@ class CreateDelegueSave extends ModalComponent
         $agribusiness = Agribusiness::find($this->delegue_save->agribusiness_id);
         $this->validate();
         $this->delegue_save->city = $agribusiness->city;
+        $this->delegue_save->email = $agribusiness->phone.'@panelys.com';
         $this->delegue_save->save();
 
         // DelegueSave::post(auth()->user()->token(),$this->delegue_save,$agribusiness->pos_id);
