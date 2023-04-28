@@ -281,7 +281,8 @@
                                         L'importation des producteurs est terminée,
                                         <br>vous trouverez le rapport ci-dessous:
                                         <br/>
-                                        Insertions reussies: {{ count($inserted) - count($errors) }}<br/>
+                                        Insertions total: {{ count($excuted) }}<br/>
+                                        Insertions reussies: {{ $totalInserted }}<br/>
                                         Insertions échouées: {{ count($errors) }}<br/>
                                     </td>
                                 </tr>
@@ -291,7 +292,7 @@
                                     </tr>
                                     @foreach($errors as $error)
                                         <tr>
-                                            <td>{{ $error }}</td>
+                                            <td>{{ json_encode($error) }}</td>
                                         </tr>
                                     @endforeach
                                 @endif

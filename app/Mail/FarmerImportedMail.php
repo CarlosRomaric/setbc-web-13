@@ -10,19 +10,21 @@ class FarmerImportedMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public $inserted;
-
+    public $totalInserted;
+    public $excuted;
     public $errors;
 
     /**
      * Create a new notification instance.
      *
-     * @param $inserted
+     * @param $excuted
+     * @param $totalInserted
      * @param $errors
      */
-    public function __construct($inserted, $errors)
+    public function __construct($excuted, $totalInserted, $errors)
     {
-        $this->inserted = $inserted;
+        $this->excuted = $excuted;
+        $this->totalInserted = $totalInserted;
         $this->errors = $errors;
     }
 
@@ -47,7 +49,8 @@ class FarmerImportedMail extends Mailable
         return $this->subject('Rapport d\'importation des producteurs')
             ->from(config('mail.from.address'), config('mail.from.name'))
             ->view('emails.others.farmer-import', [
-                'inserted' => $this->inserted,
+                'excuted' => $this->excuted,
+                'totalInserted' => $this->totalInserted,
                 'errors' => $this->errors
             ]);
     }
