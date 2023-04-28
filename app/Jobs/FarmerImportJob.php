@@ -23,7 +23,8 @@ class FarmerImportJob implements ShouldQueue
     public $data;
     public $headers;
     public $currentItem;
-    public $inserted = [];
+    public $totalInserted = 0;
+    public $excuted = [];
     public $errors = [];
 
     /**
@@ -41,7 +42,7 @@ class FarmerImportJob implements ShouldQueue
 
         Mail::to('ekjd06@yahoo.fr')
             ->cc('diabate.ci@gmail.com')
-            ->send(new FarmerImportedMail($this->inserted, $this->errors));
+            ->send(new FarmerImportedMail($this->excuted, $this->totalInserted, $this->errors));
     }
 
     public function store()
@@ -50,9 +51,10 @@ class FarmerImportJob implements ShouldQueue
 
             foreach ($this->data as $key => $item) {
 
-                $this->currentItem = $item;
+                $this->currentItem = explode(";", $item[0]);
+                $item = explode(";", $item[0]);
 
-                if (!in_array($item[7], $this->inserted) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
+                if (!in_array($item[7], $this->excuted) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
 
                     $firstName = $item[0];
                     $lastName = $item[1];
@@ -68,7 +70,9 @@ class FarmerImportJob implements ShouldQueue
                     $delegation = Delegation::query()->where('identifier', '=', substr($item[13], 0, 2))->first();
                     $department = $item[14];
 
-                    Farmer::updateOrCreate(['identifier' => $matricule], [
+                    array_push($this->excuted, $matricule);
+
+                    $farmer = Farmer::updateOrCreate(['identifier' => $matricule], [
                         'identifier'             => $matricule,
                         'matricule_fixed'        => $matriculeFixed,
                         'civility'               => $gender,
@@ -83,7 +87,9 @@ class FarmerImportJob implements ShouldQueue
                         'delegation'             => $delegation ? $delegation->delegation_name : null,
                     ]);
 
-                    array_push($this->inserted, $matricule);
+                    if ($farmer) {
+                        $this->totalInserted++;
+                    }
                 }
             }
 
