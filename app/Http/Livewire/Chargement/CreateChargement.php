@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Chargement;
 
 use App\Models\Chargement;
+use App\Models\Departement;
 use App\Models\Speculation;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
@@ -22,7 +23,7 @@ class CreateChargement extends ModalComponent
 
     protected $rules = [
         'chargement.user_id' => 'required|exists:users,id',
-        // 'chargement.quantity' => 'required|numeric|min:0.1',
+        'chargement.quantity' => 'required|numeric|min:0.1',
         // 'chargement.load_quantity' => 'required|numeric|min:0.1',
         'chargement.date' => 'required|date',
         'chargement.speculation_id' => 'required|exists:speculations,id',
@@ -43,8 +44,17 @@ class CreateChargement extends ModalComponent
         $this->chargement->user_id = $this->user->id;
         $this->chargement->speculation_id = $this->speculation;
         $this->chargement->load_quantity = 0;
-        $this->chargement->quantity = 0;
         $this->chargement->date = date('Y-m-d');
+
+        #reference create
+        $departement_code = sprintf('%02d',Departement::where('name',$this->user->agribusiness->departement)->first()->code_ccc);
+        $count_data = sprintf('%08d',Chargement::all()->count());
+        $current_day = date('d');
+        $current_year = date('y');
+        $ss = substr(($current_year + $departement_code)*5,-2);
+        $this->chargement->reference = "CHRG-$departement_code-$count_data-$current_day-$ss";
+        #end reference create
+        
         $this->validate();
         $this->chargement->save();
         $create = $this->chargement->storages()->sync($this->storage_id);
