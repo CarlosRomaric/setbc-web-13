@@ -4,7 +4,7 @@
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <title>Demande de rechargement</title>
+    <title>Importation des producteurs</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL
@@ -278,6 +278,8 @@
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td class="content-block">
+                                        Période: {{ $start }} - {{ $end }} <br><br/>
+                                        {{ $description }}                 <br><br/>
                                         L'importation des producteurs est terminée,
                                         <br>vous trouverez le rapport ci-dessous:
                                         <br/>
