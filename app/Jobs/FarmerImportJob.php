@@ -8,6 +8,7 @@ use App\Mail\FarmerImportedMail;
 use App\Models\Delegation;
 use App\Models\Farmer;
 use App\Utilities\IvoryCoastNewNumberingPlan;
+use Carbon\Carbon;
 use Exception;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -21,28 +22,37 @@ class FarmerImportJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $data;
+    public $description;
     public $headers;
     public $currentItem;
     public $totalInserted = 0;
     public $excuted = [];
     public $errors = [];
+    public $start;
+    public $end;
 
     /**
      * FarmerImportJob constructor.
      * @param $data
+     * @param $description
      */
-    public function __construct($data)
+    public function __construct($data, $description)
     {
+        unset($data[0]);
         $this->data = $data;
+        $this->description = $description;
+        $this->start = Carbon::now()->format('d/m/Y H:i:s');
     }
 
     public function handle()
     {
         $this->store();
 
+        $this->end = Carbon::now()->format('d/m/Y H:i:s');
+
         Mail::to('ekjd06@yahoo.fr')
             ->cc('diabate.ci@gmail.com')
-            ->send(new FarmerImportedMail($this->excuted, $this->totalInserted, $this->errors));
+            ->send(new FarmerImportedMail($this->excuted, $this->totalInserted, $this->errors, $this->start, $this->end));
     }
 
     public function store()
@@ -51,10 +61,15 @@ class FarmerImportJob implements ShouldQueue
 
             foreach ($this->data as $key => $item) {
 
-                $this->currentItem = explode(";", $item[0]);
-                $item = explode(";", $item[0]);
+                $this->currentItem = explode(";", str_getcsv($item)[0]);
+                $item = explode(";", str_getcsv($item)[0]);
 
                 if (!in_array($item[7], $this->excuted) && count(array_filter($this->errors, fn ($error) => $error['matricule'] === $item[7])) < 1) {
+
+                    $matricule = $item[7];
+                    $matriculeFixed = $item[8];
+
+                    array_push($this->excuted, $matricule);
 
                     $firstName = $item[0];
                     $lastName = $item[1];
@@ -63,14 +78,10 @@ class FarmerImportJob implements ShouldQueue
                     $residence = $item[4];
                     $username = $item[5];
                     $gender = $item[6];
-                    $matricule = $item[7];
-                    $matriculeFixed = $item[8];
                     $locality = $item[9];
 
                     $delegation = Delegation::query()->where('identifier', '=', substr($item[13], 0, 2))->first();
                     $department = $item[14];
-
-                    array_push($this->excuted, $matricule);
 
                     $farmer = Farmer::updateOrCreate(['identifier' => $matricule], [
                         'identifier'             => $matricule,

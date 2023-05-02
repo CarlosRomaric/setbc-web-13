@@ -12,6 +12,18 @@
                   action="{{ route('backend.farmers-import.create') }}">
                 @csrf
                 <div class="w-full px-3 mb-6">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="description">
+                        Description
+                    </label>
+                    <input
+                        class="del_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('description') ? ' border-red-500' : '' }} rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                        name="description" id="description" type="text" placeholder="Description">
+                    @error('description')
+                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div class="w-full px-3 mb-6">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="file">
                         Joindre le fichier EXCEL à importer
                     </label>

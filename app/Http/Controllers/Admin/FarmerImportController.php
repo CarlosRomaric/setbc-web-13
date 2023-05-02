@@ -26,7 +26,6 @@ class FarmerImportController extends Controller
     public $inserted = [];
     public $errors = [];
 
-
     /**
      * @return Application|Factory|View
      * @throws AuthorizationException
@@ -44,7 +43,6 @@ class FarmerImportController extends Controller
         return view('backend.farmer-import.index', compact('farmers'));
     }
 
-
     /**
      * @param Request $request
      * @return RedirectResponse
@@ -53,26 +51,11 @@ class FarmerImportController extends Controller
     public function create(Request $request)
     {
         $this->validate($request, [
-            'file' => 'required|file'
+            'description' => 'required',
+            'file' => 'required|file',
         ]);
 
-        $farmerCSV    = file($request->file);
-        $chunks       = array_chunk($farmerCSV,1000);
-        $header       = [];
-
-        $items = [];
-
-        foreach ($chunks as $key => $chunk) {
-            $data = array_map('str_getcsv', $chunk);
-            if ($key == 0) {
-                $header = $data[0];
-                unset($data[0]);
-            }
-
-            array_push($items, $data);
-        }
-
-        FarmerImportJob::dispatch($items[0]);
+        FarmerImportJob::dispatch(file($request->file), $request->get('description'));
 
         return back()->with([
             'status' => 'success',

@@ -28,6 +28,7 @@ class CreateFarmersKoTable extends Migration
             $table->string('residence')->nullable();
             $table->string('delegation')->nullable();
             $table->string('departement')->nullable();
+            $table->string('type')->nullable(); // INEXISTANT OR DOUBLON
             $table->longText('picture')->nullable();
             $table->uuid('agribusiness_id')->index()->nullable();
             $table->uuid('buyer_id')->index()->nullable();
