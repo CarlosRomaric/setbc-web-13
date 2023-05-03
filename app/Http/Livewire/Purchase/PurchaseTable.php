@@ -86,6 +86,7 @@ class PurchaseTable extends DataTableComponent
                     return format_amount($value);
                 }),
             Column::make('Producteur', 'id')
+                ->addClass('text-center')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.fullname', compact('row'));
                 }),
