@@ -106,7 +106,7 @@ class FarmerImportJob implements ShouldQueue
 
         } catch (Exception $e) {
             array_push($this->errors, [
-                'matricule' => $this->currentItem[7],
+                'matricule' => array_key_exists(7, $this->currentItem) ? $this->currentItem[7] : json_encode($this->currentItem),
                 'message' => $e->getMessage()
             ]);
 
