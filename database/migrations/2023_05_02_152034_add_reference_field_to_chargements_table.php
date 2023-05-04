@@ -14,7 +14,7 @@ class AddReferenceFieldToChargementsTable extends Migration
     public function up()
     {
         Schema::table('chargements', function (Blueprint $table) {
-            $table->string('reference')->nullable()->default(null)->unique()->after('id');
+            $table->string('reference')->unique()->after('id');
         });        
     }
 
