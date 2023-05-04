@@ -476,6 +476,10 @@ class User extends Authenticatable
         return json_decode($resp);
     }
 
-   
+    public static function UserLimitWithCoopAdminProfile($username_panelys)
+    {
+       $usersCount = User::where('username_panelys','=',$username_panelys)->count();
+       return $usersCount;
+    }
 
 }

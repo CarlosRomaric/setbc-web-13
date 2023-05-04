@@ -133,6 +133,7 @@ class CreateUser extends ModalComponent
         ]);
 
         $this->emit('refreshList');
+        $this->emit('Index');
     }
 
     public function setRole() 
