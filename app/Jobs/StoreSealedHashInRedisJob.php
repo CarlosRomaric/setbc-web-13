@@ -10,6 +10,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Redis;
 
 class StoreSealedHashInRedisJob implements ShouldQueue
@@ -27,6 +28,10 @@ class StoreSealedHashInRedisJob implements ShouldQueue
 
     public function handle()
     {
+        Artisan::call("zip:create", [
+            '--type' => 'sealed'
+        ]);
+
         $hashValue = "";
         Sealed::chunk(5000, function ($records) use (&$hashValue) {
             $tempHashValue = hash('sha256', $records);

@@ -14,7 +14,7 @@ class CreateFarmerAndSealedFileCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'zip:create';
+    protected $signature = 'zip:create {--type=all : Specify if you want to create farmers zip file or sealeds zip file.}';
 
     /**
      * The console command description.
@@ -44,17 +44,23 @@ class CreateFarmerAndSealedFileCommand extends Command
             ->whereNotNull('name')
             ->get();
 
+        $type = $this->option('type');
+
         try {
             foreach ($departments as $department) {
-                $farmers = $department->farmers()->get();
-                (new CreateZipFileFromQuery())->run($farmers, $department->name, "zip-files/farmers");
+                if (in_array($type, ['all', 'farmer'])) {
+                    $farmers = $department->farmers()->get();
+                    (new CreateZipFileFromQuery())->run($farmers, $department->name, "zip-files/farmers");
+                }
 
-                $sealeds = Sealed::query()
-                    ->whereHas('lot.departement', function($query) use($department) {
-                        $query->where('name', '=', $department->name);
-                    })
-                    ->get();
-                (new CreateZipFileFromQuery())->run($sealeds, $department->name, "zip-files/sealeds");
+                if (in_array($type, ['all', 'sealed'])) {
+                    $sealeds = Sealed::query()
+                        ->whereHas('lot.departement', function($query) use($department) {
+                            $query->where('name', '=', $department->name);
+                        })
+                        ->get();
+                    (new CreateZipFileFromQuery())->run($sealeds, $department->name, "zip-files/sealeds");
+                }
             }
 
             $this->info("The zip files for 'farmers' and 'sealeds' were created successfully.");
