@@ -9,8 +9,11 @@ use App\Http\Controllers\API\FarmerController;
 use App\Http\Controllers\API\FarmerHashController;
 use App\Http\Controllers\API\PhoneCodeController;
 use App\Http\Controllers\API\PurchaseController;
+use App\Http\Controllers\API\RechargementController;
 use App\Http\Controllers\API\RechargeRequestController;
+use App\Http\Controllers\API\SealedArchiveController;
 use App\Http\Controllers\API\SealedController;
+use App\Http\Controllers\API\SealedHashController;
 use App\Http\Controllers\API\StorageController;
 use App\Http\Controllers\API\PaiementController;
 use App\Http\Controllers\API\PurchaseSmsController;
@@ -19,7 +22,6 @@ use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\PanelysController;
 use App\Http\Controllers\API\YearController;
 use App\Http\Controllers\API\AgribusinessController;
-use App\Http\Controllers\API\Auth\AuthPanelysController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -43,7 +45,6 @@ Route::prefix('v1/')->group(function () {
 	Route::get('farmers', [FarmerController::class, 'index']);
 	Route::get('farmers-archive', [FarmerArchiveController::class, 'index']);
 	Route::get('farmers-hash', [FarmerHashController::class, 'index']);
-	Route::get('farmers-hash/{hash}/verify', [FarmerHashController::class, 'verify']);
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
 
     Route::get('purchases', [PurchaseController::class, 'index']);
@@ -62,6 +63,8 @@ Route::prefix('v1/')->group(function () {
     Route::post('recharge/request', [RechargeRequestController::class, 'create']);
 
 	Route::get('scelles', [SealedController::class, 'index']);
+    Route::get('scelles-archive', [SealedArchiveController::class, 'index']);
+    Route::get('scelles-hash', [SealedHashController::class, 'index']);
     Route::get('scelles/used', [SealedController::class, 'used']);
 
 	Route::get('phone-code/{phone}', [PhoneCodeController::class, 'create']);
@@ -99,9 +102,6 @@ Route::prefix('v1/')->group(function () {
     Route::post('update-status-rechargement', [RechargementController::class, 'updateStatus']);
     Route::post('update-delegue', [UserController::class, 'updateDelegue']);
     Route::post('status-coop', [AgribusinessController::class, 'disabledAgribusiness']);
-
-
-
 
 });
 

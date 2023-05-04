@@ -3,10 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
-use App\Models\Farmer;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use ZipArchive;
 
 class FarmerArchiveController extends Controller
 {
@@ -21,39 +18,21 @@ class FarmerArchiveController extends Controller
 
     public function index(Request $request)
     {
-        $farmers = Farmer::query()
-            ->orderBy('lastname')
-            ->orderBy('firstname')
-            ->where(
-                'departement', '=', $request->user()->departement
-            )
-            ->where(DB::raw("substring(phone,1, 2)"), '!=', '99')
-            ->get();
+        $fileName = $request->user()->departement;
 
-        $zip = new ZipArchive;
-        $zipFileName = 'farmers.zip';
+        $filePath = storage_path("app/zip-files/farmers/$fileName.zip");
 
-        if ($zip->open($zipFileName, ZipArchive::CREATE) !== true) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Error to create farmers zip file'
-            ], 500);
+        if (file_exists($filePath)) {
+            return response()->download($filePath, $fileName . '.zip', [
+                'Content-Type' => 'application/zip',
+                'Content-Disposition' => 'attachment'
+            ]);
         }
 
-        $zip->addFromString('farmers.json', json_encode($farmers));
-        $zip->close();
-
-        $headers = [
-            'Content-Type' => 'application/zip',
-            'Content-disposition' => 'attachment; filename='.$zipFileName,
-            'Content-Length' => filesize($zipFileName),
-        ];
-
-        return response()->download(
-            $zipFileName,
-            $zipFileName,
-            $headers
-        )->deleteFileAfterSend();
+        return response()->json([
+            'success' => false,
+            'message' => 'File not found or is not a zip file.'
+        ], 400);
     }
 
 }
