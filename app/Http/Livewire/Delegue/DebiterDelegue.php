@@ -94,6 +94,9 @@ class DebiterDelegue extends ModalComponent
     public function save()
     {
         
+    	$this->solde = str_replace(' ','',$this->solde);
+    	$this->amount = str_replace(' ','',$this->amount);
+
         if($this->solde==0){
             $this->alert('warning', 'Le solde du délégué est à 0FCFA, il ne peut être débité');
             return;

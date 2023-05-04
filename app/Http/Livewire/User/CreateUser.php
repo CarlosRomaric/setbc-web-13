@@ -52,9 +52,6 @@ class CreateUser extends ModalComponent
         $this->user->type = $this->type;
        	$this->user->is_active = 1;
 
-        dd($this->user->delegation_id);
-    
-    	
     	if(!is_null(auth()->user()->buyer_id)){
         	$this->user->buyer_id = auth()->user()->buyer_id;
         }elseif(!is_null(auth()->user()->agribusiness_id)){
