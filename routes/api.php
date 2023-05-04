@@ -4,7 +4,9 @@ use App\Http\Controllers\API\Auth\LoginController;
 use App\Http\Controllers\API\Auth\LogoutController;
 use App\Http\Controllers\API\Auth\ForgotPasswordController;
 use App\Http\Controllers\API\CertificationController;
+use App\Http\Controllers\API\FarmerArchiveController;
 use App\Http\Controllers\API\FarmerController;
+use App\Http\Controllers\API\FarmerHashController;
 use App\Http\Controllers\API\PhoneCodeController;
 use App\Http\Controllers\API\PurchaseController;
 use App\Http\Controllers\API\RechargeRequestController;
@@ -39,6 +41,9 @@ Route::prefix('v1/')->group(function () {
     Route::get('me', [UserController::class, 'me']);
 
 	Route::get('farmers', [FarmerController::class, 'index']);
+	Route::get('farmers-archive', [FarmerArchiveController::class, 'index']);
+	Route::get('farmers-hash', [FarmerHashController::class, 'index']);
+	Route::get('farmers-hash/{hash}/verify', [FarmerHashController::class, 'verify']);
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
 
     Route::get('purchases', [PurchaseController::class, 'index']);
