@@ -27,7 +27,6 @@ class CreateUser extends ModalComponent
     public $showingAgribusiness = false;
     public $showingBuyer = false;
 	public $showingDelegation = false;
-
     
     protected $rules = [
         'user.reference' => 'required|string|unique:users,reference',
@@ -55,67 +54,50 @@ class CreateUser extends ModalComponent
         
         'user.agribusiness_id' => 'nullable|exists:agribusinesses,id',
         'user.buyer_id' => 'nullable|exists:buyers,id',
-        
     ];
-
-    
 
     public function mount()
     {
         $this->user = $user ?? new User();
     }
 
-    
-
     public function save()
     {
-        
-        
-        //dd($this->all());
-        //dd(auth()->user());
-
-        if(auth()->user()->type!=="COOPERATIVE"){
+        if (auth()->user()->type !== "COOPERATIVE") {
             $validator = Validator::make($this->all(), $this->rules);
-        }else{
+        } else {
             $this->type = "COOPERATIVE";
             //$this->user->delegation_id = auth()->user()->delegation_id;
             $validator = Validator::make($this->all(), $this->rule_coop);
-            $this->password=$this->user->phone;
+            $this->password = $this->user->phone;
             $this->user->username_panelys = auth()->user()->username_panelys;
             $this->user->first_activation = auth()->user()->first_activation;
         }
        
-       
         $validator->validate();
-
-        
 
         $this->user->password = bcrypt($this->password);
         $this->user->type = $this->type;
        	$this->user->is_active = 1;
-        //dd(auth()->user()->delegation->id);
-        //dd($this->user->delegation_id);
-    
-    	
-    	if(!is_null(auth()->user()->buyer_id)){
+
+    	if (! is_null(auth()->user()->buyer_id)) {
         	$this->user->buyer_id = auth()->user()->buyer_id;
-        }elseif(!is_null(auth()->user()->agribusiness_id)){
+        } elseif(! is_null(auth()->user()->agribusiness_id)) {
         	$this->user->agribusiness_id = auth()->user()->agribusiness_id;
         }
     	
-    	if(is_null($this->user->agribusiness_id)){
+    	if (is_null($this->user->agribusiness_id)) {
 	        $this->user->departement = '';
-        }else{
+        } else {
         	$agribusiness = Agribusiness::find($this->user->agribusiness_id);
         	$this->user->departement = $agribusiness->departement;
         }
-        //dd($this->user);
+
         $this->user->save();
         
-    	$data = ['user' => $this->user,'password'=>$this->password];
+    	$data = ['user' => $this->user, 'password' => $this->password];
 
-		Mail::send('backend.user.mail', $data, function($message)
-		{
+		Mail::send('backend.user.mail', $data, function($message) {
     		$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
 		});
 
