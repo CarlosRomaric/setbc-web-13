@@ -2,7 +2,7 @@
 @section('section-title') Importation des producteurs @endsection
 @section('content')
     <div class="w-full flex flex-col sm:flex-row py-8">
-        <div class="w-5/12 px-5">
+        <div class="w-5/12 px-0">
             @if(session()->has('message') && session()->get('status'))
                 <div class="{{ session()->get('status') === 'error' ? 'bg-red-400 border border-red-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl' : 'bg-green-400 border border-green-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl' }}" role="alert" >
                     <span class="block sm:inline">{{ session()->get('message') }}</span>
@@ -11,7 +11,7 @@
             <form class="w-full" method="POST" enctype="multipart/form-data"
                   action="{{ route('backend.farmers-import.create') }}">
                 @csrf
-                <div class="w-full px-3 mb-6">
+                <div class="w-full pr-3 mb-6">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="description">
                         Description
                     </label>
@@ -23,7 +23,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6">
+                <div class="w-full pr-3 mb-6">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="file">
                         Joindre le fichier EXCEL à importer
                     </label>
@@ -35,7 +35,7 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <input type="submit" class="btn-primary mx-3" value="{{ __('Valider') }}" />
+                <input type="submit" class="btn-primary" value="{{ __('Valider') }}" />
             </form>
         </div>
         <div class="w-7/12">

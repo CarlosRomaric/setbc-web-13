@@ -61,7 +61,6 @@ class Lot extends Model
         		];
 
         Mail::send('backend.lot.mail', $data, function($message) use ($data, $type) {
-
             $message->to([
     		    'ekjd06@yahoo.fr',
                 'isholalamine41@gmail.com',

@@ -184,15 +184,15 @@
 				$link = explode('/',url()->current())[5] ?? '';
 				$link2 =  explode('/',url()->current())[3] ?? '';
 				$link3 =  explode('/',url()->current())[4] ?? '';
-				$link2_array = ['demandes-creations-delegues','users','chargements','historique-chargements','adgs','roles','acheteurs','historique-achat','generer-scelles','rechargements','alertes','campagnes','delegations','delegation','magasins','paiement-attente','magasiniers','alerte-recharges','fournisseurs','permissions'];
-				$link_array = ['show','permissions'];
-				$link3_array = ['show','permissions','agribusinesses_sign'];
+				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko'];
+				$link_array = ['show', 'permissions'];
+				$link3_array = ['show', 'permissions', 'agribusinesses_sign'];
 			@endphp
-			@if(!in_array($link,$link_array) && !in_array($link2,$link2_array) && !in_array($link3,$link3_array))
-            <p style="padding-top: 10px;font-weight: 700;">selectionnez la spéculation concernée</p>
+			@if(!in_array($link, $link_array) && !in_array($link2, $link2_array) && !in_array($link3, $link3_array))
+            <p style="padding-top: 10px;font-weight: 700;">Sélectionnez la spéculation concernée</p>
 			<select id="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
 				@foreach(App\Models\Speculation::All() as $speculation)
-    				<option value="{{ $speculation->id }}" {{session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
+    				<option value="{{ $speculation->id }}" {{session()->get('speculation_id') == $speculation->id ? 'selected' : ''}}>{{ $speculation->speculation_name }}</option>
    				 @endforeach
   			</select>
 			@endif
@@ -334,6 +334,7 @@ function popup_year(){
 </script>
 
 @stack('scripts')
+@yield('script')
 </body>
 
 </html>

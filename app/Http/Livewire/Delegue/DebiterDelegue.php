@@ -45,7 +45,6 @@ class DebiterDelegue extends ModalComponent
     	$this->amount='';
     }
 
-
 	public function getListeners()
     {
     	return [
@@ -54,20 +53,18 @@ class DebiterDelegue extends ModalComponent
     	];
 	}
 
-
     public function denied()
     {
-
     	$this->amount = str_replace(' ','',$this->amount);
-       	$true = $this->user->DebitUser($this->token,$this->user,$this->amount);
+       	$result = $this->user->DebitUser($this->token,$this->user,$this->amount);
 
-    	if($true==false){
-	           $this->alert('warning', 'Api temporairement indisponible');
-        }else{
+    	if(! $result){
+	           $this->alert('warning', 'API temporairement indisponible.');
+        } else {
 
+        	if ($result->status) {
 
-        	if($true->status===true){
-            	$this->alert('success', 'Rechargement effectué avec succès');
+            	$this->alert('success', 'Rechargement effectué avec succès.');
 	            $this->closeModal();
 
             	$this->emit('refreshList');
@@ -75,14 +72,9 @@ class DebiterDelegue extends ModalComponent
             	$sms = new OSms();
             	$sms->getTokenFromConsumerKey();
             	$sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "Votre compte à été  débité de $this->amount FCFA [SETBC]");
-
-	        	// }elseif(!is_null($true->code) && $true->code==99){
-	        	// $this->alert('warning', $true->response);
-	        	//
-	       	}else{
+	       	} else {
 	        	$this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
             }
-
         }
     }
 
@@ -92,14 +84,16 @@ class DebiterDelegue extends ModalComponent
     }
 
     public function save()
-    {
+    {        
+    	$this->solde = str_replace(' ','',$this->solde);
+    	$this->amount = str_replace(' ','',$this->amount);
 
-        if($this->solde==0){
+        if ($this->solde == 0) {
             $this->alert('warning', 'Le solde du délégué est à 0FCFA, il ne peut être débité');
             return;
         }
 
-        if($this->solde<$this->amount){
+        if ($this->solde < $this->amount) {
             $this->alert('warning', 'Le montant à débiter est supérieur au solde du délégué');
             return;
         }
@@ -113,14 +107,10 @@ class DebiterDelegue extends ModalComponent
             'onDismissed' => 'cancelled',
             'timer' => 30000,
         ]);
-
     }
-
-
 
     public function render()
     {
-   		$agribusinesses = Agribusiness::all();
         return view('livewire.delegue.debiter-delegue');
     }
 }
