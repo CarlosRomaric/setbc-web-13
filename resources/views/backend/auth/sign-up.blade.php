@@ -34,6 +34,12 @@
     referrerpolicy="no-referrer"
     ></script>
 
+    <script src="
+    https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js
+    "></script>
+    <link href="
+    https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css
+    " rel="stylesheet">
     
 </head>
 <style>
@@ -252,11 +258,11 @@
 			<img src="{{ asset('assets/images/banner-hm-2.png') }}" style="width:100%" >
         </div>
     </div>
-    
-    <form action="{{ route('backend.auth.sign-up') }}" id="form-coop" method="post" enctype="multipart/form-data">
+   
+    <form  id="formCoop" method="post" enctype="multipart/form-data">
         @csrf
         <div class="container" >
-            <h1 class="text-center py-2"><u>Formulaire d'enregistrement de coopérative</u></h1>
+            <h1 class="text-center py-2"><u>Formulaire d'enregistrement des sociétés coopératives</u></h1>
             @if(session()->has('message') && session()->get('status'))
                 <div class="{{ session()->get('status') === 'error' ? 'alert-danger' : 'alert-success' }} alert" role="alert" >
                     <span class="block sm:inline">{!! session()->get('message') !!}</span>
@@ -266,116 +272,92 @@
            
             <div class="row py-4">
                 <div class="col-md-4" >
-                    <input required name="matricule" class="form-control" name="Matricule" value="{{ old('matricule') }}" placeholder="Matricule de la coopérative">
+                    <input  name="matricule" class="form-control" name="Matricule" value="{{ old('matricule') }}" placeholder="Code de la société  coopérative">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('matricule'))
-                        <p class="text-red-500 text-sm">Matricule obligatoire</p>
+                        <p class="text-red-500 text-sm">code de la société coopérative obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <input required class="form-control" name="name" value="{{ old('name') }}" placeholder="Nom commercial de la coopérative">
+                    <input  class="form-control" name="name" value="{{ old('name') }}" placeholder="Dénomination ">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('name'))
-                        <p class="text-red-500 text-sm">Nom commerciale de la coopérative  obligatoire</p>
+                        <p class="text-red-500 text-sm">Dénomination  obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <input required class="form-control" name="sigle" value="{{ old('sigle') }}" placeholder="Sigle">
+                    <input  class="form-control" name="sigle" value="{{ old('sigle') }}" placeholder="Sigle">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('sigle'))
                         <p class="text-red-500 text-sm">Sigle obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <select required name="delegation_id" class="select2 form-control" id="delegation_id"   data-placeholder="Délegation">
+                    <select  name="delegation_id" class="select2 form-control" id="delegation_id"   data-placeholder="Délégation Regionale">
                         <option value=""></option>
                         @foreach($delegations as $data)
                             <option value="{{$data->identifier}}" {{ old('delegation_id')==$data->id ? 'selected' : '' }}>{{$data->delegation_name}}</option>
                         @endforeach
                     </select>
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('delegation_id'))
-                        <p class="text-red-500 text-sm">Délegation obligatoire</p>
+                        <p class="text-red-500 text-sm">Délégation obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <select required name="departement" class="select2 form-control" id="departement_id" data-placeholder="Département">
-                        <option value=""></option>
-                        <!-- @foreach($departements as $data)
-                            <option {{ old('departement')==$data->name ? 'selected' : '' }} >{{$data->name}}</option>
-                        @endforeach -->
+                    <select  name="departement" class="select2 form-control" id="departement_id" data-placeholder="Département du siège">
+                        
                     </select>
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('departement'))
                     <p class="text-red-500 text-sm">Departement obligatoire</p>
                     @endif
                 </div>
+
                 <div class="col-md-4" >
-                    <input required class="form-control" name="address" placeholder="Adresse Postale" value="{{ old('address') }}">
+                    <!-- <select  name="sub_prefecture" class="select2 form-control" id="sub_prefecture_id" data-placeholder="Sous-préfecture du siège ">
+                        
+                    </select> -->
+                    <input type="text" name="sous_prefecture" class="form-control" placeholder="Sous-préfecture du siège ">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('sous_prefecture'))
+                    <p class="text-red-500 text-sm">Sous-Préfecture du siège obligatoire</p>
+                    @endif
+                </div>
+                <div class="col-md-4" >
+                    <input type="text" name="area" class="form-control" placeholder="Adresse géographique">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('area'))
+                    <p class="text-red-500 text-sm">Adrese géographique obligatoire</p>
+                    @endif
+                </div>
+
+                <div class="col-md-4" >
+                    <input  class="form-control" name="address" placeholder="Adresse Postale" value="{{ old('address') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('address'))
                     <p class="text-red-500 text-sm">Adresse Postale obligatoire</p>
                     @endif
                 </div>
-               
+                <div class="col-md-12"></div>
+
                 <div class="col-md-4" >
-                    <input  value="{{ old('managerfistname') }}"  required class="form-control" name="managerfistname" value="{{ old('matricule') }}" placeholder="Nom du manager">
-                    @if($errors->has('managerfistname'))
-                    <p class="text-red-500 text-sm">Nom du manager obligatoire</p>
-                    @endif
-                </div>
-                <div class="col-md-4" >
-                    <input required class="form-control" value="{{ old('managerlastname') }}" name="managerlastname"  placeholder="Prénoms du manager">
-                    @if($errors->has('managerlastname'))
-                    <p class="text-red-500 text-sm">Prénoms du manager obligatoire</p>
-                    @endif
-                </div>
-                <div class="col-md-4" >
-                    <input required name="email" class="form-control" type="email" placeholder="Adresse email" value="{{ old('email') }}">
-                    @if($errors->has('email'))
-                    <p class="text-red-500 text-sm">Adresse email obligatoire</p>
-                    @endif
-                </div>
-                <div class="col-md-4" >
-                    <input required class="form-control ci-phone" name="phone" value="{{ old('phone') }}"  placeholder="Contact de la coopérative">
-                    @if($errors->has('phone'))
-                    <p class="text-red-500 text-sm">Contact de la coopérative obligatoire</p>
-                    @endif
-                </div>
-                
-                <div class="col-md-4" >
-                    <select required name="area" class="select2 form-control" data-placeholder="Zone géographique" >
-                        <option value=""></option>
-                        @foreach($area as $data)
-                            <option {{ old('area')==$data ? 'selected' : '' }} value="{{$data}}">{{str_replace('_',' ',$data)}}</option>
-                        @endforeach
-                    </select>
-                    @if($errors->has('area'))
-                    <p class="text-red-500 text-sm">Zone géographique obligatoire</p>
-                    @endif
-                </div>
-                <div class="col-md-4" >
-                    <select required name="city" class="select form-control select2" data-placeholder="Ville">
-                        <option value=""></option>
-                        @foreach($cities as $data)
-                            <option {{ old('city')==$data->city ? 'selected' : '' }}  value="{{$data->city}}">{{$data->city}}</option>
-                        @endforeach
-                    </select>
-                    @if($errors->has('city'))
-                    <p class="text-red-500 text-sm">Ville obligatoire</p>
-                    @endif
-                </div>
-                
-                
-                
-                <div class="col-md-4" >
-                    <input required name="sections_number" class="form-control" placeholder="Nombre de section(s) " value="{{ old('sections_number') }}">
+                    <input  name="sections_number" class="form-control" placeholder="Nombre de section " value="{{ old('sections_number') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('sections_number'))
                     <p class="text-red-500 text-sm">Nombre de section obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <input required name="producers_number" class="form-control" placeholder="Nombre de producteurs " value="{{ old('producers_number') }}">
+                    <input  name="producers_number" class="form-control" placeholder="Nombre de producteurs " value="{{ old('producers_number') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('producers_number'))
                     <p class="text-red-500 text-sm">Nombre de producteurs obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <input required name="delegue_number" class="form-control" placeholder="Nombre de Délégués " value="{{ old('delegue_number') }}">
+                    <input  name="delegue_number" class="form-control" placeholder="Nombre de Délégués " value="{{ old('delegue_number') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('delegue_number'))
                     <p class="text-red-500 text-sm">Nombre de Délégués  obligatoire</p>
                     @endif
@@ -385,7 +367,7 @@
                     <div class="control-group">
                     
                         <select id="select-bank" multiple name="choice_bank[]" class="demo-default">
-                            <option value="">Liste des Banques (3 choix maximum)</option>
+                            <option   value="">Liste des Banques (3 choix maximum)</option>
                             <option   value="SGCI">SGCI</option>
                             <option   value="BACI">	BACI</option>
                             <option   value="BBG-CI">BBG-CI</option>
@@ -416,137 +398,271 @@
                             <option   value="ORANGE BANK">ORANGE BANK</option>
                         </select>
                     </div>
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('choice_bank'))
                     <p class="text-red-500 text-sm">Choix de la banque obligatoire</p>
                     @endif
                 </div>
-
                 
+                <div class="col-md-4">
+                    <div class="control-group">
+                    
+                        <select id="select-certification" multiple name="certification_id[]" class="demo-default">
+                            <option   value="">Liste des Certifications </option>
+                            @foreach ($certifications as $certification )
+                                <option   value="{{ $certification->id  }}">{{ $certification->name }} </option>
+                            @endforeach
+                            
+                            
+                        </select>
+                    </div>
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('choice_bank'))
+                    <p class="text-red-500 text-sm">Choix de la certification obligatoire</p>
+                    @endif
+                </div>
+
+             
+
                 <div class="col-md-12 py-3" ></div>
+              
+              <div class="col-md-4" >
+                  <label>Registre de commerce </label>
+                  <input  class="dropify" name="photo_commercial_register" data-max-file-size="2M" type="file">
+                  <small>( Formats autorisés: 'PDF, PNG, JPEG') Taille Maximale : 2M</small>
+                  <!-- <div class="invalid-feedback"></div> -->
+                  @if($errors->has('photo_commercial_register'))
+                  <p class="text-red-500 text-sm">Registre de cormmerce obligatoire</p>
+                  @endif
+              </div>
+              <div class="col-md-4" >
+                  <label> DFE </label>
+                  <input  class="dropify" name="photo_dfe" type="file" data-max-file-size="2M" >
+                  <!-- <div class="invalid-feedback"></div> -->
+                  <small>( Formats autorisés: 'PDF, PNG, JPEG') Taille Maximale : 2M</small>
+                  @if($errors->has('photo_dfe'))
+                  <p class="text-red-500 text-sm">DFE obligatoire</p>
+                  @endif
+              </div>
+
+              <div class="col-md-4" >
+                  <label>Fichier des producteurs </label>
+                  <input  class="dropify" name="producers_file" data-max-file-size="2M" type="file">
+                  <small>(Formats autorisés : xlsx, xlsl csv ) Taille maximale: 2M</small>
+                  @if($errors->has('producers_file'))
+                  <p class="text-red-500 text-sm">Fichier de producteurs obligatoire</p>
+                  @endif
+              </div>
+
+
+                <div class="col col-md-12 my-4"></div>
+                <h2 class="mb-4">Président du conseil d'administration</h2>
+
                 <div class="col-md-4" >
-                    <label>Fichier des producteurs (Format xlsx, xlsl csv autorisé)</label>
-                    <input required class="dropify" name="producers_file" data-max-file-size="2M" type="file">
-                    @if($errors->has('producers_file'))
-                    <p class="text-red-500 text-sm">Fichier de producteurs obligatoire</p>
+                    <input  class="form-control" name="name_pca" placeholder="Nom " value="{{ old('name_pca') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('name_pca'))
+                    <p class="text-red-500 text-sm">Nom  obligatoire</p>
+                    @endif
+                </div>   
+
+                <div class="col-md-4" >
+                    <input  class="form-control" name="firstname_pca" placeholder="Prénoms " value="{{ old('firstname_pca') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('firstname_pca'))
+                    <p class="text-red-500 text-sm">Prénoms du PCA  obligatoire</p>
+                    @endif
+                </div>    
+                    
+
+                <div class="col-md-4" >
+                    <input  class="form-control" name="email_pca" placeholder="Adresse email " value="{{ old('email_pca') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('email_pca'))
+                    <p class="text-red-500 text-sm">Adresse Email du PCA obligatoire</p>
+                    @endif
+                </div> 
+                <div class="col-md-4" >
+                    <input  class="form-control ci-phone" name="phone_pca" placeholder="Contact" value="{{ old('phone_pca') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('phone_pca'))
+                    <p class="text-red-500 text-sm">Contact du PCA obligatoire</p>
+                    @endif
+                </div>
+               
+                <div class="col col-md-12"></div>
+                <h2 class="py-4">Gérant</h2>
+                <div class="col-md-4" >
+                    <input  class="form-control"  value="{{ old('managerfistname') }}" id="managername" name="managerfistname"  placeholder="Nom">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('managerfistname'))
+                    <p class="text-red-500 text-sm">Nom du Gérant obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <label>Registre de cormmerce</label>
-                    <input required class="dropify" name="photo_commercial_register" data-max-file-size="2M" type="file">
-                    @if($errors->has('photo_commercial_register'))
-                    <p class="text-red-500 text-sm">Registre de cormmerce obligatoire</p>
+                    <input  class="form-control" value="{{ old('managerlastname') }}" id="managerlastname" name="managerlastname"  placeholder="Prénoms">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('managerlastname'))
+                    <p class="text-red-500 text-sm">Prénoms du Gérant obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <label> DFE</label>
-                    <input required class="dropify" name="photo_dfe" type="file" data-max-file-size="2M" >
-                    @if($errors->has('photo_dfe'))
-                    <p class="text-red-500 text-sm">DFE obligatoire</p>
+                    <input   class="form-control" value="{{ old('email') }}" id="coopemail" type="email" placeholder="Adresse email" name="email" >
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('email'))
+                    <p class="text-red-500 text-sm">Adreasse email du Gérant obligatoire</p>
                     @endif
                 </div>
+                <div class="col-md-4" >
+                    <input  class="form-control ci-phone" name="phone" id="phonecoop" value="{{ old('phone') }}"  placeholder="Contact">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('phone'))
+                    <p class="text-red-500 text-sm">Contact de du Gérant obligatoire</p>
+                    @endif
+                </div> 
+                <div class="col-md-4" >
+                    <select  name="type_piece_gerant" id="type_piece_gerant" class="select form-control select2" data-placeholder="Type de pièce">
+                        <option value=""></option>
+                        <option value="CNI">CNI</option>
+                        <option value="Autres">Autres</option>
+                    </select>
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('city'))
+                    <p class="text-red-500 text-sm">Ville obligatoire</p>
+                    @endif
+                </div>
+               
+                
                 <div class="col-md-12 py-2"></div>
                 <div class="col-md-4" >
-                    <label>Photo portrait du manager</label>
+                    <label>Photo d'identité du Gérant</label>
                     <input  class="dropify" name="portrait_photo_manager" type="file" data-max-file-size="2M" >
+                    <!-- <div class="invalid-feedback"></div> -->
+                    <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                     @if($errors->has('portrait_photo_manager'))
-                    <p class="text-red-500 text-sm">Photo portrait du manager obligatoire</p>
+                    <p class="text-red-500 text-sm">Photo d'identité du Gérant obligatoire</p>
                     @endif
                 </div>
                 
                 <div class="col-md-4" >
-                    <label> Pièce d'identité du manager (Recto)</label>
-                    <input required class="dropify" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" >
+                    <label id="input-front-identity-manager-label"> Pièce d'identité du Gérant (Recto)</label>
+                    <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" >
+                    <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
+                    <!-- <div class="invalid-feedback"></div> -->
+                   
                     @if($errors->has('picture_front_identity_document_manager'))
-                    <p class="text-red-500 text-sm">Pièce d'identité du manager (Recto) obligatoire</p>
+                    <p class="text-red-500 text-sm ">Pièce d'identité du manager (Recto) obligatoire</p>
                     @endif
                 </div>
-                <div class="col-md-4" >
-                    <label>Pièce d'identité du manager (Verso)</label>
-                    <input required class="dropify" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
+                <div class="col-md-4" class="pi-verso-manager">
+                    <label class="input-back-identity-manager-label" >Pièce d'identité du Gérant (Verso)</label>
+                    <input  class="dropify" id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
+                    <small class="input-back-identity-manager-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('picture_back_identity_document_manager'))
-                    <p class="text-red-500 text-sm">Pièce d'identité du manager (Verso) obligatoire</p>
+                    <p class="text-red-500 text-sm">Pièce d'identité du Gérant (Verso) obligatoire</p>
                     @endif
                 </div>
+
+               
+
             </div>
             <h2 class="py-2">Point Focal</h2>
-
-            <div class="row py-4">
+            <div class="col-md-12 py-3" >
+                    <input  type="checkbox" id="manager_focal_point" name="managerAndFocalPoint">
+                    <label for="manager_focal_point">En tant que gérant, êtes-vous également le point focal de la coopérative?</label>
+            </div>
+            <div class="col-md-12"></div>
+            <div class="row py-2" id="focal_point">
+              
                 <div class="col-md-4" >
-                    <input required class="form-control" name="deleguelastname" value="{{ old('deleguelastname') }}"  placeholder="Nom">
+                    <input  class="form-control" name="deleguelastname" id="deleguelastname" value="{{ old('deleguelastname') }}"  placeholder="Nom">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('deleguelastname'))
                     <p class="text-red-500 text-sm">Nom obligatoire</p>
                     @endif
                 </div>
+
                 <div class="col-md-4" >
-                    <input required class="form-control" name="deleguefirstname" value="{{ old('deleguefirstname') }}"  placeholder="Prénoms">
+                    <input  class="form-control" name="deleguefirstname" id="deleguefirstname" value="{{ old('deleguefirstname') }}"  placeholder="Prénoms">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('deleguefirstname'))
                     <p class="text-red-500 text-sm">Prénoms  obligatoire</p>
                     @endif
                 </div>
+
                 <div class="col-md-4" >
-                    <input required class="form-control ci-phone" name="deleguecontact" value="{{ old('deleguecontact') }}"  placeholder="Contact">
-                    @if($errors->has('deleguecontact'))
-                    <p class="text-red-500 text-sm">Contact obligatoire</p>
-                    @endif
-                </div>
-                <div class="col-md-4" >
-                    <input required class="form-control" name="delegueemail"  type="email" value="{{ old('delegueemail') }}"  placeholder="Adresse email">
+                    <input  class="form-control" name="delegueemail" id="delegueemail"  type="email" value="{{ old('delegueemail') }}"  placeholder="Adresse email">
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('delegueemail'))
                     <p class="text-red-500 text-sm">Adresse email  obligatoire</p>
                     @endif
                 </div>
+
                 <div class="col-md-4" >
-                    <select required  name="deleguecity"  class="select form-control select2" data-placeholder="Ville">
-                        <option value=""></option>
-                        @foreach($cities as $data)
-                            <option {{ old('deleguecity')==$data->city ? 'selected' : '' }}  value="{{$data->city}}">{{$data->city}}</option>
-                        @endforeach
-                    </select>
-                    @if($errors->has('deleguecity'))
-                    <p class="text-red-500 text-sm">Ville  obligatoire</p>
+                    <input  class="form-control ci-phone" name="deleguecontact" id="deleguecontact" value="{{ old('deleguecontact') }}"  placeholder="Contact">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('deleguecontact'))
+                    <p class="text-red-500 text-sm">Contact obligatoire</p>
                     @endif
                 </div>
 
-                <div class="col-md-12" ></div>
                 <div class="col-md-4" >
-                    <label>Pièce d'identité du point focal (Recto) </label>
-                    <input required class="dropify"  name="picture_front_identity_document_focal_point" type="file" data-max-file-size="2M" >
+                    <select  name="type_piece" id="type_piece_delegue" class="select form-control select2" data-placeholder="Type de pièce">
+                        <option value=""></option>
+                        <option value="CNI">CNI</option>
+                        <option value="Autres">Autres</option>
+
+                    </select>
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('type_piece_delegue'))
+                    <p class="text-red-500 text-sm">type de piece obligatoire</p>
+                    @endif
+                </div>              
+
+                <div class="col-md-12" ></div>
+
+                <div class="col-md-4" >
+                    <label for="input-front-identity-delegue" class="input-front-identity-delegue-label">Pièce d'identité du point focal (Recto) </label>
+                    <input  class="dropify" id="input-front-identity-delegue"  name="picture_front_identity_document_focal_point" type="file" data-max-file-size="2M" >
+                    <!-- <div class="invalid-feedback"></div>     -->
                     @if($errors->has('picture_front_identity_document_focal_point'))
                     <p class="text-red-500 text-sm">Pièce d'identité recto du point focal  obligatoire</p>
                     @endif
+                    <small class="input-front-identity-delegue-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                 </div>
 
                 <div class="col-md-4" >
-                    <label>Pièce d'identité du point focal (Verso)</label>
-                    <input required class="dropify"  name="picture_back_identity_document_focal_point" type="file" data-max-file-size="2M" >
+                    <label for="input-back-identity-delegue" class="input-back-identity-delegue-label">Pièce d'identité du point focal (Verso)</label>
+                    <input  class="dropify" id="input-back-identity-delegue"  name="picture_back_identity_document_focal_point" type="file" data-max-file-size="2M" >
+                    <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('picture_back_identity_document_focal_point'))
                     <p class="text-red-500 text-sm">Pièce d'identité verso du point focal  obligatoire</p>
                     @endif
+                    <small class="input-back-identity-delegue-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                 </div>
                 <div class="col-md-12"></div>
-                <div class="col-md-6 my-3" >
+
                
-                        <label class="mb-3">ReCaptcha</label>
-                        <div class="g-recaptcha mb-2" data-sitekey="6LciKSolAAAAAFQSXxkD2aYgqIPtSyxDWAv6yW5W"></div>
-                        <!-- <div class="g-recaptcha mb-2" data-sitekey="6LfbLTclAAAAAB3moj_rMzHWwnsItXS3IgERmSWN"></div> -->
-                        @if(Session::has('g-recaptcha-response'))
-                            <p class="text-red-500 text-sm help-block">Vous n'avez pas cochez le captcha</p>
-                        @endif
-
-                </div>
                 
+            </div>
+            <div class="col-md-6 my-3" >
+               
+               <label class="mb-3">ReCaptcha</label>
+               <div class="g-recaptcha mb-2" data-sitekey="6LciKSolAAAAAFQSXxkD2aYgqIPtSyxDWAv6yW5W"></div>
+               <!-- <div class="g-recaptcha mb-2" data-sitekey="{{ env('RECAPTCHAV3_SITEKEY') }}"></div> -->
+               @if(Session::has('g-recaptcha-response'))
+                   <p class="text-red-500 text-sm help-block">Vous n'avez pas cochez le captcha</p>
+               @endif
 
-
-                <div class="col-md-6 text-center offset-md-3 py-5" >
+            </div>
+            <div class="col-md-6 text-center offset-md-3 py-5" >
                     
-                    <button id="valider" type="submit" class="btn btn-primary btn-block">
+                    <button id="valider" type="button" class="btn btn-primary btn-block">
                         <span  id="loader" class="loader  text-center" style="display:none;"></span>
                         <b id="btn-text" class="">Valider l'enregistrement</b> 
-                        
                     </button>
                     
-                </div>
-                
             </div>
         </div>
     </form>
@@ -558,11 +674,12 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.7/jquery.inputmask.min.js" integrity="sha512-jTgBq4+dMYh73dquskmUFEgMY5mptcbqSw2rmhOZZSJjZbD2wMt0H5nhqWtleVkyBEjmzid5nyERPSNBafG4GQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://www.google.com/recaptcha/api.js"></script>
+
 <script>
    function onSubmit(token) {
      document.getElementById("demo-form").submit();
    }
- </script>
+</script>
 <script>
     $(document).ready(()=>{
 
@@ -574,7 +691,7 @@
             maximumSelectionLength: 3
         });
 
-        $(".ci-phone").inputmask("99 999 999 99",{placeholder:""});
+        $(".ci-phone").inputmask("99 99 99 99 99",{placeholder:""});
         Inputmask().mask(".birth");
 
         $('.dropify').dropify({
@@ -585,6 +702,70 @@
                 error:   'Désolé, le fichier trop volumineux'
             }
         });
+
+        var fileFrontManager = '';
+        var fileBackManager = '';
+
+        $('#input-front-identity-manager').on('change', function(){
+            fileFrontManager = $(this).dropify('getFile');
+
+        });
+
+        $('#input-back-identity-manager').on('change', function(){
+            fileBackManager = $(this).dropify('getFile');
+        });
+
+       
+
+        $("#manager_focal_point").click(function(){
+
+           
+                if($(this).prop('checked')){
+                    $('#focal_point').hide();
+                    // var managername = $("#managerlastname").val();
+                    // var managerlastname =  $("#managername").val();
+                    // var phonecoop = $("#phonecoop").val();
+                    // var coopemail = $("#coopemail").val();
+                    // var coopcity = $("#coopcity").val();
+
+                    // $('#deleguefirstname').val(managername).prop('disabled', true);
+                    // $('#deleguelastname').val(managerlastname).prop('disabled', true);
+                    // $('#deleguecontact').val(phonecoop).prop('disabled', true);
+                    // $('#delegueemail').val(coopemail).prop('disabled', true);
+
+                    // $('#input-front-identity-delegue').parent().hide();
+                    // $('#input-back-identity-delegue').parent().hide();
+                }
+
+                $(this,'#coopcity').on('change', function() {
+                    
+
+                    if($('#manager_focal_point').prop('checked') && $('#coopcity').val() !=null){
+                        var valeur = $('#coopcity').val();
+                        if($('select option[value="'+ valeur+'"]').length > 0){
+                            $('select').val(valeur).trigger('change');
+                        }
+                    }
+                    
+                });
+           
+                if(!$(this).prop('checked')){
+                    // $('#deleguefirstname').val('').prop('disabled', false);
+                    // $('#deleguelastname').val('').prop('disabled', false);
+                    // $('#deleguecontact').val('').prop('disabled', false);
+                    // $('#delegueemail').val('').prop('disabled', false);
+                    // $('#deleguecity').val('').prop('disabled', false);
+
+                    // $('#input-front-identity-delegue').parent().show();
+                    // $('#input-back-identity-delegue').parent().show();
+                    $('#focal_point').show();
+                }
+
+            
+          
+             
+        });
+       
 
 
         $('#delegation_id').on('change', function(e) {
@@ -620,51 +801,92 @@
            })
        });
 
-       $("#valider").click(function(){
-            $(this).prop("disabled", true); // Désactiver le bouton
-            $("#btn-text").text("Chargement en cours...");
-            $("#btn-text").show();
-            
-            $("#loader").show(); // Afficher le loader
-            // $.ajaxSetup({
-            //     headers: {
-            //         'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            //     }
-            // });
-            // var form_data = $("#form-coop").serialize();
-            //     $.ajax({
-            //     type: 'POST',
-            //     url: $("#form-coop").attr('action'),
-            //     data: form_data,
-            //     success: function(response) {
-            //         // Succès de la requête Ajax
-            //         console.log(response)
-            //         // Ajoutez ici votre code à exécuter après la soumission réussie du formulaire
-            //     },
-            //     error: function(response) {
-            //         console.log(response)
-            //         // Ajoutez ici votre code à exécuter après une erreur lors de la soumission du formulaire
-            //     }
-            // });
-          
-            setTimeout(function(){
-                $("#valider").prop("disabled", false); // Réactiver le bouton
-                $("#btn-text").text("Valider l'enregistrement");
-                $("#loader").hide(); // Cacher le loader
-                $("#form-coop").submit();
-            
-            }, 500); // Temps en millisecondes (10 secondes)
+                $("#valider").click(function(){
+                    
+                    $("#valider").prop("disabled", true);
+                    $("#btn-text").text("Chargement en cours...");
+                    $("#btn-text").show();
+                    $("#loader").show(); // Afficher le loader
+
+                    var formCoop = $('#formCoop');
+
+                    var formData = new FormData(formCoop[0]);//creer un objet FormData pour contenir les données du formulaire
+                    formData._token = "{{ csrf_token() }}";
+                    //console.log(formData);
+                    
+                    //envoie des données du formulaire
+                    $.ajax({
+                        url: "{{ route('backend.auth.sign-up') }}" ,// Remplacez ceci par l'URL de votre action Laravel
+                        type: 'POST',
+                        data: formData, 
+                        dataType: 'json',
+                        cache: false, 
+                        contentType: false,
+                        processData: false,
+
+                        success: function(response){
+                            formCoop[0].reset();
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'La demande de coopérative a bien été enrégistré',
+                                showConfirmButton: true,
+                            }).then((result) => {
+                                // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"
+                                if (result.isConfirmed) {
+                                    window.location.reload();
+                                }
+                            });
+                        },
+
+                        error: function(xhr, status, error){
+                            $("#valider").prop("disabled", false);
+                            $("#btn-text").text("Valider votre enregistrement");
+                            $("#loader").hide(); // Afficher le loader
+                            var err = eval("(" + xhr.responseText + ")");
+                            $.each(err.errors, function(index, value){
+                                    Swal.fire(
+                                        'Erreur',
+                                        'Une erreur est survenue',
+                                        'error'
+                                    );
+                               // $('[name="'+index+'"]').addClass('is-invalid');
+                               $('[name="'+index+'"]').after('<div class="text-danger my-4">' + value + '</div>');
+                               window.scrollTo(0, 0); // Faites défiler la page vers le haut
+                            });
+                        }
+
+                    });
+                });
+
+        $('#type_piece_gerant').change(function(){
+            if($(this).val() === 'Autres'){
+                $('.input-back-identity-manager-label').hide();
+                $('#input-back-identity-manager').parent().hide();
+            }else{
+                $('.input-back-identity-manager-label').show()
+                $('#input-back-identity-manager').parent().show()
+            }
         });
 
+        $('#type_piece_delegue').change(function(){
+            if($(this).val() === 'Autres'){
+                $('.input-back-identity-delegue-label').hide();
+                $('#input-back-identity-delegue').parent().hide();
+            }else{
+                $('.input-back-identity-delegue-label').show()
+                $('#input-back-identity-delegue').parent().show()
+            }
+        });
     });
+
 </script>
 <script>
 
         var eventHandler = function(name) {
-            return function() {
-                console.log(name, arguments);
-                $('#log').append('<div><span class="name">' + name + '</span></div>');
-            };
+                return function() {
+                    console.log(name, arguments);
+                    $('#log').append('<div><span class="name">' + name + '</span></div>');
+                };
             };
             var $select = $('#select-state').selectize({
             create          : true,
@@ -680,7 +902,9 @@
             onInitialize    : eventHandler('onInitialize'),
         });
 
-        $('#select-bank').selectize({ maxItems: 3 })
+        $('#select-bank').selectize({ maxItems: 3 });
+        $('#select-certification').selectize();
     </script>
 </body>
 </html>
+-

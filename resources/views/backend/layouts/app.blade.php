@@ -164,10 +164,10 @@
                 </h1>
                 <div class=" items-center">
                     @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue())
-                        <h1 class="text-base font-semibold pt-2 pb-6">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                        <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                     @endif
                     @if (auth()->user()->isBuyerAdmin() || auth()->user()->isPisteur())
-                        <h1 class="text-base font-semibold pt-2 pb-6">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
+                        <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
                     @endif
                     @if (auth()->user()->isAdmin())
                         <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" >Le Conseil du Café-Cacao</h1> <div><img style="width: 300px" src="{{asset('assets/images/banner-hm-2.png')}}"></div>
@@ -189,7 +189,7 @@
 				$link3_array = ['show','permissions','agribusinesses_sign'];
 			@endphp
 			@if(!in_array($link,$link_array) && !in_array($link2,$link2_array) && !in_array($link3,$link3_array))
-            <p style="padding-top: 10px;font-weight: 700;">Choisir la spéculation concernée</p>
+            <p style="padding-top: 10px;font-weight: 700;">selectionnez la spéculation concernée</p>
 			<select id="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
 				@foreach(App\Models\Speculation::All() as $speculation)
     				<option value="{{ $speculation->id }}" {{session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
@@ -334,7 +334,6 @@ function popup_year(){
 </script>
 
 @stack('scripts')
-@yield('script')
 </body>
 
 </html>

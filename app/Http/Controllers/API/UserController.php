@@ -126,7 +126,8 @@ class UserController extends Controller
         $user->is_active = 1;
         	
         $user->save(); 
-        $delegue_save->status = 1;
+         //le status 2 correspond au délégués qui on été validés par le BO de de PUSH
+         $delegue_save->status = 2;
         $delegue_save->update();
     
     	$data = ['user' => $user,'password'=>$user->phone];

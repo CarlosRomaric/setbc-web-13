@@ -1,5 +1,5 @@
 <style>
-    
+
     div{
         /* width: 17%; */
         display: inline-block;
@@ -42,15 +42,15 @@
 ?>
 
 @foreach($sealeds as $sealed)
-    
+
     <div>
         @php
             $generatorPNG = new Picqer\Barcode\BarcodeGeneratorPNG();
         @endphp
-        
+
         <img src="data:image/png;base64,{{ base64_encode($generatorPNG->getBarcode($sealed->code, $generatorPNG::TYPE_CODE_128)) }}">
         <div class="div" style="font-size:14px">{{$sealed->code}}</div>
-        
+
         @php
            // break
         @endphp
@@ -62,8 +62,6 @@
         $x = 10;
         $y = 800;
 
-        
-    
         $text = "Lot N°{{$lot->num}} Créé le {{date('d/m/Y H:i:s',strtotime($lot->created_at))}} par {{$lot->user->lastname ?? ''}} {{$lot->user->firstname ?? ''}} - {{$departement->name ?? ''}}";
        // $text = '';
     	$font = $fontMetrics->get_font("helvetica", "bold");

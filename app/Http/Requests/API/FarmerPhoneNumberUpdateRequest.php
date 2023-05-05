@@ -31,7 +31,8 @@ class FarmerPhoneNumberUpdateRequest extends FormRequest
     {
         return [
             'matricule' => 'required',
-            'phone' => 'required|string|min:10|max:10|unique:farmers,phone'
+            'phone' => 'required|string'
+            //'phone' => 'required|string|min:10|max:10|unique:farmers,phone'
         ];
     }
 
