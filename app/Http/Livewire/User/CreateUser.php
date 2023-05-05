@@ -7,9 +7,11 @@ use App\Models\Buyer;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\Delegation;
+use Illuminate\Support\Facades\Validator;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use Illuminate\Support\Facades\Mail;
+use Log;
 
 class CreateUser extends ModalComponent
 {
@@ -20,23 +22,38 @@ class CreateUser extends ModalComponent
     public $password;
     public $password_confirmation;
 
+    public $profil;
+
     public $showingAgribusiness = false;
     public $showingBuyer = false;
 	public $showingDelegation = false;
-
+    
     protected $rules = [
         'user.reference' => 'required|string|unique:users,reference',
         'user.lastname' => 'required|string',
     	'user.delegation_id'=> 'nullable|exists:delegations,id',
         'user.firstname' => 'required|string',
         'user.email' => 'required|unique:users,email|min:8',
-        'user.username' => 'required|unique:users,username',
+        'user.username' =>'required|unique:users,username',
         'user.phone' => 'required|unique:users,phone|numeric|digits:10',
         'type' => 'required',
         'user.agribusiness_id' => 'nullable|exists:agribusinesses,id',
         'user.buyer_id' => 'nullable|exists:buyers,id',
         'password' => 'required|min:4|same:password_confirmation',
         'password_confirmation' => 'required|min:4|same:password',
+    ];
+
+    protected $rule_coop = [
+        'user.reference' => 'required|string|unique:users,reference',
+        'user.lastname' => 'required|string',
+    	'user.delegation_id'=> 'nullable|exists:delegations,id',
+        'user.firstname' => 'required|string',
+        'user.email' => 'required|unique:users,email|min:8',
+        'user.username' =>'required|unique:users,username',
+        'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+        
+        'user.agribusiness_id' => 'nullable|exists:agribusinesses,id',
+        'user.buyer_id' => 'nullable|exists:buyers,id',
     ];
 
     public function mount()
@@ -46,31 +63,41 @@ class CreateUser extends ModalComponent
 
     public function save()
     {
-        $this->validate();
+        if (auth()->user()->type !== "COOPERATIVE") {
+            $validator = Validator::make($this->all(), $this->rules);
+        } else {
+            $this->type = "COOPERATIVE";
+            //$this->user->delegation_id = auth()->user()->delegation_id;
+            $validator = Validator::make($this->all(), $this->rule_coop);
+            $this->password = $this->user->phone;
+            $this->user->username_panelys = auth()->user()->username_panelys;
+            $this->user->first_activation = auth()->user()->first_activation;
+        }
+       
+        $validator->validate();
 
         $this->user->password = bcrypt($this->password);
         $this->user->type = $this->type;
        	$this->user->is_active = 1;
 
-    	if(!is_null(auth()->user()->buyer_id)){
+    	if (! is_null(auth()->user()->buyer_id)) {
         	$this->user->buyer_id = auth()->user()->buyer_id;
-        }elseif(!is_null(auth()->user()->agribusiness_id)){
+        } elseif(! is_null(auth()->user()->agribusiness_id)) {
         	$this->user->agribusiness_id = auth()->user()->agribusiness_id;
         }
     	
-    	if(is_null($this->user->agribusiness_id)){
+    	if (is_null($this->user->agribusiness_id)) {
 	        $this->user->departement = '';
-        }else{
+        } else {
         	$agribusiness = Agribusiness::find($this->user->agribusiness_id);
         	$this->user->departement = $agribusiness->departement;
         }
-        
-        $this->user->save();
-    
-    	$data = ['user' => $this->user,'password'=>$this->password];
 
-		Mail::send('backend.user.mail', $data, function($message)
-		{
+        $this->user->save();
+        
+    	$data = ['user' => $this->user, 'password' => $this->password];
+
+		Mail::send('backend.user.mail', $data, function($message) {
     		$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
 		});
 
@@ -88,6 +115,7 @@ class CreateUser extends ModalComponent
         ]);
 
         $this->emit('refreshList');
+        $this->emit('Index');
     }
 
     public function setRole() 

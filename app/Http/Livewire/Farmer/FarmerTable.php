@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Farmer;
 
 use App\Actions\GetSelectedYear;
+use App\Models\Farmer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -123,9 +124,13 @@ class FarmerTable extends DataTableComponent
     	if (auth()->user()->type == "DELEGATION") {
 
     		return Farmer::query()
-            	->with('agribusiness')
-           		->whereHas('agribusiness', function ($query) {
-                	$query->where('delegation_id', '=', auth()->user()->delegation_id);
+            	->with('purchases')
+           		->whereHas('purchases', function ($query) {
+                	$query->whereHas('user', function ($query) {
+                        $query->whereHas('agribusiness', function ($query) {
+                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
+                        });
+                    });
             	})
             	->when($this->getFilter('search'), function ($query, $search) {
                 	$query->where('identifier', 'like', '%'.$search.'%');

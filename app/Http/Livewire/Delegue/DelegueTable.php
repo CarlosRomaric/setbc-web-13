@@ -128,7 +128,7 @@ class DelegueTable extends DataTableComponent
                 ->sortable(),
             Column::make('Contact', 'phone')
                 ->sortable(),
-            Column::make('Solde')
+            Column::make('Solde Actuel')
                 ->format(function ($value, $column, $row) {
                 
         			$token = $row->getToken();
@@ -138,7 +138,7 @@ class DelegueTable extends DataTableComponent
                 	$object_solde = $row->getSoldeByUser($token);
                 
                 	if(isset($object_solde->object) && count($object_solde->object)>0)
-	    				return format_amount($object_solde->object[0]->balance);
+	    				return format_amount($object_solde->object[0]->balance).' FCFA';
                		else
                     	return 0;
                 

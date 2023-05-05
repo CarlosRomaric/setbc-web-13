@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
     <a href="{{ route('backend.purchases.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light">Historique des achats /</a>
-    Détail
+    Détails
 @endsection
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css"
@@ -20,7 +20,7 @@
             <div class="flex flex-row">
                 <div class="w-4/12 flex gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
-                        <h1 class="text-xl font-bold">Info. sur le producteur</h1>
+                        <h1 class="text-xl font-bold">Informations du producteur</h1>
                         <hr>
                         <div class="py-2">
                             @if ($purchase->farmer && $purchase->farmer->picture)
@@ -61,7 +61,7 @@
                                 <h1 class="text-md">{{ $purchase->origin }}</h1>
                                 @if($purchase->status == 'PAYE')
     								<div class="uppercase text-green-600 font-bold">
-        								PAIEMENT OK
+        								PAIEMENT EFFECTUÉ
     								</div>
     							@else
     								<div class="uppercase text-red-600 font-bold">

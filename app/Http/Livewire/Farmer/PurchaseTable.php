@@ -85,7 +85,6 @@ class PurchaseTable extends DataTableComponent
             Column::make('Montant réglé en PUSH / CASH (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
-                    return format_amount($value);
                 }),
             Column::make('Délégué ou pisteur', 'id')
                 ->format(function ($value, $column, $row) {

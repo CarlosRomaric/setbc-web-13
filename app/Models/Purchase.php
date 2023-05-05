@@ -40,6 +40,11 @@ class Purchase extends Model
         return $this->belongsTo(Year::class);
     }
 
+    public function verifiedPurchase()
+    {
+        return $this->hasMany(VerifiedPurchase::class);
+    }
+
     public function scopeFilter($query, array $filters)
     {
         $query->when($filters['search'] ?? null, function ($query, $search) {

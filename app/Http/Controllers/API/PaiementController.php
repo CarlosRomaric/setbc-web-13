@@ -79,9 +79,9 @@ class PaiementController extends Controller
             		]);
             	}
             }
-        
+
         	PaiementFailed::find($paiementFailed->id)->update(['status' => 'PAYE']);
-        	//$paiementFailed->delete();
+        	$paiementFailed->delete();
 
             try {
 
@@ -94,7 +94,7 @@ class PaiementController extends Controller
                     return $total + $item->amount;
                 }, 0);
 
-                $addresses = [$purchase->farmer->phone, '0748900455', '0709851750'];
+                $addresses = [$purchase->farmer->phone, '0748900455', '0709851750','0502227585'];
                 $content = "Recu d'achat {$purchase->year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$purchase->user->lastname} {$purchase->user->firstname}";
                 //Sms::send($addresses, $content);
             	SendSmsJob::dispatch($addresses, $content);
@@ -109,7 +109,7 @@ class PaiementController extends Controller
             	'data' => $data['data']
         	], 200);
         }
-    
+
     	$paiementFailed->update(['reason' => (is_array($data) && is_array($data['data'])) ? (array_key_exists('msg', $data['data']) ? $data['data']['msg'] : $errorReason) : $errorReason]);
 
         return response()->json([

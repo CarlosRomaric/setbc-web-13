@@ -4,7 +4,7 @@
     </div>
     @if($row->status == 'PAYE')
     <div class="uppercase text-green-600 font-bold">
-		PAIEMENT OK
+		PAIEMENT EFFECTUÉ
     </div>
     @else
     <div class="uppercase text-red-600 font-bold">
