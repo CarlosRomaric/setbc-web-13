@@ -5,3 +5,4 @@
 	<h4><b>{{ $agribusiness_name }}</b></h4>
     @livewire('purchase.index')
 @endsection
+

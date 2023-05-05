@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Farmer;
 
 use App\Actions\GetSelectedYear;
+use App\Models\Farmer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -11,7 +12,6 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use App\Models\Farmer;
 
 class FarmerTable extends DataTableComponent
 {

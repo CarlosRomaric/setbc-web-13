@@ -38,7 +38,6 @@ class HorizonServiceProvider extends HorizonApplicationServiceProvider
                 return true;
             }
             return $user->isDeveloper();
-
         });
     }
 }

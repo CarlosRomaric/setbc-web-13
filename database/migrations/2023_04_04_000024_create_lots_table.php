@@ -22,8 +22,9 @@ class CreateLotsTable extends Migration
             $table->uuid('user_id')->index()->nullable();
             $table->uuid('delegation_id')->index()->nullable();
             $table->string('departement_id')->nullable();
+            $table->string('type')->nullable(); // QR CODE or BARCODE
 
-           
+
             $table->foreign('delegation_id')
                 ->references('id')
                 ->on('delegations')

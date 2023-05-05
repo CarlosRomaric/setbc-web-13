@@ -83,12 +83,12 @@ class PurchaseTable extends DataTableComponent
             Column::make('Montant réglé : carte / espèce (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
-                    return format_amount($value);
                 }),
             Column::make('Producteur', 'id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.fullname', compact('row'));
-                }),
+                })
+                ->asHtml(),
             Column::make('Délégué', 'id')
                 ->format(function ($value, $column, $row) {
                     return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
@@ -113,16 +113,16 @@ class PurchaseTable extends DataTableComponent
 
     public function query(): Builder
     {
-        
+
         $agribusiness_id = session()->get('agribusiness_id');
         $year_id = session()->get('year_id');
         $year_purchase_id = session()->get('year_purchase_id');
-    
-        
+
+
         if (auth()->user()->type == "DELEGATION") {
 
             if(isset($year_purchase_id) && !is_null($year_purchase_id)){
-                
+
                 return Purchase::query()
                     ->with('user', 'farmer', 'purchaseItems','year')
                     ->latest('created_at')
@@ -205,7 +205,7 @@ class PurchaseTable extends DataTableComponent
                 });
             }
         }
-    
+
         if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin() && !isset($agribusiness_id)) {
 
             return Purchase::query()
@@ -241,8 +241,8 @@ class PurchaseTable extends DataTableComponent
                 });
             });
         }
-    
-    
+
+
         if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
 
             return Purchase::query()
@@ -278,7 +278,7 @@ class PurchaseTable extends DataTableComponent
                 });
             });
         }
-    
+
         if (isset($agribusiness_id) && !is_null($agribusiness_id)) {
 
             return Purchase::query()
@@ -362,7 +362,7 @@ class PurchaseTable extends DataTableComponent
                 });
             });
         }
-    	
+
         if(isset($year_purchase_id) && !is_null($year_purchase_id)){
 
 	        return Purchase::query()

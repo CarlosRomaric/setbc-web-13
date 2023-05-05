@@ -12,6 +12,9 @@ class Departement extends Model
         'updated_at'
     ];
 
-
+    public function farmers()
+    {
+        return $this->hasMany(Farmer::class, 'departement', 'name');
+    }
 }
 

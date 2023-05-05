@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
     <a href="{{ route('backend.purchases.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light">Historique des achats /</a>
-    Détail
+    Détails
 @endsection
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css"
@@ -20,7 +20,7 @@
             <div class="flex flex-row">
                 <div class="w-4/12 flex gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
-                        <h1 class="text-xl font-bold">Info. sur le producteur</h1>
+                        <h1 class="text-xl font-bold">Informations du producteur</h1>
                         <hr>
                         <div class="py-2">
                             @if ($purchase->farmer && $purchase->farmer->picture)
@@ -56,12 +56,12 @@
                                 <h1 class="text-md font-bold">Résidence / Délégation</h1>
                                 <h1 class="text-md">{{ $purchase->farmer ? "{$purchase->farmer->residence} / {$purchase->farmer->delegation}" : "" }}</h1>
                             </div>
-                            <div class="flex flex-col bg-gray-100 p-2 mt-2">
+                            <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Type d'achat</h1>
                                 <h1 class="text-md">{{ $purchase->origin }}</h1>
                                 @if($purchase->status == 'PAYE')
     								<div class="uppercase text-green-600 font-bold">
-        								PAIEMENT OK
+        								PAIEMENT EFFECTUÉ
     								</div>
     							@else
     								<div class="uppercase text-red-600 font-bold">
@@ -89,7 +89,7 @@
                                     {{ date_format_fr($purchase->created_at) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="bg-white">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Référence de la transaction</div>
                                 </td>
@@ -105,7 +105,7 @@
                                     {{ $purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="bg-white">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Montant réglé via PUSH (FCFA)</div>
                                 </td>
@@ -113,7 +113,7 @@
                                     {{ format_amount($purchase->amount_push) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Montant total (FCFA)</div>
                                 </td>
@@ -121,7 +121,7 @@
                                     {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)) }}
                                 </td>
                             </tr>
-                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="bg-white">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Opération effectuée par</div>
                                 </td>

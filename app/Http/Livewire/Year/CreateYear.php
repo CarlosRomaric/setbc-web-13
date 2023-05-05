@@ -22,7 +22,7 @@ class CreateYear extends ModalComponent
     }
 
     protected $rules = [
-    	'year.name' => 'unique:years,name|required|string',
+    	//'year.name' => 'unique:years,name|required|string',
     	'year.type' => 'required|string',
     	'year.speculation_id' => 'required|string',
         'year.year_start_at' => 'required|date',

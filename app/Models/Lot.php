@@ -14,7 +14,6 @@ class Lot extends Model
 
 	public $lot;
 
-
     public function agribusiness()
     {
         return $this->belongsTo(Agribusiness::class);
@@ -44,13 +43,13 @@ class Lot extends Model
     {
         return $this->belongsTo(Departement::class);
     }
-    
+
     public function departements()
     {
         return $this->hasMany(Departement::class);
     }
-    
-    public static function send_sealeds(Lot $lot)
+
+    public static function send_sealeds(Lot $lot, $type)
     {
         $sealeds = $lot->sealeds()->get();
     	$departement = Departement::find($lot->departement_id);
@@ -61,10 +60,16 @@ class Lot extends Model
         			"departement" => $departement
         		];
 
-        Mail::send('backend.lot.mail', $data, function($message) use ($data) {
-    		$message->to(['ekjd06@yahoo.fr','isholalamine41@gmail.com','a.kongo@panelyscash.com'], '')->subject($data["objet"]);
+        Mail::send('backend.lot.mail', $data, function($message) use ($data, $type) {
+            $message->to([
+    		    'ekjd06@yahoo.fr',
+                'isholalamine41@gmail.com',
+                'a.kongo@panelyscash.com',
+                'i.fleifel@panelys.com'
+            ], '')->subject($data["objet"]);
+
         	$file = "storage/documents/scellé-".time().".pdf";
-         	$pdf = \PDF::loadView('backend.lot.print',[
+         	$pdf = \PDF::loadView($type == 'QR CODE' ? 'backend.lot.print' : 'backend.lot.print-bar',[
          	    "sealeds" => $data["sealeds"],
                 "lot" => $data["lot"],
                 "departement" => $data["departement"]
