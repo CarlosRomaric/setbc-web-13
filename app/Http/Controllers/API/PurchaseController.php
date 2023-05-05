@@ -202,11 +202,10 @@ class PurchaseController extends Controller
                     "sacs" => $purchase_items
                 ];
 
+                $json_response[]=$datas;
             }
         
-        	$json_response[]=$datas;
         }
-        // dd(["transactions"=>$json_response]);
         return response()->json(["transactions"=>$json_response], 200);
     }
 
