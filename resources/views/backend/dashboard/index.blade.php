@@ -356,8 +356,9 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-l">Solde Disponible</p>
                         <div class="flex items-center space-x-2">
-                            
-                            <h1 class="text-xl font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if (is_numeric($data['agribusiness_solde'])): <small>FCFA</small> @endif</h1>
+                            <!-- <h1 class="text-xl font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if (is_numeric($data['agribusiness_solde'])): <small>FCFA</small> @endif</h1> -->
+                           
+                            <h1 class="text-xl font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if (is_numeric($data['agribusiness_solde'])) <small>FCFA</small> @endif</h1>
                         </div>
                     </div>
                 </div>

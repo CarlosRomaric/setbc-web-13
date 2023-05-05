@@ -555,7 +555,7 @@
                     @endif
                 </div>
                 <div class="col-md-4" class="pi-verso-manager">
-                    <label class="input-back-identity-manager-label" >Pièce d'identité du Gérant (Verso)</label>
+                    <label id="input-back-identity-manager-label">Pièce d'identité du Gérant (Verso)</label>
                     <input  class="dropify" id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
                     <small class="input-back-identity-manager-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                     <!-- <div class="invalid-feedback"></div> -->
@@ -587,7 +587,7 @@
                     <input  class="form-control" name="deleguefirstname" id="deleguefirstname" value="{{ old('deleguefirstname') }}"  placeholder="Prénoms">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('deleguefirstname'))
-                    <p class="text-red-500 text-sm">Prénoms  obligatoire</p>
+                    <p class="text-red-500 text-sm">Prénoms obligatoire</p>
                     @endif
                 </div>
 
@@ -623,7 +623,7 @@
                 <div class="col-md-12" ></div>
 
                 <div class="col-md-4" >
-                    <label for="input-front-identity-delegue" class="input-front-identity-delegue-label">Pièce d'identité du point focal (Recto) </label>
+                    <label for="input-front-identity-delegue" id="input-front-identity-delegue-label">Pièce d'identité du point focal (Recto) </label>
                     <input  class="dropify" id="input-front-identity-delegue"  name="picture_front_identity_document_focal_point" type="file" data-max-file-size="2M" >
                     <!-- <div class="invalid-feedback"></div>     -->
                     @if($errors->has('picture_front_identity_document_focal_point'))
@@ -633,7 +633,7 @@
                 </div>
 
                 <div class="col-md-4" >
-                    <label for="input-back-identity-delegue" class="input-back-identity-delegue-label">Pièce d'identité du point focal (Verso)</label>
+                    <label for="input-back-identity-delegue" id="input-back-identity-delegue-label">Pièce d'identité du point focal (Verso)</label>
                     <input  class="dropify" id="input-back-identity-delegue"  name="picture_back_identity_document_focal_point" type="file" data-max-file-size="2M" >
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('picture_back_identity_document_focal_point'))
@@ -760,27 +760,18 @@
                     // $('#input-back-identity-delegue').parent().show();
                     $('#focal_point').show();
                 }
-
-            
-          
-             
         });
-       
-
 
         $('#delegation_id').on('change', function(e) {
-            
 
             $.ajaxSetup({
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 }
             });
-
            
             var delegation_id = $(this).val();
             var _url = "{{ route('backend.auth.ajax_departement') }}";
-           
            
            $.ajax({
                url: _url,
@@ -790,13 +781,11 @@
                 "delegation_id": delegation_id
                },
                success: function(data) {
-                   
                    $('#departement_id').empty();
                    $('#departement_id').append('<option value="">Choississez un departement</option>');
                    $.each(data, function(index, departement) {
                        $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
                    })
-                   
                }
            })
        });
@@ -812,7 +801,6 @@
 
                     var formData = new FormData(formCoop[0]);//creer un objet FormData pour contenir les données du formulaire
                     formData._token = "{{ csrf_token() }}";
-                    //console.log(formData);
                     
                     //envoie des données du formulaire
                     $.ajax({
@@ -860,21 +848,21 @@
 
         $('#type_piece_gerant').change(function(){
             if($(this).val() === 'Autres'){
-                $('.input-back-identity-manager-label').hide();
+                $('#input-back-identity-manager-label').parent().hide();
                 $('#input-back-identity-manager').parent().hide();
             }else{
-                $('.input-back-identity-manager-label').show()
+                $('#input-back-identity-manager-label').parent().show()
                 $('#input-back-identity-manager').parent().show()
             }
         });
 
         $('#type_piece_delegue').change(function(){
             if($(this).val() === 'Autres'){
-                $('.input-back-identity-delegue-label').hide();
+                $('#input-back-identity-delegue-label').parent().hide();
                 $('#input-back-identity-delegue').parent().hide();
             }else{
-                $('.input-back-identity-delegue-label').show()
-                $('#input-back-identity-delegue').parent().show()
+                $('#input-back-identity-delegue-label').parent().show();
+                $('#input-back-identity-delegue').parent().show();
             }
         });
     });
@@ -884,7 +872,6 @@
 
         var eventHandler = function(name) {
                 return function() {
-                    console.log(name, arguments);
                     $('#log').append('<div><span class="name">' + name + '</span></div>');
                 };
             };

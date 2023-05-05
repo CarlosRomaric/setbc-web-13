@@ -89,19 +89,6 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <!-- <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="address">
-                        Adresse
-                    </label>
-                    <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('delegue_save.address') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="delegue_save.address"
-                        name="address" id="address" type="text" placeholder="Adresse">
-                    @error('delegue_save.address')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
-                </div> -->
                 <div x-data="{ mask: '0000000000' }" x-init="IMask($refs.phone, { mask })" class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="phone">
                         Contact
@@ -115,19 +102,6 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <!--<div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="city">
-                    Ville
-                    </label>
-                    <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('delegue_save.city') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="delegue_save.city"
-                        name="city" id="city" type="text" placeholder="Ville">
-                    @error('delegue_save.city')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
-                </div>-->
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="birthdate">
                         Date de naissance
@@ -141,19 +115,6 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <!--<div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="birthplace">
-                        Lieu de naissance
-                    </label>
-                    <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('delegue_save.birthplace') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="delegue_save.birthplace"
-                        name="birthplace" id="birthplace" type="text" placeholder="Lieu de naissance">
-                    @error('delegue_save.birthplace')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
-                </div>-->
             </div>
         </x-slot>
 

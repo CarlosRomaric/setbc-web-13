@@ -326,7 +326,14 @@ class PurchaseController extends Controller
 
         	try {
 
-            	$addresses = [$farmer->phone, '0748900455', '0709851750'];
+            	//$addresses = [$farmer->phone, '0748900455', '0709851750'];
+                if(env('APP_ENV')=='qa')
+                {
+                    $addresses = ['0748900455', '0709851750','0502227585'];
+
+                }else{
+                    $addresses = [$farmer->phone, '0748900455', '0709851750','0502227585'];
+                }
             	$content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
             	//Sms::send($addresses, $content);
             	SendSmsJob::dispatch($addresses, $content);
