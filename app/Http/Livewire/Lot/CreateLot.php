@@ -14,6 +14,7 @@ class CreateLot extends ModalComponent
     use LivewireAlert;
 
     public $lot;
+    public $type;
 
     protected $rules = [
         'lot.number' => 'required|numeric|max:1000000',
