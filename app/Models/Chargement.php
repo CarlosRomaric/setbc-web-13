@@ -29,4 +29,9 @@ class Chargement extends Model
     {
         return $this->belongsTo(User::class);
     }
+    
+    public function speculation()
+    {
+        return $this->belongsTo(Speculation::class);
+    }
 }

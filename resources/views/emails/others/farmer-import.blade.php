@@ -4,7 +4,7 @@
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <title>Demande de rechargement</title>
+    <title>Importation des producteurs</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL
@@ -278,13 +278,26 @@
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td class="content-block">
+                                        Période: {{ $start }} - {{ $end }} <br><br/>
+                                        {{ $description }}                 <br><br/>
                                         L'importation des producteurs est terminée,
                                         <br>vous trouverez le rapport ci-dessous:
                                         <br/>
-                                        Insertions reussies: {{ count($inserted) }}<br/>
+                                        Insertions total: {{ count($excuted) }}<br/>
+                                        Insertions reussies: {{ $totalInserted }}<br/>
                                         Insertions échouées: {{ count($errors) }}<br/>
                                     </td>
                                 </tr>
+                                @if (count($errors) > 0)
+                                    <tr>
+                                        <td>Liste des erreurs:</td>
+                                    </tr>
+                                    @foreach($errors as $error)
+                                        <tr>
+                                            <td>{{ json_encode($error) }}</td>
+                                        </tr>
+                                    @endforeach
+                                @endif
                             </table>
                         </td>
                     </tr>

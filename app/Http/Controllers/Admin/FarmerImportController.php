@@ -2,19 +2,29 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Excel\FarmerImport;
 use App\Http\Controllers\Controller;
+use App\Jobs\FarmerImportJob;
+use App\Models\Delegation;
 use App\Models\Farmer;
+use App\Utilities\IvoryCoastNewNumberingPlan;
+use Exception;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Validation\ValidationException;
 
 class FarmerImportController extends Controller
 {
+
+    public $data;
+    public $headers;
+    public $currentItem;
+    public $inserted = [];
+    public $errors = [];
 
     /**
      * @return Application|Factory|View
@@ -33,17 +43,23 @@ class FarmerImportController extends Controller
         return view('backend.farmer-import.index', compact('farmers'));
     }
 
+    /**
+     * @param Request $request
+     * @return RedirectResponse
+     * @throws ValidationException
+     */
     public function create(Request $request)
     {
         $this->validate($request, [
-            'file' => 'required|file'
+            'description' => 'required',
+            'file' => 'required|file',
         ]);
 
-        Excel::queueImport(new FarmerImport, $request->file('file'));
+        FarmerImportJob::dispatch(file($request->file), $request->get('description'));
 
         return back()->with([
             'status' => 'success',
-            'message' => 'Importation en cours.'
+            'message' => 'Importation en cours, vous recevrez le rapport par email une fois l\'importation terminée.'
         ]);
     }
 

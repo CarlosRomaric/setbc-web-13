@@ -79,9 +79,9 @@ class PaiementController extends Controller
             		]);
             	}
             }
-        
+
         	PaiementFailed::find($paiementFailed->id)->update(['status' => 'PAYE']);
-        	//$paiementFailed->delete();
+        	$paiementFailed->delete();
 
             try {
 
@@ -109,7 +109,7 @@ class PaiementController extends Controller
             	'data' => $data['data']
         	], 200);
         }
-    
+
     	$paiementFailed->update(['reason' => (is_array($data) && is_array($data['data'])) ? (array_key_exists('msg', $data['data']) ? $data['data']['msg'] : $errorReason) : $errorReason]);
 
         return response()->json([

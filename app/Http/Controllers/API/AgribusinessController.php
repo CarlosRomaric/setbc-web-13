@@ -24,15 +24,15 @@ class AgribusinessController extends Controller
         $this->middleware('auth:api');
     }
 
-	public function updatePosId(Request $request) 
+	public function updatePosId(Request $request)
     {
     	if (!$request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
-        } 
-    
+        }
+
         $agribusiness = Agribusiness::where('reference', '=', $request->get('reference'))->first();
     	if (is_null($agribusiness)) {
         	return response()->json([
@@ -40,55 +40,55 @@ class AgribusinessController extends Controller
             	'message' => "Cette coopérative est inexistant."
             ], 400);
         }
-    
+
     	if ($agribusiness->reference == $request->get('reference')) {
         	return response()->json([
             	'success' => false,
             	'message' => "Ce posId existe déjà dans la base de données."
             ], 400);
         }
-    
+
     	$agribusiness->update([
         	'pos_id' => $request->get('pos_id')
         ]);
-    
+
     	return response()->json([
             	'success' => true,
             	'message' => "Modification du posId effectuée avec succès."
             ], 200);
-    
+
     }
 
-	public function createAgribusiness(Request $request) 
+	public function createAgribusiness(Request $request)
     {
-    
+
     	if(is_null($request->get('username')) || is_null($request->get('posId'))){
         	return response()->json([
             	'success' => false,
             	'message' => "Paramètres incorrectes"
             ], 403);
         }
-    	
+
     	if (!$request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
-        } 
-    
+        }
+
         $agribusiness_sign = AgribusinessSign::where('phone', '=', str_replace('225','',$request->get('username')))->first();
-    
+
     	if (is_null($agribusiness_sign)) {
         	return response()->json([
             	'success' => false,
             	'message' => "Information inexistante."
             ], 400);
         }
-    	
+
         $agribusiness = Agribusiness::where('reference', '=', $agribusiness_sign->matricule)->first();
-    
+
     	if (is_null($agribusiness)) {
-        
+
         	$departement = Departement::find($agribusiness_sign->departement);
 			$agribusiness = new Agribusiness;
 			$agribusiness->name = $agribusiness_sign->name;
@@ -106,10 +106,10 @@ class AgribusinessController extends Controller
 			$agribusiness->pos_id = $request->get('posId');
 			$agribusiness->status = 1;
 			$agribusiness->save();
-			
+
         	global $user;
-        
-			$user = new User;	
+
+			$user = new User;
 			$user->reference = $agribusiness_sign->deleguecontact;
 			$user->lastname = $agribusiness_sign->deleguelastname;
 			$user->firstname = $agribusiness_sign->deleguefirstname;
@@ -126,7 +126,7 @@ class AgribusinessController extends Controller
 			$sms = new OSms();
 			$sms->getTokenFromConsumerKey();
 			$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
-			
+
     		$data = ['user' => $user,'password'=>$user->phone];
         	Mail::send('backend.user.mail', $data, function($message)
 			{
@@ -135,41 +135,38 @@ class AgribusinessController extends Controller
 			});
 
         	if ($user->save()) {
-			
+
 				$user->roles()->sync(Role::whereName('ADMIN. COOPERATIVE')->first()->id);
-			
+
 				return response()->json([
 					'success' => true,
 					'message' => "Coopérative ajoutée avec succés"
 				], 200);
 			}
-        
         }
-   		
-        
+
 		return response()->json([
 			'success' => true,
 			'message' => "Coopérative dèjà existante"
 		], 200);
-    	
     }
 
-	public function disabledAgribusiness(Request $request) 
+	public function disabledAgribusiness(Request $request)
     {
     	if (!$request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
-        } 
-		
+        }
+
     	if(is_null($request->get('status')) || is_null($request->get('posId'))){
         	return response()->json([
             	'success' => false,
             	'message' => "Paramètres incorrectes"
             ], 403);
         }
-    
+
         $agribusiness = Agribusiness::where('pos_id', '=', $request->get('posId'))->first();
 		$status =  $request->get('status')==true ? 1 : 0;
 
@@ -179,16 +176,16 @@ class AgribusinessController extends Controller
             	'message' => "Cette coopérative est inexistant."
             ], 400);
         }
-    
-    
+
+
     	$agribusiness->update([
         	'status' => $status
         ]);
-    
+
     	return response()->json([
             	'success' => true,
             	'message' => $status==1 ? "Coopérative activée avec succès." : "Coopérative désactivée avec succès."
             ], 200);
-    
+
     }
 }

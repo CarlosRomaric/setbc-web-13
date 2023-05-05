@@ -551,13 +551,13 @@
                     <!-- <div class="invalid-feedback"></div> -->
                    
                     @if($errors->has('picture_front_identity_document_manager'))
-                    <p class="text-red-500 text-sm">Pièce d'identité du manager (Recto) obligatoire</p>
+                    <p class="text-red-500 text-sm ">Pièce d'identité du manager (Recto) obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" class="pi-verso-manager">
                     <label id="input-back-identity-manager-label">Pièce d'identité du Gérant (Verso)</label>
                     <input  class="dropify" id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
-                    <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
+                    <small class="input-back-identity-manager-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('picture_back_identity_document_manager'))
                     <p class="text-red-500 text-sm">Pièce d'identité du Gérant (Verso) obligatoire</p>
@@ -587,7 +587,7 @@
                     <input  class="form-control" name="deleguefirstname" id="deleguefirstname" value="{{ old('deleguefirstname') }}"  placeholder="Prénoms">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('deleguefirstname'))
-                    <p class="text-red-500 text-sm">Prénoms  obligatoire</p>
+                    <p class="text-red-500 text-sm">Prénoms obligatoire</p>
                     @endif
                 </div>
 
@@ -629,6 +629,7 @@
                     @if($errors->has('picture_front_identity_document_focal_point'))
                     <p class="text-red-500 text-sm">Pièce d'identité recto du point focal  obligatoire</p>
                     @endif
+                    <small class="input-front-identity-delegue-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                 </div>
 
                 <div class="col-md-4" >
@@ -638,6 +639,7 @@
                     @if($errors->has('picture_back_identity_document_focal_point'))
                     <p class="text-red-500 text-sm">Pièce d'identité verso du point focal  obligatoire</p>
                     @endif
+                    <small class="input-back-identity-delegue-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                 </div>
                 <div class="col-md-12"></div>
 
@@ -758,27 +760,18 @@
                     // $('#input-back-identity-delegue').parent().show();
                     $('#focal_point').show();
                 }
-
-            
-          
-             
         });
-       
-
 
         $('#delegation_id').on('change', function(e) {
-            
 
             $.ajaxSetup({
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 }
             });
-
            
             var delegation_id = $(this).val();
             var _url = "{{ route('backend.auth.ajax_departement') }}";
-           
            
            $.ajax({
                url: _url,
@@ -788,13 +781,11 @@
                 "delegation_id": delegation_id
                },
                success: function(data) {
-                   
                    $('#departement_id').empty();
                    $('#departement_id').append('<option value="">Choississez un departement</option>');
                    $.each(data, function(index, departement) {
                        $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
                    })
-                   
                }
            })
        });
@@ -810,7 +801,6 @@
 
                     var formData = new FormData(formCoop[0]);//creer un objet FormData pour contenir les données du formulaire
                     formData._token = "{{ csrf_token() }}";
-                    //console.log(formData);
                     
                     //envoie des données du formulaire
                     $.ajax({
@@ -882,7 +872,6 @@
 
         var eventHandler = function(name) {
                 return function() {
-                    console.log(name, arguments);
                     $('#log').append('<div><span class="name">' + name + '</span></div>');
                 };
             };
@@ -905,3 +894,4 @@
     </script>
 </body>
 </html>
+-

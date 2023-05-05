@@ -40,15 +40,15 @@ class CreateDelegueSave extends ModalComponent
     public function save()
     {
         $this->delegue_save->user_id = auth()->user()->id;
-        $this->delegue_save->phone = $this->delegue_save->phone;
+        //$this->delegue_save->phone = $this->delegue_save->phone;
         $this->delegue_save->username = $this->delegue_save->phone;
 
-    	if(is_null($this->agribusiness_id)){
+    	if (is_null($this->agribusiness_id)) {
 	        $this->delegue_save->agribusiness_id = auth()->user()->agribusiness_id;
-        }else{
+        } else {
 	        $this->delegue_save->agribusiness_id = $this->agribusiness_id;
         }
-        	
+
         $agribusiness = Agribusiness::find($this->delegue_save->agribusiness_id);
         $this->validate();
         $this->delegue_save->city = $agribusiness->city;
@@ -71,8 +71,8 @@ class CreateDelegueSave extends ModalComponent
     }
 
     public function render()
-    {	
+    {
    		$agribusinesses = Agribusiness::all();
-        return view('livewire.delegue-save.create-delegue-save',compact('agribusinesses'));
+        return view('livewire.delegue-save.create-delegue-save', compact('agribusinesses'));
     }
 }
