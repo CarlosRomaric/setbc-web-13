@@ -35,7 +35,8 @@ class UserController extends Controller
     public function index()
     {
         $this->authorize('USER LISTE');
-
+        
+        
         return view('backend.user.index');
     }
 
