@@ -56,7 +56,7 @@
                                 <h1 class="text-md font-bold">Résidence / Délégation</h1>
                                 <h1 class="text-md">{{ $purchase->farmer ? "{$purchase->farmer->residence} / {$purchase->farmer->delegation}" : "" }}</h1>
                             </div>
-                            <div class="flex flex-col bg-gray-100 p-2 mt-2">
+                            <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Type d'achat</h1>
                                 <h1 class="text-md">{{ $purchase->origin }}</h1>
                                 @if($purchase->status == 'PAYE')
@@ -89,7 +89,7 @@
                                     {{ date_format_fr($purchase->created_at) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="bg-white">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Référence de la transaction</div>
                                 </td>
@@ -105,7 +105,7 @@
                                     {{ $purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="bg-white">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Montant réglé via PUSH (FCFA)</div>
                                 </td>
@@ -113,7 +113,7 @@
                                     {{ format_amount($purchase->amount_push) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Montant total (FCFA)</div>
                                 </td>
@@ -121,7 +121,7 @@
                                     {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)) }}
                                 </td>
                             </tr>
-                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="bg-white">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Opération effectuée par</div>
                                 </td>

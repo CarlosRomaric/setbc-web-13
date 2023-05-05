@@ -359,6 +359,7 @@ class DashboardController extends Controller
 
     private function total_purchase_delegue()
     {
+
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
             return $this->year->purchases->reduce(function ($total, $purchase) {
@@ -378,6 +379,7 @@ class DashboardController extends Controller
                     }, 0);
                 }, 0);
             }, 0);
+            
         } else {
 
             return auth()->user()->agribusiness->users->reduce(function ($total, $users) {

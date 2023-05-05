@@ -51,8 +51,8 @@ class PurchaseController extends Controller
         return response()->json($data, 200);
     }
 
-
-	public function sidore(){
+	public function sidore()
+    {
 
     	if (!$request->user()->isPartner()) {
         	return response()->json([
@@ -63,7 +63,7 @@ class PurchaseController extends Controller
 
     	$json_response = [];
 
-    	foreach(VerifiedPurchaseItem::all() as $data){
+    	foreach(VerifiedPurchaseItem::all() as $data) {
 
         		$datas = [
                      "producteur_id"=>$data->verifiedPurchase->purchase->farmer->identifier,
@@ -86,10 +86,12 @@ class PurchaseController extends Controller
                      // "delegation"=>$data->verifiedPurchase->purchase->user->agribusiness->delegation->delegation_name,
             		];
 
-        	$json_response[]=$datas;
+        	$json_response[] = $datas;
         }
 
-        return response()->json(['purchases'=>$json_response], 200);
+        return response()->json([
+            'purchases' => $json_response
+        ], 200);
     }
 
 	public function transactionsolder()
@@ -104,7 +106,7 @@ class PurchaseController extends Controller
 
     	$json_response = [];
 
-    	foreach(Purchase::all() as $data){
+    	foreach (Purchase::all() as $data) {
 
         		$amount = $data->purchaseItems->reduce(function ($total, $item) {
                         	return $total + $item->amount;
@@ -115,29 +117,29 @@ class PurchaseController extends Controller
                     	}, 0);
 
         		$datas = [
-                     "producteur_id"=>$data->farmer->identifier,
-                     "cooperative_id"=>$data->user->agribusiness->reference,
-                     "utilisateur_id"=>$data->user->reference,
-                     "reference_achat"=>$data->reference,
-                     "poids"=>$weight,
-                     "nombre_sacs"=>$data->purchaseItems->count(),
-                     "montant"=>$amount,
-                     "statut"=>$data->status=='PAYE' ? 'PAYER' : 'NON PAYER',
-                     "latitude"=>$data->latitude,
-                     "longitude"=>$data->longitude,
-                     "date_paiement"=>date('d-m-Y H:i:s',strtotime($data->created_at)),
-            		];
+                     "producteur_id" => $data->farmer->identifier,
+                     "cooperative_id" => $data->user->agribusiness->reference,
+                     "utilisateur_id" => $data->user->reference,
+                     "reference_achat" => $data->reference,
+                     "poids" => $weight,
+                     "nombre_sacs" => $data->purchaseItems->count(),
+                     "montant" => $amount,
+                     "statut" => $data->status=='PAYE' ? 'PAYER' : 'NON PAYER',
+                     "latitude" => $data->latitude,
+                     "longitude" => $data->longitude,
+                     "date_paiement" => date('d-m-Y H:i:s', strtotime($data->created_at)),
+            	];
 
-        	$json_response[]=$datas;
+        	$json_response[] = $datas;
         }
 
-        return response()->json(["transactions"=>$json_response], 200);
+        return response()->json([
+            "transactions" => $json_response
+        ], 200);
     }
 
-
-	public function transactions(){
-
-
+	public function transactions() 
+    {
     	// if (!$request->user()->isPartner()) {
         // 	return response()->json([
         //     	'success' => false,
@@ -147,16 +149,15 @@ class PurchaseController extends Controller
 
     	$json_response = [];
 
-
-    	foreach(Purchase::all() as $data){
+    	foreach (Purchase::all() as $data) {
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
-            if($data->verifiedPurchase){
+            if ($data->verifiedPurchase) {
 
                 $purchase_items = [];
 
-                foreach($data->purchaseItems as $purchaseItems){
+                foreach ($data->purchaseItems as $purchaseItems) {
 
                     $purchase_items[]= [
                         "reference_setbc" => $data->reference,
@@ -167,7 +168,6 @@ class PurchaseController extends Controller
                         "date_reception" => date('d-m-Y H:i:s',strtotime($data->verifiedPurchase->purchase->created_at)),
                         "status" => "livré"
                     ];
-
                 }
 
                 $amount = $data->purchaseItems->reduce(function ($total, $item) {
@@ -202,12 +202,13 @@ class PurchaseController extends Controller
                     "sacs" => $purchase_items
                 ];
 
-            }
-
-        	$json_response[]=$datas;
+                $json_response[] = $datas;
+            }        
         }
-        // dd(["transactions"=>$json_response]);
-        return response()->json(["transactions"=>$json_response], 200);
+
+        return response()->json([
+            "transactions" => $json_response
+        ], 200);
     }
 
     private function code()
