@@ -4,7 +4,7 @@
             <img class="w-24 h-24 rounded-full" src="{{ asset("storage/{$row->farmer->picture}") }}" alt="Photo du producteur">
         </div>
     @endif--}}
-    <div class="flex flex-col px-4">
+    <div class="flex flex-col">
         <div class="text-md font-bold">{{$row->farmer->lastname}}</div>
         <div class="text-md">{{ $row->farmer->firstname }}</div>
         <div class="text-md">{{ $row->farmer->phone }}</div>

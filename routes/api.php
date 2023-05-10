@@ -4,6 +4,7 @@ use App\Http\Controllers\API\Auth\LoginController;
 use App\Http\Controllers\API\Auth\LogoutController;
 use App\Http\Controllers\API\Auth\ForgotPasswordController;
 use App\Http\Controllers\API\CertificationController;
+use App\Http\Controllers\API\ChargementController;
 use App\Http\Controllers\API\FarmerArchiveController;
 use App\Http\Controllers\API\FarmerController;
 use App\Http\Controllers\API\FarmerHashController;
@@ -55,6 +56,9 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
 
     Route::post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
+
+    Route::get('demandes-chargements', [ChargementController::class, 'index']);
+    Route::post('demandes-chargements/store', [ChargementController::class, 'store']);
 
 	Route::get('payment-failed', [PaiementController::class, 'failed']);
 	Route::post('payment-retry', [PaiementController::class, 'retry']);

@@ -177,7 +177,7 @@
                     <span>Certifications</span>
                 </a>
             @endcanany
-           
+
             @canany(['PARCELLE LISTE', 'PARCELLE AJOUT', 'PARCELLE EDITION', 'PARCELLE SUPPRESSION'])
                 <!-- <a href="{{ route('backend.plots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('parcelles*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -358,7 +358,6 @@
         <div class="text-gray-200 border-t border-customPrimary-light rounded flex items-center justify-between p-2">
             <div class="flex flex-col items-center space-x-2">
                 <!-- AVATAR IMAGE BY FIRST LETTER OF NAME -->
-{{--                <img src="https://ui-avatars.com/api/?name=Habib+Mhamadi&size=128&background=ff4433&color=fff" class="w-7 w-7 rounded-full" alt="Profile">--}}
                 <h1>{{ auth()->user() ? auth()->user()->lastname." ".auth()->user()->firstname : "" }}</h1>
                 <h5 class="text-xs">{{ auth()->user() && auth()->user()->roles ? auth()->user()->roles->first()->name : "" }}</h5>
             </div>

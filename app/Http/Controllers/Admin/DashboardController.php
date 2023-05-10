@@ -63,7 +63,7 @@ class DashboardController extends Controller
     {
         $users = auth()->user();
     	$token = $users->getToken();
-
+        
     	if ($token == false) {
         	return 'Solde indisponible';
         }

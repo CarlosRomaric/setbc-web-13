@@ -66,11 +66,12 @@ class ChargementTable extends DataTableComponent
     public function columns(): array
     {
         return [
+            Column::make('Référence','reference'),
             Column::make('Utilisateur')
             ->format(function ($value, $column, $row) {
                 return $row->user->firstname.' '.$row->user->lastname;
             }),
-            // Column::make('Quantité','quantity'),
+            Column::make('Quantité','quantity'),
             Column::make('Quantité chargée')
             ->format(function ($value, $column, $row) {
                 return $row->chargementItems->reduce(function ($t, $item) {
@@ -84,13 +85,12 @@ class ChargementTable extends DataTableComponent
             Column::make('Statut','')
             ->format(function ($value, $column, $row) {
 
-                // $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
-                //     return $t + $item->weight;
-                // }, 0);
+                $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0);
                 
-                // return $load_quantity==$row->quantity ? 'Chargement éffectué' : 'Chargement initié';
+                return $load_quantity==$row->quantity ? 'Chargement éffectué' : 'Chargement initié';
 
-                return 'En cours';
             }),
             Column::make('Date','')
             ->format(function ($value, $column, $row) {
