@@ -148,6 +148,14 @@ trait UserRoleTrait
     /**
      * @return bool
      */
+    public function isAgribusinessAdg()
+    {
+        return self::hasRole('ADG');
+    }
+
+    /**
+     * @return bool
+     */
     public function isBuyerAdmin()
     {
         return self::hasRole('ADMIN. ACHETEUR');
