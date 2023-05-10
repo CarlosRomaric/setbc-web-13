@@ -11,9 +11,14 @@ trait RetrievingByTypeTrait
      */
     public function scopeRetrievingByType(Builder $builder)
     {
-        if (auth()->user()->isBuyerAdmin() || auth()->user()->isAgribusinessAdmin()) {
+        if (auth()->user()->isBuyerAdmin() || auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg()) {
+            
             if (auth()->user()->isBuyerAdmin()) {
                 $builder->where('buyer_id', '=', auth()->user()->buyer_id);
+            }
+
+            if (auth()->user()->isAgribusinessAdg()) {
+                $builder->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
             }
 
             if (auth()->user()->isAgribusinessAdmin()) {
@@ -53,9 +58,13 @@ trait RetrievingByTypeTrait
      */
     public function scopeRetrievingForAgribusinessAndBuyer(Builder $builder)
     {
-        if (auth()->user()->isBuyerAdmin() || auth()->user()->isAgribusinessAdmin()) {
+        if (auth()->user()->isBuyerAdmin() || auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg()) {
             if (auth()->user()->isBuyerAdmin()) {
                 $builder->where('buyer_id', '=', auth()->user()->buyer_id);
+            }
+
+            if (auth()->user()->isAgribusinessAdg()) {
+                $builder->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
             }
 
             if (auth()->user()->isAgribusinessAdmin()) {
