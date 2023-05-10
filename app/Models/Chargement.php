@@ -2,10 +2,6 @@
 
 namespace App\Models;
 
-use DateTimeInterface;
-use PDF;
-use Illuminate\Support\Facades\Mail;
-
 class Chargement extends Model
 {
 
@@ -14,12 +10,11 @@ class Chargement extends Model
         'updated_at'
     ];
 
-
     public function storages()
     {
         return $this->belongsToMany(Storage::class, 'storage_chargement')->withTimestamps();
     }
-    
+
     public function chargementItems()
     {
         return $this->hasMany(ChargementItem::class);
@@ -29,7 +24,7 @@ class Chargement extends Model
     {
         return $this->belongsTo(User::class);
     }
-    
+
     public function speculation()
     {
         return $this->belongsTo(Speculation::class);
