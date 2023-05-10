@@ -30,11 +30,11 @@ class ChargementCreateRequest extends FormRequest
     public function rules()
     {
         return [
-            'chargement_id' => 'required',
-            'storage_id' => 'required',
-            'user_id' => 'required',
-            'sealed_id' => 'required',
-            'weight' => 'required|numeric',
+            'items' => 'required',
+            'items.*.chargement_id' => 'required',
+            'items.*.storage_id' => 'required',
+            'items.*.sealed_id' => 'required',
+            'items.*.weight' => 'required|numeric',
         ];
     }
 
