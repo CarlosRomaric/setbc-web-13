@@ -33,12 +33,16 @@ class CreateLot extends ModalComponent
         $departement_code = sprintf('%02d',$this->lot->departement->code_ccc);
         $this->lot->user_id = auth()->user()->id;
 
+        
+        // dd($this->lot->);
+
         $current_year = date('y');
         $current_month = date('m');
         $this->lot->num = 'CCC-'.$departement_code.'-'.$current_year.'-'.sprintf('%04d',Lot::all()->count() + 1);
         $this->lot->type = $this->type;
         $this->lot->save();
         $lot_id = $this->lot->id;
+
 
         for ($i = 1; $i <= $this->lot->number; $i++) {
 
