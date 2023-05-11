@@ -5,6 +5,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Purchase;
 use App\Models\VerifiedPurchase;
+use App\Models\VerifiedPurchaseItem;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -64,10 +65,15 @@ class PurchaseItemController extends Controller
             ], 400);
         }
 
+        $purchase = VerifiedPurchaseItem::with('purchaseItem', 'verifiedPurchase.storage', 'verifiedPurchase.purchase', 'verifiedPurchase.user')
+                        ->where('code', '=', $code)
+                        ->whereHas('verifiedPurchase', fn ($query) => $query->where('storage_id', '=', $storage))
+                        ->first();
+
         return response()->json([
             'success' => true,
             'message' => 'Purchase detail successfully returned.',
-            'data' => $verifiedPurchase
+            'data' => $purchase
         ], 200);
     }
 
