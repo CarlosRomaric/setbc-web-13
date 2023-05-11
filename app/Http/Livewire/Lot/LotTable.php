@@ -45,6 +45,17 @@ class LotTable extends DataTableComponent
 
     public function showSealedDeletingConfirmDialog()
     {
+        if (! auth()->user()->isDeveloper()) {
+            $this->alert('warning', 'Vous n\'êtes pas autorisé à effectuer la suppression des scellés.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+            return;
+        }
+
         $this->alert('warning', 'Suppression scellé', [
             'position' => 'center',
             'timer' => '',
