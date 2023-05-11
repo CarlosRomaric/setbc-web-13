@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\API\ChargementCreateRequest;
 use App\Models\Chargement;
 use App\Models\ChargementItem;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Sealed;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -51,11 +51,12 @@ class ChargementController extends Controller
             foreach ($request->get('items') as $item) {
 
                 $item = (object) $item;
+                $sealed = Sealed::find($item->code);
                 ChargementItem::create([
                     'chargement_id' => $item->chargement_id,
                     'storage_id' => $item->storage_id,
                     'user_id' => $request->user()->id,
-                    'sealed_id' => $item->sealed_id,
+                    'sealed_id' => $sealed->id,
                     'weight' => $item->weight,
                 ]);
             }
