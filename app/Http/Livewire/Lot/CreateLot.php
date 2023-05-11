@@ -52,16 +52,22 @@ class CreateLot extends ModalComponent
             	$sealed_badge->save();
 	            $sealed_badge_id = $sealed_badge->id;
             }
-
-        	$increment = sprintf('%06d', $count);
-        	$ss = substr(($current_year + $departement_code) * 5,-2);
+            
+            $increment = sprintf('%06d', $count);
+            $ss = substr(($current_year + $departement_code) * 5,-2);
             $sealed = new Sealed;
-            // $sealed->code = sprintf('%02d',$this->lot->num)."$current_year".sprintf('%03d',$i);
             $sealed->code = $departement_code.$current_month.$current_year.$increment.$ss;
-        	$sealed->sealed_badge_id = $sealed_badge_id;
+
+            while(Sealed::where('code',$sealed->code)->count()>0){
+                $count++;
+                $increment = sprintf('%06d', $count);
+                $sealed->code = $departement_code.$current_month.$current_year.$increment.$ss;
+            }
+            
+            $sealed->sealed_badge_id = $sealed_badge_id;
             $sealed->statut = 'NO USED';
             $sealed->lot_id = $lot_id;
-            // $sealed->save();
+            $sealed->save();
             $count++;
         }
 
