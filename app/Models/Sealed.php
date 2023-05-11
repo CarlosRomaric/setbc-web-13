@@ -35,7 +35,7 @@ class Sealed extends Model
         $sum = array_sum($numbers);
         $lastTwoDigits = substr($digits_12, -2);
         $digits_2 = intval($lastTwoDigits[0]) + intval($lastTwoDigits[1]);
-        return $digits_2+$sum;
+        return sprintf('%02d',substr($digits_2+$sum%12,-2));
     }
     
 }
