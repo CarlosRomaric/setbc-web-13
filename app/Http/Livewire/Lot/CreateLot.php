@@ -67,7 +67,7 @@ class CreateLot extends ModalComponent
             $sealed->sealed_badge_id = $sealed_badge_id;
             $sealed->statut = 'NO USED';
             $sealed->lot_id = $lot_id;
-            // $sealed->save();
+            $sealed->save();
             $count++;
         }
 
