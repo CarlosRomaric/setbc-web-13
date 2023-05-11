@@ -115,9 +115,15 @@
 		
         <x-slot name="buttons">
             <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
-                <button class="btn-primary"  wire:click="save" type="button">
-                    {{ __('Envoyer la demande') }}
+                <button class="btn-primary" wire:loading.attr="disabled"  wire:click="save" type="button">
+                    <span wire:loading wire:target="save">Chargement en cours ...</span>
+                    <span wire:loading.remove>{{ __('Envoyer la demande') }}</span>
                 </button>
+                <!-- <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto" >
+                    <button class="btn-primary">
+                        
+                    </button>
+                </span> -->
             </span>
                 {{-- <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
                 <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
