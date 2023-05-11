@@ -24,7 +24,7 @@ class FarmerHashController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Farmer hash returned',
-            'hash' => $redis->get('FARMER_HASH')
+            'hash' => $redis->get("FARMER_HASH_{$request->user()->departement}")
         ]);
     }
 

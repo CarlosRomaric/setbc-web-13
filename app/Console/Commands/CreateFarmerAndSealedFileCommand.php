@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
-use App\Actions\CreateZipFileFromQuery;
 use App\Models\Departement;
-use App\Models\Sealed;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 
 class CreateFarmerAndSealedFileCommand extends Command
 {
@@ -49,17 +48,15 @@ class CreateFarmerAndSealedFileCommand extends Command
         try {
             foreach ($departments as $department) {
                 if (in_array($type, ['all', 'farmer'])) {
-                    $farmers = $department->farmers()->get();
-                    (new CreateZipFileFromQuery())->run($farmers, $department->name, "zip-files/farmers");
+                    Artisan::call('zip:farmer', [
+                        '--departement' => $department->name
+                    ]);
                 }
 
                 if (in_array($type, ['all', 'sealed'])) {
-                    $sealeds = Sealed::query()
-                        ->whereHas('lot.departement', function($query) use($department) {
-                            $query->where('name', '=', $department->name);
-                        })
-                        ->get();
-                    (new CreateZipFileFromQuery())->run($sealeds, $department->name, "zip-files/sealeds");
+                    Artisan::call('zip:sealed', [
+                        '--departement' => $department->name
+                    ]);
                 }
             }
 
