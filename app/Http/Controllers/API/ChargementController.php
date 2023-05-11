@@ -51,7 +51,7 @@ class ChargementController extends Controller
             foreach ($request->get('items') as $item) {
 
                 $item = (object) $item;
-                $sealed = Sealed::find($item->code);
+                $sealed = Sealed::where('code', '=', $item->code)->first();
                 ChargementItem::create([
                     'chargement_id' => $item->chargement_id,
                     'storage_id' => $item->storage_id,
