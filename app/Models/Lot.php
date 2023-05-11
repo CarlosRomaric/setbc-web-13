@@ -63,8 +63,8 @@ class Lot extends Model
         		];
 
         $time = time();
-        $filename = "public/excels/scellé-$time.xlsx";
-        Excel::store(new SealedsExport($lot->id), $filename);
+        $filename = "excels/scellé-$time.xlsx";
+        Excel::store(new SealedsExport($lot->id), $filename, 'public');
 
         Mail::send('backend.lot.mail', $data, function($message) use ($data, $type,$time,$filename) {
             $message->to([
