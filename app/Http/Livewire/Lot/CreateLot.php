@@ -54,13 +54,18 @@ class CreateLot extends ModalComponent
             }
             
             $increment = sprintf('%06d', $count);
-            $ss = substr(($current_year + $departement_code) * 5,-2);
+            // $ss = substr(($current_year + $departement_code) * 5,-2);
             $sealed = new Sealed;
+            $short = $departement_code.$current_month.$current_year.$increment;
+            $ss = Sealed::ssKey($short);
             $sealed->code = $departement_code.$current_month.$current_year.$increment.$ss;
+            
 
             while(Sealed::where('code',$sealed->code)->count()>0){
                 $count++;
                 $increment = sprintf('%06d', $count);
+                $short = $departement_code.$current_month.$current_year.$increment;
+                $ss = Sealed::ssKey($short);
                 $sealed->code = $departement_code.$current_month.$current_year.$increment.$ss;
             }
             
