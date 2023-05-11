@@ -10,6 +10,7 @@ use App\Http\Controllers\API\FarmerController;
 use App\Http\Controllers\API\FarmerHashController;
 use App\Http\Controllers\API\PhoneCodeController;
 use App\Http\Controllers\API\PurchaseController;
+use App\Http\Controllers\API\PurchaseItemController;
 use App\Http\Controllers\API\RechargementController;
 use App\Http\Controllers\API\RechargeRequestController;
 use App\Http\Controllers\API\SealedArchiveController;
@@ -54,6 +55,7 @@ Route::prefix('v1/')->group(function () {
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
     Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
+    Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
 
     Route::post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
 
