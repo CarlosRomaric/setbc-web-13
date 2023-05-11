@@ -57,10 +57,10 @@ class Lot extends Model
         		];
 
         $time = time();
-        $filename = "storage/excels/scellé-$time.xlsx";
-        Excel::store(new SealedsExport($lot->id), $filename, 'public');
+        $fileName = "scellé-$time.xlsx";
+        Excel::store(new SealedsExport($lot->id), $fileName, 'excel');
 
-        Mail::send('backend.lot.mail', $data, function($message) use ($data, $type,$time,$filename) {
+        Mail::send('backend.lot.mail', $data, function($message) use ($data, $type, $time, $fileName) {
             $message->to([
     		    'ekjd06@yahoo.fr',
                 'isholalamine41@gmail.com',
@@ -76,7 +76,7 @@ class Lot extends Model
             ])->setPaper('a4', 'portrait');
          	$pdf->save(public_path($file));
         	$message->attach(public_path($file));
-        	$message->attach(public_path($filename));
+        	$message->attach(storage_path() . "/app/excel-store/" . $fileName);
 		});
 
     }

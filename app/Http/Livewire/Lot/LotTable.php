@@ -18,7 +18,10 @@ class LotTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'destroySelected'
+    ];
     public $lot;
 
     public array $sortNames = [
@@ -28,7 +31,6 @@ class LotTable extends DataTableComponent
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
         'showSealedDeletingConfirmDialog' => 'Suppression',
-        'destroySelected'
     ];
 
     protected string $tableName = 'lots';
@@ -112,6 +114,10 @@ class LotTable extends DataTableComponent
     public function columns(): array
     {
         return [
+            Column::make('Crée le', 'created_at')
+                ->format(function ($value, $column, $row) {
+                    return $value->format('d/m/Y H:i:s') ;
+                }),
             Column::make('N° Lot', 'num'),
             Column::make('Département')
                 ->format(function ($value, $column, $row) {
