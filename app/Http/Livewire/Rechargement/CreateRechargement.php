@@ -28,7 +28,7 @@ class CreateRechargement extends ModalComponent
 	public $amount;
 	public $token;
     public $loading = false;
-   
+
 
 
     protected $rules = [
@@ -175,9 +175,10 @@ class CreateRechargement extends ModalComponent
 
         $this->reset();
         $this->closeModal();
-        $this->emit('refreshList');
         sleep(5);
         $this->loading = false;
+        $this->emit('refreshList');
+       
     
     	return redirect()->to('/rechargements/historique');
     }
