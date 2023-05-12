@@ -38,7 +38,7 @@ class CreateFarmersZipByDepartment extends Command
 
     public function handle()
     {
-        $department = Departement::whereName($this->option('department'))->first();
+        $department = Departement::whereName($this->option('departement'))->first();
 
         if ($department) {
             $farmers = $department->farmers()->get();

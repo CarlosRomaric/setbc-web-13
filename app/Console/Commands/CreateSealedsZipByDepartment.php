@@ -37,7 +37,7 @@ class CreateSealedsZipByDepartment extends Command
 
     public function handle()
     {
-        $department = $this->option('department');
+        $department = $this->option('departement');
 
         $sealeds = Sealed::query()
             ->whereHas('lot.departement', function($query) use($department) {
