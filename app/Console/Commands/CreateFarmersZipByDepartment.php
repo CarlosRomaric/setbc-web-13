@@ -17,7 +17,7 @@ class CreateFarmersZipByDepartment extends Command
      *
      * @var string
      */
-    protected $signature = 'zip:farmer {--departement : Specify the department.}';
+    protected $signature = 'zip:farmer {--departement= : Specify the department.}';
 
     /**
      * The console command description.

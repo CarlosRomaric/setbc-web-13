@@ -16,7 +16,7 @@ class CreateSealedsZipByDepartment extends Command
      *
      * @var string
      */
-    protected $signature = 'zip:sealed {--departement : Specify the department.}';
+    protected $signature = 'zip:sealed {--departement= : Specify the department.}';
 
     /**
      * The console command description.
