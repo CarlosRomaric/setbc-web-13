@@ -28,7 +28,7 @@ class CreateRechargement extends ModalComponent
 	public $amount;
 	public $token;
     public $loading = false;
-    public $show = false;
+   
 
 
     protected $rules = [

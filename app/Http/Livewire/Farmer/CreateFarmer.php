@@ -15,6 +15,7 @@ class CreateFarmer extends ModalComponent
     public $farmer;
     public $picture;
 	public $agribusiness_id;
+    public $loading = false;
 
     protected $rules = [
         'farmer.identifier' => 'required|string',
@@ -40,7 +41,7 @@ class CreateFarmer extends ModalComponent
     public function save()
     {
         $this->validate();
-
+        $this->loading = true;
         if ($this->picture) {
             $this->farmer->picture = $this->picture->store($this->getBasePath(), 'public');
         }
@@ -75,7 +76,8 @@ class CreateFarmer extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

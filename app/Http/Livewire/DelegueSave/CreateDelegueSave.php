@@ -16,6 +16,7 @@ class CreateDelegueSave extends ModalComponent
 
     public $delegue_save;
 	public $agribusiness_id;
+    public $loading = false;
 
     protected $rules = [
         'delegue_save.reference' => 'required|string|unique:users,reference',
@@ -31,6 +32,7 @@ class CreateDelegueSave extends ModalComponent
         //'delegue_save.city' => 'required|string',
         'delegue_save.user_id' => 'required|string',
     ];
+
 
     public function mount()
     {
@@ -50,6 +52,7 @@ class CreateDelegueSave extends ModalComponent
         }
 
         $agribusiness = Agribusiness::find($this->delegue_save->agribusiness_id);
+        $this->loading = true;
         $this->validate();
         $this->delegue_save->city = $agribusiness->city;
         $this->delegue_save->save(); 
@@ -66,6 +69,9 @@ class CreateDelegueSave extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
+
+        sleep(5);
+        $this->loading = false;
 
     	return redirect()->to('/demandes-creations-delegues');
     }
