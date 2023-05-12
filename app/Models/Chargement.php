@@ -5,11 +5,6 @@ namespace App\Models;
 class Chargement extends Model
 {
 
-    protected $dates = [
-        'created_at',
-        'updated_at'
-    ];
-
     public function storages()
     {
         return $this->belongsToMany(Storage::class, 'storage_chargement')->withTimestamps();
