@@ -39,9 +39,10 @@ class CreateFarmer extends ModalComponent
     }
 
     public function save()
-    {
-        $this->validate();
+    {   
         $this->loading = true;
+        $this->validate();
+      
         if ($this->picture) {
             $this->farmer->picture = $this->picture->store($this->getBasePath(), 'public');
         }

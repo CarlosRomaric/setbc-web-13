@@ -16,6 +16,7 @@ class CreateChargementItem extends ModalComponent
 	public $chargement_item;
 	public $storages;
 	public $load_quantity;
+    public $loading = false;
 
     protected $rules = [
         'chargement_item.user_id' => 'required|exists:users,id',
@@ -37,6 +38,7 @@ class CreateChargementItem extends ModalComponent
     {
         $this->chargement_item->user_id = auth()->user()->id;
         $this->chargement_item->chargement_id = $this->chargement->id;
+        $this->loading = true;
         $this->validate();
 
         if ($this->load_quantity + $this->chargement_item->weight > $this->chargement->quantity) {
@@ -64,6 +66,8 @@ class CreateChargementItem extends ModalComponent
         ]);
 
         $this->closeModal();
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

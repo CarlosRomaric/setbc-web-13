@@ -20,6 +20,7 @@ class DebiterDelegue extends ModalComponent
 	public $token;
 	public $amount;
 	public $recharge_request;
+    public $loading = false;
 
     protected $rules = [
         'user.lastname' => 'required|string',
@@ -87,6 +88,7 @@ class DebiterDelegue extends ModalComponent
     {        
     	$this->solde = str_replace(' ','',$this->solde);
     	$this->amount = str_replace(' ','',$this->amount);
+        $this->loading = true;
 
         if ($this->solde == 0) {
             $this->alert('warning', 'Le solde du délégué est à 0FCFA, il ne peut être débité');
@@ -107,6 +109,8 @@ class DebiterDelegue extends ModalComponent
             'onDismissed' => 'cancelled',
             'timer' => 30000,
         ]);
+        sleep(5);
+        $this->loading = false;
     }
 
     public function render()

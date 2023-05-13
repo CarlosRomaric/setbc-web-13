@@ -15,6 +15,7 @@ class EditMagasinier extends ModalComponent
     public $password;
     public $password_confirmation;
     public $storage_id;
+    public $loading = false;
 
     protected $rules = [
         'user.reference' => 'required|string',
@@ -34,6 +35,7 @@ class EditMagasinier extends ModalComponent
 
     public function update()
     {
+        $this->loading = true;
         $this->validate();
 
         if (isset($this->password) && !empty($this->password)) {
@@ -51,7 +53,8 @@ class EditMagasinier extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

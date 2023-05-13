@@ -11,6 +11,7 @@ class CreateCulture extends ModalComponent
     use LivewireAlert;
 
     public $culture;
+    public $loading = false;
 
     protected $rules = [
         'culture.name' => 'required|string',
@@ -23,6 +24,7 @@ class CreateCulture extends ModalComponent
 
     public function save()
     {
+        $this->loading = true;
         $this->validate();
 
         $this->culture->save();
@@ -37,7 +39,8 @@ class CreateCulture extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 
