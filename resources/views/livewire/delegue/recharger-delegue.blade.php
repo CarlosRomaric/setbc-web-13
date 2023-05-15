@@ -52,7 +52,7 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="firstname">
-                        Saisir le montant
+                        Saisir le montant à recharger
                     </label>
                     <input x-data="{ mask: Number, thousandsSeparator: ' ', signed: false, min: 1000, max: 100000000 }"  x-init="IMask($refs.amount, { mask, thousandsSeparator, signed, min, max })"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('amount') ? ' border-red-500' : '' }} rounded
