@@ -24,7 +24,7 @@ class SealedHashController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Sealed hash returned',
-            'hash' => $redis->get('SEALED_HASH')
+            'hash' => $redis->get("SEALED_HASH_{$request->user()->departement}")
         ]);
     }
 

@@ -18,29 +18,34 @@ class StoreSealedHashInRedisJob implements ShouldQueue
 
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public $department;
+
     /**
      * StoreFarmerHashInRedisJob constructor.
+     * @param $department
      */
-    public function __construct()
+    public function __construct($department)
     {
-
+        $this->department = $department;
     }
 
     public function handle()
     {
-        Artisan::call("zip:create", [
-            '--type' => 'sealed'
+        Artisan::call("zip:sealed", [
+            '--departement' => $this->department
         ]);
 
         $hashValue = "";
-        Sealed::chunk(5000, function ($records) use (&$hashValue) {
-            $tempHashValue = hash('sha256', $records);
-            $hashValue = hash('sha256', $hashValue.$tempHashValue);
-            return $hashValue;
-        });
+        Sealed::query()
+            ->whereHas('lot.departement', fn ($query) => $query->where('name', '=', $this->department))
+            ->chunk(5000, function ($records) use (&$hashValue) {
+                $tempHashValue = hash('sha256', $records);
+                $hashValue = hash('sha256', $hashValue.$tempHashValue);
+                return $hashValue;
+            });
 
         $redis = Redis::connection();
-        $redis->set('SEALED_HASH', $hashValue);
+        $redis->set("SEALED_HASH_$this->department", $hashValue);
     }
 
 }

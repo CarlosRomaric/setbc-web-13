@@ -10,6 +10,7 @@ use App\Models\Farmer;
 use App\Utilities\IvoryCoastNewNumberingPlan;
 use Carbon\Carbon;
 use Exception;
+use Illuminate\Bus\Batchable;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Mail;
 
 class FarmerImportJob implements ShouldQueue
 {
-    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+    use Batchable, Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $data;
     public $description;
@@ -38,7 +39,7 @@ class FarmerImportJob implements ShouldQueue
      */
     public function __construct($data, $description)
     {
-        unset($data[0]);
+        //unset($data[0]);
         $this->data = $data;
         $this->description = $description;
         $this->start = Carbon::now()->format('d/m/Y H:i:s');
@@ -52,7 +53,7 @@ class FarmerImportJob implements ShouldQueue
 
         Mail::to('ekjd06@yahoo.fr')
             ->cc('diabate.ci@gmail.com')
-            ->send(new FarmerImportedMail($this->excuted, $this->totalInserted, $this->errors, $this->start, $this->end));
+            ->send(new FarmerImportedMail($this->excuted, $this->totalInserted, $this->errors, $this->description, $this->start, $this->end));
     }
 
     public function store()

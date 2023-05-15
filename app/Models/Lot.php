@@ -8,12 +8,6 @@ use App\Exports\SealedsExport;
 
 class Lot extends Model
 {
-
-    protected $dates = [
-        'created_at',
-        'updated_at'
-    ];
-
 	public $lot;
 
     public function agribusiness()
@@ -63,10 +57,10 @@ class Lot extends Model
         		];
 
         $time = time();
-        $filename = "public/excels/scellé-$time.xlsx";
-        Excel::store(new SealedsExport($lot->id), $filename);
+        $fileName = "scellé-$time.xlsx";
+        Excel::store(new SealedsExport($lot->id), $fileName, 'excel');
 
-        Mail::send('backend.lot.mail', $data, function($message) use ($data, $type,$time,$filename) {
+        Mail::send('backend.lot.mail', $data, function($message) use ($data, $type, $time, $fileName) {
             $message->to([
     		    'ekjd06@yahoo.fr',
                 'isholalamine41@gmail.com',
@@ -82,7 +76,7 @@ class Lot extends Model
             ])->setPaper('a4', 'portrait');
          	$pdf->save(public_path($file));
         	$message->attach(public_path($file));
-        	$message->attach(public_path($filename));
+        	$message->attach(storage_path() . "/app/excel-store/" . $fileName);
 		});
 
     }

@@ -33,7 +33,7 @@ class ChargementCreateRequest extends FormRequest
             'items' => 'required',
             'items.*.chargement_id' => 'required',
             'items.*.storage_id' => 'required',
-            'items.*.sealed_id' => 'required',
+            'items.*.code' => 'required',
             'items.*.weight' => 'required|numeric',
         ];
     }

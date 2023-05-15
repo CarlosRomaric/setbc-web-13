@@ -12,35 +12,41 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Str;
 
 class StoreFarmerHashInRedisJob implements ShouldQueue
 {
 
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public $department;
+
     /**
      * StoreFarmerHashInRedisJob constructor.
+     * @param $department
      */
-    public function __construct()
+    public function __construct($department)
     {
-
+        $this->department = $department;
     }
 
     public function handle()
     {
-        Artisan::call("zip:create", [
-            '--type' => 'farmer'
+        Artisan::call("zip:farmer", [
+            '--departement' => $this->department
         ]);
 
         $hashValue = "";
-        Farmer::chunk(5000, function ($records) use (&$hashValue) {
-            $tempHashValue = hash('sha256', $records);
-            $hashValue = hash('sha256', $hashValue.$tempHashValue);
-            return $hashValue;
-        });
+        Farmer::query()
+            ->where('departement', '=', $this->department)
+            ->chunk(5000, function ($records) use (&$hashValue) {
+                $tempHashValue = hash('sha256', $records);
+                $hashValue = hash('sha256', $hashValue.$tempHashValue);
+                return $hashValue;
+            });
 
         $redis = Redis::connection();
-        $redis->set('FARMER_HASH', $hashValue);
+        $redis->set(Str::upper("FARMER_HASH_$this->department"), $hashValue);
     }
 
 }
