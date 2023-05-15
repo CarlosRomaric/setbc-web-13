@@ -203,6 +203,7 @@ class DelegueTable extends DataTableComponent
            		->whereHas('agribusiness', function ($query) {
                 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
             	})
+                ->orderByDesc('created_at')
             	->when($this->getFilter('search'), function ($query, $search) {
                 	$query->where('reference', 'like', '%'.$search.'%');
                 	$query->orWhere('lastname', 'like', '%'.$search.'%');
@@ -219,6 +220,7 @@ class DelegueTable extends DataTableComponent
             //->orderBy('lastname')
             //->orderBy('firstname')
             ->where('type', '=', 'DELEGUE')
+            ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('reference', 'like', '%'.$search.'%');
                 $query->orWhere('lastname', 'like', '%'.$search.'%');
