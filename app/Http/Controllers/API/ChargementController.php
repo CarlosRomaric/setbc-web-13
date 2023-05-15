@@ -64,9 +64,10 @@ class ChargementController extends Controller
             $success = 0;
             foreach ($items as $item) {
 
+                $item = (object) $item;
+
                 $code = $item->code;
 
-                $item = (object) $item;
                 $sealed = Sealed::query()
                     ->where('code', '=', $item->code)
                     ->first();
