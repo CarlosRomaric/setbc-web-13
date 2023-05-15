@@ -21,6 +21,7 @@ class ChargementTable extends DataTableComponent
 
     protected $listeners = ['refreshList' => 'query'];
     public $lot;
+    public $usernametest;
 
     public array $sortNames = [
         'created_at' => 'Crée le',
@@ -69,7 +70,9 @@ class ChargementTable extends DataTableComponent
             Column::make('Référence','reference'),
             Column::make('Utilisateur')
             ->format(function ($value, $column, $row) {
+                //dd(auth()->user()->firstname);
                 return $row->user->firstname.' '.$row->user->lastname;
+             
             }),
             Column::make('Quantité','quantity'),
             Column::make('Quantité chargée')
@@ -120,18 +123,29 @@ class ChargementTable extends DataTableComponent
            			$nameOne = "Modifier";
         		}
 
-                return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
+                //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
+                return view('backend.chargement.actions', compact('nameOne','nameTwo','linkTwo','row'));
             })
         ];
     }
 
     public function query(): Builder
-    {
-        
-        return Chargement::query()
-            ->orderBy('created_at')
+    {   
+        if(auth()->user()->type=="ADG"){
+            return Chargement::query()
+            ->orderByDesc('created_at')
+            ->where('user_id','=',auth()->user()->id)
             ->when($this->getFilter('search'), function ($query, $search) {
                 // $query->where('delegation_name', 'like', '%'.$search.'%');
             });
+        }else{
+            return Chargement::query()
+            ->orderByDesc('created_at')
+            ->when($this->getFilter('search'), function ($query, $search) {
+                // $query->where('delegation_name', 'like', '%'.$search.'%');
+            });
+        }
+        
+        
     }
 }

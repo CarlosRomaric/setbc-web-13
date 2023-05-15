@@ -18,6 +18,7 @@ class CreatePisteur extends ModalComponent
     public $password;
     public $password_confirmation;
 	public $buyer_id;
+    public $loading = false;
 
     protected $rules = [
         'user.reference' => 'required|string|unique:users,reference',
@@ -39,6 +40,7 @@ class CreatePisteur extends ModalComponent
 
     public function save()
     {
+        $this->loading = true;
         $this->validate();
 
         $this->user->password = bcrypt($this->password);
@@ -81,7 +83,8 @@ class CreatePisteur extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

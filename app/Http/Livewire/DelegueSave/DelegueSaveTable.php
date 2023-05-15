@@ -142,7 +142,7 @@ class DelegueSaveTable extends DataTableComponent
             return DelegueSave::query()
                 ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
                 ->where('status','<>',2)
-                ->orderBy('created_at')
+                ->orderByDesc('created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('reference', 'like', '%'.$search.'%');
                     $query->orWhere('lastname', 'like', '%'.$search.'%');
@@ -154,7 +154,7 @@ class DelegueSaveTable extends DataTableComponent
         
         return DelegueSave::query()
         ->where('status','<>',2)
-        ->orderBy('created_at')
+        ->orderByDesc('created_at')
         ->when($this->getFilter('search'), function ($query, $search) {
             $query->where('reference', 'like', '%'.$search.'%');
             $query->orWhere('lastname', 'like', '%'.$search.'%');

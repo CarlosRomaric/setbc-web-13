@@ -16,6 +16,7 @@ class EditPlot extends ModalComponent
 
     public $plot;
     public $farmer;
+    public $loading = false;
 
     protected $rules = [
         'plot.area' => 'required|numeric',
@@ -33,6 +34,7 @@ class EditPlot extends ModalComponent
 
     public function update()
     {
+        $this->loading = true;
         $this->validate();
 
         $this->plot->update();
@@ -61,7 +63,8 @@ class EditPlot extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

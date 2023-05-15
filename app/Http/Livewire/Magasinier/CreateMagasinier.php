@@ -19,6 +19,8 @@ class CreateMagasinier extends ModalComponent
     public $password_confirmation;
     public $storage_id;
 	public $agribusiness_id = null;
+    public $loading = false;
+
 
     protected $rules = [
         'user.reference' => 'required|string|unique:users,reference',
@@ -38,6 +40,7 @@ class CreateMagasinier extends ModalComponent
 
     public function save()
     {
+        $this->loading = true;
         $this->validate();
 
         $this->user->password = bcrypt($this->password);
@@ -78,7 +81,8 @@ class CreateMagasinier extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

@@ -13,7 +13,7 @@ class EditAdg extends ModalComponent
     public $user;
     public $password;
     public $password_confirmation;
-
+    public $loading = false;
     protected $rules = [
         'user.reference' => 'required|string',
         'user.lastname' => 'required|string',
@@ -33,7 +33,7 @@ class EditAdg extends ModalComponent
     public function update()
     {
         $this->validate();
-
+        $this->loading = true;
         if (isset($this->password) && !empty($this->password)) {
             $this->user->password = bcrypt($this->password);
         }
@@ -49,7 +49,8 @@ class EditAdg extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

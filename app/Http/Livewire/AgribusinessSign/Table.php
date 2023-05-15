@@ -92,7 +92,7 @@ class Table extends DataTableComponent
     public function query(): Builder
     {
             return AgribusinessSign::query()
-               
+                ->orderByDesc('created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('name', 'like', '%'.$search.'%');
                     $query->orWhere('sigle', 'like', '%'.$search.'%');

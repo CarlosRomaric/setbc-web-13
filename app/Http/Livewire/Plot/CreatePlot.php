@@ -16,7 +16,7 @@ class CreatePlot extends ModalComponent
 
     public $plot;
     public $farmer;
-
+    public $loading = false;
     protected $rules = [
         'plot.area' => 'required|string',
         'plot.latitude' => 'nullable|string',
@@ -39,7 +39,7 @@ class CreatePlot extends ModalComponent
 
             $this->plot->farmer_id = $this->farmer->id;
         }
-
+        $this->loading = true;
         $this->validate();
 
     
@@ -70,7 +70,8 @@ class CreatePlot extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     
     	header("Refresh:0");

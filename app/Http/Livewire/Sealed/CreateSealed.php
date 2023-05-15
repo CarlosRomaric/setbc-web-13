@@ -14,7 +14,7 @@ class CreateSealed extends ModalComponent
     use LivewireAlert;
 
     public $sealed;
-
+    public $loading = false; 
     protected $rules = [
         'sealed.number' => 'required|numeric',
         'sealed.agribusiness_id' => 'required|exists:agribusinesses,id',
@@ -27,6 +27,7 @@ class CreateSealed extends ModalComponent
 
     public function save()
     {
+        $this->loading = true;
         $this->validate();
 
         $this->reset();
@@ -39,7 +40,8 @@ class CreateSealed extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

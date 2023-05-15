@@ -119,7 +119,7 @@ class DelegationTable extends DataTableComponent
     {
         
     return Delegation::query()
-        ->orderBy('delegation_name')
+        ->orderByDesc('delegation_name')
         ->when($this->getFilter('search'), function ($query, $search) {
             $query->where('delegation_name', 'like', '%'.$search.'%');
         });
