@@ -11,6 +11,7 @@ class EditCulture extends ModalComponent
     use LivewireAlert;
 
     public $culture;
+    public $loading = false;
 
     protected $rules = [
         'culture.name' => 'required|string'
@@ -23,6 +24,7 @@ class EditCulture extends ModalComponent
 
     public function update()
     {
+        $this->loading = true;
         $this->validate();
 
         $this->culture->update();
@@ -37,7 +39,8 @@ class EditCulture extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

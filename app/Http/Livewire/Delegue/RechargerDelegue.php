@@ -20,6 +20,7 @@ class RechargerDelegue extends ModalComponent
 	public $token;
 	public $amount;
 	public $recharge_request;
+    public $loading = false;
 
     protected $rules = [
         'user.lastname' => 'required|string',
@@ -101,7 +102,7 @@ class RechargerDelegue extends ModalComponent
 
     public function save()
     {
-    	
+         $this->loading = true;
          $this->alert('warning', 'Vous êtes sur le point de recharger '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
             'showDenyButton' => true,
             'denyButtonText' => 'Confirmer',
@@ -111,6 +112,9 @@ class RechargerDelegue extends ModalComponent
             'onDismissed' => 'cancelled',
             'timer' => 30000,
         ]);
+
+        sleep(5);
+        $this->loading = false;
     	
     }
 

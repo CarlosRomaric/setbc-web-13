@@ -11,7 +11,7 @@ class CreateStorage extends ModalComponent
     use LivewireAlert;
 
     public $storage;
-
+    public $loading = false;
     protected $rules = [
         'storage.name' => 'required|string',
         'storage.description' => 'nullable|string',

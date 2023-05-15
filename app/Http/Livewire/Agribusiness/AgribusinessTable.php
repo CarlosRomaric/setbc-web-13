@@ -132,6 +132,7 @@ class AgribusinessTable extends DataTableComponent
         if((auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) && is_null($this->delegation_id) || $this->delegation_id==""):
 			
             return Agribusiness::query()
+                ->orderByDesc('created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('name', 'like', '%'.$search.'%');
                     $query->orWhere('sigle', 'like', '%'.$search.'%');
@@ -141,6 +142,7 @@ class AgribusinessTable extends DataTableComponent
         else:
             
             return Agribusiness::query()
+                ->orderByDesc('created_at')
                 ->where('delegation_id', '=', $this->delegation_id)
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('name', 'like', '%'.$search.'%');

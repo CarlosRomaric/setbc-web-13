@@ -14,7 +14,7 @@ class EditDelegation extends ModalComponent
     use LivewireAlert;
 
     public $delegation;
-
+    public $loading = false;
     protected $rules = [
         'delegation.matricule' => 'required|string',
         'delegation.city' => 'required|string',
@@ -33,6 +33,7 @@ class EditDelegation extends ModalComponent
 
     public function save()
     {
+        $this->loading = true;
         $this->validate();
         $this->delegation->update();
 
@@ -46,7 +47,8 @@ class EditDelegation extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

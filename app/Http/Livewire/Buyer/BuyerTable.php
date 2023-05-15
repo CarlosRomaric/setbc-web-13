@@ -114,6 +114,7 @@ class BuyerTable extends DataTableComponent
             //->orderBy('name')
             //->orderBy('lastname')
             //->orderBy('firstname')
+            ->orderByDesc('firstname')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('name', 'like', '%'.$search.'%');
                 $query->orWhere('lastname', 'like', '%'.$search.'%');

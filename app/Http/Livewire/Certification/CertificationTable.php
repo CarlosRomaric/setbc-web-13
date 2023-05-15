@@ -83,6 +83,6 @@ class CertificationTable extends DataTableComponent
 
     public function query(): Builder
     {
-        return Certification::query()->orderBy('name');
+        return Certification::query()->orderByDesc('name');
     }
 }
