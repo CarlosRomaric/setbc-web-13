@@ -42,7 +42,7 @@ class Purchase extends Model
 
     public function verifiedPurchase()
     {
-        return $this->hasMany(verifiedPurchase::class);
+        return $this->hasMany(VerifiedPurchase::class);
     }
 
     public function scopeFilter($query, array $filters)

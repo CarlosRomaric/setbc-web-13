@@ -9,7 +9,7 @@
         </div>
     @endif
 
-    @if(auth()->user()->type == 'CONSEIL' || auth()->user()->type == 'DELEGATION')
+    @if (auth()->user()->type == 'CONSEIL' || auth()->user()->type == 'DELEGATION')
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
             <div class="col-md-4">
@@ -168,7 +168,7 @@
                         </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-sd">Pourcentage acheté/Quantité attendue</p>
+                        <p class="text-xs text-gray-400 uppercase g-sd">Pourcentage acheté / Quantité attendue</p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xl font-semibold g-title-sd">{{ $data['achat_attendue'] }} <sup><small>%</small></sup><small>&nbsp;</small></h1>
                         </div>
@@ -356,8 +356,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-l">Solde Disponible</p>
                         <div class="flex items-center space-x-2">
-                            
-                            <h1 class="text-xl font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if (is_numeric($data['agribusiness_solde'])): <small>FCFA</small> @endif</h1>
+                            <h1 class="text-xl font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if ($data['agribusiness_solde'] !== 'Solde Indisponible') <small>FCFA</small> @endif</h1>
                         </div>
                     </div>
                 </div>
@@ -439,7 +438,6 @@
                         <path id="Tracé_78" data-name="Tracé 78" d="M334.465,198.4a.334.334,0,0,1-.427-.137.322.322,0,1,1,.577-.286.334.334,0,0,1-.15.423" transform="translate(862.212 728.01)" fill="#768801"/>
                         </g>
                     </svg>
-
                     </div>
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-l">Solde délégués</p>
@@ -456,18 +454,15 @@
             <div>
                 <label>Quantités achetées</label>
                 <div id="chart-1" style="height:400px"></div>
-                
             </div>
             <div>
                 <label>Montants dépensés</label>
                 <div id="chart" style="height:400px"></div>
             </div>
-
              <p>
                <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
              </p>
         </div>
-
     @endif
     <style>
         .green-dark{
@@ -587,7 +582,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
     <script>
         function name(params) {
-            
+
         }
         let chart = c3.generate({bindto:'#chart',
             data: {
@@ -629,8 +624,8 @@
                         {{ App\Models\Purchase::statPurchaseAmountByMonth('10',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
                         {{ App\Models\Purchase::statPurchaseAmountByMonth('11',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }},
                         {{ App\Models\Purchase::statPurchaseAmountByMonth('12',date('Y')-1,auth()->user()->agribusiness_id,auth()->user()->delegation_id) }}
-                    ], 
-                   
+                    ],
+
                 ]
             },
             axis: {
@@ -706,7 +701,7 @@
                     }
                 }
             }
-        }); 
+        });
 
         var chart3 = c3.generate({bindto:'#chart-3',
             data: {

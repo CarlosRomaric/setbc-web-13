@@ -22,7 +22,7 @@ final class FarmerKoCreate
             ->first();
 
         return FarmerKo::create([
-            'identifier' => $request->get('identifier'),
+            'identifier' => $request->get('matricule'),
             'firstname' => $request->get('firstname'),
             'lastname' => $request->get('lastname'),
             'civility' => $request->get('civility'),
@@ -35,6 +35,7 @@ final class FarmerKoCreate
             'residence' => $request->get('residence'),
             'delegation' => $delegation ? $delegation->name : null,
             'departement' => $departement ? $departement->name : null,
+            'type' => 'INEXISTANT',
         ]);
     }
 }

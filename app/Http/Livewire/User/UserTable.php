@@ -105,6 +105,7 @@ class UserTable extends DataTableComponent
 
     public function query(): Builder
     {
+        
         return User::query()
         	->retrievingByType()
             //->orderBy('lastname')

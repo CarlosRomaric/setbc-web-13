@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Lot;
 use App\Models\Lot;
 use App\Models\Departement;
 use App\Models\Delegation;
+use App\Models\Sealed;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -17,7 +18,10 @@ class LotTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'destroySelected'
+    ];
     public $lot;
 
     public array $sortNames = [
@@ -26,7 +30,7 @@ class LotTable extends DataTableComponent
 
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
+        'showSealedDeletingConfirmDialog' => 'Suppression',
     ];
 
     protected string $tableName = 'lots';
@@ -41,10 +45,40 @@ class LotTable extends DataTableComponent
         $this->lot = new Lot();
     }
 
+    public function showSealedDeletingConfirmDialog()
+    {
+        if (! auth()->user()->isDeveloper()) {
+            $this->alert('warning', 'Vous n\'êtes pas autorisé à effectuer la suppression des scellés.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+            return;
+        }
+
+        $this->alert('warning', 'Suppression scellé', [
+            'position' => 'center',
+            'timer' => '',
+            'toast' => false,
+            'timerProgressBar' => false,
+            'text' => 'Etes-vous sûr de bien vouloir supprimer les scellés sélectionnés ?',
+            'showConfirmButton' => true,
+            'showCancelButton' => true,
+            'onConfirmed' => 'destroySelected',
+            'onDismissed' => '',
+            'confirmButtonText' => 'Oui',
+            'cancelButtonText' => 'Non',
+            'confirmButtonColor' => '#063844',
+            'cancelButtonColor' => '#b8b8b8'
+        ]);
+    }
+
     public function destroySelected()
     {
         if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+            $this->alert('warning', 'Sélectionnez les lignes à supprimer.', [
                 'position' => 'top-end',
                 'timer' => 3000,
                 'toast' => true,
@@ -53,17 +87,37 @@ class LotTable extends DataTableComponent
             ]);
 
         } else {
-            DB::table($this->tableName)
-                ->whereIn('id', $this->selectedKeys())
-                ->delete();
-        }
+            foreach ($this->selectedKeys() as $selectedKey) {
+                Sealed::query()
+                    ->where('statut', '=', 'NO USED')
+                    ->where('lot_id', '=', $selectedKey)
+                    ->delete();
 
-        $this->resetAll();
+                $lot = Lot::find($selectedKey);
+                if ($lot->sealeds()->count() < 1) {
+                    $lot->delete();
+                }
+            }
+
+            $this->alert('success', 'Les scellés ont bien été supprimés.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+
+            $this->resetAll();
+        }
     }
 
     public function columns(): array
     {
         return [
+            Column::make('Crée le', 'created_at')
+                ->format(function ($value, $column, $row) {
+                    return $value->format('d/m/Y H:i:s') ;
+                }),
             Column::make('N° Lot', 'num'),
             Column::make('Département')
                 ->format(function ($value, $column, $row) {
@@ -87,8 +141,6 @@ class LotTable extends DataTableComponent
     	global $delegation_id;
     	$delegation_id = is_null(auth()->user()->agribusiness) ? null : auth()->user()->agribusiness->delegation->id;
 
-        // dd($delegation_id);
-
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
 
             return Lot::query()
@@ -99,7 +151,7 @@ class LotTable extends DataTableComponent
                     });
                 });
         else:
-            
+
             if (auth()->user()->isDelegation()):
                 return Lot::query()
                     ->with('departement')

@@ -13,6 +13,9 @@ class FarmerImportedMail extends Mailable
     public $totalInserted;
     public $excuted;
     public $errors;
+    public $description;
+    public $start;
+    public $end;
 
     /**
      * Create a new notification instance.
@@ -20,12 +23,18 @@ class FarmerImportedMail extends Mailable
      * @param $excuted
      * @param $totalInserted
      * @param $errors
+     * @param $description
+     * @param $start
+     * @param $end
      */
-    public function __construct($excuted, $totalInserted, $errors)
+    public function __construct($excuted, $totalInserted, $errors, $description, $start, $end)
     {
         $this->excuted = $excuted;
         $this->totalInserted = $totalInserted;
         $this->errors = $errors;
+        $this->description = $description;
+        $this->start = $start;
+        $this->end = $end;
     }
 
     /**
@@ -51,7 +60,10 @@ class FarmerImportedMail extends Mailable
             ->view('emails.others.farmer-import', [
                 'excuted' => $this->excuted,
                 'totalInserted' => $this->totalInserted,
-                'errors' => $this->errors
+                'errors' => $this->errors,
+                'description' => $this->description,
+                'start' => $this->start,
+                'end' => $this->end
             ]);
     }
 
