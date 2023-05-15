@@ -54,7 +54,7 @@ class ChargementController extends Controller
             $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
             $chargement = Chargement::find($items[0]['chargement_id']);
 
-            if ($chargement->weight < $totalWeight) {
+            if ($chargement->quantity < $totalWeight) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Le poids total du chargement effectué est supérieur au poids initial demandé.',
