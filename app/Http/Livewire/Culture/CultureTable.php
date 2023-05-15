@@ -84,6 +84,6 @@ class CultureTable extends DataTableComponent
 
     public function query(): Builder
     {
-        return Culture::query()->orderBy('name');
+        return Culture::query()->orderByDesc('name');
     }
 }

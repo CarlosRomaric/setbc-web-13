@@ -12,6 +12,7 @@ class CreateOrder extends ModalComponent
     use LivewireAlert;
 
     public $order;
+    public $loading = false;
 
     protected $rules = [
         'order.number' => 'required|numeric|max:1000000',
@@ -24,6 +25,7 @@ class CreateOrder extends ModalComponent
 
     public function save()
     {
+        $this->loading = true;
         $this->validate();
 
         $this->order->user_id = auth()->user()->id;
@@ -47,7 +49,8 @@ class CreateOrder extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

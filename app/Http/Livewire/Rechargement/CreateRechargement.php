@@ -27,6 +27,9 @@ class CreateRechargement extends ModalComponent
 	public $fee;
 	public $amount;
 	public $token;
+    public $loading = false;
+
+
 
     protected $rules = [
         'rechargement.autor' => 'required|string',
@@ -85,7 +88,7 @@ class CreateRechargement extends ModalComponent
     public function save()
     {       	
 
-    
+        $this->loading = true;
     	$this->rechargement->amount = str_replace(' ','',$this->rechargement->amount);
     	$this->rechargement->supply_amount = str_replace(' ','',$this->amount);
     	$this->rechargement->reference = (string) time();
@@ -169,11 +172,13 @@ class CreateRechargement extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-    
 
         $this->reset();
         $this->closeModal();
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
+       
     
     	return redirect()->to('/rechargements/historique');
     }

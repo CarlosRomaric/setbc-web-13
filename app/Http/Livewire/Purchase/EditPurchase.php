@@ -11,6 +11,7 @@ class EditPurchase extends ModalComponent
     use LivewireAlert;
 
     public $purchase;
+    public $loading = false;
 
     protected $rules = [
         'purchase.lastname' => 'required|string',
@@ -29,7 +30,8 @@ class EditPurchase extends ModalComponent
     }
 
     public function update()
-    {
+    {   
+        $this->loading = true;
         $this->validate();
         $this->purchase->identifier = $this->purchase->phone;
         $this->purchase->update();
@@ -45,6 +47,8 @@ class EditPurchase extends ModalComponent
             'width' => '300',
         ]);
 
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

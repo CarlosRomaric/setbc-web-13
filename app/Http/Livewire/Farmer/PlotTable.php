@@ -98,6 +98,7 @@ class PlotTable extends DataTableComponent
     public function query(): Builder
     {
         return Plot::query()
+            ->orderByDesc('created_at')
             ->where('farmer_id', '=', $this->farmer->id)
             ->with('farmer', 'culture')
             ->latest('created_at')

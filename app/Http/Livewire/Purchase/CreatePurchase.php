@@ -6,11 +6,14 @@ use App\Models\Purchase;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
+
+
 class CreatePurchase extends ModalComponent
 {
     use LivewireAlert;
 
     public $purchase;
+    public $loading = false;            
 
     protected $rules = [
         'purchase.lastname' => 'required|string',
@@ -30,6 +33,8 @@ class CreatePurchase extends ModalComponent
 
     public function save()
     {
+        $this->loading = true;
+
         $this->validate();
         $this->purchase->identifier = $this->purchase->phone;
         $this->purchase->agribusiness_id = auth()->user()->agribusiness_id;
@@ -45,7 +50,8 @@ class CreatePurchase extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

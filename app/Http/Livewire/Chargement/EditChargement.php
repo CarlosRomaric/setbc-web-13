@@ -20,6 +20,7 @@ class EditChargement extends ModalComponent
     public $speculation;
     public $storages = [];
     public $storage_id;
+    public $loading = false;
 
     protected $rules = [
         'chargement.user_id' => 'required|exists:users,id',
@@ -48,6 +49,7 @@ class EditChargement extends ModalComponent
 
     public function update()
     {
+        $this->loading = true;
         if($this->load_quantity>$this->chargement->quantity){
 
             $this->alert('error', "$this->load_quantity Kg ont déjà été chargé veuillez saisir une quantité supérieur à $this->load_quantity Kg", [
@@ -59,7 +61,7 @@ class EditChargement extends ModalComponent
             ]);
             return false;
         }
-
+          $this->loading = true;
         $this->storage_id = [$this->storage_id];
         $this->validate();
         $this->chargement->update();
@@ -75,7 +77,8 @@ class EditChargement extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

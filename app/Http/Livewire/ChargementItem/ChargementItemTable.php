@@ -85,20 +85,25 @@ class ChargementItemTable extends DataTableComponent
 
     public function query(): Builder
     {
-        if(is_null(session()->get('chargement_id'))){
-            return ChargementItem::query()
-                ->orderBy('created_at')
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    // $query->where('delegation_name', 'like', '%'.$search.'%');
-                });
-        }else{
-            
-            return ChargementItem::query()
-                ->orderBy('created_at')
-                ->where('chargement_id','=',session()->get('chargement_id'))
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    // $query->where('delegation_name', 'like', '%'.$search.'%');
-                });
+        if(auth()->user()->type=="ADG"){
+            if(is_null(session()->get('chargement_id'))){
+                return ChargementItem::query()
+                    ->orderByDesc('created_at')
+                    ->where('user_id','=',auth()->user()->id)
+                    ->when($this->getFilter('search'), function ($query, $search) {
+                        // $query->where('delegation_name', 'like', '%'.$search.'%');
+                    });
+            }else{
+                
+                return ChargementItem::query()
+                    ->orderByDesc('created_at')
+                    ->where('user_id','=',auth()->user()->id)
+                    ->where('chargement_id','=',session()->get('chargement_id'))
+                    ->when($this->getFilter('search'), function ($query, $search) {
+                        // $query->where('delegation_name', 'like', '%'.$search.'%');
+                    });
+            }
         }
+            
     }
 }

@@ -13,6 +13,7 @@ class EditDelegue extends ModalComponent
     public $user;
     public $password;
     public $password_confirmation;
+    public $loading = false;
 
     protected $rules = [
         'user.reference' => 'required|string',
@@ -32,6 +33,7 @@ class EditDelegue extends ModalComponent
 
     public function update()
     {
+        $this->loading = true;
         $this->validate();
 
         if (isset($this->password) && !empty($this->password)) {
@@ -49,7 +51,8 @@ class EditDelegue extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

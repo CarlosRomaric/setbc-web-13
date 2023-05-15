@@ -15,6 +15,7 @@ class CreateLot extends ModalComponent
 
     public $lot;
     public $type;
+    public $loading = false;
 
     protected $rules = [
         'lot.number' => 'required|numeric|max:1000000',
@@ -28,7 +29,8 @@ class CreateLot extends ModalComponent
     }
 
     public function save()
-    {
+    {   
+        $this->loading = true;
         $this->validate();
 
         $departement_code = sprintf('%02d',$this->lot->departement->code_ccc);
@@ -90,7 +92,8 @@ class CreateLot extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

@@ -13,7 +13,8 @@ class EditFarmer extends ModalComponent
 
     public $farmer;
     public $picture;
-
+    public $loading = false;
+    
     protected $rules = [
         'farmer.identifier' => 'required|string',
         'farmer.civility' => 'required|string',
@@ -37,6 +38,7 @@ class EditFarmer extends ModalComponent
 
     public function update()
     {
+        $this->loading = true;
         $this->validate();
 
         if ($this->picture) {
@@ -62,7 +64,8 @@ class EditFarmer extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

@@ -20,6 +20,7 @@ class CreateChargement extends ModalComponent
     public $speculation;
     public $storages = [];
     public $storage_id;
+    public $loading = false;
 
     protected $rules = [
         'chargement.user_id' => 'required|exists:users,id',
@@ -40,6 +41,7 @@ class CreateChargement extends ModalComponent
 
     public function save()
     {
+        $this->loading = true;
         $this->storage_id = [$this->storage_id];
         $this->chargement->user_id = $this->user->id;
         $this->chargement->speculation_id = $this->speculation;
@@ -69,6 +71,8 @@ class CreateChargement extends ModalComponent
 
         $this->reset();
         $this->closeModal();
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
     }
 

@@ -111,6 +111,7 @@ class PurchaseTable extends DataTableComponent
     public function query(): Builder
     {
         return Purchase::query()
+            ->orderByDesc('created_at')
             ->latest('created_at')
             ->with('user', 'farmer', 'purchaseItems','year')
             ->where('farmer_id', '=', $this->farmer->id)
