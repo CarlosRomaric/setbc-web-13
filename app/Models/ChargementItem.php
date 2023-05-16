@@ -29,4 +29,9 @@ class ChargementItem extends Model
     {
         return $this->belongsTo(User::class);
     }
+    
+    public function sealed()
+    {
+        return $this->belongsTo(Sealed::class);
+    }
 }
