@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Chargement;
 use App\Models\Chargement;
 use App\Models\Departement;
 use App\Models\Speculation;
+use App\Models\Year;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use Livewire\WithFileUploads;
@@ -44,6 +45,13 @@ class CreateChargement extends ModalComponent
         $this->loading = true;
         $this->storage_id = [$this->storage_id];
         $this->chargement->user_id = $this->user->id;
+
+        $this->chargement->year_id = Year::where(
+            [
+                ['speculation_id',$this->speculation],
+                ['state',1]
+            ])->first()->id;
+
         $this->chargement->speculation_id = $this->speculation;
         $this->chargement->load_quantity = 0;
         $this->chargement->date = date('Y-m-d');

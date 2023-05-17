@@ -140,12 +140,12 @@ class PurchaseController extends Controller
 
 	public function transactions() 
     {
-    	// if (!$request->user()->isPartner()) {
-        // 	return response()->json([
-        //     	'success' => false,
-        //     	'message' => "Accès non autorisé."
-        //     ], 403);
-        // }
+    	if (!$request->user()->isPartner()) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Accès non autorisé."
+            ], 403);
+        }
 
     	$json_response = [];
 
