@@ -105,7 +105,24 @@ class UserTable extends DataTableComponent
 
     public function query(): Builder
     {
-        
+        if(auth()->user()->type="COOPERATIVE"){
+            return User::query()
+        	->retrievingByType()
+            ->orderByDesc('created_at')
+            ->where('type','=','COOPERATIVE')
+            //->orderBy('firstname')
+            ->when($this->getFilter('search'), function ($query, $search) {
+            	$query->retrievingByType();
+                $query->where('lastname', 'like', '%'.$search.'%');
+                $query->orWhere('firstname', 'like', '%'.$search.'%');
+                $query->orWhere('email', 'like', '%'.$search.'%');
+            	$query->orWhere('phone', 'like', '%'.$search.'%');
+            	$query->orWhere('username', 'like', '%'.$search.'%');
+                $query->orWhereHas('roles',function ($q) use ($search) {
+                    $q->where('name', 'like', '%'.$search.'%');
+                });
+            });
+        }
         return User::query()
         	->retrievingByType()
             //->orderBy('lastname')

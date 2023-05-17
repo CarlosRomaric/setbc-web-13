@@ -4,7 +4,7 @@
 
         @if(auth()->user()->type=="COOPERATIVE")
             @if(isset($userCount) && $userCount < 5)
-            {{ $userCount }}
+            
                 @canany(['USER AJOUT'])
                     <a onclick="Livewire.emit('openModal', 'user.create-user')" class="btn-primary">Ajouter un utilisateur <i class='fa fa-plus' ></i></a>
                 @endcanany

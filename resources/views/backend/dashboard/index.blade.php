@@ -294,13 +294,15 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g">Quantités en stock</p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold g-title">{{ format_amount($data['total_purchase_sms']) }} <small>FCFA</small></h1>
+                            <h1 class="text-xl font-semibold g-title">{{ format_amount($data['total_purchase_sms']) }} <small>T
+
+                            </small></h1>
                         </div>
                     </div>
                 </div>
                 <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon ">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
+                        <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
                         <g id="Groupe_49" data-name="Groupe 49" transform="translate(-3619 -1204)">
                             <path id="Tracé_44" data-name="Tracé 44" d="M18.577,0a11.306,11.306,0,0,1,11.51,9.854c.047.333.168.411.475.443a9.235,9.235,0,0,1,7.779,7.6,9.507,9.507,0,0,1-6.856,11.069,3.686,3.686,0,0,1-.79.124,1.282,1.282,0,0,1-1.259-1.128,1.332,1.332,0,0,1,.9-1.5c.487-.142.99-.219,1.467-.411a6.864,6.864,0,0,0,4.116-6.951,6.658,6.658,0,0,0-5.479-6.084,10.942,10.942,0,0,0-1.361-.074,1.322,1.322,0,0,1-1.417-1.454,8.723,8.723,0,0,0-7.434-8.723c-4.264-.609-8.522,2.7-9.245,7.172a11.175,11.175,0,0,0-.147,1.472c-.029,1.053-.493,1.54-1.5,1.527a6.418,6.418,0,0,0-3.774,1.057,6.934,6.934,0,0,0-2.9,6.967,6.611,6.611,0,0,0,5.234,5.428,1.377,1.377,0,0,1,.257,2.661,1.324,1.324,0,0,1-.635.028A9.322,9.322,0,0,1,.053,20.839c-.53-5.379,2.962-9.974,8.035-10.554.316-.036.278-.248.3-.435A11.32,11.32,0,0,1,10.159,5.1,10.51,10.51,0,0,1,18.577,0" transform="translate(3619 1204)" fill="#063844"/>
                             <path id="Tracé_46" data-name="Tracé 46" d="M162.147,180.505a8.568,8.568,0,1,1,8.1-8.556,8.348,8.348,0,0,1-8.1,8.556m0-15.465a6.92,6.92,0,1,0,6.544,6.909,6.742,6.742,0,0,0-6.544-6.909" transform="translate(3479.44 1060.797)" fill="#063844"/>
@@ -312,7 +314,7 @@
                         </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g">Achat non synchronisé</p>
+                        <p class="text-xs text-gray-400 uppercase g">Achats non synchronisés</p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xl font-semibold g-title">{{ $data['no_sync'] }}  <small>T</small></h1>
                         </div>
@@ -385,7 +387,7 @@
                             </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-l">Nombre de transaction </p>
+                        <p class="text-xs text-gray-400 uppercase g-l">Nombre de transactions </p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xl font-semibold g-title-l">{{ $data['total_purchase'] }} <small>&nbsp;</small></h1>
                         </div>

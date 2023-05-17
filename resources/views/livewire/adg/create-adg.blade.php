@@ -77,7 +77,8 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
+
+                <!-- <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
                         Adresse email
                     </label>
@@ -89,7 +90,8 @@
                     @error('user.email')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
-                </div>
+                </div> -->
+
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="username">
                         Nom utilisateur
@@ -149,8 +151,8 @@
 
         <x-slot name="buttons">
             <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
-                <button class="btn-primary"  wire:loading.attr="disabled" wire:click="save" type="button">
-                    <span wire:loading wire:target="save" > Chargement en cours ...</span>
+                <button class="btn-primary"  wire:click="save" type="button">
+                    <span wire:loading wire:target="save" wire:loading.attr="disabled" class="custom-loader"> Chargement en cours ...</span>
                     <span wire:loading.remove>{{ __('Enregistrer') }}</span>
                 </button>
             </span>
