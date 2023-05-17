@@ -52,6 +52,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+                @if(!auth()->user()->isAgribusinessAdmin())
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
                         Adresse email
@@ -65,6 +66,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+                @endif
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="username">
                         Nom d'utilisateur
@@ -271,8 +273,10 @@
 
         <x-slot name="buttons">
             <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
-                <button class="btn-primary" wire:click="save" type="button">
-                    {{ __('Enregistrer') }}
+                <button class="btn-primary"  wire:loading.attr="disabled" wire:click="save" type="button">
+                    <span wire:loading wire:target="save" class="custom-loader"> Chargement en cours ...</span>
+                    <span wire:loading.remove wire:target="save">  {{ __('Enregistrer') }}</span> 
+                    
                 </button>
             </span>
             <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">

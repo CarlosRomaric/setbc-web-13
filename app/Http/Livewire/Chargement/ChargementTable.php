@@ -14,6 +14,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Models\User;
 
 class ChargementTable extends DataTableComponent
 {
@@ -66,6 +67,7 @@ class ChargementTable extends DataTableComponent
 
     public function columns(): array
     {
+        
         return [
             Column::make('Référence','reference'),
             Column::make('Utilisateur')
@@ -110,16 +112,23 @@ class ChargementTable extends DataTableComponent
                     return $t + $item->weight;
                 }, 0);
                 
-           		if(Gate::check('CHARGEMENT DETAIL AJOUT') && $load_quantity<$row->quantity) {    
-                    $nameThree = 'Ajouter un chargement';
+           		// if(Gate::check('CHARGEMENT DETAIL AJOUT') && $load_quantity<$row->quantity) {    
+                //     $nameThree = 'Ajouter un chargement';
+                // }
+
+                if(Gate::check('CHARGEMENT TRANSFERT') && $load_quantity == $row->quantity) {    
+                    $nameThree = 'Transferer';
+                    //$linkThree = route('backend.chargement_transfert',['id'=>$row->id]);
                 }
                 
            		if(Gate::check('CHARGEMENT DETAIL LISTE')) {    
                     $nameTwo = 'Détails';
                     $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 }
+                if(auth()->user()->type=="ADG"){
 
-           		if(Gate::check('CHARGEMENT EDITION')) {    
+                }
+           		if(Gate::check('CHARGEMENT EDITION') && $load_quantity < $row->quantity) {    
            			$nameOne = "Modifier";
         		}
 
@@ -130,22 +139,42 @@ class ChargementTable extends DataTableComponent
     }
 
     public function query(): Builder
-    {   
-        if(auth()->user()->type=="ADG"){
-            return Chargement::query()
+    {
+        $usersCoop = User::where('agribusiness_id','=',auth()->user()->agribusiness_id)->get();
+        $userCoopId = [];
+        foreach ($usersCoop as $key => $value) {
+            $userCoopId[] = $value->id;
+        }
+        //dd($userCoopId);
+
+        if(auth()->user()->type=="COOPERATIVE"){
+          
+            $chargements= Chargement::query()
             ->orderByDesc('created_at')
-            ->where('user_id','=',auth()->user()->id)
+            ->whereIn('user_id', $userCoopId)
             ->when($this->getFilter('search'), function ($query, $search) {
                 // $query->where('delegation_name', 'like', '%'.$search.'%');
             });
-        }else{
+            //dd($chargements);
+            return $chargements;
+        }
+
+        if(auth()->user()->type=="ADG"){
+            //dd()
             return Chargement::query()
+            ->orderByDesc('created_at')
+            ->where('user_id', auth()->user()->id)
+            ->when($this->getFilter('search'), function ($query, $search) {
+                // $query->where('delegation_name', 'like', '%'.$search.'%');
+            });
+        }
+
+        return Chargement::query()
             ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
                 // $query->where('delegation_name', 'like', '%'.$search.'%');
             });
         }
-        
         
     }
 }

@@ -28,7 +28,7 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="amount">
-                        Montant hors Frais (FCFA)
+                    Montant du dépôt (FCFA)
                     </label>
                      @error('amount')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
@@ -55,7 +55,7 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="amount">
-                        Montant du dépôt (FCFA)
+                    Montant hors Frais (FCFA) 
                     </label>
                     @error('rechargement.amount')
                         <p class="text-red-500 text-sm">{{ $message }}</p>

@@ -166,6 +166,9 @@
                     @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue())
                         <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                     @endif
+                    @if (auth()->user()->isAgribusinessAdg())
+                        <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                    @endif
                     @if (auth()->user()->isBuyerAdmin() || auth()->user()->isPisteur())
                         <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
                     @endif

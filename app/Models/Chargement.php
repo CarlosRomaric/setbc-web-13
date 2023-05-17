@@ -24,4 +24,9 @@ class Chargement extends Model
     {
         return $this->belongsTo(Speculation::class);
     }
+
+    public function year()
+    {
+        return $this->belongsTo(Year::class);
+    }
 }
