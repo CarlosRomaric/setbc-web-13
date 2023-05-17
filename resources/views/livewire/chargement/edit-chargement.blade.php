@@ -78,7 +78,6 @@
                 <button class="btn-primary" wire:loading.attr="disabled" wire:click="update" type="button">
                     <span wire:loading wire:target="update" class="custom-loader"> Chargement en cours ...</span>
                     <span wire:loading.remove>  {{ __('Modifier') }}</span>
-                  
                 </button>
             </span>
             <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
@@ -90,7 +89,7 @@
 
     </x-custom-modal>
 </div>
-       
+
 <script>
     $(document).ready(function() {
     	$('.select2').select2();

@@ -324,7 +324,7 @@ class User extends Authenticatable
       return json_decode($resp);
     }
 
-    public function feeInverse($token,$amount,$number)
+    public function feeInverse($token, $amount, $number)
     {
       $url = config('panelys-push.host')."/api/getFeesInverse";
 
@@ -432,7 +432,7 @@ class User extends Authenticatable
         return json_decode($resp);
     }
 
-    
+
     public function DebitUser($token, $users, $amount)
     {
     	$senderNumber = $users->username_panelys;

@@ -54,7 +54,7 @@ class ChargementController extends Controller
             $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
             $chargement = Chargement::find($items[0]['chargement_id']);
 
-            if ($chargement->weight < $totalWeight) {
+            if ($chargement->quantity < $totalWeight) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Le poids total du chargement effectué est supérieur au poids initial demandé.',
@@ -64,9 +64,10 @@ class ChargementController extends Controller
             $success = 0;
             foreach ($items as $item) {
 
+                $item = (object) $item;
+
                 $code = $item->code;
 
-                $item = (object) $item;
                 $sealed = Sealed::query()
                     ->where('code', '=', $item->code)
                     ->first();
@@ -110,6 +111,67 @@ class ChargementController extends Controller
                 'message' => $e->getMessage(),
             ], 500);
         }
+    }
+
+    
+	public function sidore()
+    {
+
+    	if (!$request->user()->isPartner()) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Accès non autorisé."
+            ], 403);
+        }
+
+    	$json_response = [];
+
+        foreach(Chargement::all() as $chargement){
+
+            $chargement_items = [];
+            $load_quantity = 0;
+            
+            foreach($chargement->ChargementItems as $chargementItem){
+
+                $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
+                $purchase = $chargementItem->sealed->purchaseItem->purchase;
+
+                $chargement_items[]= [
+                    "code_chargement" => $chargement->reference,
+                    'matricule_producteur' => $farmer->firstname.' '.$farmer->lastname,
+                    'code_scelle' => $chargementItem->sealed->code,
+                    "poids_sac" => $chargementItem->weight,
+                    "date_achat" => date('d-m-Y H:i:s',strtotime($purchase->created_at)),
+                    "coordonne_gps_parcelle" => null,
+                    "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
+                    "date_chargement" => date('d-m-Y H:i:s',strtotime($chargementItem->created_at)),
+                    "certification" => $purchase->certifications,
+                ];
+
+                $load_quantity+=$chargementItem->weight;
+            }
+            
+            $datas = [
+                "code_chargement" => $chargement->reference,
+                "adg" => $chargement->user->firstname.' '.$chargement->user->lastname,
+                "speculation" => $chargement->year->speculation->speculation_name,
+                "quantite_souhaitee" => $chargement->quantity,
+                "quantite_chargee" => $load_quantity,
+                "date_creation_chargement" => date('d-m-Y H:i:s',strtotime($chargement->created_at)),
+                "nombre_sacs" => $chargement->ChargementItems->count(),
+                "code_ccc_cooperative" => $chargement->user->agribusiness->reference,
+                "type_campagne" => $chargement->year->type,
+                "annee_campagne" => $chargement->year->year,
+                "prix_bord_champs" => $chargement->year->price,
+                "chargements" => $chargement_items,
+            ];
+
+            $json_response[] = $datas;
+        }
+
+        return response()->json([
+            "chargements" => $json_response
+        ], 200);
     }
 
 }

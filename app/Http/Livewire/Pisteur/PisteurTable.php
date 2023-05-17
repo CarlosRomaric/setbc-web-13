@@ -176,6 +176,7 @@ class PisteurTable extends DataTableComponent
             ->retrievingByType()
             //->orderBy('lastname')
             //->orderBy('firstname')
+            ->orderByDesc('created_at')
             ->where('type', '=', 'PISTEUR')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('reference', 'like', '%'.$search.'%');
