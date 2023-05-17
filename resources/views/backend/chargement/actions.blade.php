@@ -5,9 +5,9 @@
         </a>
     @endif
     @if(isset($nameThree) && !empty($nameThree))
-        <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'chargement-item.create-chargement-item', {{ json_encode(['chargement' => $row->id]) }})">
+        <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'chargement.transfert-chargement', {{ json_encode(['chargement' => $row->id]) }})">
             <span class="btn-green hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 cursor-pointer outline-none focus:shadow-outline rounded shadow mx-1">
-                {{ $nameThree }} <i class="fa fa-plus" ></i>
+                {{ $nameThree }} <i class="fa fa-send-o" ></i>
             </span>
         </a>
     @endif

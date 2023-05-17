@@ -113,16 +113,19 @@ class ChargementTable extends DataTableComponent
                 //     $nameThree = 'Ajouter un chargement';
                 // }
 
-                if(Gate::check('CHARGEMENT TRANSFERT') && $load_quantity < $row->quantity) {    
+                if(Gate::check('CHARGEMENT TRANSFERT') && $load_quantity == $row->quantity) {    
                     $nameThree = 'Transferer';
+                    //$linkThree = route('backend.chargement_transfert',['id'=>$row->id]);
                 }
                 
            		if(Gate::check('CHARGEMENT DETAIL LISTE')) {    
                     $nameTwo = 'Détails';
                     $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 }
+                if(auth()->user()->type=="ADG"){
 
-           		if(Gate::check('CHARGEMENT EDITION')) {    
+                }
+           		if(Gate::check('CHARGEMENT EDITION') && $load_quantity < $row->quantity) {    
            			$nameOne = "Modifier";
         		}
 
@@ -161,7 +164,7 @@ class ChargementTable extends DataTableComponent
                 // $query->where('delegation_name', 'like', '%'.$search.'%');
             });
         }
-        
+
         return Chargement::query()
             ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {

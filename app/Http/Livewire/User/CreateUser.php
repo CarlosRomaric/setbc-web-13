@@ -48,7 +48,7 @@ class CreateUser extends ModalComponent
         'user.lastname' => 'required|string',
     	'user.delegation_id'=> 'nullable|exists:delegations,id',
         'user.firstname' => 'required|string',
-        'user.email' => 'required|unique:users,email|min:8',
+        //'user.email' => 'required|unique:users,email|min:8',
         'user.username' =>'required|unique:users,username',
         'user.phone' => 'required|unique:users,phone|numeric|digits:10',
         
@@ -70,6 +70,7 @@ class CreateUser extends ModalComponent
             //$this->user->delegation_id = auth()->user()->delegation_id;
             $validator = Validator::make($this->all(), $this->rule_coop);
             $this->password = $this->user->phone;
+            $this->user->email = $this->user->phone.'@setbc.ci';
             $this->user->username_panelys = auth()->user()->username_panelys;
             $this->user->first_activation = auth()->user()->first_activation;
         }
