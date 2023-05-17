@@ -55,32 +55,60 @@ class PaiementFailedTable extends DataTableComponent
 
     public function columns(): array
     {
-        return [
-         	Column::make('Date')
-            	->format(function($value, $column, $row) {
-                	return date_format_fr($row->created_at); 
-                }),
-            Column::make('Reference', 'reference'),
-            Column::make('Mode de paiement', 'type')
-               ->format(function($value, $column, $row) {
-                   return view('backend.paiement-failed.payment-type', compact('row'));
-               }),
-            Column::make('Expéditeur', 'sender'),
-            Column::make('Destinataire', 'receiver'),
-            Column::make('Montant (XOF)')
-            	->format(function($value, $column, $row) {
-                	return format_amount($row->amount); 
-                }),
-            Column::make('Effectué par:')
-                ->format(function($value, $column, $row) {
-                    return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
-                }),
-            Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    $nameOne = "Raison";
-                    return view('backend.paiement-failed.actions', compact('nameOne', 'row'));
-                })
-        ];
+        if (auth()->user()->type=="AUTRES") {
+            return [
+                Column::make('Date')
+                   ->format(function($value, $column, $row) {
+                       return date_format_fr($row->created_at); 
+                   }),
+               Column::make('Reference', 'reference'),
+               Column::make('Mode de paiement', 'type')
+                  ->format(function($value, $column, $row) {
+                      return view('backend.paiement-failed.payment-type', compact('row'));
+                  }),
+               Column::make('Expéditeur', 'sender'),
+               Column::make('Destinataire', 'receiver'),
+               Column::make('Montant (XOF)')
+                   ->format(function($value, $column, $row) {
+                       return format_amount($row->amount); 
+                   }),
+               Column::make('Effectué par:')
+                   ->format(function($value, $column, $row) {
+                       return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
+                   }),
+               
+               Column::make('Actions', 'id')
+                   ->format(function($value, $column, $row) {
+                       $nameOne = "Raison";
+                       return view('backend.paiement-failed.actions', compact('nameOne', 'row'));
+                   })
+           ];
+        }else {
+            return [
+                Column::make('Date')
+                   ->format(function($value, $column, $row) {
+                       return date_format_fr($row->created_at); 
+                   }),
+               Column::make('Reference', 'reference'),
+               Column::make('Mode de paiement', 'type')
+                  ->format(function($value, $column, $row) {
+                      return view('backend.paiement-failed.payment-type', compact('row'));
+                  }),
+               Column::make('Expéditeur', 'sender'),
+               Column::make('Destinataire', 'receiver'),
+               Column::make('Montant (XOF)')
+                   ->format(function($value, $column, $row) {
+                       return format_amount($row->amount); 
+                   }),
+               Column::make('Effectué par:')
+                   ->format(function($value, $column, $row) {
+                       return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
+                   }),
+               
+              
+           ];
+        }
+       
     }
 
     public function query(): Builder
@@ -88,6 +116,6 @@ class PaiementFailedTable extends DataTableComponent
         return PaiementFailed::query()
         			->fromAgribusinessAndBuyer()
         			->where('status','IMPAYE')
-        			->orderBy('created_at');
+        			->orderByDesc('created_at');
     }
 }

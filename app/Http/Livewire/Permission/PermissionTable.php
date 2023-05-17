@@ -79,7 +79,7 @@ class PermissionTable extends DataTableComponent
     public function query(): Builder
     {
         return Permission::query()
-            ->orderBy('name')
+            ->orderByDesc('created_at')
             ->when($this->getFilter('search'), fn ($query, $search) => $query->where('name', 'like', '%'.$search.'%'));
     }
 

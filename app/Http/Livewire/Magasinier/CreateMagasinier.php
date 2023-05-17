@@ -26,11 +26,11 @@ class CreateMagasinier extends ModalComponent
         'user.reference' => 'required|string|unique:users,reference',
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
-        'user.email' => 'email|unique:users,email|nullable',
+        //'user.email' => 'email|unique:users,email|nullable',
         'user.username' => 'required|unique:users,username',
         'user.phone' => 'required|unique:users,phone|numeric|digits:10',
-        'password' => 'required|min:4|same:password_confirmation',
-        'password_confirmation' => 'required|min:4|same:password',
+        //'password' => 'required|min:4|same:password_confirmation',
+        //'password_confirmation' => 'required|min:4|same:password',
     ];
 
     public function mount()
@@ -42,7 +42,8 @@ class CreateMagasinier extends ModalComponent
     {
         $this->loading = true;
         $this->validate();
-
+        $this->user->email = $this->user->phone.'@setbc.ci';
+        $this->password = $this->user->phone;
         $this->user->password = bcrypt($this->password);
         $this->user->type = "MAGASINIER";
         $this->user->agribusiness_id = request()->user()->agribusiness_id ?: null;
@@ -67,7 +68,7 @@ class CreateMagasinier extends ModalComponent
     
     	$sms = new OSms();
         $sms->getTokenFromConsumerKey();
-        $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
+        $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour l'application mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
     
         $this->user->roles()->sync(Role::whereName('MAGASINIER')->first()->id);
 
