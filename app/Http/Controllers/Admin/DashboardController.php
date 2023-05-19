@@ -8,6 +8,7 @@ use App\Models\Agribusiness;
 use App\Models\PaiementFailed;
 use App\Models\PurchaseSms;
 use App\Models\Speculation;
+use App\Models\Storage;
 use App\Models\Year;
 use App\Models\YearStat;
 use Illuminate\Auth\Access\AuthorizationException;

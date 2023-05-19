@@ -44,6 +44,7 @@ class CreateDelegueSave extends ModalComponent
         $this->delegue_save->user_id = auth()->user()->id;
         //$this->delegue_save->phone = $this->delegue_save->phone;
         $this->delegue_save->username = $this->delegue_save->phone;
+        $this->delegue_save->email = $this->delegue_save->phone;
 
     	if (is_null($this->agribusiness_id)) {
 	        $this->delegue_save->agribusiness_id = auth()->user()->agribusiness_id;
@@ -55,6 +56,7 @@ class CreateDelegueSave extends ModalComponent
         $this->loading = true;
         $this->validate();
         $this->delegue_save->city = $agribusiness->city;
+        $this->delegue_save->email = $this->delegue_save->phone.'@setbc.ci';
         $this->delegue_save->save(); 
 
         // DelegueSave::post(auth()->user()->token(),$this->delegue_save,$agribusiness->pos_id);
