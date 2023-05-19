@@ -30,7 +30,7 @@ class ChargementCreateRequest extends FormRequest
     public function rules()
     {
         return [
-            'status' => 'required', // Annulé - En pause - Terminé
+            'status' => 'required', // En attente - Annulé - En pause - Terminé
             'items' => 'required',
             'items.*.chargement_id' => 'required',
             'items.*.storage_id' => 'required',
