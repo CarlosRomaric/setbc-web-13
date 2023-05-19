@@ -14,7 +14,7 @@ class AddStatusFieldToChargementsTable extends Migration
     public function up()
     {
         Schema::table('chargements', function (Blueprint $table) {
-            $table->string('status')->after('date'); // Annulé - En pause - Terminé
+            $table->string('status')->after('date'); // En attente - Annulé - En pause - Terminé
         });
     }
 
