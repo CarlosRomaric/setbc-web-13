@@ -33,7 +33,11 @@ class ChargementController extends Controller
         $data = Chargement::with('speculation', 'storages', 'chargementItems')
                     ->whereHas('storages', function ($query) use ($request) {
                         $query->where('id', '=', $request->storage_id);
-                    })->get();
+                    })
+                    ->when($request->get('status'), function ($query, $status) {
+                        $query->where('status', '=', $status);
+                    })
+                    ->paginate($request->get('perPage', 100));
 
         return response()->json([
             'success' => true,
@@ -53,13 +57,16 @@ class ChargementController extends Controller
 
             $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
             $chargement = Chargement::find($items[0]['chargement_id']);
+            $chargement->update([
+                'status' => $request->get('status')
+            ]);
 
-            if ($chargement->quantity < $totalWeight) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Le poids total du chargement effectué est supérieur au poids initial demandé.',
-                ], 400);
-            }
+//            if ($chargement->quantity < $totalWeight) {
+//                return response()->json([
+//                    'success' => false,
+//                    'message' => 'Le poids total du chargement effectué est supérieur au poids initial demandé.',
+//                ], 400);
+//            }
 
             $success = 0;
             foreach ($items as $item) {
@@ -113,7 +120,6 @@ class ChargementController extends Controller
         }
     }
 
-    
 	public function sidore()
     {
 
@@ -130,7 +136,7 @@ class ChargementController extends Controller
 
             $chargement_items = [];
             $load_quantity = 0;
-            
+
             foreach($chargement->ChargementItems as $chargementItem){
 
                 $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
@@ -150,7 +156,7 @@ class ChargementController extends Controller
 
                 $load_quantity+=$chargementItem->weight;
             }
-            
+
             $datas = [
                 "code_chargement" => $chargement->reference,
                 "adg" => $chargement->user->firstname.' '.$chargement->user->lastname,
