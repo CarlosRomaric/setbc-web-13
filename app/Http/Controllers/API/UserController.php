@@ -35,14 +35,14 @@ class UserController extends Controller
         return response()->json($request->user()->load('agribusiness', 'buyer', 'roles', 'storages'));
     }
 
-    public function updateDelegue(Request $request) 
+    public function updateDelegue(Request $request)
     {
     	if (!$request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
-        } 
+        }
 
         $users = User::where('phone', '=', $request->get('phone'))->first();
 
@@ -52,45 +52,44 @@ class UserController extends Controller
             	'message' => "Cette délégué est inexistant."
             ], 400);
         }
-    
+
     	if (User::where('username_panelys', '=', $request->get('username'))->count()>0) {
         	return response()->json([
             	'success' => false,
             	'message' => "Ce username existe déjà dans la base de données."
             ], 400);
         }
-    
+
     	$users->update([
         	'username_panelys' => $request->get('username')
         ]);
-    
+
     	return response()->json([
             	'success' => true,
             	'message' => "Modification du délégué effectuée avec succès."
             ], 200);
-    
+
     }
 
-    
-	public function createDelegue(Request $request) 
+	public function createDelegue(Request $request)
     {
-    
+
     	if(is_null($request->get('username'))){
         	return response()->json([
             	'success' => false,
             	'message' => "Paramètres incorrectes"
             ], 403);
         }
-    	
+
     	if (!$request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
-        } 
-    
+        }
+
         $delegue_save = DelegueSave::where('username', '=', str_replace('225','',$request->get('username')))->first();
-    
+
     	if (is_null($delegue_save)) {
         	return response()->json([
             	'success' => false,
@@ -98,14 +97,14 @@ class UserController extends Controller
             ], 400);
         }
 
-        
+
     	if (User::where('username_panelys', '=', $request->get('username'))->count()>0) {
         	return response()->json([
             	'success' => false,
             	'message' => "Ce username existe déjà dans la base de données."
             ], 400);
         }
-		
+
     	global $user;
         $user = new User();
 
@@ -124,12 +123,12 @@ class UserController extends Controller
         $user->departement = $agribusiness->departement;
         $user->first_activation = 1;
         $user->is_active = 1;
-        	
-        $user->save(); 
+
+        $user->save();
          //le status 2 correspond au délégués qui on été validés par le BO de de PUSH
          $delegue_save->status = 2;
         $delegue_save->update();
-    
+
     	$data = ['user' => $user,'password'=>$user->phone];
        	Mail::send('backend.user.mail', $data, function($message)
 		{
@@ -137,18 +136,18 @@ class UserController extends Controller
     		$message->to($user->email, $user->lastname.' '.$user->firstname)->subject('Création de compte délégué');
 		});
 
-    
+
     	$sms = new OSms();
         $sms->getTokenFromConsumerKey();
         $sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$user->username." Mot de passe: ".$user->username);
-   		
+
         $user->roles()->sync(Role::whereName('DELEGUE')->first()->id);
-        
+
         return response()->json([
             'success' => true,
             'message' => "Délégué ajoutée avec succés"
         ], 200);
-        
-    	
+
+
     }
 }

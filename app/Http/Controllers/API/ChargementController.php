@@ -30,7 +30,7 @@ class ChargementController extends Controller
      */
     public function index(Request $request)
     {
-        $data = Chargement::with('speculation', 'storages', 'chargementItems')
+        $data = Chargement::with('speculation', 'storages', 'chargementItems.sealed')
                     ->whereHas('storages', function ($query) use ($request) {
                         $query->where('id', '=', $request->storage_id);
                     })
