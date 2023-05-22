@@ -95,6 +95,7 @@ class MagasinierTable extends DataTableComponent
     	if(auth()->user()->type=="DELEGATION"){
         
     		return User::query()
+                ->orderByDesc('created_at')
 	            ->where('type', '=', 'MAGASINIER')
             	->with('agribusiness')
            		->whereHas('agribusiness', function ($query) {
@@ -116,6 +117,7 @@ class MagasinierTable extends DataTableComponent
             ->orderByDesc('created_at')
             //->orderBy('lastname')
             //->orderBy('firstname')
+            ->orderByDesc('created_at')
             ->where('type', '=', 'MAGASINIER')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('reference', 'like', '%'.$search.'%');

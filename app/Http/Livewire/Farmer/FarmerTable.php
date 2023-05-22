@@ -144,6 +144,7 @@ class FarmerTable extends DataTableComponent
             ->retrievingForAgribusinessAndBuyer()
             //->orderBy('lastname')
             //->orderBy('firstname')
+            ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('identifier', 'like', '%'.$search.'%');
                 $query->orWhere('lastname', 'like', '%'.$search.'%');
