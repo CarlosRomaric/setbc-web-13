@@ -27,6 +27,8 @@ class CreateUser extends ModalComponent
     public $showingAgribusiness = false;
     public $showingBuyer = false;
 	public $showingDelegation = false;
+
+    
     
     protected $rules = [
         'user.reference' => 'required|string|unique:users,reference',
