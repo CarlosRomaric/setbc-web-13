@@ -2,8 +2,6 @@
 
 namespace App\Http\Livewire\Sealed;
 
-use App\Models\Culture;
-use App\Models\Farmer;
 use App\Models\Sealed;
 use App\Models\Agribusiness;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -14,7 +12,7 @@ class CreateSealed extends ModalComponent
     use LivewireAlert;
 
     public $sealed;
-    public $loading = false; 
+    public $loading = false;
     protected $rules = [
         'sealed.number' => 'required|numeric',
         'sealed.agribusiness_id' => 'required|exists:agribusinesses,id',

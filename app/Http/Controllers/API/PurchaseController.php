@@ -138,7 +138,7 @@ class PurchaseController extends Controller
         ], 200);
     }
 
-	public function transactions() 
+	public function transactions()
     {
     	if (!$request->user()->isPartner()) {
         	return response()->json([
@@ -203,7 +203,7 @@ class PurchaseController extends Controller
                 ];
 
                 $json_response[] = $datas;
-            }        
+            }
         }
 
         return response()->json([
@@ -698,11 +698,10 @@ class PurchaseController extends Controller
                     ->id
             ]);
 
-        	$verifiedPurchaseReceipt = VerifiedPurchase::with('purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'items', 'user', 'storage')
+        	$verifiedPurchaseReceipt = VerifiedPurchase::with(['items' => function($query) use($item) {
+                    $query->where('code', $item->code);
+                }, 'purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'user', 'storage'])
                 ->where('id', '=', $verifiedPurchase->id)
-                ->whereHas('items', function ($query) use($item) {
-                    return $query->where('code', '=', $item->code);
-                })
                 ->first();
 
             $data->push($verifiedPurchaseReceipt);

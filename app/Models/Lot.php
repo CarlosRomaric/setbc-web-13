@@ -78,7 +78,6 @@ class Lot extends Model
         	$message->attach(public_path($file));
         	$message->attach(storage_path() . "/app/excel-store/" . $fileName);
 		});
-
     }
 
 }

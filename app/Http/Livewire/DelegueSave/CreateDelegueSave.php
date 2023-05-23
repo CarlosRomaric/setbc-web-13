@@ -3,12 +3,9 @@
 namespace App\Http\Livewire\DelegueSave;
 
 use App\Models\Agribusiness;
-use App\Models\Role;
 use App\Models\DelegueSave;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
-use Illuminate\Support\Facades\Mail;
-use App\Utilities\OSms;
 
 class CreateDelegueSave extends ModalComponent
 {
@@ -58,8 +55,6 @@ class CreateDelegueSave extends ModalComponent
         $this->delegue_save->city = $agribusiness->city;
         $this->delegue_save->email = $this->delegue_save->phone.'@setbc.ci';
         $this->delegue_save->save();
-        $this->delegue_save->email = $this->delegue_save->phone.'@setbc.ci';
-        $this->delegue_save->save(); 
 
         // DelegueSave::post(auth()->user()->token(),$this->delegue_save,$agribusiness->pos_id);
 

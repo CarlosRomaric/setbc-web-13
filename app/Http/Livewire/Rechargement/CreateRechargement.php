@@ -2,19 +2,14 @@
 
 namespace App\Http\Livewire\Rechargement;
 
-use App\Models\Culture;
-use App\Models\Farmer;
 use App\Models\Rechargement;
-use App\Models\User;
-use App\Models\Sealed;
-use App\Models\Delegation;
+use Exception;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Mail;
 use Aws\S3\S3Client;
 use Aws\S3\Exception\S3Exception;
-use Log;
 
 class CreateRechargement extends ModalComponent
 {
@@ -46,10 +41,7 @@ class CreateRechargement extends ModalComponent
         $this->rechargement = new Rechargement();
         $this->user = auth()->user();
         $this->token = $this->user->getToken();
-    	// dd($this->token);
-    	// dd($this->user->getSolde($this->token));
         $this->number = $this->user->getSolde($this->token)->object[0]->number ?? '';
-    	// dd($this->user->getSolde($this->token));
     	$this->rechargement->date = date('Y-m-d');
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
     }
@@ -58,6 +50,7 @@ class CreateRechargement extends ModalComponent
     {
     	$amount = str_replace(' ','',$this->rechargement->amount);
     	$fee = $this->user->fee($this->token, $amount, $this->number);
+
     	if (isset($fee->object)) {
         	$this->fee = format_amount($fee->object->fees);
         	$this->amount = format_amount($amount + $fee->object->fees);
@@ -68,25 +61,25 @@ class CreateRechargement extends ModalComponent
     {
     	$amount = str_replace(' ','',$this->amount);
     	$fee = $this->user->feeInverse($this->token, $amount, $this->number);
-    	//dd($fee);
+
     	if (isset($fee->object)) {
         	$this->fee = format_amount($fee->object->fees);
         	$this->rechargement->amount = format_amount($amount - $fee->object->fees);
         }
     }
 
-	public function updatedAmount() 
+	public function updatedAmount()
     {
     	$this->feeInverse();
     }
 
-	public function updatedRechargementAmount() 
+	public function updatedRechargementAmount()
     {
     	$this->fee();
     }
 
     public function save()
-    {       	
+    {
 
         $this->loading = true;
     	$this->rechargement->amount = str_replace(' ','',$this->rechargement->amount);
@@ -94,11 +87,11 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->reference = (string) time();
     	$this->rechargement->status = 'PENDING';
         $this->validate();
-        
+
     	$path = storage_path('app/public/');
-    
+
         if (!is_null($this->pj) && $this->pj->getSize() > 2000000){
-        
+
         	$this->alert('error', 'Fichier trop lourd la taille maximale est de 2M.', [
             	'position' => 'top-end',
             	'timer' => 3000,
@@ -106,17 +99,17 @@ class CreateRechargement extends ModalComponent
             	'text' => '',
             	'width' => '300',
         	]);
-        
+
         	return false;
         }
-    
+
         if ($this->pj != false) {
-        
+
             $this->rechargement->pj = $this->pj->store('pj','public');
         	$file = $path.$this->rechargement->pj;
-        
+
         } else {
-        
+
         	$this->alert('error', 'Veuillez charger la pièce jointe', [
             	'position' => 'top-end',
             	'timer' => 3000,
@@ -124,13 +117,13 @@ class CreateRechargement extends ModalComponent
             	'text' => '',
             	'width' => '300',
         	]);
-        
+
         	return false;
         }
-    
+
         $this->rechargement->user_id = $this->user->id;
         $this->rechargement->save();
-    
+
     	$data = [
         			"objet" => 'Demande de rechargement',
         			"pj" => $this->rechargement->pj,
@@ -138,14 +131,14 @@ class CreateRechargement extends ModalComponent
         			"agribusiness_name" => $this->user->agribusiness->name,
         			"file" => $file
         		];
-    	
+
         Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data) {
     		$message->to(['isholalamine41@gmail.com','ekjd06@yahoo.fr'],'')->subject($data["objet"]);
         	$message->attach($data["file"]);
 		});
-    	
+
     	$S3Aws = $this->S3Aws($file);
-    
+
     	$posId = $this->user->agribusiness->pos_id;
     	$senderNumber = $this->user->username_panelys;
     	$refpartner = $this->rechargement->reference;
@@ -153,7 +146,7 @@ class CreateRechargement extends ModalComponent
     	$comment = $this->rechargement->title;
     	// $amount = $this->rechargement->amount;
     	$amount = str_replace(' ','',$this->amount);
-    	
+
         $data = <<<DATA
          {"posId":"$posId",
          "senderNumber":"$senderNumber",
@@ -162,7 +155,7 @@ class CreateRechargement extends ModalComponent
          "comment":"$comment",
          "amount":"$amount"}
          DATA;
-	
+
     	$query = $this->user->RechargementS3AwsPanelys($data);
 
         $this->alert('success', 'Demande envoyé avec succès.', [
@@ -178,13 +171,13 @@ class CreateRechargement extends ModalComponent
         sleep(5);
         $this->loading = false;
         $this->emit('refreshList');
-       
-    
+
+
     	return redirect()->to('/rechargements/historique');
     }
 
 	public function S3Aws($file) {
-    
+
     	$bucketName = 'gelico-qa-s3-bucket';
         $IAM_KEY = 'AKIAUFBAR4KXUBL2CJ4V';
         $IAM_SECRET = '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';
@@ -202,16 +195,16 @@ class CreateRechargement extends ModalComponent
                     'region'  => 'us-east-1'
                 )
             );
-            
+
         } catch (Exception $e) {
-            
+
             die("Error: " . $e->getMessage());
         }
 
         $pathInS3 = 'https://s3.us-east-1.amazonaws.com/' . $bucketName .'/' . $keyName;
 
         try {
-            
+
            return $s3->putObject(
                 array(
                     'Bucket'=>$bucketName,

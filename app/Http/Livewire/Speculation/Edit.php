@@ -1,33 +1,31 @@
 <?php
 
-namespace App\Http\Livewire\Culture;
+namespace App\Http\Livewire\Speculation;
 
-use App\Models\Culture;
+use App\Models\Speculation;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
-class EditCulture extends ModalComponent
+class Edit extends ModalComponent
 {
     use LivewireAlert;
 
-    public $culture;
-    public $loading = false;
+    public $speculation;
 
     protected $rules = [
-        'culture.name' => 'required|string'
+        'speculation.speculation_name' => 'required|string',
     ];
 
-    public function mount(Culture $culture)
+    public function mount(Speculation $speculation)
     {
-        $this->culture = $culture;
+        $this->speculation = $speculation;
     }
 
     public function update()
     {
-        $this->loading = true;
         $this->validate();
 
-        $this->culture->update();
+        $this->speculation->update();
 
         $this->reset();
         $this->closeModal();
@@ -39,14 +37,15 @@ class EditCulture extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-        sleep(5);
-        $this->loading = false;
+
         $this->emit('refreshList');
     }
 
     public function render()
     {
-        return view('livewire.culture.edit-culture');
+        return view('livewire.speculation.edit', [
+            "speculations" => Speculation::orderBy('name')->get()
+        ]);
     }
 
 }
