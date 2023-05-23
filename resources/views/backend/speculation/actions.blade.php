@@ -15,7 +15,7 @@
                 <span class="inline-block bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none cursor-pointer focus:shadow-outline rounded shadow mx-1">{{ $nameOne }}</span>
             </a>
         @else
-            <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'culture.edit-culture', {{ json_encode(['culture' => $row->id]) }})">
+            <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'speculation.edit', {{ json_encode(['speculation' => $row->id]) }})">
                 <span class="bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 cursor-pointer outline-none focus:shadow-outline rounded shadow mx-1">
                     {{ $nameOne }}
                 </span>

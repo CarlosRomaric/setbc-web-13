@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
 @section('section-title') Liste des spéculations @endsection
 @section('content')
-    @livewire('culture.index')
+    @livewire('speculation.index')
 @endsection

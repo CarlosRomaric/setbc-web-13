@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use DateTimeInterface;
-
 class SealedBadge extends Model
 {
 
