@@ -31,7 +31,7 @@ class PlotTable extends DataTableComponent
 
     protected string $tableName = 'plots';
 
-  
+
     public function exportSelected()
     {
         return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
@@ -71,7 +71,7 @@ class PlotTable extends DataTableComponent
                 ->sortable(),
             Column::make('Spéculation', 'id')
                 ->format(function ($value, $column, $row) {
-                    return $row->culture ? $row->culture->name : "-";
+                    return $row->speculation ? $row->speculation->speculation_name : "-";
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
@@ -118,9 +118,8 @@ class PlotTable extends DataTableComponent
                     $q->orWhere('residence', 'like', '%'.$search.'%');
                     $q->orWhere('delegation', 'like', '%'.$search.'%');
                 });
-                $query->orWhereHas('culture', function ($q) use ($search) {
-                    $q->where('name', 'like', '%'.$search.'%');
-                    $q->orWhere('description', 'like', '%'.$search.'%');
+                $query->orWhereHas('speculation', function ($q) use ($search) {
+                    $q->where('speculation_name', 'like', '%'.$search.'%');
                 });
             });
     }

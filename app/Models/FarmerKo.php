@@ -3,23 +3,12 @@
 namespace App\Models;
 
 use App\Actions\GetSelectedYear;
-use DateTimeInterface;
 
 class FarmerKo extends Model
 {
     use RetrievingByTypeTrait;
 
     protected $table = 'farmers_ko';
-
-    protected $dates = [
-        'created_at',
-        'updated_at'
-    ];
-
-    protected function serializeDate(DateTimeInterface $date)
-    {
-        return $date->format('Y-m-d H:i:s');
-    }
 
     public function agribusiness()
     {

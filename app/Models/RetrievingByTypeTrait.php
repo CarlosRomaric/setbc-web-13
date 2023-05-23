@@ -8,11 +8,12 @@ trait RetrievingByTypeTrait
 {
     /**
      * @param Builder $builder
+     * @return Builder
      */
     public function scopeRetrievingByType(Builder $builder)
     {
         if (auth()->user()->isBuyerAdmin() || auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg()) {
-            
+
             if (auth()->user()->isBuyerAdmin()) {
                 $builder->where('buyer_id', '=', auth()->user()->buyer_id);
             }
@@ -31,10 +32,13 @@ trait RetrievingByTypeTrait
                 $q->whereIn('name', ['ADMINISTRATEUR', 'ADMIN. COOPERATIVE', 'ADMIN. ACHETEUR', 'DELEGATION', 'DELEGUE', 'PISTEUR', 'MAGASINIER']);
             });
         }
+
+        return $builder;
     }
 
     /**
      * @param Builder $builder
+     * @return Builder
      */
     public function scopeRetrievingFromFarmer(Builder $builder)
     {
@@ -51,10 +55,13 @@ trait RetrievingByTypeTrait
                 });
             }
         }
+
+        return $builder;
     }
 
     /**
      * @param Builder $builder
+     * @return Builder
      */
     public function scopeRetrievingForAgribusinessAndBuyer(Builder $builder)
     {
@@ -71,6 +78,8 @@ trait RetrievingByTypeTrait
                 $builder->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
             }
         }
+
+        return $builder;
     }
 
 }

@@ -47,6 +47,11 @@ class LoginController extends Controller
 
     public function showSignUpForm()
     {
+        $test = false;
+        if(env('env')=='qa' && isset(request()->test))
+        {
+            $test = true;
+        }
         // return view('backend.auth.sign-up',['area'=>$this->area(),'cities'=>$this->cities(),'delegations'=>Delegation::all(),'departements'=>Departement::all()]);
         return view('backend.auth.sign-up',['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }

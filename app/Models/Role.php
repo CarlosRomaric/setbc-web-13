@@ -2,28 +2,15 @@
 
 namespace App\Models;
 
-use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Role extends Model
 {
 
-    protected $dates = [
-        'created_at',
-        'updated_at',
-    ];
-
     public function roles()
     {
         return $this->belongsToMany(User::class, 'role_user');
-    }
-
-    public function scopeFilter($query, array $filters)
-    {
-        $query->when($filters['search'] ?? null, function ($query, $search) {
-            $query->where('name', 'like', '%'.$search.'%');
-        });
     }
 
     /**
@@ -56,11 +43,6 @@ class Role extends Model
     public function hasPermission(Permission $permission)
     {
         return $this->permissions()->get()->whereIn('id', $permission->id)->isNotEmpty();
-    }
-
-    protected function serializeDate(DateTimeInterface $date)
-    {
-        return $date->format('Y-m-d H:i:s');
     }
 
     public function scopeGetFromProfil(Builder $builder)
@@ -110,5 +92,7 @@ class Role extends Model
                 'MAGASINIER',
             ]);
         }
+
+        return $builder;
     }
 }

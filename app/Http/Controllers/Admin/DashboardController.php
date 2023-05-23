@@ -8,6 +8,7 @@ use App\Models\Agribusiness;
 use App\Models\PaiementFailed;
 use App\Models\PurchaseSms;
 use App\Models\Speculation;
+use App\Models\Storage;
 use App\Models\Year;
 use App\Models\YearStat;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -43,7 +44,8 @@ class DashboardController extends Controller
     {
         return [
             'total_purchase_weight'=> $this->total_purchase_weight()/1000,
-            'total_purchase_sms'=> $this->total_purchase_sms(),
+            //'total_purchase_sms'=> $this->total_purchase_sms(),
+            'total_purchase_sms'=> $this->total_stock_storage()/1000,
             'year'=> $this->year(),
             'year_name'=> $this->year_name(),
             'total_purchase' => $this->total_purchase(),
@@ -55,7 +57,7 @@ class DashboardController extends Controller
         	'achat_attendue' => round($this->achat_attendue(), 2),
         	'speculations' => Speculation::all(),
         	'total_purchase_day_weight' => $this->total_purchase_day_weight() / 1000,
-			'total_purchase_month_weight' => $this->total_purchase_month_weight() / 1000
+			'total_purchase_month_weight' => $this->total_purchase_month_weight() / 1000,
         ];
     }
 
@@ -480,6 +482,58 @@ class DashboardController extends Controller
         }
 
     	return redirect()->back();
+    }
+
+
+    private function total_stock_storage()
+    {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            // pas necessaire eux il voient rien de tous sa
+            return 0;
+        } elseif(auth()->user()->type == 'DELEGATION') {
+
+            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
+
+                    return $total + $agribusiness->storages->reduce(function ($total, $storage){
+
+                        return $total + $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+
+                            return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                                if($Verified_purchase_item->status=='CORRECT' && $year->id==$this->year->id)
+                                    return $t + $Verified_purchase_item->purchaseItem->weight;
+                                }
+                                
+                            ,0));
+
+                        }, 0);
+                
+                },0);
+
+            }, 0);
+
+        } else {
+
+            return auth()->user()->agribusiness->storages->reduce(function ($total, $storage){
+                
+                return $total + $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+
+                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                            $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                            if($Verified_purchase_item->status=='CORRECT' && $year->id==$this->year->id)
+                                return $t + $Verified_purchase_item->purchaseItem->weight;
+                            }
+                            
+                        ,0));
+
+                    }, 0);
+            
+            },0);
+        }
     }
 
 }

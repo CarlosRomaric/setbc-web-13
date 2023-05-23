@@ -3,22 +3,11 @@
 namespace App\Models;
 
 use App\Actions\GetSelectedYear;
-use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class Purchase extends Model
 {
-
-    protected $dates = [
-        'created_at',
-        'updated_at'
-    ];
-
-    protected function serializeDate(DateTimeInterface $date)
-    {
-        return $date->format('Y-m-d H:i:s');
-    }
 
     public function farmer()
     {

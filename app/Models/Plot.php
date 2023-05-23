@@ -2,29 +2,19 @@
 
 namespace App\Models;
 
-use DateTimeInterface;
 
 class Plot extends Model
 {
     use RetrievingByTypeTrait;
 
-    protected $dates = [
-        'created_at',
-        'updated_at'
-    ];
-
-    protected function serializeDate(DateTimeInterface $date)
-    {
-        return $date->format('Y-m-d H:i:s');
-    }
 
     public function farmer()
     {
         return $this->belongsTo(Farmer::class);
     }
 
-    public function culture()
+    public function speculation()
     {
-        return $this->belongsTo(Culture::class);
+        return $this->belongsTo(Speculation::class);
     }
 }
