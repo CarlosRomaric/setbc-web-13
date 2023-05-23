@@ -326,7 +326,7 @@ class User extends Authenticatable
 
     public function feeInverse($token, $amount, $number)
     {
-      $url = config('panelys-push.host')."/api/getFeesInverse";
+      $url = config('panelys-push.host')."/api/calculateFeesByAccount";
 
       $curl = curl_init($url);
       curl_setopt($curl, CURLOPT_URL, $url);

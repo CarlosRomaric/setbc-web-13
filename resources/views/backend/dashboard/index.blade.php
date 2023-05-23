@@ -295,8 +295,8 @@
                         <p class="text-xs text-gray-400 uppercase g">Quantités en stock</p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xl font-semibold g-title">{{ format_amount($data['total_purchase_sms']) }} <small>T
-
-                            </small></h1>
+                            
+                            </small></h1> 
                         </div>
                     </div>
                 </div>

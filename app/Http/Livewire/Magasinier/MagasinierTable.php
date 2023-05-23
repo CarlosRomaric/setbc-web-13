@@ -69,6 +69,7 @@ class MagasinierTable extends DataTableComponent
                 ->sortable(),
             Column::make('Contact', 'phone')
                 ->format(function ($value, $column, $row) {
+                    //dd($row->phone);
                     return $row->phone;
                 }),
             Column::make('Actions', 'id')
@@ -113,6 +114,7 @@ class MagasinierTable extends DataTableComponent
     
         return User::query()
             ->retrievingByType()
+            ->orderByDesc('created_at')
             //->orderBy('lastname')
             //->orderBy('firstname')
             ->orderByDesc('created_at')
