@@ -6,7 +6,7 @@
             @if(isset($userCount) && $userCount < 5)
             
                 @canany(['USER AJOUT'])
-                    <a href="#" class="btn-primary mr-5">{{ $userCount }}</a>
+                    
                     <a onclick="Livewire.emit('openModal', 'user.create-user')" class="btn-primary">Ajouter un utilisateur <i class='fa fa-plus' ></i></a>
                 @endcanany
                 @else
