@@ -296,8 +296,8 @@
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <label for="delegation_id" class="my-2"><h5>Délégation Regionale</h5></label>
-                    <select  name="delegation_id" class="select2 form-control" id="delegation_id"   data-placeholder="Délégation Regionale">
+                    <label for="delegation_id" class="my-2"><h5>Délégation regionale</h5></label>
+                    <select  name="delegation_id" class="select2 form-control" id="delegation_id"   data-placeholder="Délégation regionale">
                         <option value=""></option>
                         @foreach($delegations as $data)
                             <option value="{{$data->identifier}}" {{ old('delegation_id')==$data->id ? 'selected' : '' }}>{{$data->delegation_name}}</option>
@@ -327,34 +327,34 @@
                     <input type="text" name="sous_prefecture" class="form-control" placeholder="Sous-préfecture du siège ">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('sous_prefecture'))
-                    <p class="text-red-500 text-sm">Sous-Préfecture du siège obligatoire</p>
+                    <p class="text-red-500 text-sm">Sous-préfecture du siège obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <label for="area" class="my-2"><h5>Adresse géographique</h5></label>
-                    <input type="text" name="area" class="form-control" placeholder="Adresse géographique">
+                    <label for="area" class="my-2"><h5>Adresse physique</h5></label>
+                    <input type="text" name="area" class="form-control" placeholder="Adresse physique">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('area'))
-                    <p class="text-red-500 text-sm">Adrese géographique obligatoire</p>
+                    <p class="text-red-500 text-sm">Adrese physique obligatoire</p>
                     @endif
                 </div>
 
                 <div class="col-md-4" >
-                    <label for="address" class="my-2"><h5>Adresse Postale</h5></label>
-                    <input  class="form-control" name="address" placeholder="Adresse Postale" value="{{ old('address') }}">
+                    <label for="address" class="my-2"><h5>Adresse postale</h5></label>
+                    <input  class="form-control" name="address" placeholder="Adresse postale" value="{{ old('address') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('address'))
-                    <p class="text-red-500 text-sm">Adresse Postale obligatoire</p>
+                    <p class="text-red-500 text-sm">Adresse postale obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-12"></div>
 
                 <div class="col-md-4" >
-                    <label for="sections_number" class="my-2"><h5>Nombre de section </h5></label>
-                    <input  name="sections_number" type="text" maxlength="3" class="form-control" id="sections_number" placeholder="Nombre de section " value="{{ old('sections_number') }}">
+                    <label for="sections_number" class="my-2"><h5>Nombre de sections </h5></label>
+                    <input  name="sections_number" type="text" maxlength="3" class="form-control" id="sections_number" placeholder="Nombre de sections " value="{{ old('sections_number') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('sections_number'))
-                    <p class="text-red-500 text-sm">Nombre de section obligatoire</p>
+                    <p class="text-red-500 text-sm">Nombre de sections obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
@@ -366,17 +366,17 @@
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <label for="delegue_number" class="my-2"><h5>Nombre de Délégués</h5></label>
-                    <input  name="delegue_number" id="delegue_number" class="form-control" type="text" maxlength="7" placeholder="Nombre de Délégués " value="{{ old('delegue_number') }}">
+                    <label for="delegue_number" class="my-2"><h5>Nombre de délégués</h5></label>
+                    <input  name="delegue_number" id="delegue_number" class="form-control" type="text" maxlength="7" placeholder="Nombre de délégués " value="{{ old('delegue_number') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('delegue_number'))
-                    <p class="text-red-500 text-sm">Nombre de Délégués  obligatoire</p>
+                    <p class="text-red-500 text-sm">Nombre de délégués  obligatoire</p>
                     @endif
                 </div>
                 
                 <div class="col-md-4">
                     <div class="control-group">
-                        <label for="delegue_number" class="my-2"><h5>Liste des Banques (3 choix maximum)</h5></label>
+                        <label for="choice_bank" class="my-2"><h5>Liste des Banques (3 choix maximum)</h5></label>
                         <select id="select-bank" multiple name="choice_bank[]" class="demo-default">
                             <option   value="">Liste des Banques (3 choix maximum)</option>
                             <option   value="SGCI">SGCI</option>
@@ -417,9 +417,9 @@
                 
                 <div class="col-md-4">
                     <div class="control-group">
-                        <label for="select-certification" class="my-2"><h5>Liste des Certifications</h5></label>
+                        <label for="select-certification" class="my-2"><h5>Liste des certifications</h5></label>
                         <select id="select-certification" multiple name="certification_id[]" class="demo-default">
-                            <option   value="">Liste des Certifications </option>
+                            <option   value="">Liste des certifications </option>
                             @foreach ($certifications as $certification )
                                 <option   value="{{ $certification->id  }}">{{ $certification->name }} </option>
                             @endforeach
@@ -494,7 +494,7 @@
                     <!-- <div class="invalid-feedback"></div> -->
                     <p class="text-danger" id="errorEmailPcaContainer"></p>
                     @if($errors->has('email_pca'))
-                    <p class="text-red-500 text-sm">Adresse Email du PCA obligatoire</p>
+                    <p class="text-red-500 text-sm">Adresse email du PCA obligatoire</p>
                     @endif
                 </div> 
                 <div class="col-md-4" >
@@ -513,7 +513,7 @@
                     <input  class="form-control"  value="{{ old('managerfistname') }}" id="managername" name="managerfistname"  placeholder="Nom">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('managerfistname'))
-                    <p class="text-red-500 text-sm">Nom du Gérant obligatoire</p>
+                    <p class="text-red-500 text-sm">Nom du gérant obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
@@ -521,7 +521,7 @@
                     <input  class="form-control" value="{{ old('managerlastname') }}" id="managerlastname" name="managerlastname"  placeholder="Prénoms">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('managerlastname'))
-                    <p class="text-red-500 text-sm">Prénoms du Gérant obligatoire</p>
+                    <p class="text-red-500 text-sm">Prénoms du gérant obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
@@ -558,18 +558,18 @@
                 
                 <div class="col-md-12 py-2"></div>
                 <div class="col-md-4" >
-                    <label for="portrait_photo_manager"><h5>Photo d'identité du Gérant</h5></label>
+                    <label for="portrait_photo_manager"><h5>Photo d'identité du gérant</h5></label>
                     <input  class="dropify" name="portrait_photo_manager" type="file" data-max-file-size="2M" >
                     <!-- <div class="invalid-feedback"></div> -->
                     <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                     @if($errors->has('portrait_photo_manager'))
-                    <p class="text-red-500 text-sm">Photo d'identité du Gérant obligatoire</p>
+                    <p class="text-red-500 text-sm">Photo d'identité du gérant obligatoire</p>
                     @endif
                 </div>
                 
                 <div class="col-md-4" >
                     
-                    <label id="input-front-identity-manager-label"> <h5>Pièce d'identité du Gérant (Recto)</h5></label>
+                    <label id="input-front-identity-manager-label"> <h5>Pièce d'identité du gérant (Recto)</h5></label>
                     <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" >
                     <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                     <!-- <div class="invalid-feedback"></div> -->
@@ -579,12 +579,12 @@
                     @endif
                 </div>
                 <div class="col-md-4" class="pi-verso-manager">
-                    <label id="input-back-identity-manager-label"> <h5>Pièce d'identité du Gérant (Verso)</h5> </label>
+                    <label id="input-back-identity-manager-label"> <h5>Pièce d'identité du gérant (Verso)</h5> </label>
                     <input  class="dropify" id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
                     <small class="input-back-identity-manager-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('picture_back_identity_document_manager'))
-                    <p class="text-red-500 text-sm">Pièce d'identité du Gérant (Verso) obligatoire</p>
+                    <p class="text-red-500 text-sm">Pièce d'identité du gérant (Verso) obligatoire</p>
                     @endif
                 </div>
 
@@ -849,7 +849,7 @@
                             formCoop[0].reset();
                             Swal.fire({
                                 icon: 'success',
-                                title: 'La demande de coopérative a bien été enrégistré',
+                                title: 'La demande de coopérative a bien été enrégistrée',
                                 showConfirmButton: true,
                             }).then((result) => {
                                 // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"
@@ -947,7 +947,7 @@
           errorCoopEmailContainer.text('');
         } else {
           $(this).removeClass('valid').addClass('invalid');
-          errorCoopEmailContainer.text('Adresse e-mail Gérant invalide');
+          errorCoopEmailContainer.text('Adresse e-mail invalide');
         }
     });
 
@@ -965,7 +965,7 @@
 
         } else {
           $(this).removeClass('valid').addClass('invalid');
-          errorEmailPcaContainer.text('Adresse e-mail PCA invalide');
+          errorEmailPcaContainer.text('Adresse e-mail invalide');
         }
     });
 
@@ -983,7 +983,7 @@
           errorContainerDelegue.text('');
         } else {
           $(this).removeClass('valid').addClass('invalid');
-          errorContainerDelegue.text('Adresse e-mail point focal invalide');
+          errorContainerDelegue.text('Adresse e-mail invalide');
         }
     });
 
