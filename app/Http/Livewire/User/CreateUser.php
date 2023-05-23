@@ -27,6 +27,7 @@ class CreateUser extends ModalComponent
     public $showingAgribusiness = false;
     public $showingBuyer = false;
 	public $showingDelegation = false;
+    public $loading = false;
     
     protected $rules = [
         'user.reference' => 'required|string|unique:users,reference',
@@ -76,7 +77,7 @@ class CreateUser extends ModalComponent
         }
        
         $validator->validate();
-
+        $this->loading = true;
         $this->user->password = bcrypt($this->password);
         $this->user->type = $this->type;
        	$this->user->is_active = 1;
@@ -109,12 +110,13 @@ class CreateUser extends ModalComponent
 
         $this->alert('success', 'Enregistrement reussi.', [
             'position' => 'top-end',
-            'timer' => 3000,
+            'timer' => 6000,
             'toast' => true,
             'text' => '',
             'width' => '300',
         ]);
-
+        sleep(5);
+        $this->loading = false;
         $this->emit('refreshList');
         $this->emit('Index');
     }
