@@ -2,7 +2,6 @@
 
 namespace App\Http\Livewire\DelegueSave;
 
-use App\Models\Permission;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -72,7 +71,7 @@ class DelegueSaveTable extends DataTableComponent
                     ->sortable(),
                 Column::make('Statut')
                     ->format(function ($value, $column, $row) {
-    
+
                         if($row->status==0):
                             return 'En attente de validation CCC';
                         elseif($row->status==1):
@@ -80,7 +79,7 @@ class DelegueSaveTable extends DataTableComponent
                         elseif($row->status==3):
                             return 'Création de compte refusé';
                         endif;
-    
+
                     }),
                 // Column::make('Actions', 'id')
                 //     ->format(function($value, $column, $row) {
@@ -93,7 +92,7 @@ class DelegueSaveTable extends DataTableComponent
                 //         }
                 //         return null;
                 //     })
-                ];  
+                ];
         }else{
             return [
                 Column::make('Matricule', 'reference')
@@ -107,7 +106,7 @@ class DelegueSaveTable extends DataTableComponent
                     ->sortable(),
                 Column::make('Statut')
                     ->format(function ($value, $column, $row) {
-    
+
                         if($row->status==0):
                             return 'En attente de validation CCC';
                         elseif($row->status==1):
@@ -115,7 +114,7 @@ class DelegueSaveTable extends DataTableComponent
                         elseif($row->status==3):
                             return 'Création de compte refusé';
                         endif;
-    
+
                     }),
                 Column::make('Actions', 'id')
                     ->format(function($value, $column, $row) {
@@ -128,17 +127,17 @@ class DelegueSaveTable extends DataTableComponent
                         }
                         return null;
                     })
-                ];  
+                ];
         }
-      
-        
+
+
     }
 
     public function query(): Builder
     {
-        
+
     	if(auth()->user()->type=="COOPERATIVE"){
-    
+
             return DelegueSave::query()
                 ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
                 ->where('status','<>',2)
@@ -151,7 +150,7 @@ class DelegueSaveTable extends DataTableComponent
                     $query->orWhere('phone', 'like', '%'.$search.'%');
                 });
         }
-        
+
         return DelegueSave::query()
         ->where('status','<>',2)
         ->orderByDesc('created_at')

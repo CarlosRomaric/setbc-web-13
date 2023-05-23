@@ -20,7 +20,6 @@ class CreateDepartementsTable extends Migration
             $table->string('code_ccc')->nullable();
             $table->bigInteger('region_id')->index()->nullable()->unsigned();
             $table->timestamps();
-            $table->softDeletes();
 
             $table->foreign('delegation_id')
             ->references('id')

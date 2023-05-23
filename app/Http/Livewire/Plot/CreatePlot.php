@@ -2,9 +2,9 @@
 
 namespace App\Http\Livewire\Plot;
 
-use App\Models\Culture;
 use App\Models\Farmer;
 use App\Models\QuotaFarmer;
+use App\Models\Speculation;
 use App\Models\Year;
 use App\Models\Plot;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -23,7 +23,7 @@ class CreatePlot extends ModalComponent
         'plot.longitude' => 'nullable|string',
         'plot.created_year' => 'nullable|string',
         'plot.farmer_id' => 'required|string',
-        'plot.culture_id' => 'required|string',
+        'plot.speculation_id' => 'required|string',
     ];
 
     public function mount(Farmer $farmer)
@@ -33,7 +33,7 @@ class CreatePlot extends ModalComponent
     }
 
     public function save()
-    {   
+    {
 
         if(!is_null($this->farmer->id)){
 
@@ -42,10 +42,10 @@ class CreatePlot extends ModalComponent
         $this->loading = true;
         $this->validate();
 
-    
+
         $this->plot->save();
-    
-    
+
+
         $quota_farmer = new QuotaFarmer;
         $plots = 0;
     	$year = Year::where('state',1)->first();
@@ -73,14 +73,14 @@ class CreatePlot extends ModalComponent
         sleep(5);
         $this->loading = false;
         $this->emit('refreshList');
-    
+
     	header("Refresh:0");
     }
 
     public function render()
     {
         return view('livewire.plot.create-plot', [
-            'cultures' => Culture::orderBy('name')->get(),
+            'speculations' => Speculation::orderBy('name')->get(),
             'farmers' => Farmer::retrievingByType()
                 ->orderBy('lastname')
                 ->orderBy('firstname')

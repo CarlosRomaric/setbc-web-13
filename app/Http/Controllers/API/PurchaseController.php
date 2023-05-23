@@ -699,12 +699,9 @@ class PurchaseController extends Controller
             ]);
 
         	$verifiedPurchaseReceipt = VerifiedPurchase::with(['items' => function($query) use($item) {
-                $query->where('code', $item->code);
-            }, 'purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'user', 'storage'])
-                ->where('id', '=', $verifiedPurchase->id)
-                ->whereHas('items', function ($query) use($item) {
                     $query->where('code', $item->code);
-                })
+                }, 'purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'user', 'storage'])
+                ->where('id', '=', $verifiedPurchase->id)
                 ->first();
 
             $data->push($verifiedPurchaseReceipt);

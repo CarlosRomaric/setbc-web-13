@@ -76,36 +76,36 @@ class YearTable extends DataTableComponent
                         if($row->state==0){
                             $state =  "En attende d'activation";
                         }
-    
+
                         $data = '<div class="flex flex-row text-cent">
                             <div class="flex flex-col px">
                                 <div class="text-md font-bold">'.$row->name.'</div>
                                 <div class="text-md font-bold" style="font-size:12px">('.$row->type.' - '.$state.')</div>
                             </div>
                         </div>';
-    
+
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Période')
                     ->format(function($value, $column, $row) {
-    
+
                         $start = date('d-m-Y',strtotime($row->year_start_at));
                         $end = date('d-m-Y',strtotime($row->year_end_at));
-    
+
                         $data = '<div class="flex flex-row text-cent">
                             <div class="flex flex-col px">
                                 <div class="text-md font-bolder">Du <b>'.$start.'</b></div>
                                 <div class="text-md font-bolder">Au <b>'.$end.'</b></div>
                             </div>
                         </div>';
-    
+
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Quantitée attendue (KG)')
                     ->format(function($value, $column, $row) {
-    
+
                         $data = 0;
-    
+
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
                             foreach($row->quotaFarmers()->get() as $quota_farmer) {
                                 $data += $quota_farmer->quota;
@@ -117,9 +117,9 @@ class YearTable extends DataTableComponent
                                 }
                             }
                         endif;
-    
+
                         $data = '<b>'.format_double($data).'</b>';
-    
+
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Quantitée achetée (KG)')
@@ -130,9 +130,9 @@ class YearTable extends DataTableComponent
                                     return $t + $item->weight;
                                 }, 0));
                             }, 0);
-    
+
                         } elseif(auth()->user()->type == 'DELEGATION') {
-    
+
                             $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
                                 return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
                                     return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
@@ -142,9 +142,9 @@ class YearTable extends DataTableComponent
                                     }, 0);
                                 }, 0);
                             }, 0);
-    
+
                         } else {
-    
+
                             $data = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
                                 return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
                                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -153,7 +153,7 @@ class YearTable extends DataTableComponent
                                 }, 0);
                             }, 0);
                         }
-    
+
                         $data = format_double($data);
                         return view('backend.actions.html', compact('data'));
                     }),
@@ -183,36 +183,36 @@ class YearTable extends DataTableComponent
                         if($row->state==0){
                             $state =  "En attende d'activation";
                         }
-    
+
                         $data = '<div class="flex flex-row text-cent">
                             <div class="flex flex-col px">
                                 <div class="text-md font-bold">'.$row->name.'</div>
                                 <div class="text-md font-bold" style="font-size:12px">('.$row->type.' - '.$state.')</div>
                             </div>
                         </div>';
-    
+
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Période')
                     ->format(function($value, $column, $row) {
-    
+
                         $start = date('d-m-Y',strtotime($row->year_start_at));
                         $end = date('d-m-Y',strtotime($row->year_end_at));
-    
+
                         $data = '<div class="flex flex-row text-cent">
                             <div class="flex flex-col px">
                                 <div class="text-md font-bolder">Du <b>'.$start.'</b></div>
                                 <div class="text-md font-bolder">Au <b>'.$end.'</b></div>
                             </div>
                         </div>';
-    
+
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Quantitée attendue (KG)')
                     ->format(function($value, $column, $row) {
-    
+
                         $data = 0;
-    
+
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
                             foreach($row->quotaFarmers()->get() as $quota_farmer) {
                                 $data += $quota_farmer->quota;
@@ -224,9 +224,9 @@ class YearTable extends DataTableComponent
                                 }
                             }
                         endif;
-    
+
                         $data = '<b>'.format_double($data).'</b>';
-    
+
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Quantitée achetée (KG)')
@@ -237,9 +237,9 @@ class YearTable extends DataTableComponent
                                     return $t + $item->weight;
                                 }, 0));
                             }, 0);
-    
+
                         } elseif(auth()->user()->type == 'DELEGATION') {
-    
+
                             $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
                                 return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
                                     return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
@@ -249,9 +249,9 @@ class YearTable extends DataTableComponent
                                     }, 0);
                                 }, 0);
                             }, 0);
-    
+
                         } else {
-    
+
                             $data = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
                                 return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
                                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -260,7 +260,7 @@ class YearTable extends DataTableComponent
                                 }, 0);
                             }, 0);
                         }
-    
+
                         $data = format_double($data);
                         return view('backend.actions.html', compact('data'));
                     }),
@@ -273,26 +273,26 @@ class YearTable extends DataTableComponent
                     }),
                 Column::make('Action(s)', 'id')
                     ->format(function($value, $column, $row) {
-    
+
                         if (Gate::check('CAMPAGNE EDITION')) {
-    
+
                             $nameTwo = "";
                             $linkTwo = "";
                             $nameOne = "";
                             $linkThree = "";
                             $nameThree = "Consulter";
-    
+
                             if (Gate::check('ACTIVE CAMPAGNE')) {
                                 if ($row->state == 0) {
                                     $nameTwo = "Activer";
                                     $linkTwo = route('backend.years.activer', ['year' => $value]);
                                 }
                             }
-    
+
                             if ($row->state == 0):
                                 $nameOne = "Modifier";
                             endif;
-    
+
                             return view('backend.year.actions', compact('nameOne','linkTwo','nameTwo','linkThree','nameThree', 'row'));
                         }
                         return null;
@@ -310,7 +310,6 @@ class YearTable extends DataTableComponent
                 $query->where('name', 'like', '%'.$search.'%');
                 $query->orWhere('type', 'like', '%'.$search.'%');
                 $query->orWhere('price', 'like', '%'.$search.'%');
-                // $query->orWhere('price', 'like', '%'.$search.'%');
             });
     }
 }
