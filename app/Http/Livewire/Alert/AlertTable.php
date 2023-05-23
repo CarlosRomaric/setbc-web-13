@@ -110,6 +110,7 @@ class AlertTable extends DataTableComponent
     {
         return Alert::query()
             ->with(['order'])
+            ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
                  $query->where('message', 'like', '%'.$search.'%');
             });

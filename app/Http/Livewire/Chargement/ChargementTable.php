@@ -22,6 +22,7 @@ class ChargementTable extends DataTableComponent
 
     protected $listeners = ['refreshList' => 'query'];
     public $lot;
+    public $usernametest;
 
     public array $sortNames = [
         'created_at' => 'Crée le',
@@ -38,7 +39,7 @@ class ChargementTable extends DataTableComponent
     {
         return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
     }
-    
+
     public function mount()
     {
         $this->lot = new Lot();
@@ -66,12 +67,14 @@ class ChargementTable extends DataTableComponent
 
     public function columns(): array
     {
-        
+
         return [
             Column::make('Référence','reference'),
             Column::make('Utilisateur')
             ->format(function ($value, $column, $row) {
+                //dd(auth()->user()->firstname);
                 return $row->user->firstname.' '.$row->user->lastname;
+
             }),
             Column::make('Quantité','quantity'),
             Column::make('Quantité chargée')
@@ -90,7 +93,7 @@ class ChargementTable extends DataTableComponent
                 $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0);
-                
+
                 return $load_quantity==$row->quantity ? 'Chargement éffectué' : 'Chargement initié';
 
             }),
@@ -100,36 +103,37 @@ class ChargementTable extends DataTableComponent
             }),
             Column::make('Action(s)', 'id')
             ->format(function($value, $column, $row) {
-                
-                $nameOne = '';   
+
+                $nameOne = '';
                 $nameTwo = '';
                 $nameThree = '';
 
                 $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0);
-                
-           		// if(Gate::check('CHARGEMENT DETAIL AJOUT') && $load_quantity<$row->quantity) {    
+
+           		// if(Gate::check('CHARGEMENT DETAIL AJOUT') && $load_quantity<$row->quantity) {
                 //     $nameThree = 'Ajouter un chargement';
                 // }
 
-                if(Gate::check('CHARGEMENT TRANSFERT') && $load_quantity == $row->quantity) {    
+                if(Gate::check('CHARGEMENT TRANSFERT') && $load_quantity == $row->quantity) {
                     $nameThree = 'Transferer';
                     //$linkThree = route('backend.chargement_transfert',['id'=>$row->id]);
                 }
-                
-           		if(Gate::check('CHARGEMENT DETAIL LISTE')) {    
+
+           		if(Gate::check('CHARGEMENT DETAIL LISTE')) {
                     $nameTwo = 'Détails';
                     $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 }
                 if(auth()->user()->type=="ADG"){
 
                 }
-           		if(Gate::check('CHARGEMENT EDITION') && $load_quantity < $row->quantity) {    
+           		if(Gate::check('CHARGEMENT EDITION') && $load_quantity < $row->quantity) {
            			$nameOne = "Modifier";
         		}
 
-                return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
+                //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
+                return view('backend.chargement.actions', compact('nameOne','nameTwo','linkTwo','row'));
             })
         ];
     }
@@ -143,8 +147,8 @@ class ChargementTable extends DataTableComponent
         }
         //dd($userCoopId);
 
-        if(auth()->user()->type=="COOPERATIVE"){
-          
+        if (auth()->user()->type == "COOPERATIVE") {
+
             $chargements= Chargement::query()
             ->orderByDesc('created_at')
             ->whereIn('user_id', $userCoopId)
@@ -155,7 +159,7 @@ class ChargementTable extends DataTableComponent
             return $chargements;
         }
 
-        if(auth()->user()->type=="ADG"){
+        if (auth()->user()->type == "ADG") {
             //dd()
             return Chargement::query()
             ->orderByDesc('created_at')

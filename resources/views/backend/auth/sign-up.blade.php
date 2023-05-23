@@ -849,7 +849,7 @@
                             formCoop[0].reset();
                             Swal.fire({
                                 icon: 'success',
-                                title: 'La demande de coopérative a bien été enrégistré',
+                                title: 'La demande de coopérative a bien été enrégistrée',
                                 showConfirmButton: true,
                             }).then((result) => {
                                 // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"

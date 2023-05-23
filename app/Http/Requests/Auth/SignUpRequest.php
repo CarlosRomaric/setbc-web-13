@@ -100,6 +100,7 @@ class SignUpRequest extends FormRequest
             'managerfistname.required'=>'Le champ nom du gérant doit etre obligatoire',
             'managerlastname.required'=>'Le champ prénom du gérant doit etre obligatoire',
             'address.required'=>'Le champ adresse postale doit etre obligatoire',
+            'matricule.required'=>'Le champ code de la société coopérative doit etre obligatoire',
         ];
     }
 }

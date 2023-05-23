@@ -109,6 +109,7 @@ class Table extends DataTableComponent
     public function query(): Builder
     {
         return FarmerKo::query()
+            ->orderByDesc('created_at')
             ->latest()
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('identifier', 'like', '%'.$search.'%');

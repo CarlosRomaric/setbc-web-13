@@ -23,7 +23,7 @@ class CreateDelegue extends ModalComponent
         'user.reference' => 'required|string|unique:users,reference',
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
-        'user.email' => 'required|email||unique:users,email|min:8',
+        //'user.email' => 'required|email||unique:users,email|min:8',
         'user.username' => 'required|unique:users,username',
         'user.phone' => 'required|unique:users,phone|numeric|digits:10',
         'password' => 'required|min:4|same:password_confirmation',
@@ -41,6 +41,7 @@ class CreateDelegue extends ModalComponent
 
         $this->user->password = bcrypt($this->password);
         $this->user->type = "DELEGUE";
+        $this->user->email = $this->user->phone.'@setbc.ci';
     
     	if(is_null($this->agribusiness_id)){
 	        $this->user->agribusiness_id = request()->user()->agribusiness_id;
@@ -55,7 +56,7 @@ class CreateDelegue extends ModalComponent
         	$this->user->first_activation = 1;
         	$this->user->is_active = 1;
         }
-        	
+        
         $this->user->save(); 
     
     	$sms = new OSms();
