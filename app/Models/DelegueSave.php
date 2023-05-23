@@ -2,15 +2,8 @@
 
 namespace App\Models;
 
-use DateTimeInterface;
-
 class DelegueSave extends Model
 {
-
-    protected $dates = [
-        'created_at',
-        'updated_at'
-    ];
 
     public static function post($token, $delegue_save, $pos_id)
     {

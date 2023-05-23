@@ -2,10 +2,7 @@
 
 namespace App\Http\Livewire\Delegation;
 
-use App\Models\Culture;
-use App\Models\Farmer;
 use App\Models\Delegation;
-use App\Models\Sealed;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
@@ -33,7 +30,7 @@ class CreateDelegation extends ModalComponent
 
     public function save()
     {
-       
+
         $this->loading = true;
         $this->validate();
         $this->delegation->save();

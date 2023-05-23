@@ -3,15 +3,14 @@
 use App\Http\Controllers\Admin\AgribusinessController;
 use App\Http\Controllers\Admin\BuyerController;
 use App\Http\Controllers\Admin\CertificationController;
-use App\Http\Controllers\Admin\CultureController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\DelegueController;
 use App\Http\Controllers\Admin\DelegueSaveController;
 use App\Http\Controllers\Admin\FarmerController;
 use App\Http\Controllers\Admin\AlertController;
- use App\Http\Controllers\Admin\FarmerImportController;
- use App\Http\Controllers\Admin\FarmerKoController;
- use App\Http\Controllers\Admin\RechargeRequestController;
+use App\Http\Controllers\Admin\FarmerImportController;
+use App\Http\Controllers\Admin\FarmerKoController;
+use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\LogoutController;
 use App\Http\Controllers\Admin\MagasinierController;
@@ -27,6 +26,7 @@ use App\Http\Controllers\Admin\LotController;
 use App\Http\Controllers\Admin\ResetPasswordController;
 use App\Http\Controllers\Admin\DelegationController;
 use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SpeculationController;
 use App\Http\Controllers\Admin\StorageController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\UserRoleController;
@@ -91,7 +91,7 @@ Route::name('backend.')->group(function () {
         });
 
         Route::prefix('speculations')->group(function() {
-            Route::get('/', [CultureController::class, 'index'])->name('cultures.index');
+            Route::get('/', [SpeculationController::class, 'index'])->name('speculations.index');
         });
 
         Route::prefix('magasins')->group(function() {

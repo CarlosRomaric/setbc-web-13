@@ -73,7 +73,7 @@
                         </div>
                         <div class="flex flex-col bg-white p-2 mt-2">
                             <h1 class="text-md font-bold">Produits cultivés</h1>
-                            <h1 class="text-md">{{ $plot->culture ? "{$plot->culture->name}" : "" }}</h1>
+                            <h1 class="text-md">{{ $plot->speculation ? "{$plot->speculation->speculation_name}" : "" }}</h1>
                         </div>
                     </div>
                     <div id="mapid"></div>

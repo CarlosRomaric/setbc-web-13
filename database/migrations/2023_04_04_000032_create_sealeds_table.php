@@ -18,11 +18,9 @@ class CreateSealedsTable extends Migration
             $table->string('code')->nullable();
             $table->string('statut')->nullable(); // USED, NO USED
             $table->uuid('lot_id')->index()->nullable();
-            $table->uuid('purchase_id')->index()->nullable();
             $table->uuid('sealed_badge_id')->index()->nullable();
-            $table->uuid('purchase_item_id')->index()->nullable();
             $table->timestamps();
-          
+
             $table->foreign('lot_id')
                 ->references('id')
                 ->on('lots')
@@ -30,12 +28,7 @@ class CreateSealedsTable extends Migration
 
             $table->foreign('sealed_badge_id')
                 ->references('id')
-                ->on('purchase_items')
-                ->onDelete('cascade');
-            
-            $table->foreign('purchase_item_id')
-                ->references('id')
-                ->on('purchase_items')
+                ->on('sealed_badges')
                 ->onDelete('cascade');
         });
     }

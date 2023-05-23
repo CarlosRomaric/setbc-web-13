@@ -16,11 +16,11 @@
                         Nom de la spéculation
                     </label>
                     <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('culture.name') ? ' border-red-500' : '' }} rounded
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('speculation.speculation_name') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="culture.name"
+                        wire:model.lazy="speculation.speculation_name"
                         name="name" id="name" type="text" placeholder="Nom de la spéculation">
-                    @error('culture.name')
+                    @error('speculation.speculation_name')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>

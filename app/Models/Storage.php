@@ -2,8 +2,6 @@
 
 namespace App\Models;
 
-use DateTimeInterface;
-
 class Storage extends Model
 {
     use RetrievingByTypeTrait;
@@ -12,16 +10,6 @@ class Storage extends Model
         'cacao_stock',
         'cafe_stock',
     ];
-
-    protected $dates = [
-        'created_at',
-        'updated_at'
-    ];
-
-    protected function serializeDate(DateTimeInterface $date)
-    {
-        return $date->format('Y-m-d H:i:s');
-    }
 
     public function agribusiness()
     {

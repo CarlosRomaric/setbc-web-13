@@ -2,23 +2,11 @@
 
 namespace App\Models;
 
-use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 class PaiementFailed extends Model
-{ 
-
+{
 	protected $table = 'paiement_failed';
-
-    protected $dates = [
-        'created_at',
-        'updated_at'
-    ];
-
-    protected function serializeDate(DateTimeInterface $date)
-    {
-        return $date->format('Y-m-d H:i:s');
-    }
 
     public function user()
     {
@@ -30,7 +18,7 @@ class PaiementFailed extends Model
     	return $builder->where('status', '=', 'IMPAYE');
     }
 
-	public function scopeFromAgribusinessAndBuyer(Builder $builder) 
+	public function scopeFromAgribusinessAndBuyer(Builder $builder)
     {
    		if (auth()->user()->isBuyerAdmin() || auth()->user()->isAgribusinessAdmin()) {
             if (auth()->user()->isBuyerAdmin()) {
@@ -45,6 +33,8 @@ class PaiementFailed extends Model
                 });
             }
         }
+
+   		return $builder;
     }
 
 }

@@ -7,9 +7,8 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
 
-class CultureController extends Controller
+class SpeculationController extends Controller
 {
 
     /**
@@ -18,8 +17,9 @@ class CultureController extends Controller
      */
     public function index()
     {
+
         $this->authorize('SPECULATION LISTE');
 
-        return view('backend.culture.index');
+        return view('backend.speculations.index');
     }
 }

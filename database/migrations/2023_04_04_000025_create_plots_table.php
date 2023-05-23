@@ -20,7 +20,7 @@ class CreatePlotsTable extends Migration
             $table->double('longitude')->nullable();
             $table->string('created_year')->nullable();
             $table->uuid('farmer_id')->index();
-            $table->uuid('culture_id')->index();
+            $table->uuid('speculation_id')->index();
             $table->timestamps();
 
             $table->foreign('farmer_id')
@@ -28,9 +28,9 @@ class CreatePlotsTable extends Migration
                 ->on('farmers')
                 ->onDelete('cascade');
 
-            $table->foreign('culture_id')
+            $table->foreign('speculation_id')
                 ->references('id')
-                ->on('cultures')
+                ->on('speculations')
                 ->onDelete('cascade');
         });
     }

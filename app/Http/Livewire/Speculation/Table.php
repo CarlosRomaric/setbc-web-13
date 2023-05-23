@@ -1,8 +1,8 @@
 <?php
 
-namespace App\Http\Livewire\Culture;
+namespace App\Http\Livewire\Speculation;
 
-use App\Models\Culture;
+use App\Models\Speculation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -12,14 +12,14 @@ use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 
-class CultureTable extends DataTableComponent
+class Table extends DataTableComponent
 {
     use LivewireAlert;
 
     protected $listeners = ['refreshList' => 'query'];
 
     public array $sortNames = [
-        'name' => 'Nom de la spéculation',
+        'name' => 'Nom',
     ];
 
     public array $bulkActions = [
@@ -27,7 +27,7 @@ class CultureTable extends DataTableComponent
         //'destroySelected' => 'Suppression',
     ];
 
-    protected string $tableName = 'cultures';
+    protected string $tableName = 'speculations';
 
     public function exportSelected()
     {
@@ -36,46 +36,38 @@ class CultureTable extends DataTableComponent
 
     public function destroySelected()
     {
-        if ($this->selectedKeys() < 1) {
-            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+        if (count($this->selectedKeys()) < 1) {
+            $this->alert('success', 'Veuillez sélectionnez les lignes à supprimer.', [
                 'position' => 'top-end',
                 'timer' => 3000,
                 'toast' => true,
                 'text' => '',
-                'width' => '300',
+                'width' => '400',
             ]);
 
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
                 ->delete();
+            $this->resetAll();
         }
-
-        $this->resetAll();
     }
 
     public function columns(): array
     {
         return [
-            Column::make('Nom de la spéculation', 'name')
-                ->sortable(),
-            Column::make('TOTAL ACHETÉ')
-                ->format(function ($value, $column, $row) {
-                    return 0;
-                }),
-            Column::make('EN COURS DE RECEPTION')
-                ->format(function ($value, $column, $row) {
-                    return 0;
-                }),
-            Column::make('RÉCEPTIONNÉ')
-                ->format(function ($value, $column, $row) {
-                    return 0;
-                }),
+            Column::make('Nom', 'speculation_name'),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
+                    $nameOne = "";
+                    $linkOne = "";
+                    $nameTwo = "";
+                    $linkTwo = "";
+                    $nameThree = "";
+                    $linkThree = "";
                     if (Gate::check('SPECULATION EDITION')) {
                         $nameOne = "Modifier";
-                        return view('backend.culture.actions', compact('nameOne', 'row'));
+                        return view('backend.speculations.actions', compact('nameOne', 'row'));
                     }
                     return null;
                 })
@@ -84,6 +76,6 @@ class CultureTable extends DataTableComponent
 
     public function query(): Builder
     {
-        return Culture::query()->orderByDesc('name');
+        return Speculation::query()->orderByDesc('name');
     }
 }
