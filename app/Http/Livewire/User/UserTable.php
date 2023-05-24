@@ -105,11 +105,13 @@ class UserTable extends DataTableComponent
 
     public function query(): Builder
     {
-        if(auth()->user()->type="COOPERATIVE"){
+        if(auth()->user()->type=="COOPERATIVE"){
             return User::query()
         	->retrievingByType()
             ->orderByDesc('created_at')
             ->where('type','=','COOPERATIVE')
+            ->orWhere('type','=','COOPERATIVE-SUPERVISEUR')
+            ->where('username_panelys','=',auth()->user()->username_panelys)
             //->orderBy('firstname')
             ->when($this->getFilter('search'), function ($query, $search) {
             	$query->retrievingByType();
@@ -123,8 +125,30 @@ class UserTable extends DataTableComponent
                 });
             });
         }
-        return User::query()
+        //dd(auth()->user()->role_user->id);
+        if(auth()->user()->type=="COOPERATIVE-SUPERVISEUR"){
+            //dd(auth()->user()->agribusiness_id);
+            return User::query()
         	->retrievingByType()
+            ->orderByDesc('created_at')
+            ->where('username_panelys','=',auth()->user()->username_panelys)
+            //->orderBy('firstname')
+            ->when($this->getFilter('search'), function ($query, $search) {
+            	$query->retrievingByType();
+                $query->where('lastname', 'like', '%'.$search.'%');
+                $query->orWhere('firstname', 'like', '%'.$search.'%');
+                $query->orWhere('email', 'like', '%'.$search.'%');
+            	$query->orWhere('phone', 'like', '%'.$search.'%');
+            	$query->orWhere('username', 'like', '%'.$search.'%');
+                $query->orWhereHas('roles',function ($q) use ($search) {
+                    $q->where('name', 'like', '%'.$search.'%');
+                });
+            });
+        }
+        
+            return User::query()
+        	->retrievingByType()
+            ->orderByDesc('created_at')
             //->orderBy('lastname')
             //->orderBy('firstname')
             ->when($this->getFilter('search'), function ($query, $search) {
@@ -138,5 +162,8 @@ class UserTable extends DataTableComponent
                     $q->where('name', 'like', '%'.$search.'%');
                 });
             });
+       
+
+        
     }
 }

@@ -11,6 +11,7 @@ class EditRole extends ModalComponent
     use LivewireAlert;
 
     public $role;
+    public $loading = false;
 
     protected $rules = [
         'role.name' => 'required|unique:roles,name',
@@ -26,9 +27,12 @@ class EditRole extends ModalComponent
         $this->validate();
 
         $this->role->update();
-
+        $this->loading = true;
         $this->reset();
         $this->closeModal();
+
+        sleep(5);
+        $this->loading = false;
 
         $this->alert('success', 'Modification reussie.', [
             'position' => 'top-end',
