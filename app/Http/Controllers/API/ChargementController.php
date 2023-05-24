@@ -53,12 +53,14 @@ class ChargementController extends Controller
     public function store(ChargementCreateRequest $request)
     {
         try {
+
             $items = $request->get('items');
 
             $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
             $chargement = Chargement::find($items[0]['chargement_id']);
             $chargement->update([
-                'status' => $request->get('status')
+                'status' => $request->get('status'),
+                'load_quantity' => $totalWeight
             ]);
 
 //            if ($chargement->quantity < $totalWeight) {
@@ -120,10 +122,9 @@ class ChargementController extends Controller
         }
     }
 
-	public function sidore()
+	public function sidore(Request $request)
     {
-
-    	if (!$request->user()->isPartner()) {
+    	if ( ! $request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."

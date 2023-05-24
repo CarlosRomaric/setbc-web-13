@@ -20,6 +20,7 @@ use App\Http\Controllers\API\StorageController;
 use App\Http\Controllers\API\PaiementController;
 use App\Http\Controllers\API\PurchaseSmsController;
 use App\Http\Controllers\API\PushController;
+use App\Http\Controllers\API\TransactionHistoryController;
 use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\PanelysController;
 use App\Http\Controllers\API\YearController;
@@ -100,14 +101,17 @@ Route::prefix('v1/')->group(function () {
 
 	Route::post('update-farmer-phone', [PanelysController::class, 'updatePhoneNumber']);
 
-    Route::get('purchases-sidore', [PurchaseController::class, 'sidore']);
-    Route::get('transactions-sidore', [PurchaseController::class, 'transactions']);
+    Route::get('purchases-sidore', [TransactionHistoryController::class, 'sidore']);
+    Route::get('transactions-sidore', [TransactionHistoryController::class, 'transactions']);
+
     Route::post('update-pos-id', [AgribusinessController::class, 'updatePosId']);
     Route::post('create-coop', [AgribusinessController::class, 'createAgribusiness']);
+
     Route::post('create-delegue', [UserController::class, 'createDelegue']);
     Route::post('update-status-rechargement', [RechargementController::class, 'updateStatus']);
     Route::post('update-delegue', [UserController::class, 'updateDelegue']);
     Route::post('status-coop', [AgribusinessController::class, 'disabledAgribusiness']);
+
     Route::get('chargements-sidore', [ChargementController::class, 'sidore']);
 
 });
