@@ -45,7 +45,7 @@ class DashboardController extends Controller
         return [
             'total_purchase_weight'=> $this->total_purchase_weight()/1000,
             //'total_purchase_sms'=> $this->total_purchase_sms(),
-            'total_purchase_sms'=> $this->total_stock_storage()/1000,
+            'total_stock_storage'=> $this->total_stock_storage()/1000,
             'year'=> $this->year(),
             'year_name'=> $this->year_name(),
             'total_purchase' => $this->total_purchase(),

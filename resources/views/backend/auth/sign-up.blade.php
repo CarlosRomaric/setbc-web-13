@@ -357,20 +357,21 @@
                     <p class="text-red-500 text-sm">Nombre de sections obligatoire</p>
                     @endif
                 </div>
-                <div class="col-md-4" >
-                    <label for="producers_number" class="my-2"><h5>Nombre de producteurs</h5></label>
-                    <input  name="producers_number" id="producers_number" type="text" maxlength="4" class="form-control" placeholder="Nombre de producteurs " value="{{ old('producers_number') }}">
-                    <!-- <div class="invalid-feedback"></div> -->
-                    @if($errors->has('producers_number'))
-                    <p class="text-red-500 text-sm">Nombre de producteurs obligatoires</p>
-                    @endif
-                </div>
+               
                 <div class="col-md-4" >
                     <label for="delegue_number" class="my-2"><h5>Nombre de délégués</h5></label>
-                    <input  name="delegue_number" id="delegue_number" class="form-control" type="text" maxlength="7" placeholder="Nombre de délégués " value="{{ old('delegue_number') }}">
+                    <input  name="delegue_number" id="delegue_number" class="form-control" type="text" maxlength="5" placeholder="Nombre de délégués " value="{{ old('delegue_number') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('delegue_number'))
                     <p class="text-red-500 text-sm">Nombre de délégués  obligatoire</p>
+                    @endif
+                </div>
+                <div class="col-md-4" >
+                    <label for="producers_number" class="my-2"><h5>Nombre de producteurs</h5></label>
+                    <input  name="producers_number" id="producers_number" type="text" maxlength="7" class="form-control" placeholder="Nombre de producteurs " value="{{ old('producers_number') }}">
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('producers_number'))
+                    <p class="text-red-500 text-sm">Nombre de producteurs obligatoires</p>
                     @endif
                 </div>
                 
@@ -911,27 +912,55 @@
         }
     });
 
-    var inputProducersNumber = $('#producers_number');
+   
 
-    // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
-    inputProducersNumber.on('keypress', function(event) {
-        var charCode = (event.which) ? event.which : event.keyCode;
-        // Vérifiez si le caractère saisi est un chiffre (0-9)
-        if (charCode < 48 || charCode > 57) {
-        event.preventDefault(); // Empêche la saisie du caractère
-        }
+    // Fonction pour ajouter des séparateurs de milliers
+    function numberWithCommas(value) {
+        return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+    }
+
+     var inputProducersNumber = $('#producers_number');
+
+    // // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
+    // inputProducersNumber.on('keypress', function(event) {
+    //     var charCode = (event.which) ? event.which : event.keyCode;
+    //     // Vérifiez si le caractère saisi est un chiffre (0-9)
+    //     if (charCode < 48 || charCode > 57) {
+    //     event.preventDefault(); // Empêche la saisie du caractère
+    //     }
+    // });
+
+    inputProducersNumber.on('input', function() {
+        // Supprimez tous les caractères non numériques
+        var numericValue = $(this).val().replace(/\D/g, '');
+
+        // Formatez avec le séparateur de milliers
+        var formattedValue = numberWithCommas(numericValue);
+
+        // Mettez à jour la valeur du champ
+        $(this).val(formattedValue);
     });
-
 
     var inputDelegueNumber = $('#delegue_number');
 
-    // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
-    inputDelegueNumber.on('keypress', function(event) {
-        var charCode = (event.which) ? event.which : event.keyCode;
-        // Vérifiez si le caractère saisi est un chiffre (0-9)
-        if (charCode < 48 || charCode > 57) {
-        event.preventDefault(); // Empêche la saisie du caractère
-        }
+    // // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
+    // inputDelegueNumber.on('keypress', function(event) {
+    //     var charCode = (event.which) ? event.which : event.keyCode;
+    //     // Vérifiez si le caractère saisi est un chiffre (0-9)
+    //     if (charCode < 48 || charCode > 57) {
+    //     event.preventDefault(); // Empêche la saisie du caractère
+    //     }
+    // });
+
+    inputDelegueNumber.on('input', function() {
+        // Supprimez tous les caractères non numériques
+        var numericValue = $(this).val().replace(/\D/g, '');
+
+        // Formatez avec le séparateur de milliers
+        var formattedValue = numberWithCommas(numericValue);
+
+        // Mettez à jour la valeur du champ
+        $(this).val(formattedValue);
     });
 
     $('#coopemail').on('input', function() {

@@ -33,7 +33,7 @@ class SignUpRequest extends FormRequest
             'managerlastname' => 'required|string',
             'phone' => 'required|string',
             'address' => 'required|string',
-            //'area' => 'string',
+            'area' => 'required|string',
             // 'city' => 'required|string',
             'email' => 'required|email',
             'sections_number' => 'required|string',
