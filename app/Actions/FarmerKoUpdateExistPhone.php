@@ -7,6 +7,7 @@ namespace App\Actions;
 use App\Models\Delegation;
 use App\Models\Departement;
 use App\Models\FarmerKo;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 
 final class FarmerKoUpdateExistPhone
@@ -23,11 +24,11 @@ final class FarmerKoUpdateExistPhone
 
         return FarmerKo::updateOrCreate(['phone' => $request->get('phone')], [
             'identifier' => $request->get('matricule'),
-            'firstname' => $request->get('firstname'),
-            'lastname' => $request->get('lastname'),
-            'civility' => $request->get('civility'),
-            'birthday' => $request->get('birthday'),
-            'birth_place' => $request->get('birth_place'),
+            'firstname' => $request->get('firstName'),
+            'lastname' => $request->get('lastName'),
+            'civility' => $request->get('gender'),
+            'birthday' => $request->get('birthDate') ? Carbon::createFromFormat('d/m/Y', $request->get('birthDate'))->format('Y-m-d') : null,
+            'birth_place' => $request->get('birthPlace'),
             'other_phone' => $request->get('other_phone'),
             'older_phone' => $request->get('older_phone'),
             'sub_prefecture' => $request->get('sub_prefecture'),
