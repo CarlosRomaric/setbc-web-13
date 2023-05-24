@@ -15,11 +15,11 @@ final class FarmerKoUpdateExistPhone
     public function run(Request $request)
     {
         $delegation = Delegation::query()
-            ->where('identifier', substr($request->get('identifier'), 0, 2))
+            ->where('identifier', substr($request->get('matricule'), 0, 2))
             ->first();
 
         $departement = Departement::query()
-            ->where('code_ccc', substr($request->get('identifier'), 2, 2))
+            ->where('code_ccc', substr($request->get('matricule'), 2, 2))
             ->first();
 
         return FarmerKo::updateOrCreate(['phone' => $request->get('phone')], [
