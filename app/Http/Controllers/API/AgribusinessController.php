@@ -127,9 +127,8 @@ class AgribusinessController extends Controller
 			$sms->getTokenFromConsumerKey();
 			$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
 
-    		$data = ['user' => $user,'password'=>$user->phone];
-        	Mail::send('backend.user.mail', $data, function($message)
-			{
+    		$data = ['user' => $user, 'password' => $user->phone];
+        	Mail::send('backend.user.mail', $data, function($message) {
             	global $user;
     			$message->to($user->email, $user->lastname.' '.$user->firstname)->subject('Création de compte admin coopérative');
 			});
