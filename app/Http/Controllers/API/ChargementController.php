@@ -134,7 +134,7 @@ class ChargementController extends Controller
 
     	$json_response = [];
 
-    	$chargements = Chargement::with('chargementItems.sealed.purchaseItem.purchase.farmer')
+    	$chargements = Chargement::with('user.agribusiness', 'year.speculation', 'chargementItems.sealed.purchaseItem.purchase.farmer')
                             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
                             })
@@ -172,7 +172,7 @@ class ChargementController extends Controller
                 "quantite_souhaitee" => $chargement->quantity,
                 "quantite_chargee" => $load_quantity,
                 "date_creation_chargement" => date('d/m/Y H:i:s', strtotime($chargement->created_at)),
-                "nombre_sacs" => $chargement->ChargementItems->count(),
+                "nombre_sacs" => $chargement->chargementItems->count(),
                 "code_ccc_cooperative" => $chargement->user->agribusiness->reference,
                 "type_campagne" => $chargement->year->type,
                 "annee_campagne" => $chargement->year->year,
