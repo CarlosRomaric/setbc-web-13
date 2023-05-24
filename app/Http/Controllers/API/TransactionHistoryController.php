@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 class TransactionHistoryController extends Controller
 {
 
-
     /**
      * TransactionHistoryController constructor.
      */
@@ -32,27 +31,33 @@ class TransactionHistoryController extends Controller
 
         $json_response = [];
 
-        foreach(VerifiedPurchaseItem::all() as $data) {
+        $verifiedPurchaseItems = VerifiedPurchaseItem::with('verifiedPurchase.storage', 'verifiedPurchase.purchase.year.speculation', 'verifiedPurchase.purchase.farmer', 'verifiedPurchase.purchase.user.agribusiness')
+                                    ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+                                        $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+                                    })
+                                    ->paginate($request->get('perPage', 100));
+
+        foreach ($verifiedPurchaseItems as $data) {
 
             $datas = [
-                "producteur_id"=>$data->verifiedPurchase->purchase->farmer->identifier,
-                "cooperative_id"=>$data->verifiedPurchase->purchase->user->agribusiness->reference,
-                "utilisateur_id"=>$data->verifiedPurchase->purchase->user->reference,
-                "speculation"=>$data->verifiedPurchase->purchase->year->speculation->speculation_name,
-                "magasin"=>$data->verifiedPurchase->storage->name,
-                "campagne"=>$data->verifiedPurchase->purchase->year->name,
-                "reference_achat"=>$data->verifiedPurchase->purchase->reference,
-                "code_scelle"=>$data->code,
-                "prix_bord_champs"=>$data->verifiedPurchase->purchase->year->price,
-                "poids"=>$data->purchaseItem->weight,
-                "valeur"=>$data->purchaseItem->amount,
-                "certification"=>$data->verifiedPurchase->purchase->certifications,
-                "latitude"=>$data->verifiedPurchase->purchase->latitude,
-                "longitude"=>$data->verifiedPurchase->purchase->longitude,
-                "date_achat"=>date('d-m-Y H:i:s',strtotime($data->verifiedPurchase->purchase->created_at)),
-                "date_reception"=>date('d-m-Y H:i:s',strtotime($data->created_at)),
-                // "departement"=>$data->verifiedPurchase->purchase->user->agribusiness->departement,
-                // "delegation"=>$data->verifiedPurchase->purchase->user->agribusiness->delegation->delegation_name,
+                "producteur_id" => $data->verifiedPurchase->purchase->farmer->identifier,
+                "cooperative_id" => $data->verifiedPurchase->purchase->user->agribusiness->reference,
+                "utilisateur_id" => $data->verifiedPurchase->purchase->user->reference,
+                "speculation" => $data->verifiedPurchase->purchase->year->speculation->speculation_name,
+                "magasin" => $data->verifiedPurchase->storage->name,
+                "campagne" => $data->verifiedPurchase->purchase->year->name,
+                "reference_achat" => $data->verifiedPurchase->purchase->reference,
+                "code_scelle" => $data->code,
+                "prix_bord_champs" => $data->verifiedPurchase->purchase->year->price,
+                "poids" => $data->purchaseItem->weight,
+                "valeur" => $data->purchaseItem->amount,
+                "certification" => $data->verifiedPurchase->purchase->certifications,
+                "latitude" => $data->verifiedPurchase->purchase->latitude,
+                "longitude" => $data->verifiedPurchase->purchase->longitude,
+                "date_achat" => date('d/m/Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
+                "date_reception" => date('d/m/Y H:i:s', strtotime($data->created_at)),
+                // "departement" => $data->verifiedPurchase->purchase->user->agribusiness->departement,
+                // "delegation" => $data->verifiedPurchase->purchase->user->agribusiness->delegation->delegation_name,
             ];
 
             $json_response[] = $datas;
@@ -65,8 +70,7 @@ class TransactionHistoryController extends Controller
 
     public function transactionsolder(Request $request)
     {
-
-        if ( ! $request->user()->isPartner()) {
+        if (! $request->user()->isPartner()) {
             return response()->json([
                 'success' => false,
                 'message' => "Accès non autorisé."
@@ -75,7 +79,13 @@ class TransactionHistoryController extends Controller
 
         $json_response = [];
 
-        foreach (Purchase::all() as $data) {
+        $purchases = Purchase::with('purchaseItems', 'year.speculation', 'farmer', 'user.agribusiness')
+            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+            })
+            ->paginate($request->get('perPage', 100));
+
+        foreach ($purchases as $data) {
 
             $amount = $data->purchaseItems->reduce(function ($total, $item) {
                 return $total + $item->amount;
@@ -96,7 +106,7 @@ class TransactionHistoryController extends Controller
                 "statut" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
                 "latitude" => $data->latitude,
                 "longitude" => $data->longitude,
-                "date_paiement" => date('d-m-Y H:i:s', strtotime($data->created_at)),
+                "date_paiement" => date('d/m/Y H:i:s', strtotime($data->created_at)),
             ];
 
             $json_response[] = $datas;
@@ -109,16 +119,20 @@ class TransactionHistoryController extends Controller
 
     public function transactions(Request $request)
     {
-        if ( ! $request->user()->isPartner()) {
+        if (! $request->user()->isPartner()) {
             return response()->json([
                 'success' => false,
                 'message' => "Accès non autorisé."
             ], 403);
         }
 
-        $json_response = [];
+        $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
+            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+            })
+            ->paginate($request->get('perPage', 100));
 
-        foreach (Purchase::all() as $data) {
+        foreach ($purchases as $data) {
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
@@ -126,15 +140,16 @@ class TransactionHistoryController extends Controller
 
                 $purchase_items = [];
 
-                foreach ($data->purchaseItems as $purchaseItems) {
+                foreach ($data->purchaseItems as $purchaseItem) {
 
-                    $purchase_items[]= [
+                    $purchase_items[] = [
                         "reference_setbc" => $data->reference,
-                        "code_scelle" => $purchaseItems->code,
-                        "poids" => $purchaseItems->weight,
-                        "valeur" => $purchaseItems->amount,
+                        "code_scelle" => $purchaseItem->code,
+                        "poids" => $purchaseItem->weight,
+                        "valeur" => $purchaseItem->amount,
                         "code_magasin" => $data->verifiedPurchase->storage->id,
-                        "date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
+                        "date_reception" => date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)),
+                        //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
                         "status" => "livré"
                     ];
                 }
@@ -165,9 +180,9 @@ class TransactionHistoryController extends Controller
                     "montant" => $amount,
                     "type_achat" => $data->origin,
                     "montant_push" => $data->amount_push,
-                    "montant_espece" => $amount-$data->amount_push,
+                    "montant_espece" => $amount - $data->amount_push,
                     "statut" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
-                    "date_paiement" => date('d-m-Y H:i:s', strtotime($data->created_at)),
+                    "date_paiement" => date('d/m/Y H:i:s', strtotime($data->created_at)),
                     "sacs" => $purchase_items
                 ];
 
