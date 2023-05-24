@@ -174,9 +174,9 @@ class ChargementController extends Controller
                 "date_creation_chargement" => date('d/m/Y H:i:s', strtotime($chargement->created_at)),
                 "nombre_sacs" => $chargement->chargementItems->count(),
                 "code_ccc_cooperative" => $chargement->user->agribusiness->reference,
-                "type_campagne" => $chargement->year->type,
-                "annee_campagne" => $chargement->year->year,
-                "prix_bord_champs" => $chargement->year->price,
+                "type_campagne" => $chargement->year ? $chargement->year->type : '',
+                "annee_campagne" => $chargement->year ? $chargement->year->year : '',
+                "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
                 "chargements" => $chargement_items,
             ];
 
