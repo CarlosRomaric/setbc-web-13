@@ -71,6 +71,7 @@ class ChargementController extends Controller
 //            }
 
             $success = 0;
+
             foreach ($items as $item) {
 
                 $item = (object) $item;
@@ -133,43 +134,49 @@ class ChargementController extends Controller
 
     	$json_response = [];
 
-        foreach(Chargement::all() as $chargement){
+    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')
+                            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+                                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+                            })
+                            ->paginate($request->get('perPage', 100));
+
+        foreach ($chargements as $chargement) {
 
             $chargement_items = [];
             $load_quantity = 0;
 
-            foreach($chargement->ChargementItems as $chargementItem){
+            foreach ($chargement->chargementItems as $chargementItem) {
 
                 $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
                 $purchase = $chargementItem->sealed->purchaseItem->purchase;
 
-                $chargement_items[]= [
+                $chargement_items[] = [
                     "code_chargement" => $chargement->reference,
                     'matricule_producteur' => $farmer->firstname.' '.$farmer->lastname,
                     'code_scelle' => $chargementItem->sealed->code,
                     "poids_sac" => $chargementItem->weight,
-                    "date_achat" => date('d-m-Y H:i:s',strtotime($purchase->created_at)),
+                    "date_achat" => date('d/m/Y H:i:s', strtotime($purchase->created_at)),
                     "coordonne_gps_parcelle" => null,
                     "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
-                    "date_chargement" => date('d-m-Y H:i:s',strtotime($chargementItem->created_at)),
+                    "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
                     "certification" => $purchase->certifications,
                 ];
 
-                $load_quantity+=$chargementItem->weight;
+                $load_quantity += $chargementItem->weight;
             }
 
             $datas = [
                 "code_chargement" => $chargement->reference,
                 "adg" => $chargement->user->firstname.' '.$chargement->user->lastname,
-                "speculation" => $chargement->year->speculation->speculation_name,
+                "speculation" => $chargement->speculation->speculation_name,
                 "quantite_souhaitee" => $chargement->quantity,
                 "quantite_chargee" => $load_quantity,
-                "date_creation_chargement" => date('d-m-Y H:i:s',strtotime($chargement->created_at)),
-                "nombre_sacs" => $chargement->ChargementItems->count(),
+                "date_creation_chargement" => date('d/m/Y H:i:s', strtotime($chargement->created_at)),
+                "nombre_sacs" => $chargement->chargementItems->count(),
                 "code_ccc_cooperative" => $chargement->user->agribusiness->reference,
-                "type_campagne" => $chargement->year->type,
-                "annee_campagne" => $chargement->year->year,
-                "prix_bord_champs" => $chargement->year->price,
+                "type_campagne" => $chargement->year ? $chargement->year->type : '',
+                "annee_campagne" => $chargement->year ? $chargement->year->year : '',
+                "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
                 "chargements" => $chargement_items,
             ];
 
