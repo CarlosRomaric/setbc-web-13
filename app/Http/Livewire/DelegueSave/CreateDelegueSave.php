@@ -42,6 +42,7 @@ class CreateDelegueSave extends ModalComponent
         //$this->delegue_save->phone = $this->delegue_save->phone;
         $this->delegue_save->username = $this->delegue_save->phone;
         $this->delegue_save->email = $this->delegue_save->phone;
+        $this->user->phone= str_replace(' ', '', $this->user->phone);
 
     	if (is_null($this->agribusiness_id)) {
 	        $this->delegue_save->agribusiness_id = auth()->user()->agribusiness_id;
