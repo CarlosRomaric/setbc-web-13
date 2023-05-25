@@ -478,7 +478,7 @@ class User extends Authenticatable
 
     public static function UserLimitWithCoopAdminProfile($username_panelys)
     {
-       $usersCount = User::where('username_panelys','=',$username_panelys)->count();
+       $usersCount = User::where('username_panelys','=',$username_panelys)->where('type','=','COOPERATIVE-SUPERVISEUR')->count();
        return $usersCount;
     }
 

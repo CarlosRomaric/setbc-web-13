@@ -27,6 +27,9 @@ class CreateUser extends ModalComponent
     public $showingAgribusiness = false;
     public $showingBuyer = false;
 	public $showingDelegation = false;
+
+    
+    public $loading = false;
     
     protected $rules = [
         'user.reference' => 'required|string|unique:users,reference',
@@ -35,7 +38,8 @@ class CreateUser extends ModalComponent
         'user.firstname' => 'required|string',
         'user.email' => 'required|unique:users,email|min:8',
         'user.username' =>'required|unique:users,username',
-        'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+        //'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+        'user.phone' => 'required|unique:users,phone|numeric',
         'type' => 'required',
         'user.agribusiness_id' => 'nullable|exists:agribusinesses,id',
         'user.buyer_id' => 'nullable|exists:buyers,id',
@@ -50,7 +54,8 @@ class CreateUser extends ModalComponent
         'user.firstname' => 'required|string',
         //'user.email' => 'required|unique:users,email|min:8',
         'user.username' =>'required|unique:users,username',
-        'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+        //'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+        'user.phone' => 'required|unique:users,phone|numeric',
         
         'user.agribusiness_id' => 'nullable|exists:agribusinesses,id',
         'user.buyer_id' => 'nullable|exists:buyers,id',
@@ -63,10 +68,11 @@ class CreateUser extends ModalComponent
 
     public function save()
     {
+        $this->user->phone= str_replace(' ', '', $this->user->phone);
         if (auth()->user()->type !== "COOPERATIVE") {
             $validator = Validator::make($this->all(), $this->rules);
         } else {
-            $this->type = "COOPERATIVE";
+            $this->type = "COOPERATIVE-SUPERVISEUR";
             //$this->user->delegation_id = auth()->user()->delegation_id;
             $validator = Validator::make($this->all(), $this->rule_coop);
             $this->password = $this->user->phone;
@@ -74,9 +80,9 @@ class CreateUser extends ModalComponent
             $this->user->username_panelys = auth()->user()->username_panelys;
             $this->user->first_activation = auth()->user()->first_activation;
         }
-       
+        
         $validator->validate();
-
+        $this->loading = true;
         $this->user->password = bcrypt($this->password);
         $this->user->type = $this->type;
        	$this->user->is_active = 1;
@@ -115,6 +121,9 @@ class CreateUser extends ModalComponent
             'width' => '300',
         ]);
 
+        sleep(5);
+        $this->loading = false;
+
         $this->emit('refreshList');
         $this->emit('Index');
     }
@@ -127,6 +136,10 @@ class CreateUser extends ModalComponent
 
         if ($this->type == "COOPERATIVE") {
             $this->user->roles()->sync(Role::whereName('ADMIN. COOPERATIVE')->first()->id);
+        }
+
+        if ($this->type == "COOPERATIVE-SUPERVISEUR") {
+            $this->user->roles()->sync(Role::whereName('ADMIN. COOPERATIVE SUPERVISEUR')->first()->id);
         }
 
         if ($this->type == "CONSEIL") {
