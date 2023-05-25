@@ -8,6 +8,7 @@ use App\Models\Chargement;
 use App\Models\ChargementItem;
 use App\Models\Sealed;
 use App\Models\VerifiedPurchase;
+use App\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,12 +54,14 @@ class ChargementController extends Controller
     public function store(ChargementCreateRequest $request)
     {
         try {
+
             $items = $request->get('items');
 
             $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
             $chargement = Chargement::find($items[0]['chargement_id']);
             $chargement->update([
-                'status' => $request->get('status')
+                'status' => $request->get('status'),
+                'load_quantity' => $totalWeight
             ]);
 
 //            if ($chargement->quantity < $totalWeight) {
@@ -69,6 +72,7 @@ class ChargementController extends Controller
 //            }
 
             $success = 0;
+
             foreach ($items as $item) {
 
                 $item = (object) $item;
@@ -120,10 +124,9 @@ class ChargementController extends Controller
         }
     }
 
-	public function sidore()
+	public function sidore(Request $request)
     {
-
-    	if (!$request->user()->isPartner()) {
+    	if ( ! $request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
@@ -132,52 +135,62 @@ class ChargementController extends Controller
 
     	$json_response = [];
 
-        foreach(Chargement::all() as $chargement){
+    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')->get();
+
+        foreach ($chargements as $chargement) {
 
             $chargement_items = [];
             $load_quantity = 0;
 
-            foreach($chargement->ChargementItems as $chargementItem){
+            foreach ($chargement->chargementItems as $chargementItem) {
 
                 $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
                 $purchase = $chargementItem->sealed->purchaseItem->purchase;
 
-                $chargement_items[]= [
+                $chargement_items[] = [
                     "code_chargement" => $chargement->reference,
                     'matricule_producteur' => $farmer->firstname.' '.$farmer->lastname,
                     'code_scelle' => $chargementItem->sealed->code,
                     "poids_sac" => $chargementItem->weight,
-                    "date_achat" => date('d-m-Y H:i:s',strtotime($purchase->created_at)),
+                    "date_achat" => date('d/m/Y H:i:s', strtotime($purchase->created_at)),
                     "coordonne_gps_parcelle" => null,
                     "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
-                    "date_chargement" => date('d-m-Y H:i:s',strtotime($chargementItem->created_at)),
+                    "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
                     "certification" => $purchase->certifications,
                 ];
 
-                $load_quantity+=$chargementItem->weight;
+                $load_quantity += $chargementItem->weight;
             }
 
             $datas = [
                 "code_chargement" => $chargement->reference,
                 "adg" => $chargement->user->firstname.' '.$chargement->user->lastname,
-                "speculation" => $chargement->year->speculation->speculation_name,
+                "speculation" => $chargement->speculation->speculation_name,
                 "quantite_souhaitee" => $chargement->quantity,
                 "quantite_chargee" => $load_quantity,
-                "date_creation_chargement" => date('d-m-Y H:i:s',strtotime($chargement->created_at)),
-                "nombre_sacs" => $chargement->ChargementItems->count(),
+                "date_creation_chargement" => date('d/m/Y H:i:s', strtotime($chargement->created_at)),
+                "nombre_sacs" => $chargement->chargementItems->count(),
                 "code_ccc_cooperative" => $chargement->user->agribusiness->reference,
-                "type_campagne" => $chargement->year->type,
-                "annee_campagne" => $chargement->year->year,
-                "prix_bord_champs" => $chargement->year->price,
+                "type_campagne" => $chargement->year ? $chargement->year->type : '',
+                "annee_campagne" => $chargement->year ? $chargement->year->year : '',
+                "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
                 "chargements" => $chargement_items,
             ];
 
             $json_response[] = $datas;
         }
 
-        return response()->json([
-            "chargements" => $json_response
-        ], 200);
+        if (count($json_response) < 1) {
+            return response()->json([]);
+        }
+
+        return response()->json(
+            (new Collection($json_response))
+                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
+                    $collection->whereBetween('date_creation_chargement', [$request->get('start_date'), $request->get('end_date')]);
+                })
+                ->paginate($request->get('perPage', 100)),
+        200);
     }
 
 }
