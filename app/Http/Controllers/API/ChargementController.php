@@ -8,6 +8,7 @@ use App\Models\Chargement;
 use App\Models\ChargementItem;
 use App\Models\Sealed;
 use App\Models\VerifiedPurchase;
+use App\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -134,11 +135,7 @@ class ChargementController extends Controller
 
     	$json_response = [];
 
-    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')
-                            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
-                                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
-                            })
-                            ->paginate($request->get('perPage', 100));
+    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')->get();
 
         foreach ($chargements as $chargement) {
 
@@ -183,9 +180,13 @@ class ChargementController extends Controller
             $json_response[] = $datas;
         }
 
-        return response()->json([
-            "chargements" => $json_response
-        ], 200);
+        return response()->json(
+            (new Collection($json_response))
+                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
+                    $collection->whereBetween('date_creation_chargement', [$request->get('start_date'), $request->get('end_date')]);
+                })
+                ->paginate($request->get('perPage', 100)),
+        200);
     }
 
 }

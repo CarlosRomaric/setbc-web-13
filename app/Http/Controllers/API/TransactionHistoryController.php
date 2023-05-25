@@ -7,6 +7,7 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Purchase;
 use App\Models\VerifiedPurchaseItem;
+use App\Support\Collection;
 use Illuminate\Http\Request;
 
 class TransactionHistoryController extends Controller
@@ -31,11 +32,7 @@ class TransactionHistoryController extends Controller
 
         $json_response = [];
 
-        $verifiedPurchaseItems = VerifiedPurchaseItem::with('verifiedPurchase.storage', 'verifiedPurchase.purchase.year.speculation', 'verifiedPurchase.purchase.farmer', 'verifiedPurchase.purchase.user.agribusiness')
-                                    ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
-                                        $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
-                                    })
-                                    ->paginate($request->get('perPage', 100));
+        $verifiedPurchaseItems = VerifiedPurchaseItem::with('verifiedPurchase.storage', 'verifiedPurchase.purchase.year.speculation', 'verifiedPurchase.purchase.farmer', 'verifiedPurchase.purchase.user.agribusiness')->get();
 
         foreach ($verifiedPurchaseItems as $data) {
 
@@ -63,9 +60,13 @@ class TransactionHistoryController extends Controller
             $json_response[] = $datas;
         }
 
-        return response()->json([
-            'purchases' => $json_response
-        ], 200);
+        return response()->json(
+            (new Collection($json_response))
+                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
+                    $collection->whereBetween('date_achat', [$request->get('start_date'), $request->get('end_date')]);
+                })
+                ->paginate($request->get('perPage', 100)),
+            200);
     }
 
     public function transactionsolder(Request $request)
@@ -79,11 +80,7 @@ class TransactionHistoryController extends Controller
 
         $json_response = [];
 
-        $purchases = Purchase::with('purchaseItems', 'year.speculation', 'farmer', 'user.agribusiness')
-            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
-                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
-            })
-            ->paginate($request->get('perPage', 100));
+        $purchases = Purchase::with('purchaseItems', 'year.speculation', 'farmer', 'user.agribusiness')->get();
 
         foreach ($purchases as $data) {
 
@@ -112,9 +109,13 @@ class TransactionHistoryController extends Controller
             $json_response[] = $datas;
         }
 
-        return response()->json([
-            "transactions" => $json_response
-        ], 200);
+        return response()->json(
+            (new Collection($json_response))
+                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
+                    $collection->whereBetween('date_paiement', [$request->get('start_date'), $request->get('end_date')]);
+                })
+                ->paginate($request->get('perPage', 100)),
+            200);
     }
 
     public function transactions(Request $request)
@@ -126,11 +127,9 @@ class TransactionHistoryController extends Controller
             ], 403);
         }
 
-        $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
-            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
-                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
-            })
-            ->paginate($request->get('perPage', 100));
+        $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')->get();
+
+        $json_response = [];
 
         foreach ($purchases as $data) {
 
@@ -190,9 +189,13 @@ class TransactionHistoryController extends Controller
             }
         }
 
-        return response()->json([
-            "transactions" => $json_response
-        ], 200);
+        return response()->json(
+            (new Collection($json_response))
+                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
+                    $collection->whereBetween('date_paiement', [$request->get('start_date'), $request->get('end_date')]);
+                })
+                ->paginate($request->get('perPage', 100)),
+            200);
     }
 
 }
