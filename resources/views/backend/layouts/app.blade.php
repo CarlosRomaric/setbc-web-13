@@ -163,7 +163,7 @@
                     @yield('section-title')
                 </h1>
                 <div class=" items-center">
-                    @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue())
+                    @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue() || auth()->user()->isAgribusinessAdminSupervieur())
                         <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                     @endif
                     @if (auth()->user()->isAgribusinessAdg())
