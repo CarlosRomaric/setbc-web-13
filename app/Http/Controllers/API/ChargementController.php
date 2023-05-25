@@ -180,6 +180,10 @@ class ChargementController extends Controller
             $json_response[] = $datas;
         }
 
+        if (count($json_response) < 1) {
+            return response()->json([]);
+        }
+
         return response()->json(
             (new Collection($json_response))
                 ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
