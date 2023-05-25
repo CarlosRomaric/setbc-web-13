@@ -68,6 +68,7 @@ class CreateUser extends ModalComponent
 
     public function save()
     {
+        $this->user->phone= str_replace(' ', '', $this->user->phone);
         if (auth()->user()->type !== "COOPERATIVE") {
             $validator = Validator::make($this->all(), $this->rules);
         } else {

@@ -19,6 +19,7 @@ class CreateAdg extends ModalComponent
     public $password;
     public $password_confirmation;
 	public $agribusiness_id;
+	public $agribusinessS;
     public $loading = false;
 
     protected $rules = [
@@ -39,27 +40,21 @@ class CreateAdg extends ModalComponent
 
     public function save()
     {
+        $this->user->phone= str_replace(' ', '', $this->user->phone);
         $this->validate();
+        //dd($this->user);
         $this->loading = true;
         $this->password = $this->user->phone;
         $this->user->email = $this->user->phone.'@setbc.ci';
         $this->user->password = bcrypt($this->password);
         $this->user->type = "ADG";
-    
-    	if(is_null($this->agribusiness_id)){
-	        $this->user->agribusiness_id = request()->user()->agribusiness_id;
-        	$agribusiness = Agribusiness::find($this->user->agribusiness_id);
-        	$this->user->departement = $agribusiness->departement;
-        	$this->user->first_activation = 0;
-        	$this->user->is_active = 1;
-        }else{
-	        $this->user->agribusiness_id = $this->agribusiness_id;
-        	$agribusiness = Agribusiness::find($this->user->agribusiness_id);
-        	$this->user->departement = $agribusiness->departement;
-        	$this->user->first_activation = 1;
-        	$this->user->is_active = 1;
-        }
-        	
+
+        $this->user->agribusiness_id = request()->user()->agribusiness_id;
+        $agribusiness = Agribusiness::find($this->user->agribusiness_id);
+        $this->user->departement = $agribusiness->departement;
+        $this->user->first_activation = 0;
+        $this->user->is_active = 1;
+        
         $this->user->save(); 
     
     	$sms = new OSms();
