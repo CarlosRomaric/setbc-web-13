@@ -41,6 +41,7 @@ class CreateMagasinier extends ModalComponent
     public function save()
     {
         $this->loading = true;
+        $this->user->phone= str_replace(' ', '', $this->user->phone);
         $this->validate();
         $this->user->email = $this->user->phone.'@setbc.ci';
         $this->password = $this->user->phone;

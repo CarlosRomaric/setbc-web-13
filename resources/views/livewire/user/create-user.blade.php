@@ -80,7 +80,8 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div x-data="{ mask: '0000000000' }" x-init="IMask($refs.phone, { mask })" class="w-full px-3 mb-6 md:mb-0">
+               
+                <div x-data="{ mask: '00 00 00 00 00' }" x-init="IMask($refs.phone, { mask })" class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="phone">
                         Contact
                     </label>
@@ -93,7 +94,6 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                   
                      
                     @if(!auth()->user()->isAgribusinessAdmin())
 
@@ -273,7 +273,7 @@
 
         <x-slot name="buttons">
             <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
-                <button class="btn-primary"  wire:loading.attr="disabled" wire:click="save" type="button">
+                <button class="btn-primary"  wire:loading.attr="disabled" :disabled="loading" wire:click="save" type="button">
                     <span wire:loading wire:target="save" class="custom-loader"> Chargement en cours ...</span>
                     <span wire:loading.remove wire:target="save">  {{ __('Enregistrer') }}</span> 
                     

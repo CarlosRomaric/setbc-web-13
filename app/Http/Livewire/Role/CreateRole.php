@@ -11,6 +11,7 @@ class CreateRole extends ModalComponent
     use LivewireAlert;
 
     public $role;
+    public $loading = false;
 
     protected $rules = [
         'role.name' => 'required|unique:roles,name',
@@ -24,11 +25,14 @@ class CreateRole extends ModalComponent
     public function save()
     {
         $this->validate();
-
+        $this->loading = true;
         $this->role->save();
 
         $this->reset();
         $this->closeModal();
+
+        sleep(5);
+        $this->loading = false;
 
         $this->alert('success', 'Enregistrement reussi.', [
             'position' => 'top-end',
