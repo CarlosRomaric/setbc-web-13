@@ -1,12 +1,32 @@
 <span class=" font-semibold px-4 py-2 mx-1">
     <?php
-        $numeroTelephone =  $row->phone; // Numéro de téléphone sans formatage
+       //dd($row);
+       if (isset($row->sender) || isset($row->sender)) {
+            $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
+            
+            // Extraire les 3 premiers chiffres
+            $firstThreeDigits = substr($numeroTelephone, 0, 3);
 
-        // Diviser la chaîne de caractères en groupes de deux chiffres
-        $groupes = str_split($numeroTelephone, 2);
+            // Extraire les chiffres restants
+            $remainingDigits = substr($numeroTelephone, 3);
+
+            // Diviser la chaîne de caractères en groupes de trois chiffres
+            $groupes = str_split($remainingDigits, 2);
+            // Joindre les groupes avec des espaces
+            $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+       }else {
+            $numeroTelephone =  $row->phone;
+            // Diviser la chaîne de caractères en groupes de deux chiffres
+            $groupes = str_split($numeroTelephone, 2);
+           
+             // Joindre les groupes avec des espaces
+            $numeroTelephoneFormate = implode(' ', $groupes);
+       }
         
-        // Joindre les groupes avec des espaces
-        $numeroTelephoneFormate = implode(' ', $groupes);
+
+        
+        
+       
     ?>
         {{ $numeroTelephoneFormate }}
 </span>
