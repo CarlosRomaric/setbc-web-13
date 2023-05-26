@@ -113,6 +113,7 @@ Route::prefix('v1/')->group(function () {
     Route::post('status-coop', [AgribusinessController::class, 'disabledAgribusiness']);
 
     Route::get('chargements-sidore', [ChargementController::class, 'sidore']);
+    Route::get('chargements-sidore/{chargement}', [ChargementController::class, 'show']);
 
 });
 

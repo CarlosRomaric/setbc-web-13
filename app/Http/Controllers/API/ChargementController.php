@@ -4,11 +4,12 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\ChargementCreateRequest;
+use App\Http\Resources\Sidore\ChargementItemResource;
+use App\Http\Resources\Sidore\ChargementResource;
 use App\Models\Chargement;
 use App\Models\ChargementItem;
 use App\Models\Sealed;
 use App\Models\VerifiedPurchase;
-use App\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -89,7 +90,7 @@ class ChargementController extends Controller
                     })
                     ->first();
 
-                if (!is_null($verifiedPurchase) && !empty($verifiedPurchase)) {
+                if (! is_null($verifiedPurchase) && ! empty($verifiedPurchase)) {
                     if ($verifiedPurchase->storage_id == $item->storage_id) {
                         $isCreated = ChargementItem::updateOrCreate([
                             'chargement_id' => $item->chargement_id,
@@ -126,71 +127,29 @@ class ChargementController extends Controller
 
 	public function sidore(Request $request)
     {
-    	if ( ! $request->user()->isPartner()) {
+    	if (! $request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
         }
 
-    	$json_response = [];
+    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')
+                                    ->where('status', '=', 'Terminé')
+                                    ->when($request->get('start_date') && $request->get('end_date'), function (Builder $query) use ($request) {
+                                        $query->whereBetween('created_at', ["{$request->get('start_date')} 00:00:00",  "{$request->get('end_date')} 23:59:59"]);
+                                    })
+                                    ->paginate($request->get('perPage', 100));
 
-    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')->get();
+        return ChargementResource::collection($chargements);
+    }
 
-        foreach ($chargements as $chargement) {
+    public function show(Request $request, Chargement $chargement)
+    {
+        $items = $chargement->chargementItems()->with('sealed.purchaseItem.purchase.farmer')
+                            ->paginate($request->get('perPage', 500));
 
-            $chargement_items = [];
-            $load_quantity = 0;
-
-            foreach ($chargement->chargementItems as $chargementItem) {
-
-                $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
-                $purchase = $chargementItem->sealed->purchaseItem->purchase;
-
-                $chargement_items[] = [
-                    "code_chargement" => $chargement->reference,
-                    'matricule_producteur' => $farmer->firstname.' '.$farmer->lastname,
-                    'code_scelle' => $chargementItem->sealed->code,
-                    "poids_sac" => $chargementItem->weight,
-                    "date_achat" => date('d/m/Y H:i:s', strtotime($purchase->created_at)),
-                    "coordonne_gps_parcelle" => null,
-                    "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
-                    "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                    "certification" => $purchase->certifications,
-                ];
-
-                $load_quantity += $chargementItem->weight;
-            }
-
-            $datas = [
-                "code_chargement" => $chargement->reference,
-                "adg" => $chargement->user->firstname.' '.$chargement->user->lastname,
-                "speculation" => $chargement->speculation->speculation_name,
-                "quantite_souhaitee" => $chargement->quantity,
-                "quantite_chargee" => $load_quantity,
-                "date_creation_chargement" => date('d/m/Y H:i:s', strtotime($chargement->created_at)),
-                "nombre_sacs" => $chargement->chargementItems->count(),
-                "code_ccc_cooperative" => $chargement->user->agribusiness->reference,
-                "type_campagne" => $chargement->year ? $chargement->year->type : '',
-                "annee_campagne" => $chargement->year ? $chargement->year->year : '',
-                "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
-                "chargements" => $chargement_items,
-            ];
-
-            $json_response[] = $datas;
-        }
-
-        if (count($json_response) < 1) {
-            return response()->json([]);
-        }
-
-        return response()->json(
-            (new Collection($json_response))
-                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
-                    $collection->whereBetween('date_creation_chargement', [$request->get('start_date'), $request->get('end_date')]);
-                })
-                ->paginate($request->get('perPage', 100)),
-        200);
+        return ChargementItemResource::collection($items);
     }
 
 }
