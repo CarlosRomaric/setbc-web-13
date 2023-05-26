@@ -90,8 +90,13 @@ class DelegationTable extends DataTableComponent
                 ->sortable(),
             Column::make('Contact du reponsable','manager_phone')
         		->format(function ($value, $column, $row) {
-                
-                	$data = "<b>$row->manager_phone</b>";
+                    $numeroTelephone =  $row->manager_phone;
+                    // Diviser la chaîne de caractères en groupes de deux chiffres
+                    $groupes = str_split($numeroTelephone, 2);
+                   
+                     // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+                	$data = "<b>$numeroTelephoneFormate</b>";
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
