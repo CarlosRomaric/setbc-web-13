@@ -80,8 +80,10 @@ class AgribusinessTable extends DataTableComponent
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-            Column::make('Contact','phone')
-                ->sortable(),
+                Column::make('Contact', 'phone')
+                ->format(function($value, $column, $row){
+                    return view('backend.user.phone-splitter', compact('row'));
+                }),
             Column::make('Qté en stock (Kg)', 'id')
                 ->format(function ($value, $column, $row) {
                 	$data = "<b>".format_amount(Stock::agribusinessVerifiedStockQuery($value))."</b>";

@@ -66,8 +66,17 @@ class PaiementFailedTable extends DataTableComponent
                   ->format(function($value, $column, $row) {
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
-               Column::make('Expéditeur', 'sender'),
-               Column::make('Destinataire', 'receiver'),
+               Column::make('Expéditeur', 'sender')
+                ->format(function ($value, $column, $row) {
+                        //dd($row->phone);
+                        return view('backend.user.phone-splitter',compact('row'));
+                }),
+
+               Column::make('Destinataire', 'receiver')
+                ->format(function ($value, $column, $row) {
+                    //dd($row->phone);
+                    return view('backend.user.phone-splitter',compact('row'));
+                }),
                Column::make('Montant (XOF)')
                    ->format(function($value, $column, $row) {
                        return format_amount($row->amount); 
@@ -94,8 +103,18 @@ class PaiementFailedTable extends DataTableComponent
                   ->format(function($value, $column, $row) {
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
-               Column::make('Expéditeur', 'sender'),
-               Column::make('Destinataire', 'receiver'),
+               
+               Column::make('Expéditeur', 'sender')
+                ->format(function ($value, $column, $row) {
+                    //dd($row->phone);
+                    return view('backend.user.phone-splitter',compact('row'));
+                }),
+             
+               Column::make('Destinataire', 'receiver')
+                ->format(function ($value, $column, $row) {
+                    //dd($row->phone);
+                    return view('backend.user.phone-splitter',compact('row'));
+                }),
                Column::make('Montant (XOF)')
                    ->format(function($value, $column, $row) {
                        return format_amount($row->amount); 
