@@ -28,7 +28,7 @@ class PurchaseResource extends JsonResource
             "prix_bord_champs" => $this->verifiedPurchase->purchase->year->price,
             "poids" => $this->purchaseItem->weight,
             "valeur" => $this->purchaseItem->amount,
-            "certification" => $this->verifiedPurchase->purchase->certifications,
+            "certification_id" => $this->verifiedPurchase->purchase->certifications,
             "latitude" => $this->verifiedPurchase->purchase->latitude,
             "longitude" => $this->verifiedPurchase->purchase->longitude,
             "date_achat" => date('d/m/Y H:i:s', strtotime($this->verifiedPurchase->purchase->created_at)),

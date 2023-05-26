@@ -35,7 +35,7 @@ class TransactionResource extends JsonResource
             "traite_id" => $this->purchase->year->type,
             "volume" => $weight,
             "nombre_sacs" => $this->items->count(),
-            "certification" => $this->purchase->certifications,
+            "certification_id" => $this->purchase->certifications,
             "latitude" => $this->purchase->latitude,
             "longitude" => $this->purchase->longitude,
             "prix_bord_champs" => $this->purchase->year->price,

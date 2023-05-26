@@ -29,7 +29,7 @@ final class GetChargementItemsByChargementId
                 "coordonne_gps_parcelle" => null,
                 "coordonne_gps_achat" => "{$purchase->latitude},{$purchase->longitude}",
                 "transaction_id" => $purchase->id,
-                "certification" => $purchase->certifications,
+                "certification_id" => $purchase->certifications,
             ]);
         }
 
