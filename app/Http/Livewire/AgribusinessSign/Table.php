@@ -74,9 +74,11 @@ class Table extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                   return $row->managerfistname.' '.$row->managerlastname;
                 }),
-            
-            Column::make('Contact','phone')
-                ->sortable(),
+
+            Column::make('Contact', 'phone')
+            ->format(function($value, $column, $row){
+                return view('backend.user.phone-splitter', compact('row'));
+            }),
             
             Column::make('Status')
                 ->format(function ($value, $column, $row) {

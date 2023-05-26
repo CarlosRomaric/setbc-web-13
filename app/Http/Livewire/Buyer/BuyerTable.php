@@ -75,7 +75,11 @@ class BuyerTable extends DataTableComponent
                     return $row->type=='PARTICULIER' ? $row->lastname.' '.$row->firstname : $row->name;
                 })
                 ->sortable(),
-            Column::make('Numéro de téléphone', 'phone'),
+           
+            Column::make('Numéro de téléphone', 'phone')
+            ->format(function($value, $column, $row){
+                return view('backend.user.phone-splitter', compact('row'));
+            }),
             Column::make('Qté achetée  (kg)', 'id')
                 ->format(function ($value, $column, $row) {
                     return 0;
