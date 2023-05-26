@@ -70,7 +70,7 @@ class MagasinierTable extends DataTableComponent
             Column::make('Contact', 'phone')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
-                    return $row->phone;
+                    return view('backend.user.phone-splitter',compact('row'));
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
