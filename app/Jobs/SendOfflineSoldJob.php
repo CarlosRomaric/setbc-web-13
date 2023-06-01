@@ -31,7 +31,7 @@ class SendOfflineSoldJob implements ShouldQueue
     public function handle()
     {
         $redis = Redis::connection();
-        $tpePhoneNumber = $redis->get($this->user->id);
+        $tpePhoneNumber = $redis->hget('delegates', $this->user->id);
 
         $data = PanelysPush::balanceByUsername($this->user->username_panelys);
 
