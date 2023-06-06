@@ -94,7 +94,9 @@ class ChargementTable extends DataTableComponent
                     return $t + $item->weight;
                 }, 0);
 
-                return $load_quantity==$row->quantity ? 'Chargement éffectué' : 'Chargement initié';
+                return $row->status == 'Terminé' ? 'Chargement Terminé' : 'Chargement initié';
+
+                // return $load_quantity==$row->quantity ? 'Chargement Terminé' : 'Chargement initié';
 
             }),
             Column::make('Date','')

@@ -154,6 +154,7 @@ class PurchaseController extends Controller
 
     	try {
         	$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier);
+            Log::info(json_encode($result));
         } catch(Exception $e) {
         	$errorReason = $e->getMessage();
         }
@@ -172,11 +173,11 @@ class PurchaseController extends Controller
                     $addresses = ['0748900455', '0709851750','0502227585'];
 
                 } else {
-                    $addresses = [$farmer->phone, '0748900455', '0709851750','0502227585'];
+                    $addresses = [$farmer->phone,'0710245525','0748900455', '0709851750','0502227585'];
                 }
             	$content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
             	//Sms::send($addresses, $content);
-            	SendSmsJob::dispatch($addresses, $content);
+            	SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 
         	} catch (Exception $e) {
 				Log::error($e->getMessage());

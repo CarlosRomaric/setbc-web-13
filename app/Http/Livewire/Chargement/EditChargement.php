@@ -7,7 +7,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use Illuminate\Support\Facades\DB;
 use App\Models\Speculation;
-
+use Log;
 class EditChargement extends ModalComponent
 {
     use LivewireAlert;
@@ -32,6 +32,8 @@ class EditChargement extends ModalComponent
 
     public function mount(Chargement $chargement)
     {
+        Log::info("inside edit chargement modal");
+
         $this->chargement = $chargement;
         $this->load_quantity =  $this->chargement->chargementItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
@@ -40,11 +42,16 @@ class EditChargement extends ModalComponent
         $this->speculation = $this->chargement->speculation_id;
         $this->fullname = $this->user->firstname.' '.$this->user->lastname;
         $this->date = date('d/m/Y');
+        if(!is_null($this->chargement->storages->first()))
+        {
+            $this->storage_id = $this->chargement->storages->first()->id;
+        }
+        
         $this->updatedSpeculation($this->speculation);
 
-        foreach($this->chargement->storages as $data):
-            $this->storage_id[]= $data->id;
-        endforeach;
+        // foreach($this->chargement->storages as $data):
+        //     $this->storage_id[]= $data->id;
+        // endforeach;
     }
 
     public function update()
