@@ -231,7 +231,7 @@ class ChargementController extends Controller
             $purchase = $chargementItem->sealed->purchaseItem->purchase;
             
             $chargement_items[] = [
-                "code_chargement" => isset($chargementItem->chargement) ? $chargementItem->chargement->reference : $request->code_chargement ,
+                "code_chargement" => isset($chargementItem->chargements) ? $chargementItem->chargements->reference : $request->code_chargement ,
                 'reference_setbc' => $chargementItem->sealed->purchaseItem->purchase->reference,
                 'producteur_id' => $farmer->identifier,
                 'code_scelle' => $chargementItem->sealed->code,

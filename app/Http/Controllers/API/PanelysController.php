@@ -27,10 +27,11 @@ class PanelysController extends Controller
             	'message' => "Accès non autorisé."
             ], 403);
         }
+        $phone = str_replace('+225','',$request->get('phone'));
 
         $farmer = Farmer::query()
                     ->where('identifier', '=', $request->get('matricule'))
-                    ->orWhere('phone', '=', $request->get('phone'))
+                    ->orWhere('phone', '=', $phone)
                     ->first();
 
     	if (is_null($farmer)) {

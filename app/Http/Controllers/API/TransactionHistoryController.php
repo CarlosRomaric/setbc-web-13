@@ -136,6 +136,7 @@ class TransactionHistoryController extends Controller
         }
 
         $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
+            ->has('verifiedPurchase')
             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
             })

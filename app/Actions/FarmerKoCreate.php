@@ -16,6 +16,8 @@ final class FarmerKoCreate
 {
     public function run(Request $request)
     {
+        $phone = str_replace('+225','',$request->get('phone'));
+
         $delegation = Delegation::query()
             ->where('identifier', substr($request->get('matricule'), 0, 2))
             ->first();
@@ -32,7 +34,7 @@ final class FarmerKoCreate
             'firstname' => $request->get('firstName'),
             'lastname' => $request->get('lastName'),
             'civility' => $request->get('gender'),
-            'phone' => $request->get('phone'),
+            'phone' => $phone,
             'birthday' => $birthDate,
             'birth_place' => $request->get('birthPlace'),
             'other_phone' => $request->get('other_phone'),
@@ -50,7 +52,7 @@ final class FarmerKoCreate
             'firstname' => $request->get('firstName'),
             'lastname' => $request->get('lastName'),
             'civility' => $request->get('gender'),
-            'phone' => $request->get('phone'),
+            'phone' => $phone,
             'birthday' => $birthDate,
             'birth_place' => $request->get('birthPlace'),
             'other_phone' => $request->get('other_phone'),

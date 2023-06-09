@@ -21,8 +21,10 @@ final class FarmerKoUpdateExistPhone
         $departement = Departement::query()
             ->where('code_ccc', substr($request->get('matricule'), 2, 2))
             ->first();
+        
+        $phone = str_replace('+225','',$request->get('phone'));
 
-        return FarmerKo::updateOrCreate(['phone' => $request->get('phone')], [
+        return FarmerKo::updateOrCreate(['phone' => $phone], [
             'identifier' => $request->get('matricule'),
             'firstname' => $request->get('firstName'),
             'lastname' => $request->get('lastName'),
