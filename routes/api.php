@@ -104,6 +104,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchases-sidore', [TransactionHistoryController::class, 'sidore']);
 
     Route::get('transactions-sidore', [TransactionHistoryController::class, 'transactions']);
+    Route::get('transactions-sans-sacs-sidore',[TransactionHistoryController::class,'sansSacs']);
     Route::get('transactions-sidore/sacs',[TransactionHistoryController::class,'sacs']);
 
 
