@@ -14,6 +14,7 @@ use App\Models\PurchaseSms;
 use App\Models\Sealed;
 use App\Models\VerifiedPurchase;
 use App\Models\VerifiedPurchaseItem;
+use App\Models\ChargementItem;
 use App\Models\Year;
 use Carbon\Carbon;
 use Exception;
@@ -518,6 +519,18 @@ class PurchaseController extends Controller
         foreach ($request->get('items') as $item) {
 
             $item = (object) $item;
+
+            $sealed = Sealed::where('code',$item->code)->first();
+            if(!is_null($sealed))
+            {
+                $chargement_item = ChargementItem::where('sealed_id',$sealed->id)->first();
+                if(is_null($chargement_item))
+                {
+                    $sealed->status = 'CORRECT';
+                }
+            }
+
+            
 
             $verifiedPurchase = VerifiedPurchase::query()
                 ->firstOrCreate(['purchase_id' => $item->purchase_id], [

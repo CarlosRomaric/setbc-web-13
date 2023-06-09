@@ -10,6 +10,11 @@ class ChargementItem extends Model
         return $this->belongsTo(Purchase::class);
     }
 
+    public function chargements()
+    {
+        return $this->belongsTo(Chargement::class,'chargement_id');
+    }
+
     public function storage()
     {
         return $this->belongsTo(Storage::class);
@@ -23,5 +28,12 @@ class ChargementItem extends Model
     public function sealed()
     {
         return $this->belongsTo(Sealed::class);
+    }
+
+    public static function getTotalWeightChargedByStore($store_id,$speculation_id)
+    {
+        return self::where('storage_id',$store_id)->whereHas('chargements',function($query) use ($speculation_id){
+            $query->where('speculation_id',$speculation_id);
+        })->sum('weight');
     }
 }

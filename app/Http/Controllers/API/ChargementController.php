@@ -135,7 +135,11 @@ class ChargementController extends Controller
 
     	$json_response = [];
 
-    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')->get();
+    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')
+                            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+                                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+                            })
+                            ->paginate($request->get('perPage', 100));
 
         foreach ($chargements as $chargement) {
 
@@ -149,14 +153,14 @@ class ChargementController extends Controller
 
                 $chargement_items[] = [
                     "code_chargement" => $chargement->reference,
-                    'matricule_producteur' => $farmer->firstname.' '.$farmer->lastname,
+                    'producteur_id' => $farmer->identifier,
                     'code_scelle' => $chargementItem->sealed->code,
                     "poids_sac" => $chargementItem->weight,
                     "date_achat" => date('d/m/Y H:i:s', strtotime($purchase->created_at)),
                     "coordonne_gps_parcelle" => null,
                     "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
-                    "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                    "certification" => $purchase->certifications,
+                    // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
+                    "certification_id" => $purchase->certifications,
                 ];
 
                 $load_quantity += $chargementItem->weight;
@@ -164,33 +168,98 @@ class ChargementController extends Controller
 
             $datas = [
                 "code_chargement" => $chargement->reference,
-                "adg" => $chargement->user->firstname.' '.$chargement->user->lastname,
-                "speculation" => $chargement->speculation->speculation_name,
+                "adg" => $chargement->user->firstname.' '.$chargement->user->lastname.'|'.$chargement->user->phone,
+                "produit_id" => $chargement->speculation->speculation_name == 'Cacao'?2:1,
                 "quantite_souhaitee" => $chargement->quantity,
                 "quantite_chargee" => $load_quantity,
                 "date_creation_chargement" => date('d/m/Y H:i:s', strtotime($chargement->created_at)),
                 "nombre_sacs" => $chargement->chargementItems->count(),
-                "code_ccc_cooperative" => $chargement->user->agribusiness->reference,
-                "type_campagne" => $chargement->year ? $chargement->year->type : '',
-                "annee_campagne" => $chargement->year ? $chargement->year->year : '',
-                "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
-                "chargements" => $chargement_items,
+                "fournisseur_id" => $chargement->user->agribusiness->reference,
+                "traite_id" => $chargement->year ? $chargement->year->type : '',
+                "campagne_id" => $chargement->year ? $chargement->year->year : '',
+                // "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
+                // "chargements_items" => $chargement_items,
             ];
 
             $json_response[] = $datas;
         }
 
-        if (count($json_response) < 1) {
-            return response()->json([]);
+        return response()->json([
+            "chargements" => $json_response,
+            "pagination" => [
+                "total_number_of_elements" => $chargements->total(),
+                "per_page" => $chargements->perPage(),
+                "current_page" => $chargements->currentPage(),
+                "number_of_pages" => $chargements->lastPage(),
+            ],
+            
+        ], 200);
+    }
+
+
+    public function items(Request $request)
+    {
+        if ( ! $request->user()->isPartner()) {
+        	return response()->json([
+            	'success' => false,
+            	'message' => "Accès non autorisé."
+            ], 403);
         }
 
-        return response()->json(
-            (new Collection($json_response))
-                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
-                    $collection->whereBetween('date_creation_chargement', [$request->get('start_date'), $request->get('end_date')]);
-                })
-                ->paginate($request->get('perPage', 100)),
-        200);
+    	$json_response = [];
+        
+        if(!is_null($request->code_chargement))
+        {
+            $chargementsItems = ChargementItem::whereHas('chargements', function($query) use ($request){
+                $query->where('reference',$request->code_chargement);
+            })->with('chargements')->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+            })
+            ->paginate($request->get('perPage', 100));
+        }else{
+            $chargementsItems = ChargementItem::with('chargements')->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+            })
+            ->paginate($request->get('perPage', 100));
+        }
+
+        $chargement_items = [];
+        
+        foreach ($chargementsItems as $chargementItem) {
+
+            $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
+            $purchase = $chargementItem->sealed->purchaseItem->purchase;
+            
+            $chargement_items[] = [
+                "code_chargement" => isset($chargementItem->chargement) ? $chargementItem->chargement->reference : $request->code_chargement ,
+                'reference_setbc' => $chargementItem->sealed->purchaseItem->purchase->reference,
+                'producteur_id' => $farmer->identifier,
+                'code_scelle' => $chargementItem->sealed->code,
+                "poids_sac" => $chargementItem->weight,
+                "date_achat" => date('d/m/Y H:i:s', strtotime($purchase->created_at)),
+                "coordonne_gps_parcelle" => null,
+                "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
+                // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
+                "certification_id" => $purchase->certifications,
+            ];
+
+        }
+
+
+        return response()->json([
+            "chargements_items" => $chargement_items,
+            "pagination" => [
+                "total_number_of_elements" => $chargementsItems->total(),
+                "per_page" => $chargementsItems->perPage(),
+                "current_page" => $chargementsItems->currentPage(),
+                "number_of_pages" => $chargementsItems->lastPage(),
+                // "from" => $chargementsItems->firstItem(),
+                // "to" => $chargementsItems->lastItem()
+            ],
+
+
+        ], 200);
+
     }
 
 }
