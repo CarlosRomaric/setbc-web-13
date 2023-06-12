@@ -94,28 +94,11 @@ class StorageTable extends DataTableComponent
                 }),
             Column::make('Qté en stock Café (Kg)')
                 ->format(function ($value, $column, $row) {
-                    return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
-                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
-
-                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
-
-                                if ($Verified_purchase_item->status == 'CORRECT' && $year->speculation->speculation_name == 'Café')
-                                    return $t + $Verified_purchase_item->purchaseItem->weight;
-                                return $t;
-                            }, 0));
-                    }, 0);
+                    return  $row->CafeStock;
                 }),
             Column::make('Qté en stock Cacao (Kg)')
                 ->format(function ($value, $column, $row) {
-                    return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
-                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
-
-                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
-
-                                if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao')
-                                    return $t + $Verified_purchase_item->purchaseItem->weight;
-                            }, 0));
-                    }, 0);
+                    return  $row->CacaoStock;
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {

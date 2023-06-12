@@ -294,7 +294,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g">Quantités en stock</p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold g-title">{{ $data['total_stock_storage'] }} <small>T
+                            <h1 class="text-xl font-semibold g-title">{{ $data['quantite_stock'] }} <small>T
                             
                             </small></h1> 
                         </div>
@@ -316,7 +316,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g">Achats non synchronisés</p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold g-title">{{ $data['no_sync'] }}  <small>T</small></h1>
+                            <h1 class="text-xl font-semibold g-title">{{ $data['no_sync'] }}</h1>
                         </div>
                     </div>
                 </div>
@@ -698,7 +698,7 @@
                 },y : {
                     tick: {
                         format: function (d) {
-                            return d+' t';
+                            return d+' T';
                         }
                     }
                 }

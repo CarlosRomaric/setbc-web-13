@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Models;
+use App\Models\ChargementItem;
 
 class Storage extends Model
 {
@@ -44,12 +45,17 @@ class Storage extends Model
             if ($speculation->id == $verifiedPurchase->purchase->year->speculation->id) {
                 $t = 0;
                 foreach ($verifiedPurchase->items as $item) {
+
                     $t += $item->purchaseItem->weight;
                 }
                 $total += $t;
             }
         }
 
-        return (float) number_format((float) $total, 2, '.', '');
+        $total_charged_weight = ChargementItem::getTotalWeightChargedByStore($this->id,$speculation->id);
+
+        $remaining_weight = abs($total - $total_charged_weight);
+
+        return (float) number_format((float) $remaining_weight, 2, '.', '');
     }
 }

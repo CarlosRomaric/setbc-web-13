@@ -81,7 +81,7 @@ class Purchase extends Model
 
             return $selectYear->purchases()->whereYear('created_at',$year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
+                    return $t + $item->weight/1000;
                 }, 0));
             }, 0);
 
@@ -91,7 +91,7 @@ class Purchase extends Model
                 return $total + $agribusiness->users->reduce(function ($total, $users) use ($month, $year, $selectYear) {
                     return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
+                            return $t + $item->weight/1000;
                         }, 0));
                     }, 0);
                 }, 0);
@@ -102,7 +102,7 @@ class Purchase extends Model
             return auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($month, $year, $selectYear) {
                 return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
+                        return $t + $item->weight/1000;
                     }, 0));
                 }, 0);
             }, 0);

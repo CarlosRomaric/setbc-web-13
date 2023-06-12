@@ -58,7 +58,48 @@ class DashboardController extends Controller
         	'speculations' => Speculation::all(),
         	'total_purchase_day_weight' => $this->total_purchase_day_weight() / 1000,
 			'total_purchase_month_weight' => $this->total_purchase_month_weight() / 1000,
+            'quantite_stock'=> $this->total_quantity_store(),
+
         ];
+    }
+
+    private function total_quantity_store()
+    {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            $storages = Storage::all();
+            return $storages->reduce(function($total,$storage){
+                if($this->year->speculation->speculation_name == 'Cacao' )
+                {
+                    return $total + $storage->CacaoStock/1000;
+                }else{
+                    return $total + $storage->CafeStock/1000;
+                }
+            });
+
+        } elseif(auth()->user()->type == 'DELEGATION') {
+            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
+                return $total + $agribusiness->storages->reduce(function ($total, $storage) {
+                    if($this->year->speculation->speculation_name == 'Cacao' )
+                    {
+                        return $total + $storage->CacaoStock/1000;
+                    }else{
+                        return $total + $storage->CafeStock/1000;
+                    }
+                }, 0);
+            }, 0);
+            return 0;
+
+        } else {
+
+            return auth()->user()->agribusiness->storages->reduce(function ($total, $storage) {
+                if($this->year->speculation->speculation_name == 'Cacao' )
+                {
+                    return $total + $storage->CacaoStock/1000;
+                }else{
+                    return $total + $storage->CafeStock/1000;
+                }
+            }, 0);
+        }
     }
 
     private function agribusinessSolde()

@@ -102,7 +102,11 @@ Route::prefix('v1/')->group(function () {
 	Route::post('update-farmer-phone', [PanelysController::class, 'updatePhoneNumber']);
 
     Route::get('purchases-sidore', [TransactionHistoryController::class, 'sidore']);
+
     Route::get('transactions-sidore', [TransactionHistoryController::class, 'transactions']);
+    Route::get('transactions-sans-sacs-sidore',[TransactionHistoryController::class,'sansSacs']);
+    Route::get('transactions-sidore/sacs',[TransactionHistoryController::class,'sacs']);
+
 
     Route::post('update-pos-id', [AgribusinessController::class, 'updatePosId']);
     Route::post('create-coop', [AgribusinessController::class, 'createAgribusiness']);
@@ -113,7 +117,13 @@ Route::prefix('v1/')->group(function () {
     Route::post('status-coop', [AgribusinessController::class, 'disabledAgribusiness']);
 
     Route::get('chargements-sidore', [ChargementController::class, 'sidore']);
-    Route::get('chargements-sidore/{chargement}', [ChargementController::class, 'show']);
+    Route::get('chargements-items-sidore', [ChargementController::class, 'items']);
 
+    Route::get('/ping',function(){
+        return response()->json([
+            'code'=>200,
+            'message'=>'pong'
+        ]);
+    });
 });
 
