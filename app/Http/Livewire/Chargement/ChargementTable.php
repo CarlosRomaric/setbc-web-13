@@ -157,7 +157,7 @@ class ChargementTable extends DataTableComponent
             ->when($this->getFilter('search'), function ($query, $search) {
                 // $query->where('delegation_name', 'like', '%'.$search.'%');
             });
-            //dd($chargements);
+           
             return $chargements;
         }
 

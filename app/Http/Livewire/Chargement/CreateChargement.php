@@ -30,6 +30,7 @@ class CreateChargement extends ModalComponent
         'chargement.date' => 'required|date',
         'chargement.speculation_id' => 'required|exists:speculations,id',
         'storage_id' => 'required|array',
+        'speculation'=>'required'
     ];
 
     public function mount()
@@ -43,19 +44,23 @@ class CreateChargement extends ModalComponent
     public function save()
     {
         $this->loading = true;
+       
         $this->storage_id = [$this->storage_id];
+       
         $this->chargement->user_id = $this->user->id;
-
+        $this->validate();
+        dd($this->speculation);
         $this->chargement->year_id = Year::where(
             [
                 ['speculation_id',$this->speculation],
                 ['state',1]
             ])->first()->id;
-
+       
+        
         $this->chargement->speculation_id = $this->speculation;
         $this->chargement->load_quantity = 0;
         $this->chargement->date = date('Y-m-d');
-
+        
         #reference create
         $departement_code = sprintf('%02d',Departement::where('name',$this->user->agribusiness->departement)->first()->code_ccc);
         $count_data = sprintf('%08d',Chargement::all()->count());
@@ -64,8 +69,7 @@ class CreateChargement extends ModalComponent
         $ss = substr(($current_year + $departement_code)*5,-2);
         $this->chargement->reference = "CHRG-$departement_code-$count_data-$current_day-$ss";
         #end reference create
-        
-        $this->validate();
+       
         $this->chargement->save();
         $create = $this->chargement->storages()->sync($this->storage_id);
 

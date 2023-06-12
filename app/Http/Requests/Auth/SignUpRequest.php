@@ -90,7 +90,7 @@ class SignUpRequest extends FormRequest
     public function messages()
     {
         return [
-            'delegueemail.required'=>'Le champ email du point focal est obligatoire.',
+            
             'address.required'=>'Le champ adrese postale est obligatoire.',
             'area.required'=>'Le champ adrese physique est obligatoire.',
             'sections_number.required'=>'Le champ nombre de sections est obligatoire.',
