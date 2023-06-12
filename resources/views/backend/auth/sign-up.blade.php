@@ -271,52 +271,57 @@
             <h2 class="py-2">Coopérative</h2>
            
             <div class="row py-4">
-                <div class="col-md-4" >
+                <div class="col-md-4 " >
                     <label for="matricule" class="my-2"><h5>Code de la société  coopérative</h5></label>
-                    <input  name="matricule" class="form-control"  value="{{ old('matricule') }}" placeholder="Code de la société  coopérative">
+                    <input  name="matricule" class="form-control matricule"  value="{{ old('matricule') }}" placeholder="Code de la société  coopérative">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('matricule'))
                         <p class="text-red-500 text-sm">code de la société coopérative obligatoire</p>
                     @endif
                 </div>
-                <div class="col-md-4" >
+                <div class="col-md-4 " >
                     <label for="name" class="my-2"><h5>Dénomination</h5></label>
-                    <input  class="form-control" name="name" value="{{ old('name') }}" placeholder="Dénomination ">
+                    <input  class="form-control name" name="name" value="{{ old('name') }}" placeholder="Dénomination ">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('name'))
                         <p class="text-red-500 text-sm">Dénomination  obligatoire</p>
                     @endif
                 </div>
-                <div class="col-md-4" >
-                    <label for="name" class="my-2"><h5>Sigle</h5></label>
-                    <input  class="form-control" name="sigle" value="{{ old('sigle') }}" placeholder="Sigle">
+                <div class="col-md-4 " >
+                    <label for="sigle" class="my-2"><h5>Sigle</h5></label>
+                    <input  class="form-control sigle" name="sigle" value="{{ old('sigle') }}" placeholder="Sigle">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('sigle'))
                         <p class="text-red-500 text-sm">Sigle obligatoire</p>
                     @endif
                 </div>
                 <div class="col-md-4" >
-                    <label for="delegation_id" class="my-2"><h5>Délégation regionale</h5></label>
-                    <select  name="delegation_id" class="select2 form-control" id="delegation_id"   data-placeholder="Délégation regionale">
-                        <option value=""></option>
-                        @foreach($delegations as $data)
-                            <option value="{{$data->identifier}}" {{ old('delegation_id')==$data->id ? 'selected' : '' }}>{{$data->delegation_name}}</option>
-                        @endforeach
-                    </select>
-                    <!-- <div class="invalid-feedback"></div> -->
-                    @if($errors->has('delegation_id'))
-                        <p class="text-red-500 text-sm">Délégation obligatoire</p>
-                    @endif
+                    <div class="control-group delegation_id">
+                        <label for="delegation_id" class="my-2"><h5>Délégation regionale</h5></label>
+                        <select  name="delegation_id" class="select2  form-control" id="delegation_id"   data-placeholder="Délégation regionale">
+                            <option value=""></option>
+                            @foreach($delegations as $data)
+                                <option value="{{$data->identifier}}" {{ old('delegation_id')==$data->id ? 'selected' : '' }}>{{$data->delegation_name}}</option>
+                            @endforeach
+                        </select>
+                        <!-- <div class="invalid-feedback"></div> -->
+                        @if($errors->has('delegation_id'))
+                            <p class="text-red-500 text-sm">Délégation obligatoire</p>
+                        @endif
+                    </div>
+                   
                 </div>
                 <div class="col-md-4" >
-                    <label for="departement" class="my-2"><h5>Département du siège</h5></label>
-                    <select  name="departement" class="select2 form-control" id="departement_id" data-placeholder="Département du siège">
-                        
-                    </select>
-                    <!-- <div class="invalid-feedback"></div> -->
-                    @if($errors->has('departement'))
-                    <p class="text-red-500 text-sm">Departement obligatoire</p>
-                    @endif
+                    <div class="control-group departement">
+                        <label for="departement" class="my-2"><h5>Département du siège</h5></label>
+                        <select  name="departement" class="select2 form-control" id="departement_id" data-placeholder="Département du siège">
+                            
+                        </select>
+                        <!-- <div class="invalid-feedback"></div> -->
+                        @if($errors->has('departement'))
+                        <p class="text-red-500 text-sm">Departement obligatoire</p>
+                        @endif
+                    </div>
                 </div>
 
                 <div class="col-md-4" >
@@ -324,7 +329,7 @@
                         
                     </select> -->
                     <label for="sous_prefecture" class="my-2"><h5>Sous-préfecture du siège</h5></label>
-                    <input type="text" name="sous_prefecture" class="form-control" placeholder="Sous-préfecture du siège ">
+                    <input type="text" name="sous_prefecture" class="form-control sous_prefecture" placeholder="Sous-préfecture du siège ">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('sous_prefecture'))
                     <p class="text-red-500 text-sm">Sous-préfecture du siège obligatoire</p>
@@ -332,7 +337,7 @@
                 </div>
                 <div class="col-md-4" >
                     <label for="area" class="my-2"><h5>Adresse physique</h5></label>
-                    <input type="text" name="area" class="form-control" placeholder="Adresse physique">
+                    <input type="text" name="area" class="form-control area" placeholder="Adresse physique">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('area'))
                     <p class="text-red-500 text-sm">Adrese physique obligatoire</p>
@@ -341,7 +346,7 @@
 
                 <div class="col-md-4" >
                     <label for="address" class="my-2"><h5>Adresse postale</h5></label>
-                    <input  class="form-control" name="address" placeholder="Adresse postale" value="{{ old('address') }}">
+                    <input  class="form-control area" name="address" placeholder="Adresse postale" value="{{ old('address') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('address'))
                     <p class="text-red-500 text-sm">Adresse postale obligatoire</p>
@@ -351,7 +356,7 @@
 
                 <div class="col-md-4" >
                     <label for="sections_number" class="my-2"><h5>Nombre de sections </h5></label>
-                    <input  name="sections_number" type="text" maxlength="3" class="form-control" id="sections_number" placeholder="Nombre de sections " value="{{ old('sections_number') }}">
+                    <input  name="sections_number" type="text" maxlength="3" class="form-control sections_number" id="sections_number" placeholder="Nombre de sections " value="{{ old('sections_number') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('sections_number'))
                     <p class="text-red-500 text-sm">Nombre de sections obligatoire</p>
@@ -360,7 +365,7 @@
                
                 <div class="col-md-4" >
                     <label for="delegue_number" class="my-2"><h5>Nombre de délégués</h5></label>
-                    <input  name="delegue_number" id="delegue_number" class="form-control" type="text" maxlength="5" placeholder="Nombre de délégués " value="{{ old('delegue_number') }}">
+                    <input  name="delegue_number" id="delegue_number" class="form-control delegue_number" type="text" maxlength="5" placeholder="Nombre de délégués " value="{{ old('delegue_number') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('delegue_number'))
                     <p class="text-red-500 text-sm">Nombre de délégués  obligatoire</p>
@@ -368,7 +373,7 @@
                 </div>
                 <div class="col-md-4" >
                     <label for="producers_number" class="my-2"><h5>Nombre de producteurs</h5></label>
-                    <input  name="producers_number" id="producers_number" type="text" maxlength="7" class="form-control" placeholder="Nombre de producteurs " value="{{ old('producers_number') }}">
+                    <input  name="producers_number" id="producers_number" type="text" maxlength="7" class="form-control producers_number" placeholder="Nombre de producteurs " value="{{ old('producers_number') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('producers_number'))
                     <p class="text-red-500 text-sm">Nombre de producteurs obligatoires</p>
@@ -376,9 +381,9 @@
                 </div>
                 
                 <div class="col-md-4">
-                    <div class="control-group">
+                    <div class="control-group choice_bank">
                         <label for="choice_bank" class="my-2"><h5>Liste des Banques (3 choix maximum)</h5></label>
-                        <select id="select-bank" multiple name="choice_bank[]" class="demo-default">
+                        <select id="select-bank" multiple name="choice_bank[]" class="demo-default ">
                             <option   value="">Liste des Banques (3 choix maximum)</option>
                             <option   value="SGCI">SGCI</option>
                             <option   value="BACI">	BACI</option>
@@ -417,7 +422,7 @@
                 </div>
                 
                 <div class="col-md-4">
-                    <div class="control-group">
+                    <div class="control-group certification_id">
                         <label for="select-certification" class="my-2"><h5>Liste des certifications</h5></label>
                         <select id="select-certification" multiple name="certification_id[]" class="demo-default">
                             <option   value="">Liste des certifications </option>
@@ -439,27 +444,32 @@
                 <div class="col-md-12 py-3" ></div>
               
               <div class="col-md-4" >
-                  <label><h5>Registre de commerce</h5> </label>
-                  <input  class="dropify" name="photo_commercial_register" data-max-file-size="2M" type="file">
-                  <small>( Formats autorisés: 'PDF, PNG, JPEG') Taille Maximale : 2M</small>
-                  <!-- <div class="invalid-feedback"></div> -->
-                  @if($errors->has('photo_commercial_register'))
-                  <p class="text-red-500 text-sm">Registre de cormmerce obligatoire</p>
-                  @endif
+                  <div class="control-group photo_commercial_register">
+                        <label><h5>Registre de commerce</h5> </label>
+                        <input  class="dropify" name="photo_commercial_register" class="photo_commercial_register" data-max-file-size="2M" type="file">
+                        <small>( Formats autorisés: 'PDF, PNG, JPEG') Taille Maximale : 2M</small>
+                        <!-- <div class="invalid-feedback"></div> -->
+                        @if($errors->has('photo_commercial_register'))
+                        <p class="text-red-500 text-sm">Registre de cormmerce obligatoire</p>
+                        @endif
+                  </div>
+                 
               </div>
               <div class="col-md-4" >
-                  <label> <h5>DFE</h5> </label>
-                  <input  class="dropify" name="photo_dfe" type="file" data-max-file-size="2M" >
-                  <!-- <div class="invalid-feedback"></div> -->
-                  <small>( Formats autorisés: 'PDF, PNG, JPEG') Taille Maximale : 2M</small>
-                  @if($errors->has('photo_dfe'))
-                  <p class="text-red-500 text-sm">DFE obligatoire</p>
-                  @endif
+                <div class="control-group photo_dfe">	
+                        <label> <h5>DFE</h5> </label>
+                        <input  class="dropify" name="photo_dfe" type="file" data-max-file-size="2M" >
+                        <!-- <div class="invalid-feedback"></div> -->
+                        <small>( Formats autorisés: 'PDF, PNG, JPEG') Taille Maximale : 2M</small>
+                        @if($errors->has('photo_dfe'))
+                        <p class="text-red-500 text-sm">DFE obligatoire</p>
+                        @endif
+                </div>
               </div>
 
               <div class="col-md-4" >
                   <label> <h5> Fichier des producteurs</h5> </label>
-                  <input  class="dropify" name="producers_file" data-max-file-size="2M" type="file">
+                  <input  class="dropify" name="producers_file" class="producers_file" data-max-file-size="2M" type="file">
                   <small>(Formats autorisés : xlsx, xlsl csv ) Taille maximale: 2M</small>
                   @if($errors->has('producers_file'))
                   <p class="text-red-500 text-sm">Fichier de producteurs obligatoire</p>
@@ -472,7 +482,7 @@
 
                 <div class="col-md-4" >
                     <label for="name_pca"><h5>Nom</h5></label>
-                    <input  class="form-control" name="name_pca" placeholder="Nom " value="{{ old('name_pca') }}">
+                    <input  class="form-control name_pca" name="name_pca" placeholder="Nom " value="{{ old('name_pca') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('name_pca'))
                     <p class="text-red-500 text-sm">Nom  obligatoire</p>
@@ -481,7 +491,7 @@
 
                 <div class="col-md-4" >
                     <label for="firstname_pca"><h5>Prénoms</h5></label>
-                    <input  class="form-control" name="firstname_pca" placeholder="Prénoms " value="{{ old('firstname_pca') }}">
+                    <input  class="form-control firstname_pca" name="firstname_pca" placeholder="Prénoms " value="{{ old('firstname_pca') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('firstname_pca'))
                     <p class="text-red-500 text-sm">Prénoms du PCA  obligatoire</p>
@@ -491,7 +501,7 @@
 
                 <div class="col-md-4" >
                     <label for="email_pca"><h5>Adresse email</h5></label>
-                    <input  class="form-control" name="email_pca" id="email_pca" placeholder="Adresse email " value="{{ old('email_pca') }}">
+                    <input  class="form-control email_pca" name="email_pca" id="email_pca" placeholder="Adresse email " value="{{ old('email_pca') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     <p class="text-danger" id="errorEmailPcaContainer"></p>
                     @if($errors->has('email_pca'))
@@ -500,7 +510,7 @@
                 </div> 
                 <div class="col-md-4" >
                     <label for="phone_pca"><h5>Contact</h5></label>
-                    <input  class="form-control ci-phone" name="phone_pca" placeholder="Contact" value="{{ old('phone_pca') }}">
+                    <input  class="form-control ci-phone phone_pca" name="phone_pca" placeholder="Contact" value="{{ old('phone_pca') }}">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('phone_pca'))
                     <p class="text-red-500 text-sm">Contact du PCA obligatoire</p>
@@ -511,7 +521,7 @@
                 <h2 class="py-4">Gérant</h2>
                 <div class="col-md-4" >
                     <label for="managerfistname"><h5>Nom</h5></label>
-                    <input  class="form-control"  value="{{ old('managerfistname') }}" id="managername" name="managerfistname"  placeholder="Nom">
+                    <input  class="form-control managerfistname"  value="{{ old('managerfistname') }}" id="managername" name="managerfistname"  placeholder="Nom">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('managerfistname'))
                     <p class="text-red-500 text-sm">Nom du gérant obligatoire</p>
@@ -519,7 +529,7 @@
                 </div>
                 <div class="col-md-4" >
                     <label for="managerlastname"><h5>Prénoms</h5></label>
-                    <input  class="form-control" value="{{ old('managerlastname') }}" id="managerlastname" name="managerlastname"  placeholder="Prénoms">
+                    <input  class="form-control managerlastname" value="{{ old('managerlastname') }}" id="managerlastname" name="managerlastname"  placeholder="Prénoms">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('managerlastname'))
                     <p class="text-red-500 text-sm">Prénoms du gérant obligatoire</p>
@@ -527,7 +537,7 @@
                 </div>
                 <div class="col-md-4" >
                     <label for="coopemail"><h5>Adresse email</h5></label>
-                    <input   class="form-control" value="{{ old('email') }}" id="coopemail" type="email" placeholder="Adresse email" name="email" >
+                    <input   class="form-control email" value="{{ old('email') }}" id="coopemail" type="email" placeholder="Adresse email" name="email" >
                     <!-- <div class="invalid-feedback"></div> -->
                     <p class="text-danger" id="errorCoopEmailContainer"></p>
                     @if($errors->has('email'))
@@ -537,7 +547,7 @@
                 </div>
                 <div class="col-md-4" >
                     <label for="phonecoop"><h5>Contact</h5></label>
-                    <input  class="form-control ci-phone" name="phone" id="phonecoop" value="{{ old('phone') }}"  placeholder="Contact">
+                    <input  class="form-control ci-phone phone" name="phone" id="phonecoop" value="{{ old('phone') }}"  placeholder="Contact">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('phone'))
                     <p class="text-red-500 text-sm">Contact de du Gérant obligatoire</p>
@@ -545,52 +555,54 @@
                 </div> 
                 <div class="col-md-4" >
                     <label for="type_piece_gerant"><h5>Type de pièce</h5></label>
-                    <select  name="type_piece_gerant" id="type_piece_gerant" class="select form-control select2" data-placeholder="Type de pièce">
+                    <select  name="type_piece_gerant" id="type_piece_gerant" class="select form-control type_piece_gerant select2" data-placeholder="Type de pièce">
                         <option value=""></option>
                         <option value="CNI">CNI</option>
                         <option value="Autres">Autres</option>
                     </select>
                     <!-- <div class="invalid-feedback"></div> -->
-                    @if($errors->has('city'))
-                    <p class="text-red-500 text-sm">Ville obligatoire</p>
+                    @if($errors->has('type_piece_gerant'))
+                    <p class="text-red-500 text-sm">Type de pièce obligatoire</p>
                     @endif
                 </div>
                
                 
                 <div class="col-md-12 py-2"></div>
-                <div class="col-md-4" >
-                    <label for="portrait_photo_manager"><h5>Photo d'identité du gérant</h5></label>
-                    <input  class="dropify" name="portrait_photo_manager" type="file" data-max-file-size="2M" >
-                    <!-- <div class="invalid-feedback"></div> -->
-                    <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
-                    @if($errors->has('portrait_photo_manager'))
-                    <p class="text-red-500 text-sm">Photo d'identité du gérant obligatoire</p>
-                    @endif
+                <div class="col-md-4">
+                    <div class="control-group portrait_photo_manager">
+                        <label for="portrait_photo_manager"><h5>Photo d'identité du gérant</h5></label>
+                        <input  class="dropify portrait_photo_manager" name="portrait_photo_manager" type="file" data-max-file-size="2M" >
+                        <!-- <div class="invalid-feedback"></div> -->
+                        <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
+                        @if($errors->has('portrait_photo_manager'))
+                        <p class="text-red-500 text-sm">Photo d'identité du gérant obligatoire</p>
+                        @endif
+                    </div>
                 </div>
                 
                 <div class="col-md-4" >
-                    
-                    <label id="input-front-identity-manager-label"> <h5>Pièce d'identité du gérant (Recto)</h5></label>
-                    <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" >
-                    <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
-                    <!-- <div class="invalid-feedback"></div> -->
-                   
-                    @if($errors->has('picture_front_identity_document_manager'))
-                    <p class="text-red-500 text-sm ">Pièce d'identité du manager (Recto) obligatoire</p>
-                    @endif
+                    <div class="control-group picture_front_identity_document_manager">
+                            <label id="input-front-identity-manager-label"> <h5>Pièce d'identité du gérant (Recto)</h5></label>
+                            <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" >
+                            <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
+                            <!-- <div class="invalid-feedback"></div> -->
+                        
+                            @if($errors->has('picture_front_identity_document_manager'))
+                            <p class="text-red-500 text-sm ">Pièce d'identité du manager (Recto) obligatoire</p>
+                            @endif
+                    </div>
                 </div>
                 <div class="col-md-4" class="pi-verso-manager">
-                    <label id="input-back-identity-manager-label"> <h5>Pièce d'identité du gérant (Verso)</h5> </label>
-                    <input  class="dropify" id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
-                    <small class="input-back-identity-manager-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
-                    <!-- <div class="invalid-feedback"></div> -->
-                    @if($errors->has('picture_back_identity_document_manager'))
-                    <p class="text-red-500 text-sm">Pièce d'identité du gérant (Verso) obligatoire</p>
-                    @endif
+                    <div class="control-group picture_back_identity_document_manager">
+                        <label id="input-back-identity-manager-label"> <h5>Pièce d'identité du gérant (Verso)</h5> </label>
+                        <input  class="dropify " id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
+                        <small class="input-back-identity-manager-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
+                        <!-- <div class="invalid-feedback"></div> -->
+                        @if($errors->has('picture_back_identity_document_manager'))
+                        <p class="text-red-500 text-sm">Pièce d'identité du gérant (Verso) obligatoire</p>
+                        @endif
+                    </div>
                 </div>
-
-               
-
             </div>
             <h2 class="py-2">Point Focal</h2>
             <div class="col-md-12 py-3" >
@@ -602,7 +614,7 @@
               
                 <div class="col-md-4" >
                     <label for="deleguelastname"><h5>Nom</h5></label>
-                    <input  class="form-control" name="deleguelastname" id="deleguelastname" value="{{ old('deleguelastname') }}"  placeholder="Nom">
+                    <input  class="form-control deleguelastname" name="deleguelastname" id="deleguelastname" value="{{ old('deleguelastname') }}"  placeholder="Nom">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('deleguelastname'))
                     <p class="text-red-500 text-sm">Nom obligatoire</p>
@@ -611,7 +623,7 @@
 
                 <div class="col-md-4" >
                     <label for="deleguefirstname"><h5>Prénoms</h5></label>
-                    <input  class="form-control" name="deleguefirstname" id="deleguefirstname" value="{{ old('deleguefirstname') }}"  placeholder="Prénoms">
+                    <input  class="form-control deleguefirstname" name="deleguefirstname" id="deleguefirstname" value="{{ old('deleguefirstname') }}"  placeholder="Prénoms">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('deleguefirstname'))
                     <p class="text-red-500 text-sm">Prénoms obligatoire</p>
@@ -620,7 +632,7 @@
 
                 <div class="col-md-4" >
                     <label for="delegueemail"><h5>Adresse email</h5></label>
-                    <input  class="form-control" name="delegueemail" id="delegueemail"  type="email" value="{{ old('delegueemail') }}"  placeholder="Adresse email">
+                    <input  class="form-control delegueemail" name="delegueemail" id="delegueemail"  type="email" value="{{ old('delegueemail') }}"  placeholder="Adresse email">
                     <!-- <div class="invalid-feedback"></div> -->
                     <p class="text-danger" id="errorDelegueContainer"></p>
                     @if($errors->has('delegueemail'))
@@ -630,7 +642,7 @@
 
                 <div class="col-md-4" >
                     <label for="deleguecontact"><h5>Contact</h5></label>
-                    <input  class="form-control ci-phone" name="deleguecontact" id="deleguecontact" value="{{ old('deleguecontact') }}"  placeholder="Contact">
+                    <input  class="form-control ci-phone deleguecontact" name="deleguecontact" id="deleguecontact" value="{{ old('deleguecontact') }}"  placeholder="Contact">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('deleguecontact'))
                     <p class="text-red-500 text-sm">Contact obligatoire</p>
@@ -639,7 +651,7 @@
 
                 <div class="col-md-4" >
                     <label for="type_piece"><h5>Type de pièce</h5></label>
-                    <select  name="type_piece" id="type_piece_delegue" class="select form-control select2" data-placeholder="Type de pièce">
+                    <select  name="type_piece" id="type_piece_delegue" class="select form-control type_piece select2" data-placeholder="Type de pièce">
                         <option value=""></option>
                         <option value="CNI">CNI</option>
                         <option value="Autres">Autres</option>
@@ -655,7 +667,7 @@
 
                 <div class="col-md-4" >
                     <label for="input-front-identity-delegue" id="input-front-identity-delegue-label"><h5>Pièce d'identité du point focal (Recto)</h5> </label>
-                    <input  class="dropify" id="input-front-identity-delegue"  name="picture_front_identity_document_focal_point" type="file" data-max-file-size="2M" >
+                    <input  class="dropify picture_front_identity_document_focal_point" id="input-front-identity-delegue"  name="picture_front_identity_document_focal_point" type="file" data-max-file-size="2M" >
                     <!-- <div class="invalid-feedback"></div>     -->
                     @if($errors->has('picture_front_identity_document_focal_point'))
                     <p class="text-red-500 text-sm">Pièce d'identité recto du point focal  obligatoire</p>
@@ -665,7 +677,7 @@
 
                 <div class="col-md-4" >
                     <label for="input-back-identity-delegue" id="input-back-identity-delegue-label"><h5>Pièce d'identité du point focal (Verso)</h5></label>
-                    <input  class="dropify" id="input-back-identity-delegue"  name="picture_back_identity_document_focal_point" type="file" data-max-file-size="2M" >
+                    <input  class="dropify picture_back_identity_document_focal_point" id="input-back-identity-delegue"  name="picture_back_identity_document_focal_point" type="file" data-max-file-size="2M" >
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('picture_back_identity_document_focal_point'))
                     <p class="text-red-500 text-sm">Pièce d'identité verso du point focal  obligatoire</p>
@@ -872,7 +884,13 @@
                                         'error'
                                     );
                                // $('[name="'+index+'"]').addClass('is-invalid');
-                               $('[name="'+index+'"]').after('<div class="text-danger my-4">' + value + '</div>');
+                               //$('[name="'+index+'"]').after('<div class="text-danger my-4">' + value + '</div>');
+                               var errorDiv = $('#error' + index);
+                               if (errorDiv.length > 0) {
+                                 errorDiv.text(value);
+                               }else{
+                                $('.'+index+'').after('<div class="text-danger my-4" id="error'+index+'">' + value + '</div>');
+                               }
                                window.scrollTo(0, 0); // Faites défiler la page vers le haut
                             });
                         }
