@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Chargement;
 use App\Models\Chargement;
 use App\Models\Departement;
 use App\Models\Speculation;
+use App\Models\Storage;
 use App\Models\Year;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
@@ -22,16 +23,28 @@ class CreateChargement extends ModalComponent
     public $storages = [];
     public $storage_id;
     public $loading = false;
+    public $showStores = false;
+    public $storeChecked;
 
+    
+
+    // protected $rules = [
+    //     'chargement.user_id' => 'required|exists:users,id',
+    //     'chargement.quantity' => 'required|numeric|min:0.1',
+    //     // 'chargement.load_quantity' => 'required|numeric|min:0.1',
+    //     'chargement.date' => 'required|date',
+    //     'chargement.speculation_id' => 'required|exists:speculations,id',
+    //     'storage_id' => 'required|array',
+    //     'speculation'=>'required'
+    // ];
+    
     protected $rules = [
-        'chargement.user_id' => 'required|exists:users,id',
         'chargement.quantity' => 'required|numeric|min:0.1',
-        // 'chargement.load_quantity' => 'required|numeric|min:0.1',
-        'chargement.date' => 'required|date',
-        'chargement.speculation_id' => 'required|exists:speculations,id',
-        'storage_id' => 'required|array',
-        'speculation'=>'required'
-    ];
+        'speculation' => 'required',
+        'storage_id' => 'required',
+        //'date'=>'required|date',
+    ];  
+    
 
     public function mount()
     {
@@ -39,17 +52,20 @@ class CreateChargement extends ModalComponent
         $this->user = auth()->user();
         $this->fullname = $this->user->firstname.' '.$this->user->lastname;
         $this->date = date('d/m/Y');
+        $this->storage_id=$this->storage_id;
     }
 
     public function save()
     {
+       
+        
+        $this->validate();
+       
         $this->loading = true;
        
         $this->storage_id = [$this->storage_id];
-       
+      
         $this->chargement->user_id = $this->user->id;
-        $this->validate();
-        dd($this->speculation);
         $this->chargement->year_id = Year::where(
             [
                 ['speculation_id',$this->speculation],
@@ -69,6 +85,7 @@ class CreateChargement extends ModalComponent
         $ss = substr(($current_year + $departement_code)*5,-2);
         $this->chargement->reference = "CHRG-$departement_code-$count_data-$current_day-$ss";
         #end reference create
+        //dd($this->chargement);
        
         $this->chargement->save();
         $create = $this->chargement->storages()->sync($this->storage_id);
@@ -100,6 +117,11 @@ class CreateChargement extends ModalComponent
             $this->storages[] = $data;
 
         endforeach;
+    }
+
+    public function toggleStores()
+    {
+        $this->showStores = true;
     }
 
     public function render()
