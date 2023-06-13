@@ -280,24 +280,9 @@
                                     <td class="content-block">
                                         Période: {{ $start }} - {{ $end }} <br><br/>
                                         {{ $description }}                 <br><br/>
-                                        L'importation des producteurs est terminée,
-                                        <br>vous trouverez le rapport ci-dessous:
-                                        <br/>
-                                        Insertions total: {{ count($excuted) }}<br/>
-                                        Insertions reussies: {{ $totalInserted }}<br/>
-                                        Insertions échouées: {{ count($errors) }}<br/>
+                                        L'importation des producteurs est terminée.
                                     </td>
                                 </tr>
-                                @if (count($errors) > 0)
-                                    <tr>
-                                        <td>Liste des erreurs:</td>
-                                    </tr>
-                                    @foreach($errors as $error)
-                                        <tr>
-                                            <td>{{ json_encode($error) }}</td>
-                                        </tr>
-                                    @endforeach
-                                @endif
                             </table>
                         </td>
                     </tr>
