@@ -143,6 +143,10 @@ class IvoryCoastNewNumberingPlan
         if (strlen($number) < 8) {
             return $number;
         }
+        
+        if (strlen($number) >= 10 && ($this->isStartWithPrefix($number, ["07", "05", "01"]))) {
+            return $number;
+        }
 
         if ($this->isStartWithPrefix($number, $this->orangePrefix)) {
             return "07$number";

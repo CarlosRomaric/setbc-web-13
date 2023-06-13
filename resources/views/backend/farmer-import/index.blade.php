@@ -24,14 +24,14 @@
                     @enderror
                 </div>
                 <div class="w-full pr-3 mb-6">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="file">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="csv">
                         Joindre le fichier EXCEL à importer
                     </label>
                     <input
-                        class="del_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('file') ? ' border-red-500' : '' }} rounded
+                        class="del_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('csv') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        name="file" id="file" type="file" placeholder="Joindre le fichier EXCEL à importer">
-                    @error('file')
+                        name="csv" id="csv" type="file" placeholder="Joindre le fichier EXCEL à importer">
+                    @error('csv')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>

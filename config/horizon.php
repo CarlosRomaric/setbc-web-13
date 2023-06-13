@@ -167,9 +167,9 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['default', 'jobs', 'mail'],
+            'queue' => ['default', 'jobs', 'mail', 'import', 'importProcess'],
             'balance' => 'auto',
-            'maxProcesses' => 3,
+            'maxProcesses' => 5,
             'maxTime' => 0,
             'maxJobs' => 0,
             'memory' => 128,
@@ -190,7 +190,7 @@ return [
 
         'local' => [
             'supervisor-1' => [
-                'maxProcesses' => 3,
+                'maxProcesses' => 5,
             ],
         ],
     ],
