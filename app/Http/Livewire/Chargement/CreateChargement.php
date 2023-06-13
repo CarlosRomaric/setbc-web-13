@@ -110,18 +110,22 @@ class CreateChargement extends ModalComponent
         $this->storages = [];
 
         $speculation_data = Speculation::find($this->speculation);
+        if(isset($speculation_data)){
+            foreach(auth()->user()->agribusiness->storages as $data):
 
-        foreach(auth()->user()->agribusiness->storages as $data):
-
-            $data->stock = $speculation_data->speculation_name=='Cacao' ? $data->getCacaoStockAttribute() : $data->getCafeStockAttribute() ;
-            $this->storages[] = $data;
-
-        endforeach;
+                $data->stock = $speculation_data->speculation_name=='Cacao' ? $data->getCacaoStockAttribute() : $data->getCafeStockAttribute() ;
+                $this->storages[] = $data;
+            endforeach;
+        }
+       
     }
 
     public function toggleStores()
     {
-        $this->showStores = true;
+         if(!empty($this->speculation)){
+            $this->showStores = true;
+         }
+           
     }
 
     public function render()
