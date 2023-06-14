@@ -90,8 +90,13 @@ class SignUpRequest extends FormRequest
     public function messages()
     {
         return [
+            
+            'address.required'=>'Le champ adrese postale est obligatoire.',
+            'area.required'=>'Le champ adrese physique est obligatoire.',
             'sections_number.required'=>'Le champ nombre de sections est obligatoire.',
             'producers_number.required'=>'Le champ nombre de producteurs  est obligatoire.',
+            'choice_bank.required'=>'Le champ liste des banques  est obligatoire.',
+            'certification_id.required'=>'Le champ liste des certifications  est obligatoire.',
             'delegue_number.required'=>'Le champ nombre de délégués  est obligatoire',
             'delegueemail.required_if' => 'Le champ email du point focal est obligatoire',
             'photo_commercial_register.required'=>'Le champ registre du commerce est obligatoire',

@@ -44,7 +44,7 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>    
-                <div class="w-full px-3 mb-6 md:mb-0">
+                <!-- <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
                         Spéculation
                     </label>
@@ -54,10 +54,24 @@
                             <option value="{{ $speculation->id }}" {{session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
                         @endforeach
                     </select>
+                </div> -->
+
+                <div class="w-full px-3 mb-6 md:mb-0">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
+                        Spéculation
+                    </label>
+                    <select id="speculation" wire:model.lazy="speculation" wire:change="toggleStores"  style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
+                    <option value="">Sélectionnez une spéculation</option>
+                        @foreach(App\Models\Speculation::All() as $speculation)
+                            <option value="{{ $speculation->id }}" {{session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
+                        @endforeach
+                    </select>
                 </div>
-                <div class="flex gray-400">
+                <!-- <div class="flex gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
+                       
                         @foreach($storages as $storage)
+                            
                             <label class="custom-radio-label flex my-4">
                                 <div style="box-shadow:none" class="bg-white-300 shadow border-blue-700 w-6 h-6 p-1 flex justify-center items-center mr-2">
                                     <input name="storage_id" type="radio" wire:model.lazy="storage_id" value="{{ $storage['id'] }}">
@@ -65,6 +79,26 @@
                                 <span class="select-none">{{ $storage['name'] }} Stock : {{ $storage['stock'] }} <small>Kg</small></span><br>
                             </label>
                         @endforeach
+                    </div>
+                </div> -->
+
+                <div class="flex gray-400">
+                    <div class="w-full px-3 mb-6 md:mb-0">
+                       @if($showStores && !empty($speculation))
+                        <p class="text-red-500">
+                            Selectionnez un magasin pour enregistré votre chargement
+                        </p>
+                       
+                            @foreach($storages as $storage)
+                              
+                                <label class="custom-radio-label flex my-4">
+                                    <div style="box-shadow:none" class="bg-white-300 shadow border-blue-700 w-6 h-6 p-1 flex justify-center items-center mr-2">
+                                        <input name="storage_id" type="radio" wire:model.lazy="storage_id" value="{{ $storage['id'] }}">
+                                    </div>
+                                    <span class="select-none">{{ $storage['name'] }} Stock : {{ $storage['stock'] }} <small>Kg</small></span><br>
+                                </label>
+                            @endforeach
+                       @endif
                     </div>
                 </div>
                 @error('storage_id')
@@ -91,8 +125,8 @@
     </x-custom-modal>
 </div>
        
-<script>
+<!-- <script>
     $(document).ready(function() {
     	$('.select2').select2();
 	});
-</script>
+</script> -->
