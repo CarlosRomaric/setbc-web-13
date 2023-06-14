@@ -876,24 +876,32 @@
                             $("#valider").prop("disabled", false);
                             $("#btn-text").text("Valider votre enregistrement");
                             $("#loader").hide(); // Afficher le loader
-                            var err = eval("(" + xhr.responseText + ")");
-                            $.each(err.errors, function(index, value){
-                                    Swal.fire(
-                                        'Erreur',
-                                        'Une erreur est survenue',
-                                        'error'
-                                    );
-                               // $('[name="'+index+'"]').addClass('is-invalid');
-                               //$('[name="'+index+'"]').after('<div class="text-danger my-4">' + value + '</div>');
-                               var errorDiv = $('#error' + index);
-                               if (errorDiv.length > 0) {
-                                 errorDiv.text(value);
-                               }else{
-                                $('.'+index+'').after('<div class="text-danger my-4" id="error'+index+'">' + value + '</div>');
-                               }
-                               window.scrollTo(0, 0); // Faites défiler la page vers le haut
+                            var err = JSON.parse(xhr.responseText);
+                            var errorMessage = err.message;
+                            var errors = err.errors;
+
+                            var message = "";
+                            $.each(errors, function(index, value){
+                                message += value[0] + "<br>";
+                                var errorDiv = $('#error' + index);
+                                if (errorDiv.length > 0) {
+                                    errorDiv.text(value[0]);
+                                } else {
+                                    $('[name="'+index+'"]').addClass('is-invalid');
+                                    $('[name="'+index+'"]').after('<div class="text-danger my-4" id="error'+index+'">' + value[0] + '</div>');
+                                }
+                                window.scrollTo(0, 0); // Faites défiler la page vers le haut
                             });
+
+                            Swal.fire(
+                                'Erreur',
+                                message,
+                                'error'
+                            );
+
+
                         }
+
 
                     });
                 });
