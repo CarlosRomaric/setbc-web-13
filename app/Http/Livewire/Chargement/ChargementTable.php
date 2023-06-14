@@ -109,6 +109,8 @@ class ChargementTable extends DataTableComponent
                 $nameOne = '';
                 $nameTwo = '';
                 $nameThree = '';
+                $nameFour = '';
+                $linkFour = '';
 
                 $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
@@ -127,15 +129,18 @@ class ChargementTable extends DataTableComponent
                     $nameTwo = 'Détails';
                     $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 }
-                if(auth()->user()->type=="ADG"){
 
+                if(Gate::check('CHARGEMENT SUPPRESSION') && $load_quantity == 0 ){
+                    $nameFour = 'Supprimer';
+                    //$linkFour =  route('backend.chargements.destroy', $row->id);
                 }
+
            		if(Gate::check('CHARGEMENT EDITION') && $load_quantity < $row->quantity) {
            			$nameOne = "Modifier";
         		}
 
                 //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
-                return view('backend.chargement.actions', compact('nameOne','nameTwo','linkTwo','row'));
+                return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour','row'));
             })
         ];
     }

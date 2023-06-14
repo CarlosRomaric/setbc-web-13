@@ -68,7 +68,7 @@ class EditChargement extends ModalComponent
             ]);
             return false;
         }
-          $this->loading = true;
+        $this->loading = true;
         $this->storage_id = [$this->storage_id];
         $this->validate();
         $this->chargement->update();

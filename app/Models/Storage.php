@@ -22,6 +22,11 @@ class Storage extends Model
         return $this->belongsTo(Buyer::class);
     }
 
+    public function chargements()
+    {
+        return $this->belongsToMany(Chargement::class, 'storage_chargement', 'storage_id', 'chargement_id')->withTimestamps();
+    }
+
     public function verifiedPurchases()
     {
         return $this->hasMany(VerifiedPurchase::class);
