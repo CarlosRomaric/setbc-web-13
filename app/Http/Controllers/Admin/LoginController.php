@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tools\ThrottlesLogins;
 use App\Models\User;
 use App\Models\Delegation;
-use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
 use App\Models\Departement;
 use App\Http\Requests\Password\ForgotPasswordRequest;
@@ -222,27 +221,23 @@ class LoginController extends Controller
     	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
 
         }
-        $checkmatricule = Agribusiness::where('reference','=',$request->matricule)->first();
+        //dd($agribusiness_sign);
+    	if($agribusiness_sign->save()){
         
-        if(isset($checkmatricule)){
-
-            if($agribusiness_sign->save()){
-        
-                $user = new User;
-                AgribusinessSign::post($user->token(),$agribusiness_sign);
-                  
-                return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
-
-            }else{
-
-                return response()->json(['message' => 'oops ! une erreur s\'est produite']);
-
-            }
-            
+        	$user = new User;
+        	AgribusinessSign::post($user->token(),$agribusiness_sign);
+    		// return redirect('/sign-up')->with([
+            // 	'message' => "Votre demande d'enregistrement a été envoyer avec succès vos <b>accès</b> vous seront envoyer par <b>sms</b> apres validation",
+            // 	'status' => 'success'
+        	// ]);  
+            return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
         }else{
-                return response()->json(['message' => 'oops ! une erreur s\'est produite']);
+    		// return redirect('/sign-up')->with([
+            // 	'message' => "Une erreur c'est produite veuillez réessayer",
+            // 	'status' => 'error'
+        	// ]);  
+            return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
-        
     }
 
 
