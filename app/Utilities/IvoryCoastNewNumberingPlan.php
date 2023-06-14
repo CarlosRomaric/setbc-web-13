@@ -56,6 +56,7 @@ class IvoryCoastNewNumberingPlan
     public function convertNumber($number, $addTelephoneCode = false, $telephoneCode = "+225", $separator = "")
     {
         $newNumber = $this->changeNumber($number);
+
         if (!empty($addTelephoneCode)) {
             $newNumber = $this->addTelephoneCode($newNumber, $telephoneCode);
         }
@@ -75,7 +76,8 @@ class IvoryCoastNewNumberingPlan
     {
         $number = $this->cleanNumber($number);
         $number = $this->removeTelephoneCode($number);
-        return $this->addNewPrefix($number);
+        return $number;
+        // return $this->addNewPrefix($number);
     }
 
     /**

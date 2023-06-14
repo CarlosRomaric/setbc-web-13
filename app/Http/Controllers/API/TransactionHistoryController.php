@@ -5,11 +5,9 @@ namespace App\Http\Controllers\API;
 
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\Sidore\PurchaseResource;
-use App\Http\Resources\Sidore\TransactionResource;
-use App\Models\VerifiedPurchase;
+use App\Models\Purchase;
 use App\Models\VerifiedPurchaseItem;
-use Illuminate\Database\Eloquent\Builder;
+use App\Support\Collection;
 use Illuminate\Http\Request;
 
 class TransactionHistoryController extends Controller
@@ -32,16 +30,100 @@ class TransactionHistoryController extends Controller
             ], 403);
         }
 
-        $verifiedPurchaseItems = VerifiedPurchaseItem::with(
-            'verifiedPurchase.storage', 'verifiedPurchase.purchase.year.speculation',
-                    'verifiedPurchase.purchase.farmer', 'verifiedPurchase.purchase.user.agribusiness'
-                )
-                ->when($request->get('start_date') && $request->get('end_date'), function (Builder $query) use ($request) {
-                    $query->whereBetween('created_at', ["{$request->get('start_date')} 00:00:00",  "{$request->get('end_date')} 23:59:59"]);
-                })
-                ->paginate($request->get('perPage', 100));
+        $json_response = [];
 
-        return PurchaseResource::collection($verifiedPurchaseItems);
+        $verifiedPurchaseItems = VerifiedPurchaseItem::with('verifiedPurchase.storage', 'verifiedPurchase.purchase.year.speculation', 'verifiedPurchase.purchase.farmer', 'verifiedPurchase.purchase.user.agribusiness')->get();
+
+        foreach ($verifiedPurchaseItems as $data) {
+
+            $datas = [
+                "producteur_id" => $data->verifiedPurchase->purchase->farmer->identifier,
+                "cooperative_id" => $data->verifiedPurchase->purchase->user->agribusiness->reference,
+                "utilisateur_id" => $data->verifiedPurchase->purchase->user->reference,
+                "speculation" => $data->verifiedPurchase->purchase->year->speculation->speculation_name,
+                "magasin" => $data->verifiedPurchase->storage->name,
+                "campagne" => $data->verifiedPurchase->purchase->year->name,
+                "reference_achat" => $data->verifiedPurchase->purchase->reference,
+                "code_scelle" => $data->code,
+                "prix_bord_champs" => $data->verifiedPurchase->purchase->year->price,
+                "poids" => $data->purchaseItem->weight,
+                "valeur" => $data->purchaseItem->amount,
+                "certification" => $data->verifiedPurchase->purchase->certifications,
+                "latitude" => $data->verifiedPurchase->purchase->latitude,
+                "longitude" => $data->verifiedPurchase->purchase->longitude,
+                "date_achat" => date('d/m/Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
+                "date_reception" => date('d/m/Y H:i:s', strtotime($data->created_at)),
+                // "departement" => $data->verifiedPurchase->purchase->user->agribusiness->departement,
+                // "delegation" => $data->verifiedPurchase->purchase->user->agribusiness->delegation->delegation_name,
+            ];
+
+            $json_response[] = $datas;
+        }
+
+        if (count($json_response) < 1) {
+            return response()->json([]);
+        }
+
+        return response()->json(
+            (new Collection($json_response))
+                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
+                    $collection->whereBetween('date_achat', [$request->get('start_date'), $request->get('end_date')]);
+                })
+                ->paginate($request->get('perPage', 100)),
+            200);
+    }
+
+    public function transactionsolder(Request $request)
+    {
+        if (! $request->user()->isPartner()) {
+            return response()->json([
+                'success' => false,
+                'message' => "Accès non autorisé."
+            ], 403);
+        }
+
+        $json_response = [];
+
+        $purchases = Purchase::with('purchaseItems', 'year.speculation', 'farmer', 'user.agribusiness')->get();
+
+        foreach ($purchases as $data) {
+
+            $amount = $data->purchaseItems->reduce(function ($total, $item) {
+                return $total + $item->amount;
+            }, 0);
+
+            $weight = $data->purchaseItems->reduce(function ($total, $item) {
+                return $total + $item->weight;
+            }, 0);
+
+            $datas = [
+                "producteur_id" => $data->farmer->identifier,
+                "cooperative_id" => $data->user->agribusiness->reference,
+                "utilisateur_id" => $data->user->reference,
+                "reference_achat" => $data->reference,
+                "poids" => $weight,
+                "nombre_sacs" => $data->purchaseItems->count(),
+                "montant" => $amount,
+                "statut" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
+                "latitude" => $data->latitude,
+                "longitude" => $data->longitude,
+                "date_paiement" => date('d/m/Y H:i:s', strtotime($data->created_at)),
+            ];
+
+            $json_response[] = $datas;
+        }
+
+        if (count($json_response) < 1) {
+            return response()->json([]);
+        }
+
+        return response()->json(
+            (new Collection($json_response))
+                ->when($request->get('start_date') && $request->get('end_date'), function ($collection) use ($request) {
+                    $collection->whereBetween('date_paiement', [$request->get('start_date'), $request->get('end_date')]);
+                })
+                ->paginate($request->get('perPage', 100)),
+            200);
     }
 
     public function transactions(Request $request)
@@ -61,6 +143,13 @@ class TransactionHistoryController extends Controller
             ->paginate($request->get('perPage', 100));
             
         $json_response = [];
+
+        $certificate_dictionary = [
+            "ORDINAIRE"=>"001",
+            "FAIRTRADE"=>"202",
+            "UTZ"=>"203",
+            "RAINFOREST"=>"304",
+        ];
 
         foreach ($purchases as $data) {
 
@@ -98,11 +187,11 @@ class TransactionHistoryController extends Controller
                     "fournisseur_id" => $data->user->agribusiness->reference,
                     "collecteur_id" => $data->user->reference,
                     "produit_id" => $data->year->speculation->speculation_name == "Cacao" ? 2:1,
-                    "campagne_id" => $data->year->id,
-                    "traite_id" => $data->year->type,
+                    "campagne_id" => 22,
+                    "traite_id" => ($data->year->speculation->speculation_name == "Café") ? 1 : (($data->year->type == "Grande campagne") ? 1 : 2),
                     "volume" => $weight,
                     "nombre_sacs" => $data->purchaseItems->count(),
-                    "certification_id" => $data->certifications,
+                    "certification_id" => $certificate_dictionary[$data->certifications],
                     "latitude"=>$data->latitude,
                     "longitude"=>$data->longitude,
                     "prix_bord_champs" => $data->year->price,
@@ -151,6 +240,12 @@ class TransactionHistoryController extends Controller
             ->paginate($request->get('perPage', 100));
             
         $json_response = [];
+        $certificate_dictionary = [
+            "ORDINAIRE"=>"001",
+            "FAIRTRADE"=>"202",
+            "UTZ"=>"203",
+            "RAINFOREST"=>"304",
+        ];
 
         foreach ($purchases as $data) {
 
@@ -188,11 +283,11 @@ class TransactionHistoryController extends Controller
                     "fournisseur_id" => $data->user->agribusiness->reference,
                     "collecteur_id" => $data->user->reference,
                     "produit_id" => $data->year->speculation->speculation_name == "Cacao" ? 2:1,
-                    "campagne_id" => $data->year->id,
-                    "traite_id" => $data->year->type,
+                    "campagne_id" => 22,
+                    "traite_id" => ($data->year->speculation->speculation_name == "Café") ? 1 : (($data->year->type == "Grande campagne") ? 1 : 2),
                     "volume" => $weight,
                     "nombre_sacs" => $data->purchaseItems->count(),
-                    "certification_id" => $data->certifications,
+                    "certification_id" => $certificate_dictionary[$data->certifications],
                     "latitude"=>$data->latitude,
                     "longitude"=>$data->longitude,
                     "prix_bord_champs" => $data->year->price,

@@ -4,12 +4,11 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\API\ChargementCreateRequest;
-use App\Http\Resources\Sidore\ChargementItemResource;
-use App\Http\Resources\Sidore\ChargementResource;
 use App\Models\Chargement;
 use App\Models\ChargementItem;
 use App\Models\Sealed;
 use App\Models\VerifiedPurchase;
+use App\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -90,7 +89,7 @@ class ChargementController extends Controller
                     })
                     ->first();
 
-                if (! is_null($verifiedPurchase) && ! empty($verifiedPurchase)) {
+                if (!is_null($verifiedPurchase) && !empty($verifiedPurchase)) {
                     if ($verifiedPurchase->storage_id == $item->storage_id) {
                         $isCreated = ChargementItem::updateOrCreate([
                             'chargement_id' => $item->chargement_id,
@@ -127,31 +126,29 @@ class ChargementController extends Controller
 
 	public function sidore(Request $request)
     {
-    	if (! $request->user()->isPartner()) {
+    	if ( ! $request->user()->isPartner()) {
         	return response()->json([
             	'success' => false,
             	'message' => "Accès non autorisé."
             ], 403);
         }
 
-    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')
-                                    ->where('status', '=', 'Terminé')
-                                    ->when($request->get('start_date') && $request->get('end_date'), function (Builder $query) use ($request) {
-                                        $query->whereBetween('created_at', ["{$request->get('start_date')} 00:00:00",  "{$request->get('end_date')} 23:59:59"]);
-                                    })
-                                    ->paginate($request->get('perPage', 100));
+    	$json_response = [];
 
     	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')
                             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
                             })
                             ->paginate($request->get('perPage', 100));
-    }
 
-    public function show(Request $request, Chargement $chargement)
-    {
-        $items = $chargement->chargementItems()->with('sealed.purchaseItem.purchase.farmer')
-                            ->paginate($request->get('perPage', 500));
+        $certificate_dictionary = [
+            "ORDINAIRE"=>"001",
+            "FAIRTRADE"=>"202",
+            "UTZ"=>"203",
+            "RAINFOREST"=>"304",
+        ];
+
+        foreach ($chargements as $chargement) {
 
             $chargement_items = [];
             $load_quantity = 0;
@@ -170,7 +167,7 @@ class ChargementController extends Controller
                     "coordonne_gps_parcelle" => null,
                     "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
                     // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                    "certification_id" => $purchase->certifications,
+                    "certification_id" => $certificate_dictionary [$purchase->certifications],
                 ];
 
                 $load_quantity += $chargementItem->weight;
@@ -185,8 +182,8 @@ class ChargementController extends Controller
                 "date_creation_chargement" => date('d/m/Y H:i:s', strtotime($chargement->created_at)),
                 "nombre_sacs" => $chargement->chargementItems->count(),
                 "fournisseur_id" => $chargement->user->agribusiness->reference,
-                "traite_id" => $chargement->year ? $chargement->year->type : '',
-                "campagne_id" => $chargement->year ? $chargement->year->year : '',
+                "traite_id" => ($chargement->speculation->speculation_name == "Café") ? 1 : (($chargement->year->type == "Grande campagne") ? 1 : 2),
+                "campagne_id" => 22,
                 // "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
                 // "chargements_items" => $chargement_items,
             ];
@@ -234,7 +231,14 @@ class ChargementController extends Controller
         }
 
         $chargement_items = [];
-        
+
+        $certificate_dictionary = [
+            "ORDINAIRE"=>"001",
+            "FAIRTRADE"=>"202",
+            "UTZ"=>"203",
+            "RAINFOREST"=>"304",
+        ];
+
         foreach ($chargementsItems as $chargementItem) {
 
             $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
@@ -250,7 +254,7 @@ class ChargementController extends Controller
                 "coordonne_gps_parcelle" => null,
                 "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
                 // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                "certification_id" => $purchase->certifications,
+                "certification_id" => $certificate_dictionary[ $purchase->certifications],
             ];
 
         }
