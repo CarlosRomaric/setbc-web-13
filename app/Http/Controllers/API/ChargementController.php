@@ -141,6 +141,13 @@ class ChargementController extends Controller
                             })
                             ->paginate($request->get('perPage', 100));
 
+        $certificate_dictionary = [
+            "ORDINAIRE"=>"001",
+            "FAIRTRADE"=>"202",
+            "UTZ"=>"203",
+            "RAINFOREST"=>"304",
+        ];
+
         foreach ($chargements as $chargement) {
 
             $chargement_items = [];
@@ -160,7 +167,7 @@ class ChargementController extends Controller
                     "coordonne_gps_parcelle" => null,
                     "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
                     // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                    "certification_id" => $purchase->certifications,
+                    "certification_id" => $certificate_dictionary [$purchase->certifications],
                 ];
 
                 $load_quantity += $chargementItem->weight;
@@ -224,7 +231,14 @@ class ChargementController extends Controller
         }
 
         $chargement_items = [];
-        
+
+        $certificate_dictionary = [
+            "ORDINAIRE"=>"001",
+            "FAIRTRADE"=>"202",
+            "UTZ"=>"203",
+            "RAINFOREST"=>"304",
+        ];
+
         foreach ($chargementsItems as $chargementItem) {
 
             $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
@@ -240,7 +254,7 @@ class ChargementController extends Controller
                 "coordonne_gps_parcelle" => null,
                 "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
                 // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                "certification_id" => $purchase->certifications,
+                "certification_id" => $certificate_dictionary[ $purchase->certifications],
             ];
 
         }
