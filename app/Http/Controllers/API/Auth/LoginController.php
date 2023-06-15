@@ -57,6 +57,12 @@ class LoginController extends Controller
             return $this->accessDenied();
         }
 
+        $refreshTokenRepository = app(RefreshTokenRepository::class);
+        foreach($user->tokens as $token) {
+            $token->revoke();
+            $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
+        }
+
         $tokenResult = $this->createUserToken($user);
 
         $token = $tokenResult->token;

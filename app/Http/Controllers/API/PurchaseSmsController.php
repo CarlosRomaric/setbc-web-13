@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\SendOfflineSoldJob;
 use App\Jobs\SendSmsJob;
 use App\Models\Farmer;
 use App\Models\Purchase;
@@ -113,6 +114,9 @@ class PurchaseSmsController extends Controller
             $content = "Recu d'achat {$purchaseSms->year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
             //Sms::send($addresses, $content);
         	SendSmsJob::dispatch($addresses, $content);
+
+        	//Send offline sold to delegate tpe phone number
+            SendOfflineSoldJob::dispatch($user);
 
         } catch (Exception $e) {
 			Log::error($e->getMessage());

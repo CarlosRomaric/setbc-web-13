@@ -111,4 +111,6 @@ class ChargementItemTable extends DataTableComponent
         //}
             
     }
+
+    
 }

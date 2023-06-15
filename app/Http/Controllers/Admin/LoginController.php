@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Tools\ThrottlesLogins;
 use App\Models\User;
 use App\Models\Delegation;
-use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
 use App\Models\Departement;
 use App\Http\Requests\Password\ForgotPasswordRequest;
@@ -210,59 +209,50 @@ class LoginController extends Controller
             $agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
             
 
-            $agribusiness_sign->sections_number = $request->sections_number;
-            $agribusiness_sign->producers_number = $request->producers_number;
-            $agribusiness_sign->producers_file = $request->producers_file->store('fichier-producteurs','public');
-            $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
-            $agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
-            //dd($request->managerAndFocalPoint);
-            if(!empty($request->managerAndFocalPoint)){
+        $agribusiness_sign->sections_number = $request->sections_number;
+        $agribusiness_sign->producers_number = $request->producers_number;
+    	$agribusiness_sign->producers_file = $request->producers_file->store('fichier-producteurs','public');
+   		$agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
+   		$agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
+        //dd($request->managerAndFocalPoint);
+        if(!empty($request->managerAndFocalPoint)){
 
-                $agribusiness_sign->picture_front_identity_document_focal_point = $agribusiness_sign->picture_front_identity_document_manager;
-                $agribusiness_sign->picture_back_identity_document_focal_point = $agribusiness_sign->picture_back_identity_document_manager;
+            $agribusiness_sign->picture_front_identity_document_focal_point = $agribusiness_sign->picture_front_identity_document_manager;
+            $agribusiness_sign->picture_back_identity_document_focal_point = $agribusiness_sign->picture_back_identity_document_manager;
 
-                $agribusiness_sign->deleguelastname = $agribusiness_sign->managerlastname;
-                $agribusiness_sign->deleguefirstname = $agribusiness_sign->managerfistname;
-                $agribusiness_sign->deleguecontact = $agribusiness_sign->phone;
-                $agribusiness_sign->delegueemail = $agribusiness_sign->email;
+            $agribusiness_sign->deleguelastname = $agribusiness_sign->managerlastname;
+            $agribusiness_sign->deleguefirstname = $agribusiness_sign->managerfistname;
+            $agribusiness_sign->deleguecontact = $agribusiness_sign->phone;
+            $agribusiness_sign->delegueemail = $agribusiness_sign->email;
 
-            }else{
+        }else{
 
-                $agribusiness_sign->deleguelastname = $request->deleguelastname;
-                $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
-                $agribusiness_sign->deleguecontact = $request->deleguecontact;
-                $agribusiness_sign->delegueemail = $request->delegueemail;
+            $agribusiness_sign->deleguelastname = $request->deleguelastname;
+            $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
+            $agribusiness_sign->deleguecontact = $request->deleguecontact;
+            $agribusiness_sign->delegueemail = $request->delegueemail;
 
-                $agribusiness_sign->picture_front_identity_document_focal_point = (!empty($request->picture_front_identity_document_focal_point)) ? $request->picture_front_identity_document_focal_point->store('piece-recto-identite-point-focal','public'):'';
-                $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
+            $agribusiness_sign->picture_front_identity_document_focal_point = (!empty($request->picture_front_identity_document_focal_point)) ? $request->picture_front_identity_document_focal_point->store('piece-recto-identite-point-focal','public'):'';
+    	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
 
-            }
-            $checkmatricule = Agribusiness::where('reference','=',$request->matricule)->first();
-            
-            if(isset($checkmatricule)){
-
-                if($agribusiness_sign->save()){
-            
-                    $user = new User;
-                    AgribusinessSign::post($user->token(),$agribusiness_sign);
-                    
-                    return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
-
-                }else{
-
-                    return response()->json(['message' => 'oops ! une erreur s\'est produite']);
-
-                }
-                
-            }else{
-                    return response()->json(['message' => 'oops ! une erreur s\'est produite']);
-            }
-
-        } else {
-            return response()->json(['message' => 'oops ! le temps pour remplir et soummettre le formulaire a expiré']);
         }
+        //dd($agribusiness_sign);
+    	if($agribusiness_sign->save()){
         
-        
+        	$user = new User;
+        	AgribusinessSign::post($user->token(),$agribusiness_sign);
+    		// return redirect('/sign-up')->with([
+            // 	'message' => "Votre demande d'enregistrement a été envoyer avec succès vos <b>accès</b> vous seront envoyer par <b>sms</b> apres validation",
+            // 	'status' => 'success'
+        	// ]);  
+            return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
+        }else{
+    		// return redirect('/sign-up')->with([
+            // 	'message' => "Une erreur c'est produite veuillez réessayer",
+            // 	'status' => 'error'
+        	// ]);  
+            return response()->json(['message' => 'oops ! une erreur s\'est produite']);
+        }
     }
 
 

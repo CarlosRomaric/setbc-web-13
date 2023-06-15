@@ -446,7 +446,7 @@
               <div class="col-md-4" >
                   <div class="control-group photo_commercial_register">
                         <label><h5>Registre de commerce</h5> </label>
-                        <input  class="dropify" name="photo_commercial_register" class="photo_commercial_register" data-max-file-size="2M" type="file">
+                        <input  class="dropify" name="photo_commercial_register" class="photo_commercial_register" data-max-file-size="2M" type="file" accept=".pdf, .png, .jpeg, .jpg">
                         <small>( Formats autorisés: 'PDF, PNG, JPEG') Taille Maximale : 2M</small>
                         <!-- <div class="invalid-feedback"></div> -->
                         @if($errors->has('photo_commercial_register'))
@@ -458,7 +458,7 @@
               <div class="col-md-4" >
                 <div class="control-group photo_dfe">	
                         <label> <h5>DFE</h5> </label>
-                        <input  class="dropify" name="photo_dfe" type="file" data-max-file-size="2M" >
+                        <input  class="dropify" name="photo_dfe" type="file" data-max-file-size="2M" accept=".pdf, .png, .jpeg, .jpg" >
                         <!-- <div class="invalid-feedback"></div> -->
                         <small>( Formats autorisés: 'PDF, PNG, JPEG') Taille Maximale : 2M</small>
                         @if($errors->has('photo_dfe'))
@@ -469,8 +469,8 @@
 
               <div class="col-md-4" >
                   <label> <h5> Fichier des producteurs</h5> </label>
-                  <input  class="dropify" name="producers_file" class="producers_file" data-max-file-size="2M" type="file">
-                  <small>(Formats autorisés : xlsx, xlsl csv ) Taille maximale: 2M</small>
+                  <input  class="dropify" name="producers_file" class="producers_file" data-max-file-size="2M" type="file" accept=".xlsx, .xls, .csv, .xlsl">
+                  <small>(Formats autorisés : xlsx, xlsl, xls, csv ) Taille maximale: 2M</small>
                   @if($errors->has('producers_file'))
                   <p class="text-red-500 text-sm">Fichier de producteurs obligatoire</p>
                   @endif
@@ -571,7 +571,7 @@
                 <div class="col-md-4">
                     <div class="control-group portrait_photo_manager">
                         <label for="portrait_photo_manager"><h5>Photo d'identité du gérant</h5></label>
-                        <input  class="dropify portrait_photo_manager" name="portrait_photo_manager" type="file" data-max-file-size="2M" >
+                        <input  class="dropify portrait_photo_manager" name="portrait_photo_manager" type="file" data-max-file-size="2M" accept=".png, .jpg, .jpeg">
                         <!-- <div class="invalid-feedback"></div> -->
                         <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                         @if($errors->has('portrait_photo_manager'))
@@ -583,7 +583,7 @@
                 <div class="col-md-4" >
                     <div class="control-group picture_front_identity_document_manager">
                             <label id="input-front-identity-manager-label"> <h5>Pièce d'identité du gérant (Recto)</h5></label>
-                            <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" >
+                            <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" accept=".png, .jpg, .jpeg">
                             <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                             <!-- <div class="invalid-feedback"></div> -->
                         
@@ -595,7 +595,7 @@
                 <div class="col-md-4" class="pi-verso-manager">
                     <div class="control-group picture_back_identity_document_manager">
                         <label id="input-back-identity-manager-label"> <h5>Pièce d'identité du gérant (Verso)</h5> </label>
-                        <input  class="dropify " id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" >
+                        <input  class="dropify " id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" accept=".png, .jpg, .jpeg">
                         <small class="input-back-identity-manager-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                         <!-- <div class="invalid-feedback"></div> -->
                         @if($errors->has('picture_back_identity_document_manager'))
@@ -876,24 +876,32 @@
                             $("#valider").prop("disabled", false);
                             $("#btn-text").text("Valider votre enregistrement");
                             $("#loader").hide(); // Afficher le loader
-                            var err = eval("(" + xhr.responseText + ")");
-                            $.each(err.errors, function(index, value){
-                                    Swal.fire(
-                                        'Erreur',
-                                        'Une erreur est survenue',
-                                        'error'
-                                    );
-                               // $('[name="'+index+'"]').addClass('is-invalid');
-                               //$('[name="'+index+'"]').after('<div class="text-danger my-4">' + value + '</div>');
-                               var errorDiv = $('#error' + index);
-                               if (errorDiv.length > 0) {
-                                 errorDiv.text(value);
-                               }else{
-                                $('.'+index+'').after('<div class="text-danger my-4" id="error'+index+'">' + value + '</div>');
-                               }
-                               window.scrollTo(0, 0); // Faites défiler la page vers le haut
+                            var err = JSON.parse(xhr.responseText);
+                            var errorMessage = err.message;
+                            var errors = err.errors;
+
+                            var message = "";
+                            $.each(errors, function(index, value){
+                                message += value[0] + "<br>";
+                                var errorDiv = $('#error' + index);
+                                if (errorDiv.length > 0) {
+                                    errorDiv.text(value[0]);
+                                } else {
+                                    $('[name="'+index+'"]').addClass('is-invalid');
+                                    $('[name="'+index+'"]').after('<div class="text-danger my-4" id="error'+index+'">' + value[0] + '</div>');
+                                }
+                                window.scrollTo(0, 0); // Faites défiler la page vers le haut
                             });
+
+                            Swal.fire(
+                                'Erreur',
+                                message,
+                                'error'
+                            );
+
+
                         }
+
 
                     });
                 });

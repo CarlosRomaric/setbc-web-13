@@ -144,6 +144,13 @@ class TransactionHistoryController extends Controller
             
         $json_response = [];
 
+        $certificate_dictionary = [
+            "ORDINAIRE"=>"001",
+            "FAIRTRADE"=>"202",
+            "UTZ"=>"203",
+            "RAINFOREST"=>"304",
+        ];
+
         foreach ($purchases as $data) {
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
@@ -180,11 +187,11 @@ class TransactionHistoryController extends Controller
                     "fournisseur_id" => $data->user->agribusiness->reference,
                     "collecteur_id" => $data->user->reference,
                     "produit_id" => $data->year->speculation->speculation_name == "Cacao" ? 2:1,
-                    "campagne_id" => $data->year->id,
-                    "traite_id" => $data->year->type,
+                    "campagne_id" => 22,
+                    "traite_id" => ($data->year->speculation->speculation_name == "Café") ? 1 : (($data->year->type == "Grande campagne") ? 1 : 2),
                     "volume" => $weight,
                     "nombre_sacs" => $data->purchaseItems->count(),
-                    "certification_id" => $data->certifications,
+                    "certification_id" => $certificate_dictionary[$data->certifications],
                     "latitude"=>$data->latitude,
                     "longitude"=>$data->longitude,
                     "prix_bord_champs" => $data->year->price,
@@ -233,6 +240,12 @@ class TransactionHistoryController extends Controller
             ->paginate($request->get('perPage', 100));
             
         $json_response = [];
+        $certificate_dictionary = [
+            "ORDINAIRE"=>"001",
+            "FAIRTRADE"=>"202",
+            "UTZ"=>"203",
+            "RAINFOREST"=>"304",
+        ];
 
         foreach ($purchases as $data) {
 
@@ -270,11 +283,11 @@ class TransactionHistoryController extends Controller
                     "fournisseur_id" => $data->user->agribusiness->reference,
                     "collecteur_id" => $data->user->reference,
                     "produit_id" => $data->year->speculation->speculation_name == "Cacao" ? 2:1,
-                    "campagne_id" => $data->year->id,
-                    "traite_id" => $data->year->type,
+                    "campagne_id" => 22,
+                    "traite_id" => ($data->year->speculation->speculation_name == "Café") ? 1 : (($data->year->type == "Grande campagne") ? 1 : 2),
                     "volume" => $weight,
                     "nombre_sacs" => $data->purchaseItems->count(),
-                    "certification_id" => $data->certifications,
+                    "certification_id" => $certificate_dictionary[$data->certifications],
                     "latitude"=>$data->latitude,
                     "longitude"=>$data->longitude,
                     "prix_bord_champs" => $data->year->price,

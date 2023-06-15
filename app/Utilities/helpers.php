@@ -30,6 +30,36 @@ if (!function_exists('custom_date')) {
     }
 }
 
+if (!function_exists('is_date_valid')) {
+    /**
+     * @param $date
+     * @return boolean
+     */
+    function is_date_valid($date) {
+        try {
+            Carbon::parse($date);
+            return true;
+        } catch (\Exception $e) {
+            return false;
+        }
+    }
+}
+
+if ( ! function_exists('remove_telephone_code')) {
+    /**
+     * @param $number
+     * @return boolean
+     */
+    function remove_telephone_code($number) {
+        foreach (['+225'] as $code) {
+            if (strncmp($number, $code, strlen($code)) === 0) {
+                return $this->str_replace_first($code, "", $number);
+            }
+        }
+        return $number;
+    }
+}
+
 if (!function_exists('format_amount')) {
     /**
      * @param $amount

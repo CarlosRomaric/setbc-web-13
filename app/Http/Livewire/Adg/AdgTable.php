@@ -64,8 +64,10 @@ class AdgTable extends DataTableComponent
                 return view('backend.user.fullname', compact('row'));
             })
             ->sortable(),
-        Column::make('Contact', 'phone')
-            ->sortable(),
+            Column::make('Contact', 'phone')
+            ->format(function($value, $column, $row){
+                return view('backend.user.phone-splitter', compact('row'));
+            }),
         Column::make('Actions', 'id')
             ->format(function($value, $column, $row) {
                 $nameOne = "";

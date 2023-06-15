@@ -11,10 +11,10 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
+
 
 class FarmerImportController extends Controller
 {
@@ -51,28 +51,14 @@ class FarmerImportController extends Controller
     {
         $this->validate($request, [
             'description' => 'required',
-            'file' => 'required|file',
+            'csv' => 'required|file',
         ]);
 
-        $csv    = file($request->file);
-        $chunks = array_chunk($csv,1000);
-        $header = [];
-        $batch  = Bus::batch([])->dispatch();
+        $file = $request->file('csv');
 
-        foreach ($chunks as $key => $chunk) {
-            $data = array_map('str_getcsv', $chunk);
-            if ($key == 0) {
-                $header = $data[0];
-                unset($data[0]);
-            }
+        $file = $file->store('csv', ['disk' => 'public']);
 
-            $batch->add([
-                new FarmerImportJob($data, $request->get('description'))
-            ]);
-        }
-
-        //return $batch;
-        //FarmerImportJob::dispatch(file($request->file), $request->get('description'));
+        dispatch(new FarmerImportJob(storage_path('app/public/' . $file), $request->get('description')))->onQueue('import');
 
         return back()->with([
             'status' => 'success',

@@ -68,7 +68,9 @@ class DelegueSaveTable extends DataTableComponent
                     }),
                 Column::make('Email', 'email'),
                 Column::make('Contact', 'phone')
-                    ->sortable(),
+                    ->format(function($value, $column, $row){
+                        return view('backend.user.phone-splitter', compact('row'));
+                    }),
                 Column::make('Statut')
                     ->format(function ($value, $column, $row) {
 
@@ -103,7 +105,9 @@ class DelegueSaveTable extends DataTableComponent
                     }),
                 Column::make('Email', 'email'),
                 Column::make('Contact', 'phone')
-                    ->sortable(),
+                    ->format(function($value, $column, $row){
+                        return view('backend.user.phone-splitter', compact('row'));
+                    }),
                 Column::make('Statut')
                     ->format(function ($value, $column, $row) {
 
