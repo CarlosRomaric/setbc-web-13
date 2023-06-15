@@ -37,6 +37,14 @@
     		color: #f9fafb;
         	font-size:12px
         }
+        .btn-red {
+        	background: #dc2626;
+    		color: #f9fafb;
+        	font-size:12px
+        }
+        .btn-red:hover {
+    		color: #dc2626;
+        }
 		.btn-green:hover {
     		color: #678635;
         }
