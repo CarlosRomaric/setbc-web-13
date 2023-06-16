@@ -10,6 +10,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 use Laravel\Passport\HasApiTokens;
 use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
+use Log;
 
 class User extends Authenticatable
 {
@@ -283,6 +284,7 @@ class User extends Authenticatable
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
 
         $resp = curl_exec($curl);
+        Log::info(json_encode($resp));
         curl_close($curl);
 
         return json_decode($resp);
