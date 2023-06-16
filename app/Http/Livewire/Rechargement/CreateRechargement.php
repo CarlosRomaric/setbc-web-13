@@ -152,6 +152,9 @@ class CreateRechargement extends ModalComponent
          "senderNumber":"$senderNumber",
          "refpartner":"$refpartner",
          "uridocument":"$uridocument",
+         "channel":"PROVISIONNING_CHANNEL_BANK",
+         "channelOption":"setbc",
+         "libelle":"setbc",
          "comment":"$comment",
          "amount":"$amount"}
          DATA;
