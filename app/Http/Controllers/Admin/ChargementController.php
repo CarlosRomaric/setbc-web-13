@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Chargement;
+use Illuminate\Http\Request;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -19,5 +21,11 @@ class ChargementController extends Controller
     {
         $this->authorize('CHARGEMENT LISTE');
         return view('backend.chargement.index');
+    }
+   
+    public function destroy(Request $request, $id) {
+        $chargement = Chargement::findOrFail($id);
+        $chargement->delete();
+        return response()->json(['message','le chargement a bien été supprimé avec succès']);
     }
 }

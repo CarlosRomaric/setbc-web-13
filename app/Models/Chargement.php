@@ -8,7 +8,7 @@ class Chargement extends Model
 
     public function storages()
     {
-        return $this->belongsToMany(Storage::class, 'storage_chargement')->withTimestamps();
+        return $this->belongsToMany(Storage::class, 'storage_chargement', 'chargement_id', 'storage_id')->withTimestamps();
     }
 
     public function chargementItems()

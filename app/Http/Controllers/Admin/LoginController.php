@@ -22,6 +22,8 @@ use Carbon\Carbon;
 use App\Notifications\Password\PasswordForgotNotification;
 use App\Http\Requests\Password\ResetPasswordRequest;
 use App\Models\Certification;
+use Illuminate\Support\Facades\Session;
+
 
 class LoginController extends Controller
 {
@@ -47,6 +49,7 @@ class LoginController extends Controller
 
     public function showSignUpForm()
     {
+       
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
         {
@@ -144,56 +147,54 @@ class LoginController extends Controller
 	
     public function sign_up(SignUpRequest $request)
     {
+       
         //dd($request->all());
-    	$request->phone = str_replace(' ','',$request->phone);
-    	$request->deleguecontact = str_replace(' ','',$request->deleguecontact);
+        $request->phone = str_replace(' ','',$request->phone);
+        $request->deleguecontact = str_replace(' ','',$request->deleguecontact);
         $delegation = Delegation::where('identifier','=',$request->delegation_id)->first();
     
     
-    	$agribusiness_sign = new AgribusinessSign;
-    	$agribusiness_sign->matricule = $request->matricule;
-    	$agribusiness_sign->name = $request->name;
-    	$agribusiness_sign->sigle = $request->sigle;
-    	$agribusiness_sign->delegation_id = $delegation->id;
-    	$agribusiness_sign->departement = $request->departement;
-    	$agribusiness_sign->managerfistname = $request->managerfistname;
-    	$agribusiness_sign->managerlastname = $request->managerlastname;
+        $agribusiness_sign = new AgribusinessSign;
+        $agribusiness_sign->matricule = $request->matricule;
+        $agribusiness_sign->name = $request->name;
+        $agribusiness_sign->sigle = $request->sigle;
+        $agribusiness_sign->delegation_id = $delegation->id;
+        $agribusiness_sign->departement = $request->departement;
+        $agribusiness_sign->managerfistname = $request->managerfistname;
+        $agribusiness_sign->managerlastname = $request->managerlastname;
 
         $agribusiness_sign->name_pca = $request->name_pca;
-    	$agribusiness_sign->firstname_pca = $request->firstname_pca;
-    	$agribusiness_sign->phone_pca = $request->phone_pca;
-    	$agribusiness_sign->email_pca = $request->email_pca;
+        $agribusiness_sign->firstname_pca = $request->firstname_pca;
+        $agribusiness_sign->phone_pca = $request->phone_pca;
+        $agribusiness_sign->email_pca = $request->email_pca;
 
-    	$agribusiness_sign->phone = $request->phone;
-    	$agribusiness_sign->address = $request->address;
-    	$agribusiness_sign->area = $request->area;
-    	$agribusiness_sign->city = $request->city;
-    	$agribusiness_sign->email = $request->email;
+        $agribusiness_sign->phone = $request->phone;
+        $agribusiness_sign->address = $request->address;
+        $agribusiness_sign->area = $request->area;
+        $agribusiness_sign->city = $request->city;
+        $agribusiness_sign->email = $request->email;
 
-    	$agribusiness_sign->choice_bank = ($request->choice_bank == 'null' || $request->choice_bank == null) ? '[""]':json_encode($request->choice_bank);
-    	$agribusiness_sign->certification_id = ($request->certification_id == 'null' || $request->certification_id == null) ? '[""]':json_encode($request->certification_id);
+        $agribusiness_sign->choice_bank = ($request->choice_bank == 'null' || $request->choice_bank == null) ? '[""]':json_encode($request->choice_bank);
+        $agribusiness_sign->certification_id = ($request->certification_id == 'null' || $request->certification_id == null) ? '[""]':json_encode($request->certification_id);
 
-    	$agribusiness_sign->photo_commercial_register = $request->photo_commercial_register->store('commercial-register','public');
-    	$agribusiness_sign->photo_dfe = $request->photo_dfe->store('dfe','public');
-    	$agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager','public');
+        $agribusiness_sign->photo_commercial_register = $request->photo_commercial_register->store('commercial-register','public');
+        $agribusiness_sign->photo_dfe = $request->photo_dfe->store('dfe','public');
+        $agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager','public');
         $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
-    	$agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
-    	$agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager))?$request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public'):'';
-    	
+        $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
+        $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager))?$request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public'):'';
+        
 
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
-    	$agribusiness_sign->deleguefirstname = $request->deleguefirstname;
-    	$agribusiness_sign->deleguecontact = $request->deleguecontact;
-    	$agribusiness_sign->delegueemail = $request->delegueemail;
-    	$agribusiness_sign->deleguecity = $request->deleguecity;
-    	$agribusiness_sign->deleguebirthdate = $request->deleguebirthdate;
-    	$agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
-    	$agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
-    	$agribusiness_sign->delegue_number = $request->delegue_number;
-
-    	$agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
-    	
-
+        $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
+        $agribusiness_sign->deleguecontact = $request->deleguecontact;
+        $agribusiness_sign->delegueemail = $request->delegueemail;
+        $agribusiness_sign->deleguecity = $request->deleguecity;
+        $agribusiness_sign->deleguebirthdate = $request->deleguebirthdate;
+        $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
+        $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
+        $agribusiness_sign->delegue_number = $request->delegue_number;
+        $agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
         $agribusiness_sign->sections_number = $request->sections_number;
         $agribusiness_sign->producers_number = $request->producers_number;
     	$agribusiness_sign->producers_file = $request->producers_file->store('fichier-producteurs','public');
