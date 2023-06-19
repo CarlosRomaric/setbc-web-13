@@ -11,10 +11,11 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Log;
 use Throwable;
-
 
 class FarmerImportController extends Controller
 {
@@ -49,16 +50,34 @@ class FarmerImportController extends Controller
      */
     public function create(Request $request)
     {
+        Log::info("inside create function");
+        Log::info($request->all());
+
         $this->validate($request, [
             'description' => 'required',
             'csv' => 'required|file',
         ]);
 
-        $file = $request->file('csv');
+        $csv    = file($request->csv);
+        $chunks = array_chunk($csv,1000);
+        $header = [];
+        $batch  = Bus::batch([])->dispatch();
 
-        $file = $file->store('csv', ['disk' => 'public']);
+        foreach ($chunks as $key => $chunk) {
+            Log::info($key);
+            $data = array_map('str_getcsv', $chunk);
 
-        dispatch(new FarmerImportJob(storage_path('app/public/' . $file), $request->get('description')))->onQueue('import');
+            if ($key == 0) {
+                $header = $data[0];
+                unset($data[0]);
+            }
+
+            FarmerImportJob::dispatch($data, $request->get('description'))->onQueue('default');
+
+        }
+
+        //return $batch;
+        //FarmerImportJob::dispatch(file($request->file), $request->get('description'));
 
         return back()->with([
             'status' => 'success',
