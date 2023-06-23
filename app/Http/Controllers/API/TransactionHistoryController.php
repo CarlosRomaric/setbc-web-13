@@ -167,7 +167,7 @@ class TransactionHistoryController extends Controller
                         "poids" => $purchaseItem->weight,
                         "valeur" => $purchaseItem->amount,
                         "code_magasin" => $data->verifiedPurchase->storage->id,
-                        "date_reception" => date('d/m/Y H:i:s', strtotime($purchaseItem->updated_at)),
+                        "date_reception" => date('d/m/Y H:i:s', strtotime($data->verifiedPurchase->updated_at)),
                         //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
                         "statut_sac" => "livré"
                     ];
