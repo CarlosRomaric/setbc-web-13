@@ -167,7 +167,7 @@ class ChargementController extends Controller
                     "coordonne_gps_parcelle" => null,
                     "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
                     // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                    "certification_id" => $certificate_dictionary [$purchase->certifications],
+                    "certification_id" => isset($certificate_dictionary[$purchase->certifications])?$certificate_dictionary[$purchase->certifications]: $purchase->certifications,
                 ];
 
                 $load_quantity += $chargementItem->weight;
@@ -254,7 +254,7 @@ class ChargementController extends Controller
                 "coordonne_gps_parcelle" => null,
                 "coordonne_gps_achat" => $purchase->latitude.','.$purchase->longitude,
                 // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                "certification_id" => $certificate_dictionary[ $purchase->certifications],
+                "certification_id" => isset($certificate_dictionary[$purchase->certifications])?$certificate_dictionary[$purchase->certifications]: $purchase->certifications,
             ];
 
         }

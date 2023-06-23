@@ -27,9 +27,16 @@ class RechargerDelegue extends ModalComponent
         'user.firstname' => 'required|string'
     ];
 
-    public function mount(User $user,RechargeRequest $recharge_request=null)
+    public function mount(User $user, $recharge_request = null)
     {
-        $this->user = $user ?? new User();
+        if(!is_null($recharge_request))
+        {   
+            $this->user = $recharge_request->user;
+        }else{
+            $this->user = $user ?? new User();
+        }
+
+        
         $this->recharge_request = $recharge_request ?? new RechargeRequest();
     
         $this->token = $this->user->getToken();
@@ -38,13 +45,13 @@ class RechargerDelegue extends ModalComponent
             $this->solde = 0;
     
         $object_solde = $this->user->getSoldeByUser($this->token);
-    
+
         if(isset($object_solde->object) && count($object_solde->object)>0)
             $this->solde = format_amount($object_solde->object[0]->balance);
         else
             $this->solde = 0;
-    
-    	$this->amount='';
+        
+    	$this->amount= is_null($recharge_request) ? '' : $recharge_request->amount;
     }
 
 

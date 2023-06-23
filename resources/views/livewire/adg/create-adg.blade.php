@@ -7,7 +7,7 @@
         footerClasses="px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse"
     >
         <x-slot name="title">
-            <span class="px-3">{{ __('Création d\'un ADG') }}</span>
+            <span class="px-3">{{ __('Création d\'un Gestionnaire de chargements') }}</span>
         </x-slot>
 
         <x-slot name="content">

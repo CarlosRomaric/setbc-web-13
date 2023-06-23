@@ -42,7 +42,6 @@ class CreateAdg extends ModalComponent
     {
         $this->user->phone= str_replace(' ', '', $this->user->phone);
         $this->validate();
-        //dd($this->user);
         $this->loading = true;
         $this->password = $this->user->phone;
         $this->user->email = $this->user->phone.'@setbc.ci';

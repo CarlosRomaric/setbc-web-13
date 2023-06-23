@@ -97,19 +97,20 @@ class RechargeRequestTable extends DataTableComponent
              Column::make('Actions', 'id')
                  ->format(function($value, $column, $row) {
 
-                     $nameOne = '';
-                     $linkOne = '';
-                     $nameTwo = 'Détails';
-                     $linkTwo = route('backend.recharge-requests.show', ['recharge_request' => $value]);
-                 	 $user= $row->user;
+                    $nameOne = '';
+                    $linkOne = '';
+                    $nameTwo = '';
+                    $linkTwo = '';
 
-                     if ($row->status == 0):
-                 
-                        $nameOne = "Traiter la demande <i class='fa fa-check' ></i>";
-                     	$linkOne = route('backend.recharge-requests.treaty', ['recharge_request' => $value]);
-
-                     endif;
-                 
+                    $nameTwo = "Traiter la demande <i class='fa fa-check' ></i>";
+                    $linkTwo = route('backend.delegues.index', ['recharge_request' => $row]);
+                    
+                    $nameOne = 'Détails';
+                    $linkOne = route('backend.recharge-requests.show', ['recharge_request' => $value]);
+                    
+                 	$user= $row->user;
+                    
+                    
                     return view('backend.lot.actions', compact('nameOne', 'linkOne','nameTwo', 'linkTwo', 'row','user'));
                  })
         ];
