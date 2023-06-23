@@ -102,6 +102,8 @@ class SignUpRequest extends FormRequest
             'photo_commercial_register.required'=>'Le champ registre du commerce est obligatoire',
             'photo_dfe.required'=>'Le champ DFE est obligatoire',
             'picture_front_identity_document_manager.required'=>'Le champ pièce d\'identité du gérant (Recto) du gérant est obligatoire',
+            'picture_front_identity_document_manager.image'=>'Le champ pièce d\'identité du gérant (Recto) du gérant doit etre fichier de type png, jepg',
+            'picture_back_identity_document_manager.image'=>'Le champ pièce d\'identité du gérant (verso) du gérant doit etre fichier de type png, jepg',
             'managerfistname.required'=>'Le champ nom du gérant doit etre obligatoire',
             'managerlastname.required'=>'Le champ prénom du gérant doit etre obligatoire',
             'address.required'=>'Le champ adresse postale doit etre obligatoire',

@@ -71,7 +71,7 @@ class ChargementItemTable extends DataTableComponent
                 return $row->storage->name.' '.$row->storage->description;
             }),
             Column::make('Quantité chargée','weight'),
-            Column::make('Utilisateur')
+            Column::make('Magasinier')
             ->format(function ($value, $column, $row) {
                 return $row->user->firstname.' '.$row->user->lastname;
             }),
@@ -87,27 +87,28 @@ class ChargementItemTable extends DataTableComponent
     {
       
         // if(auth()->user()->type=="ADG"){
-            if(is_null(session()->get('chargement_id'))){
-                $chargementItem = ChargementItem::query()
-                    ->orderByDesc('created_at')
-                    ->where('user_id','=',auth()->user()->id)
-                    ->when($this->getFilter('search'), function ($query, $search) {
-                        // $query->where('delegation_name', 'like', '%'.$search.'%');
-                    });
+           // dd(session()->get('chargement_id'), auth()->user()->id);
+            // if(is_null(session()->get('chargement_id'))){
+            //     $chargementItem = ChargementItem::query()
+            //         ->orderByDesc('created_at')
+            //         //->where('user_id','=',auth()->user()->id)
+            //         ->when($this->getFilter('search'), function ($query, $search) {
+            //             // $query->where('delegation_name', 'like', '%'.$search.'%');
+            //         });
                
-                return $chargementItem;
-            }else{
+            //     return $chargementItem;
+            // }else{
                
                 $chargementItem=  ChargementItem::query()
                     ->orderByDesc('created_at')
-                    ->where('user_id','=',auth()->user()->id)
+                    //->where('user_id','=',auth()->user()->id)
                     ->where('chargement_id','=',session()->get('chargement_id'))
                     ->when($this->getFilter('search'), function ($query, $search) {
                         // $query->where('delegation_name', 'like', '%'.$search.'%');
                     });
                    
                 return $chargementItem;
-            }
+            // }
         //}
             
     }
