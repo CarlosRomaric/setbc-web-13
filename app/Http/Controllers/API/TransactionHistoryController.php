@@ -167,7 +167,7 @@ class TransactionHistoryController extends Controller
                         "poids" => $purchaseItem->weight,
                         "valeur" => $purchaseItem->amount,
                         "code_magasin" => $data->verifiedPurchase->storage->id,
-                        "date_reception" => date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)),
+                        "date_reception" => date('d/m/Y H:i:s', strtotime($purchaseItem->updated_at)),
                         //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
                         "statut_sac" => "livré"
                     ];
@@ -202,6 +202,7 @@ class TransactionHistoryController extends Controller
                     "montant_espece" => $amount - $data->amount_push,
                     "statut_paiement" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
                     "date_paiement" => date('d/m/Y H:i:s', strtotime($data->created_at)),
+                    "date_achat"=> date('d/m/Y H:i:s', strtotime($data->created_at)),
                     "sacs" => $purchase_items
                 ];
 
