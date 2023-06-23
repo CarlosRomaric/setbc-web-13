@@ -12,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
 use Laravel\Passport\RefreshTokenRepository;
-use Log;
 
 class LoginController extends Controller
 {
@@ -59,10 +58,11 @@ class LoginController extends Controller
         }
 
         $refreshTokenRepository = app(RefreshTokenRepository::class);
-        foreach($user->tokens as $token) {
-            $token->revoke();
-            $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
-        }
+
+        // foreach($user->tokens as $token) {
+        //     $token->revoke();
+        //     $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
+        // }
 
         $tokenResult = $this->createUserToken($user);
 
@@ -131,7 +131,6 @@ class LoginController extends Controller
      */
     protected function attemptLogin(Request $request)
     {
-        Log::info($request->all());
         return Auth::attempt(
             array_merge(
                 $this->credentials($request)
