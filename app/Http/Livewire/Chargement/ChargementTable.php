@@ -14,7 +14,9 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Models\Storage;
 use App\Models\User;
+use Illuminate\Notifications\ChannelManager;
 
 class ChargementTable extends DataTableComponent
 {
@@ -70,6 +72,11 @@ class ChargementTable extends DataTableComponent
 
         return [
             Column::make('Référence','reference'),
+            Column::make('Magasin','storage_id')
+            ->format(function($value, $column, $row) {
+                $storage = Storage::where('id','=',$row->storages[0]->id)->first();
+                return $storage->name;
+            }),
             Column::make('Utilisateur')
             ->format(function ($value, $column, $row) {
                 //dd(auth()->user()->firstname);
@@ -93,10 +100,19 @@ class ChargementTable extends DataTableComponent
                 $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0);
-
-                return $row->status == 'Terminé' ? 'Chargement Terminé' : 'Chargement initié';
-
-                // return $load_quantity==$row->quantity ? 'Chargement Terminé' : 'Chargement initié';
+                //dd($row->status);
+                //return $row->status == 'Terminé' ? 'Chargement Terminé' : 'Chargement initié';
+                    //dd( $load_quantity);
+                    if ($load_quantity == 0) {
+                       return 'Chargement initié';
+                    } elseif ( $load_quantity > 0 && $load_quantity < $row->quantity ) {
+                       return 'Chargement En cours';
+                    }else{
+                       return 'Chargement Terminé';
+                    }
+                 //return $load_quantity==$row->quantity ? 'Chargement Terminé' : 'Chargement initié';
+                 //dd($row);
+                 return $row->status;
 
             }),
             Column::make('Date','')
@@ -168,6 +184,8 @@ class ChargementTable extends DataTableComponent
 
         if (auth()->user()->type == "ADG") {
             //dd()
+            //$chargements = DB::table("chargements")->where('status','=','Terminé')->first();
+            //dd($chargements);
             return Chargement::query()
             ->orderByDesc('created_at')
             ->where('user_id', auth()->user()->id)

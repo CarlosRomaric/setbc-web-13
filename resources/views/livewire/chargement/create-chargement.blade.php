@@ -35,11 +35,18 @@
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
                         Quantité à charger (KG)
                     </label>
-                    <input
+                        <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="chargement.quantity" type="number" step="0.1" min="0.1"
+                        wire:model.lazy="chargement.quantity"  type="number" step="0.1" min="0.1"
                         placeholder="">
+                        <!-- <input
+                        type="text"
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                        wire:model.lazy="chargement.quantity"
+                        x-ref="quantity" 
+                        placeholder=""> -->
                     @error('chargement.quantity')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
