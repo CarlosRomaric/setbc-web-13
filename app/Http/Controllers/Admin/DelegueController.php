@@ -8,7 +8,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-
+use App\Models\RechargeRequest;
 class DelegueController extends Controller
 {
 
@@ -16,10 +16,19 @@ class DelegueController extends Controller
      * @return Application|Factory|View
      * @throws AuthorizationException
      */
-    public function index()
+    public function index(Request $request)
     {
         $this->authorize('DELEGUE LISTE');
+        $recharge_request = [];
 
-        return view('backend.delegue.index');
+        if(isset($request->recharge_request))
+        {
+            $recharge_request = RechargeRequest::find($request->recharge_request);
+
+        }
+
+        return view('backend.delegue.index')->with([
+            'recharge_request'=>$recharge_request
+        ]);
     }
 }
