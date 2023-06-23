@@ -70,6 +70,7 @@ class AlertTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                 
                     return $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname.' '.$row->order->user->buyer->lastname;
+                    
                 })
                 ->sortable(),
             Column::make('Message', 'message'),

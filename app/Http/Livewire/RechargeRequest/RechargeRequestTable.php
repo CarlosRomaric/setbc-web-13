@@ -76,17 +76,22 @@ class RechargeRequestTable extends DataTableComponent
                 ->sortable(),
             Column::make('Message', 'amount')
                 ->format(function ($value, $column, $row) {
-
+                   //dd(format_amount($row->amount));
                     return 'Demande de rechargement de: '.format_amount($row->amount).' FCFA';
                 }),
             Column::make('Montant recharger', 'recharge_amount')
                 ->format(function ($value, $column, $row) {
 
-                    return format_amount($row->recharge_amount).' FCFA';
+                    return format_amount($row->amount).' FCFA';
+                    //return format_amount($row->recharge_amount).' FCFA';
                 }),
             Column::make('Statut', 'status')
                 ->format(function ($value, $column, $row) {
-                	return view('backend.recharge-request.status', compact('row'));
+                    
+                    
+                        return view('backend.recharge-request.status', compact('row'));
+                   
+                	
                 }),
             Column::make('Date de demande','created_at')
                 ->format(function ($value, $column, $row) {
