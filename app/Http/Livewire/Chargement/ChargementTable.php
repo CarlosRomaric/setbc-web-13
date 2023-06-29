@@ -74,8 +74,14 @@ class ChargementTable extends DataTableComponent
             Column::make('Référence','reference'),
             Column::make('Magasin','storage_id')
             ->format(function($value, $column, $row) {
-                $storage = Storage::where('id','=',$row->storages[0]->id)->first();
-                return $storage->name;
+                if(isset($row->storages[0]))
+                {
+                    $storage = Storage::where('id','=',$row->storages[0]->id)->first();
+                    return $storage->name;
+                }else{
+                    return '';
+                }
+
             }),
             Column::make('Utilisateur')
             ->format(function ($value, $column, $row) {

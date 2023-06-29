@@ -58,10 +58,11 @@ class LoginController extends Controller
         }
 
         $refreshTokenRepository = app(RefreshTokenRepository::class);
-        foreach($user->tokens as $token) {
-            $token->revoke();
-            $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
-        }
+
+        // foreach($user->tokens as $token) {
+        //     $token->revoke();
+        //     $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
+        // }
 
         $tokenResult = $this->createUserToken($user);
 

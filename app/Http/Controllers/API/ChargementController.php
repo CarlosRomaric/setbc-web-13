@@ -38,6 +38,7 @@ class ChargementController extends Controller
                     ->when($request->get('status'), function ($query, $status) {
                         $query->where('status', '=', $status);
                     })
+                    ->orderBy('created_at','desc')
                     ->paginate($request->get('perPage', 100));
 
         return response()->json([
@@ -135,10 +136,11 @@ class ChargementController extends Controller
 
     	$json_response = [];
 
-    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')
+    	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')->where('status','Terminé')
                             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
                             })
+                            ->orderBy('created_at','desc')
                             ->paginate($request->get('perPage', 100));
 
         $certificate_dictionary = [
