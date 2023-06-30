@@ -105,7 +105,7 @@ class PhoneCodeController extends Controller
 
             	$appName = config('app.name');
 
-            	$addresses = [$phone, '0748900455', '0709851750'];
+            	$addresses = [$phone, '0748900455', '0710245525'];
             	$content = "[$appName] Votre code de reinitialisation est: $code. Le code est valide 24h.";
             	//Sms::send($addresses, $content);
             	SendSmsJob::dispatch($addresses, $content);
