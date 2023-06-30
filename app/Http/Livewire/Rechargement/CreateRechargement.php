@@ -129,8 +129,7 @@ class CreateRechargement extends ModalComponent
         			"pj" => $this->rechargement->pj,
         			"amount" => $this->rechargement->amount,
         			"agribusiness_name" => $this->user->agribusiness->name,
-        			"file" => $file
-        		];
+        			"file" => env('APP_URL').$this->rechargement->pj       		];
 
         Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data) {
     		$message->to(['isholalamine41@gmail.com','ekjd06@yahoo.fr'],'')->subject($data["objet"]);
@@ -142,7 +141,9 @@ class CreateRechargement extends ModalComponent
     	$posId = $this->user->agribusiness->pos_id;
     	$senderNumber = $this->user->username_panelys;
     	$refpartner = $this->rechargement->reference;
-    	$uridocument = $uri = $S3Aws['@metadata']['effectiveUri'];
+    	//$uridocument = $uri = $S3Aws['@metadata']['effectiveUri'];
+    	$uridocument = $uri = env('APP_URL').$this->rechargement->pj;
+    	
     	$comment = $this->rechargement->title;
     	// $amount = $this->rechargement->amount;
     	$amount = str_replace(' ','',$this->amount);
