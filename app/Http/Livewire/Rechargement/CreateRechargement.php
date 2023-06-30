@@ -134,7 +134,6 @@ class CreateRechargement extends ModalComponent
 
         Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data) {
     		$message->to(['i.fleifel@panelys.com','c.nguetta@panelys.com'],'')->subject($data["objet"]);
-        	$message->attach($data["file"]);
 		});
 
     	$S3Aws = $this->S3Aws($file);
