@@ -92,12 +92,12 @@ class FarmerImport implements ToCollection, WithChunkReading, WithHeadingRow, Sh
         return [
             ImportFailed::class => function(ImportFailed $event) {
                 Mail::to('ekjd06@yahoo.fr')
-                    ->cc('diabate.ci@gmail.com')
+                    ->cc('i.fleifel@panelys.com')
                     ->send(new FarmerImportedMail($this->inserted, $this->errors));
             },
             AfterImport::class => function(AfterImport $event) {
                 Mail::to('ekjd06@yahoo.fr')
-                    ->cc('diabate.ci@gmail.com')
+                    ->cc('i.fleifel@panelys.com')
                     ->send(new FarmerImportedMail($this->inserted, $this->errors));
             }
         ];

@@ -41,7 +41,7 @@ class SendRechargeRequestJob implements ShouldQueue
     {
     	try {
         	Mail::to('ekjd06@yahoo.fr')
-         	->cc('diabate.ci@gmail.com')
+         	->cc('i.fleifel@panelys.com')
             ->send(new RechargeRequestMail($this->rechargeRequest));
         } catch(Exception $e) {
          	Log::error($e->getMessage(), [
