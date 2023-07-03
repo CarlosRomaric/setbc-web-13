@@ -198,6 +198,7 @@ class TransactionHistoryController extends Controller
                     "code_parcelle" => null,
                     "montant" => $amount,
                     "type_achat" => $data->origin,
+                    "mode_pesage" => $data->type == 'INDIVIDUELLE' ? 'Individuel' : 'Par lot',
                     "montant_push" => $data->amount_push,
                     "montant_espece" => $amount - $data->amount_push,
                     "statut_paiement" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
