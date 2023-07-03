@@ -132,8 +132,11 @@ class CreateRechargement extends ModalComponent
         			// "file" => env('APP_URL').$this->rechargement->pj       		
         ];
 
+        $env = env('APP_ENV');
+        $emails = config('emails')[$env];
+        
         Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data) {
-    		$message->to(['i.fleifel@panelys.com','c.nguetta@panelys.com'],'')->subject($data["objet"]);
+    		$message->to($emails,'')->subject($data["objet"]);
         	$message->attach(public_path()."/storage/".$this->rechargement->pj);
 		});
 
