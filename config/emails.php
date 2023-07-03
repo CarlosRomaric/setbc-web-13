@@ -1,9 +1,14 @@
 <?php
 return [
-    'production' => [
-        'bob.fleifel@gmail.com'
+    'Production' => [
+        'm.bogui@panelys.com',
+        'i.fleifel@panelys.com',
+        'j.ehui@panelys.com',
+        'agbozia@panelys.com',
+        'a.kongo@panelys.com'
     ],
-    'local'=> [
-        'bob.xpertbot@gamil.com'
+    'Local'=> [
+        'i.fleifel@panelys.com',
+        'c.nguetta@panelys.com'
     ]
 ];
