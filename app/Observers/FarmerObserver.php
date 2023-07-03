@@ -15,7 +15,7 @@ class FarmerObserver
      */
     public function created(Farmer $farmer)
     {
-        StoreFarmerHashInRedisJob::dispatch($farmer->departement);
+        // StoreFarmerHashInRedisJob::dispatch($farmer->departement);
     }
 
     /**
@@ -26,7 +26,7 @@ class FarmerObserver
      */
     public function updated(Farmer $farmer)
     {
-        StoreFarmerHashInRedisJob::dispatch($farmer->departement);
+        // StoreFarmerHashInRedisJob::dispatch($farmer->departement);
     }
 
     /**
@@ -37,7 +37,7 @@ class FarmerObserver
      */
     public function deleted(Farmer $farmer)
     {
-        StoreFarmerHashInRedisJob::dispatch($farmer->departement);
+        // StoreFarmerHashInRedisJob::dispatch($farmer->departement);
     }
 
     /**
