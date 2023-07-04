@@ -20,7 +20,6 @@ class FarmerController extends Controller
     public function index()
     {
         $this->authorize('PRODUCTEUR LISTE');
-
         return view('backend.farmer.index');
     }
 
