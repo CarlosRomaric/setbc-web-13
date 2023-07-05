@@ -7,7 +7,8 @@ return [
         'agbozia@panelys.com',
         'a.kongo@panelys.com',
         'm.lagou@panelys.com',
-        'e.botcheme@panelys.com'
+        'e.botcheme@panelys.com',
+        'm.koffi@panelys.com'
 
     ],
     'Local'=> [
