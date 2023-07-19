@@ -19,8 +19,8 @@
                 <p>
                     Bonjour</b> <br>
                     Vous avez recue une nouvelle demande de creation de cooperative <br><br>
-					Nom <b>{{$data->name}}</b><br>
-					Numero Telephone <b>{{$data->phone}}</b>
+					Nom <b>{{$data['name']}}</b><br>
+					Numero Telephone <b>{{$data['phone']}}</b>
                 </p>
             </div><br>
             <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;
