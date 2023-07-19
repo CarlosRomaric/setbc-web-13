@@ -89,10 +89,14 @@ class SignUpRequest extends FormRequest
                 'required_if:managerAndFocalPoint,off',
                 function ($attribute, $value, $fail) {
                     $value = str_replace(' ','',$value);
-                    $result = $this->checkIfNumberExists($value);
-                    if ($result) {
-                        $fail('Numero de Point Focale: '.$value.' Existe deja!');
+                    if($value != '')
+                    {
+                        $result = $this->checkIfNumberExists($value);
+                        if ($result) {
+                            $fail('Numero de Point Focale: '.$value.' Existe deja!');
+                        }
                     }
+
                 },
             ],
             'delegueemail' => 'required_if:managerAndFocalPoint,off|email|unique:users,email',
