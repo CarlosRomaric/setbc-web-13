@@ -18,9 +18,9 @@
                 <br>
                 <p>
                     Bonjour</b> <br>
-                    Vous avez recue une nouvelle demande de creation de Delegue <br><br>
-					Nom <b>{{$data->lastname}} {{$data->firstname}}</b><br>
-					Numero Telephone <b>{{$data->phone}}</b>
+                    vous avez reçu une nouvelle demande de création d'une nouvelle délégué<br><br>
+					Nom <b>{{$data['lastname']}} {{$data['firstname']}}</b><br>
+					Numero Telephone <b>{{$data['phone']}}</b>
                 </p>
             </div><br>
             <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;

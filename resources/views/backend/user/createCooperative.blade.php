@@ -18,7 +18,7 @@
                 <br>
                 <p>
                     Bonjour</b> <br>
-                    Vous avez recue une nouvelle demande de creation de cooperative <br><br>
+                    Vous avez reçu une nouvelle demande de création d'une nouvelle coopérative <br><br>
 					Nom <b>{{$data['name']}}</b><br>
 					Numero Telephone <b>{{$data['phone']}}</b>
                 </p>
