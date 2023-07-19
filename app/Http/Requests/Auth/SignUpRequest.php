@@ -54,7 +54,7 @@ class SignUpRequest extends FormRequest
                     $value = str_replace(' ','',$value);
                     $result = $this->checkIfNumberExists($value);
                     if ($result) {
-                        $fail('Numero de Gerant: '.$value.' Existe deja!');
+                        $fail('Le numéro de Gérant fourni ('.$value.') est déjà utilisé dans Push.');
                     }
                 },
             ],
@@ -66,7 +66,7 @@ class SignUpRequest extends FormRequest
                     $value = str_replace(' ','',$value);
                     $result = $this->checkIfNumberExists($value);
                     if ($result) {
-                        $fail('Numero de President: '.$value.' Existe deja!');
+                        $fail('Le numéro de Président fourni ('.$value.') est déjà utilisé dans Push.');
                     }
                 },
             ],
@@ -93,7 +93,7 @@ class SignUpRequest extends FormRequest
                     {
                         $result = $this->checkIfNumberExists($value);
                         if ($result) {
-                            $fail('Numero de Point Focale: '.$value.' Existe deja!');
+                            $fail('Le numéro de Point Focal ('.$value.') est déjà utilisé dans Push.');
                         }
                     }
 
