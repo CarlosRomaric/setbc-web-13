@@ -243,7 +243,7 @@ class LoginController extends Controller
         	$user = new User;
         	AgribusinessSign::post($user->token(),$agribusiness_sign);
 
-        	Mail::send('backend.user.createCooperative', $agribusiness_sign->toArray(), function($message) {
+        	Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
     			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin coopérative');
 			});
 
