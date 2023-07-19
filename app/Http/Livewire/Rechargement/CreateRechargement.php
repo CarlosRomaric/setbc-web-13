@@ -33,7 +33,7 @@ class CreateRechargement extends ModalComponent
         'rechargement.title' => 'required|string',
         'rechargement.amount' => 'required|numeric',
         'rechargement.date' => 'required|date',
-        'pj'=>'required'
+        'pj'=>'required|max:200000'
     ];
 
     public function mount()

@@ -4,6 +4,8 @@ namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Session;
+use App\Models\Farmer;
+use Log;
 class SignUpRequest extends FormRequest
 {
     /**
@@ -14,6 +16,19 @@ class SignUpRequest extends FormRequest
     public function authorize()
     {
         return true;
+    }
+
+    public function checkIfNumberExists($phoneNumber)
+    {
+        $farmer = Farmer::where('phone', $phoneNumber)->first();
+        if(!is_null($farmer))
+        {
+            return true;
+        }else{
+            return false;
+        }
+
+
     }
 
     /**
@@ -31,7 +46,30 @@ class SignUpRequest extends FormRequest
             'departement' => 'required|string',
             'managerfistname' => 'required|string',
             'managerlastname' => 'required|string',
-            'phone' => 'required|string',
+            'phone' => [
+                'required',
+                'string',
+                function ($attribute, $value, $fail) {
+                    // Custom validation logic for the phone field
+                    $value = str_replace(' ','',$value);
+                    $result = $this->checkIfNumberExists($value);
+                    if ($result) {
+                        $fail('Numero de Gerant: '.$value.' Existe deja!');
+                    }
+                },
+            ],
+            'phone_pca' => [
+                'required',
+                'string',
+                function ($attribute, $value, $fail) {
+                    // Custom validation logic for the phone field
+                    $value = str_replace(' ','',$value);
+                    $result = $this->checkIfNumberExists($value);
+                    if ($result) {
+                        $fail('Numero de President: '.$value.' Existe deja!');
+                    }
+                },
+            ],
             'address' => 'required|string',
             'area' => 'required|string',
             // 'city' => 'required|string',
@@ -47,7 +85,15 @@ class SignUpRequest extends FormRequest
             'picture_back_identity_document_manager' => 'image',
             'deleguelastname' => 'required_if:managerAndFocalPoint,off',
             'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
-            'deleguecontact' => 'required_if:managerAndFocalPoint,off|unique:users,phone',
+            'deleguecontact' => [
+                function ($attribute, $value, $fail) {
+                    $value = str_replace(' ','',$value);
+                    $result = $this->checkIfNumberExists($value);
+                    if ($result) {
+                        $fail('Numero de Point Focale: '.$value.' Existe deja!');
+                    }
+                },
+            ],
             'delegueemail' => 'required_if:managerAndFocalPoint,off|email|unique:users,email',
             //'deleguecity' => 'required|string',
             'choice_bank' => 'required',

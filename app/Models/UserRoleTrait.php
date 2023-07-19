@@ -119,6 +119,14 @@ trait UserRoleTrait
     /**
      * @return bool
      */
+    public function isADG()
+    {
+        return self::hasRole('ADG');
+    }
+
+    /**
+     * @return bool
+     */
     public function isDeveloper()
     {
         return self::hasRole('DEVELOPER');

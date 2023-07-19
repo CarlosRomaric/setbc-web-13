@@ -96,7 +96,6 @@ class FarmerImportJob implements ShouldQueue
                             'delegation'             => $delegation,
                         ]);
     
-                        Log::info($farmer);
                         $this->excuted[] = $farmer;
                         $this->totalInserted++;
                     } else {

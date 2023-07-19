@@ -33,6 +33,11 @@ class DelegueSaveController extends Controller
             $delegue_save->status = $request->state;
             $agribusiness = Agribusiness::find($delegue_save->agribusiness_id);
             DelegueSave::post(auth()->user()->token(),$delegue_save,$agribusiness->pos_id);
+
+            Mail::send('backend.user.createCooperative', $delegue_save, function($message) {
+    			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin delegue');
+			});
+
         }else{
             $delegue_save->status = $request->state;
         }

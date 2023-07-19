@@ -49,6 +49,8 @@ use App\Http\Controllers\Admin\ChargementItemController;
 |
 */
 
+Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
+
 
 Route::name('backend.')->group(function () {
 
@@ -60,7 +62,6 @@ Route::name('backend.')->group(function () {
 
         Route::get('/signup', [LoginController::class, 'showSignUpFormCoop'])->name('auth.showSignUpFormCoop');
         Route::post('login', [LoginController::class, 'login'])->name('auth.login');
-        Route::post('sign-up', [LoginController::class, 'sign_up'])->name('auth.sign-up');
         Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');
         Route::post('restore', [LoginController::class, 'restore'])->name('auth.restore');
         Route::post('ajax_departement',[LoginController::class,'ajax_departement'])->name('auth.ajax_departement');

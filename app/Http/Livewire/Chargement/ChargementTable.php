@@ -160,7 +160,8 @@ class ChargementTable extends DataTableComponent
            		if(Gate::check('CHARGEMENT EDITION') && $load_quantity < $row->quantity) {
            			$nameOne = "Modifier";
         		}
-
+                
+                $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
                 return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour','row'));
             })

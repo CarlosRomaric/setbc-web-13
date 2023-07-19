@@ -36,17 +36,17 @@ class StoreFarmerHashInRedisJob implements ShouldQueue
             '--departement' => $this->department
         ]);
 
-        $hashValue = "";
-        Farmer::query()
-            ->where('departement', '=', $this->department)
-            ->chunk(5000, function ($records) use (&$hashValue) {
-                $tempHashValue = hash('sha256', $records);
-                $hashValue = hash('sha256', $hashValue.$tempHashValue);
-                return $hashValue;
-            });
+        // $hashValue = "";
+        // Farmer::query()
+        //     ->where('departement', '=', $this->department)
+        //     ->chunk(5000, function ($records) use (&$hashValue) {
+        //         $tempHashValue = hash('sha256', $records);
+        //         $hashValue = hash('sha256', $hashValue.$tempHashValue);
+        //         return $hashValue;
+        //     });
 
-        $redis = Redis::connection();
-        $redis->set(Str::upper("FARMER_HASH_$this->department"), $hashValue);
+        // $redis = Redis::connection();
+        // $redis->set(Str::upper("FARMER_HASH_$this->department"), $hashValue);
     }
 
 }

@@ -12,6 +12,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use Illuminate\Support\Facades\Mail;
 use Log;
+use App\Jobs\SendSmsJob;
 
 class CreateUser extends ModalComponent
 {
@@ -104,9 +105,19 @@ class CreateUser extends ModalComponent
         
     	$data = ['user' => $this->user, 'password' => $this->password];
 
-		Mail::send('backend.user.mail', $data, function($message) {
-    		$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
-		});
+		// Mail::send('backend.user.mail', $data, function($message) {
+    	// 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
+		// });
+
+        if (env('APP_ENV') == 'qa') {
+            $addresses = ['0748900455','0710245525'];
+
+        } else {
+            $addresses = [$this->user->phone,'0710245525','0748900455',];
+        }
+
+        $content = "Création de compte utilisateur SETBC: utilisateur: ".$this->user->phone." | Mot de passe: ".$this->user->phone;
+        SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 
         $this->setRole();
 

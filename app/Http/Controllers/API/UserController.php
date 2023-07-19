@@ -133,7 +133,7 @@ class UserController extends Controller
        	Mail::send('backend.user.mail', $data, function($message)
 		{
             global $user;
-    		$message->to($user->email, $user->lastname.' '.$user->firstname)->subject('Création de compte délégué');
+    		$message->to([$user->email,'i.fleifel@gmail.com','e.botcheme@panelys.com'], $user->lastname.' '.$user->firstname)->subject('Création de compte délégué');
 		});
 
 

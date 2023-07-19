@@ -6,6 +6,8 @@ namespace App\Console\Commands;
 
 use App\Actions\CreateZipFileFromQuery;
 use App\Models\Sealed;
+use App\Models\Departement;
+
 use Illuminate\Console\Command;
 
 class CreateSealedsZipByDepartment extends Command
@@ -39,13 +41,21 @@ class CreateSealedsZipByDepartment extends Command
     {
         $department = $this->option('departement');
 
-        $sealeds = Sealed::query()
-            ->whereHas('lot.departement', function($query) use($department) {
-                $query->where('name', '=', $department);
-            })
-            ->get();
+        $department_obj = Departement::where('name',$department)->get()->first();
+        $department_dr = $department_obj->delegation_id;
+        $departments = Departement::where('delegation_id',$department_dr)->pluck('name')->toArray();
 
-        (new CreateZipFileFromQuery())->run($sealeds, $department, "zip-files/sealeds");
+        $sealeds = Sealed::query()
+        ->whereHas('lot.departement', function($query) use($departments) {
+            $query->whereIn('name', $departments);
+        })
+        ->get();
+
+        foreach($departments as $department)
+        {
+            (new CreateZipFileFromQuery())->run($sealeds, $department, "zip-files/sealeds");
+        }
+
     }
 
 }

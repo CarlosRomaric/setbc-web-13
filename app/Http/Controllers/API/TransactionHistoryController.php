@@ -134,13 +134,23 @@ class TransactionHistoryController extends Controller
                 'message' => "Accès non autorisé."
             ], 403);
         }
-
+        
         $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
-            ->has('verifiedPurchase')
+            ->when($request->get('receptioned'), function ($query) {
+                $query->has('verifiedPurchase');
+            })
             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
             })
             ->paginate($request->get('perPage', 100));
+
+
+        // $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
+        //     ->has('verifiedPurchase')
+        //     ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+        //         $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+        //     })
+        //     ->paginate($request->get('perPage', 100));
             
         $json_response = [];
 
@@ -233,13 +243,15 @@ class TransactionHistoryController extends Controller
                 'message' => "Accès non autorisé."
             ], 403);
         }
-
+        
         $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
-            ->has('verifiedPurchase')
-            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
-                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
-            })
-            ->paginate($request->get('perPage', 100));
+        ->when($request->get('receptioned'), function ($query) {
+            $query->has('verifiedPurchase');
+        })
+        ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+            $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+        })
+        ->paginate($request->get('perPage', 100));
             
         $json_response = [];
         $certificate_dictionary = [
@@ -330,11 +342,14 @@ class TransactionHistoryController extends Controller
             ], 403);
         }
 
-        $purchases = Purchase::where('reference',$request->reference_achat)->with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
-            ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
-                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
-            })
-            ->paginate($request->get('perPage', 100));
+        $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
+        ->when($request->get('receptioned'), function ($query) {
+            $query->has('verifiedPurchase');
+        })
+        ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
+            $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+        })
+        ->paginate($request->get('perPage', 100));
             
         $json_response = [];
 

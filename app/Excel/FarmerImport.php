@@ -78,29 +78,30 @@ class FarmerImport implements ToCollection, WithChunkReading, WithHeadingRow, Sh
             }
 
         } catch (Exception $e) {
+            Log::info($e->getMessage());
             array_push($this->errors, [
                 'matricule' => $this->currentItem[7],
                 'message' => $e->getMessage()
             ]);
 
-            $this->store($collection);
+            // $this->store($collection);
         }
     }
 
     public function registerEvents(): array
     {
-        return [
-            ImportFailed::class => function(ImportFailed $event) {
-                Mail::to('ekjd06@yahoo.fr')
-                    ->cc('i.fleifel@panelys.com')
-                    ->send(new FarmerImportedMail($this->inserted, $this->errors));
-            },
-            AfterImport::class => function(AfterImport $event) {
-                Mail::to('ekjd06@yahoo.fr')
-                    ->cc('i.fleifel@panelys.com')
-                    ->send(new FarmerImportedMail($this->inserted, $this->errors));
-            }
-        ];
+        // return [
+        //     ImportFailed::class => function(ImportFailed $event) {
+        //         Mail::to('ekjd06@yahoo.fr')
+        //             ->cc('i.fleifel@panelys.com')
+        //             ->send(new FarmerImportedMail($this->inserted, $this->errors));
+        //     },
+        //     AfterImport::class => function(AfterImport $event) {
+        //         Mail::to('ekjd06@yahoo.fr')
+        //             ->cc('i.fleifel@panelys.com')
+        //             ->send(new FarmerImportedMail($this->inserted, $this->errors));
+        //     }
+        // ];
     }
 
     public function headingRow(): int
