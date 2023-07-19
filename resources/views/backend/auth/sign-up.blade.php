@@ -469,7 +469,7 @@
 
               <div class="col-md-4" >
                   <label> <h5> Fichier des producteurs</h5> </label>
-                  <input  class="dropify" name="producers_file" class="producers_file" data-max-file-size="2M" type="file" accept=".xlsx, .xls, .csv, .xlsl">
+                  <input  class="dropify" name="producers_file" class="producers_file" data-max-file-size="2M" type="file" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
                   <small>(Formats autorisés : xlsx, xlsl, xls, csv ) Taille maximale: 2M</small>
                   @if($errors->has('producers_file'))
                   <p class="text-red-500 text-sm">Fichier de producteurs obligatoire</p>
@@ -571,7 +571,7 @@
                 <div class="col-md-4">
                     <div class="control-group portrait_photo_manager">
                         <label for="portrait_photo_manager"><h5>Photo d'identité du gérant</h5></label>
-                        <input  class="dropify portrait_photo_manager" name="portrait_photo_manager" type="file" data-max-file-size="2M" accept=".png, .jpg, .jpeg">
+                        <input  class="dropify portrait_photo_manager" name="portrait_photo_manager" type="file" data-max-file-size="2M" accept=".pdf, .png, .jpg, .jpeg">
                         <!-- <div class="invalid-feedback"></div> -->
                         <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                         @if($errors->has('portrait_photo_manager'))
@@ -583,7 +583,7 @@
                 <div class="col-md-4" >
                     <div class="control-group picture_front_identity_document_manager">
                             <label id="input-front-identity-manager-label"> <h5>Pièce d'identité du gérant (Recto)</h5></label>
-                            <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" accept=".png, .jpg, .jpeg">
+                            <input  class="dropify" id="input-front-identity-manager" name="picture_front_identity_document_manager" type="file" data-max-file-size="2M" accept=".pdf, .png, .jpg, .jpeg">
                             <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                             <!-- <div class="invalid-feedback"></div> -->
                         
@@ -595,7 +595,7 @@
                 <div class="col-md-4" class="pi-verso-manager">
                     <div class="control-group picture_back_identity_document_manager">
                         <label id="input-back-identity-manager-label"> <h5>Pièce d'identité du gérant (Verso)</h5> </label>
-                        <input  class="dropify " id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" accept=".png, .jpg, .jpeg">
+                        <input  class="dropify " id="input-back-identity-manager" name="picture_back_identity_document_manager" type="file" data-max-file-size="2M" accept=".pdf, .png, .jpg, .jpeg">
                         <small class="input-back-identity-manager-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
                         <!-- <div class="invalid-feedback"></div> -->
                         @if($errors->has('picture_back_identity_document_manager'))
