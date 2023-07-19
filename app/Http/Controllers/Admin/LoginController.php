@@ -24,6 +24,7 @@ use App\Http\Requests\Password\ResetPasswordRequest;
 use App\Models\Certification;
 use Illuminate\Support\Facades\Session;
 use Log;
+use Illuminate\Support\Facades\Mail;
 
 class LoginController extends Controller
 {

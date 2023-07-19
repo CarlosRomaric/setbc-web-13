@@ -10,6 +10,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use App\Models\DelegueSave;
 use App\Models\Agribusiness;
+use Illuminate\Support\Facades\Mail;
 
 class DelegueSaveController extends Controller
 {
