@@ -86,6 +86,7 @@ class SignUpRequest extends FormRequest
             'deleguelastname' => 'required_if:managerAndFocalPoint,off',
             'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
             'deleguecontact' => [
+                'required_if:managerAndFocalPoint,off',
                 function ($attribute, $value, $fail) {
                     $value = str_replace(' ','',$value);
                     $result = $this->checkIfNumberExists($value);
