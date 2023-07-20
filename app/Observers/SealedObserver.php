@@ -4,6 +4,7 @@ namespace App\Observers;
 
 use App\Jobs\StoreSealedHashInRedisJob;
 use App\Models\Sealed;
+use Log;
 
 class SealedObserver
 {
@@ -27,6 +28,7 @@ class SealedObserver
      */
     public function updated(Sealed $sealed)
     {
+        Log::info("Inside Observer");
         $department = $sealed->lot->departement->name;
         StoreSealedHashInRedisJob::dispatch($department);
     }
