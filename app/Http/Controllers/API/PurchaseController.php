@@ -256,10 +256,9 @@ class PurchaseController extends Controller
                'user_id' => $user->id
            ]);
          } else {
-           Sealed::where('code', $code)->update([
-              'statut' => 'USED',
-              //'purchase_item_id' => $purchaseItem->id
-           ]);
+            $sealed = Sealed::where('code', $code)->first();
+            $sealed->statut = 'USED';
+            $sealed->save();
          }
     }
 
