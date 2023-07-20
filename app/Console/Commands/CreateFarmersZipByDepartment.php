@@ -43,7 +43,7 @@ class CreateFarmersZipByDepartment extends Command
         $department = Departement::whereName($this->option('departement'))->first();
         $department_dr = $department->delegation_id;
         $departments = Departement::where('delegation_id',$department_dr)->pluck('name')->toArray();
-        $farmers = Farmer::whereHas('departement.name', function($query) use($departments) {
+        $farmers = Farmer::whereHas('departement', function($query) use($departments) {
             $query->whereIn('name', $departments);
         })->get();
 
