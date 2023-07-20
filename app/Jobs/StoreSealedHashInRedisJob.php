@@ -12,6 +12,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Redis;
+use Log;
 
 class StoreSealedHashInRedisJob implements ShouldQueue
 {
@@ -31,6 +32,7 @@ class StoreSealedHashInRedisJob implements ShouldQueue
 
     public function handle()
     {
+        Log::info("zip command is initiated");
         Artisan::call("zip:sealed", [
             '--departement' => $this->department
         ]);
