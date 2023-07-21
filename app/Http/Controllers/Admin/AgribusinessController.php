@@ -166,21 +166,36 @@ class AgribusinessController extends Controller
 
 	private function no_sync_purchase()
     {
-    	return PurchaseSms::query()
-                  ->whereNull('purchase_id')
-                  ->whereHas('year', function($query) {
-                    	$query->when(!is_null(session()->get('year_id')), function($query) {
-                       		$query->where('id', '=', session()->get('year_id'));
-                  		}, function($query) {
-                       		$query->where('state', '=', 1);
-                    	});
-                 })
-                 ->when(!in_array(auth()->user()->type, ['CONSEIL', 'DEVELOPER', 'PANELYS']), function ($query) {
-                      $query->whereHas('user', function($query) {
-                         $query->where('agribusiness_id', '=', $this->agribusiness->id);
-                     });
-                 })
-                 ->sum('quantity');
+
+        if(in_array(auth()->user()->type, ['CONSEIL', 'DEVELOPER', 'PANELYS','ADMIN']))
+        {
+            $sum_of_pending_payments = $this->agribusiness->users->sum(function ($user) {
+                return $user->pendingPurchases->sum('quantity');
+            });
+
+    		return $sum_of_pending_payments;
+        }
+        else{
+
+
+            return PurchaseSms::query()
+            ->whereNull('purchase_id')
+            ->whereHas('year', function($query) {
+                  $query->when(!is_null(session()->get('year_id')), function($query) {
+                         $query->where('id', '=', session()->get('year_id'));
+                    }, function($query) {
+                         $query->where('state', '=', 1);
+                  });
+           })
+           ->when(!in_array(auth()->user()->type, ['CONSEIL', 'DEVELOPER', 'PANELYS']), function ($query) {
+                $query->whereHas('user', function($query) {
+                   $query->where('agribusiness_id', '=', $this->agribusiness->id);
+               });
+           })
+           ->sum('quantity');
+
+
+        }
     }
 
     public function status(Agribusiness $agribusiness)
