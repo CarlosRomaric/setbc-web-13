@@ -134,21 +134,34 @@ class AgribusinessController extends Controller
 
 	private function total_purchase_sms()
     {
-    	return PurchaseSms::query()
-                    ->where('status', '=', 'EN ATTENTE')
-                    ->whereHas('year', function($query) {
-                        $query->when(!is_null(session()->get('year_id')), function($query) {
-                            $query->where('id', '=', session()->get('year_id'));
-                       	}, function($query) {
-                         	$query->where('state', '=', 1);
-                    	});
-                    })
-                     ->when(!in_array(auth()->user()->type, ['CONSEIL', 'DEVELOPER', 'PANELYS']), function ($query) {
-                        $query->whereHas('user', function($query) {
-                            $query->where('agribusiness_id', '=', $this->agribusiness->id);
-                        });
-                   })
-                   ->sum('amount_push');
+
+        if(in_array(auth()->user()->type, ['CONSEIL', 'DEVELOPER', 'PANELYS','ADMIN']))
+        {
+            $sum_of_pending_payments = $this->agribusiness->users->sum(function ($user) {
+                return $user->pendingPurchases->sum('amount_push');
+            });
+
+    		return $sum_of_pending_payments;
+
+        }else{
+
+            return PurchaseSms::query()
+            ->where('status', '=', 'EN ATTENTE')
+            ->whereHas('year', function($query) {
+                $query->when(!is_null(session()->get('year_id')), function($query) {
+                    $query->where('id', '=', session()->get('year_id'));
+                   }, function($query) {
+                     $query->where('state', '=', 1);
+                });
+            })
+             ->when(!in_array(auth()->user()->type, ['CONSEIL', 'DEVELOPER', 'PANELYS','ADMIN']), function ($query) {
+                $query->whereHas('user', function($query) {
+                    $query->where('agribusiness_id', '=', $this->agribusiness->id);
+                });
+           })
+           ->sum('amount_push');
+
+        }
     }
 
 	private function no_sync_purchase()
