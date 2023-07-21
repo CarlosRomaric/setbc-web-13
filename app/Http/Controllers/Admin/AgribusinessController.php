@@ -77,6 +77,7 @@ class AgribusinessController extends Controller
     {
         $users = auth()->user();
     	$token = $users->getToken();
+        
         Log::info("token log");
         Log::info(json_encode($token));
         

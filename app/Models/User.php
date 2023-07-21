@@ -168,7 +168,7 @@ class User extends Authenticatable
         $username = '';
         $password = '';
 
-    	if(!is_null($this->agribusiness_id) || !is_null($this->buyer_id)){
+    	if(!is_null($this->agribusiness_id) || !is_null($this->buyer_id) || $this->type=='CONSEIL'){
             $username = config('panelys-push.username');
             $password = config('panelys-push.password');
         }
