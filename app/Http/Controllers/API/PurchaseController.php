@@ -537,8 +537,8 @@ class PurchaseController extends Controller
                     'storage_id' => $item->storage_id,
                     'purchase_id' => $item->purchase_id,
                     'user_id' => $request->user()->id,
-                    'latitude' => $item->latitude,
-                    'longitude' => $item->longitude,
+                    'latitude' => isset($item->latitude) ? $item->latitude : 0,
+                    'longitude' => isset($item->longitude) ? $item->longitude: 0,
                 ]);
 
             VerifiedPurchaseItem::updateOrCreate(['verified_purchase_id' => $verifiedPurchase->id, 'code' => $item->code], [
