@@ -109,10 +109,14 @@ class ChargementTable extends DataTableComponent
                 //dd($row->status);
                 //return $row->status == 'Terminé' ? 'Chargement Terminé' : 'Chargement initié';
                     //dd( $load_quantity);
-                    if ($load_quantity == 0) {
+                    if($row->status=="En pause")
+                    {
+                        return 'Chargement En Pause';
+                    }
+                    elseif ($load_quantity == 0) {
                        return 'Chargement initié';
                     } elseif ( $load_quantity > 0 && $load_quantity < $row->quantity ) {
-                       return 'Chargement En cours';
+                       return 'Chargement En Cours';
                     }else{
                        return 'Chargement Terminé';
                     }
