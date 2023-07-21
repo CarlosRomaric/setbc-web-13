@@ -67,8 +67,63 @@ class AgribusinessController extends Controller
         	'no_sync'=>$this->no_sync_purchase() / 1000,
             'agribusiness_name'=> $this->agribusiness->name,
         	'paiement_failed_total_amount' => $this->paiementFailedTotalAmount(),
+            'agribusiness_solde'=>$this->agribusinessSolde()
         ];
     }
+
+
+    private function agribusinessSolde()
+    {
+        $users = auth()->user();
+    	$token = $users->getToken();
+        
+    	if ($token == false) {
+        	return 'Solde indisponible';
+        }
+
+        $object_solde = $this->getSolde($token);
+
+    	if (!is_null($object_solde) && is_array($object_solde->object)) {
+        	foreach ($object_solde->object as $data) {
+        		if ($data->isManager) {
+            		return format_amount($data->balance);
+            	}
+        	}
+        }
+
+    	return 0;
+    }
+
+
+    public function getSolde($token)
+    {
+    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+
+        $curl = curl_init($url);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        $headers = array(
+        "Authorization: Bearer $token",
+        "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        $data = '{"posId":'.$this->agribusiness->pos_id.',"username":""}';
+
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+        $resp = curl_exec($curl);
+        curl_close($curl);
+
+        return json_decode($resp);
+    }
+
 
 	public function paiementFailedTotalAmount()
     {

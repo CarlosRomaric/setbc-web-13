@@ -104,10 +104,10 @@
                     </svg>
                 </div>
                 <div class="space-y-2">
-                    <p class="text-xs text-gray-400 uppercase g-l">Solde Disponible</p>
-                    <div class="flex items-center space-x-2">
-                        <h1 class="text-xl font-semibold g-title-l">Solde indisponible</h1>
-                    </div>
+                        <p class="text-xs text-gray-400 uppercase g-l">Solde Disponible</p>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="text-xl font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if ($data['agribusiness_solde'] !== 'Solde Indisponible') <small>FCFA</small> @endif</h1>
+                        </div>
                 </div>
             </div>
             <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
