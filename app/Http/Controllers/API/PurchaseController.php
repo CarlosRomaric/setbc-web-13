@@ -534,7 +534,7 @@ class PurchaseController extends Controller
             if(is_null($item->purchase_id))
             {
                 $purchaseItem = PurchaseItem::where('code',$item->code)->first();
-                $purchase_id = $purchaseItem->purchase_id;
+                $item->purchase_id = $purchaseItem->purchase_id;
 
             }
 
