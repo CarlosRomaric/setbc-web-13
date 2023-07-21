@@ -520,6 +520,7 @@ class PurchaseController extends Controller
             $item = (object) $item;
 
             $sealed = Sealed::where('code',$item->code)->first();
+
             if(!is_null($sealed))
             {
                 $chargement_item = ChargementItem::where('sealed_id',$sealed->id)->first();
@@ -527,6 +528,19 @@ class PurchaseController extends Controller
                 {
                     $sealed->status = 'CORRECT';
                 }
+            }
+
+            //if purchase id is null retrieve purchase id @todo quick fix for mobile app version 1.0.15
+            if(is_null($item->purchase_id))
+            {
+                $verifiedPurchaseItem = VerifiedPurchaseItem::where('code',$item->code)->first();
+                $item->purchase_id = $verifiedPurchaseItem->verified_purchase_id;
+            }
+
+            //if status is null set default status to Correct @todo quick fix for mobile app version 1.0.15
+            if(is_null($item->status))
+            {
+                $item->status = 'CORRECT';
             }
 
             
