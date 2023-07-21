@@ -75,11 +75,11 @@ class AgribusinessController extends Controller
     	if (auth()->user()->isAdmin()) {
             //get the id of the current agriBusiness
 
-            $agribusiness = Agribusiness::withSum(['users.paiementFaileds' => function ($query) {
-                $query->where('status', 'IMPAYE');
-            }], 'amount')->find($agribusinessId);
-                        
-    		return $agribusiness->users_sum_amount;
+            $sumOfImpayeFailedPayments = $$this->agribusiness->users->sum(function ($user) {
+                return $user->impayePaiementFaileds->sum('amount');
+            });
+
+    		return $sumOfImpayeFailedPayments;
 
     	} else {
     		return PaiementFailed::query()
