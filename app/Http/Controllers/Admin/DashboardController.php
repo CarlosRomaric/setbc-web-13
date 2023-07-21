@@ -53,7 +53,7 @@ class DashboardController extends Controller
         	'no_sync' => $this->no_sync_purcharse() / 1000,
         	'paiement_failed_total_amount' => $this->paiementFailedTotalAmount(),
         	'solde_delegue' => auth()->user()->type != 'CONSEIL' ? $this->soldeDelegue() : 0,
-        	'agribusiness_solde' => $this->agribusinessSolde(),
+        	'agribusiness_solde' => auth()->user()->type != 'CONSEIL' ?  $this->agribusinessSolde(): 0,
         	'achat_attendue' => round($this->achat_attendue(), 2),
         	'speculations' => Speculation::all(),
         	'total_purchase_day_weight' => $this->total_purchase_day_weight() / 1000,
