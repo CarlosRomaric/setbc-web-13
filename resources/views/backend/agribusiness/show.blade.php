@@ -140,6 +140,12 @@
                         <h1 class="text-xl font-semibold g-title-l">{{ format_amount($data['total_purchase_delegue']) }} <small>FCFA</small></h1>
                     </div>
                 </div>
+                <div class="space-y-2">
+                    <p class="text-xs text-gray-400 uppercase g-l">Solde délégués</p>
+                    <div class="flex items-center space-x-2">
+                        <h1 class="text-xl font-semibold g-title-l">{{ format_amount($data['solde_delegue']) }} <small>FCFA</small></h1>
+                    </div>
+                </div>
             </div>
             <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                 <div class="fa-icon">

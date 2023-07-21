@@ -68,8 +68,35 @@ class AgribusinessController extends Controller
         	'no_sync'=>$this->no_sync_purchase() / 1000,
             'agribusiness_name'=> $this->agribusiness->name,
         	'paiement_failed_total_amount' => $this->paiementFailedTotalAmount(),
-            'agribusiness_solde'=>$this->agribusinessSolde()
+            'agribusiness_solde'=>$this->agribusinessSolde(),
+            'solde_delegue'=>$this->soldeDelegue()
         ];
+    }
+
+
+    private function soldeDelegue()
+    {
+        $users = auth()->user();
+    	$token = $users->getToken();
+    	if ($token == false) {
+        	return 0;
+        }
+
+    	$object_solde = $this->getSolde($token);
+
+    	$solde_delegue = 0;
+
+    	if (!is_null($object_solde) && is_array($object_solde->object)) {
+
+        	foreach ($object_solde->object as $data) {
+
+		        if (!$data->isManager) {
+        			$solde_delegue+= $data->balance;
+            	}
+            }
+        }
+
+    	return $solde_delegue;
     }
 
 
@@ -77,7 +104,7 @@ class AgribusinessController extends Controller
     {
         $users = auth()->user();
     	$token = $users->getToken();
-        
+
         Log::info("token log");
         Log::info(json_encode($token));
         
