@@ -12,6 +12,7 @@ use App\Models\Agribusiness;
 use App\Models\Delegation;
 use App\Models\PurchaseSms;
 use App\Models\PaiementFailed;
+use Log;
 
 class AgribusinessController extends Controller
 {
@@ -76,6 +77,8 @@ class AgribusinessController extends Controller
     {
         $users = auth()->user();
     	$token = $users->getToken();
+        Log::info("token log");
+        Log::info(json_encode($token));
         
     	if ($token == false) {
         	return 'Solde indisponible';
