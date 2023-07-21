@@ -533,8 +533,9 @@ class PurchaseController extends Controller
             //if purchase id is null retrieve purchase id @todo quick fix for mobile app version 1.0.15
             if(is_null($item->purchase_id))
             {
-                $verifiedPurchaseItem = VerifiedPurchaseItem::where('code',$item->code)->first();
-                $item->purchase_id = $verifiedPurchaseItem->verified_purchase_id;
+                $purchaseItem = PurchaseItem::where('code',$item->code)->first();
+                $purchase_id = $purchaseItem->purchase_id;
+
             }
 
             //if status is null set default status to Correct @todo quick fix for mobile app version 1.0.15
