@@ -75,7 +75,7 @@ class AgribusinessController extends Controller
     	if (auth()->user()->isAdmin()) {
             //get the id of the current agriBusiness
 
-            $sumOfImpayeFailedPayments = $$this->agribusiness->users->sum(function ($user) {
+            $sumOfImpayeFailedPayments = $this->agribusiness->users->sum(function ($user) {
                 return $user->impayePaiementFaileds->sum('amount');
             });
 
