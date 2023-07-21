@@ -73,9 +73,12 @@ class AgribusinessController extends Controller
 	public function paiementFailedTotalAmount()
     {
     	if (auth()->user()->isAdmin()) {
-    		return PaiementFailed::query()
- 		   	->where('status','=','IMPAYE')
-            ->sum('amount');
+            //get the id of the current agriBusiness
+
+            $agribusiness = Agribusiness::withSum('users.paiementFaileds','amount')->find($this->agribusiness->id);
+            
+    		return $agribusiness->users_sum_amount;
+
     	} else {
     		return PaiementFailed::query()
 	    	->where('status','=','IMPAYE')

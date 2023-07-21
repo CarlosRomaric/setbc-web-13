@@ -97,6 +97,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Role::class, 'role_user')->withTimestamps();
     }
 
+    public function paiementFaileds()
+    {
+        return $this->hasMany(PaiementFailed::class);
+    }
+
     public function storages()
     {
         return $this->belongsToMany(Storage::class, 'storage_user')->withTimestamps();
