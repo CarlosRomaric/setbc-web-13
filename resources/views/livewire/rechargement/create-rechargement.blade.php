@@ -100,7 +100,7 @@
                 <div class="w-full px-3 mb-6 md:mb-0">
                 	<br>
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="pj">
-                        Pièce jointe <small> (jpg, png ou pdf - 2Mo maxi) </small>
+                        Pièce jointe <small> (jpg, png ou pdf - 20 Mo maxi) </small>
                     </label>
                     <input accept="image/jpeg,image/png,application/pdf"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('pj') ? ' border-red-500' : '' }} rounded
