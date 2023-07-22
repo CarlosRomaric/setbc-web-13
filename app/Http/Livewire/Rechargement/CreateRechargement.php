@@ -90,7 +90,7 @@ class CreateRechargement extends ModalComponent
 
     	$path = storage_path('app/public/');
 
-        if (!is_null($this->pj) && $this->pj->getSize() > 2000000){
+        if (!is_null($this->pj) && $this->pj->getSize() > 20000000){
 
         	$this->alert('error', 'Fichier trop lourd la taille maximale est de 2M.', [
             	'position' => 'top-end',
