@@ -14,6 +14,7 @@ use App\Models\Speculation;
 use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Log;
 
 class DelegueTable extends DataTableComponent
 {
@@ -196,6 +197,8 @@ class DelegueTable extends DataTableComponent
 
     public function query(): Builder
     {
+
+        Log::info("inside query");
     
         $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
                 
@@ -218,7 +221,7 @@ class DelegueTable extends DataTableComponent
             	});
         
         }
-    
+        Log::info("getting all deleguate");
         return User::query()
             ->retrievingByType()
             ->orderByDesc('created_at')
