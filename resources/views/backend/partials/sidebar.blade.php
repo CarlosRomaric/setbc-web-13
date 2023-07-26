@@ -214,7 +214,7 @@
                 </svg>
                 <span>Scellés</span>
             </a>
-             @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()|| !auth()->user()->isADG())
+             @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
 				<div class="block" x-data="{open: false}">
                     <div @click="open = !open" class="flex items-center justify-between hover:bg-customPrimary-light text-white hover:text-white {{ (request()->is('alertes*')) ? ' bg-customPrimary-light text-white' : '' }} cursor-pointer py-2.5 px-2 rounded">
                         <div class="flex items-center space-x-2">
@@ -264,7 +264,7 @@
                         </a>
                     </div>
                 </div>
-             @elseif(!auth()->user()->isDelegation() AND !auth()->user()->isAgribusinessAdg())
+             @elseif(auth()->user()->isAgribusinessAdmin() AND !auth()->user()->isADG() )
                <a href="{{ route('backend.recharge-requests.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('alerte-recharges*', 'roles*', 'permissions*')) ? ' bg-customPrimary-light text-white' : '' }}  ">
                 	<svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
                     viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">
