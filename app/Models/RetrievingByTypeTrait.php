@@ -29,7 +29,7 @@ trait RetrievingByTypeTrait
 
         if (auth()->user()->isAdmin()) {
             $builder->whereHas('roles', function ($q) {
-                $q->whereIn('name', ['ADMINISTRATEUR', 'ADMIN. COOPERATIVE', 'ADMIN. ACHETEUR', 'DELEGATION', 'DELEGUE', 'PISTEUR', 'MAGASINIER']);
+                $q->whereIn('name', ['ADMINISTRATEUR', 'ADMIN. ACHETEUR', 'DELEGATION', 'DELEGUE', 'PISTEUR', 'MAGASINIER']);
             });
         }
 
