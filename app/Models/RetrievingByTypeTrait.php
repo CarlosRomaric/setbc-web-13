@@ -12,7 +12,7 @@ trait RetrievingByTypeTrait
      */
     public function scopeRetrievingByType(Builder $builder)
     {
-        if (auth()->user()->isBuyerAdmin() || auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg()) {
+        if (auth()->user()->isBuyerAdmin() || auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur() ) {
 
             if (auth()->user()->isBuyerAdmin()) {
                 $builder->where('buyer_id', '=', auth()->user()->buyer_id);
@@ -23,6 +23,10 @@ trait RetrievingByTypeTrait
             }
 
             if (auth()->user()->isAgribusinessAdmin()) {
+                $builder->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+            }
+
+            if (auth()->user()->isAgribusinessAdminSupervieur()) {
                 $builder->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
             }
         }
