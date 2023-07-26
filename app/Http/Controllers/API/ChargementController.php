@@ -31,15 +31,18 @@ class ChargementController extends Controller
      */
     public function index(Request $request)
     {
-        $data = Chargement::with('speculation', 'storages', 'chargementItems.sealed')
-                    ->whereHas('storages', function ($query) use ($request) {
-                        $query->where('id', '=', $request->storage_id);
-                    })
-                    ->when($request->get('status'), function ($query, $status) {
-                        $query->where('status', '=', $status);
-                    })
-                    ->orderBy('created_at','desc')
-                    ->paginate($request->get('perPage', 100));
+        $perPage = $request->get('perPage', 100);
+        $data = Chargement::with([
+                'speculation',
+                'chargementItems' => function ($query) {
+                    $query->with('sealed');
+                }
+            ])
+            ->whereHas('storages', function ($query) use ($request) {
+                $query->where('id', $request->storage_id);
+            })
+            ->orderBy('created_at', 'desc')
+            ->paginate($perPage);
 
         return response()->json([
             'success' => true,

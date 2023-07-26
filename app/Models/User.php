@@ -297,7 +297,7 @@ class User extends Authenticatable
         //for debug only!
         curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
-
+        Log::info(json_encode($data));
         $resp = curl_exec($curl);
         Log::info(json_encode($resp));
         curl_close($curl);

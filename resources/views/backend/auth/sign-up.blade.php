@@ -469,8 +469,8 @@
 
               <div class="col-md-4" >
                   <label> <h5> Fichier des producteurs</h5> </label>
-                  <input  class="dropify" name="producers_file" class="producers_file" data-max-file-size="2M" type="file" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
-                  <small>(Formats autorisés : xlsx, xlsl, xls, csv ) Taille maximale: 2M</small>
+                  <input  class="dropify" name="producers_file" class="producers_file" data-max-file-size="20M" type="file" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
+                  <small>(Formats autorisés : xlsx, xlsl, xls, csv ) Taille maximale: 20M</small>
                   @if($errors->has('producers_file'))
                   <p class="text-red-500 text-sm">Fichier de producteurs obligatoire</p>
                   @endif
