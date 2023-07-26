@@ -34,6 +34,7 @@ class ChargementController extends Controller
         $perPage = $request->get('perPage', 100);
         $data = Chargement::with([
                 'speculation',
+                'storages',
                 'chargementItems' => function ($query) {
                     $query->with('sealed');
                 }
