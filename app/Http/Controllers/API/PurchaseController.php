@@ -545,12 +545,20 @@ class PurchaseController extends Controller
             }
 
 
+            if(isset($item->status))
+            {
+                if(is_null($item->status))
+                {
+                    $item->status = 'CORRECT';
+                }
+            }else{
+                $item->status = 'CORRECT';
+
+            }
+
 
             //if status is null set default status to Correct @todo quick fix for mobile app version 1.0.15
-            if(is_null($item->status))
-            {
-                $item->status = 'CORRECT';
-            }
+
 
             
 
