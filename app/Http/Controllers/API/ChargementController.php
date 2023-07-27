@@ -36,12 +36,7 @@ class ChargementController extends Controller
         $perPage = $request->get('perPage', 100);
         $storageId = $request->storage_id;
         
-        $storage = Storage::with([
-                'chargements.speculation',
-                'chargements.storages',
-                'chargements.chargementItems.sealed'
-            ])
-            ->find($storageId);
+        $storage = Storage::find($storageId);
         
         if (!$storage) {
             return response()->json([
@@ -51,8 +46,13 @@ class ChargementController extends Controller
         }
         
         $data = $storage->chargements()
-            ->orderByDesc('created_at')
-            ->paginate($perPage);
+        ->with([
+            'speculation',
+            'storages',
+            'chargementItems.sealed'
+        ])
+        ->orderByDesc('created_at')
+        ->paginate($perPage);
         
         return response()->json([
             'success' => true,
