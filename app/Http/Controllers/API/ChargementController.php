@@ -32,16 +32,24 @@ class ChargementController extends Controller
     public function index(Request $request)
     {
         $perPage = $request->get('perPage', 100);
-
-        $data = Chargement::with([
-                'speculation',
-                'storages',
-                'chargementItems.sealed'
+        $storageId = $request->storage_id;
+        
+        $storage = Storage::with([
+                'chargements.speculation',
+                'chargements.storages',
+                'chargements.chargementItems.sealed'
             ])
-            ->whereHas('storages', function ($query) use ($request) {
-                $query->where('id', $request->storage_id);
-            })
-            ->orderByDesc('created_at') // Use orderByDesc instead of orderBy for descending order.
+            ->find($storageId);
+        
+        if (!$storage) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Storage not found.'
+            ], 404);
+        }
+        
+        $data = $storage->chargements()
+            ->orderByDesc('created_at')
             ->paginate($perPage);
         
         return response()->json([
@@ -49,6 +57,7 @@ class ChargementController extends Controller
             'message' => 'Chargement list returned successfully.',
             'data' => $data
         ]);
+        
     }
 
     /**
