@@ -31,7 +31,7 @@ class StorageController extends Controller
                 $request->user()->isPisteur() ? 'buyer_id' : 'agribusiness_id',
                 '=',
                 $request->user()->isPisteur() ? $request->user()->buyer_id : $request->user()->agribusiness_id
-            )->get();
+            )->get()->makeVisible(['cacao_stock','cafe_stock']);
 
         return response()->json([
             'success' => true,
