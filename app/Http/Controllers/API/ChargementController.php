@@ -48,7 +48,7 @@ class ChargementController extends Controller
         $data = $storage->chargements()
         ->with([
             'speculation',
-            'storages:id',
+            'storages',
             'chargementItems.sealed'
         ])
         ->orderByDesc('created_at')
