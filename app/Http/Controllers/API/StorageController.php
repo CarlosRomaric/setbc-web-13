@@ -26,7 +26,6 @@ class StorageController extends Controller
     public function index(Request $request)
     {
         $data = Storage::query()
-            ->setVisible(['cafe_stock', 'cacao_stock'])
             ->where(
                 $request->user()->isPisteur() ? 'buyer_id' : 'agribusiness_id',
                 '=',
