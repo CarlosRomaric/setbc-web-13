@@ -32,19 +32,18 @@ class ChargementController extends Controller
     public function index(Request $request)
     {
         $perPage = $request->get('perPage', 100);
+
         $data = Chargement::with([
                 'speculation',
                 'storages',
-                'chargementItems' => function ($query) {
-                    $query->with('sealed');
-                }
+                'chargementItems.sealed'
             ])
             ->whereHas('storages', function ($query) use ($request) {
                 $query->where('id', $request->storage_id);
             })
-            ->orderBy('created_at', 'desc')
+            ->orderByDesc('created_at') // Use orderByDesc instead of orderBy for descending order.
             ->paginate($perPage);
-
+        
         return response()->json([
             'success' => true,
             'message' => 'Chargement list returned successfully.',
