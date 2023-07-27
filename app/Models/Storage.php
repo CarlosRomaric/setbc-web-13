@@ -12,6 +12,11 @@ class Storage extends Model
         'cafe_stock',
     ];
 
+    protected $hidden = [
+        'cafe_stock',
+        'cacao_stock',
+    ];
+
     public function agribusiness()
     {
         return $this->belongsTo(Agribusiness::class);
