@@ -3,6 +3,7 @@
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Http;
 
 if (!function_exists('date_format_fr')) {
     /**
@@ -16,6 +17,61 @@ if (!function_exists('date_format_fr')) {
         return Carbon::createFromFormat('Y-m-d H:i:s', $date)->format('d/m/Y H:i:s');
     }
 }
+
+if (!function_exists('checkCustomerExistsPush')) {
+    /**
+     * @param $date
+     * @return string
+     */
+    function checkCustomerExistsPush($number) {
+        
+
+        $username = config('panelys-push.username');
+        $password = config('panelys-push.password');
+
+
+        $url = config('panelys-push.host')."/api/users/signin";
+
+        $headers = [
+        "Content-Type"=>"application/json",
+        ];
+        $data = [
+            "username"=>"$username",
+            "password"=>"$password"
+        ];
+
+        $resp = Http::withHeaders($headers)->post($url, $data);
+
+        $token = json_decode($resp)->access_token;
+
+        $number = "+225".$number;
+        $url = "https://partnerapiqa.panelys.com/api/checkCustomer/".$number;
+        $token = $this->getToken();
+        $headers = [
+            "Authorization"=> "Bearer ".$token,
+            "Content-Type"=> "application/json",
+        ];
+
+        $response = Http::withHeaders($headers)->get($url);
+
+        if ($response->successful()) {
+            $body = $response->body(); // Get the response body as a string
+            // Process the $body as needed
+            dd($body);
+            return $body;
+        } else {
+            $errorCode = $response->status(); // Get the HTTP status code
+            $errorMessage = $response->body(); // Get the error message
+            // Handle the error appropriately
+            return response()->json(['error' => $errorMessage], $errorCode);
+        }
+
+
+
+
+    }
+}
+
 
 if (!function_exists('custom_date')) {
     /**
