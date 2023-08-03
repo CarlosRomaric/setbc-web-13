@@ -56,12 +56,12 @@ if (!function_exists('checkCustomerExistsPush')) {
         if ($response->successful()) {
             $body = $response->body(); // Get the response body as a string
             // Process the $body as needed
-            dd($body);
-            return $body;
+            return json_decode($body)->object;
         } else {
             $errorCode = $response->status(); // Get the HTTP status code
             $errorMessage = $response->body(); // Get the error message
             // Handle the error appropriately
+            return false;
             return response()->json(['error' => $errorMessage], $errorCode);
         }
 
