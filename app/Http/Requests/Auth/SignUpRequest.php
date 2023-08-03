@@ -52,7 +52,7 @@ class SignUpRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
                     $value = str_replace(' ','',$value);
-                    $result = $this->checkIfNumberExists($value);
+                    $result = checkCustomerExistsPush($value);
                     if ($result) {
                         $fail('Le numéro de Gérant fourni ('.$value.') est déjà utilisé dans Push.');
                     }
@@ -64,7 +64,7 @@ class SignUpRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
                     $value = str_replace(' ','',$value);
-                    $result = $this->checkIfNumberExists($value);
+                    $result = checkCustomerExistsPush($value);
                     if ($result) {
                         $fail('Le numéro de Président fourni ('.$value.') est déjà utilisé dans Push.');
                     }
@@ -91,7 +91,7 @@ class SignUpRequest extends FormRequest
                     $value = str_replace(' ','',$value);
                     if($value != '')
                     {
-                        $result = $this->checkIfNumberExists($value);
+                        $result = checkCustomerExistsPush($value);
                         if ($result) {
                             $fail('Le numéro de Point Focal ('.$value.') est déjà utilisé dans Push.');
                         }
