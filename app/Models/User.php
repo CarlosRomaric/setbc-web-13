@@ -11,6 +11,8 @@ use Illuminate\Support\Str;
 use Laravel\Passport\HasApiTokens;
 use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
 use Log;
+use Illuminate\Support\Facades\Http;
+
 
 class User extends Authenticatable
 {
@@ -276,6 +278,22 @@ class User extends Authenticatable
         return json_decode($resp);
     }
 
+    public function checkCustomer($number)
+    {
+        $number = "+225".$number;
+        $url = config('panelys-push.host')."/services/pcacquirer/api/checkCustomer/".$number;
+        $headers = [
+            "Authorization"=> "Bearer ".$token,
+            "Content-Type"=> "application/json",
+        ];
+
+        $response = Http::withHeaders($headers)->get($url);
+
+        dd($response);
+
+
+    }
+
     public function RechargementS3AwsPanelys($data)
     {
     	$url = config('panelys-push.host')."/api/partner/doCoopProvision";
@@ -336,6 +354,7 @@ class User extends Authenticatable
       curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
 
       $resp = curl_exec($curl);
+      Log::info($resp);
       curl_close($curl);
 
       return json_decode($resp);
@@ -372,6 +391,7 @@ class User extends Authenticatable
       curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
 
       $resp = curl_exec($curl);
+      Log::info($resp);
       curl_close($curl);
 
       return json_decode($resp);
