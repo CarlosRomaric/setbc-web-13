@@ -282,6 +282,7 @@ class User extends Authenticatable
     {
         $number = "+225".$number;
         $url = config('panelys-push.host')."/services/pcacquirer/api/checkCustomer/".$number;
+        $token = $this->getToken();
         $headers = [
             "Authorization"=> "Bearer ".$token,
             "Content-Type"=> "application/json",
@@ -289,7 +290,17 @@ class User extends Authenticatable
 
         $response = Http::withHeaders($headers)->get($url);
 
-        dd($response);
+        if ($response->successful()) {
+            $body = $response->body(); // Get the response body as a string
+            // Process the $body as needed
+            dd($body);
+            return $body;
+        } else {
+            $errorCode = $response->status(); // Get the HTTP status code
+            $errorMessage = $response->body(); // Get the error message
+            // Handle the error appropriately
+            return response()->json(['error' => $errorMessage], $errorCode);
+        }
 
 
     }
