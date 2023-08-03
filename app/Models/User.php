@@ -280,6 +280,25 @@ class User extends Authenticatable
 
     public function checkCustomer($number)
     {
+
+        $username = config('panelys-push.username');
+        $password = config('panelys-push.password');
+
+
+        $url = config('panelys-push.host')."/api/users/signin";
+
+        $headers = [
+        "Content-Type"=>"application/json",
+        ];
+        $data = [
+            "username"=>"$username",
+            "password"=>"$password"
+        ];
+
+        $resp = Http::withHeaders($headers)->post($url, $data);
+
+        $token = json_decode($resp)->access_token;
+
         $number = "+225".$number;
         $url = "https://partnerapiqa.panelys.com/api/checkCustomer/".$number;
         $token = $this->getToken();
