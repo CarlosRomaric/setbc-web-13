@@ -281,7 +281,7 @@ class User extends Authenticatable
     public function checkCustomer($number)
     {
         $number = "+225".$number;
-        $url = "http://partnerapiqa.panelys.com/api/checkCustomer/".$number;
+        $url = "https://partnerapiqa.panelys.com/api/checkCustomer/".$number;
         $token = $this->getToken();
         $headers = [
             "Authorization"=> "Bearer ".$token,
