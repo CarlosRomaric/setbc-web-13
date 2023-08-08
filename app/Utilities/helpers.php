@@ -44,8 +44,9 @@ if (!function_exists('checkCustomerExistsPush')) {
 
         $token = json_decode($resp)->access_token;
 
+
         $number = "+225".$number;
-        $url = "https://partnerapiqa.panelys.com/api/checkCustomer/".$number;
+        $url = "https://partnerapi.panelys.com/api/checkCustomer/".$number;
         $headers = [
             "Authorization"=> "Bearer ".$token,
             "Content-Type"=> "application/json",

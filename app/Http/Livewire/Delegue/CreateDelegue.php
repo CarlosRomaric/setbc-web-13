@@ -65,10 +65,9 @@ class CreateDelegue extends ModalComponent
    		
     	$data = ['user' => $this->user,'password'=>$this->password];
 
-		//Mail::send('backend.user.mail', $data, function($message)
-	//	{
-    	//	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte délégué');
-		//});
+        Mail::send('backend.user.createDelegue', ['data' => $delegue_save->toArray()], function($message) {
+            $message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('CCC - Demande de validation de compte delegue');
+        });
     
         $this->user->roles()->sync(Role::whereName('DELEGUE')->first()->id);
 

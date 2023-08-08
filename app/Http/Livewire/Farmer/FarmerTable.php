@@ -142,23 +142,45 @@ class FarmerTable extends DataTableComponent
         }
 
 
-        $agribusinessId = auth()->user()->agribusiness()->first()->id;
+        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper())
+        {
 
-        $searchTerm = $this->getFilter('search'); // Get the search term
-        $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
+            $searchTerm = $this->getFilter('search'); // Get the search term
+            $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
+            
+            return Farmer::when($searchTerm, function ($query, $search) {
+
+                $query->where(function ($query) use ($search) {
+                    $query->where('identifier', 'like', '%'.$search.'%')
+                        ->orWhere('lastname', 'like', '%'.$search.'%')
+                        ->orWhere('firstname', 'like', '%'.$search.'%');
+                });
+            });
         
-        return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
-            $query->whereHas('user', function ($query) use ($agribusinessId) {
-                $query->where('agribusiness_id', $agribusinessId);
+
+
+
+        }else{
+
+            $agribusinessId = auth()->user()->agribusiness()->first()->id;
+
+            $searchTerm = $this->getFilter('search'); // Get the search term
+            $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
+            
+            return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
+                $query->whereHas('user', function ($query) use ($agribusinessId) {
+                    $query->where('agribusiness_id', $agribusinessId);
+                });
+            })
+            ->when($searchTerm, function ($query, $search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('identifier', 'like', '%'.$search.'%')
+                        ->orWhere('lastname', 'like', '%'.$search.'%')
+                        ->orWhere('firstname', 'like', '%'.$search.'%');
+                });
             });
-        })
-        ->when($searchTerm, function ($query, $search) {
-            $query->where(function ($query) use ($search) {
-                $query->where('identifier', 'like', '%'.$search.'%')
-                    ->orWhere('lastname', 'like', '%'.$search.'%')
-                    ->orWhere('firstname', 'like', '%'.$search.'%');
-            });
-        });
+
+        }
 
 
         // $uniqueFarmers now contains the list of unique farmers that the agribusiness purchased from
