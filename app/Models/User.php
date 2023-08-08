@@ -278,52 +278,6 @@ class User extends Authenticatable
         return json_decode($resp);
     }
 
-    public function checkCustomer($number)
-    {
-
-        $username = config('panelys-push.username');
-        $password = config('panelys-push.password');
-
-
-        $url = config('panelys-push.host')."/api/users/signin";
-
-        $headers = [
-        "Content-Type"=>"application/json",
-        ];
-        $data = [
-            "username"=>"$username",
-            "password"=>"$password"
-        ];
-
-        $resp = Http::withHeaders($headers)->post($url, $data);
-
-        $token = json_decode($resp)->access_token;
-
-        $number = "+225".$number;
-        $url = "https://partnerapiqa.panelys.com/api/checkCustomer/".$number;
-        $token = $this->getToken();
-        $headers = [
-            "Authorization"=> "Bearer ".$token,
-            "Content-Type"=> "application/json",
-        ];
-
-        $response = Http::withHeaders($headers)->get($url);
-
-        if ($response->successful()) {
-            $body = $response->body(); // Get the response body as a string
-            // Process the $body as needed
-            dd($body);
-            return $body;
-        } else {
-            $errorCode = $response->status(); // Get the HTTP status code
-            $errorMessage = $response->body(); // Get the error message
-            // Handle the error appropriately
-            return response()->json(['error' => $errorMessage], $errorCode);
-        }
-
-
-    }
-
     public function RechargementS3AwsPanelys($data)
     {
     	$url = config('panelys-push.host')."/api/partner/doCoopProvision";
