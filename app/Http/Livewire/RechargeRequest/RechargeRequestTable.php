@@ -124,7 +124,7 @@ class RechargeRequestTable extends DataTableComponent
     public function query(): Builder
     {
         $customQuery = RechargeRequest::query()
- 		    ->orderBy('created_at')
+ 		    ->orderByDesc('created_at')
             ->with('user');
     	
     	if (!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent()) {
