@@ -87,8 +87,7 @@ class AlertTable extends DataTableComponent
 
                     return date('d-m-Y H:i:s',strtotime($row->created_at));
 
-                })
-                ->sortable(),
+                }),
              Column::make('Actions', 'id')
                  ->format(function($value, $column, $row) {
 
