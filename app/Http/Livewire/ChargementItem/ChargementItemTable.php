@@ -72,27 +72,28 @@ class ChargementItemTable extends DataTableComponent
             //     //dd($row);
             //     return $row->storage->name.' '.$row->storage->description;
             //  }),
-            Column::make('Quantité chargée','weight'),
-            Column::make('Magasinier')
+            Column::make('Quantité chargée (kg)','weight'),
+            Column::make('Producteur')
             ->format(function ($value, $column, $row) {
-                return $row->user->firstname.' '.$row->user->lastname;
+                return $row->sealed->purchaseItem->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->purchase->farmer->firstname;
+                //return $row->purchaseItem->purchase->farmer;
             }),
             Column::make('scellé')
             ->format(function ($value, $column, $row) {
                 //dd($row->sealed);
                 return $row->sealed->code;
             }),
-            
+            Column::make('Magasinier')
+            ->format(function ($value, $column, $row) {
+                return $row->user->firstname.' '.$row->user->lastname;
+            }),
+          
             Column::make('Délégué')
             ->format(function ($value, $column, $row) {
                 //dd($row);
                 return $row->sealed->purchaseItem->purchase->user->lastname.' '.$row->sealed->purchaseItem->purchase->user->firstname;
             }),
-            Column::make('Producteur')
-            ->format(function ($value, $column, $row) {
-                return $row->sealed->purchaseItem->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->purchase->farmer->firstname;
-                //return $row->purchaseItem->purchase->farmer;
-            }),
+           
             Column::make('Date','')
             ->format(function ($value, $column, $row) {
                 return date("d-m-Y",strtotime($row->created_at));

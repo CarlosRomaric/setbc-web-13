@@ -83,14 +83,14 @@ class ChargementTable extends DataTableComponent
                 }
 
             }),
-            Column::make('Utilisateur')
-            ->format(function ($value, $column, $row) {
-                //dd(auth()->user()->firstname);
-                return $row->user->firstname.' '.$row->user->lastname;
+            // Column::make('Utilisateur')
+            // ->format(function ($value, $column, $row) {
+            //     //dd(auth()->user()->firstname);
+            //     return $row->user->firstname.' '.$row->user->lastname;
 
-            }),
-            Column::make('Quantité','quantity'),
-            Column::make('Quantité chargée')
+            // }),
+            Column::make('Quantité (Kg)','quantity'),
+            Column::make('Quantité chargée (Kg)')
             ->format(function ($value, $column, $row) {
                 return $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
@@ -109,20 +109,20 @@ class ChargementTable extends DataTableComponent
                 //dd($row->status);
                 //return $row->status == 'Terminé' ? 'Chargement Terminé' : 'Chargement initié';
                     //dd( $load_quantity);
-                    if($row->status=="En pause")
-                    {
-                        return 'Chargement En Pause';
-                    }
-                    elseif ($load_quantity == 0) {
-                       return 'Chargement initié';
-                    } elseif ( $load_quantity > 0 && $load_quantity < $row->quantity ) {
-                       return 'Chargement En Cours';
-                    }else{
-                       return 'Chargement Terminé';
-                    }
+                    // if($row->status=="En pause")
+                    // {
+                    //     return 'Chargement En Pause';
+                    // }
+                    // elseif ($load_quantity == 0) {
+                    //    return 'Chargement initié';
+                    // } elseif ( $load_quantity > 0 && $load_quantity < $row->quantity ) {
+                    //    return 'Chargement En Cours';
+                    // }else{
+                    //    return 'Chargement Terminé';
+                    // }
                  //return $load_quantity==$row->quantity ? 'Chargement Terminé' : 'Chargement initié';
                  //dd($row);
-                 return $row->status;
+                 return 'Chargement '.$row->status;
 
             }),
             Column::make('Date','')
@@ -137,6 +137,7 @@ class ChargementTable extends DataTableComponent
                 $nameThree = '';
                 $nameFour = '';
                 $linkFour = '';
+                $linkTwo = '';
 
                 $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
@@ -151,7 +152,7 @@ class ChargementTable extends DataTableComponent
                     //$linkThree = route('backend.chargement_transfert',['id'=>$row->id]);
                 }
 
-           		if(Gate::check('CHARGEMENT DETAIL LISTE')) {
+           		if(Gate::check('CHARGEMENT DETAIL LISTE')&& $load_quantity !=0) {
                     $nameTwo = 'Détails';
                     $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 }
@@ -165,7 +166,7 @@ class ChargementTable extends DataTableComponent
            			$nameOne = "Modifier";
         		}
                 
-                $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
+                //$linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
                 return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour','row'));
             })

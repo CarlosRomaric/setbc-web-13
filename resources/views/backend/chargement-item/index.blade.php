@@ -1,10 +1,15 @@
 @extends('backend.layouts.app')
 @section('section-title') 
-    Historique des chargements
+    <button onclick="go_back()" class="btn btn-primary btn-sm"> <i class="fa fa-arrow-left"></i> </button>
+    Détail  du chargement
 @endsection
 @section('content')
-    <h1 class="text-2xl font-semibold pt-3 pb-2">Magasin:  {{ $chargement->chargementItems[0]->storage->name }}</h1>
-    <h3 class="text-1xl font-semibold pt-2 pb-2">Quantité Demandé: {{ $chargement->quantity }}</h3>
-    <h3 class="text-1xl font-semibold pt-2 pb-6">Quantité chargé: {{ $chargement->load_quantity }}</h3>
+<div class="bg-white p-4 rounded shadow-xl overflow-hidden max-w-sm my-4">
+    <h1 class="text-1xl text-red font-semibold pt-3 pb-2">Référence : <b class="text-red-700">{{ $chargement->reference }}</b></h1>
+    <h2 class="text-1xl font-semibold pt-1 pb-1">Magasin:  <b class="uppercase">{{ $chargement->chargementItems[0]->storage->name }}</b></h2>
+    <h3 class="text-1xl font-semibold pt-1 pb-1">Quantité Demandé: {{ $chargement->quantity }} Kg</h3>
+    <h3 class="text-1xl font-semibold pt-1 pb-1">Quantité chargé: {{ $chargement->load_quantity }} Kg</h3>
+    <h3 class="text-1xl font-semibold pt-2 pb-6">Status du chargement: <b class="text-green-600 uppercase"> {{$chargement->status  }}</b></h3>
+</div>
     @livewire('chargement-item.index')
 @endsection
