@@ -3,5 +3,6 @@
     Liste des chargements
 @endsection
 @section('content')
+    
     @livewire('chargement.index')
 @endsection
