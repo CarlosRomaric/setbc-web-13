@@ -162,7 +162,7 @@ class ChargementTable extends DataTableComponent
                     //$linkFour =  route('backend.chargements.destroy', $row->id);
                 }
 
-           		if(Gate::check('CHARGEMENT EDITION') && $load_quantity < $row->quantity) {
+           		if(Gate::check('CHARGEMENT EDITION') &&  $row->status!='Terminé') {
            			$nameOne = "Modifier";
         		}
                 
