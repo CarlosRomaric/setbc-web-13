@@ -28,6 +28,7 @@ class PanelysController extends Controller
             ], 403);
         }
         $phone = str_replace('+225','',$request->get('phone'));
+        $request->phone = $phone;
 
         $farmer = Farmer::query()
                     ->where('identifier', '=', $request->get('matricule'))
