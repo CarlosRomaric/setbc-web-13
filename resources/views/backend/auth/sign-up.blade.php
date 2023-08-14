@@ -516,6 +516,45 @@
                     <p class="text-red-500 text-sm">Contact du PCA obligatoire</p>
                     @endif
                 </div>
+                <div class="col-md-4" >
+                    <label for="type_piece_pca"><h5>Type de pièce</h5></label>
+                    <select  name="type_piece_pca" id="type_piece_pca" class="select form-control type_piece_pca select2" data-placeholder="Type de pièce">
+                        <option value=""></option>
+                        <option value="CNI">CNI</option>
+                        <option value="Autres">Autres</option>
+                    </select>
+                    <!-- <div class="invalid-feedback"></div> -->
+                    @if($errors->has('type_piece_pca'))
+                    <p class="text-red-500 text-sm">Type de pièce obligatoire</p>
+                    @endif
+                </div>
+               
+                <div class="col-md-12 py-2"></div>
+                <div class="col-md-4" >
+                    <div class="control-group picture_front_identity_document_pca">
+                            <label id="input-front-identity-pca-label"> <h5>Pièce d'identité du PCA (Recto)</h5></label>
+                            <input  class="dropify" id="input-front-identity-pca" name="picture_front_identity_document_pca" type="file" data-max-file-size="2M" accept=".pdf, .png, .jpg, .jpeg">
+                            <small>( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
+                            <!-- <div class="invalid-feedback"></div> -->
+                        
+                            @if($errors->has('picture_front_identity_document_pca'))
+                            <p class="text-red-500 text-sm ">Pièce d'identité du manager (Recto) obligatoire</p>
+                            @endif
+                    </div>
+                </div>
+
+                <div class="col-md-4" class="pi-verso-pca">
+                    <div class="control-group picture_back_identity_document_pca">
+                        <label id="input-back-identity-pca-label"> <h5>Pièce d'identité du PCA (Verso)</h5> </label>
+                        <input  class="dropify " id="input-back-identity-pca" name="picture_back_identity_document_pca" type="file" data-max-file-size="2M" accept=".pdf, .png, .jpg, .jpeg">
+                        <small class="input-back-identity-pca-label">( Formats autorisés: 'PNG, JPEG') Taille Maximale : 2M</small>
+                        <!-- <div class="invalid-feedback"></div> -->
+                        @if($errors->has('picture_back_identity_document_pca'))
+                        <p class="text-red-500 text-sm">Pièce d'identité du gérant (Verso) obligatoire</p>
+                        @endif
+                    </div>
+                </div>
+
                
                 <div class="col col-md-12"></div>
                 <h2 class="py-4">Gérant</h2>
@@ -905,6 +944,16 @@
 
                     });
                 });
+
+        $('#type_piece_pca').change(function(){
+            if($(this).val() === 'Autres'){
+                $('#input-back-identity-pca-label').parent().hide();
+                $('#input-back-identity-pca').parent().hide();
+            }else{
+                $('#input-back-identity-pca-label').parent().show()
+                $('#input-back-identity-pca').parent().show()
+            }
+        });
 
         $('#type_piece_gerant').change(function(){
             if($(this).val() === 'Autres'){
