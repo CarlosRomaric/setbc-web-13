@@ -13,7 +13,7 @@
             <div class="grid gap-4 sm:grid-cols-2 sm:gap-6">
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                        ADG
+                    Gestionnaire de chargement
                     </label>
                     <input readonly
                         class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
@@ -31,39 +31,7 @@
                         wire:model.lazy="date"
                         type="text" placeholder="">
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                        Quantité à charger (KG)
-                    </label>
-                        <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="chargement.quantity"  type="number" step="0.1" min="0.1"
-                        placeholder="">
-                        <!-- <input
-                        type="text"
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="chargement.quantity"
-                        x-ref="quantity" 
-                        placeholder=""> -->
-                    @error('chargement.quantity')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
-                </div>    
-                
-
-                <!-- <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                        Spéculation
-                    </label>
-                    <select id="speculation" wire:model.lazy="speculation" wire:change="toggleStores"  style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
-                    <option value="">Sélectionnez une spéculation</option>
-                        @foreach(App\Models\Speculation::All() as $speculation)
-                            <option value="{{ $speculation->id }}" {{session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
-                        @endforeach
-                    </select>
-                </div> -->
+               
 
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
@@ -87,10 +55,8 @@
                     </label>
                     <select id="type_produit" wire:model.lazy="type_produit" wire:change="toggleTypeProduct"   style="width:280px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
                     <option value="">Sélectionner le type de produit</option>
-                       
                             <option value="Certifié">Certifié</option>
                             <option value="Ordinaire">Ordinaire</option>
-                       
                     </select>
                     @error('type_produit')
                         <p class="w-full flex text-red-500 text-sm">Veuillez sélectionner le type de produit</p>
@@ -107,19 +73,13 @@
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="chargement.quantity"  type="number" step="0.1" min="0.1"
                         placeholder="">
-                        <!-- <input
-                        type="text"
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="chargement.quantity"
-                        x-ref="quantity" 
-                        placeholder=""> -->
+                       
                     @error('chargement.quantity')
                     <p class="text-red-500 text-sm">Le champ quantité à charger est obligatoire</p>
                     @enderror
                 </div>   
                 
-                {{-- @if($type_produit === 'Certifié' || $type_produit ==='Ordinaire') --}}
+              
                     <div class="w-full px-3 mb-6 md:mb-0">
                         <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
                             Certification
@@ -135,7 +95,7 @@
                         @enderror
                     </div>
                    
-                {{-- @endif --}}
+                
                 @endif
 
                 <div class="flex gray-400">
@@ -181,8 +141,8 @@
     </x-custom-modal>
 </div>
        
-<!-- <script>
+<script>
     $(document).ready(function() {
     	$('.select2').select2();
 	});
-</script> -->
+</script>

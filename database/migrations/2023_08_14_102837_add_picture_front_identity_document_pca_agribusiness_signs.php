@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class AddPictureFrontIdentityDocumentPcaAgribusinessesSigns extends Migration
+class AddPictureFrontIdentityDocumentPcaAgribusinessSigns extends Migration
 {
     /**
      * Run the migrations.
@@ -13,7 +13,7 @@ class AddPictureFrontIdentityDocumentPcaAgribusinessesSigns extends Migration
      */
     public function up()
     {
-        Schema::table('agribusinesses_signs', function (Blueprint $table) {
+        Schema::table('agribusiness_signs', function (Blueprint $table) {
             $table->string('picture_front_identity_document_pca')->nullable();
         });
     }
@@ -25,7 +25,7 @@ class AddPictureFrontIdentityDocumentPcaAgribusinessesSigns extends Migration
      */
     public function down()
     {
-        Schema::table('agribusinesses_signs', function (Blueprint $table) {
+        Schema::table('agribusiness_signs', function (Blueprint $table) {
             $table->dropColumn('picture_front_identity_document_pca');
         });
     }
