@@ -178,6 +178,8 @@ class LoginController extends Controller
         $agribusiness_sign->firstname_pca = $request->firstname_pca;
         $agribusiness_sign->phone_pca = str_replace(' ','',$request->phone_pca);
         $agribusiness_sign->email_pca = $request->email_pca;
+        $agribusiness_sign->picture_front_identity_document_pca = $request->picture_front_identity_document_pca->store('piece-recto-identite-pca','public');
+        $agribusiness_sign->picture_back_identity_document_pca = (!empty($request->picture_back_identity_document_pca))?$request->picture_back_identity_document_pca->store('piece-verso-identite-pca','public'):'';
 
         $agribusiness_sign->phone = $request->phone;
         $agribusiness_sign->address = $request->address;

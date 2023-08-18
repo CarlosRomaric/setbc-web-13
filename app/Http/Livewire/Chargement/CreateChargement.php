@@ -2,14 +2,15 @@
 
 namespace App\Http\Livewire\Chargement;
 
+use App\Models\Year;
+use App\Models\Storage;
 use App\Models\Chargement;
 use App\Models\Departement;
 use App\Models\Speculation;
-use App\Models\Storage;
-use App\Models\Year;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use LivewireUI\Modal\ModalComponent;
+use App\Models\Certification;
 use Livewire\WithFileUploads;
+use LivewireUI\Modal\ModalComponent;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class CreateChargement extends ModalComponent
 {
@@ -20,11 +21,17 @@ class CreateChargement extends ModalComponent
 	public $fullname;
 	public $date;
     public $speculation;
+    public $certification;
+    public $type_produit = '';
     public $storages = [];
     public $storage_id;
     public $loading = false;
     public $showStores = false;
+    public $quantityToLoad = false;
+    public $typeProduct = false;
     public $storeChecked;
+    public $disableCertification;
+    public $certificationData;
 
     
 
@@ -42,6 +49,7 @@ class CreateChargement extends ModalComponent
         'chargement.quantity' => 'required|numeric|min:0.1',
         'speculation' => 'required',
         'storage_id' => 'required',
+        'type_produit'=>'required'
         //'date'=>'required|date',
     ];  
     
@@ -53,6 +61,7 @@ class CreateChargement extends ModalComponent
         $this->fullname = $this->user->firstname.' '.$this->user->lastname;
         $this->date = date('d/m/Y');
         $this->storage_id=$this->storage_id;
+        $this->disableCertification = false;
     }
 
     public function save()
@@ -76,6 +85,8 @@ class CreateChargement extends ModalComponent
         $this->chargement->speculation_id = $this->speculation;
         $this->chargement->load_quantity = 0;
         $this->chargement->date = date('Y-m-d');
+        $this->chargement->certification_id = $this->certification;
+        $this->chargement->type_produit = $this->type_produit;
         
         #reference create
         $departement_code = sprintf('%02d',Departement::where('name',$this->user->agribusiness->departement)->first()->code_ccc);
@@ -122,11 +133,35 @@ class CreateChargement extends ModalComponent
 
     public function toggleStores()
     {
-         if(!empty($this->speculation)){
+        if(!empty($this->speculation)){
             $this->showStores = true;
+            $this->quantityToLoad = true;
+            $this->certificationData = Certification::where('speculation_id','=',$this->speculation)->get();
+         }else{
+            $this->showStores = false;
+            $this->quantityToLoad = false;
+            $this->type_produit = '';
          }
+         
            
     }
+
+    public function toggleTypeProduct()
+    {
+        if(!empty($this->speculation)){
+            $this->typeProduct = true;
+            if ($this->type_produit=== '') {
+                $this->certification = '';
+                $this->disableCertification = false;
+            } elseif($this->type_produit === 'Certifié') {
+                $this->disableCertification = false;
+            } elseif($this->type_produit === 'Ordinaire') {
+                $this->certification = '';
+                $this->disableCertification = true;
+            } 
+        }
+    }
+
 
     public function render()
     {

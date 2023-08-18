@@ -314,7 +314,7 @@
                         </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g">Achats non synchronisés</p>
+                        <p class="text-xs text-gray-400 uppercase g">Achats hors ligne</p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xl font-semibold g-title">{{ $data['no_sync'] }}</h1>
                         </div>
@@ -704,7 +704,7 @@
                 }
             }
         });
-
+   
         var chart3 = c3.generate({bindto:'#chart-3',
             data: {
                 columns: [

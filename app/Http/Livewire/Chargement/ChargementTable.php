@@ -157,12 +157,12 @@ class ChargementTable extends DataTableComponent
                     $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 }
 
-                if(Gate::check('CHARGEMENT SUPPRESSION') && $load_quantity == 0 ){
+                if(Gate::check('CHARGEMENT SUPPRESSION') && $row->status=='En attente'){
                     $nameFour = 'Supprimer';
                     //$linkFour =  route('backend.chargements.destroy', $row->id);
                 }
 
-           		if(Gate::check('CHARGEMENT EDITION') && $load_quantity < $row->quantity) {
+           		if(Gate::check('CHARGEMENT EDITION') &&  $row->status=='En attente') {
            			$nameOne = "Modifier";
         		}
                 

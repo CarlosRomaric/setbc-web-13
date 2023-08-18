@@ -14,6 +14,7 @@ use App\Models\Speculation;
 use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Illuminate\Support\Facades\Config;
 use Log;
 
 class DelegueTable extends DataTableComponent
@@ -63,19 +64,25 @@ class DelegueTable extends DataTableComponent
 
     public function columns(): array
     {
-    	if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION"){
+    	if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
         	return [
-            // Column::make('Matricule', 'reference')
-            //     ->sortable(),
+            Column::make('Matricule', 'reference')
+                ->sortable(),
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.fullname', compact('row'));
                 })
                 ->sortable(),
-                Column::make('Contact', 'phone')
-                ->format(function($value, $column, $row){
-                    return view('backend.user.phone-splitter', compact('row'));
-                }),
+            Column::make('Contact', 'phone')
+            ->format(function($value, $column, $row){
+                return view('backend.user.phone-splitter', compact('row'));
+            }),
+            Column::make('Coopérative', 'cooperative')
+            ->format(function($value, $column, $row){
+                return $row->agribusiness->sigle;
+            })
+            ->sortable(),
+            
             Column::make('Qte achetée (Kg)')
                 ->format(function ($value, $column, $row) {
                 
@@ -86,6 +93,7 @@ class DelegueTable extends DataTableComponent
                     }, 0);
 
             }),
+          
             Column::make('Qte livrée (Kg)')
                 ->format(function ($value, $column, $row) {
 					
@@ -124,18 +132,25 @@ class DelegueTable extends DataTableComponent
         }else{
         
         return [
+            Column::make('Matricule', 'reference')
+            ->sortable(),
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.fullname', compact('row'));
                 })
                 ->sortable(),
-                Column::make('Contact', 'phone')
-                ->format(function($value, $column, $row){
-                    return view('backend.user.phone-splitter', compact('row'));
-                }),
+            Column::make('Contact', 'phone')
+            ->format(function($value, $column, $row){
+                return view('backend.user.phone-splitter', compact('row'));
+            }),
+            Column::make('Coopérative', 'cooperative')
+            ->format(function($value, $column, $row){
+                return $row->agribusiness->sigle;
+            })
+            ->sortable(),
             Column::make('Solde Actuel')
                 ->format(function ($value, $column, $row) {
-                
+                   
         			$token = $row->getToken();
         			if($token==false)
             			return 'Solde indisponible';
@@ -148,6 +163,7 @@ class DelegueTable extends DataTableComponent
                     	return 0;
                 
                 }),
+                
                 Column::make('Qte achetée (Kg)')
                     ->format(function ($value, $column, $row) {
                     
@@ -202,25 +218,27 @@ class DelegueTable extends DataTableComponent
     
         $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
                 
-    	if(auth()->user()->type=="DELEGATION"){
+    	if(auth()->user()->type=="DELEGATION" || auth()->user()->type=="CONSEIL"){
         
     		return User::query()
             	->where('type', '=', 'DELEGUE')
             	->with('agribusiness')
-           		->whereHas('agribusiness', function ($query) {
-                	$query->where('delegation_id', '=', auth()->user()->delegation_id);
-            	})
+           		// ->whereHas('agribusiness', function ($query) {
+                // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
+            	// })
                 ->orderByDesc('created_at')
             	->when($this->getFilter('search'), function ($query, $search) {
                 	$query->where('reference', 'like', '%'.$search.'%');
                 	$query->orWhere('lastname', 'like', '%'.$search.'%');
                 	$query->orWhere('firstname', 'like', '%'.$search.'%');
                 	$query->orWhere('email', 'like', '%'.$search.'%');
+                	$query->orWhere('cooperative', 'like', '%'.$search.'%');
                 	$query->orWhere('phone', 'like', '%'.$search.'%');
                 	$query->orWhere('username', 'like', '%'.$search.'%');
             	});
         
         }
+        
         Log::info("getting all deleguate");
         return User::query()
             ->retrievingByType()
@@ -236,4 +254,10 @@ class DelegueTable extends DataTableComponent
                 $query->orWhere('username', 'like', '%'.$search.'%');
             });
     }
+
+    // public function filters(): array
+    // {
+    //     return [
+    //     ];
+    // }
 }
