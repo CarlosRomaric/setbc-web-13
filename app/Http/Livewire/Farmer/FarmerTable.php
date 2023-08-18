@@ -61,9 +61,10 @@ class FarmerTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Photo/Matricule', 'picture')
+            Column::make('Matricule', 'picture')
                 ->format(function ($value, $column, $row) {
-                    return view('backend.farmer.picture', compact('row'));
+                    // return view('backend.farmer.picture', compact('row'));
+                    return $row->identifier;
                 }),
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
