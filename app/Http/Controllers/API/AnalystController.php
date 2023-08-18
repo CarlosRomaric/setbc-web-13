@@ -8,7 +8,8 @@ use Illuminate\Http\Request;
 use App\Models\Agribusiness;
 use App\Models\Purchase;
 use App\Models\PurchaseItems;
-
+use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Storage;
 
 class AnalystController extends Controller
 {
@@ -30,7 +31,7 @@ class AnalystController extends Controller
         if($request->key == '123panleys')
         {
             $agribusiness = Agribusiness::all();
-            $response = [];
+            $arrayData = [];
             foreach($agribusiness as $agri)
             {
                 $montant_push = $this->getMontantPush($agri);
@@ -46,13 +47,38 @@ class AnalystController extends Controller
                     'volume'=>$this->getVolume($agri),
                 ];
     
-                array_push($response,$data);
+                array_push($arrayData,$data);
             }
     
-            return response()->json([
-                'status'=>'ok',
-                'data'=>$response
-            ]);
+
+
+            $csvContent = '';
+            if (!empty($arrayData)) {
+                // Write CSV header
+                $csvContent .= implode(',', array_keys($arrayData[0])) . "\n";
+            
+                // Write each row
+                foreach ($arrayData as $row) {
+                    $csvContent .= implode(',', $row) . "\n";
+                }
+            }
+            
+            // Generate a unique filename
+            $filename = 'data_' . time() . '.csv';
+            
+            // Store the CSV content in a temporary file
+            $filePath = 'temp/' . $filename;
+            Storage::put($filePath, $csvContent);
+            
+            // Get the full path of the stored file
+            $fullPath = Storage::path($filePath);
+            
+            // Download the CSV file
+            return Response::download($fullPath, $filename, ['Content-Type' => 'text/csv']);
+
+
+
+
         }else{
             return response()->json([
                 'status'=>'ko',
