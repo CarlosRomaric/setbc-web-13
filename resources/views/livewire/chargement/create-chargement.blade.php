@@ -111,7 +111,10 @@
                                     <div style="box-shadow:none" class="bg-white-300 shadow border-blue-700 w-6 h-6 p-1 flex justify-center items-center mr-2">
                                         <input name="storage_id" type="radio" wire:model.lazy="storage_id" value="{{ $storage['id'] }}">
                                     </div>
-                                    <span class="select-none">{{ $storage['name'] }} Stock : {{ $storage['stock'] }} <small>Kg</small></span><br>
+                                    <span class="select-none">
+                                        {{ $storage['name'] }} 
+                                        <!-- Stock : {{ $storage['stock'] }} 
+                                        <small>Kg</small></span><br> -->
                                 </label>
                             @endforeach
                        @endif

@@ -128,6 +128,7 @@ class CreateChargement extends ModalComponent
                 $this->storages[] = $data;
             endforeach;
         }
+        $this->disableCertification = true;
        
     }
 
@@ -152,6 +153,7 @@ class CreateChargement extends ModalComponent
             $this->typeProduct = true;
             if ($this->type_produit=== '') {
                 $this->certification = '';
+                // $this->disableCertification = false;
                 $this->disableCertification = false;
             } elseif($this->type_produit === 'Certifié') {
                 $this->disableCertification = false;
