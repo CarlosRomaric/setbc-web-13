@@ -42,14 +42,9 @@ class AnalystController extends Controller
                 'montant_push'=>$montant_push,
                 'montant_espece'=>$montant_total-$montant_push,
                 'montant_total'=>$montant_total,
-                'volume'=>$this->getVolume($agri)
+                'solde_push'=>$this->getSoldePush($agri),
+                'volume'=>$this->getVolume($agri),
             ];
-            if($this->token!='')
-            {
-                $data['solde_push']=$this->getSoldePush($agri);
-            }else{
-                $data['solde_push']='N/A';
-            }
 
             array_push($response,$data);
         }
