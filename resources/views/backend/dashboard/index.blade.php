@@ -246,9 +246,9 @@
                 <div id="chart" style="height:400px"></div>
             </div>
         </div>
-    @if(auth()->user()->type == 'CONSEIL')
-	    <div><div id="chart-3" style="height:550px"></div></div>
-    @endif
+        @if(auth()->user()->type == 'CONSEIL')
+            <div><div id="chart-3" style="height:550px"></div></div>
+        @endif
 
     @else
 
@@ -279,7 +279,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                <!-- <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 31.436 31.03">
                     <g id="Groupe_48" data-name="Groupe 48" transform="translate(-1291.336 -884.753)">
@@ -299,7 +299,7 @@
                             </small></h1> 
                         </div>
                     </div>
-                </div>
+                </div> -->
                 <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon ">
                         <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
@@ -320,6 +320,7 @@
                         </div>
                     </div>
                 </div>
+                @if(auth()->user()->type!="ADG")
                 <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <a href="{{route('backend.paiement-failed.index')}}" class="flex" >
                         <div class="fa-icon">
@@ -341,9 +342,10 @@
                         </div>
                     </a>
                 </div>
-
+                @endif
             </div>
             <div class="col-md-4">
+              @if(auth()->user()->type!="ADG")
                 <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon">
 
@@ -362,6 +364,7 @@
                         </div>
                     </div>
                 </div>
+              @endif
                 <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
@@ -393,6 +396,7 @@
                         </div>
                     </div>
                 </div>
+                @if(auth()->user()->type!="ADG")
                 <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
@@ -424,6 +428,7 @@
                         </div>
                     </div>
                 </div>
+                
                 <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 30.202 31.933">
@@ -448,6 +453,7 @@
                         </div>
                     </div>
                 </div>
+                @endif
             </div>
 
         </div>
@@ -457,14 +463,17 @@
                 <label>Quantités achetées</label>
                 <div id="chart-1" style="height:400px"></div>
             </div>
+            @if(auth()->user()->type!="ADG")
             <div>
                 <label>Montants dépensés</label>
                 <div id="chart" style="height:400px"></div>
             </div>
-             <p>
-               <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
-             </p>
+            @endif
+             
         </div>
+        <p>
+               <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
+        </p>
     @endif
     <style>
         .green-dark{

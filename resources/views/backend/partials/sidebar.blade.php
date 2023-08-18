@@ -16,6 +16,86 @@
                     <span>Tableau de bord</span>
                 </a>
             @endcanany
+            @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
+				<div class="block" x-data="{open: false}">
+                    <div @click="open = !open" class="flex items-center justify-between hover:bg-customPrimary-light text-white hover:text-white {{ (request()->is('alertes*')) ? ' bg-customPrimary-light text-white' : '' }} cursor-pointer py-2.5 px-2 rounded">
+                        <div class="flex items-center space-x-2">
+                            <svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+                            viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">
+
+                                    <path fill="#fff" d="M570.107,500.254c-65.037-29.371-67.511-155.441-67.559-158.622v-84.578c0-81.402-49.742-151.399-120.427-181.203
+                                        C381.969,34,347.883,0,306.001,0c-41.883,0-75.968,34.002-76.121,75.849c-70.682,29.804-120.425,99.801-120.425,181.203v84.578
+                                        c-0.046,3.181-2.522,129.251-67.561,158.622c-7.409,3.347-11.481,11.412-9.768,19.36c1.711,7.949,8.74,13.626,16.871,13.626
+                                        h164.88c3.38,18.594,12.172,35.892,25.619,49.903c17.86,18.608,41.479,28.856,66.502,28.856
+                                        c25.025,0,48.644-10.248,66.502-28.856c13.449-14.012,22.241-31.311,25.619-49.903h164.88c8.131,0,15.159-5.676,16.872-13.626
+                                        C581.586,511.664,577.516,503.6,570.107,500.254z M484.434,439.859c6.837,20.728,16.518,41.544,30.246,58.866H97.32
+                                        c13.726-17.32,23.407-38.135,30.244-58.866H484.434z M306.001,34.515c18.945,0,34.963,12.73,39.975,30.082
+                                        c-12.912-2.678-26.282-4.09-39.975-4.09s-27.063,1.411-39.975,4.09C271.039,47.246,287.057,34.515,306.001,34.515z
+                                        M143.97,341.736v-84.685c0-89.343,72.686-162.029,162.031-162.029s162.031,72.686,162.031,162.029v84.826
+                                        c0.023,2.596,0.427,29.879,7.303,63.465H136.663C143.543,371.724,143.949,344.393,143.97,341.736z M306.001,577.485
+                                        c-26.341,0-49.33-18.992-56.709-44.246h113.416C355.329,558.493,332.344,577.485,306.001,577.485z"/>
+                                    <path fill="#fff" d="M306.001,119.235c-74.25,0-134.657,60.405-134.657,134.654c0,9.531,7.727,17.258,17.258,17.258
+                                        c9.531,0,17.258-7.727,17.258-17.258c0-55.217,44.923-100.139,100.142-100.139c9.531,0,17.258-7.727,17.258-17.258
+                                        C323.259,126.96,315.532,119.235,306.001,119.235z"/>
+                            </svg>
+
+                            <span>
+                                Alertes
+                                @php $data = App\Models\Alert::where('state','=',0)->get() @endphp
+                                @php $new_user = App\Models\User::where([['first_activation','=',0],['type','=','DELEGUE']])->get() @endphp
+                                @if($data->count()+$new_user->count() > 0)
+                                    <span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data->count() + $new_user->count()}}</span>
+                                @endif
+                            </span>
+                        </div>
+                        <svg x-show="open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
+                        <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                    </div>
+                    <div x-show="open" class="text-sm border-l-2 border-customPrimary-light ml-6 mr-2 pl-1 my-2.5 flex flex-col gap-y-1">
+                        <a href="{{ route('backend.alerts.index') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
+                            Demande de scellé
+                            @if($data->count() > 0)
+                             	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;"  class="blink">{{ $data->count() }}</span>
+                            @endif
+                        </a>
+                        <a href="{{ route('backend.alerts.activation') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
+                            Activation compte
+                            @if($new_user->count() > 0)
+                             	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;" class=" blink">{{ $new_user->count() }}</span>
+                            @endif
+                        </a>
+                    </div>
+                </div>
+             @elseif(auth()->user()->isAgribusinessAdmin() AND !auth()->user()->isADG() )
+               <a href="{{ route('backend.recharge-requests.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('alerte-recharges*', 'roles*', 'permissions*')) ? ' bg-customPrimary-light text-white' : '' }}  ">
+                	<svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
+                    viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">
+
+                            <path fill="#fff" d="M570.107,500.254c-65.037-29.371-67.511-155.441-67.559-158.622v-84.578c0-81.402-49.742-151.399-120.427-181.203
+                                C381.969,34,347.883,0,306.001,0c-41.883,0-75.968,34.002-76.121,75.849c-70.682,29.804-120.425,99.801-120.425,181.203v84.578
+                                c-0.046,3.181-2.522,129.251-67.561,158.622c-7.409,3.347-11.481,11.412-9.768,19.36c1.711,7.949,8.74,13.626,16.871,13.626
+                                h164.88c3.38,18.594,12.172,35.892,25.619,49.903c17.86,18.608,41.479,28.856,66.502,28.856
+                                c25.025,0,48.644-10.248,66.502-28.856c13.449-14.012,22.241-31.311,25.619-49.903h164.88c8.131,0,15.159-5.676,16.872-13.626
+                                C581.586,511.664,577.516,503.6,570.107,500.254z M484.434,439.859c6.837,20.728,16.518,41.544,30.246,58.866H97.32
+                                c13.726-17.32,23.407-38.135,30.244-58.866H484.434z M306.001,34.515c18.945,0,34.963,12.73,39.975,30.082
+                                c-12.912-2.678-26.282-4.09-39.975-4.09s-27.063,1.411-39.975,4.09C271.039,47.246,287.057,34.515,306.001,34.515z
+                                M143.97,341.736v-84.685c0-89.343,72.686-162.029,162.031-162.029s162.031,72.686,162.031,162.029v84.826
+                                c0.023,2.596,0.427,29.879,7.303,63.465H136.663C143.543,371.724,143.949,344.393,143.97,341.736z M306.001,577.485
+                                c-26.341,0-49.33-18.992-56.709-44.246h113.416C355.329,558.493,332.344,577.485,306.001,577.485z"/>
+                            <path fill="#fff" d="M306.001,119.235c-74.25,0-134.657,60.405-134.657,134.654c0,9.531,7.727,17.258,17.258,17.258
+                                c9.531,0,17.258-7.727,17.258-17.258c0-55.217,44.923-100.139,100.142-100.139c9.531,0,17.258-7.727,17.258-17.258
+                                C323.259,126.96,315.532,119.235,306.001,119.235z"/>
+                	</svg>
+
+                	<span>
+                    	Alertes
+                    	@php $data = App\Models\RechargeRequest::getAlertRechargeAgribusiness(auth()->user()->agribusiness_id) @endphp
+                        @if($data>0)
+	                    	<span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data}}</span>
+                        @endif
+                    </span>
+            	</a>
+             @endif
             @canany(['CAMPAGNE LISTE', 'CAMPAGNE AJOUT', 'CAMPAGNE EDITION', 'CAMPAGNE SUPPRESSION'])
                 <a href="{{ route('backend.years.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('campagnes*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -121,6 +201,28 @@
                     <span>Magasins</span>
                 </a>
             @endcanany
+            @canany(['MAGASIN LISTE'])
+                <a href="{{ route('backend.magasiniers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('magasiniers*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <span>Magasiniers</span>
+                </a>
+            @endcanany
+            @canany(['ADG LISTE'])
+                <a href="{{ route('backend.adgs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('adgs*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                    </svg>
+                    <span>Gestionnaire de chargements</span>
+                </a>
+            @endcanany
+            @canany(['CHARGEMENT LISTE'])
+                <a href="{{ route('backend.chargements.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('chargements*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:svgjs="http://svgjs.com/svgjs" width="24" height="24" x="0" y="0" viewBox="0 0 1600 1600" style="enable-background:new 0 0 24 24" xml:space="preserve" class=""><g><g fill="#231f20"><path d="M552 1487.9H56c-13.3 0-24-10.7-24-24v-433.1c0-13.3 10.7-24 24-24h496c13.3 0 24 10.7 24 24v433.1c0 13.2-10.7 24-24 24zm-472-48h448v-385.1H80z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M368.6 1184H239.4c-13.3 0-24-10.7-24-24v-129.2c0-13.3 10.7-24 24-24h129.2c13.3 0 24 10.7 24 24V1160c0 13.2-10.7 24-24 24zm-105.2-48h81.2v-81.2h-81.2zM1048 1487.9H552c-13.3 0-24-10.7-24-24v-433.1c0-13.3 10.7-24 24-24h496c13.3 0 24 10.7 24 24v433.1c0 13.2-10.7 24-24 24zm-472-48h448v-385.1H576z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M864.6 1184H735.4c-13.3 0-24-10.7-24-24v-129.2c0-13.3 10.7-24 24-24h129.2c13.3 0 24 10.7 24 24V1160c0 13.2-10.7 24-24 24zm-105.2-48h81.2v-81.2h-81.2zM1544 1487.9h-496c-13.3 0-24-10.7-24-24v-433.1c0-13.3 10.7-24 24-24h496c13.3 0 24 10.7 24 24v433.1c0 13.2-10.7 24-24 24zm-472-48h448v-385.1h-448z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M1360.6 1184h-129.2c-13.3 0-24-10.7-24-24v-129.2c0-13.3 10.7-24 24-24h129.2c13.3 0 24 10.7 24 24V1160c0 13.2-10.7 24-24 24zm-105.2-48h81.2v-81.2h-81.2z" fill="#ffffff" data-original="#231f20" class=""></path></g><path fill="#ffffff" d="M800 1054.7H304c-13.3 0-24-10.7-24-24V899.5c0-13.3 10.7-24 24-24s24 10.7 24 24v107.2h448V621.6h-88.6c-13.3 0-24-10.7-24-24s10.7-24 24-24H800c13.3 0 24 10.7 24 24v433.1c0 13.3-10.7 24-24 24z" data-original="#231f20" class=""></path><g fill="#231f20"><path d="M1296 1054.7H800c-13.3 0-24-10.7-24-24V597.6c0-13.3 10.7-24 24-24h496c13.3 0 24 10.7 24 24v433.1c0 13.3-10.7 24-24 24zm-472-48h448V621.6H824z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M1112.6 750.8H983.4c-13.3 0-24-10.7-24-24V597.6c0-13.3 10.7-24 24-24h129.2c13.3 0 24 10.7 24 24v129.2c0 13.3-10.7 24-24 24zm-105.2-48h81.2v-81.2h-81.2z" fill="#ffffff" data-original="#231f20" class=""></path></g><g fill="#231f20"><path d="M552.5 321.2H287.7c-13.3 0-24-10.7-24-24V210c0-26.1 21.3-47.4 47.4-47.4h38.5c13.3 0 24 10.7 24 24s-10.7 24-24 24h-37.9v62.5h216.8v-62.5h-37.9c-13.3 0-24-10.7-24-24s10.7-24 24-24h38.5c26.1 0 47.4 21.3 47.4 47.4v87.1c0 13.3-10.7 24.1-24 24.1z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M687.4 923.5H152.8c-13.3 0-24-10.7-24-24V229.3c0-13.3 10.7-24 24-24h134.9c13.3 0 24 10.7 24 24s-10.7 24-24 24H176.8v622.2h486.6V253.3H552.5c-13.3 0-24-10.7-24-24s10.7-24 24-24h134.9c13.3 0 24 10.7 24 24v670.2c0 13.3-10.7 24-24 24z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M490.6 244.5h-141c-13.3 0-24-10.7-24-24v-84.4c0-13.3 10.7-24 24-24h141c13.3 0 24 10.7 24 24v84.4c0 13.3-10.7 24-24 24zm-117-48h93v-36.4h-93zM584.8 438.2H384.7c-13.3 0-24-10.7-24-24s10.7-24 24-24h200.1c13.3 0 24 10.7 24 24s-10.8 24-24 24zM272.2 447.9c-6.1 0-12.3-2.3-17-7l-16.7-16.7c-9.4-9.4-9.4-24.6 0-33.9 9.3-9.3 24.3-9.4 33.6-.3l21.7-21.7c9.4-9.4 24.6-9.4 33.9 0 9.4 9.4 9.4 24.6 0 33.9l-38.6 38.6c-4.6 4.7-10.8 7.1-16.9 7.1zM584.8 567.4H384.7c-13.3 0-24-10.7-24-24s10.7-24 24-24h200.1c13.3 0 24 10.7 24 24s-10.8 24-24 24zM272.2 577.1c-6.4 0-12.5-2.5-17-7l-16.7-16.7c-9.4-9.4-9.4-24.6 0-33.9 9.3-9.3 24.3-9.4 33.6-.3l21.7-21.7c9.4-9.4 24.6-9.4 33.9 0 9.4 9.4 9.4 24.6 0 33.9L289.1 570c-4.5 4.5-10.6 7.1-16.9 7.1zM584.8 696.6H384.7c-13.3 0-24-10.7-24-24s10.7-24 24-24h200.1c13.3 0 24 10.7 24 24s-10.8 24-24 24zM272.2 706.3c-6.4 0-12.5-2.5-17-7l-16.7-16.7c-9.4-9.4-9.4-24.6 0-33.9 9.3-9.3 24.3-9.4 33.6-.3l21.7-21.7c9.4-9.4 24.6-9.4 33.9 0 9.4 9.4 9.4 24.6 0 33.9l-38.6 38.6c-4.5 4.5-10.6 7.1-16.9 7.1zM584.8 825.8H384.7c-13.3 0-24-10.7-24-24s10.7-24 24-24h200.1c13.3 0 24 10.7 24 24s-10.8 24-24 24zM272.2 835.4c-6.1 0-12.3-2.3-17-7l-16.7-16.7c-9.4-9.4-9.4-24.6 0-33.9 9.3-9.3 24.3-9.4 33.6-.3l21.7-21.7c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-38.6 38.6c-4.6 4.8-10.8 7.1-16.9 7.1z" fill="#ffffff" data-original="#231f20" class=""></path></g></g></svg>
+                    <span>Historique de Chargements</span>
+                </a>
+            @endcanany
             @canany(['PISTEUR LISTE', 'PISTEUR AJOUT', 'PISTEUR EDITION', 'PISTEUR SUPPRESSION'])
                 <a href="{{ route('backend.pisteurs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('pisteurs*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -153,14 +255,7 @@
                         <span>Producteurs Import</span>
                     </a>
                 @endcanany
-            @canany(['ADG LISTE'])
-                <a href="{{ route('backend.adgs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('adgs*')) ? ' bg-customPrimary-light' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
-                    </svg>
-                    <span>Gestionnaire de chargements</span>
-                </a>
-            @endcanany
+            
             @canany(['SPECULATION LISTE', 'SPECULATION AJOUT', 'SPECULATION EDITION', 'SPECULATION SUPPRESSION'])
                 <!-- <a href="{{ route('backend.speculations.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('speculations*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -186,12 +281,7 @@
                     <span>Parcelles</span>
                 </a> -->
             @endcanany
-            @canany(['CHARGEMENT LISTE'])
-                <a href="{{ route('backend.chargements.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('chargements*')) ? ' bg-customPrimary-light' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" version="1.1" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:svgjs="http://svgjs.com/svgjs" width="24" height="24" x="0" y="0" viewBox="0 0 1600 1600" style="enable-background:new 0 0 24 24" xml:space="preserve" class=""><g><g fill="#231f20"><path d="M552 1487.9H56c-13.3 0-24-10.7-24-24v-433.1c0-13.3 10.7-24 24-24h496c13.3 0 24 10.7 24 24v433.1c0 13.2-10.7 24-24 24zm-472-48h448v-385.1H80z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M368.6 1184H239.4c-13.3 0-24-10.7-24-24v-129.2c0-13.3 10.7-24 24-24h129.2c13.3 0 24 10.7 24 24V1160c0 13.2-10.7 24-24 24zm-105.2-48h81.2v-81.2h-81.2zM1048 1487.9H552c-13.3 0-24-10.7-24-24v-433.1c0-13.3 10.7-24 24-24h496c13.3 0 24 10.7 24 24v433.1c0 13.2-10.7 24-24 24zm-472-48h448v-385.1H576z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M864.6 1184H735.4c-13.3 0-24-10.7-24-24v-129.2c0-13.3 10.7-24 24-24h129.2c13.3 0 24 10.7 24 24V1160c0 13.2-10.7 24-24 24zm-105.2-48h81.2v-81.2h-81.2zM1544 1487.9h-496c-13.3 0-24-10.7-24-24v-433.1c0-13.3 10.7-24 24-24h496c13.3 0 24 10.7 24 24v433.1c0 13.2-10.7 24-24 24zm-472-48h448v-385.1h-448z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M1360.6 1184h-129.2c-13.3 0-24-10.7-24-24v-129.2c0-13.3 10.7-24 24-24h129.2c13.3 0 24 10.7 24 24V1160c0 13.2-10.7 24-24 24zm-105.2-48h81.2v-81.2h-81.2z" fill="#ffffff" data-original="#231f20" class=""></path></g><path fill="#ffffff" d="M800 1054.7H304c-13.3 0-24-10.7-24-24V899.5c0-13.3 10.7-24 24-24s24 10.7 24 24v107.2h448V621.6h-88.6c-13.3 0-24-10.7-24-24s10.7-24 24-24H800c13.3 0 24 10.7 24 24v433.1c0 13.3-10.7 24-24 24z" data-original="#231f20" class=""></path><g fill="#231f20"><path d="M1296 1054.7H800c-13.3 0-24-10.7-24-24V597.6c0-13.3 10.7-24 24-24h496c13.3 0 24 10.7 24 24v433.1c0 13.3-10.7 24-24 24zm-472-48h448V621.6H824z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M1112.6 750.8H983.4c-13.3 0-24-10.7-24-24V597.6c0-13.3 10.7-24 24-24h129.2c13.3 0 24 10.7 24 24v129.2c0 13.3-10.7 24-24 24zm-105.2-48h81.2v-81.2h-81.2z" fill="#ffffff" data-original="#231f20" class=""></path></g><g fill="#231f20"><path d="M552.5 321.2H287.7c-13.3 0-24-10.7-24-24V210c0-26.1 21.3-47.4 47.4-47.4h38.5c13.3 0 24 10.7 24 24s-10.7 24-24 24h-37.9v62.5h216.8v-62.5h-37.9c-13.3 0-24-10.7-24-24s10.7-24 24-24h38.5c26.1 0 47.4 21.3 47.4 47.4v87.1c0 13.3-10.7 24.1-24 24.1z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M687.4 923.5H152.8c-13.3 0-24-10.7-24-24V229.3c0-13.3 10.7-24 24-24h134.9c13.3 0 24 10.7 24 24s-10.7 24-24 24H176.8v622.2h486.6V253.3H552.5c-13.3 0-24-10.7-24-24s10.7-24 24-24h134.9c13.3 0 24 10.7 24 24v670.2c0 13.3-10.7 24-24 24z" fill="#ffffff" data-original="#231f20" class=""></path><path d="M490.6 244.5h-141c-13.3 0-24-10.7-24-24v-84.4c0-13.3 10.7-24 24-24h141c13.3 0 24 10.7 24 24v84.4c0 13.3-10.7 24-24 24zm-117-48h93v-36.4h-93zM584.8 438.2H384.7c-13.3 0-24-10.7-24-24s10.7-24 24-24h200.1c13.3 0 24 10.7 24 24s-10.8 24-24 24zM272.2 447.9c-6.1 0-12.3-2.3-17-7l-16.7-16.7c-9.4-9.4-9.4-24.6 0-33.9 9.3-9.3 24.3-9.4 33.6-.3l21.7-21.7c9.4-9.4 24.6-9.4 33.9 0 9.4 9.4 9.4 24.6 0 33.9l-38.6 38.6c-4.6 4.7-10.8 7.1-16.9 7.1zM584.8 567.4H384.7c-13.3 0-24-10.7-24-24s10.7-24 24-24h200.1c13.3 0 24 10.7 24 24s-10.8 24-24 24zM272.2 577.1c-6.4 0-12.5-2.5-17-7l-16.7-16.7c-9.4-9.4-9.4-24.6 0-33.9 9.3-9.3 24.3-9.4 33.6-.3l21.7-21.7c9.4-9.4 24.6-9.4 33.9 0 9.4 9.4 9.4 24.6 0 33.9L289.1 570c-4.5 4.5-10.6 7.1-16.9 7.1zM584.8 696.6H384.7c-13.3 0-24-10.7-24-24s10.7-24 24-24h200.1c13.3 0 24 10.7 24 24s-10.8 24-24 24zM272.2 706.3c-6.4 0-12.5-2.5-17-7l-16.7-16.7c-9.4-9.4-9.4-24.6 0-33.9 9.3-9.3 24.3-9.4 33.6-.3l21.7-21.7c9.4-9.4 24.6-9.4 33.9 0 9.4 9.4 9.4 24.6 0 33.9l-38.6 38.6c-4.5 4.5-10.6 7.1-16.9 7.1zM584.8 825.8H384.7c-13.3 0-24-10.7-24-24s10.7-24 24-24h200.1c13.3 0 24 10.7 24 24s-10.8 24-24 24zM272.2 835.4c-6.1 0-12.3-2.3-17-7l-16.7-16.7c-9.4-9.4-9.4-24.6 0-33.9 9.3-9.3 24.3-9.4 33.6-.3l21.7-21.7c9.4-9.4 24.6-9.4 33.9 0s9.4 24.6 0 33.9l-38.6 38.6c-4.6 4.8-10.8 7.1-16.9 7.1z" fill="#ffffff" data-original="#231f20" class=""></path></g></g></svg>
-                    <span>Historique de Chargements</span>
-                </a>
-            @endcanany
+           
             <!-- @canany(['CHARGEMENT DETAIL LISTE'])
                 <a href="{{ route('backend.chargement_items.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('historique-chargements*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -200,14 +290,7 @@
                     <span>Historique des chargements </span>
                 </a>
             @endcanany -->
-            @canany(['MAGASIN LISTE'])
-                <a href="{{ route('backend.magasiniers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('magasiniers*')) ? ' bg-customPrimary-light' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <span>Magasiniers</span>
-                </a>
-            @endcanany
+           
             @canany(['LISTE DES SCELLES'])
             <a href="{{ route('backend.lots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('generer-scelles*')) ? ' bg-customPrimary-light' : '' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 172 172"style=" fill:#000000;">
@@ -216,86 +299,7 @@
                 <span>Scellés</span>
             </a>
             @endcanany
-             @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
-				<div class="block" x-data="{open: false}">
-                    <div @click="open = !open" class="flex items-center justify-between hover:bg-customPrimary-light text-white hover:text-white {{ (request()->is('alertes*')) ? ' bg-customPrimary-light text-white' : '' }} cursor-pointer py-2.5 px-2 rounded">
-                        <div class="flex items-center space-x-2">
-                            <svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
-                            viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">
-
-                                    <path fill="#fff" d="M570.107,500.254c-65.037-29.371-67.511-155.441-67.559-158.622v-84.578c0-81.402-49.742-151.399-120.427-181.203
-                                        C381.969,34,347.883,0,306.001,0c-41.883,0-75.968,34.002-76.121,75.849c-70.682,29.804-120.425,99.801-120.425,181.203v84.578
-                                        c-0.046,3.181-2.522,129.251-67.561,158.622c-7.409,3.347-11.481,11.412-9.768,19.36c1.711,7.949,8.74,13.626,16.871,13.626
-                                        h164.88c3.38,18.594,12.172,35.892,25.619,49.903c17.86,18.608,41.479,28.856,66.502,28.856
-                                        c25.025,0,48.644-10.248,66.502-28.856c13.449-14.012,22.241-31.311,25.619-49.903h164.88c8.131,0,15.159-5.676,16.872-13.626
-                                        C581.586,511.664,577.516,503.6,570.107,500.254z M484.434,439.859c6.837,20.728,16.518,41.544,30.246,58.866H97.32
-                                        c13.726-17.32,23.407-38.135,30.244-58.866H484.434z M306.001,34.515c18.945,0,34.963,12.73,39.975,30.082
-                                        c-12.912-2.678-26.282-4.09-39.975-4.09s-27.063,1.411-39.975,4.09C271.039,47.246,287.057,34.515,306.001,34.515z
-                                        M143.97,341.736v-84.685c0-89.343,72.686-162.029,162.031-162.029s162.031,72.686,162.031,162.029v84.826
-                                        c0.023,2.596,0.427,29.879,7.303,63.465H136.663C143.543,371.724,143.949,344.393,143.97,341.736z M306.001,577.485
-                                        c-26.341,0-49.33-18.992-56.709-44.246h113.416C355.329,558.493,332.344,577.485,306.001,577.485z"/>
-                                    <path fill="#fff" d="M306.001,119.235c-74.25,0-134.657,60.405-134.657,134.654c0,9.531,7.727,17.258,17.258,17.258
-                                        c9.531,0,17.258-7.727,17.258-17.258c0-55.217,44.923-100.139,100.142-100.139c9.531,0,17.258-7.727,17.258-17.258
-                                        C323.259,126.96,315.532,119.235,306.001,119.235z"/>
-                            </svg>
-
-                            <span>
-                                Alertes
-                                @php $data = App\Models\Alert::where('state','=',0)->get() @endphp
-                                @php $new_user = App\Models\User::where([['first_activation','=',0],['type','=','DELEGUE']])->get() @endphp
-                                @if($data->count()+$new_user->count() > 0)
-                                    <span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data->count() + $new_user->count()}}</span>
-                                @endif
-                            </span>
-                        </div>
-                        <svg x-show="open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path></svg>
-                        <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                    </div>
-                    <div x-show="open" class="text-sm border-l-2 border-customPrimary-light ml-6 mr-2 pl-1 my-2.5 flex flex-col gap-y-1">
-                        <a href="{{ route('backend.alerts.index') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
-                            Demande de scellé
-                            @if($data->count() > 0)
-                             	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;"  class="blink">{{ $data->count() }}</span>
-                            @endif
-                        </a>
-                        <a href="{{ route('backend.alerts.activation') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
-                            Activation compte
-                            @if($new_user->count() > 0)
-                             	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;" class=" blink">{{ $new_user->count() }}</span>
-                            @endif
-                        </a>
-                    </div>
-                </div>
-             @elseif(auth()->user()->isAgribusinessAdmin() AND !auth()->user()->isADG() )
-               <a href="{{ route('backend.recharge-requests.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('alerte-recharges*', 'roles*', 'permissions*')) ? ' bg-customPrimary-light text-white' : '' }}  ">
-                	<svg  height="24" version="1.1" id="Capa_1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" x="0px" y="0px"
-                    viewBox="0 0 611.999 611.999" style="enable-background:new 0 0 611.999 611.999;" xml:space="preserve">
-
-                            <path fill="#fff" d="M570.107,500.254c-65.037-29.371-67.511-155.441-67.559-158.622v-84.578c0-81.402-49.742-151.399-120.427-181.203
-                                C381.969,34,347.883,0,306.001,0c-41.883,0-75.968,34.002-76.121,75.849c-70.682,29.804-120.425,99.801-120.425,181.203v84.578
-                                c-0.046,3.181-2.522,129.251-67.561,158.622c-7.409,3.347-11.481,11.412-9.768,19.36c1.711,7.949,8.74,13.626,16.871,13.626
-                                h164.88c3.38,18.594,12.172,35.892,25.619,49.903c17.86,18.608,41.479,28.856,66.502,28.856
-                                c25.025,0,48.644-10.248,66.502-28.856c13.449-14.012,22.241-31.311,25.619-49.903h164.88c8.131,0,15.159-5.676,16.872-13.626
-                                C581.586,511.664,577.516,503.6,570.107,500.254z M484.434,439.859c6.837,20.728,16.518,41.544,30.246,58.866H97.32
-                                c13.726-17.32,23.407-38.135,30.244-58.866H484.434z M306.001,34.515c18.945,0,34.963,12.73,39.975,30.082
-                                c-12.912-2.678-26.282-4.09-39.975-4.09s-27.063,1.411-39.975,4.09C271.039,47.246,287.057,34.515,306.001,34.515z
-                                M143.97,341.736v-84.685c0-89.343,72.686-162.029,162.031-162.029s162.031,72.686,162.031,162.029v84.826
-                                c0.023,2.596,0.427,29.879,7.303,63.465H136.663C143.543,371.724,143.949,344.393,143.97,341.736z M306.001,577.485
-                                c-26.341,0-49.33-18.992-56.709-44.246h113.416C355.329,558.493,332.344,577.485,306.001,577.485z"/>
-                            <path fill="#fff" d="M306.001,119.235c-74.25,0-134.657,60.405-134.657,134.654c0,9.531,7.727,17.258,17.258,17.258
-                                c9.531,0,17.258-7.727,17.258-17.258c0-55.217,44.923-100.139,100.142-100.139c9.531,0,17.258-7.727,17.258-17.258
-                                C323.259,126.96,315.532,119.235,306.001,119.235z"/>
-                	</svg>
-
-                	<span>
-                    	Alertes
-                    	@php $data = App\Models\RechargeRequest::getAlertRechargeAgribusiness(auth()->user()->agribusiness_id) @endphp
-                        @if($data>0)
-	                    	<span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data}}</span>
-                        @endif
-                    </span>
-            	</a>
-             @endif
+             
 
             @canany(['USER LISTE', 'USER AJOUT', 'USER EDITION', 'USER SUPPRESSION', 'USER ASSIGN ROLE',
                            'PERMISSION LISTE', 'PERMISSION AJOUT', 'PERMISSION EDITION', 'PERMISSION SUPPRESSION',
