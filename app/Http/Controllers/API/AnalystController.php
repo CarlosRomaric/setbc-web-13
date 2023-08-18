@@ -27,32 +27,40 @@ class AnalystController extends Controller
      */
     public function index(Request $request)
     {
-        $this->token = $request->token;
-
-        $agribusiness = Agribusiness::all();
-        $response = [];
-        foreach($agribusiness as $agri)
+        if($request->key == '123panleys')
         {
-            $montant_push = $this->getMontantPush($agri);
-            $montant_total = $this->getMontantTotal($agri);
-            $data = [
-                'id'=>$agri->reference,
-                'name'=>$agri->sigle,
-                'transactions'=>$this->getTransactions($agri),
-                'montant_push'=>$montant_push,
-                'montant_espece'=>$montant_total-$montant_push,
-                'montant_total'=>$montant_total,
-                'solde_push'=>$this->getSoldePush($agri),
-                'volume'=>$this->getVolume($agri),
-            ];
-
-            array_push($response,$data);
+            $agribusiness = Agribusiness::all();
+            $response = [];
+            foreach($agribusiness as $agri)
+            {
+                $montant_push = $this->getMontantPush($agri);
+                $montant_total = $this->getMontantTotal($agri);
+                $data = [
+                    'id'=>$agri->reference,
+                    'name'=>$agri->sigle,
+                    'transactions'=>$this->getTransactions($agri),
+                    'montant_push'=>$montant_push,
+                    'montant_espece'=>$montant_total-$montant_push,
+                    'montant_total'=>$montant_total,
+                    'solde_push'=>$this->getSoldePush($agri),
+                    'volume'=>$this->getVolume($agri),
+                ];
+    
+                array_push($response,$data);
+            }
+    
+            return response()->json([
+                'status'=>'ok',
+                'data'=>$response
+            ]);
+        }else{
+            return response()->json([
+                'status'=>'ko',
+                'data'=>'invalid key'
+            ]);
         }
 
-    	return response()->json([
-            'status'=>'ok',
-            'data'=>$response
-        ]);
+
     }
 
     public function getTransactions($agri)
