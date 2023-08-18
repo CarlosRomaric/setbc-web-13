@@ -7,6 +7,8 @@
     >
         <x-slot name="title">
             <span class="px-3">{{ __('Modification de chargement') }}</span>
+            <br>
+            
         </x-slot>
 
         <x-slot name="content">
@@ -33,7 +35,7 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                        Quantité à charger (KG)
+                        Quantité à chargée (KG)
                     </label>
                     <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
@@ -44,17 +46,37 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                        Spéculation
+                        Certification 
+                    </label>
+                    <select id="certification" wire:model.lazy="certification"   style="width:280px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white select2" @if (isset($disableCertification) && $disableCertification == true) disabled @endif>
+                    <option value="">Sélectionnez une certification</option>
+                        @foreach(App\Models\Certification::All() as $certification)
+                            <option value="{{ $certification->id }}" {{ session()->get('certification_id')==$certification->id ? 'selected' : ''}} >   {{ $certification->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('certification')
+                        <p class="w-full flex text-red-500 text-sm">Veuillez sélectionner une certification</p>
+                    @enderror
+                </div>
+                   
+
+                <div class="w-full px-3 mb-6 md:mb-0">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
+                        Spéculation  
                     </label>
                     <select id="speculation" wire:model.lazy="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
                         <option value="">Sélectionnez une spéculation</option>
+                      
                         @foreach(App\Models\Speculation::All() as $speculation)
-                            <option value="{{ $speculation->id }}" {{session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
+                            <option value="{{ $speculation->id }}" {{ session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
                         @endforeach
                     </select>
+                   
                 </div>
+
                 <div class="flex gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
                         @foreach($storages as $storage)
@@ -62,11 +84,15 @@
                                 <div style="box-shadow:none" class="bg-white-300 shadow border-blue-700 w-6 h-6 p-1 flex justify-center items-center mr-2">
                                     <input name="storage_id" type="radio" wire:model.lazy="storage_id" value="{{ $storage['id'] }}">
                                 </div>
-                                <span class="select-none">{{ $storage['name'] }} Stock : {{ $storage['stock'] }} <small>Kg</small></span><br>
+                                <span class="select-none">
+                                    {{ $storage['name'] }}
+                                     <!-- Stock : {{ $storage['stock'] }} 
+                                     <small>Kg</small></span><br> -->
                             </label>
                         @endforeach
                     </div>
                 </div>
+                
                 @error('storage_id')
                 <p class="text-red-500 text-sm">Veuillez sélectionner des magasins pour cet chargement</p>
                 @enderror
@@ -91,7 +117,7 @@
 </div>
 
 <script>
-    $(document).ready(function() {
-    	$('.select2').select2();
-	});
+    // $(document).ready(function() {
+    // 	$('.select2').select2();
+	// });
 </script>

@@ -48,7 +48,7 @@
                     @enderror
                 </div>
                 
-                @if($quantityToLoad && !empty($speculation))
+                <!-- @if($quantityToLoad && !empty($speculation))
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
                         Type de produit
@@ -61,7 +61,7 @@
                     @error('type_produit')
                         <p class="w-full flex text-red-500 text-sm">Veuillez sélectionner le type de produit</p>
                     @enderror
-                </div>
+                </div> -->
                 
                
                 <div class="w-full px-3 mb-6 md:mb-0">
@@ -80,20 +80,20 @@
                 </div>   
                 
               
-                    <div class="w-full px-3 mb-6 md:mb-0">
-                        <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                            Certification
-                        </label>
-                        <select id="certification" wire:model.lazy="certification"   style="width:280px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white select2" @if (isset($disableCertification) && $disableCertification == true) disabled @endif>
-                        <option value="">Sélectionnez une certification</option>
-                            @foreach($certificationData as $certification)
-                                <option value="{{ $certification->id }}" >{{ $certification->name }}</option>
-                            @endforeach
-                        </select>
-                        @error('certification')
-                            <p class="w-full flex text-red-500 text-sm">Veuillez sélectionner une certification</p>
-                        @enderror
-                    </div>
+                <div class="w-full px-3 mb-6 md:mb-0">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
+                        Certification
+                    </label>
+                    <select id="certification" wire:model.lazy="certification"   style="width:280px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white select2" @if (isset($disableCertification) && $disableCertification == true) disabled @endif>
+                    <option value="">Sélectionnez une certification</option>
+                        @foreach($certificationData as $certification)
+                            <option value="{{ $certification->id }}" >{{ $certification->name }}</option>
+                        @endforeach
+                    </select>
+                    @error('certification')
+                        <p class="w-full flex text-red-500 text-sm">Veuillez sélectionner une certification</p>
+                    @enderror
+                </div>
                    
                 
                 @endif
@@ -118,11 +118,13 @@
                                 </label>
                             @endforeach
                        @endif
+                       @error('storage_id')
+                        <p class="text-red-500 text-sm">Veuillez sélectionner des magasins pour cet chargement</p>
+                       @enderror
                     </div>
+                   
                 </div>
-                @error('storage_id')
-                <p class="text-red-500 text-sm">Veuillez sélectionner des magasins pour cet chargement</p>
-                @enderror
+              
             </div>
         </x-slot>
 

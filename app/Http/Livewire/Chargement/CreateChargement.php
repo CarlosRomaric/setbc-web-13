@@ -22,13 +22,13 @@ class CreateChargement extends ModalComponent
 	public $date;
     public $speculation;
     public $certification;
-    public $type_produit = '';
+    // public $type_produit = '';
     public $storages = [];
     public $storage_id;
     public $loading = false;
     public $showStores = false;
     public $quantityToLoad = false;
-    public $typeProduct = false;
+    //public $typeProduct = false;
     public $storeChecked;
     public $disableCertification;
     public $certificationData;
@@ -49,7 +49,8 @@ class CreateChargement extends ModalComponent
         'chargement.quantity' => 'required|numeric|min:0.1',
         'speculation' => 'required',
         'storage_id' => 'required',
-        'type_produit'=>'required'
+        'certification'=>' required'
+        //'type_produit'=>'required'
         //'date'=>'required|date',
     ];  
     
@@ -86,7 +87,7 @@ class CreateChargement extends ModalComponent
         $this->chargement->load_quantity = 0;
         $this->chargement->date = date('Y-m-d');
         $this->chargement->certification_id = $this->certification;
-        $this->chargement->type_produit = $this->type_produit;
+       // $this->chargement->type_produit = $this->type_produit;
         
         #reference create
         $departement_code = sprintf('%02d',Departement::where('name',$this->user->agribusiness->departement)->first()->code_ccc);
@@ -128,7 +129,7 @@ class CreateChargement extends ModalComponent
                 $this->storages[] = $data;
             endforeach;
         }
-        $this->disableCertification = true;
+        //$this->disableCertification = true;
        
     }
 
@@ -141,28 +142,27 @@ class CreateChargement extends ModalComponent
          }else{
             $this->showStores = false;
             $this->quantityToLoad = false;
-            $this->type_produit = '';
+            //$this->type_produit = '';
          }
          
            
     }
 
-    public function toggleTypeProduct()
-    {
-        if(!empty($this->speculation)){
-            $this->typeProduct = true;
-            if ($this->type_produit=== '') {
-                $this->certification = '';
-                // $this->disableCertification = false;
-                $this->disableCertification = false;
-            } elseif($this->type_produit === 'Certifié') {
-                $this->disableCertification = false;
-            } elseif($this->type_produit === 'Ordinaire') {
-                $this->certification = '';
-                $this->disableCertification = true;
-            } 
-        }
-    }
+    // public function toggleTypeProduct()
+    // {
+    //     if(!empty($this->speculation)){
+    //         //$this->typeProduct = true;
+    //         if ($this->type_produit=== '') {
+    //             $this->certification = '';
+    //             $this->disableCertification = true;
+    //         } elseif($this->type_produit === 'Certifié') {
+    //             $this->disableCertification = false;
+    //         } elseif($this->type_produit === 'Ordinaire') {
+    //             $this->certification = '';
+    //             $this->disableCertification = true;
+    //         } 
+    //     }
+    // }
 
 
     public function render()

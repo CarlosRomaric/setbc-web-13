@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class AddCertificationTypeProduitToChargements extends Migration
+class AddCertificationIdToChargements extends Migration
 {
     /**
      * Run the migrations.
@@ -34,7 +34,6 @@ class AddCertificationTypeProduitToChargements extends Migration
     public function down()
     {
         Schema::table('chargements', function (Blueprint $table) {
-            $table->dropColumn('type_produit');
             $table->dropColumn('certification_id');
         });
     }
