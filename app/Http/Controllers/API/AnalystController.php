@@ -113,7 +113,12 @@ class AnalystController extends Controller
 
     private function agribusinessSolde($agri)
     {
-        $token = $this->token;
+        if($this->token='')
+        {
+            $token = $this->getToken();
+        }else{
+            $token = $this->token;
+        }
         $object_solde = $this->getSolde($token,$agri);
 
     	if (!is_null($object_solde) && is_array($object_solde->object)) {
@@ -155,6 +160,51 @@ class AnalystController extends Controller
         curl_close($curl);
 
         return json_decode($resp);
+    }
+
+
+    public function getToken()
+    {
+        $username = '';
+        $password = '';
+
+        $username = config('panelys-push.username');
+        $password = config('panelys-push.password');
+
+    	if ($username == '' || $password == '')
+        	return false;
+
+        $url = config('panelys-push.host')."/api/users/signin";
+
+        $curl = curl_init($url);
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_POST, true);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+
+        $headers = array(
+        "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+        $data = <<<DATA
+        {
+        "username": "$username",
+        "password": "$password"
+        }
+        DATA;
+
+        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+
+        $resp = curl_exec($curl);
+        curl_close($curl);
+
+        $this->token = json_decode($resp)->access_token ?? '';
+        return $this->token;
+        
     }
 
 }
