@@ -54,7 +54,7 @@
                     <select id="certification" wire:model.lazy="certification"   style="width:280px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white select2" @if (isset($disableCertification) && $disableCertification == true) disabled @endif>
                     <option value="">Sélectionnez une certification</option>
                         @foreach(App\Models\Certification::All() as $certification)
-                            <option value="{{ $certification->id }}" {{ session()->get('certification_id')==$certification->id ? 'selected' : ''}} >   {{ $certification->name }}</option>
+                            <option value="{{ $certification->id }}" {{ session()->get('certification_id')==$certification->id ? 'selected' : ''}} >   {{ $certification->name   }}</option>
                         @endforeach
                     </select>
                     @error('certification')
