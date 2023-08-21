@@ -45,7 +45,7 @@ class CreateDelegueSave extends ModalComponent
         $this->delegue_save->email = $this->delegue_save->phone;
 
         $result = checkCustomerExistsPush($this->delegue_save->phone);
-        
+        Log::info($result);
         if($result)
         {
             return $this->alert('error', '"Le numéro de téléphone ('.$this->delegue_save->phone.') existe déjà dans Push."', [
