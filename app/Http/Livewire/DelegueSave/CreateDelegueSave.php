@@ -6,6 +6,7 @@ use App\Models\Agribusiness;
 use App\Models\DelegueSave;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
+use Log;
 
 class CreateDelegueSave extends ModalComponent
 {
