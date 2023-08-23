@@ -1,0 +1,149 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Models\Purchase;
+use App\Models\PurchaseItem;
+use App\Models\Farmer;
+use App\Models\Year;
+use App\Models\Sealed;
+use App\Models\PurchaseContentious;
+use Carbon\Carbon;
+use Panelys\Sms\Facades\Sms;
+use App\Jobs\SendSmsJob;
+
+
+class DepotventeController extends Controller
+{
+    public function __construct()
+    {
+        $this->middleware('auth:api');
+    }
+
+    public function store(Request $request)
+    {
+        $errorReason = null;
+        $result = null;
+
+        $reference = $this->generateRef();
+
+        $user = $request->user();
+        $year = Year::where('id', '=', $request->get('year_id'))->first();
+    	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+
+        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+        	return response()->json([
+                'success' => false,
+                'message' => 'Le paiement de la pesée a bien été effectué.',
+                'meta' => []
+            ], 400);
+        }
+
+        $amountPush = (int) $request->get('amount_push');
+
+    	if (is_float($amountPush)) {
+        	return response()->json([
+                'success' => false,
+                'message' => 'Le format du montant est incorrect.',
+                'meta' => []
+            ], 400);
+        }
+
+
+        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
+            'reference' => $reference,
+            'farmer_id' => $request->get('farmer_id'),
+            'user_id' => $user->id,
+            'amount_push' => $amountPush,
+            'latitude' => $request->get('latitude'),
+            'longitude' => $request->get('longitude'),
+            'origin' => 'ONLINE',
+            'type' => $request->get('type'),
+        	'year_id' => $year->id,
+        	'certifications' => $request->get('certifications')
+        ]);
+        $quantity = 0;
+        $amount = 0;
+        foreach (json_decode($request->get('weights')) as $item) {
+            $purchaseItem = PurchaseItem::create([
+                'purchase_id' => $purchase->id,
+                'code' => $item->code,
+                'weight' => number_format((float) ($item->weight), 2, '.', ''),
+                'amount' => $year->price * ($item->weight)
+            ]);
+
+        	$this->createSealed($user, $item->code, $purchaseItem);
+
+            $quantity += $item->weight;
+            $amount += $year->price * ($item->weight);
+        }
+
+        try {
+
+            //$addresses = [$farmer->phone, '0748900455', '0709851750'];
+            if (env('APP_ENV') == 'qa') {
+                $addresses = ['0748900455','0710245525'];
+
+            } else {
+                $addresses = [$farmer->phone,'0710245525','0748900455',];
+            }
+            $date = Carbon::now()->format('d/m/Y H:i');
+
+            $content = "Recu de depot vente {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant depot vente: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
+            //Sms::send($addresses, $content);
+            SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
+
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Purchase successfully created.',
+            'data' => Purchase::with('farmer', 'user', 'purchaseItems', 'year.speculation')
+                ->where('id', '=', $purchase->id)
+                ->first(),
+            'meta' => []
+        ], 200);
+
+
+        dd($request->all());
+    }
+
+
+    private function createSealed($user, $code, $purchaseItem)
+    {
+    	$sealed = Sealed::where('code', $code)->where('statut', 'USED')->first();
+        if ($sealed) {
+           $purchaseContentious = PurchaseContentious::create([
+               'code' => $code,
+               'comment' => 'DOUBLON DE SCELLE',
+               'user_id' => $user->id
+           ]);
+         } else {
+            $sealed = Sealed::where('code', $code)->first();
+            $sealed->statut = 'USED';
+            $sealed->save();
+         }
+    }
+
+    private function code()
+    {
+        $firstPrefix = random_int(100, 999);
+        $secondPrefix = random_int(100, 999);
+
+        return "P-{$firstPrefix}-{$secondPrefix}";
+    }
+
+
+    private function generateRef()
+    {
+        $code = $this->code();
+        if (Purchase::query()->where('reference', '=', $code)->exists()) {
+            $this->generateRef();
+        }
+        return $code;
+    }
+}

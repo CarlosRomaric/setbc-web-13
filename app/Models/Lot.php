@@ -63,7 +63,6 @@ class Lot extends Model
         Mail::send('backend.lot.mail', $data, function($message) use ($data, $type, $time, $fileName) {
             $message->to([
     		    'ekjd06@yahoo.fr',
-                'isholalamine41@gmail.com',
                 'a.kongo@panelyscash.com',
                 'i.fleifel@panelys.com'
             ], '')->subject($data["objet"]);

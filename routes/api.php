@@ -26,6 +26,7 @@ use App\Http\Controllers\API\PanelysController;
 use App\Http\Controllers\API\YearController;
 use App\Http\Controllers\API\AgribusinessController;
 use App\Http\Controllers\API\AnalystController;
+use App\Http\Controllers\API\DepotventeController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,7 @@ Route::prefix('v1/')->group(function () {
 
     Route::get('purchases', [PurchaseController::class, 'index']);
     Route::post('purchase/store', [PurchaseController::class, 'store']);
+    Route::post('depotvente/store',[DepotventeController::class,'store']);
     Route::post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);

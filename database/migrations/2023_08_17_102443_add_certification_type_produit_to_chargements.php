@@ -14,14 +14,15 @@ class AddCertificationTypeProduitToChargements extends Migration
     public function up()
     {
         Schema::table('chargements', function (Blueprint $table) {
-            $table->string('type_produit')->nullable();
-            $table->uuid('certification_id')->index();
-
-            $table->foreign('certification_id')
-            ->references('id')
-            ->on('certifications')
-            ->onDelete('cascade');
-
+            // Add 'type_produit' column if it doesn't exist
+            if (!Schema::hasColumn('chargements', 'type_produit')) {
+                $table->string('type_produit')->nullable();
+            }
+            
+            // Add 'certification_id' column if it doesn't exist
+            if (!Schema::hasColumn('chargements', 'certification_id')) {
+                $table->uuid('certification_id')->index();
+            }
         });
     }
 

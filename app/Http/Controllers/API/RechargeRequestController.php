@@ -47,6 +47,22 @@ class RechargeRequestController extends Controller
             'latitude' => $request->get('latitude'),
         ]);
 
+        $data = [
+            'amount'=>$request->get('amount'),
+            'agribusiness_name'=>auth()->user()->first_name . ' '. auth()->user()->last_name
+        ];
+        
+        $emails = [
+            'i.fleifel@panelys.com'
+        ];
+
+        $agri_business = $user->agribusiness;
+        $admins = $agri_business->users()->whereIn(['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
+
+        Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data,$emails) {
+    		$message->to($emails,'')->subject($data["objet"]);
+		});
+
         SendRechargeRequestJob::dispatch($rechargeRequest);
 
     	if ($rechargeRequest) {
