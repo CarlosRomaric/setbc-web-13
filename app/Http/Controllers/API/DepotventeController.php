@@ -10,6 +10,7 @@ use App\Models\Farmer;
 use App\Models\Year;
 use App\Models\Sealed;
 use App\Models\PurchaseContentious;
+use App\Models\Depotvente;
 use Carbon\Carbon;
 use Panelys\Sms\Facades\Sms;
 use App\Jobs\SendSmsJob;
@@ -79,6 +80,14 @@ class DepotventeController extends Controller
             $quantity += $item->weight;
             $amount += $year->price * ($item->weight);
         }
+
+
+        $depotvente = Depotvente::create([
+            'agribusiness_id'=> $user->agribusiness->id,
+            'farmer_id'=>$farmer->id,
+            'purchase_id'=>$purchase->id,
+            'due_date'=>$request->get('due_date')
+        ]);
 
         try {
 

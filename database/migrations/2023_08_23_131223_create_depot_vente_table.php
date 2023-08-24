@@ -13,7 +13,8 @@ class CreateDepotVenteTable extends Migration
      */
     public function up()
     {
-        Schema::create('depotvente', function (Blueprint $table) {
+        Schema::create('depotventes', function (Blueprint $table) {
+
             $table->uuid('id')->primary();
 
             $table->uuid('agribusiness_id');
@@ -38,6 +39,6 @@ class CreateDepotVenteTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('depot_vente');
+        Schema::dropIfExists('depot_ventes');
     }
 }

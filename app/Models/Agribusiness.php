@@ -109,4 +109,9 @@ class Agribusiness extends Model
     	$token = User::getToken()->access_token;
     }
 
+    public function depotventes()
+    {
+        return $this->hasMany(Depotvente::class);
+    }
+
 }

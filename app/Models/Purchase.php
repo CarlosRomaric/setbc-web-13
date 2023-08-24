@@ -162,4 +162,10 @@ class Purchase extends Model
     	 return $data;
     }
 
+
+    public function depotventes()
+    {
+        return $this->hasMany(Depotvente::class);
+    }
+
 }

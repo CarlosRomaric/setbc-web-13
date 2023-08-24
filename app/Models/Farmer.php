@@ -136,4 +136,9 @@ class Farmer extends Model
             }, 0);
     }
 
+    public function depotventes()
+    {
+        return $this->hasMany(Depotvente::class);
+    }
+
 }
