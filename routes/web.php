@@ -1,41 +1,42 @@
  <?php
 
-use App\Http\Controllers\Admin\AgribusinessController;
-use App\Http\Controllers\Admin\BuyerController;
-use App\Http\Controllers\Admin\CertificationController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\DelegueController;
-use App\Http\Controllers\Admin\DelegueSaveController;
-use App\Http\Controllers\Admin\FarmerController;
-use App\Http\Controllers\Admin\AlertController;
-use App\Http\Controllers\Admin\FarmerImportController;
-use App\Http\Controllers\Admin\FarmerKoController;
-use App\Http\Controllers\Admin\RechargeRequestController;
-use App\Http\Controllers\Admin\LoginController;
-use App\Http\Controllers\Admin\LogoutController;
-use App\Http\Controllers\Admin\MagasinierController;
-use App\Http\Controllers\Admin\AdgController;
-use App\Http\Controllers\Admin\PaiementFailedController;
-use App\Http\Controllers\Admin\PermissionController;
-use App\Http\Controllers\Admin\RechargementController;
-use App\Http\Controllers\Admin\PurchaseContentiouseController;
-use App\Http\Controllers\Admin\PisteurController;
-use App\Http\Controllers\Admin\PlotController;
-use App\Http\Controllers\Admin\PurchaseController;
-use App\Http\Controllers\Admin\LotController;
-use App\Http\Controllers\Admin\ResetPasswordController;
-use App\Http\Controllers\Admin\DelegationController;
-use App\Http\Controllers\Admin\RoleController;
-use App\Http\Controllers\Admin\SpeculationController;
-use App\Http\Controllers\Admin\StorageController;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\UserRoleController;
-use App\Http\Controllers\Admin\ProfileController;
-use App\Http\Controllers\Admin\YearController;
-use App\Http\Controllers\Tools\AuthentificationLogController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\AdgController;
+use App\Http\Controllers\Admin\LotController;
+use App\Http\Controllers\Admin\PlotController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\UserController;
+use App\Http\Controllers\Admin\YearController;
+use App\Http\Controllers\Admin\AlertController;
+use App\Http\Controllers\Admin\BuyerController;
+use App\Http\Controllers\Admin\LoginController;
+use App\Http\Controllers\Admin\FarmerController;
+use App\Http\Controllers\Admin\LogoutController;
+use App\Http\Controllers\Admin\DelegueController;
+use App\Http\Controllers\Admin\PisteurController;
+use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\StorageController;
+use App\Http\Controllers\Admin\FarmerKoController;
+use App\Http\Controllers\Admin\PurchaseController;
+use App\Http\Controllers\Admin\UserRoleController;
+use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ChargementController;
+use App\Http\Controllers\Admin\DelegationController;
+use App\Http\Controllers\Admin\MagasinierController;
+use App\Http\Controllers\Admin\PermissionController;
+use App\Http\Controllers\Admin\DelegueSaveController;
+use App\Http\Controllers\Admin\SpeculationController;
+use App\Http\Controllers\Admin\AgribusinessController;
+use App\Http\Controllers\Admin\FarmerImportController;
+use App\Http\Controllers\Admin\RechargementController;
+use App\Http\Controllers\Admin\CertificationController;
+use App\Http\Controllers\Admin\ResetPasswordController;
 use App\Http\Controllers\Admin\ChargementItemController;
+use App\Http\Controllers\Admin\PaiementFailedController;
+use App\Http\Controllers\Admin\RechargeRequestController;
+use App\Http\Controllers\Admin\DelegatedOperationController;
+use App\Http\Controllers\Tools\AuthentificationLogController;
+use App\Http\Controllers\Admin\PurchaseContentiouseController;
 
 
 /*
@@ -59,7 +60,6 @@ Route::name('backend.')->group(function () {
         Route::get('/login', [LoginController::class, 'showLoginForm']);
         Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
         Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
-
         Route::get('/signup', [LoginController::class, 'showSignUpFormCoop'])->name('auth.showSignUpFormCoop');
         Route::post('login', [LoginController::class, 'login'])->name('auth.login');
         Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');

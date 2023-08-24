@@ -40,7 +40,7 @@
                             </svg>
 
                             <span>
-                                Alertes
+                                Notifications
                                 @php $data = App\Models\Alert::where('state','=',0)->get() @endphp
                                 @php $new_user = App\Models\User::where([['first_activation','=',0],['type','=','DELEGUE']])->get() @endphp
                                 @if($data->count()+$new_user->count() > 0)
@@ -88,7 +88,7 @@
                 	</svg>
 
                 	<span>
-                    	Alertes
+                    	Notification(s)
                     	@php $data = App\Models\RechargeRequest::getAlertRechargeAgribusiness(auth()->user()->agribusiness_id) @endphp
                         @if($data>0)
 	                    	<span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data}}</span>
@@ -361,6 +361,7 @@
         </div>
 
         <!-- PROFILE -->
+        
         <div class="text-gray-200 border-t border-customPrimary-light rounded flex items-center justify-between p-2">
             <div class="flex flex-col items-center space-x-2">
                 <!-- AVATAR IMAGE BY FIRST LETTER OF NAME -->

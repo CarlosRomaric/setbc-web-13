@@ -32,7 +32,17 @@ class AgribusinessSign extends Model
                     "email": "'.$agribusiness_sign->email.'",
                     "photoCommercialRegister": "'.$path.$agribusiness_sign->photo_commercial_register.'",
                     "photoDFE": "'.$path.$agribusiness_sign->photo_dfe.'",
-                    "photoPieceIdentite": "'.$path.$agribusiness_sign->picture_front_identity_document_manager.'",
+                    "photoPieceIdentite": "'.$path.$agribusiness_sign->picture_front_identity_document_manager.';'.$agribusiness_sign->picture_back_identity_document_manager.'",
+                    "photoPieceIdentite":"{
+                        "pca": {
+                            "recto": "'.$path.$agribusiness_sign->picture_front_identity_document_pca.'",
+                            "verso": "'.$path.$agribusiness_sign->picture_back_identity_document_pca.'"
+                        },
+                        "gerant": {
+                            "recto": "'.$path.$agribusiness_sign->picture_front_identity_document_manager.'",
+                            "verso": "'.$path.$agribusiness_sign->picture_back_identity_document_manager.'"
+                        }
+                    }",
                     "photoProfil": "'.$path.$agribusiness_sign->portrait_photo_manager.'",
                     "fullName": "'.$agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname.'",
                     "lastname": "'.$agribusiness_sign->deleguelastname.'",
