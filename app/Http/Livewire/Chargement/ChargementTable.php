@@ -97,7 +97,9 @@ class ChargementTable extends DataTableComponent
                 }, 0);
             }),
             Column::make('Spéculation')
+            
             ->format(function ($value, $column, $row) {
+               
                 return $row->speculation->speculation_name;
             }),
             Column::make('Statut','')

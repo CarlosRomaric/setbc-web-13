@@ -27,7 +27,7 @@ class CreateAdg extends ModalComponent
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
         //'user.email' => 'email|unique:users,email|nullable',
-        'user.username' => 'required|unique:users,username',
+        //'user.username' => 'required|unique:users,username',
         'user.phone' => 'required|unique:users,phone|numeric|digits:10',
         // 'password' => 'required|min:4|same:password_confirmation',
         // 'password_confirmation' => 'required|min:4|same:password',
@@ -45,6 +45,7 @@ class CreateAdg extends ModalComponent
         $this->loading = true;
         $this->password = $this->user->phone;
         $this->user->email = $this->user->phone.'@setbc.ci';
+        $this->user->username = $this->user->phone;
         $this->user->password = bcrypt($this->password);
         $this->user->type = "ADG";
 

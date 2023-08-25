@@ -2,12 +2,15 @@
 
 namespace App\Http\Livewire\Chargement;
 
-use App\Models\Chargement;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use LivewireUI\Modal\ModalComponent;
-use Illuminate\Support\Facades\DB;
-use App\Models\Speculation;
 use Log;
+use App\Models\Chargement;
+use App\Models\Speculation;
+use App\Models\Certification;
+use Illuminate\Support\Facades\DB;
+use LivewireUI\Modal\ModalComponent;
+use Illuminate\Support\Facades\Session;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+
 class EditChargement extends ModalComponent
 {
     use LivewireAlert;
@@ -18,9 +21,14 @@ class EditChargement extends ModalComponent
 	public $fullname;
 	public $date;
     public $speculation;
+    public $certification;
+    public $certif;
     public $storages = [];
     public $storage_id;
+    public $showStores;
+    public $quantityToLoad;
     public $loading = false;
+    // public $certificationData;
 
     protected $rules = [
         'chargement.user_id' => 'required|exists:users,id',
@@ -35,12 +43,15 @@ class EditChargement extends ModalComponent
         Log::info("inside edit chargement modal");
 
         $this->chargement = $chargement;
+      
         $this->load_quantity =  $this->chargement->chargementItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
                                 }, 0);
         $this->user = $this->chargement->user;
         $this->speculation = $this->chargement->speculation_id;
         $this->fullname = $this->user->firstname.' '.$this->user->lastname;
+        $this->certification = $this->chargement->certification_id;
+        Session::put('certification_id',$this->chargement->certification_id);
         $this->date = date('d/m/Y');
         if(!is_null($this->chargement->storages->first()))
         {
@@ -48,7 +59,8 @@ class EditChargement extends ModalComponent
         }
         
         $this->updatedSpeculation($this->speculation);
-
+        // $this->certificationData =  Certification::where('speculation_id','=',$this->speculation)->get();
+        //$this->certificationId = $this->chargement->certification_id;
         // foreach($this->chargement->storages as $data):
         //     $this->storage_id[]= $data->id;
         // endforeach;
@@ -71,6 +83,12 @@ class EditChargement extends ModalComponent
         $this->loading = true;
         $this->storage_id = [$this->storage_id];
         $this->validate();
+        
+        
+         //dd($this->certification);  
+        $this->chargement->certification_id = $this->certification;
+       
+        //dd($this->chargement);
         $this->chargement->update();
         $create = $this->chargement->storages()->sync($this->storage_id);
         
@@ -89,6 +107,21 @@ class EditChargement extends ModalComponent
         $this->emit('refreshList');
     }
 
+    public function toggleStores()
+    {
+        if(!empty($this->speculation)){
+            $this->showStores = true;
+            $this->quantityToLoad = true;
+            // $this->certificationData = Certification::where('speculation_id','=',$this->speculation)->get();
+         }else{
+            $this->showStores = false;
+            $this->quantityToLoad = false;
+            //$this->type_produit = '';
+         }
+         
+           
+    }
+
     
     public function updatedSpeculation($value){
 
@@ -104,8 +137,12 @@ class EditChargement extends ModalComponent
         endforeach;
     }
 
+    
+
+
     public function render()
     {
+        // dump(session()->get('speculation_id'));
         return view('livewire.chargement.edit-chargement',['storages'=>auth()->user()->agribusiness->storages]);
     }
 

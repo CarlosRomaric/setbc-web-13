@@ -24,7 +24,7 @@ class EditUser extends ModalComponent
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
         'user.email' => 'required|email|min:8',
-        'user.username' => 'required',
+        //'user.username' => 'required',
         'user.phone' => 'required|numeric|digits:10',
         // 'type' => 'required',
         // 'user.agribusiness_id' => 'nullable|exists:agribusinesses,id',
