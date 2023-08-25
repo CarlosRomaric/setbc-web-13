@@ -23,6 +23,87 @@ class DepotventeController extends Controller
         $this->middleware('auth:api');
     }
 
+    public function storeFromSms(Request $request)
+    {
+
+        $reference = $this->generateRef();
+
+        $user = $request->user();
+    	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+        $year = Year::where('id', '=', $request->get('year_id'))->first();
+
+    	if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+        	return response()->json([
+                'success' => true,
+                'message' => 'Le paiement de la pesée a bien été effectué.',
+                'meta' => []
+            ], 200);
+        }
+
+    	$amountPush = (int) $request->get('amount_push');
+
+    	if (is_float($amountPush)) {
+        	return response()->json([
+                'success' => false,
+                'message' => 'Le format du montant est incorrect.',
+                'meta' => []
+            ], 400);
+        }
+
+        $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
+            'reference' => $reference,
+            'farmer_id' => $request->get('farmer_id'),
+            'user_id' => $user->id,
+            'amount_push' => $amountPush,
+            'latitude' => $request->get('latitude'),
+            'longitude' => $request->get('longitude'),
+            'origin' => 'OFFLINE',
+        	'type' => $request->get('type'),
+        	'year_id' => $year->id,
+        	'certifications' => $request->get('certifications')
+        ]);
+
+        $quantity = 0;
+        $amount = 0;
+
+        foreach ($request->get('weights') as $item) {
+            $purchaseItem = PurchaseItem::create([
+                'purchase_id' => $purchase->id,
+                'code' => $item['code'],
+                'weight' => number_format((float) ($item['weight']), 2, '.', ''),
+                'amount' => $year->price * ($item['weight'])
+            ]);
+
+        	$this->createSealed($user, $item['code'], $purchaseItem);
+
+            $quantity += ($item['weight']);
+            $amount += $year->price * ($item['weight']);
+        }
+
+        $depotvente = Depotvente::create([
+            'agribusiness_id'=> $user->agribusiness->id,
+            'farmer_id'=>$farmer->id,
+            'purchase_id'=>$purchase->id,
+            'due_date'=>$request->get('due_date')
+        ]);
+
+        if (!$purchase) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Une erreur s\'est produite.',
+                'meta' => []
+            ], 400);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Purchase successfully created.',
+            'meta' => []
+        ], 200);
+
+    }
+
+
     public function store(Request $request)
     {
         $errorReason = null;

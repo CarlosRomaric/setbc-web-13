@@ -5,8 +5,6 @@
   'adg.index' => 'App\\Http\\Livewire\\Adg\\Index',
   'agribusiness-sign.index' => 'App\\Http\\Livewire\\AgribusinessSign\\Index',
   'agribusiness-sign.table' => 'App\\Http\\Livewire\\AgribusinessSign\\Table',
-  'agribusiness-sign.index' => 'App\\Http\\Livewire\\AgribusinessSign\\Index',
-  'agribusiness-sign.table' => 'App\\Http\\Livewire\\AgribusinessSign\\Table',
   'agribusiness.agribusiness-table' => 'App\\Http\\Livewire\\Agribusiness\\AgribusinessTable',
   'agribusiness.create-agribusiness' => 'App\\Http\\Livewire\\Agribusiness\\CreateAgribusiness',
   'agribusiness.edit-agribusiness' => 'App\\Http\\Livewire\\Agribusiness\\EditAgribusiness',
