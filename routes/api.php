@@ -60,6 +60,8 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchases', [PurchaseController::class, 'index']);
     Route::post('purchase/store', [PurchaseController::class, 'store']);
     Route::post('depotvente/store',[DepotventeController::class,'store']);
+    Route::post('depotvente/sms',[DepotventeController::class,'storeFromSms']);
+
     Route::post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
