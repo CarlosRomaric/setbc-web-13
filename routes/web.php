@@ -36,9 +36,6 @@ use App\Http\Controllers\Admin\PaiementFailedController;
 use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Admin\DelegatedOperationController;
 use App\Http\Controllers\Tools\AuthentificationLogController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\ChargementController;
-use App\Http\Controllers\Admin\ChargementItemController;
 use App\Http\Controllers\Admin\DepotventeController;
 
 /*
