@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateDepotVenteTable extends Migration
+class CreateDepotventesTable extends Migration
 {
     /**
      * Run the migrations.
@@ -14,7 +14,6 @@ class CreateDepotVenteTable extends Migration
     public function up()
     {
         Schema::create('depotventes', function (Blueprint $table) {
-
             $table->uuid('id')->primary();
 
             $table->uuid('agribusiness_id');
@@ -39,6 +38,6 @@ class CreateDepotVenteTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('depot_ventes');
+        Schema::dropIfExists('depotventes');
     }
 }

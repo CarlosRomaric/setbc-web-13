@@ -130,6 +130,15 @@
                     </a>
                 @endcanany
             @endif
+            @if(!auth()->user()->isAdmin())
+            <a href="{{ route('backend.depot-vente.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('historique-achats*')) ? ' bg-customPrimary-light' : '' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                        <span>Depot vente</span>
+            </a>
+            @endif
+            
             @canany(['PAIEMENT EN ATTENTE'])
                 <a href="{{ route('backend.paiement-failed.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('paiement-attente*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg width="24" xmlns="http://www.w3.org/2000/svg" height="24" viewBox="0 0 96 96" fill='#fff' xmlns:xlink="http://www.w3.org/1999/xlink">

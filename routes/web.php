@@ -36,8 +36,10 @@ use App\Http\Controllers\Admin\PaiementFailedController;
 use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Admin\DelegatedOperationController;
 use App\Http\Controllers\Tools\AuthentificationLogController;
-use App\Http\Controllers\Admin\PurchaseContentiouseController;
-
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\ChargementController;
+use App\Http\Controllers\Admin\ChargementItemController;
+use App\Http\Controllers\Admin\DepotventeController;
 
 /*
 |--------------------------------------------------------------------------
@@ -85,6 +87,10 @@ Route::name('backend.')->group(function () {
 
     	Route::prefix('certifications')->group(function() {
             Route::get('/', [CertificationController::class, 'index'])->name('certifications.index');
+        });
+
+        Route::prefix('depot-vente')->group(function() {
+            Route::get('/', [DepotventeController::class, 'index'])->name('depot-vente.index');
         });
 
     	Route::prefix('paiement-attente')->group(function() {
