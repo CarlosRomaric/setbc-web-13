@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Livewire\DepotVente;
+
+use App\Models\Year;
+use Livewire\Component;
+use App\Models\Depotvente;
+use App\Models\Speculation;
+
+use Illuminate\Support\Facades\Gate;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use App\Http\Livewire\ExportExcel\DepotventeExportExcel;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+
+class DepotventeTable extends DataTableComponent
+{
+    public $year;
+
+    
+   
+
+    protected string $tableName = 'depotventes';
+
+    public array $bulkActions = [
+        'exportSelected' => 'Export en excel',
+    ];
+
+    public function exportSelected()
+    {
+        $data = $this->getDataForExport();
+        return Excel::download(new DepotventeExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExport()
+    {
+        $data = [];
+        
+        foreach ($this->query()->get() as $row) {
+            $data[] = [
+                'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0)).'  FCFA',
+                'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->weight;
+                }, 0),
+                'Date' => date("d-m-Y", strtotime($row->created_at)),
+                // Ajoutez d'autres colonnes ici si nécessaire
+            ];
+        }
+        
+        return $data;
+    }
+
+
+    public function columns(): array{
+        return [
+            Column::make('producteur','farmer_id')
+                ->format(function($value, $column, $row){
+                    return view('backend.depot-vente.fullname', compact('row'));
+                   
+                })
+                ->sortable(),
+                //->searchable(),
+           
+            Column::make('Montant','purchase_id')
+                ->format(function ($value, $column, $row) {
+                    return format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->amount;
+                    }, 0)).'  FCFA';
+            }),
+            Column::make('Quantité achetée (Kg)')
+                ->format(function ($value, $column, $row) {
+                    return $row->purchase->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->weight;
+                    }, 0);
+                }),
+            Column::make('Date','date_due')
+                ->format(function($value, $column, $row){
+                    return date("d-m-Y",strtotime($row->created_at));
+               })
+            ->sortable(),
+            Column::make('Actions', 'id')
+                ->format(function($value, $column, $row) {
+                    //if (Gate::check('PRODUCTEUR EDITION') || Gate::check('PRODUCTEUR DETAIL')) {
+
+                        $nameOne = "";
+                        $nameTwo = "";
+                        $linkTwo = "";
+
+
+                      
+                        $nameOne = "Payer";
+                        
+
+                        return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                    //}
+                    return null;
+                })
+        ];
+    }
+
+    
+    
+
+    public function query():Builder {
+        //Log::info("inside query");
+    
+        
+        return Depotvente::query()
+        ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+        ->with('agribusiness','farmer')
+        ->orderBy('created_at','desc')
+        ->when($this->getFilter('search'), function ($query, $search) {
+            $query->orWhere('farmers_lastname', 'like', '%'.$search.'%');
+            $query->orWhere('purchase_id', 'like', '%'.$search.'%');
+        });
+    }
+   
+}
