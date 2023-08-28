@@ -255,7 +255,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
 
             <div class="col-md-4">
-                <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                     <div class="fa-icon ">
                         <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
                         <g id="Groupe_28" data-name="Groupe 28" transform="translate(0 0)">
@@ -275,12 +275,13 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g">Total acheté</p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold g-title">{{ $data['total_purchase_weight'] }} <small>T</small></h1>
+                            <h1 class="text-xs font-semibold g-title-l">{{ $data['total_purchase_weight'] }} <small>T</small></h1>
                         </div>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+
+                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
                             <g id="Groupe_28" data-name="Groupe 28" transform="translate(0 0)">
@@ -299,8 +300,8 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock hors dépôt vente</p>
-                            <div class="flex items-center space-x-2">
-                                <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_weight'] }} <small>T</small></h1>
+                            <div class="flex items-center space-x-1">
+                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight'] }} <small>T</small></h1>
                             </div>
                         </div>
                     </div>
@@ -325,7 +326,7 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock avec dépôt vente</p>
                             <div class="flex items-center space-x-2">
-                                <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_weight'] }} <small>T</small></h1>
+                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight'] }} <small>T</small></h1>
                             </div>
                         </div>
                     </div>
@@ -353,7 +354,7 @@
                     </div>
                 </div> -->
                 @if(auth()->user()->type!="ADG")
-                <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                     <div class="fa-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
                             <g id="Groupe_46" data-name="Groupe 46" transform="translate(-4495.306 46.467)">
@@ -378,15 +379,15 @@
                             </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-l">Nombre de transactions </p>
+                        <p class="text-xs text-gray-400 uppercase g-s">Nombre de transactions </p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold g-title-l">{{ $data['total_purchase'] }} <small>&nbsp;</small></h1>
+                            <h1 class="text-xs font-semibold g-title-l">{{ $data['total_purchase'] }} <small>&nbsp;</small></h1>
                         </div>
                     </div>
                 </div>
                 
                 @endif
-                <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                     <div class="fa-icon ">
                         <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
                         <g id="Groupe_49" data-name="Groupe 49" transform="translate(-3619 -1204)">
@@ -400,9 +401,9 @@
                         </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g">Achats hors ligne</p>
-                        <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold g-title">{{ $data['no_sync'] }}</h1>
+                        <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
+                        <div class="flex items-center space-x-4">
+                            <h1 class="text-xs font-semibold g-title">{{ $data['no_sync'] }}</h1>
                         </div>
                     </div>
                 </div>
@@ -415,7 +416,7 @@
 
             <div class="col-md-4">
               @if(auth()->user()->type!="ADG")
-                <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                     <div class="fa-icon">
 
                         <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 58 58">
@@ -429,12 +430,12 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-l">Solde Disponible</p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xs font-semibold g-title-l">{{ $data['agribusiness_solde'] }} @if ($data['agribusiness_solde'] !== 'Solde Indisponible') <small>FCFA</small> @endif</h1>
+                            <h1 class="text-xs font-semibold g-title-s">{{ $data['agribusiness_solde'] }} @if ($data['agribusiness_solde'] !== 'Solde Indisponible') <small>FCFA</small> @endif</h1>
                         </div>
                     </div>
                 </div>
                 <div class=" grid grid-cols-1 md:grid-cols-2 gap-4 row">
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-4">
+                    <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5 col-md-4">
                         <div class="fa-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
                                 <g id="Groupe_46" data-name="Groupe 46" transform="translate(-4495.306 46.467)">
@@ -459,14 +460,14 @@
                                 </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 font-semibold uppercase g-s">Total dépensé sur carte</p>
+                            <p class="text-xs text-gray-400 uppercase g-s">Total dépensé sur carte</p>
                             <div class="flex items-center space-x-2">
-                                <h1 class="text-xl font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue']) }} <small>FCFA</small></h1>
+                                <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue']) }} <small class="text-xs">FCFA</small></h1>
                             </div>
                         </div>
                     </div>
                     
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-4">
+                    <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5 col-md-4">
                         <div class="fa-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
                                 <g id="Groupe_46" data-name="Groupe 46" transform="translate(-4495.306 46.467)">
@@ -491,9 +492,10 @@
                                 </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 font-semibold uppercase g-s">Total Espèce Acheté</p>
+                            <p class="text-xs text-gray-400 uppercase g-s">Total Espèce Acheté</p>
                             <div class="flex items-center space-x-2">
-                                <h1 class="text-xl font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue']) }} <small>FCFA</small></h1>
+                                <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue']) }} <small class="text-xs">FCFA</small></h1>
+                                <!-- <h1 class="text-xs font-semibold g-title-s">{{ format_amount('1000000000000000') }} <small class="text-xs">FCFA</small></h1> -->
                             </div>
                         </div>
 
@@ -502,7 +504,7 @@
                 </div>
                 
              
-              <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+              <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                     <div class="fa-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 30.202 31.933">
                         <g id="Groupe_47" data-name="Groupe 47" transform="translate(-1170.347 -910.486)">
@@ -520,14 +522,14 @@
                     </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-l">Solde total des délégués</p>
+                        <p class="text-xs text-gray-400 uppercase g-s">Solde total des délégués</p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xs font-semibold g-title-l">{{ format_amount($data['solde_delegue']) }} <small class="text-xs">FCFA</small></h1>
                         </div>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <a href="{{route('backend.paiement-failed.index')}}" class="flex" >
                             <div class="fa-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 32.726 32.718">
@@ -542,14 +544,14 @@
                             </div>
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-s">Paiements en attente</p>
-                                <div class="flex items-center space-x-2">
-                                    <h1 class="text-xl font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small>FCFA</small></h1>
+                                <div class="flex items-center space-x-1">
+                                    <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small class="text-xs">FCFA</small></h1>
                                 </div>
                             </div>
                         </a>
                     </div>
 
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                     <a href="{{route('backend.paiement-failed.index')}}" class="flex" >
                         <div class="fa-icon">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 31.436 31.03">
@@ -564,8 +566,8 @@
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total à payer dépôt vente</p>
-                            <div class="flex items-center space-x-2">
-                                <h1 class="text-xl font-semibold g-title-s"><small>FCFA</small></h1>
+                            <div class="flex items-center space-x-1">
+                                <h1 class="text-xs font-semibold g-title-s"><small class="text-xs">FCFA</small></h1>
                             </div>
                         </div>
                     </a>
