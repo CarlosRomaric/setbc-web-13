@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Models;
-
+use Log;
 class AgribusinessSign extends Model
 {
 
@@ -20,7 +20,7 @@ class AgribusinessSign extends Model
         	"Content-Type: application/json",
         );
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
+        
         $data = '{"name": "'.$agribusiness_sign->name.'",
                     "contactLastname": "'.$agribusiness_sign->managerfistname.'",
                     "contactFirstname": "'.$agribusiness_sign->managerlastname.'",
@@ -54,12 +54,13 @@ class AgribusinessSign extends Model
                     "delegueBirthplace" : "'.$agribusiness_sign->deleguebirthplace.'"}';
 
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
+        Log::info($data);
         //for debug only!
         curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
 
         $resp = curl_exec($curl);
+        Log::info(json_encode($resp));
         curl_close($curl);
 
         return json_decode($resp);
