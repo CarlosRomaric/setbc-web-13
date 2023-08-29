@@ -6,7 +6,7 @@ use App\Models\Year;
 use Livewire\Component;
 use App\Models\Depotvente;
 use App\Models\Speculation;
-
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
@@ -78,11 +78,13 @@ class DepotventeTable extends DataTableComponent
                         return $total + $item->weight;
                     }, 0);
                 }),
-            Column::make('Date','date_due')
+            Column::make('Date d\'échéance','date_due')
                 ->format(function($value, $column, $row){
-                    return date("d-m-Y",strtotime($row->created_at));
+                    return view('backend.depot-vente.due_date', compact('row'));
+                    
                })
             ->sortable(),
+            
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     //if (Gate::check('PRODUCTEUR EDITION') || Gate::check('PRODUCTEUR DETAIL')) {
@@ -108,15 +110,17 @@ class DepotventeTable extends DataTableComponent
 
     public function query():Builder {
         //Log::info("inside query");
-    
-        
         return Depotvente::query()
-        ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
-        ->with('agribusiness','farmer')
-        ->orderBy('created_at','desc')
+        ->join('farmers','farmers.id','=','depotventes.farmer_id')
+        ->select('farmers.lastname','farmers.firstname','farmers.phone','farmers.civility','depotventes.*')
+        ->where('depotventes.agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+        // ->with('agribusiness','farmers')
+        ->orderBy('depotventes.created_at','desc')
         ->when($this->getFilter('search'), function ($query, $search) {
-            $query->orWhere('farmers_lastname', 'like', '%'.$search.'%');
-            $query->orWhere('purchase_id', 'like', '%'.$search.'%');
+            $query->orWhere('farmers.civility', 'like', '%'.$search.'%');
+            $query->orWhere('farmers.lastname', 'like', '%'.$search.'%');
+            $query->orWhere('farmers.firstname', 'like', '%'.$search.'%');
+            $query->orWhere('farmers.phone', 'like', '%'.$search.'%');
         });
     }
    

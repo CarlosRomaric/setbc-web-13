@@ -4,6 +4,9 @@
     Dépôt Vente 
 @endsection
 @section('content')
-    
+<div class="bg-white p-4 rounded shadow-xl overflow-hidden max-w-sm my-4">
+    <h1 class="text-1xl text-red font-semibold pt-3 ">Monatnt Total du Dépot vente : <b class="text-red-700">{{ $montantTotal }}</b></h1><br>
+    <h1 class="text-1xl text-red font-semibold  pb-2">Quantité Total du Dépot vente : <b class="text-red-700">{{ $quantiteTotal }}</b></h1><br>
+</div>
     @livewire('depot-vente.depotvente-table')
 @endsection

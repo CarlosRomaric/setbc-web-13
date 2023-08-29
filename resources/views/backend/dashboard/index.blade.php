@@ -301,12 +301,12 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock hors dépôt vente</p>
                             <div class="flex items-center space-x-1">
-                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight'] }} <small>T</small></h1>
+                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight_excluding_sale_deposit'] }} <small>T</small></h1>
                             </div>
                         </div>
                     </div>
 
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
                             <g id="Groupe_28" data-name="Groupe 28" transform="translate(0 0)">
@@ -524,7 +524,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s">Solde total des délégués</p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xs font-semibold g-title-l">{{ format_amount($data['solde_delegue']) }} <small class="text-xs">FCFA</small></h1>
+                            <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['solde_delegue']) }} <small class="text-xs">FCFA</small></h1>
                         </div>
                     </div>
                 </div>
@@ -567,7 +567,7 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total à payer dépôt vente</p>
                             <div class="flex items-center space-x-1">
-                                <h1 class="text-xs font-semibold g-title-s"><small class="text-xs">FCFA</small></h1>
+                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1>
                             </div>
                         </div>
                     </a>
