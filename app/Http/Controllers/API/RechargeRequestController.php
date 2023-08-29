@@ -9,6 +9,7 @@ use App\Models\Rechargement;
 use App\Models\RechargeRequest;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Mail;
 
 class RechargeRequestController extends Controller
 {
