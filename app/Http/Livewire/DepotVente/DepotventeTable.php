@@ -80,7 +80,8 @@ class DepotventeTable extends DataTableComponent
                 }),
             Column::make('Date d\'échéance','date_due')
                 ->format(function($value, $column, $row){
-                    return date("d-m-Y",strtotime($row->date_due));
+                    return view('backend.depot-vente.due_date', compact('row'));
+                    
                })
             ->sortable(),
             
