@@ -2,20 +2,21 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\GetSelectedYear;
-use App\Http\Controllers\Controller;
-use App\Models\Agribusiness;
-use App\Models\PaiementFailed;
+use App\Models\Year;
+use App\Models\Storage;
+use App\Models\YearStat;
+use App\Models\Depotvente;
 use App\Models\PurchaseSms;
 use App\Models\Speculation;
-use App\Models\Storage;
-use App\Models\Year;
-use App\Models\YearStat;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
+use App\Models\Agribusiness;
 use Illuminate\Http\Request;
+use App\Models\PaiementFailed;
+use App\Actions\GetSelectedYear;
+use Illuminate\Contracts\View\View;
+use App\Http\Controllers\Controller;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class DashboardController extends Controller
 {
@@ -43,6 +44,7 @@ class DashboardController extends Controller
     public function formatData()
     {
         return [
+            'total_purchase_weight_excluding_sale_deposit'=> $this->total_purchase_weight_excluding_sale_deposit()/1000,
             'total_purchase_weight'=> $this->total_purchase_weight()/1000,
             //'total_purchase_sms'=> $this->total_purchase_sms(),
             'total_stock_storage'=> $this->total_stock_storage()/1000,
@@ -59,8 +61,33 @@ class DashboardController extends Controller
         	'total_purchase_day_weight' => $this->total_purchase_day_weight() / 1000,
 			'total_purchase_month_weight' => $this->total_purchase_month_weight() / 1000,
             'quantite_stock'=> $this->total_quantity_store(),
+            'total_deposit_sale_amount'=> $this->total_deposit_sale_amount(),
 
         ];
+    }
+
+    private function total_purchase_weight_sale_deposit(){
+        $depotventes = Depotvente::all();
+
+       return  $depotventes->reduce(function($total, $depotventesItem){
+            return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
+                return $total + $item->weight;
+            }, 0);
+        }, 0);
+    }
+
+    private function total_purchase_weight_excluding_sale_deposit(){
+        return ($this->total_purchase_weight() - $this->total_purchase_weight_sale_deposit());
+    }
+
+    private function total_deposit_sale_amount(){
+        $depotventes = Depotvente::all();
+
+        return format_amount($depotventes->reduce(function($total, $depotventesItem){
+            return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
+                return $total + $item->amount;
+            }, 0);
+        }, 0));
     }
 
     private function total_quantity_store()

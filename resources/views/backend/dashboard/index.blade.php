@@ -301,7 +301,7 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock hors dépôt vente</p>
                             <div class="flex items-center space-x-1">
-                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight'] }} <small>T</small></h1>
+                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight_excluding_sale_deposit'] }} <small>T</small></h1>
                             </div>
                         </div>
                     </div>
@@ -567,7 +567,7 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total à payer dépôt vente</p>
                             <div class="flex items-center space-x-1">
-                                <h1 class="text-xs font-semibold g-title-s"><small class="text-xs">FCFA</small></h1>
+                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1>
                             </div>
                         </div>
                     </a>
