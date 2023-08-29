@@ -42,7 +42,7 @@ class PurchaseController extends Controller
     {
         $data = Purchase::query()
             ->latest('created_at')
-            ->with('farmer', 'purchaseItems', 'user', 'year.speculation')
+            ->with('farmer', 'purchaseItems', 'user', 'year.speculation','depotventes')
             ->where('user_id', $request->user()->id)
             ->filter($request->only('search'))
             ->fromYear($request->only('year_id'))

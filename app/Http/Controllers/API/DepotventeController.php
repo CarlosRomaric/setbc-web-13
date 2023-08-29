@@ -26,7 +26,7 @@ class DepotventeController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $depotventes = Depotvente::where('agribusiness_id',$user->agribusiness()->id)->get();
+        $depotventes = Depotvente::where('agribusiness_id',$user->agribusiness->id)->get();
         return response()->json($depotventes);
     }
 
