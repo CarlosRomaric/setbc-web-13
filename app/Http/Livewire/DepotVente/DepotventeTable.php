@@ -78,18 +78,12 @@ class DepotventeTable extends DataTableComponent
                         return $total + $item->weight;
                     }, 0);
                 }),
-            Column::make('Date','date_due')
+            Column::make('Date d\'échéance','date_due')
                 ->format(function($value, $column, $row){
-                    return date("d-m-Y",strtotime($row->created_at));
+                    return date("d-m-Y",strtotime($row->date_due));
                })
             ->sortable(),
-            Column::make('Date du délai de paiement','date_due')
-                ->format(function($value, $column, $row){
-                    $date = Carbon::parse($row->created_at);
-                    $newDate = $date->addDays(30)->format('Y-m-d');
-                    return $newDate;
-                })
-            ->sortable(),
+            
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     //if (Gate::check('PRODUCTEUR EDITION') || Gate::check('PRODUCTEUR DETAIL')) {
