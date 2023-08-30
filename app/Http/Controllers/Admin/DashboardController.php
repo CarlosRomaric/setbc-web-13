@@ -67,8 +67,7 @@ class DashboardController extends Controller
     }
 
     private function total_purchase_weight_sale_deposit(){
-        $depotventes = Depotvente::all();
-
+        $depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)->get();
        return  $depotventes->reduce(function($total, $depotventesItem){
             return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
                 return $total + $item->weight;
@@ -81,7 +80,7 @@ class DashboardController extends Controller
     }
 
     private function total_deposit_sale_amount(){
-        $depotventes = Depotvente::all();
+        $depotventes =Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)->get();
 
         return format_amount($depotventes->reduce(function($total, $depotventesItem){
             return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
