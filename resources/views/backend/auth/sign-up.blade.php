@@ -258,7 +258,13 @@
 			<img src="{{ asset('assets/images/banner-hm-2.png') }}" style="width:100%" >
         </div>
     </div>
-   
+
+    <!-- <div>
+        <pre>
+            
+        </pre>
+    </div> -->
+    
     <form  id="formCoop" method="post" enctype="multipart/form-data">
         @csrf
         <div class="container" >
@@ -273,7 +279,7 @@
             <div class="row py-4">
                 <div class="col-md-4 " >
                     <label for="matricule" class="my-2"><h5>Code de la société  coopérative</h5></label>
-                    <input  name="matricule" class="form-control matricule"  value="{{ old('matricule') }}" placeholder="Code de la société  coopérative">
+                    <input  name="matricule" class="form-control matricule" id="matriculeInput"  value="{{ old('matricule') }}" placeholder="Code de la société  coopérative">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('matricule'))
                         <p class="text-red-500 text-sm">code de la société coopérative obligatoire</p>
@@ -281,7 +287,7 @@
                 </div>
                 <div class="col-md-4 " >
                     <label for="name" class="my-2"><h5>Dénomination</h5></label>
-                    <input  class="form-control name" name="name" value="{{ old('name') }}" placeholder="Dénomination ">
+                    <input  class="form-control name" name="name" id="denominationInput" value="{{ old('name') }}" placeholder="Dénomination ">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('name'))
                         <p class="text-red-500 text-sm">Dénomination  obligatoire</p>
@@ -289,7 +295,7 @@
                 </div>
                 <div class="col-md-4 " >
                     <label for="sigle" class="my-2"><h5>Sigle</h5></label>
-                    <input  class="form-control sigle" name="sigle" value="{{ old('sigle') }}" placeholder="Sigle">
+                    <input  class="form-control sigle" name="sigle" id="sigleInput" value="{{ old('sigle') }}" placeholder="Sigle">
                     <!-- <div class="invalid-feedback"></div> -->
                     @if($errors->has('sigle'))
                         <p class="text-red-500 text-sm">Sigle obligatoire</p>
@@ -1112,6 +1118,26 @@
 
         $('#select-bank').selectize({ maxItems: 3 });
         $('#select-certification').selectize();
+
+       const dataSearch = @json(session()->get('csvData'), JSON_PRETTY_PRINT);
+       console.log(dataSearch);
+
+       $("#matriculeInput").on("input", function() {
+        const matriculeValue = $(this).val();
+        const matchingObject = dataSearch.find(obj => obj.matricule === matriculeValue);
+        
+        if (matchingObject) {
+            $("#sigleInput").val(matchingObject.sigle);
+            $("#denominationInput").val(matchingObject.denomination);
+            
+            
+        } else {
+            $("#sigleInput").val("");
+            $("#denominationInput").val("");
+           
+           
+        }
+    });
     </script>
 </body>
 </html>

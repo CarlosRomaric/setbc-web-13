@@ -2,29 +2,31 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
-use App\Http\Controllers\Tools\ThrottlesLogins;
+use Log;
+use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Delegation;
-use App\Models\AgribusinessSign;
 use App\Models\Departement;
+use Illuminate\Support\Str;
+use Illuminate\Http\Request;
+use App\Models\Certification;
+use App\Models\PasswordReset;
+use App\Models\AgribusinessCSV;
+use App\Models\AgribusinessSign;
+use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Storage;
+use App\Http\Requests\Auth\LoginRequest;
+use Illuminate\Support\Facades\Password;
+use App\Http\Requests\Auth\SignUpRequest;
+use App\Http\Controllers\Tools\ThrottlesLogins;
+use App\Http\Controllers\Tools\CredentialsTrait;
+use App\Http\Requests\Password\ResetPasswordRequest;
 use App\Http\Requests\Password\ForgotPasswordRequest;
 use App\Notifications\Password\PasswordResetNotification;
-use App\Http\Controllers\Tools\CredentialsTrait;
-use App\Http\Requests\Auth\LoginRequest;
-use App\Http\Requests\Auth\SignUpRequest;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Password;
-use App\Models\PasswordReset;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
-use Carbon\Carbon;
 use App\Notifications\Password\PasswordForgotNotification;
-use App\Http\Requests\Password\ResetPasswordRequest;
-use App\Models\Certification;
-use Illuminate\Support\Facades\Session;
-use Log;
-use Illuminate\Support\Facades\Mail;
 
 class LoginController extends Controller
 {
@@ -56,6 +58,38 @@ class LoginController extends Controller
         {
             $test = true;
         }
+        
+        $csvFile = 'public/cooperatives.csv';
+        $csvFilePath = storage_path('app/'.$csvFile);
+        
+        //$csvData = array_map('str_getcsv', file($csvFilePath));
+        $csvDataAll = file($csvFilePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+        $csvData = array_slice($csvDataAll, 1);
+        
+        $objetsDonnees = [];
+       
+        
+        foreach ($csvData as $key => $ligne) {
+              
+                $cellules = explode(';', $ligne);
+                
+                $objetDonnee[] = new AgribusinessCSV([
+                    'matricule' => $cellules[0], // Assurez-vous que les indices correspondent aux colonnes
+                    'sigle' => $cellules[1],
+                    'denomination' => $cellules[2],
+                    'contact' => $cellules[3],
+                    'typefournisseur' =>  $cellules[4],
+                ]);
+            $objetsDonnees[$key]=$objetDonnee[$key]->toArray();
+        }
+      
+        //$objetsDonnees=$objetDonnee[0]->toArray();
+        //dump($objetsDonnees);
+        //dump(json_encode($objetsDonnees));
+        session()->put('csvData',$objetsDonnees);
+        
+        //dump(session()->get('csvData'));
+       
         // return view('backend.auth.sign-up',['area'=>$this->area(),'cities'=>$this->cities(),'delegations'=>Delegation::all(),'departements'=>Departement::all()]);
         return view('backend.auth.sign-up',['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }
