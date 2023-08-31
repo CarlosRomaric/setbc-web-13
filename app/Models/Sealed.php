@@ -13,7 +13,7 @@ class Sealed extends Model
 
     public function purchaseItem()
     {
-        return $this->hasOne(PurchaseItem::class, 'code', 'code');
+        return $this->hasMany(PurchaseItem::class, 'code', 'code');
     }
 
 	public static function ssKey($digits_12)
