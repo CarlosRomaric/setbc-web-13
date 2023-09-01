@@ -43,7 +43,7 @@
   'delegue.index' => 'App\\Http\\Livewire\\Delegue\\Index',
   'delegue.recharger-delegue' => 'App\\Http\\Livewire\\Delegue\\RechargerDelegue',
   'depot-vente.depotvente-table' => 'App\\Http\\Livewire\\DepotVente\\DepotventeTable',
-  'depot-vente.producteur-filter' => 'App\\Http\\Livewire\\DepotVente\\ProducteurFilter',
+  'depot-vente.paiement-depot-vente' => 'App\\Http\\Livewire\\DepotVente\\PaiementDepotVente',
   'farmer-ko.create' => 'App\\Http\\Livewire\\FarmerKo\\Create',
   'farmer-ko.edit' => 'App\\Http\\Livewire\\FarmerKo\\Edit',
   'farmer-ko.index' => 'App\\Http\\Livewire\\FarmerKo\\Index',
