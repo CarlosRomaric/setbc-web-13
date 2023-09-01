@@ -14,13 +14,12 @@ use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use App\Http\Livewire\ExportExcel\DepotventeExportExcel;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use App\Actions\GetSelectedYear;
 
 class DepotventeTable extends DataTableComponent
 {
     public $year;
-
-    
-   
+	public $year_id;
 
     protected string $tableName = 'depotventes';
 
@@ -47,7 +46,7 @@ class DepotventeTable extends DataTableComponent
                 'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
-                'Date' => date("d-m-Y", strtotime($row->created_at)),
+                'Date d\'échéance' => date("d/m/Y", strtotime($row->due_date)),
                 // Ajoutez d'autres colonnes ici si nécessaire
             ];
         }
@@ -88,12 +87,10 @@ class DepotventeTable extends DataTableComponent
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     //if (Gate::check('PRODUCTEUR EDITION') || Gate::check('PRODUCTEUR DETAIL')) {
-
+                        
                         $nameOne = "";
                         $nameTwo = "";
                         $linkTwo = "";
-
-
                       
                         $nameOne = "Payer";
                         
@@ -106,22 +103,46 @@ class DepotventeTable extends DataTableComponent
     }
 
     
+   
+
+    // public function query():Builder {
+    //     //Log::info("inside query");
+    //     return Depotvente::query()
+    //     ->join('farmers','farmers.id','=','depotventes.farmer_id')
+    //     ->select('farmers.lastname','farmers.firstname','farmers.phone','farmers.civility','depotventes.*')
+    //     ->whereHas('purchase', function($query){
+    //         $query->where('year_id','=',session()->get('year_purchase_id'));
+    //     })
+    //     ->where('depotventes.agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+    //     ->orderBy('depotventes.created_at','desc')
+    //     ->when($this->getFilter('search'), function ($query, $search) {
+    //         $query->orWhere('farmers.civility', 'like', '%'.$search.'%');
+    //         $query->orWhere('farmers.lastname', 'like', '%'.$search.'%');
+    //         $query->orWhere('farmers.firstname', 'like', '%'.$search.'%');
+    //         $query->orWhere('farmers.phone', 'like', '%'.$search.'%');
+    //     });
+    // }
+
+    public function query():Builder{
+        return Depotvente::query()
+                ->latest('created_at')
+                ->with('farmer','agribusiness','purchase')
+                ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+                ->whereHas('purchase', function($query){
+                        $query->where('year_id','=',session()->get('yearId'));
+                })
+                ->when($this->getFilter('search'), function($query, $search){
+                    $query->whereHas('farmer', function($query) use ($search){
+                        $query->where('lastname', 'like', '%'.$search.'%');
+                        $query->orWhere('firstname', 'like', '%'.$search.'%');
+                        $query->orWhere('phone', 'like', '%'.$search.'%');
+                        $query->orWhere('civility', 'like', '%'.$search.'%');
+                    });
+                }); 
+                
     
 
-    public function query():Builder {
-        //Log::info("inside query");
-        return Depotvente::query()
-        ->join('farmers','farmers.id','=','depotventes.farmer_id')
-        ->select('farmers.lastname','farmers.firstname','farmers.phone','farmers.civility','depotventes.*')
-        ->where('depotventes.agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
-        // ->with('agribusiness','farmers')
-        ->orderBy('depotventes.created_at','desc')
-        ->when($this->getFilter('search'), function ($query, $search) {
-            $query->orWhere('farmers.civility', 'like', '%'.$search.'%');
-            $query->orWhere('farmers.lastname', 'like', '%'.$search.'%');
-            $query->orWhere('farmers.firstname', 'like', '%'.$search.'%');
-            $query->orWhere('farmers.phone', 'like', '%'.$search.'%');
-        });
     }
+                
    
 }
