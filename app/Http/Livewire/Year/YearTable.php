@@ -10,6 +10,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\YearExportExcel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 
 class YearTable extends DataTableComponent
@@ -33,7 +34,86 @@ class YearTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExport();
+        //dd($data);
+        return Excel::download(new YearExportExcel($data), 'document-campagne'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExport()
+    {
+        $data = [];
+        
+        foreach ($this->query()->get() as $row) {
+            $state = '';
+            if($row->state==1){
+                $state =  'En cours';
+            }
+            if($row->state==3){
+                $state =  'Clôturé';
+            }
+            if($row->state==0){
+                $state =  "En attende d'activation";
+            }
+            $start = date('d-m-Y',strtotime($row->year_start_at));
+            $end = date('d-m-Y',strtotime($row->year_end_at));
+
+            $dataQuantityAttentue = 0;
+
+            if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
+                foreach($row->quotaFarmers()->get() as $quota_farmer) {
+                    $dataQuantityAttentue += $quota_farmer->quota;
+                }
+            else:
+                if (!is_null(auth()->user()->agribusiness)) {
+                    foreach(auth()->user()->agribusiness->farmers()->get() as $farmer) {
+                        $dataQuantityAttentue += $farmer->QuotaFarmers->where('year_id',$row->id)->first()->quota ?? 0;
+                    }
+                }
+            endif;
+
+            if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+                $dataQuantityAchete = $row->purchases->reduce(function ($total, $purchase) {
+                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                        return $t + $item->weight;
+                    }, 0));
+                }, 0);
+
+            } elseif(auth()->user()->type == 'DELEGATION') {
+
+                $dataQuantityAchete = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
+                    return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
+                        return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                return $t + $item->weight;
+                            }, 0));
+                        }, 0);
+                    }, 0);
+                }, 0);
+
+            } else {
+
+                $dataQuantityAchete = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
+                    return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                            return $t + $item->weight;
+                        }, 0));
+                    }, 0);
+                }, 0);
+            }
+            
+
+            $data[] = [
+                'Spéculation' => $row->speculation->speculation_name,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                'Campagne' => $row->name.' '.$row->type. ' - '.$state,
+                'Péridoe' => ' Du'.$start. ' -  Au '.$end,
+                'Quantité attendue (KG)'=>format_double($dataQuantityAttentue),
+                'Quantitée achetée (KG)'=>format_double($dataQuantityAchete),
+                'Prix bord champ'=>$row->price
+                // Ajoutez d'autres colonnes ici si nécessaire
+            ];
+        }
+        
+        return $data;
     }
 
     public function destroySelected()
@@ -124,6 +204,7 @@ class YearTable extends DataTableComponent
                     }),
                 Column::make('Quantitée achetée (KG)')
                     ->format(function($value, $column, $row) {
+
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
                             $data = $row->purchases->reduce(function ($total, $purchase) {
                                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
