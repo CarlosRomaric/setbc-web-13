@@ -69,7 +69,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
     Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
 
-    Route::post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
+    Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
 
     Route::get('demandes-chargements', [ChargementController::class, 'index']);
     Route::post('demandes-chargements/store', [ChargementController::class, 'store']);
