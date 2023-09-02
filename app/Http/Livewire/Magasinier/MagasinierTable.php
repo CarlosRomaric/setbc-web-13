@@ -32,7 +32,51 @@ class MagasinierTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExport();
+        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExport()
+    {
+        $data = [];
+       
+
+        foreach ($this->query()->get() as  $row) {
+            $numeroTelephone =  $row->phone; // Numéro de téléphone sans formatage
+
+            // Diviser la chaîne de caractères en groupes de deux chiffres
+            $groupes = str_split($numeroTelephone, 2);
+            
+            // Joindre les groupes avec des espaces
+            $numeroTelephoneFormate = implode(' ', $groupes);
+            $nomPrenoms = $row->lastname.' '.$row->firstname;
+
+            if($row->type=="ACHETEUR" || $row->type=="COOPERATIVE-SUPERVISEUR" || $row->type=="DELEGUE" || $row->type == "PISTEUR"){
+
+                if($row->type=="ACHETEUR"){
+                    $nomPrenoms += ' '.$numeroTelephoneFormate.' '.$row->buyer ? ($row->buyer->name ?: "{$row->buyer->lastname} {$row->buyer->firstname}") : "";
+                }
+
+                if($row->type == "COOPERATIVE" || $row->type=="COOPERATIVE-SUPERVISEUR"){
+                    $nomPrenoms +=' '.$numeroTelephoneFormate;
+                }
+
+                if($row->type == "PISTEUR"){
+                    $nomPrenoms += ' '.$row->buyer->type;
+                    $nomPrenoms +=' '.$row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname;
+                }
+
+            
+            }
+            $data[]=[
+                'Matricule'=>$row->reference,
+                'Nom et prénoms'=>$nomPrenoms,
+                'Nom d\'utilisateur'=>$row->username,
+                'Contact'=>$row->phone
+            ];
+        }
+
+        return $data;
     }
 
     public function destroySelected()

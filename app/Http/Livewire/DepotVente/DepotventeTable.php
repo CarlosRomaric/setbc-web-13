@@ -12,7 +12,6 @@ use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Http\Livewire\ExportExcel\DepotventeExportExcel;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use App\Actions\GetSelectedYear;
 
@@ -30,7 +29,7 @@ class DepotventeTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExport();
-        return Excel::download(new DepotventeExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExport()

@@ -23,6 +23,8 @@ class PaiementFailedTable extends DataTableComponent
         'created_at' => 'Date',
     ];
 
+    
+
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
     ];
@@ -32,7 +34,9 @@ class PaiementFailedTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExport();
-        return Excel::download(new PaiementFailedExcel($data), 'document-paiement-attente'.date('d-m-Y-H-m').'.xlsx');
+
+        //return Excel::download(new PaiementFailedExcel($data), 'document-paiement-attente'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-paiement-attente'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExport()

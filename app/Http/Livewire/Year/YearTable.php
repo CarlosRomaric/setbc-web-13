@@ -10,7 +10,6 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\YearExportExcel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 
 class YearTable extends DataTableComponent
@@ -36,7 +35,7 @@ class YearTable extends DataTableComponent
     {
         $data = $this->getDataForExport();
         //dd($data);
-        return Excel::download(new YearExportExcel($data), 'document-campagne'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-campagne'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExport()
