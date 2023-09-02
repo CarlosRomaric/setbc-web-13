@@ -33,7 +33,21 @@ class RechargementTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-historique-rechargement'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+          $data[]= [
+            'Intitulé'=>$row->title,
+            'Utilisateur'=>$row->user->lastname.' '.$row->user->firstname,
+            'Montant'=>$row->amount,
+            'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+          ];
+        }
+        return $data;
     }
 
     public function destroySelected()
@@ -71,6 +85,7 @@ class RechargementTable extends DataTableComponent
                 ->sortable(),
             Column::make('Date de la demande','created_at')
                 ->format(function($value, $column, $row) {
+                    
                     return date('d-m-Y H:i:s',strtotime($value));
                 })
                 ->sortable(),
