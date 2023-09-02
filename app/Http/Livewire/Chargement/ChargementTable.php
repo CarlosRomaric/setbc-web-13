@@ -39,7 +39,36 @@ class ChargementTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        //dd($data);
+        return Excel::download(new ExportExcel($data), 'document-liste-des-chargemeents-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            $storage='';
+            if(isset($row->storages[0]))
+            {
+                $storage = Storage::where('id','=',$row->storages[0]->id)->first();
+                $storage = $storage->name;
+            }else{
+                $storage= 'aucun magasin';
+            }
+
+            $data[] = [
+                'Référence'=>$row->reference,
+                'Magasin'=>$storage,
+                'Quantité demandé (Kg)'=>$row->quantity,
+                'Quantité chargée (Kg)'=>$row->chargementItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0),
+                'Spéculation'=> $row->speculation->speculation_name,
+                'statut'=>$row->status,
+                'Date'=>date("d-m-Y",strtotime($row->date)),
+            ];
+        }
+        return $data;
     }
 
     public function mount()
