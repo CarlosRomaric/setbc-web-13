@@ -35,7 +35,23 @@ class ChargementItemTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-detail-chargement'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach($this->query()->get() as $row){
+            $data[]= [
+                'Quantité chargée (kg)'=>$row->weight,
+                'Producteur'=>$row->sealed->purchaseItem->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->purchase->farmer->firstname,
+                'scellé'=>' '.$row->sealed->code.'',
+                'Magasinier'=> $row->user->firstname.' '.$row->user->lastname,
+                'Délégué'=>$row->sealed->purchaseItem->purchase->user->lastname.' '.$row->sealed->purchaseItem->purchase->user->firstname,
+                'Date'=>date("d-m-Y",strtotime($row->created_at)),
+            ];
+        }
+        return $data;
     }
     
     public function mount()

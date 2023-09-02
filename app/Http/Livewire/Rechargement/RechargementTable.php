@@ -43,7 +43,7 @@ class RechargementTable extends DataTableComponent
           $data[]= [
             'Intitulé'=>$row->title,
             'Utilisateur'=>$row->user->lastname.' '.$row->user->firstname,
-            'Montant'=>$row->amount,
+            'Montant (FCFA)'=>$row->amount,
             'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
           ];
         }
