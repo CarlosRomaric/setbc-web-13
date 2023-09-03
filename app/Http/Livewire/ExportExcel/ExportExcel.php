@@ -40,6 +40,7 @@ class ExportExcel implements FromCollection, WithHeadings, WithStyles
         //     // L'index 1 correspond à la première ligne (les en-têtes) dans Excel
         //     1 => ['font' => ['bold' => true]],
         // ];
+        
         $lastRow = count($this->data) + 1; // +1 for the header row
         
         // Appliquer le centrage vertical et horizontal et le "wrap text" à toutes les cellules
