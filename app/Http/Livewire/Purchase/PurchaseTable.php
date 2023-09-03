@@ -35,7 +35,7 @@ class PurchaseTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-des-achats -'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-historique-des-achats-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){
