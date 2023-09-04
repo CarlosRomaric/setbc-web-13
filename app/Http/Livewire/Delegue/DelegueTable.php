@@ -39,7 +39,72 @@ class DelegueTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
+                $data[]=[
+                    'Matricule'=>$row->reference,
+                    'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
+                    'Contact'=>$row->phone,
+                    'Coopérative'=>$row->cooperative,
+                    'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                                    return $t + $item->weight;
+                                                }, 0));
+                                        }, 0),
+                    'Qte livrée (Kg)'=>$row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                                                    return $total + $purchase_item->weight;
+                                                }, 0));
+                                            }, 0));
+                                    }, 0),
+                    
+                   ];
+            }else{
+                    $token = $row->getToken();
+                    $solde = '';
+        			if($token==false){
+                        $solde =  'Solde indisponible';
+                    }
+                	$object_solde = $row->getSoldeByUser($token);
+                
+                	if(isset($object_solde->object) && count($object_solde->object)>0){
+                        $solde=format_amount($object_solde->object[0]->balance).' FCFA';
+                    }else{
+                        $solde='0';
+                    }
+                    	
+                
+                $data[]=[
+                    'Matricule'=>$row->reference,
+                    'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
+                    'Contact'=>$row->phone,
+                    'Coopérative'=>$row->agribusiness->sigle,
+                    'solde (FCFA)'=>$solde,
+                    'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                                    return $t + $item->weight;
+                                                }, 0));
+                                        }, 0),
+                    'Qte livrée (Kg)'=>$row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                                                    return $total + $purchase_item->weight;
+                                                }, 0));
+                                            }, 0));
+                                    }, 0),
+                    
+                   ];
+            }
+           
+        }
+        return $data;
     }
 
     public function destroySelected()
