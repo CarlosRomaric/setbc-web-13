@@ -105,28 +105,28 @@ class AnalystController extends Controller
     public function getTransactions($agri)
     {
         $users = $agri->users->pluck('id');
-        $purchases = Purchase::whereIn('user_id',$users)->count();
+        $purchases = Purchase::where('created_at','>=','2023-06-12 00:00:00')->whereIn('user_id',$users)->count();
         return $purchases;
     }
 
     public function getMontantPush($agri)
     {
         $users = $agri->users->pluck('id');
-        $purchases = Purchase::whereIn('user_id',$users)->sum('amount_push');
+        $purchases = Purchase::where('created_at','>=','2023-06-12 00:00:00')->whereIn('user_id',$users)->sum('amount_push');
         return $purchases;
     }
 
     public function getMontantEspece($agri)
     {
         $users = $agri->users->pluck('id');
-        $purchases = Purchase::whereIn('user_id',$users)->sum('amount_push');
+        $purchases = Purchase::where('created_at','>=','2023-06-12 00:00:00')->whereIn('user_id',$users)->sum('amount_push');
         return $purchases;
     }
 
     public function getMontantTotal($agri)
     {
         $users = $agri->users->pluck('id');
-        $purchases = Purchase::whereIn('user_id',$users)->get();
+        $purchases = Purchase::where('created_at','>=','2023-06-12 00:00:00')->whereIn('user_id',$users)->get();
         $total = 0;
         foreach ($purchases as $purchase) {
             $total = $total + $purchase->purchaseItems->sum('amount');
@@ -137,7 +137,7 @@ class AnalystController extends Controller
     public function getVolume($agri)
     {
         $users = $agri->users->pluck('id');
-        $purchases = Purchase::whereIn('user_id',$users)->get();
+        $purchases = Purchase::where('created_at','>=','2023-06-12 00:00:00')->whereIn('user_id',$users)->get();
         $total = 0;
         foreach ($purchases as $purchase) {
             $total = $total + $purchase->purchaseItems->sum('weight');
