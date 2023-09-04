@@ -48,7 +48,7 @@ class CreateSealedsZipByDepartment extends Command
         $sealeds = Sealed::query()
         ->whereHas('lot.departement', function($query) use($departments) {
             $query->whereIn('name', $departments);
-        })->with('purchaseItem')
+        })->with('purchaseItem','purchaseItem.purchase')
         ->get();
 
         foreach($departments as $department)
