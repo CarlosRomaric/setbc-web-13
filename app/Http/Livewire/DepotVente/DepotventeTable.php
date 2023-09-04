@@ -38,6 +38,7 @@ class DepotventeTable extends DataTableComponent
         
         foreach ($this->query()->get() as $row) {
             $data[] = [
+                'Réference'=>$row->purchase->reference,
                 'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
                 'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
@@ -56,6 +57,11 @@ class DepotventeTable extends DataTableComponent
 
     public function columns(): array{
         return [
+            Column::make('Réference','farmer_id')
+            ->format(function($value, $column, $row){
+                return $row->purchase->reference;
+            })
+            ->sortable(),
             Column::make('producteur','farmer_id')
                 ->format(function($value, $column, $row){
                     return view('backend.depot-vente.fullname', compact('row'));
