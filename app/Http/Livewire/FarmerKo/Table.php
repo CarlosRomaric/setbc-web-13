@@ -3,14 +3,14 @@
 namespace App\Http\Livewire\FarmerKo;
 
 use App\Models\FarmerKo;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class Table extends DataTableComponent
 {
@@ -33,7 +33,8 @@ class Table extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'liste-farmers-ko-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function destroySelected()
@@ -53,6 +54,24 @@ class Table extends DataTableComponent
                 ->delete();
             $this->resetAll();
         }
+    }
+    
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+
+            $data[]=[
+                'Matricule'=>$row->identifier,
+                'Producteur'=> $row->civility.' '.$row->lastname.' '.$row->firstname.' '.$row->phone,
+                'Ancien/Autre numéro'=>$row->older_phone,
+                'Date de naissance'=>custom_date($row->birthday)." ".$row->birth_place,
+                'Département/Délégation'=>`$row->agribusiness ? $row->agribusiness->departement :. '-'.$row->agribusiness && $row->agribusiness->delegation ? $row->agribusiness->delegation->delegation_name : ''`,
+                'Sous préfecture'=> $row->sub_prefecture,
+                'Résidence'=> $row->residence,
+                
+            ];
+        }
+        return $data;
     }
 
     public function columns(): array
