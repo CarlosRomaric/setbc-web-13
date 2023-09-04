@@ -155,7 +155,7 @@ class AnalystController extends Controller
 
     private function agribusinessSolde($agri)
     {
-        if($this->token='')
+        if($this->token=='')
         {
             $token = $this->getToken();
         }else{
