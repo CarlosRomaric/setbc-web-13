@@ -20,6 +20,7 @@ class AnalystController extends Controller
     {
         // $this->middleware('auth:api');
         $this->token = '';
+        $this->solde_delegue = 0;
     }
 
     /**
@@ -57,7 +58,9 @@ class AnalystController extends Controller
                     'montant_espece'=>$montant_total-$montant_push,
                     'montant_total'=>$montant_total,
                     'solde_push'=>$this->getSoldePush($agri),
+                    'solde_delegue'=>$this->solde_delegue,
                     'volume'=>$this->getVolume($agri),
+                    
                 ];
     
                 array_push($arrayData,$data);
@@ -161,13 +164,18 @@ class AnalystController extends Controller
         }else{
             $token = $this->token;
         }
+
+        $this->solde_delegue = 0;
+
         $object_solde = $this->getSolde($token,$agri);
 
     	if (!is_null($object_solde) && is_array($object_solde->object)) {
         	foreach ($object_solde->object as $data) {
         		if ($data->isManager) {
             		return format_amount($data->balance);
-            	}
+            	}else{
+                    $this->solde_delegue+= $data->balance;
+                }
         	}
         }
 
