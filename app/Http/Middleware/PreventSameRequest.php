@@ -5,6 +5,9 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redis;
+use Mail;
+use App\Models\User;
+use App\Models\Farmer;
 
 class PreventSameRequest
 {
@@ -35,6 +38,7 @@ class PreventSameRequest
             $stored_key = Redis::get($key);
             if($obj == $stored_key)
             {
+                $this->sendEmail($request);
                 return response()->json(['error' => 'Too Many Requests'], 429);
             }
         } else {
@@ -42,5 +46,38 @@ class PreventSameRequest
         }
 
         return $next($request);
+    }
+
+
+    public function sendEmail(Request $request)
+    {
+        $user = User::find($request->input('sms.body.ID_Del_pist'))->first();
+        $farmer = Farmer::wherePhone($request->input('sms.body.Contact_prod'))->first();
+
+        $sealeds = '';
+
+
+        $data = [
+            'channel'=>'synchronisation',
+            'user'=> $user->firstname . ' '.$user->lastname . ' | '. $user->username,
+            'farmer'=> $farmer->firstname . ' '. $farmer->lastname . ' | ' . $farmer->phone,
+            'amount'=> $request->input('sms.body.Mt_a_payer'),
+            'sealeds' => $sealeds
+        ];
+
+
+
+
+        Mail::send('emails.others.multiple-requests', ['data' => $data], function($message) {
+            $message->to([
+                'e.botcheme@panelys.com',
+                'i.fleifel@panelys.com',
+                'agbozia@panelys.com',
+                'a.kongo@panelys.com',
+                'j.ehui@panelys.com',
+                'f.kouadio@panelys.com',
+
+                ])->subject('Alert ! La même transaction avec plusieurs requests');
+        });
     }
 }
