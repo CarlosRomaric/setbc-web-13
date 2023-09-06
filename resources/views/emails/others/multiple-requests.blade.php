@@ -4,7 +4,7 @@
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <title>Alert ! La même transaction avec plusieurs requests</title>
+    <title>Alerte ! Transaction indentique avec plusieurs tentatives</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL
@@ -279,35 +279,33 @@
                                 <tr>
                                     <td class="content-block">
                                         Bonjour,
-                                        <br>Nous vous informons que le système a reçu plusieurs demandes pour la même transaction de la part de l'utilisateur suivant : 
+                                        <br>Nous vous informons que le système a reçu plusieurs tentatives pour la même transaction de la part du délégué suivant : 
                                         <br/>
-                                        
 
-                                        <table>
-                                            <thead>
-                                                <tr>
-                                                <th>Canal</th>
-                                                <th>Utilisateur</th>
-                                                <th>Producteur</th>
-                                                <th>Montant</th>
-                                                <th>Scellés</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <!-- Add your table rows here -->
-                                                <tr>
-                                                    <td>{{$data['channel']}}</td>
-                                                    <td>{{$data['user']}}</td>
-                                                    <td>{{$data['farmer']}}</td>
-                                                    <td>{{$data['amount']}}</td>
-                                                    <td>{{$data['sealeds']}}</td>
-                                                </tr>
-                                                <!-- Add more rows as needed -->
-                                            </tbody>
-                                        </table>
-
-
-
+                                        <div class="key-value-pair">
+                                            <span class="key"><strong>Canal:</strong></span>
+                                            <span class="value">{{$data['channel']}}</span>
+                                        </div>
+                                        <div class="key-value-pair">
+                                            <span class="key"><strong>Cooperative:</strong></span>
+                                            <span class="value">{{$data['cooperative']}}</span>
+                                        </div>
+                                        <div class="key-value-pair">
+                                            <span class="key"><strong>Délégué:</strong></span>
+                                            <span class="value">{{$data['user']}}</span>
+                                        </div>
+                                        <div class="key-value-pair">
+                                            <span class="key"><strong>Producteur:</strong></span>
+                                            <span class="value">{{$data['farmer']}}</span>
+                                        </div>
+                                        <div class="key-value-pair">
+                                            <span class="key"><strong>Montant:</strong></span>
+                                            <span class="value">{{$data['amount']}}</span>
+                                        </div>
+                                        <div class="key-value-pair">
+                                            <span class="key"><strong>Scellés:</strong></span>
+                                            <span class="value">{{$data['sealeds']}}</span>
+                                        </div>
                                     </td>
                                 </tr>
                             </table>

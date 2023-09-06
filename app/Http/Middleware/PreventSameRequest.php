@@ -53,12 +53,13 @@ class PreventSameRequest
     {
         $user = User::find($request->input('sms.body.ID_Del_pist'))->first();
         $farmer = Farmer::wherePhone($request->input('sms.body.Contact_prod'))->first();
-
+        $cooperative = $user->agribusiness;
         $sealeds = '';
 
 
         $data = [
             'channel'=>'synchronisation',
+            'cooperative'=> $cooperative->name,
             'user'=> $user->firstname . ' '.$user->lastname . ' | '. $user->username,
             'farmer'=> $farmer->firstname . ' '. $farmer->lastname . ' | ' . $farmer->phone,
             'amount'=> $request->input('sms.body.Mt_a_payer'),
