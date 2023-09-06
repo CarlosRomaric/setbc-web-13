@@ -4,7 +4,7 @@
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <title>Alerte ! Transaction indentique avec plusieurs tentatives</title>
+    <title>Alerte ! Transaction identique avec plusieurs tentatives</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL
