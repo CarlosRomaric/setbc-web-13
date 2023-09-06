@@ -253,6 +253,20 @@
             }
         }
         /*# sourceMappingURL=styles.css.map */
+
+
+        .key-value-pair {
+            margin-bottom: 10px;
+        }
+
+        .key {
+            font-weight: bold;
+        }
+
+        .value {
+            margin-left: 5px;
+        }
+
     </style>
 </head>
 
