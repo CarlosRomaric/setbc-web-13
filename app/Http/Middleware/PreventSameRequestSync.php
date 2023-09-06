@@ -90,7 +90,7 @@ class PreventSameRequestSync
                 'j.ehui@panelys.com',
                 'f.kouadio@panelys.com',
 
-                ])->subject('Alert ! La même transaction avec plusieurs requests');
+                ])->subject('Alerte ! Transaction indentique avec plusieurs tentatives');
         });
     }
 }
