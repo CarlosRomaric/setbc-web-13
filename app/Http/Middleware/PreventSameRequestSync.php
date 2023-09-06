@@ -71,7 +71,7 @@ class PreventSameRequestSync
 
         $data = [
             'channel'=>'synchronisation',
-            'cooperative'=>$agribuisness->name,
+            'cooperative'=>$cooperative->name,
             'user'=> $user->firstname . ' '.$user->lastname . ' | '. $user->username,
             'farmer'=> $farmer->firstname . ' '. $farmer->lastname . ' | ' . $farmer->phone,
             'amount'=> $request->amount_push,
