@@ -64,7 +64,9 @@ class Kernel extends HttpKernel
         'signed' => \Illuminate\Routing\Middleware\ValidateSignature::class,
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
-        'custom_rate_limiter' => \App\Http\Middleware\PreventSameRequest::class
+        'custom_rate_limiter' => \App\Http\Middleware\PreventSameRequest::class,
+        'custom_rate_limiter_sync' => \App\Http\Middleware\PreventSameRequestSync::class
+
     ];
 
     protected function schedule(Schedule $schedule): void

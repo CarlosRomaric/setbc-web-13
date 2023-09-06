@@ -63,7 +63,7 @@ Route::prefix('v1/')->group(function () {
     Route::post('depotvente/sms',[DepotventeController::class,'storeFromSms']);
     Route::get('depotvente',[DepotventeController::class,'index']);
 
-    Route::post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
+    Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
     Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
