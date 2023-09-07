@@ -54,7 +54,7 @@ class AnalystController extends Controller
             $arrayData = [];
             foreach($agribusiness as $agri)
             {
-                $montant_recharge = $this->total_rechargement($agri->pos_id);
+                $montant_recharge = $this->total_rechargement[$agri->pos_id];
                 $montant_push = $this->getMontantPush($agri);
                 $montant_total = $this->getMontantTotal($agri);
                 $cooperative_solde = $this->getSoldePush($agri);
