@@ -83,9 +83,7 @@ class AnalystController extends Controller
                         'volume'=>$this->getVolume($agri),
                         'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,                  
                     ];
-                    sleep(1);
-                    Log::info($data);
-                    $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_push'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] + (int)$data['offset']);
+                    $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_push'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
     
         
                     array_push($arrayData,$data);
