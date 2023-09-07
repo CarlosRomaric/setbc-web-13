@@ -10,7 +10,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseItems;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
-
+use Log;
 class AnalystController extends Controller
 {
     /**
@@ -74,6 +74,8 @@ class AnalystController extends Controller
                         'solde_delegue'=>$this->solde_delegue,
                         'volume'=>$this->getVolume($agri),                  
                     ];
+                    sleep(1);
+                    Log::info($data);
                     $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_push'] + (int)$data['solde_delegue'] + (int)$data['montant_push']);
     
         
