@@ -72,7 +72,7 @@ class AnalystController extends Controller
                     'solde_delegue'=>$this->solde_delegue,
                     'volume'=>$this->getVolume($agri),                  
                 ];
-                $data['difference'] = $data['montant_recharge'] - ($data['solde_push'] + $data['solde_delegue'] + $data['montant_push']);
+                $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_push'] + (int)$data['solde_delegue'] + (int)$data['montant_push']);
 
     
                 array_push($arrayData,$data);
