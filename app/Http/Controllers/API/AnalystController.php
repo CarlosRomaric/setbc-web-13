@@ -122,7 +122,7 @@ class AnalystController extends Controller
     {
 
         // Open the CSV file for reading
-        $csvFile = fopen(storage_path('app/rechargements.csv', 'r'));
+        $csvFile = fopen(storage_path('app/rechargements.csv'), 'r');
 
         if ($csvFile !== false) {
             // Read each line of the CSV file
