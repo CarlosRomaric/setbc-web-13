@@ -22,6 +22,8 @@ class AnalystController extends Controller
         $this->token = '';
         $this->solde_delegue = 0;
         $this->cooperative_solde = 0;
+        $this->total_rechargement = [];
+
     }
 
     /**
@@ -43,27 +45,35 @@ class AnalystController extends Controller
             'e83a8928-1597-4d0f-8bb4-172c3710f0e1',
             'ffd5fa14-7b6b-4e69-9983-d235deb4985d'
         ];
+
         if($request->key == '123panleys')
         {
+            $this->importCsv();
+
             $agribusiness = Agribusiness::whereNotIn('id',$excludes)->get();
             $arrayData = [];
             foreach($agribusiness as $agri)
             {
+                $montant_recharge = $this->total_rechargement($agri->pos_id);
                 $montant_push = $this->getMontantPush($agri);
                 $montant_total = $this->getMontantTotal($agri);
                 $cooperative_solde = $this->getSoldePush($agri);
                 $data = [
-                    'id'=>$agri->reference,
-                    'name'=>$agri->sigle,
+                    'id'=>$agri->id,
+                    'sigle'=>$agri->sigle,
+                    'reference'=>$agri->reference,
+                    'name'=>$agri->name,
+                    'montant_recharge'=>$montant_recharge,
                     'transactions'=>$this->getTransactions($agri),
                     'montant_push'=>$montant_push,
                     'montant_espece'=>$montant_total-$montant_push,
                     'montant_total'=>$montant_total,
                     'solde_push'=>$this->cooperative_solde,
                     'solde_delegue'=>$this->solde_delegue,
-                    'volume'=>$this->getVolume($agri),
-                    
+                    'volume'=>$this->getVolume($agri),                  
                 ];
+                $data['difference'] = $data['montant_recharge'] - ($data['solde_push'] + $data['solde_delegue'] + $data['montant_push']);
+
     
                 array_push($arrayData,$data);
             }
@@ -102,6 +112,40 @@ class AnalystController extends Controller
                 'status'=>'ko',
                 'data'=>'invalid key'
             ]);
+        }
+
+
+    }
+
+
+    public function importCsv()
+    {
+
+        // Open the CSV file for reading
+        $csvFile = fopen(storage_path('app/rechargements.csv', 'r'));
+
+        if ($csvFile !== false) {
+            // Read each line of the CSV file
+            while (($row = fgetcsv($csvFile, 0, ';')) !== false) {
+                // Extract the 'id' and 'amount' from the current row
+                $id = str_replace('.0','',trim($row[15]));
+
+                $amount = floatval(str_replace(array(',', ' '), '', $row[5])); // Remove commas and spaces, and convert to float
+
+                // Check if the 'id' is already in the associative array, and update the total amount
+                if (array_key_exists($id, $this->total_rechargement)) {
+                    $this->total_rechargement[$id] += $amount;
+                } else {
+                    // If 'id' is not in the associative array, create a new entry with the 'amount'
+                    $this->total_rechargement[$id] = $amount;
+                }
+            }
+
+            // Close the CSV file
+            fclose($csvFile);
+
+        } else {
+            echo "Failed to open CSV file.";
         }
 
 
