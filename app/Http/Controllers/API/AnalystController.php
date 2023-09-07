@@ -43,7 +43,15 @@ class AnalystController extends Controller
             'c0a948f2-201a-4099-a33d-47043a593ba4',
             'c4369742-5bed-42ab-9405-784da41f3a71',
             'e83a8928-1597-4d0f-8bb4-172c3710f0e1',
-            'ffd5fa14-7b6b-4e69-9983-d235deb4985d'
+            'ffd5fa14-7b6b-4e69-9983-d235deb4985d',
+            'e2791476-0656-42d4-94d8-d268c5bfd5d8',
+            '13f9a7b7-acf6-40a9-b061-568b3f620e9a'
+        ];
+
+        $offset = [
+            '39ab536c-5793-407c-8c7a-f740d51a23cd'=>196077,
+            '40977f08-d058-48f9-920a-2d5a093720ed'=>16850,
+            'a26186e2-1b1c-4b81-b90d-dd65ed45a517'=>101725
         ];
 
         if($request->key == '123panleys')
@@ -72,11 +80,12 @@ class AnalystController extends Controller
                         'montant_total'=>$montant_total,
                         'solde_push'=>str_replace(" ",'',$this->cooperative_solde),
                         'solde_delegue'=>$this->solde_delegue,
-                        'volume'=>$this->getVolume($agri),                  
+                        'volume'=>$this->getVolume($agri),
+                        'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,                  
                     ];
                     sleep(1);
                     Log::info($data);
-                    $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_push'] + (int)$data['solde_delegue'] + (int)$data['montant_push']);
+                    $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_push'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] + (int)$data['offset']);
     
         
                     array_push($arrayData,$data);
@@ -96,7 +105,8 @@ class AnalystController extends Controller
                         'montant_total'=>$montant_total,
                         'solde_push'=>$this->cooperative_solde,
                         'solde_delegue'=>$this->solde_delegue,
-                        'volume'=>$this->getVolume($agri),                  
+                        'volume'=>$this->getVolume($agri),
+                        'offset'=>0                  
                     ];
                     $data['difference'] = 'NAN';
     
