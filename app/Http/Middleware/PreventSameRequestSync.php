@@ -58,8 +58,8 @@ class PreventSameRequestSync
 
     public function sendEmail(Request $request)
     {
-        $user = User::find($request->user_id)->get();
-        $farmer = Farmer::find($request->farmer_id)->get();
+        $user = User::find($request->user_id);
+        $farmer = Farmer::find($request->farmer_id);
         $cooperative = $user->agribusiness;
 
         $sealeds = '';
