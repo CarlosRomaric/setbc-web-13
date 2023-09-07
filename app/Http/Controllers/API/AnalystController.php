@@ -54,28 +54,54 @@ class AnalystController extends Controller
             $arrayData = [];
             foreach($agribusiness as $agri)
             {
-                $montant_recharge = $this->total_rechargement[$agri->pos_id];
-                $montant_push = $this->getMontantPush($agri);
-                $montant_total = $this->getMontantTotal($agri);
-                $cooperative_solde = $this->getSoldePush($agri);
-                $data = [
-                    'id'=>$agri->id,
-                    'sigle'=>$agri->sigle,
-                    'reference'=>$agri->reference,
-                    'name'=>$agri->name,
-                    'montant_recharge'=>$montant_recharge,
-                    'transactions'=>$this->getTransactions($agri),
-                    'montant_push'=>$montant_push,
-                    'montant_espece'=>$montant_total-$montant_push,
-                    'montant_total'=>$montant_total,
-                    'solde_push'=>$this->cooperative_solde,
-                    'solde_delegue'=>$this->solde_delegue,
-                    'volume'=>$this->getVolume($agri),                  
-                ];
-                $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_push'] + (int)$data['solde_delegue'] + (int)$data['montant_push']);
-
+                if(array_key_exists($agri->pos_id,$this->total_rechargement))
+                {
+                    $montant_recharge = $this->total_rechargement[$agri->pos_id];
+                    $montant_push = $this->getMontantPush($agri);
+                    $montant_total = $this->getMontantTotal($agri);
+                    $cooperative_solde = $this->getSoldePush($agri);
+                    $data = [
+                        'id'=>$agri->id,
+                        'sigle'=>$agri->sigle,
+                        'reference'=>$agri->reference,
+                        'name'=>$agri->name,
+                        'montant_recharge'=>$montant_recharge,
+                        'transactions'=>$this->getTransactions($agri),
+                        'montant_push'=>$montant_push,
+                        'montant_espece'=>$montant_total-$montant_push,
+                        'montant_total'=>$montant_total,
+                        'solde_push'=>$this->cooperative_solde,
+                        'solde_delegue'=>$this->solde_delegue,
+                        'volume'=>$this->getVolume($agri),                  
+                    ];
+                    $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_push'] + (int)$data['solde_delegue'] + (int)$data['montant_push']);
     
-                array_push($arrayData,$data);
+        
+                    array_push($arrayData,$data);
+                }else{
+                    $montant_push = $this->getMontantPush($agri);
+                    $montant_total = $this->getMontantTotal($agri);
+                    $cooperative_solde = $this->getSoldePush($agri);
+                    $data = [
+                        'id'=>$agri->id,
+                        'sigle'=>$agri->sigle,
+                        'reference'=>$agri->reference,
+                        'name'=>$agri->name,
+                        'montant_recharge'=>'NAN',
+                        'transactions'=>$this->getTransactions($agri),
+                        'montant_push'=>$montant_push,
+                        'montant_espece'=>$montant_total-$montant_push,
+                        'montant_total'=>$montant_total,
+                        'solde_push'=>$this->cooperative_solde,
+                        'solde_delegue'=>$this->solde_delegue,
+                        'volume'=>$this->getVolume($agri),                  
+                    ];
+                    $data['difference'] = 'NAN';
+    
+        
+                    array_push($arrayData,$data);
+                }
+
             }
     
 
