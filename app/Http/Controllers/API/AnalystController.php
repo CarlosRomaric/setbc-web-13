@@ -58,6 +58,7 @@ class AnalystController extends Controller
         if($request->key == '123panleys')
         {
             $agribusiness = Agribusiness::whereNotIn('id',$excludes)->get();
+            $this->getTotalAmountForPosIds($agribusiness->pluck('pos_id')->toArray());
             $arrayData = [];
             foreach($agribusiness as $agri)
             {
