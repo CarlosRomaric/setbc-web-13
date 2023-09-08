@@ -167,7 +167,8 @@ class AnalystController extends Controller
                 JOIN t_virtual_account AS va ON pe.virtual_account_id = va.id
                 JOIN t_va_transaction AS vt ON va.`number` = vt.account_va
                 WHERE p.id IN ($pos_id_placeholders)
-                AND vt.sens = 'c'
+                AND vt.sens = 'C'
+                AND vt.creation_date >='2023-06-12 00:00:00'
                 GROUP BY p.id
             ";
 
@@ -175,7 +176,6 @@ class AnalystController extends Controller
             $results = DB::connection('mysql_push')->select($query, $pos_ids);
 
             if ($results) {
-                Log::info(json_encode($result));
                 foreach ($results as $result) {
                     $this->total_rechargement[$result->pos_id] = $result->total_amount;
                 }
@@ -184,7 +184,7 @@ class AnalystController extends Controller
             }
         } catch (\Exception $e) {
             // Handle exceptions and return an error response
-            Log::info(json_encode($e->getMessages()));
+            Log::info(json_encode($e));
         }
     }
 
