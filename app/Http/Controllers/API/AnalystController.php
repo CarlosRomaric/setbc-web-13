@@ -175,8 +175,9 @@ class AnalystController extends Controller
             $results = DB::connection('mysql_push')->select($query, $pos_ids);
 
             if ($results) {
+                Log::info(json_encode($result));
                 foreach ($results as $result) {
-                    $this->total_rechargement[$result['pos_id']] = $result['total_amount'];
+                    $this->total_rechargement[$result->pos_id] = $result->total_amount;
                 }
             } else {
                 Log::info("No records found for the specified POS IDs with sens=\'c\'");
