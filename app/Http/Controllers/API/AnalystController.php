@@ -101,7 +101,7 @@ class AnalystController extends Controller
                         'montant_push'=>$montant_push,
                         'montant_espece'=>$montant_total-$montant_push,
                         'montant_total'=>$montant_total,
-                        'solde_push'=>$this->cooperative_solde,
+                        'solde_cooperative'=>$this->cooperative_solde,
                         'solde_delegue'=>$this->solde_delegue,
                         'volume'=>$this->getVolume($agri),
                         'offset'=>0                  
