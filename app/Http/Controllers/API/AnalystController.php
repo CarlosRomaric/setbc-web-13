@@ -56,8 +56,6 @@ class AnalystController extends Controller
 
         if($request->key == '123panleys')
         {
-            $this->importCsv();
-
             $agribusiness = Agribusiness::whereNotIn('id',$excludes)->get();
             $arrayData = [];
             foreach($agribusiness as $agri)
@@ -152,6 +150,50 @@ class AnalystController extends Controller
 
 
     }
+
+    public function getTotalAmountForPosIds($pos_ids)
+    {
+        try {
+            // Replace these with your database connection details
+            $hostname = 'your_hostname';
+            $database = 'your_database';
+            $username = 'your_username';
+            $password = 'your_password';
+
+
+            // Create a comma-separated list of placeholders for the IN clause
+            $pos_id_placeholders = implode(',', array_fill(0, count($pos_ids), '?'));
+
+            // SQL query to get the sum of amount from t_va_transaction with sens='c' for multiple POS IDs
+            $query = "
+                SELECT p.id AS pos_id, SUM(vt.amount) AS total_amount
+                FROM t_pos AS p
+                JOIN t_pos_employee AS pe ON p.id = pe.pos_id
+                JOIN t_virtual_account AS va ON pe.virtual_account_id = va.id
+                JOIN t_va_transaction AS vt ON va.`number` = vt.account_va
+                WHERE p.id IN ($pos_id_placeholders)
+                AND vt.sens = 'c'
+                GROUP BY p.id
+            ";
+
+            // Use Laravel's DB facade to execute the query
+            $results = DB::select($query, $pos_ids);
+
+            if ($results) {
+                foreach ($results as $result) {
+                    $this->total_rechargement[$result['pos_id']] = $result['total_amount'];
+                }
+            } else {
+                Log::info("No records found for the specified POS IDs with sens=\'c\'");
+            }
+        } catch (\Exception $e) {
+            // Handle exceptions and return an error response
+            Log::info(json_encode($e->getMessages()));
+        }
+    }
+
+
+
 
 
     public function importCsv()
