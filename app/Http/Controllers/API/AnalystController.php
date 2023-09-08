@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
+
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Models\Agribusiness;
@@ -55,7 +56,9 @@ class AnalystController extends Controller
             'a26186e2-1b1c-4b81-b90d-dd65ed45a517'=>101725
         ];
 
-        if($request->key == '123panleys')
+
+
+        if( auth()->user()->isPanelysAgent() OR auth()->user()->isDeveloper())
         {
             $agribusiness = Agribusiness::whereNotIn('id',$excludes)->get();
             $this->getTotalAmountForPosIds($agribusiness->pluck('pos_id')->toArray());
@@ -78,7 +81,7 @@ class AnalystController extends Controller
                         'montant_push'=>$montant_push,
                         'montant_espece'=>$montant_total-$montant_push,
                         'montant_total'=>$montant_total,
-                        'solde_push'=>str_replace(" ",'',$this->cooperative_solde),
+                        'solde_cooperative'=>str_replace(" ",'',$this->cooperative_solde),
                         'solde_delegue'=>$this->solde_delegue,
                         'volume'=>$this->getVolume($agri),
                         'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,                  
