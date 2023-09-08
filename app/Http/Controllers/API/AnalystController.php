@@ -169,6 +169,7 @@ class AnalystController extends Controller
                 WHERE p.id IN ($pos_id_placeholders)
                 AND vt.sens = 'C'
                 AND vt.creation_date >='2023-06-12 00:00:00'
+                AND vt.transaction_type = 12
                 GROUP BY p.id
             ";
 
