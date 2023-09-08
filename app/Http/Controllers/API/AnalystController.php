@@ -11,6 +11,7 @@ use App\Models\PurchaseItems;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
 use Log;
+use DB;
 class AnalystController extends Controller
 {
     /**
