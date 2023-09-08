@@ -155,13 +155,6 @@ class AnalystController extends Controller
     public function getTotalAmountForPosIds($pos_ids)
     {
         try {
-            // Replace these with your database connection details
-            $hostname = 'your_hostname';
-            $database = 'your_database';
-            $username = 'your_username';
-            $password = 'your_password';
-
-
             // Create a comma-separated list of placeholders for the IN clause
             $pos_id_placeholders = implode(',', array_fill(0, count($pos_ids), '?'));
 
@@ -178,7 +171,7 @@ class AnalystController extends Controller
             ";
 
             // Use Laravel's DB facade to execute the query
-            $results = DB::select($query, $pos_ids);
+            $results = DB::connection('mysql_push')->select($query, $pos_ids);
 
             if ($results) {
                 foreach ($results as $result) {
