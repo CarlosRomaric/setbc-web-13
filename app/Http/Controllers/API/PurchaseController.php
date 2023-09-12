@@ -46,7 +46,7 @@ class PurchaseController extends Controller
             ->where('user_id', $request->user()->id)
             ->filter($request->only('search'))
             ->fromYear($request->only('year_id'))
-            ->take(10)
+            ->take(100)
             ->get();
 
         return response()->json($data, 200);
