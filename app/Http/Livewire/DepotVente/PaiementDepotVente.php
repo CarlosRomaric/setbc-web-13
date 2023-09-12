@@ -18,6 +18,7 @@ class PaiementDepotVente extends ModalComponent
     public $posId;
     public $result;
     public $errorReason;
+    public $loading = false;
 
     public function mount(Depotvente $depotvente){
         $this->depotvente = $depotvente;
@@ -28,17 +29,58 @@ class PaiementDepotVente extends ModalComponent
         $this->posId = auth()->user()->agribusiness->pos_id;
       
     }
+    public function getListeners()
+    {
+    	return [
+        	'denied',
+    	  	'dismissed',
+            'payerClik'=>'save'
+    	];
+	}
+
+    public function denied(){
+           
+                $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
+                if($this->result==false){
+                    $this->alert('warning', 'Api temporairement indisponible');
+                }else {
+                    if($this->result->statuts==true){
+                        $this->alert('success', 'Rechargement effectué avec succès');
+	                    $this->closeModal();
+                    }else{
+                        $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
+                    }
+                }
+    }
+
+    public function cancelled() 
+    {
+        
+    }
     
     public function save(){
-        try {
-        $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
-        }catch(Exception $e) {
-        	$this->errorReason = $e->getMessage();
-        }
+        //    try {
+        //     $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
+        //     }catch(Exception $e) {
+        //         $this->errorReason = $e->getMessage();
+        //     }
+        $this->loading = true;
+        $this->alert('warning', 'le recharement sera effectué', [
+           'showDenyButton' => true,
+           'denyButtonText' => 'Confirmer',
+           'showCancelButton' => true,
+           'cancelButtonText' => 'Annuler',
+           'onDenied' => 'denied',
+           'onDismissed' => 'cancelled',
+           'timer' => 30000,
+       ]);
+
+       sleep(1);
+       $this->loading = false;
     }
    
-    public function render()
-    {
-        return view('livewire.depot-vente.paiement-depot-vente');
-    }
+    // public function render()
+    // {
+    //     return view('livewire.depot-vente.paiement-depot-vente');
+    // }
 }

@@ -21,4 +21,8 @@ class Delegation extends Model
         return $this->hasMany(Agribusiness::class);
     }
 
+    public function lots()
+    {
+        return $this->hasMany(Lot::class);
+    }
 }

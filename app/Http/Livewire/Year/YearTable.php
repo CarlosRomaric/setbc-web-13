@@ -180,7 +180,7 @@ class YearTable extends DataTableComponent
 
                         return view('backend.actions.html', compact('data'));
                     }),
-                Column::make('Quantitée attendue (KG)')
+                Column::make('Quantité attendue (KG)')
                     ->format(function($value, $column, $row) {
 
                         $data = 0;
@@ -201,7 +201,7 @@ class YearTable extends DataTableComponent
 
                         return view('backend.actions.html', compact('data'));
                     }),
-                Column::make('Quantitée achetée (KG)')
+                Column::make('Quantité achetée (KG)')
                     ->format(function($value, $column, $row) {
 
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
@@ -247,7 +247,7 @@ class YearTable extends DataTableComponent
             ];
         }else{
             return [
-                Column::make('Spéculation')
+                Column::make('Produit')
                     ->format(function($value, $column, $row) {
                         return $row->speculation->speculation_name;
                     }),
@@ -288,7 +288,7 @@ class YearTable extends DataTableComponent
 
                         return view('backend.actions.html', compact('data'));
                     }),
-                Column::make('Quantitée attendue (KG)')
+                Column::make('Quantité attendue (KG)')
                     ->format(function($value, $column, $row) {
 
                         $data = 0;
@@ -309,7 +309,7 @@ class YearTable extends DataTableComponent
 
                         return view('backend.actions.html', compact('data'));
                     }),
-                Column::make('Quantitée achetée (KG)')
+                Column::make('Quantité achetée (KG)')
                     ->format(function($value, $column, $row) {
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
                             $data = $row->purchases->reduce(function ($total, $purchase) {

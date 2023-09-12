@@ -46,12 +46,21 @@ class PurchaseTable extends DataTableComponent
             }else{
                 $status = 'PAIEMENT EN ATTENTE';
             }
+            
+            $depotventes='';
+
+            if(!empty($row->depotventes->toArray())){
+                $depotventes = 'DEPOT VENTE';
+            }else{
+                $depotventes = '';
+            }
+
             $data[]=[
                 'Ref/Date'=>$row->reference.' / '. date_format_fr($row->created_at),
                 'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
-                'Type d\'achat/statut'=>$row->origin.' - '.$status,
+                'Type d\'achat/statut'=>$row->origin.' - '.$status.' - '.$depotventes,
                 'Coût (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0)),
@@ -102,7 +111,7 @@ class PurchaseTable extends DataTableComponent
         		->format(function ($value, $column, $row) {
                     return view('backend.purchase.origin', compact('row'));
                 }),
-            Column::make('Coût (FCFA)', 'id')
+            Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
                     return format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;

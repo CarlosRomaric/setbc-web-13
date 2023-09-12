@@ -118,15 +118,14 @@ class ChargementTable extends DataTableComponent
             //     return $row->user->firstname.' '.$row->user->lastname;
 
             // }),
-            Column::make('Quantité (Kg)','quantity'),
+            Column::make('Quantité demandée (Kg)','quantity'),
             Column::make('Quantité chargée (Kg)')
             ->format(function ($value, $column, $row) {
                 return $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0);
             }),
-            Column::make('Spéculation')
-            
+            Column::make('Produit')
             ->format(function ($value, $column, $row) {
                
                 return $row->speculation->speculation_name;
@@ -219,7 +218,8 @@ class ChargementTable extends DataTableComponent
             ->orderByDesc('created_at')
             ->whereIn('user_id', $userCoopId)
             ->when($this->getFilter('search'), function ($query, $search) {
-                // $query->where('delegation_name', 'like', '%'.$search.'%');
+                $query->where('reference', 'like', '%'.$search.'%');
+                $query->where('quantity', 'like', '%'.$search.'%');
             });
            
             return $chargements;
@@ -233,7 +233,15 @@ class ChargementTable extends DataTableComponent
             ->orderByDesc('created_at')
             ->where('user_id', auth()->user()->id)
             ->when($this->getFilter('search'), function ($query, $search) {
-                // $query->where('delegation_name', 'like', '%'.$search.'%');
+
+                 $query->where('reference', 'like', '%'.$search.'%');
+                 $query->orWhere('quantity', 'like', '%'.$search.'%');
+                 $query->orWhere('status', 'like', '%'.$search.'%');
+                 $query->orWhere('date', 'like', '%'.date("d-m-Y",strtotime($search)).'%');
+                 $query->orWhereHas('speculation', function($query) use ($search){
+                        $query->where('speculation_name', 'like','%'.$search.'%');
+                 });
+
             });
         }
 

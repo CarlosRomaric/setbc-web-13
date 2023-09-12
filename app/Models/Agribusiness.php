@@ -24,6 +24,13 @@ class Agribusiness extends Model
         return $this->belongsTo(Delegation::class);
     }
 
+    public function lots()
+    {
+        return $this->hasMany(Lot::class);
+    }
+
+
+
     public function getToken()
     {
         $username = config('panelys-push.username');

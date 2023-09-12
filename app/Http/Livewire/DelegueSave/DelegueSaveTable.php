@@ -85,11 +85,11 @@ class DelegueSaveTable extends DataTableComponent
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
-                Column::make('Nom et prénoms')
+                Column::make('Nom et prenoms')
                     ->format(function ($value, $column, $row) {
                         return view('backend.user.fullname', compact('row'));
                     }),
-                Column::make('Email', 'email'),
+                // Column::make('Email', 'email'),
                 Column::make('Contact', 'phone')
                     ->format(function($value, $column, $row){
                         return view('backend.user.phone-splitter', compact('row'));
@@ -122,11 +122,11 @@ class DelegueSaveTable extends DataTableComponent
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
-                Column::make('Nom et prénoms')
+                Column::make('Nom et prenoms')
                     ->format(function ($value, $column, $row) {
                         return view('backend.user.fullname', compact('row'));
                     }),
-                Column::make('Email', 'email'),
+                // Column::make('Email', 'email'),
                 Column::make('Contact', 'phone')
                     ->format(function($value, $column, $row){
                         return view('backend.user.phone-splitter', compact('row'));

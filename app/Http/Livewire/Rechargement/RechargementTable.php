@@ -74,8 +74,9 @@ class RechargementTable extends DataTableComponent
     {
         return [
             Column::make('Intitulé','title')->sortable(),
-            Column::make('Utilisateur','user_id')
+            Column::make('Utilisateur','autor')
                 ->format(function($value, $column, $row) {
+                    //dump($row);
                     return $row->user->lastname.' '.$row->user->firstname;
                 }),
             Column::make('Montant','amount')
@@ -85,7 +86,6 @@ class RechargementTable extends DataTableComponent
                 ->sortable(),
             Column::make('Date de la demande','created_at')
                 ->format(function($value, $column, $row) {
-                    
                     return date('d-m-Y H:i:s',strtotime($value));
                 })
                 ->sortable(),
@@ -101,11 +101,12 @@ class RechargementTable extends DataTableComponent
         return Rechargement::query()
             ->orderBy('created_at','DESC')
         	->where('user_id','=',auth()->user()->id)
+            ->with('user')
             ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('name', 'like', '%'.$search.'%');
-                // $query->orWhere('type', 'like', '%'.$search.'%');
-                // $query->orWhere('price', 'like', '%'.$search.'%');
-                // // $query->orWhere('price', 'like', '%'.$search.'%');
+                $query->where('autor', 'like', '%'.$search.'%');
+                $query->orWhere('title', 'like', '%'.$search.'%');
+                $query->orWhere('amount', 'like', '%'.$search.'%');
+                $query->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
             });
     }
 }

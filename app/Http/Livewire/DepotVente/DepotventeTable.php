@@ -108,7 +108,11 @@ class DepotventeTable extends DataTableComponent
     }
 
     
-   
+    public function paiementDepotVente()
+    {
+        //dump('bonjour');
+        $this->emit('payerClick');
+    }
 
     // public function query():Builder {
     //     //Log::info("inside query");
@@ -142,6 +146,9 @@ class DepotventeTable extends DataTableComponent
                         $query->orWhere('firstname', 'like', '%'.$search.'%');
                         $query->orWhere('phone', 'like', '%'.$search.'%');
                         $query->orWhere('civility', 'like', '%'.$search.'%');
+                    });
+                    $query->orWhereHas('purchase',function($query) use ($search){
+                        $query->where('reference','like', '%'.$search.'%');
                     });
                 }); 
                 

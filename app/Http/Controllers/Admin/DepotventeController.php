@@ -42,11 +42,11 @@ class DepotventeController extends Controller
         }, 0)). ' FCFA';
 
 
-        $quantiteTotal = $depotventes->reduce(function($total, $depotventesItem){
+        $quantiteTotal = ($depotventes->reduce(function($total, $depotventesItem){
             return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
                 return $total + $item->weight;
             }, 0);
-        }, 0). ' Kg';
+        }, 0)/1000). 'T';
 
         $currentUser = Auth::user();
         session()->put('currentUser',$currentUser);

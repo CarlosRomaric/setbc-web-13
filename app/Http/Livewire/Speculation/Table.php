@@ -76,6 +76,10 @@ class Table extends DataTableComponent
 
     public function query(): Builder
     {
-        return Speculation::query()->orderByDesc('name');
+        return Speculation::query()->orderByDesc('name')
+        ->when($this->getFilter('search'), function($query, $search){
+            $query->where('name','like','%'.$search.'%');
+        });
+
     }
 }

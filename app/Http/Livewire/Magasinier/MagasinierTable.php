@@ -104,7 +104,7 @@ class MagasinierTable extends DataTableComponent
         return [
             Column::make('Matricule', 'reference')
                 ->sortable(),
-            Column::make('Nom et prénoms', 'lastname')
+            Column::make('Nom et prenoms', 'lastname')
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.fullname', compact('row'));
                 })

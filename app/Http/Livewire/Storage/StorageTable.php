@@ -108,6 +108,7 @@ class StorageTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                 	return view('backend.storage.agri-buyer', compact('row'));
                 }),
+           /*     
             Column::make('Qté Receptionée Café (Kg)','id')
                 ->format(function ($value, $column, $row) {
                     return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
@@ -132,6 +133,7 @@ class StorageTable extends DataTableComponent
                             }, 0));
                     }, 0);
                 }),
+            */
             Column::make('Qté en stock Café (Kg)')
                 ->format(function ($value, $column, $row) {
                     return  $row->CafeStock;

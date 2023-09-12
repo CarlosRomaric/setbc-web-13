@@ -37,7 +37,21 @@ class SealedTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel()
+;        return Excel::download(new ExportExcel($data), 'document-liste-des-scellés-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public  function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+           $data[]=[
+                'Code'=>$row->code,
+                'Délégué'=>$row->purchaseItem->purchase->user->lastname.' '.$row->purchaseItem->purchase->user->firstname,
+                'Producteur'=>$row->purchaseItem->purchase->farmer->lastname.' '.$row->purchaseItem->purchase->farmer->firstname,
+                'Date du scanne'=> date_format_fr($row->updated_at),
+           ];
+        }
+        return $data;
     }
 
     public function mount()
@@ -72,19 +86,39 @@ class SealedTable extends DataTableComponent
                 ->sortable(),
             Column::make('Délégué')
                 ->format(function ($value, $column, $row) {
-
-                    return $row->purchaseItem->purchase->user->lastname.' '.$row->purchaseItem->purchase->user->firstname;
+                    if(isset($row->purchaseItem->purchase->user->lastname) && ($row->statut="USED")){
+                        //dump($row->purchaseItem->purchase->user->agribusiness());
+                        return $row->purchaseItem->purchase->user->lastname.' '.$row->purchaseItem->purchase->user->firstname;
+                    }
+                   
 
                 }),
             Column::make('Producteur')
                 ->format(function ($value, $column, $row) {
-
-                    return $row->purchaseItem->purchase->farmer->lastname.' '.$row->purchaseItem->purchase->farmer->firstname;
+                   
+                    if(isset($row->purchaseItem->purchase->farmer->lastname) && ($row->statut="USED")){
+                       
+                        return $row->purchaseItem->purchase->farmer->lastname.' '.$row->purchaseItem->purchase->farmer->firstname;
+                    }
+                   
                 }),
-            Column::make('Date du scanne')
+            
+            Column::make('Date d\'utilisation')
                 ->format(function ($value, $column, $row) {
-
-                    return $row->updated_at;
+                    if($row->statut=='USED'){
+                        return date_format_fr($row->updated_at);
+                    }
+                   
+                })
+            ->sortable(),
+            Column::make('Status')
+                ->format(function ($value, $column, $row) {
+                    if($row->statut=='USED'){
+                        return 'utilisé';
+                    }else{
+                        return 'Non utilisé';
+                    }
+                    
                 })
             ->sortable()
         ];
@@ -93,12 +127,12 @@ class SealedTable extends DataTableComponent
     public function query(): Builder
     {
         $this->lot_id =session()->get('lot_id');
-    
-        return Sealed::query()
+       
+            return Sealed::query()
             ->with(['lot','purchaseItem'])
             ->whereHas('lot', function ($query) {
                 $query->where('lot_id', '=', $this->lot_id );
-                $query->where('statut', '=', 'USED');
+                //$query->where('statut', '=', 'USED');
             })
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->whereHas('lot', function ($query) use ($search) {

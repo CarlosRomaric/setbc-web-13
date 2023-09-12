@@ -11,8 +11,25 @@ class PurchaseItem extends Model
         return $this->belongsTo(Purchase::class);
     }
 
+    public function sealed()
+    {
+        return $this->belongsTo(Sealed::class,'code','code');
+    }
+
     public function verifiedPurchaseItem()
     {
         return $this->hasMany(VerifiedPurchaseItem::class);
+    }
+
+    public function getStatusAttribute()
+    {
+        $chargementItems = ChargementItem::with('sealed')->get();
+        $codeChargement = $chargementItems->pluck('sealed.code')->toArray();
+
+        if (in_array($this->code, $codeChargement)) {
+            return "chargé";
+        } else {
+            return "non chargé";
+        }
     }
 }

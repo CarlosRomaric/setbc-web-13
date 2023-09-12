@@ -119,18 +119,18 @@ class PaiementFailedTable extends DataTableComponent
                   ->format(function($value, $column, $row) {
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
-               Column::make('Expéditeur', 'sender')
+               Column::make('Numéro Délégué', 'sender')
                 ->format(function ($value, $column, $row) {
                         //dd($row->phone);
                         return view('backend.user.phone-splitter',compact('row'));
                 }),
 
-               Column::make('Destinataire', 'receiver')
+               Column::make('Numéro Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
                     return view('backend.user.phone-splitter',compact('row'));
                 }),
-               Column::make('Montant (XOF)')
+               Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
                        return format_amount($row->amount); 
                    }),
@@ -157,18 +157,18 @@ class PaiementFailedTable extends DataTableComponent
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
                
-               Column::make('Expéditeur', 'sender')
+               Column::make('Numéro Délégué', 'sender')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
                     return view('backend.user.phone-splitter',compact('row'));
                 }),
              
-               Column::make('Destinataire', 'receiver')
+               Column::make('Numéro Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
                     return view('backend.user.phone-splitter',compact('row'));
                 }),
-               Column::make('Montant (XOF)')
+               Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
                        return format_amount($row->amount); 
                    }),

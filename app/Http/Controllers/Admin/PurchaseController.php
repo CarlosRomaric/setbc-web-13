@@ -52,11 +52,12 @@ class PurchaseController extends Controller
      * @return Application|Factory|View
      * @throws AuthorizationException
      */
-    public function show(Purchase $purchase)
+    public function show(Purchase $purchase, $code=null)
     {
         $this->authorize('ACHAT DETAIL');
+        $code = $code;
 
-        return view('backend.purchase.show', compact('purchase'));
+        return view('backend.purchase.show', compact('purchase','code'));
     }
 
 

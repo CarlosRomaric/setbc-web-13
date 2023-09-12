@@ -31,8 +31,21 @@ class CertificationTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
     }
+    
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+           $data[]=[
+            'Nom'=>$row->name,
+            'Code'=>$row->code,
+            'Spéculation'=>$row->speculation ? $row->speculation->speculation_name : "",
+           ];
+        }
+        return $data;
+    }   
 
     public function destroySelected()
     {

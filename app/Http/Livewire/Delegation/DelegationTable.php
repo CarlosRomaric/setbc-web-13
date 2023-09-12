@@ -81,7 +81,7 @@ class DelegationTable extends DataTableComponent
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-            Column::make('Prénom responsable','manager_firstname')
+            Column::make('Prenom responsable','manager_firstname')
         		->format(function ($value, $column, $row) {
                 
                 	$data = "<b>$row->manager_firstname</b>";
@@ -127,6 +127,9 @@ class DelegationTable extends DataTableComponent
         ->orderByDesc('delegation_name')
         ->when($this->getFilter('search'), function ($query, $search) {
             $query->where('delegation_name', 'like', '%'.$search.'%');
+            $query->where('manager_firstname', 'like', '%'.$search.'%');
+            $query->where('manager_lastname', 'like', '%'.$search.'%');
+            $query->where('manager_phone', 'like', '%'.$search.'%');
         });
     }
 }

@@ -1,6 +1,11 @@
 <div class="flex flex-col">
 	<div class="uppercase font-bold">
-		{{ $row->origin }}
+    @if ($row->origin=="ONLINE")
+      EN LIGNE
+      @else
+       Hors ligne
+    @endif
+		
     </div>
     @if($row->status == 'PAYE')
     <div class="uppercase text-green-600 font-bold">
@@ -11,16 +16,16 @@
         <div class="uppercase text-red-600 font-bold">
         PAIEMENT EN ATTENTE
         </div>
-       
-      @if(isset($row->depotventes->count()))
-          @foreach ($row->depotventes as $dp)
-             @if($dp->purchase->id == $row->id)
+          
+
+        @if(!empty($row->depotventes->toArray()))
+    
              <div class="uppercase text-red-600 font-bold">
               DEPOT-VENTE
              </div>
-             @endif
-          @endforeach
-       
-      @endif
+             
+        @endif
+     
+
     @endif
 </div>
