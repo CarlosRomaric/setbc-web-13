@@ -38,9 +38,11 @@ class DepotventeController extends Controller
             return $dp->purchase->purchaseItems->sum('weight');
         });
         
+        $utilise = array_sum($depotventes->toArray());
 
         return response()->json([
-            'depotVentesWeights'=>  array_sum($depotventes->toArray()) 
+            'depotVentesUtilise'=>  $utilise,
+            'depotVentesRestant'=>  40000 - $utilise
         ]);
     }
 
