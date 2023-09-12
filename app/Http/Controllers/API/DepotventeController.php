@@ -30,6 +30,20 @@ class DepotventeController extends Controller
         return response()->json($depotventes);
     }
 
+    public function limite(Request $request)
+    {
+        $user = auth()->user();
+        $agribusiness = $user->agribusiness;
+        $depotventes =$agribusiness->depotventes->map(function($dp){
+            return $dp->purchase->purchaseItems->sum('weight');
+        });
+        
+
+        return response()->json([
+            'depotVentesWeights'=>  array_sum($depotventes->toArray()) 
+        ]);
+    }
+
     public function storeFromSms(Request $request)
     {
 

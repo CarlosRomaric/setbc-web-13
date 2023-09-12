@@ -58,6 +58,7 @@ Route::prefix('v1/')->group(function () {
     Route::post('purchase/store', [PurchaseController::class, 'store']);
     Route::post('depotvente/store',[DepotventeController::class,'store']);
     Route::post('depotvente/sms',[DepotventeController::class,'storeFromSms']);
+    Route::get('depotvente/limite',[DepotventeController::class,'limite']);
     Route::get('depotvente',[DepotventeController::class,'index']);
 
     Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
