@@ -39,7 +39,7 @@ class PasswordReset extends Command
     {
         $user = User::whereUsername($this->option('user'))->first();
         $user_password = $user->password;
-        $user->password = bcrypt(env('DEFAULT_PASS'));
+        $user->password = bcrypt('12345678');
         $user->save();
         for ($i=0; $i < 10; $i++) { 
             print($i);
