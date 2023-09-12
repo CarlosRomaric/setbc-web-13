@@ -73,6 +73,8 @@ class RechargementController extends Controller
 
 
 
+            }else{
+                return response()->json("Invalid Request");
             }
 
 
