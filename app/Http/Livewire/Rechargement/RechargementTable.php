@@ -33,7 +33,21 @@ class RechargementTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-historique-rechargement'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+          $data[]= [
+            'Intitulé'=>$row->title,
+            'Utilisateur'=>$row->user->lastname.' '.$row->user->firstname,
+            'Montant (FCFA)'=>$row->amount,
+            'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+          ];
+        }
+        return $data;
     }
 
     public function destroySelected()
@@ -60,8 +74,9 @@ class RechargementTable extends DataTableComponent
     {
         return [
             Column::make('Intitulé','title')->sortable(),
-            Column::make('Utilisateur','user_id')
+            Column::make('Utilisateur','autor')
                 ->format(function($value, $column, $row) {
+                    //dump($row);
                     return $row->user->lastname.' '.$row->user->firstname;
                 }),
             Column::make('Montant','amount')
@@ -86,11 +101,12 @@ class RechargementTable extends DataTableComponent
         return Rechargement::query()
             ->orderBy('created_at','DESC')
         	->where('user_id','=',auth()->user()->id)
+            ->with('user')
             ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('name', 'like', '%'.$search.'%');
-                // $query->orWhere('type', 'like', '%'.$search.'%');
-                // $query->orWhere('price', 'like', '%'.$search.'%');
-                // // $query->orWhere('price', 'like', '%'.$search.'%');
+                $query->where('autor', 'like', '%'.$search.'%');
+                $query->orWhere('title', 'like', '%'.$search.'%');
+                $query->orWhere('amount', 'like', '%'.$search.'%');
+                $query->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
             });
     }
 }

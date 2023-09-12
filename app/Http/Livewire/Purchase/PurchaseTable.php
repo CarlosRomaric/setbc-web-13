@@ -34,7 +34,44 @@ class PurchaseTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-historique-des-achats-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            if($row->status == 'PAYE'){
+                $status = 'PAIEMENT EFFECTUÉ';
+            }else{
+                $status = 'PAIEMENT EN ATTENTE';
+            }
+            
+            $depotventes='';
+
+            if(!empty($row->depotventes->toArray())){
+                $depotventes = 'DEPOT VENTE';
+            }else{
+                $depotventes = '';
+            }
+
+            $data[]=[
+                'Ref/Date'=>$row->reference.' / '. date_format_fr($row->created_at),
+                'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->weight;
+                }, 0),
+                'Type d\'achat/statut'=>$row->origin.' - '.$status.' - '.$depotventes,
+                'Coût (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0)),
+                'Montant réglé : carte / espèce (FCFA)'=>format_amount($row->amount_push).' / '.format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0) - $row->amount_push),
+                'Producteur'=>$row->farmer->lastname.' '.$row->farmer->firstname.' '.$row->farmer->phone,
+                'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+            ];
+        }
+        return $data;
     }
 
     public function destroySelected()
@@ -74,7 +111,7 @@ class PurchaseTable extends DataTableComponent
         		->format(function ($value, $column, $row) {
                     return view('backend.purchase.origin', compact('row'));
                 }),
-            Column::make('Coût (FCFA)', 'id')
+            Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
                     return format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;

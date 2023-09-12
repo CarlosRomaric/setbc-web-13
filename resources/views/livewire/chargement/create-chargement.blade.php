@@ -35,10 +35,10 @@
 
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                        Spéculation
+                        Produit
                     </label>
                     <select id="speculation" wire:model.lazy="speculation" wire:change="toggleStores"  style="width:280px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
-                    <option value="">Sélectionnez une spéculation</option>
+                    <option value="">Sélectionnez un produit</option>
                         @foreach(App\Models\Speculation::All() as $speculation)
                             <option value="{{ $speculation->id }}" {{session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>
                         @endforeach

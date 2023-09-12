@@ -39,7 +39,36 @@ class ChargementTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        //dd($data);
+        return Excel::download(new ExportExcel($data), 'document-liste-des-chargemeents-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            $storage='';
+            if(isset($row->storages[0]))
+            {
+                $storage = Storage::where('id','=',$row->storages[0]->id)->first();
+                $storage = $storage->name;
+            }else{
+                $storage= 'aucun magasin';
+            }
+
+            $data[] = [
+                'Référence'=>$row->reference,
+                'Magasin'=>$storage,
+                'Quantité demandé (Kg)'=>$row->quantity,
+                'Quantité chargée (Kg)'=>$row->chargementItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0),
+                'Spéculation'=> $row->speculation->speculation_name,
+                'statut'=>$row->status,
+                'Date'=>date("d-m-Y",strtotime($row->date)),
+            ];
+        }
+        return $data;
     }
 
     public function mount()
@@ -89,15 +118,14 @@ class ChargementTable extends DataTableComponent
             //     return $row->user->firstname.' '.$row->user->lastname;
 
             // }),
-            Column::make('Quantité (Kg)','quantity'),
+            Column::make('Quantité demandée (Kg)','quantity'),
             Column::make('Quantité chargée (Kg)')
             ->format(function ($value, $column, $row) {
                 return $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0);
             }),
-            Column::make('Spéculation')
-            
+            Column::make('Produit')
             ->format(function ($value, $column, $row) {
                
                 return $row->speculation->speculation_name;
@@ -190,7 +218,8 @@ class ChargementTable extends DataTableComponent
             ->orderByDesc('created_at')
             ->whereIn('user_id', $userCoopId)
             ->when($this->getFilter('search'), function ($query, $search) {
-                // $query->where('delegation_name', 'like', '%'.$search.'%');
+                $query->where('reference', 'like', '%'.$search.'%');
+                $query->where('quantity', 'like', '%'.$search.'%');
             });
            
             return $chargements;
@@ -204,7 +233,15 @@ class ChargementTable extends DataTableComponent
             ->orderByDesc('created_at')
             ->where('user_id', auth()->user()->id)
             ->when($this->getFilter('search'), function ($query, $search) {
-                // $query->where('delegation_name', 'like', '%'.$search.'%');
+
+                 $query->where('reference', 'like', '%'.$search.'%');
+                 $query->orWhere('quantity', 'like', '%'.$search.'%');
+                 $query->orWhere('status', 'like', '%'.$search.'%');
+                 $query->orWhere('date', 'like', '%'.date("d-m-Y",strtotime($search)).'%');
+                 $query->orWhereHas('speculation', function($query) use ($search){
+                        $query->where('speculation_name', 'like','%'.$search.'%');
+                 });
+
             });
         }
 

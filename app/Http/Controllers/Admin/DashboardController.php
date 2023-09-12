@@ -323,7 +323,7 @@ class DashboardController extends Controller
 
     private function number_bags()
     {
-        if(auth()->user()->isAgribusinessAdmin()){
+        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg()){
             $total_bags = Purchase::where('year_id','=',$this->year_id)
                             ->with('user')
                             ->whereHas('user', function ($query){

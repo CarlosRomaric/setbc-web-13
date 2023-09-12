@@ -35,6 +35,10 @@ class PisteurTable extends DataTableComponent
         return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
     }
 
+    public function getDataForExcel(){
+        
+    }
+
     public function destroySelected()
     {
         if ($this->selectedKeys() < 1) {

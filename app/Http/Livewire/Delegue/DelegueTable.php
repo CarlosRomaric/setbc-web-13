@@ -39,7 +39,72 @@ class DelegueTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
+                $data[]=[
+                    'Matricule'=>$row->reference,
+                    'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
+                    'Contact'=>$row->phone,
+                    'Coopérative'=>$row->cooperative,
+                    'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                                    return $t + $item->weight;
+                                                }, 0));
+                                        }, 0),
+                    'Qte livrée (Kg)'=>$row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                                                    return $total + $purchase_item->weight;
+                                                }, 0));
+                                            }, 0));
+                                    }, 0),
+                    
+                   ];
+            }else{
+                    $token = $row->getToken();
+                    $solde = '';
+        			if($token==false){
+                        $solde =  'Solde indisponible';
+                    }
+                	$object_solde = $row->getSoldeByUser($token);
+                
+                	if(isset($object_solde->object) && count($object_solde->object)>0){
+                        $solde=format_amount($object_solde->object[0]->balance).' FCFA';
+                    }else{
+                        $solde='0';
+                    }
+                    	
+                
+                $data[]=[
+                    'Matricule'=>$row->reference,
+                    'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
+                    'Contact'=>$row->phone,
+                    'Coopérative'=>$row->agribusiness->sigle,
+                    'solde (FCFA)'=>$solde,
+                    'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                                    return $t + $item->weight;
+                                                }, 0));
+                                        }, 0),
+                    'Qte livrée (Kg)'=>$row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                                                    return $total + $purchase_item->weight;
+                                                }, 0));
+                                            }, 0));
+                                    }, 0),
+                    
+                   ];
+            }
+           
+        }
+        return $data;
     }
 
     public function destroySelected()
@@ -77,7 +142,7 @@ class DelegueTable extends DataTableComponent
             ->format(function($value, $column, $row){
                 return view('backend.user.phone-splitter', compact('row'));
             }),
-            Column::make('Coopérative', 'cooperative')
+            Column::make('Coopérative',)
             ->format(function($value, $column, $row){
                 return $row->agribusiness->sigle;
             })
@@ -94,20 +159,20 @@ class DelegueTable extends DataTableComponent
 
             }),
           
-            Column::make('Qte livrée (Kg)')
-                ->format(function ($value, $column, $row) {
+            // Column::make('Qte livrée (Kg)')
+            //     ->format(function ($value, $column, $row) {
 					
 			    	
-                    return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
-                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
-                                    return $total + $purchase_item->weight;
-                                }, 0));
-                            }, 0));
-                    }, 0);
+            //         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+            //             return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+            //                     return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+            //                         return $total + $purchase_item->weight;
+            //                     }, 0));
+            //                 }, 0));
+            //         }, 0);
 
                     
-                }),
+            //     }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     $nameOne = "";
@@ -134,7 +199,7 @@ class DelegueTable extends DataTableComponent
         return [
             Column::make('Matricule', 'reference')
             ->sortable(),
-            Column::make('Nom et prénoms', 'lastname')
+            Column::make('Nom et prenoms', 'lastname')
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.fullname', compact('row'));
                 })
@@ -143,11 +208,11 @@ class DelegueTable extends DataTableComponent
             ->format(function($value, $column, $row){
                 return view('backend.user.phone-splitter', compact('row'));
             }),
-            Column::make('Coopérative', 'cooperative')
-            ->format(function($value, $column, $row){
-                return $row->agribusiness->sigle;
-            })
-            ->sortable(),
+            // Column::make('Coopérative')
+            // ->format(function($value, $column, $row){
+            //     return $row->agribusiness->sigle;
+            // })
+            // ->sortable(),
             Column::make('Solde Actuel')
                 ->format(function ($value, $column, $row) {
                    
@@ -174,20 +239,20 @@ class DelegueTable extends DataTableComponent
                         }, 0);
     
                 }),
-                Column::make('Qte livrée (Kg)')
-                    ->format(function ($value, $column, $row) {
+                // Column::make('Qte livrée (Kg)')
+                //     ->format(function ($value, $column, $row) {
                         
                         
-                        return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                            return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
-                                    return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
-                                        return $total + $purchase_item->weight;
-                                    }, 0));
-                                }, 0));
-                        }, 0);
+                //         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                //             return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
+                //                     return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
+                //                         return $total + $purchase_item->weight;
+                //                     }, 0));
+                //                 }, 0));
+                //         }, 0);
     
                         
-                    }),
+                //     }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     $nameOne = "";
@@ -232,7 +297,9 @@ class DelegueTable extends DataTableComponent
                 	$query->orWhere('lastname', 'like', '%'.$search.'%');
                 	$query->orWhere('firstname', 'like', '%'.$search.'%');
                 	$query->orWhere('email', 'like', '%'.$search.'%');
-                	$query->orWhere('cooperative', 'like', '%'.$search.'%');
+                	$query->orWhereHas('agribusiness', function($query) use ($search){
+                        $query->where('sigle','like','%'.$search.'%');
+                    });
                 	$query->orWhere('phone', 'like', '%'.$search.'%');
                 	$query->orWhere('username', 'like', '%'.$search.'%');
             	});
@@ -245,6 +312,7 @@ class DelegueTable extends DataTableComponent
             ->orderByDesc('created_at')
             ->where('type', '=', 'DELEGUE')
             ->orderByDesc('created_at')
+            ->with('agribusiness')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('reference', 'like', '%'.$search.'%');
                 $query->orWhere('lastname', 'like', '%'.$search.'%');
@@ -252,6 +320,9 @@ class DelegueTable extends DataTableComponent
                 $query->orWhere('email', 'like', '%'.$search.'%');
                 $query->orWhere('phone', 'like', '%'.$search.'%');
                 $query->orWhere('username', 'like', '%'.$search.'%');
+                $query->orWhereHas('agribusiness', function($query) use ($search){
+                    $query->where('sigle','like','%'.$search.'%');
+                });
             });
     }
 

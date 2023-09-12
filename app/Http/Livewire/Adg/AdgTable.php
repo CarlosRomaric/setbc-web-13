@@ -33,7 +33,40 @@ class AdgTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            if (isset($row->sender) || isset($row->sender)) {
+                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
+                
+                // Extraire les 3 premiers chiffres
+                $firstThreeDigits = substr($numeroTelephone, 0, 3);
+    
+                // Extraire les chiffres restants
+                $remainingDigits = substr($numeroTelephone, 3);
+    
+                // Diviser la chaîne de caractères en groupes de trois chiffres
+                $groupes = str_split($remainingDigits, 2);
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+           }else {
+                $numeroTelephone =  $row->phone;
+                // Diviser la chaîne de caractères en groupes de deux chiffres
+                $groupes = str_split($numeroTelephone, 2);
+               
+                 // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = implode(' ', $groupes);
+           }
+            $data[]=[
+                'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
+                'Contact'=>$numeroTelephoneFormate
+            ];
+        }
+        return $data;
     }
 
     public function destroySelected()

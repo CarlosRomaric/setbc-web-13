@@ -39,8 +39,33 @@ class Table extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.pdf');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
     }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            $checkAgribusiness = Agribusiness::where('reference', $row->matricule)
+                            ->first();
+            $status = '';
+            if(isset($checkAgribusiness))
+            {
+                $status = 'Compte validé';
+            }else{
+                $status = 'Compte en Attente';
+            }
+          $data[]=[
+            'Matricule'=> $row->matricule,
+            'Nom Commerciale'=>$row->name,
+            'Manager'=>$row->managerfistname.' '.$row->managerlastname,
+            'Contact'=>$row->phone,
+            'Status'=> $status
+          ];
+        }
+        return $data;
+    }
+    
 
     public function destroySelected()
     {
@@ -84,7 +109,13 @@ class Table extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     $checkAgribusiness = Agribusiness::where('reference', $row->matricule)
                             ->first();
-                    return 'En attente';
+                    if(isset($checkAgribusiness))
+                    {
+                        $status = 'Compte validé';
+                    }else{
+                        $status = 'Validation PUSH en attente';
+                    }
+                    return $status;
                 })
                 ->sortable(),
 

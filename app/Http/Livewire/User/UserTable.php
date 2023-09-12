@@ -34,7 +34,46 @@ class UserTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-des-utilisateurs-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            $numeroTelephone =  $row->phone; // Numéro de téléphone sans formatage
+
+            // Diviser la chaîne de caractères en groupes de deux chiffres
+            $groupes = str_split($numeroTelephone, 2);
+        
+            // Joindre les groupes avec des espaces
+            $numeroTelephoneFormate = implode(' ', $groupes);
+            $name="";
+            if($row->type == "ACHETEUR" || $row->type == "COOPERATIVE" || $row->type=="COOPERATIVE-SUPERVISEUR" || $row->type == "DELEGUE"   || $row->type == "PISTEUR"){
+                if($row->type == "ACHETEUR"){
+                    $name= $numeroTelephoneFormate.' '. $row->buyer ? ($row->buyer->name ?: "{$row->buyer->lastname} {$row->buyer->firstname}") : "";               
+                }
+                if($row->type == "COOPERATIVE" || $row->type=="COOPERATIVE-SUPERVISEUR"){
+                    $name = $numeroTelephoneFormate;
+                }
+                if($row->type == "PISTEUR"){
+                    $name = $row->buyer->type.': '.$row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname;
+                }
+            }
+            $role  = [];
+            foreach ($row->roles as $value) {
+               $role = $value->name .' ';
+            }
+
+           $data[]=[
+               'Nom & Prénoms'=> $name,
+               'Email'=>$row->email,
+               'Role'=>$role,
+               'Crée le '=>date_format_fr($row->created_at),
+
+           ];
+        }
+        return $data;
     }
     
     public function destroySelected()
@@ -68,6 +107,7 @@ class UserTable extends DataTableComponent
             Column::make('Email', 'email'),
             Column::make('Rôles', 'roles')
                 ->format(function ($value, $column, $row) {
+                   
                     return view('backend.user.role-items', compact('value'));
                 }),
             Column::make('Crée le', 'created_at')

@@ -61,7 +61,7 @@
                                 <h1 class="text-md">{{ format_amount($farmer->totalWeigthCorrectQuery($farmer->id)) }}/{{ format_amount($farmer->getquotaFarmers()) }} </h1>
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
-                                <h1 class="text-md font-bold">Montant global reçu</h1>
+                                <h1 class="text-md font-bold">Montant total reçu</h1>
                                 <h1 class="text-md">{{ format_amount($farmer->totalAmountQuery($farmer->id)) }} <small>FCFA</small></h1>
                             </div>
                         </div>

@@ -31,7 +31,7 @@ class Table extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-speculation'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function destroySelected()
@@ -76,6 +76,10 @@ class Table extends DataTableComponent
 
     public function query(): Builder
     {
-        return Speculation::query()->orderByDesc('name');
+        return Speculation::query()->orderByDesc('name')
+        ->when($this->getFilter('search'), function($query, $search){
+            $query->where('name','like','%'.$search.'%');
+        });
+
     }
 }

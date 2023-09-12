@@ -12,7 +12,6 @@ use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Http\Livewire\ExportExcel\DepotventeExportExcel;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use App\Actions\GetSelectedYear;
 
@@ -30,7 +29,7 @@ class DepotventeTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExport();
-        return Excel::download(new DepotventeExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExport()
@@ -39,6 +38,7 @@ class DepotventeTable extends DataTableComponent
         
         foreach ($this->query()->get() as $row) {
             $data[] = [
+                'Réference'=>$row->purchase->reference,
                 'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
                 'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
@@ -57,6 +57,11 @@ class DepotventeTable extends DataTableComponent
 
     public function columns(): array{
         return [
+            Column::make('Réference','farmer_id')
+            ->format(function($value, $column, $row){
+                return $row->purchase->reference;
+            })
+            ->sortable(),
             Column::make('producteur','farmer_id')
                 ->format(function($value, $column, $row){
                     return view('backend.depot-vente.fullname', compact('row'));
@@ -103,7 +108,11 @@ class DepotventeTable extends DataTableComponent
     }
 
     
-   
+    public function paiementDepotVente()
+    {
+        //dump('bonjour');
+        $this->emit('payerClick');
+    }
 
     // public function query():Builder {
     //     //Log::info("inside query");
@@ -137,6 +146,9 @@ class DepotventeTable extends DataTableComponent
                         $query->orWhere('firstname', 'like', '%'.$search.'%');
                         $query->orWhere('phone', 'like', '%'.$search.'%');
                         $query->orWhere('civility', 'like', '%'.$search.'%');
+                    });
+                    $query->orWhereHas('purchase',function($query) use ($search){
+                        $query->where('reference','like', '%'.$search.'%');
                     });
                 }); 
                 

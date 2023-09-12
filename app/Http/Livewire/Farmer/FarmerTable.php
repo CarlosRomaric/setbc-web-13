@@ -35,8 +35,37 @@ class FarmerTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs'.date('d-m-Y-H-m').'.xlsx');
     }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            $year = (new GetSelectedYear())->run();
+
+                    $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                return $t + $item->weight;
+                            }, 0));
+                    }, 0);
+
+                    $amount_no_push = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
+                	$amount_push = format_amount($row->totalPushAmountQuery($row->id));
+
+            $data[]=[
+                'Matricule'=>$row->identifier,
+                'Nom et prénoms'=> $row->civility.' '.$row->lastname.' '.$row->firstname.' '.$row->phone,
+                'Département/Délégation'=>`$row->agribusiness ? $row->agribusiness->departement :. '-'.$row->agribusiness && $row->agribusiness->delegation ? $row->agribusiness->delegation->delegation_name : ''`,
+                'Qte vendue /Quota'=>$weight.' / '.$row->getQuotaFarmers(),
+                'Montant réglé (FCFA)'=>format_amount($row->totalAmountQuery($row->id)),
+                'Montant réglé en PUSH / CASH (FCFA)'=> $amount_push.' / '.$amount_no_push,
+                
+            ];
+        }
+        return $data;
+    }
+    
 
     public function destroySelected()
     {
@@ -57,6 +86,7 @@ class FarmerTable extends DataTableComponent
 
         $this->resetAll();
     }
+
 
     public function columns(): array
     {
@@ -87,7 +117,7 @@ class FarmerTable extends DataTableComponent
                     }, 0);
                     return $weight.' / '.$row->getQuotaFarmers();
                 }),
-            Column::make('Montant réglé')
+            Column::make('Montant réglé (FCFA)')
                 ->format(function ($value, $column, $row) {
                     return format_amount($row->totalAmountQuery($row->id));
                 }),

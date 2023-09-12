@@ -58,7 +58,13 @@
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Type d'achat</h1>
-                                <h1 class="text-md">{{ $purchase->origin }}</h1>
+                                <h1 class="text-md">
+                                    @if($purchase->origin=="ONLINE")
+                                        EN LIGNE
+                                    @else
+                                        HORS LIGNE
+                                    @endif
+                                </h1>
                                 @if($purchase->status == 'PAYE')
     								<div class="uppercase text-green-600 font-bold">
         								PAIEMENT EFFECTUÉ
@@ -70,7 +76,7 @@
    								@endif
                             </div>
                             <div class="flex flex-col bg-gray-100 p-2 mt-2">
-                                <h1 class="text-md font-bold">Spéculation</h1>
+                                <h1 class="text-md font-bold">Produit</h1>
                                 <h1 class="text-md">{{ $purchase->year->speculation->speculation_name }}</h1>
                             </div>
                         </div>
@@ -114,6 +120,15 @@
                                 </td>
                             </tr>
                             <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <td class="border-t w-full px-6 py-4">
+                                    <div class="text-md font-bold">Montant Espèce (FCFA)</div>
+                                </td>
+                                <td class="border-t w-full px-6 py-4">
+                                    {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)-$purchase->amount_push) }}
+                                </td>
+                            </tr>
+                            <tr class="bg-white">
+                                
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Montant total (FCFA)</div>
                                 </td>
@@ -121,7 +136,7 @@
                                     {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white">
+                            <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Opération effectuée par</div>
                                 </td>
@@ -141,16 +156,22 @@
                                     <th class="px-6 pt-5 pb-4">Scellé</th>
                                     <th class="px-6 pt-5 pb-4">Poids (Kg)</th>
                                     <th class="px-6 pt-5 pb-4">Montant (FCFA)</th>
-                                    <th class="px-6 pt-5 pb-4">Statut</th>
+                                    <!-- <th class="px-6 pt-5 pb-4">Statut</th> -->
                                 </tr>
                                 </thead>
                                 <tbody>
+                                   
                                     @foreach($purchase->purchaseItems as $item)
                                         <tr class="hover:bg-gray-100 focus-within:bg-gray-100">
+                                            @if(isset($code) && $item->code==$code)
+                                            
+                                            <td class="border-t w-full px-6 py-4 text-red-500">{{ $item->code }}</td>
+                                            @else
                                             <td class="border-t w-full px-6 py-4">{{ $item->code }}</td>
+                                            @endif
                                             <td class="border-t w-full px-6 py-4">{{ $item->weight }}</td>
                                             <td class="border-t w-full px-6 py-4">{{ format_amount($item->amount) }}</td>
-                                            <td class="border-t w-full px-6 py-4">{{ count($item->verifiedPurchaseItem()->get())==1 ? 'RECEPTIONNÉ' : 'NON RECEPTIONNÉ' }}</td>
+                                            <!-- <td class="border-t w-full px-6 py-4">{{ count($item->verifiedPurchaseItem()->get())==1 ? 'RECEPTIONNÉ' : 'NON RECEPTIONNÉ' }}</td> -->
                                         </tr>
                                     @endforeach
                                 </tbody>

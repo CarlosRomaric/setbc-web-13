@@ -33,7 +33,47 @@ class StorageTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach($this->query()->get() as $row) {
+
+            if($row->agribusiness_id){
+                $agribusiness = $row->agribusiness->delegation->delegation_name ?? ''.$row->agribusiness->city ?? '';
+            }
+        
+          $buyer = ($row->buyer_id)?$row->buyer->address:'';
+
+          $data[]=[
+            'Magasin'=> $row->name.' '.$row->town,
+            'Cooperative/Acheteur'=>$row->agribusiness->sigle ?? $row->buyer->name  ?? $row->buyer->firstname.' '.$row->buyer->lastname.'-'.$buyer.'-'.$agribusiness,
+            'Qté Receptionée Café (Kg)' =>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                        $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                        if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
+                            return $t + $Verified_purchase_item->purchaseItem->weight;
+                    }, 0));
+            }, 0),
+            'Qté Receptionée Cacao (Kg)'=>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                        $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                        if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
+                            return $t + $Verified_purchase_item->purchaseItem->weight;
+                    }, 0));
+            }, 0),
+            'Qté en stock Café (Kg)'=> $row->CafeStock,
+            'Qté en stock Cacao (Kg)'=> $row->CacaoStock
+
+          ];
+        }
+        return $data;
     }
 
     public function destroySelected()
@@ -68,6 +108,7 @@ class StorageTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                 	return view('backend.storage.agri-buyer', compact('row'));
                 }),
+           /*     
             Column::make('Qté Receptionée Café (Kg)','id')
                 ->format(function ($value, $column, $row) {
                     return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
@@ -92,6 +133,7 @@ class StorageTable extends DataTableComponent
                             }, 0));
                     }, 0);
                 }),
+            */
             Column::make('Qté en stock Café (Kg)')
                 ->format(function ($value, $column, $row) {
                     return  $row->CafeStock;

@@ -33,7 +33,30 @@ class DelegueSaveTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getForDataExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-en-attente-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getForDataExcel(){
+        $data = [];
+
+        foreach ($this->query()->get() as $row) {
+            if($row->status==0):
+                $status = 'En attente de validation CCC';
+            elseif($row->status==1):
+                $status = User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
+            elseif($row->status==3):
+                $satus = 'Création de compte refusé';
+            endif;
+            $data[]=[
+                'Matricule'=>''.$row->reference.'',
+                'Nom et Prénoms'=>$row->lastname.' '.$row->firstname,
+                'Email'=>$row->email,
+                'Contact'=>$row->phone,
+                'statut'=>$status,
+            ];
+        }
+        return $data;
     }
 
     public function destroySelected()
@@ -62,11 +85,11 @@ class DelegueSaveTable extends DataTableComponent
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
-                Column::make('Nom et prénoms')
+                Column::make('Nom et prenoms')
                     ->format(function ($value, $column, $row) {
                         return view('backend.user.fullname', compact('row'));
                     }),
-                Column::make('Email', 'email'),
+                // Column::make('Email', 'email'),
                 Column::make('Contact', 'phone')
                     ->format(function($value, $column, $row){
                         return view('backend.user.phone-splitter', compact('row'));
@@ -99,11 +122,11 @@ class DelegueSaveTable extends DataTableComponent
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
-                Column::make('Nom et prénoms')
+                Column::make('Nom et prenoms')
                     ->format(function ($value, $column, $row) {
                         return view('backend.user.fullname', compact('row'));
                     }),
-                Column::make('Email', 'email'),
+                // Column::make('Email', 'email'),
                 Column::make('Contact', 'phone')
                     ->format(function($value, $column, $row){
                         return view('backend.user.phone-splitter', compact('row'));

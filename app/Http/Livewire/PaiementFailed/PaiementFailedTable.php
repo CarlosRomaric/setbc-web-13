@@ -2,15 +2,16 @@
 
 namespace App\Http\Livewire\PaiementFailed;
 
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\PaiementFailed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\PaiementFailed;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use App\Http\Livewire\ExportExcel\PaiementFailedExcel;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class PaiementFailedTable extends DataTableComponent
 {
@@ -22,6 +23,8 @@ class PaiementFailedTable extends DataTableComponent
         'created_at' => 'Date',
     ];
 
+    
+
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
     ];
@@ -30,7 +33,57 @@ class PaiementFailedTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExport();
+
+        //return Excel::download(new PaiementFailedExcel($data), 'document-paiement-attente'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-paiement-attente'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExport()
+    {
+        $data = [];
+        
+        foreach ($this->query()->get() as $row) {
+            if (isset($row->sender) || isset($row->sender)) {
+                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
+                
+                // Extraire les 3 premiers chiffres
+                $firstThreeDigits = substr($numeroTelephone, 0, 3);
+    
+                // Extraire les chiffres restants
+                $remainingDigits = substr($numeroTelephone, 3);
+    
+                // Diviser la chaîne de caractères en groupes de trois chiffres
+                $groupes = str_split($remainingDigits, 2);
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+           }else {
+                $numeroTelephone =  $row->phone;
+                // Diviser la chaîne de caractères en groupes de deux chiffres
+                $groupes = str_split($numeroTelephone, 2);
+               
+                 // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = implode(' ', $groupes);
+           }
+            
+            if($row->status == 'IMPAYE'){
+                $status = 'EN COURS';
+            }else{
+                $status = 'PAYE';
+            }
+            $data[] = [
+                'Date' => date_format_fr($row->created_at),  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                'Reference' => $row->reference,
+                'Mode de paiement' => $row->type.' '.$status,
+                'Expéditeur' => $numeroTelephoneFormate,
+                'Destinataire'=>$numeroTelephoneFormate,
+                'Montant (XOF)'=>format_amount($row->amount),
+                'Effectué par'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                // Ajoutez d'autres colonnes ici si nécessaire
+            ];
+        }
+        
+        return $data;
     }
 
     public function destroySelected()
@@ -66,18 +119,18 @@ class PaiementFailedTable extends DataTableComponent
                   ->format(function($value, $column, $row) {
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
-               Column::make('Expéditeur', 'sender')
+               Column::make('Numéro Délégué', 'sender')
                 ->format(function ($value, $column, $row) {
                         //dd($row->phone);
                         return view('backend.user.phone-splitter',compact('row'));
                 }),
 
-               Column::make('Destinataire', 'receiver')
+               Column::make('Numéro Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
                     return view('backend.user.phone-splitter',compact('row'));
                 }),
-               Column::make('Montant (XOF)')
+               Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
                        return format_amount($row->amount); 
                    }),
@@ -104,18 +157,18 @@ class PaiementFailedTable extends DataTableComponent
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
                
-               Column::make('Expéditeur', 'sender')
+               Column::make('Numéro Délégué', 'sender')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
                     return view('backend.user.phone-splitter',compact('row'));
                 }),
              
-               Column::make('Destinataire', 'receiver')
+               Column::make('Numéro Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
                     return view('backend.user.phone-splitter',compact('row'));
                 }),
-               Column::make('Montant (XOF)')
+               Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
                        return format_amount($row->amount); 
                    }),

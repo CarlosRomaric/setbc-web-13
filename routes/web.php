@@ -142,7 +142,7 @@ Route::name('backend.')->group(function () {
             Route::get('/', [PurchaseController::class, 'index'])->name('purchases.index');
             Route::get('/{year}/campagne', [PurchaseController::class, 'index'])->name('purchases.year');
             Route::get('/cooperative', [PurchaseController::class, 'index'])->name('purchases.agribusiness');
-            Route::get('/{purchase}/show', [PurchaseController::class, 'show'])->name('purchases.show');
+            Route::get('/{purchase}/show/{code?}', [PurchaseController::class, 'show'])->name('purchases.show');
             Route::get('/{user}/user', [PurchaseController::class, 'purchaseUser'])->name('purchases.user');
         });
 

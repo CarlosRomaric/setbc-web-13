@@ -8,7 +8,7 @@ use Maatwebsite\Excel\Concerns\WithStyles;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 
-class DepotventeExportExcel implements FromCollection, WithHeadings, WithStyles
+class YearExportExcel implements FromCollection, WithHeadings, WithStyles
 {
     public $data;
 
@@ -26,10 +26,12 @@ class DepotventeExportExcel implements FromCollection, WithHeadings, WithStyles
     {
         // Remplacez les valeurs par les en-têtes correspondants à vos colonnes
         return [
-            'Producteur',
-            'Montant',
-            'Quantité achetée (Kg)',
-            'Date',
+            'Spéculation',
+            'Campagne',
+            'Période',
+            'Quantité attentude(Kg)',
+            'Quantité achetée(Kg)',
+            'Prix Bord Champ (Fcfa/kg)',
             // Ajoutez d'autres en-têtes ici si nécessaire
         ];
     }
@@ -40,8 +42,9 @@ class DepotventeExportExcel implements FromCollection, WithHeadings, WithStyles
         //     // L'index 1 correspond à la première ligne (les en-têtes) dans Excel
         //     1 => ['font' => ['bold' => true]],
         // ];
+        //dd($this->data);
         $lastRow = count($this->data) + 1; // +1 for the header row
-        
+       
         // Appliquer le centrage vertical et horizontal et le "wrap text" à toutes les cellules
         $sheet->getStyle("A1:D$lastRow")->applyFromArray([
             'alignment' => [
@@ -54,4 +57,6 @@ class DepotventeExportExcel implements FromCollection, WithHeadings, WithStyles
         // Mettre en gras la première ligne (en-têtes)
         $sheet->getStyle('1')->getFont()->setBold(true);
     }
+
 }
+

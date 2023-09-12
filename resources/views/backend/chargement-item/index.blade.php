@@ -9,6 +9,7 @@
     <h2 class="text-1xl font-semibold pt-1 pb-1">Magasin:  <b class="uppercase">{{ $chargement->chargementItems[0]->storage->name }}</b></h2>
     <h3 class="text-1xl font-semibold pt-1 pb-1">Quantité demandée: {{ $chargement->quantity }} Kg</h3>
     <h3 class="text-1xl font-semibold pt-1 pb-1">Quantité chargée: {{ $chargement->load_quantity }} Kg</h3>
+    <h3 class="text-1xl font-semibold pt-1 pb-1">Nombre de sac(s): {{ $chargement->chargementItems->count() }}</h3>
     <h3 class="text-1xl font-semibold pt-2 pb-6">Status du chargement: <b class="text-green-600 uppercase"> {{$chargement->status  }}</b></h3>
 </div>
     @livewire('chargement-item.index')

@@ -36,7 +36,43 @@ class AgribusinessTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.pdf');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-des-cooperatives'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as  $row) {
+            if (isset($row->sender) || isset($row->sender)) {
+                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
+                
+                // Extraire les 3 premiers chiffres
+                $firstThreeDigits = substr($numeroTelephone, 0, 3);
+    
+                // Extraire les chiffres restants
+                $remainingDigits = substr($numeroTelephone, 3);
+    
+                // Diviser la chaîne de caractères en groupes de trois chiffres
+                $groupes = str_split($remainingDigits, 2);
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+           }else {
+                $numeroTelephone =  $row->phone;
+                // Diviser la chaîne de caractères en groupes de deux chiffres
+                $groupes = str_split($numeroTelephone, 2);
+               
+                 // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = implode(' ', $groupes);
+           }
+          $data[] = [
+            'Identifiant'=>$row->reference,
+            'Raison sociale (DR-DD)'=>$row->sigle.'  '.$row->delegation->delegation_name.' - '.$row->departement,
+            'Contact'=>$numeroTelephoneFormate,
+            'Qté en stock (Kg)'=>''.format_amount(Stock::agribusinessVerifiedStockQuery($row->id)).'',
+            'Qté achetée (Kg)'=>''.format_amount(Agribusiness::agribusinessBuyQuery($row->id)).' ',
+           ];
+        }
+        return $data;
     }
 
     public function destroySelected()

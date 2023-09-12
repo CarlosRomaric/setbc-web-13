@@ -16,6 +16,12 @@ class Sealed extends Model
         return $this->hasMany(PurchaseItem::class, 'code', 'code');
     }
 
+    public function chargementItem()
+    {
+        return $this->hasOne(ChargementItem::class);
+    }
+
+
 	public static function ssKey($digits_12)
     {
         $numbers = array_map('intval', str_split($digits_12));

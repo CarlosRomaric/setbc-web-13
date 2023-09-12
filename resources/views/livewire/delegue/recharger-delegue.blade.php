@@ -39,7 +39,7 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="firstname">
-                        Solde
+                        Solde Actuel
                     </label>
                     <input readonly
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('solde') ? ' border-red-500' : '' }} rounded
@@ -70,7 +70,7 @@
             <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
                 <button class="btn-primary" wire:loading.attr="disabled" wire:click="save" type="button">
                     <span wire:loading wire:target="save" class="custom-loader"> Chargement en cours ...</span>
-                    <span wire:loading.remove>{{ __('Enregistrer') }}</span>
+                    <span wire:loading.remove>{{ __('Valider') }}</span>
                 </button>
             </span>
             <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
