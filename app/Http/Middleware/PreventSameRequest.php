@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Redis;
+use Mail;
+use App\Models\User;
+use App\Models\Farmer;
+
+class PreventSameRequest
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
+     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+     */
+    public function handle(Request $request, Closure $next)
+    {
+
+        $key = $request->input('sms.senderNumber');
+        $maxRequests = 1; // Adjust as needed
+        $expirationSeconds = 120; // Adjust as needed
+
+        $obj = json_encode([
+            'Contact_prod'=>$request->input('sms.body.Contact_prod'),
+            'Mt_a_payer'=>$request->input('sms.body.Mt_a_payer'),
+            'Qte_achete'=>$request->input('sms.body.Qte_achete'),
+            'ID_Del_pist'=>$request->input('sms.body.ID_Del_pist'),
+            'year_id'=>$request->input('sms.body.year_id')
+        ]);
+        
+
+        if (Redis::exists($key)) {
+            $stored_key = Redis::get($key);
+            if($obj == $stored_key)
+            {
+                $this->sendEmail($request);
+                return response()->json(['error' => 'Too Many Requests'], 429);
+            }
+        } else {
+            Redis::set($key, $obj, 'EX', $expirationSeconds);
+        }
+
+        return $next($request);
+    }
+
+
+    public function sendEmail(Request $request)
+    {
+        $user = User::find($request->input('sms.body.ID_Del_pist'));
+        $farmer = Farmer::wherePhone($request->input('sms.body.Contact_prod'));
+        $cooperative = $user->agribusiness;
+        $sealeds = '';
+
+
+        $data = [
+            'channel'=>'synchronisation',
+            'cooperative'=> $cooperative->name,
+            'user'=> $user->firstname . ' '.$user->lastname . ' | '. $user->username,
+            'farmer'=> $farmer->firstname . ' '. $farmer->lastname . ' | ' . $farmer->phone,
+            'amount'=> $request->input('sms.body.Mt_a_payer'),
+            'sealeds' => $sealeds
+        ];
+
+
+
+
+        Mail::send('emails.others.multiple-requests', ['data' => $data], function($message) {
+            $message->to([
+                'e.botcheme@panelys.com',
+                'i.fleifel@panelys.com',
+                'agbozia@panelys.com',
+                'a.kongo@panelys.com',
+                'j.ehui@panelys.com',
+                'f.kouadio@panelys.com',
+
+                ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
+        });
+    }
+}
