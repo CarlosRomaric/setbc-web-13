@@ -53,7 +53,9 @@ class AnalystController extends Controller
         $offset = [
             '39ab536c-5793-407c-8c7a-f740d51a23cd'=>196077,
             '40977f08-d058-48f9-920a-2d5a093720ed'=>16850,
-            'a26186e2-1b1c-4b81-b90d-dd65ed45a517'=>101725
+            'a26186e2-1b1c-4b81-b90d-dd65ed45a517'=>101725,
+            '4426d2f7-68aa-4bbc-b567-600c32d6d955'=>4951
+            
         ];
 
 

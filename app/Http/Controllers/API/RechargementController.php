@@ -30,7 +30,7 @@ class RechargementController extends Controller
             ], 403);
         } 
 
-        if(isset($request->reference))
+        if(!is_null($request->reference))
         {
             $rechargement = Rechargement::where('reference', '=', $request->get('reference'))->first();
 
