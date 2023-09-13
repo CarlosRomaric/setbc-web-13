@@ -64,6 +64,7 @@ class RechargementController extends Controller
                 $rechargement->amount = $request->amount;
                 $rechargement->supply_amount = $request->amount;
                 $rechargement->status = $request->status;
+                $rechargement->pj = "Rechargement Par Dealer";
                 $rechargement->save();
 
                 return response()->json([
