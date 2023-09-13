@@ -30,7 +30,7 @@ class RechargementController extends Controller
             ], 403);
         } 
 
-        if(!is_null($request->reference))
+        if(!is_null($request->reference) && $request->reference != "")
         {
             $rechargement = Rechargement::where('reference', '=', $request->get('reference'))->first();
 
@@ -56,7 +56,7 @@ class RechargementController extends Controller
             { 
                 $agribusiness = Agribusiness::where('pos_id',$request->pos_id)->get()->first();
                 $rechargement = new Rechargement();
-                $rechargement->refence = $request->transaction_id;
+                $rechargement->reference = $request->transaction_id;
                 $rechargement->user_id = User::where('agribusiness_id',$agribusiness->id)->where('type','cooperative')->get()->first()->id;
                 $rechargement->autor = "Rechargement Par Dealer";
                 $rechargement->date = $request->date;
