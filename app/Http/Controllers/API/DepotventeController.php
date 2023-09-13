@@ -247,7 +247,7 @@ class DepotventeController extends Controller
         $firstPrefix = random_int(100, 999);
         $secondPrefix = random_int(100, 999);
 
-        return "P-{$firstPrefix}-{$secondPrefix}";
+        return "DV-{$firstPrefix}-{$secondPrefix}";
     }
 
 
