@@ -87,6 +87,7 @@ class DelegueSaveTable extends DataTableComponent
                     ->sortable(),
                 Column::make('Nom et prenoms')
                     ->format(function ($value, $column, $row) {
+                        //dump(auth()->user()->agribusiness_id);
                         return view('backend.user.fullname', compact('row'));
                     }),
                 // Column::make('Email', 'email'),
@@ -145,6 +146,7 @@ class DelegueSaveTable extends DataTableComponent
                     }),
                 Column::make('Actions', 'id')
                     ->format(function($value, $column, $row) {
+                        // dump($value);
                         $nameThree = "";
                         $linkThree = "";
                         if (Gate::check('DELEGUE DEMANDE VALIDATION') && $row->status==0) {
@@ -165,28 +167,47 @@ class DelegueSaveTable extends DataTableComponent
 
     	if(auth()->user()->type=="COOPERATIVE"){
 
+            // return DelegueSave::query()
+            //     ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+            //     ->where('status','<>',2)
+            //     ->orderByDesc('created_at')
+            //     ->when($this->getFilter('search'), function ($query, $search) {
+            //         $query->where('reference', 'like', '%'.$search.'%');
+            //         $query->orWhere('lastname', 'like', '%'.$search.'%');
+            //         $query->orWhere('firstname', 'like', '%'.$search.'%');
+            //         $query->orWhere('email', 'like', '%'.$search.'%');
+            //         $query->orWhere('phone', 'like', '%'.$search.'%');
+            //     });
             return DelegueSave::query()
                 ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
-                ->where('status','<>',2)
+                ->where('status', '<>', 2)
                 ->orderByDesc('created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('reference', 'like', '%'.$search.'%');
-                    $query->orWhere('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+                            ->where('reference', 'like', '%' . $search . '%')
+                            ->orWhere('lastname', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%')
+                            ->orWhere('phone', 'like', '%' . $search . '%');
+                    });
+                });
+        }else{
+            return DelegueSave::query()
+                ->where('status', '<>', 2)
+                ->orderByDesc('created_at')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+                            ->where('reference', 'like', '%' . $search . '%')
+                            ->orWhere('lastname', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%')
+                            ->orWhere('phone', 'like', '%' . $search . '%');
+                    });
                 });
         }
 
-        return DelegueSave::query()
-        ->where('status','<>',2)
-        ->orderByDesc('created_at')
-        ->when($this->getFilter('search'), function ($query, $search) {
-            $query->where('reference', 'like', '%'.$search.'%');
-            $query->orWhere('lastname', 'like', '%'.$search.'%');
-            $query->orWhere('firstname', 'like', '%'.$search.'%');
-            $query->orWhere('email', 'like', '%'.$search.'%');
-            $query->orWhere('phone', 'like', '%'.$search.'%');
-        });
+       
     }
 }

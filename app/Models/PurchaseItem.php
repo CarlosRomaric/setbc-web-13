@@ -31,5 +31,12 @@ class PurchaseItem extends Model
         } else {
             return "non chargé";
         }
+
+        // Ajoutez une condition ici pour prendre en compte la recherche sur le statut
+        if ($this->search === 'chargé') {
+            return "chargé";
+        } elseif ($this->search === 'non chargé') {
+            return "non chargé";
+        }
     }
 }

@@ -128,7 +128,8 @@ class PurchaseTable extends DataTableComponent
                 ->asHtml(),
             Column::make('Délégué', 'id')
                 ->format(function ($value, $column, $row) {
-                    return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
+                    //return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
+                    return view('backend.purchase.fullnameDelegue', compact('row'));
                 }),
             Column::make('Action(s)', 'id')
                 ->format(function($value, $column, $row) {

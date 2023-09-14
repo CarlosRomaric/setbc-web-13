@@ -40,7 +40,7 @@
                             </svg>
 
                             <span>
-                                Notifications
+                                Notification
                                 @php $data = App\Models\Alert::where('state','=',0)->get() @endphp
                                 @php $new_user = App\Models\User::where([['first_activation','=',0],['type','=','DELEGUE']])->get() @endphp
                                 @if($data->count()+$new_user->count() > 0)
@@ -88,7 +88,7 @@
                 	</svg>
 
                 	<span>
-                    	Notification(s)
+                    	Notifications
                     	@php $data = App\Models\RechargeRequest::getAlertRechargeAgribusiness(auth()->user()->agribusiness_id) @endphp
                         @if($data>0)
 	                    	<span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data}}</span>
@@ -133,11 +133,11 @@
             @if(!auth()->user()->isAdmin())
                @canany(['LISTE DEPOT VENTE'])
                 
-                    <a href="{{ route('backend.depot-vente.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('historique-achats*')) ? ' bg-customPrimary-light' : '' }}">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                                </svg>
-                                <span>Dépôt vente</span>
+                    <a href="{{ route('backend.depot-vente.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('depot-vente*')) ? ' bg-customPrimary-light' : '' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                        <span>Dépôt vente</span>
                     </a>
                 @endcanany
             @endif

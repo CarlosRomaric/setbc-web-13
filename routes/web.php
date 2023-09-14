@@ -87,6 +87,7 @@ Route::name('backend.')->group(function () {
 
         Route::prefix('depot-vente')->group(function() {
             Route::get('/', [DepotventeController::class, 'index'])->name('depot-vente.index');
+           // Route::get('/{depotvente}/paiement', [DepotventeController::class, 'paiementDepotVente'])->name('paiement');
         });
 
     	Route::prefix('paiement-attente')->group(function() {

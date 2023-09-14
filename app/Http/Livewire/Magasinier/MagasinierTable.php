@@ -106,6 +106,7 @@ class MagasinierTable extends DataTableComponent
                 ->sortable(),
             Column::make('Nom et prenoms', 'lastname')
                 ->format(function ($value, $column, $row) {
+                    //dump($row->agribusiness);
                     return view('backend.user.fullname', compact('row'));
                 })
                 ->sortable(),
@@ -155,6 +156,28 @@ class MagasinierTable extends DataTableComponent
             	});
         
         }
+
+
+        if(auth()->user()->type=="COOPERATIVE"){
+        
+    		return User::query()
+                ->orderByDesc('created_at')
+	            ->where('type', '=', 'MAGASINIER')
+            	->where('agribusiness_id','=',auth()->user()->agribusiness_id)
+            	->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function($sbquery) use ($search){
+                        $sbquery->where('reference', 'like', '%'.$search.'%');
+                        $sbquery->orWhere('lastname', 'like', '%'.$search.'%');
+                        $sbquery->orWhere('firstname', 'like', '%'.$search.'%');
+                        $sbquery->orWhere('email', 'like', '%'.$search.'%');
+                        $sbquery->orWhere('phone', 'like', '%'.$search.'%');
+                        $sbquery->orWhere('username', 'like', '%'.$search.'%');
+                    });
+                	
+            	});
+        
+        }
+       
     
         return User::query()
             ->retrievingByType()

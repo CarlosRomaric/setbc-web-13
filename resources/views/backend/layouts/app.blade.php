@@ -319,6 +319,18 @@ function popup_year(){
         	showConfirmButton: false});
     }
 
+    function sweet_confirm_dp(text,url,id='',idRequest='') {
+       Swal.fire({
+           title: 'Confirmation',
+           text: text,
+           icon: "warning",html: text +
+            "<br><br>" +
+            '<button type="button" role="button" tabindex="0"  alt="'+id+'" data-id="'+idRequest+'" class="SwalBtn1 swal2-confirm swal2-styled" style="background:#678635">' +' Valider' + '</button>' +
+            '<button type="button" role="button" tabindex="0" class="SwalBtn3 customSwalBtn swal2-cancel swal2-styled" style="background:#063844">' + 'Annuler' + '</button>',
+        	showCancelButton: false,
+        	showConfirmButton: false});
+    }
+
     function sweet_destroy_confirm(text,url,id='',idRequest='') {
        Swal.fire({
            title: 'Confirmation',
