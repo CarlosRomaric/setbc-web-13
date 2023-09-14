@@ -25,7 +25,6 @@ use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\PanelysController;
 use App\Http\Controllers\API\YearController;
 use App\Http\Controllers\API\AgribusinessController;
-use App\Http\Controllers\API\AnalystController;
 use App\Http\Controllers\API\DepotventeController;
 
 use Illuminate\Support\Facades\Route;
@@ -45,8 +44,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1/')->group(function () {
 
-    Route::get('analyst',[AnalystController::class,'index']);
-
     Route::post('login', LoginController::class)->name('login');
     Route::post('logout', LogoutController::class)->name('logout');
 
@@ -61,14 +58,16 @@ Route::prefix('v1/')->group(function () {
     Route::post('purchase/store', [PurchaseController::class, 'store']);
     Route::post('depotvente/store',[DepotventeController::class,'store']);
     Route::post('depotvente/sms',[DepotventeController::class,'storeFromSms']);
+    Route::get('depotvente/limite',[DepotventeController::class,'limite']);
+    Route::get('depotvente',[DepotventeController::class,'index']);
 
-    Route::post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
+    Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
     Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
     Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
 
-    Route::post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
+    Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
 
     Route::get('demandes-chargements', [ChargementController::class, 'index']);
     Route::post('demandes-chargements/store', [ChargementController::class, 'store']);

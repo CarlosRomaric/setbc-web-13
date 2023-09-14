@@ -23,6 +23,29 @@ class DepotventeController extends Controller
         $this->middleware('auth:api');
     }
 
+    public function index(Request $request)
+    {
+        $user = auth()->user();
+        $depotventes = Depotvente::where('agribusiness_id',$user->agribusiness->id)->get();
+        return response()->json($depotventes);
+    }
+
+    public function limite(Request $request)
+    {
+        $user = auth()->user();
+        $agribusiness = $user->agribusiness;
+        $depotventes =$agribusiness->depotventes->map(function($dp){
+            return $dp->purchase->purchaseItems->sum('weight');
+        });
+        
+        $utilise = array_sum($depotventes->toArray());
+
+        return response()->json([
+            'depotVentesUtilise'=>  $utilise,
+            'depotVentesRestant'=>  40000 - $utilise
+        ]);
+    }
+
     public function storeFromSms(Request $request)
     {
 
@@ -224,7 +247,7 @@ class DepotventeController extends Controller
         $firstPrefix = random_int(100, 999);
         $secondPrefix = random_int(100, 999);
 
-        return "P-{$firstPrefix}-{$secondPrefix}";
+        return "DV-{$firstPrefix}-{$secondPrefix}";
     }
 
 

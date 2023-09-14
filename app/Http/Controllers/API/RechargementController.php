@@ -5,7 +5,10 @@ namespace App\Http\Controllers\API;
 use App\Http\Controllers\Controller;
 use App\Models\Agribusiness;
 use App\Models\Rechargement;
+use App\Models\User;
+
 use Illuminate\Http\Request;
+
 
 class RechargementController extends Controller
 {
@@ -26,24 +29,67 @@ class RechargementController extends Controller
             	'message' => "Accès non autorisé."
             ], 403);
         } 
-        
-        $rechargement = Rechargement::where('reference', '=', $request->get('reference'))->first();
 
-    	if (is_null($rechargement)) {
-        	return response()->json([
-            	'success' => false,
-            	'message' => "Cette reférence est inexistante."
-            ], 400);
-        }
+        if(!is_null($request->reference) && $request->reference != "")
+        {
+            $rechargement = Rechargement::where('reference', '=', $request->get('reference'))->first();
 
-        $rechargement->update([
-        	'status' => $request->get('status')
-        ]);
-    
-    	return response()->json([
+            if (is_null($rechargement)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Cette reférence est inexistante."
+                ], 400);
+            }
+
+            $rechargement->update([
+                'status' => $request->get('status')
+            ]);
+
+            return response()->json([
             	'success' => true,
             	'message' => "Modification du status du rechargement a été effectuée avec succès."
             ], 200);
+
+        }else{
+
+            if(isset($request->pos_id))
+            { 
+                $agribusiness = Agribusiness::where('pos_id',$request->pos_id)->get()->first();
+                $rechargement = new Rechargement();
+                $rechargement->reference = $request->transaction_id;
+                $rechargement->user_id = User::where('agribusiness_id',$agribusiness->id)->where('type','cooperative')->get()->first()->id;
+                $rechargement->autor = "Rechargement Par Dealer";
+                $rechargement->date = $request->date;
+                $rechargement->title = $request->title;
+                $rechargement->amount = $request->amount;
+                $rechargement->supply_amount = $request->amount;
+                $rechargement->status = $request->status;
+                $rechargement->pj = "Rechargement Par Dealer";
+                $rechargement->save();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "Rechargement a été effectuée avec succès."
+                ], 200);
+
+
+
+            }else{
+                return response()->json([
+                    "code"=>400,
+                    "message"=>"Invalid Request"
+                ]);
+            }
+
+
+        }
+        
+
+
+
+
+    
+
     
     }
 }

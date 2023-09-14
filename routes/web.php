@@ -36,6 +36,7 @@ use App\Http\Controllers\Admin\PaiementFailedController;
 use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Tools\AuthentificationLogController;
 use App\Http\Controllers\Admin\DepotventeController;
+use App\Http\Controllers\API\AnalystController;
 
 /*
 |--------------------------------------------------------------------------
@@ -74,6 +75,8 @@ Route::name('backend.')->group(function () {
         Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
         Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
         Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
+
+        Route::get('analyst',[AnalystController::class,'index']);
 
 
         Route::prefix('profile')->group(function() {

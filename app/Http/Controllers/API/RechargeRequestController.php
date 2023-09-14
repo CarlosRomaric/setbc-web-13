@@ -9,6 +9,7 @@ use App\Models\Rechargement;
 use App\Models\RechargeRequest;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Mail;
 
 class RechargeRequestController extends Controller
 {
@@ -57,7 +58,7 @@ class RechargeRequestController extends Controller
         ];
 
         $agri_business = $user->agribusiness;
-        $admins = $agri_business->users()->whereIn(['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
+        $admins = $agri_business->users()->whereIn('type',['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
 
         Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data,$emails) {
     		$message->to($emails,'')->subject($data["objet"]);

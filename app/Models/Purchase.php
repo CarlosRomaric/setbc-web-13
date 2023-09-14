@@ -8,10 +8,28 @@ use Illuminate\Support\Facades\DB;
 
 class Purchase extends Model
 {
+    protected $appends = ['purchase_type'];
 
     public function farmer()
     {
         return $this->belongsTo(Farmer::class);
+    }
+
+    public function getPurchaseTypeAttribute()
+    {
+        if($this->depotventes()->exists())
+        {
+            return "depotvente";
+        }else{
+            $amount_push = $this->amount_push;
+            $total_purchase_items = $this->purchaseItems->sum('amount');
+            if($amount_push == $total_purchase_items)
+            {
+                return "total";
+            }else{
+                return "mixte";
+            }
+        }   
     }
 
     public function user()
