@@ -192,6 +192,40 @@ class StorageTable extends DataTableComponent
             	});
         }
 
+        if(auth()->user()->type == "COOPERATIVE"){
+
+        return Storage::query()
+        ->with('agribusiness')
+           ->whereHas('agribusiness', function ($query) {
+            $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+        })
+        ->when($this->getFilter('search'), function ($query, $search) {
+            $query->where(function ($subquery) use ($search) {
+                $subquery->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+                $subquery->where('name', 'like', '%'.$search.'%');
+                $subquery->orWhere('description', 'like', '%'.$search.'%');
+                $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
+                    $query->where('name', 'like', '%'.$search.'%');
+                    $query->orWhere('sigle', 'like', '%'.$search.'%');
+                    $query->orWhere('address', 'like', '%'.$search.'%');
+                    $query->orWhere('address', 'like', '%'.$search.'%');
+                    $query->orWhere('created_year', 'like', '%'.$search.'%');
+                });
+                $subquery->orWhereHas('buyer', function ($query) use ($search) {
+                    $query->where('name', 'like', '%'.$search.'%');
+                    $query->orWhere('lastname', 'like', '%'.$search.'%');
+                    $query->orWhere('firstname', 'like', '%'.$search.'%');
+                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                    $query->orWhere('address', 'like', '%'.$search.'%');
+                    $query->orWhere('created_year', 'like', '%'.$search.'%');
+                    $query->orWhere('type', 'like', '%'.$search.'%');
+                });
+               
+            });
+           
+        });
+        }
+
         return Storage::query()
             //->latest('created_at')
             ->retrievingForAgribusinessAndBuyer()

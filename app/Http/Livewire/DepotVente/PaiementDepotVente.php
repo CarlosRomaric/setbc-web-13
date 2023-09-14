@@ -34,7 +34,6 @@ class PaiementDepotVente extends ModalComponent
     	return [
         	'denied',
     	  	'dismissed',
-            'payerClik'=>'save'
     	];
 	}
 
@@ -59,13 +58,14 @@ class PaiementDepotVente extends ModalComponent
     }
     
     public function save(){
+        
         //    try {
         //     $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
         //     }catch(Exception $e) {
         //         $this->errorReason = $e->getMessage();
         //     }
         $this->loading = true;
-        $this->alert('warning', 'le recharement sera effectué', [
+        $this->alert('warning', 'Confirmez le paiement', [
            'showDenyButton' => true,
            'denyButtonText' => 'Confirmer',
            'showCancelButton' => true,
@@ -79,8 +79,8 @@ class PaiementDepotVente extends ModalComponent
        $this->loading = false;
     }
    
-    // public function render()
-    // {
-    //     return view('livewire.depot-vente.paiement-depot-vente');
-    // }
+    public function render()
+    {
+        return view('livewire.depot-vente.paiement-depot-vente');
+    }
 }

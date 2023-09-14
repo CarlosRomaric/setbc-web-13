@@ -52,4 +52,8 @@ class DepotventeController extends Controller
         session()->put('currentUser',$currentUser);
         return view('backend.depot-vente.index', compact('currentUser','montantTotal','quantiteTotal'));
     }
+
+    public  function paiementDepotVente(Depotvente $depotvente, Request $request){
+           return 'bonjour'; 
+    }   
 }

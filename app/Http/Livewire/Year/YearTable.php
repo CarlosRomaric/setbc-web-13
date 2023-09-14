@@ -141,7 +141,9 @@ class YearTable extends DataTableComponent
             return [
                 Column::make('Spéculation')
                     ->format(function($value, $column, $row) {
+                        //dump($row);
                         return $row->speculation->speculation_name;
+
                     }),
                 Column::make('Campagne')
                     ->format(function($value, $column, $row) {
@@ -386,10 +388,14 @@ class YearTable extends DataTableComponent
     {
         return Year::query()
             ->orderBy('created_at','DESC')
+            ->with('speculation')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('name', 'like', '%'.$search.'%');
                 $query->orWhere('type', 'like', '%'.$search.'%');
                 $query->orWhere('price', 'like', '%'.$search.'%');
+                $query->orWhereHas('speculation',function($query) use ($search){
+                    $query->where('speculation_name','like','%'.$search.'%');
+                });
             });
     }
 }

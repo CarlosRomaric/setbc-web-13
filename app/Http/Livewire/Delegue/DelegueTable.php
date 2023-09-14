@@ -305,6 +305,31 @@ class DelegueTable extends DataTableComponent
             	});
         
         }
+
+        if(auth()->user()->type=="COOPERATIVE"){
+            return User::query()
+            ->where('type', '=', 'DELEGUE')
+            	->with('agribusiness')
+                ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+           		// ->whereHas('agribusiness', function ($query) {
+                // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
+            	// })
+                ->orderByDesc('created_at')
+            	->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('reference', 'like', '%'.$search.'%');
+                        $subquery->orWhere('lastname', 'like', '%'.$search.'%');
+                        $subquery->orWhere('firstname', 'like', '%'.$search.'%');
+                        $subquery->orWhere('email', 'like', '%'.$search.'%');
+                        $subquery->orWhereHas('agribusiness', function($query) use ($search){
+                            $query->where('sigle','like','%'.$search.'%');
+                        });
+                        $subquery->orWhere('phone', 'like', '%'.$search.'%');
+                        $subquery->orWhere('username', 'like', '%'.$search.'%');
+                    });
+                	
+            	});
+        }
         
         Log::info("getting all deleguate");
         return User::query()

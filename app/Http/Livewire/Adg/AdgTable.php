@@ -121,7 +121,25 @@ class AdgTable extends DataTableComponent
 
     public function query(): Builder
     {
-    
+        if(auth()->user()->type=="COOPERATIVE"){
+            return User::query()
+            ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+            ->retrievingByType()
+            //->orderBy('lastname')
+            //->orderBy('firstname')
+            ->where('type', '=', 'ADG')
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where(function ($subquery) use ($search) {
+                    $subquery->where('reference', 'like', '%'.$search.'%');
+                    $subquery->orWhere('lastname', 'like', '%'.$search.'%');
+                    $subquery->orWhere('firstname', 'like', '%'.$search.'%');
+                    $subquery->orWhere('email', 'like', '%'.$search.'%');
+                    $subquery->orWhere('phone', 'like', '%'.$search.'%');
+                    $subquery->orWhere('username', 'like', '%'.$search.'%');
+                });
+               
+            });
+        }
         return User::query()
             ->retrievingByType()
             //->orderBy('lastname')

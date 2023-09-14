@@ -14,9 +14,12 @@ use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use App\Actions\GetSelectedYear;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class DepotventeTable extends DataTableComponent
 {
+    use LivewireAlert;
+
     public $year;
 	public $year_id;
 
@@ -95,12 +98,13 @@ class DepotventeTable extends DataTableComponent
                         
                         $nameOne = "";
                         $nameTwo = "";
+                        $linkOne = "";
                         $linkTwo = "";
                       
                         $nameOne = "Payer";
-                        
 
-                        return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                        //$linkOne = route('backend.depot-vente.paiement',['depotvente'=>$value] );
+                        return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'linkOne', 'row'));
                     //}
                     return null;
                 })

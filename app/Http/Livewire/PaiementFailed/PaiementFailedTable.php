@@ -12,6 +12,7 @@ use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use App\Http\Livewire\ExportExcel\PaiementFailedExcel;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Carbon\Carbon;
 
 class PaiementFailedTable extends DataTableComponent
 {
@@ -174,6 +175,7 @@ class PaiementFailedTable extends DataTableComponent
                    }),
                Column::make('Effectué par:')
                    ->format(function($value, $column, $row) {
+                       
                        return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
                    }),
                
@@ -185,9 +187,25 @@ class PaiementFailedTable extends DataTableComponent
 
     public function query(): Builder
     {
+        $startDate = $this->getFilter('start_date'); // Récupérer la date de début depuis votre filtre
+        $endDate = $this->getFilter('end_date'); 
         return PaiementFailed::query()
         			->fromAgribusinessAndBuyer()
         			->where('status','IMPAYE')
-        			->orderByDesc('created_at');
+        			->orderByDesc('created_at')
+                    ->with('user')
+                    ->when($this->getFilter('search'), function($query, $search){
+                        $query->whereHas('user',function($query) use ($search){
+                            $query->where('firstname','like','%'.$search.'%');
+                            $query->where('lastname','like','%'.$search.'%');
+                        });
+                    })
+                    ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
+                        // Filtrer par plage de dates
+                        $query->whereBetween('created_at', [
+                            Carbon::parse($startDate)->startOfDay(),
+                            Carbon::parse($endDate)->endOfDay(),
+                        ]);
+                    });
     }
 }

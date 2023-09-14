@@ -22,12 +22,19 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 class LotTable extends DataTableComponent
 {
     use LivewireAlert;
+    public $selectedStatus = '';
 
     protected $listeners = [
         'refreshList' => 'query',
         'destroySelected'
     ];
     public $lot;
+
+    public function updatedSelectedStatus()
+    {
+        $this->resetPage(); 
+        
+    }
 
     public array $sortNames = [
         'created_at' => 'Crée le',
@@ -125,15 +132,16 @@ class LotTable extends DataTableComponent
     {
         if(auth()->user()->isAgribusinessAdmin()):
             return [
-                Column::make('Code')
+                Column::make('Code du scellé')
                     ->format(function ($value, $column, $row){
                         return $row->code;
                     }),
-                // Column::make('Délégué')
-                // ->format(function ($value, $column, $row){
-                //     return $row->purchase->user->lastname.'  '.$row->purchase->user->firstname;
-                // }),
-                 Column::make('Date d\'utilisation du scellé','created_at')
+                Column::make('Délégué')
+                ->format(function ($value, $column, $row){
+                    //dump($row);
+                    return $row->purchase->user->lastname.'  '.$row->purchase->user->firstname;
+                }),
+                 Column::make('Date d\'utilisation','created_at')
                 ->format(function ($value, $column, $row){
                     return $value->format('d/m/Y H:i:s');
                 }),
@@ -148,7 +156,7 @@ class LotTable extends DataTableComponent
                     }
                     
                 }),
-                Column::make('Status')
+                Column::make('Statut')
                 ->format(function ($value, $column, $row){
                    return $row->status;
                 }),
@@ -209,71 +217,56 @@ class LotTable extends DataTableComponent
     	global $delegation_id;
     	$delegation_id = is_null(auth()->user()->agribusiness) ? null : auth()->user()->agribusiness->delegation->id;
        
-        //dump(auth()->user()->agribusiness->delegation->departements->toArray());
+       
         
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent() || auth()->user()->isPanelysAgent() || auth()->user()->isAgribusinessAdmin()):
              if(auth()->user()->isAgribusinessAdmin()){
                 
                 $agribusinessId = auth()->user()->agribusiness->id;
-                
-                
-                // return PurchaseItem::query()
-                // ->whereHas('purchase.user', function ($query) use ($agribusinessId) {
-                //     $query->where('agribusiness_id', '=', $agribusinessId);
-                // })
-                // ->with('purchase.user')
-                // ->when($this->getFilter('search'), function ($query, $search) {
-                //     $query->where(function ($query) use ($search) {
-                //         $query->where('code', 'like', '%' . $search . '%')
-                //             ->orWhere(function ($query) use ($search) {
-                //                 // Sous-requête pour simuler la recherche sur le statut
-                //                 $query->whereIn('code', function ($subquery) use ($search) {
-                //                     $chargementItems = ChargementItem::with('sealed')->get();
-                //                     $codeChargement = $chargementItems->pluck('sealed.code')->toArray();
-                //                     $subquery->select('code')
-                //                         ->from('purchase_items')
-                //                         ->whereIn('code', $codeChargement)
-                //                         ->where('code', 'like', '%' . $search . '%');
-                //                 });
-
-                //                 $query->when(count($codeChargement) > 0, function ($query) {
-                //                     // Si des codes existent dans $codeChargement, alors "utilisé"
-                //                     $query->update(['search' => 'utilisé']);
-                //                 }, function ($query) use ($search) {
-                //                     // Sinon, "non utilisé"
-                //                     $query->update(['search' => 'non utilisé']);
-                //                 });
-                //             });
-                //     });
-                // });
 
                 $search = $this->getFilter('search'); // Récupère la valeur de recherche de l'utilisateur
 
                 // Votre requête principale ici
                 $query = PurchaseItem::query()
-                    ->whereHas('purchase.user', function ($query) {
-                        $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+                    ->whereHas('purchase.user', function ($query) use ($agribusinessId) {
+                        $query->where('agribusiness_id', '=', $agribusinessId);
                     })
                     ->with('purchase.user');
                     
                 $query->when($search, function($query) use ($search){
-                    $query->where('code', 'like', '%' . $search . '%');
+                    $query->where('code', 'like', '%' . $search);
                 });
+                
                 // Obtenez $codeChargement ici
                 $codeChargement = ChargementItem::with('sealed')->get()->pluck('sealed.code')->toArray();
+                if ($this->selectedStatus) {
+                    if ($this->selectedStatus === 'chargé') {
+                        $query->whereIn('code', $codeChargement);
+                    } elseif ($this->selectedStatus === 'non chargé') {
+                        $query->whereNotIn('code', $codeChargement);
+                    }
+                }
+                
+                
 
                 // Traitement de la recherche
-                $query->when($search === 'chargé', function ($query) use ($codeChargement) {
-                    // Filtrer les résultats pour "utilisé"
-                    $query->whereIn('code', $codeChargement);
+                // $query->when($search === 'chargé', function ($query) use ($codeChargement) {
+                //     // Filtrer les résultats pour "utilisé"
+                //     $query->whereIn('code', $codeChargement);
                     
-                });
+                // });
 
-                $query->when($search === 'non chargé', function ($query) use ($codeChargement) {
-                    // Filtrer les résultats pour "non utilisé"
-                    $query->whereNotIn('code', $codeChargement);
-                });
-
+                // $query->when($search === 'non chargé', function ($query) use ($codeChargement) {
+                //     // Filtrer les résultats pour "non utilisé"
+                //     $query->whereNotIn('code', $codeChargement);
+                // });
+                
+                // if ($search === 'chargé') {
+                //     $query->where('statut', '=', 'chargé');
+                // }
+                
+                
+                
                
 
                 return $query;

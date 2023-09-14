@@ -155,14 +155,17 @@ class UserTable extends DataTableComponent
             //->orderBy('firstname')
             ->when($this->getFilter('search'), function ($query, $search) {
             	$query->retrievingByType();
-                $query->where('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->orWhere('email', 'like', '%'.$search.'%');
-            	$query->orWhere('phone', 'like', '%'.$search.'%');
-            	$query->orWhere('username', 'like', '%'.$search.'%');
-                $query->orWhereHas('roles',function ($q) use ($search) {
-                    $q->where('name', 'like', '%'.$search.'%');
+                $query->where(function ($subquery) use ($search) {
+                    $subquery->where('lastname', 'like', '%'.$search.'%');
+                    $subquery->orWhere('firstname', 'like', '%'.$search.'%');
+                    $subquery->orWhere('email', 'like', '%'.$search.'%');
+                    $subquery->orWhere('phone', 'like', '%'.$search.'%');
+                    $subquery->orWhere('username', 'like', '%'.$search.'%');
+                    $subquery->orWhereHas('roles',function ($q) use ($search) {
+                        $q->where('name', 'like', '%'.$search.'%');
+                    });
                 });
+               
             });
         }
         //dd(auth()->user()->role_user->id);
