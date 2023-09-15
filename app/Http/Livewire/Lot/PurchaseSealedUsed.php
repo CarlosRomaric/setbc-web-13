@@ -2,19 +2,19 @@
 
 namespace App\Http\Livewire\Lot;
 
+use App\Models\Purchase;
 use Livewire\Component;
 use App\Models\PurchaseItem;
 use LivewireUI\Modal\ModalComponent;
 
 class PurchaseSealedUsed extends ModalComponent
 {
-    public $code;
-    public $purchaseItems;
+
+    public $purchaseItem;
     
-    public function mount($code){
-        $this->code = $code;
-        $this->purchaseItems = PurchaseItem::where('code','=',$this->code)->orderBy('created_at')->get();
-    }
+    public function mount(PurchaseItem $purchaseItem){
+       $this->purchaseItem = $purchaseItem;
+    }  
 
 
     public function save(){
@@ -23,6 +23,7 @@ class PurchaseSealedUsed extends ModalComponent
 
     public function render()
     {
+        
         return view('livewire.lot.purchase-sealed-used');
     }
 }

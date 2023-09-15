@@ -45,7 +45,7 @@ class DashboardController extends Controller
     public function formatData()
     {
         return [
-            'total_purchase_weight_excluding_sale_deposit'=> $this->total_purchase_weight_excluding_sale_deposit()/1000,
+            'total_purchase_weight_sale_deposit'=> $this->total_purchase_weight_sale_deposit()/1000,
             'total_purchase_weight'=> $this->total_purchase_weight()/1000,
             //'total_purchase_sms'=> $this->total_purchase_sms(),
             'total_stock_storage'=> $this->total_stock_storage()/1000,
@@ -65,7 +65,8 @@ class DashboardController extends Controller
             'total_deposit_sale_amount'=> $this->total_deposit_sale_amount(),
             'total_purchase_delegue_carte'=> $this->total_purchase_delegue_carte(),
             'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
-            'number_bags'=>$this->number_bags()
+            'number_bags'=>$this->number_bags(),
+            'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000
 
         ];
     }
@@ -569,6 +570,41 @@ class DashboardController extends Controller
     		})
     		->sum('amount');
     	}
+    }
+
+    public function total_paiement_failed_weight(){
+      
+        $paiementFailed = PaiementFailed::all();
+        //dump($paiementFailed);
+        $referencePaiementFailed = [];
+        $referencePaiementFailed = array_reduce($paiementFailed->toArray(), function($reference, $item){
+            $reference[]= $item['reference'];
+            return $reference;
+        }, $referencePaiementFailed);
+
+        $purchasesFailed = Purchase::where('year_id','=',$this->year_id)
+                            ->with('user')
+                            ->whereHas('user', function($query){
+                                $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
+                            })
+                            ->whereIn('reference', $referencePaiementFailed)
+                            ->get();
+        //dump($purchasesFailed);
+        //$weightPurchaseFailed = 0;
+        // foreach ($purchasesFailed as $purchases) {
+        //    foreach ($purchases->purchaseItems as  $purchaseItems) {
+        //         $weightPurchaseFailed += $purchaseItems->weight;
+        //    }
+        // }
+        // dump($weightPurchaseFailed);
+        return $purchasesFailed->reduce(function($total, $purchase){
+          
+                 return $total + $purchase->purchaseItems->reduce( function( $t , $purchaseItems){
+                        return $t + $purchaseItems->weight;
+             });
+
+        });
+     
     }
 
 	private function no_sync_purcharse()

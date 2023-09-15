@@ -18,18 +18,18 @@
                  
                 <span class="">
                    <h2 class="font-semibold">
-                      {{ $code }}
-                      <?php 
-                      echo '<pre>';
-                        var_dump($purchaseItems->purchase->toArray());
-                      echo '</pre>';
-                      ?>
-                      
-                      
-                      <br>
-                  
+                        <?php
+                            $purchases = App\Models\Purchase::all();
+                            $code = [];
+                            foreach ($purchases as $key => $purchase) {
+                               $result[] = $purchase[$key];
+                            }
+                            echo'<pre>';
+                                var_dump($result);
+                            echo '</pre>';
+                          
+                        ?>
                    </h2>
-                    
                 </span>
             </div>
     </x-slot>

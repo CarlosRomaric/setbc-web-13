@@ -65,7 +65,7 @@ class PaiementDepotVente extends ModalComponent
         //         $this->errorReason = $e->getMessage();
         //     }
         $this->loading = true;
-        $this->alert('warning', 'Confirmez le paiement', [
+        $this->alert('warning', 'Confirmer le paiement', [
            'showDenyButton' => true,
            'denyButtonText' => 'Confirmer',
            'showCancelButton' => true,
