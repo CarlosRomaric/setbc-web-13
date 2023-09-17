@@ -42,25 +42,32 @@ class PurchaseTable extends DataTableComponent
         $data = [];
         foreach ($this->query()->get() as $row) {
             if($row->status == 'PAYE'){
+
                 $status = 'PAIEMENT EFFECTUÉ';
+
+            }elseif(!empty($row->depotventes->toArray())){
+
+                $status = 'DEPOT VENTE';
+
             }else{
+                
                 $status = 'PAIEMENT EN ATTENTE';
             }
             
-            $depotventes='';
+            // $depotventes='';
 
-            if(!empty($row->depotventes->toArray())){
-                $depotventes = 'DEPOT VENTE';
-            }else{
-                $depotventes = '';
-            }
+            // if(!empty($row->depotventes->toArray())){
+            //     $depotventes = 'DEPOT VENTE';
+            // }else{
+            //     $depotventes = '';
+            // }
 
             $data[]=[
                 'Ref/Date'=>$row->reference.' / '. date_format_fr($row->created_at),
                 'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
-                'Type d\'achat/statut'=>$row->origin.' - '.$status.' - '.$depotventes,
+                'Type d\'achat/statut'=>$row->origin.' - '.$status,
                 'Coût (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0)),

@@ -125,9 +125,15 @@ class MagasinierTable extends DataTableComponent
                     $linkTwo = route('backend.magasiniers.storage.create', ['user' => $row->id]);
                     $nameThree = "";
                     $linkThree = "";
+                    $nameFour = "";
+                    $linkFour ="";
                     if (Gate::check('MAGASINIER EDITION')) {
+                        $nameFour = "";
+                        $linkFour ="";
                         $nameOne = "Modifier";
-                        return view('backend.magasinier.actions', compact('nameOne', 'row', 'nameTwo', 'linkTwo'));
+                        $nameTwo = $row->is_active ? "Desactiver" : "Activer";
+                        $linkTwo = route('backend.users.status', ['user' => $value]);
+                        return view('backend.magasinier.actions', compact('nameOne', 'nameFour','linkFour', 'row', 'nameTwo', 'linkTwo'));
                     }
                     return null;
                 })
