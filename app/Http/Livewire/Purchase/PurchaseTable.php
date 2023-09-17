@@ -147,6 +147,7 @@ class PurchaseTable extends DataTableComponent
                     $nameThree = "";
                     $linkThree = "";
                     if (Gate::check('ACHAT DETAIL')) {
+                        
                         $nameTwo = "Consulter";
                         $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
                         return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));

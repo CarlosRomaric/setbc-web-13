@@ -324,7 +324,7 @@ class DashboardController extends Controller
 
     private function number_bags()
     {
-        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg()){
+        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()){
             $total_bags = Purchase::where('year_id','=',$this->year_id)
                             ->with('user')
                             ->whereHas('user', function ($query){
@@ -530,7 +530,7 @@ class DashboardController extends Controller
     private function total_purchase_delegue_carte(){
         //if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
             //dd(auth()->user()->type);
-            if(auth()->user()->isAgribusinessAdmin() ){
+            if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
                 $purchaseCarte = Purchase::where('year_id','=',$this->year_id)
                                          ->with('user')
                                          ->whereHas('user', function ($query){

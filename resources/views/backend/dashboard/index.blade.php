@@ -10,7 +10,7 @@
     @endif
     
 
-    @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isAgribusinessAdg())
+    @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isAgribusinessAdg() && !auth()->user()->isAgribusinessAdminSupervieur())
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
             <div class="col-md-4">
@@ -270,7 +270,7 @@
             <div><div id="chart-3" style="height:550px"></div></div>
         @endif
 
-    @elseif(auth()->user()->isAgribusinessAdmin())
+    @elseif(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur())
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
 

@@ -83,6 +83,13 @@
                 </table>
             </div>
     </x-slot>
+        <x-slot name="buttons">
+            <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
+                <button class="btn-primary" wire:click="$emit('closeModal')" type="button">
+                {{ __('Fermer') }}
+                </button>
+            </span>
+        </x-slot>
 
     </x-custom-modal>
    

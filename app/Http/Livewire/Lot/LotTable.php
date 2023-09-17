@@ -151,7 +151,7 @@ class LotTable extends DataTableComponent
 
     public function columns(): array
     {
-        if(auth()->user()->isAgribusinessAdmin()):
+        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()):
             return [
                 Column::make('Code du scellé')
                     ->format(function ($value, $column, $row){
@@ -189,7 +189,7 @@ class LotTable extends DataTableComponent
                         $nameTwo = "Consulter";
                         $linkTwo = route('backend.purchases.show', ['purchase' => $row->purchase->id,'code'=>$row->code]);
 
-                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
+                        return view('backend.lot.actions', compact('nameTwo', 'linkTwo', 'row'));
                     }
 
                 })
@@ -243,8 +243,8 @@ class LotTable extends DataTableComponent
        
        
         
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent() || auth()->user()->isPanelysAgent() || auth()->user()->isAgribusinessAdmin()):
-             if(auth()->user()->isAgribusinessAdmin()){
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent() || auth()->user()->isPanelysAgent() || auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()):
+             if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
                 
                 $agribusinessId = auth()->user()->agribusiness->id;
 
