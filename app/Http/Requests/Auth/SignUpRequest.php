@@ -83,6 +83,9 @@ class SignUpRequest extends FormRequest
             'portrait_photo_manager' => 'image',
             'picture_front_identity_document_manager' => 'required|image',
             'picture_back_identity_document_manager' => 'image',
+            'picture_front_identity_document_pca'=>'required|image',
+            'portrait_photo_manager'=>'required|image',
+            'producers_file'=>'required',
             'deleguelastname' => 'required_if:managerAndFocalPoint,off',
             'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
             'deleguecontact' => [
