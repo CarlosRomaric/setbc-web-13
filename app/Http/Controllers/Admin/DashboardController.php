@@ -14,6 +14,7 @@ use App\Models\PaiementFailed;
 use App\Actions\GetSelectedYear;
 use Illuminate\Contracts\View\View;
 use App\Http\Controllers\Controller;
+use App\Models\Chargement;
 use App\Models\Purchase;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\Foundation\Application;
@@ -66,7 +67,8 @@ class DashboardController extends Controller
             'total_purchase_delegue_carte'=> $this->total_purchase_delegue_carte(),
             'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
             'number_bags'=>$this->number_bags(),
-            'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000
+            'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
+            'actual_stock'=>$this->actual_stock()/1000
 
         ];
     }
@@ -374,6 +376,10 @@ class DashboardController extends Controller
         }
     }
 
+    public function actual_stock(){
+        return $this->total_purchase_weight()-$this->total_stock_loading();
+    }
+
     private function total_purchase_month_weight()
     {
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
@@ -605,6 +611,22 @@ class DashboardController extends Controller
 
         });
      
+    }
+
+    public function total_stock_loading(){
+        $agribusinessId = auth()->user()->agribusiness_id;
+        $chargemments= Chargement::with('user')
+                                 ->where('year_id','=',$this->year_id)
+                                 ->whereHas('user',function($query) use ($agribusinessId){
+                                    $query->where('agribusiness_id','=',$agribusinessId);
+                                 })
+                                 ->get();
+         
+        return $chargemments->reduce(function($total, $chargement){
+            return $total + $chargement->load_quantity;
+        });
+
+       
     }
 
 	private function no_sync_purcharse()

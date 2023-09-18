@@ -295,7 +295,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock total payer</p>
+                            <p class="text-xs  uppercase g">Stock total </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
                                     <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1>
@@ -309,10 +309,10 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock réelle </p>
+                            <p class="text-xs  uppercase g">Stock réel </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
-                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1>
+                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['actual_stock']) }} T</h1>
                                 </div> 
                             </div>
                         </div>
@@ -458,7 +458,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-xs font-semibold g-title-s">{{ $data['no_sync'] }}</h1>
+                            <h1 class="text-xs font-semibold g-title-s">{{ $data['no_sync'] }} T</h1>
                         </div>
                     </div>
                 </div>
@@ -685,7 +685,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock total payer</p>
+                            <p class="text-xs  uppercase g">Stock total</p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
                                     <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1>
@@ -699,10 +699,10 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock réelle </p>
+                            <p class="text-xs  uppercase g">Stock réel </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
-                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1>
+                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['actual_stock']) }} T</h1>
                                 </div> 
                             </div>
                         </div>
@@ -848,7 +848,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-xs font-semibold g-title-s">{{ $data['no_sync'] }}</h1>
+                            <h1 class="text-xs font-semibold g-title-s">{{ $data['no_sync'] }} T</h1>
                         </div>
                     </div>
                 </div>
