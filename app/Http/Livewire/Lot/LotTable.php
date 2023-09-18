@@ -22,18 +22,20 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 class LotTable extends DataTableComponent
 {
     use LivewireAlert;
-    public $selectedStatus = '';
+
+    public $selectedStatus;
 
     protected $listeners = [
         'refreshList' => 'query',
-        'destroySelected'
+        'destroySelected',
+        'getStatus'
     ];
     public $lot;
+   
 
     public function updatedSelectedStatus()
     {
-        $this->resetPage(); 
-        
+        $this->resetPage();  
     }
 
     public array $sortNames = [
@@ -44,10 +46,26 @@ class LotTable extends DataTableComponent
         'exportSelected' => 'Exporter en EXCEL',
         'showSealedDeletingConfirmDialog' => 'Suppression',
     ];
-    
-    protected string $tableName = 'lots';
 
-       
+    public function __construct()
+    {
+        parent::__construct();
+        $this->tableName = $this->table_name();
+        $this->selectedStatus = 'tout';
+    }
+
+    public function table_name(){
+        if(auth()->user()->isAgribusinessAdmin()){
+            return 'purchase_items';
+        }else{
+            return 'lots';
+        }
+    }
+    
+    //protected string $tableName = 'lots';
+    protected string $tableName;
+
+
 
     public function exportSelected()
     {
@@ -61,6 +79,7 @@ class LotTable extends DataTableComponent
     //         $this->tableName = 'sealeds';
     //    }   
     }
+
 
     public function showSealedDeletingConfirmDialog()
     {
@@ -128,9 +147,11 @@ class LotTable extends DataTableComponent
         }
     }
 
+    
+
     public function columns(): array
     {
-        if(auth()->user()->isAgribusinessAdmin()):
+        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()):
             return [
                 Column::make('Code du scellé')
                     ->format(function ($value, $column, $row){
@@ -143,14 +164,18 @@ class LotTable extends DataTableComponent
                 }),
                  Column::make('Date d\'utilisation','created_at')
                 ->format(function ($value, $column, $row){
-                    return $value->format('d/m/Y H:i:s');
+                    return date_format_fr($value);
+                    //return $value;
+
                 }),
                 Column::make('Date de chargement','created_at')
                 ->format(function ($value, $column, $row){
                  
                     
                     if($row->status=='chargé'){
-                        return $row->sealed->chargementItem->created_at->format('d/m/Y H:i:s');
+                        return date_format_fr($row->sealed->chargementItem->created_at);
+                        //return $row->sealed->chargementItem->created_at;
+
                     }else{
                        
                     }
@@ -168,7 +193,7 @@ class LotTable extends DataTableComponent
                         $nameTwo = "Consulter";
                         $linkTwo = route('backend.purchases.show', ['purchase' => $row->purchase->id,'code'=>$row->code]);
 
-                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
+                        return view('backend.lot.actions', compact('nameTwo', 'linkTwo', 'row'));
                     }
 
                 })
@@ -211,6 +236,9 @@ class LotTable extends DataTableComponent
         endif;
     }
 
+    public function getStatus($code){
+        $this->selectedStatus = $code;
+    }
 
     public function query(): Builder
     {
@@ -219,8 +247,8 @@ class LotTable extends DataTableComponent
        
        
         
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent() || auth()->user()->isPanelysAgent() || auth()->user()->isAgribusinessAdmin()):
-             if(auth()->user()->isAgribusinessAdmin()){
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent() || auth()->user()->isPanelysAgent() || auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()):
+             if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
                 
                 $agribusinessId = auth()->user()->agribusiness->id;
 
@@ -239,36 +267,17 @@ class LotTable extends DataTableComponent
                 
                 // Obtenez $codeChargement ici
                 $codeChargement = ChargementItem::with('sealed')->get()->pluck('sealed.code')->toArray();
-                if ($this->selectedStatus) {
+
+                if ($this->selectedStatus !=='tout') {
+
                     if ($this->selectedStatus === 'chargé') {
                         $query->whereIn('code', $codeChargement);
                     } elseif ($this->selectedStatus === 'non chargé') {
                         $query->whereNotIn('code', $codeChargement);
                     }
+                    
                 }
                 
-                
-
-                // Traitement de la recherche
-                // $query->when($search === 'chargé', function ($query) use ($codeChargement) {
-                //     // Filtrer les résultats pour "utilisé"
-                //     $query->whereIn('code', $codeChargement);
-                    
-                // });
-
-                // $query->when($search === 'non chargé', function ($query) use ($codeChargement) {
-                //     // Filtrer les résultats pour "non utilisé"
-                //     $query->whereNotIn('code', $codeChargement);
-                // });
-                
-                // if ($search === 'chargé') {
-                //     $query->where('statut', '=', 'chargé');
-                // }
-                
-                
-                
-               
-
                 return $query;
 
     

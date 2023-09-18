@@ -17,6 +17,7 @@ class RechargeRequest extends Model
             ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
             ->join('recharge_requests', 'users.id', '=', 'recharge_requests.user_id')
             ->where('agribusinesses.id', $id)
+            ->where('recharge_requests.status',0)
             ->count();
     }
 

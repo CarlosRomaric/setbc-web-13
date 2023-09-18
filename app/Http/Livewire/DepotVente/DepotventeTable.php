@@ -85,7 +85,7 @@ class DepotventeTable extends DataTableComponent
                         return $total + $item->weight;
                     }, 0);
                 }),
-            Column::make('Date d\'échéance','date_due')
+            Column::make('Date d\'echeance','date_due')
                 ->format(function($value, $column, $row){
                     return view('backend.depot-vente.due_date', compact('row'));
                     

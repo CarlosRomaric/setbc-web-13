@@ -14,6 +14,7 @@ use App\Models\PaiementFailed;
 use App\Actions\GetSelectedYear;
 use Illuminate\Contracts\View\View;
 use App\Http\Controllers\Controller;
+use App\Models\Chargement;
 use App\Models\Purchase;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\Foundation\Application;
@@ -45,7 +46,7 @@ class DashboardController extends Controller
     public function formatData()
     {
         return [
-            'total_purchase_weight_excluding_sale_deposit'=> $this->total_purchase_weight_excluding_sale_deposit()/1000,
+            'total_purchase_weight_sale_deposit'=> $this->total_purchase_weight_sale_deposit()/1000,
             'total_purchase_weight'=> $this->total_purchase_weight()/1000,
             //'total_purchase_sms'=> $this->total_purchase_sms(),
             'total_stock_storage'=> $this->total_stock_storage()/1000,
@@ -65,7 +66,9 @@ class DashboardController extends Controller
             'total_deposit_sale_amount'=> $this->total_deposit_sale_amount(),
             'total_purchase_delegue_carte'=> $this->total_purchase_delegue_carte(),
             'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
-            'number_bags'=>$this->number_bags()
+            'number_bags'=>$this->number_bags(),
+            'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
+            'actual_stock'=>$this->actual_stock()/1000
 
         ];
     }
@@ -323,7 +326,7 @@ class DashboardController extends Controller
 
     private function number_bags()
     {
-        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg()){
+        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()){
             $total_bags = Purchase::where('year_id','=',$this->year_id)
                             ->with('user')
                             ->whereHas('user', function ($query){
@@ -371,6 +374,10 @@ class DashboardController extends Controller
                 }, 0);
             }, 0);
         }
+    }
+
+    public function actual_stock(){
+        return $this->total_purchase_weight()-$this->total_stock_loading();
     }
 
     private function total_purchase_month_weight()
@@ -529,7 +536,7 @@ class DashboardController extends Controller
     private function total_purchase_delegue_carte(){
         //if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
             //dd(auth()->user()->type);
-            if(auth()->user()->isAgribusinessAdmin() ){
+            if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
                 $purchaseCarte = Purchase::where('year_id','=',$this->year_id)
                                          ->with('user')
                                          ->whereHas('user', function ($query){
@@ -569,6 +576,57 @@ class DashboardController extends Controller
     		})
     		->sum('amount');
     	}
+    }
+
+    public function total_paiement_failed_weight(){
+      
+        $paiementFailed = PaiementFailed::all();
+        //dump($paiementFailed);
+        $referencePaiementFailed = [];
+        $referencePaiementFailed = array_reduce($paiementFailed->toArray(), function($reference, $item){
+            $reference[]= $item['reference'];
+            return $reference;
+        }, $referencePaiementFailed);
+
+        $purchasesFailed = Purchase::where('year_id','=',$this->year_id)
+                            ->with('user')
+                            ->whereHas('user', function($query){
+                                $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
+                            })
+                            ->whereIn('reference', $referencePaiementFailed)
+                            ->get();
+        //dump($purchasesFailed);
+        //$weightPurchaseFailed = 0;
+        // foreach ($purchasesFailed as $purchases) {
+        //    foreach ($purchases->purchaseItems as  $purchaseItems) {
+        //         $weightPurchaseFailed += $purchaseItems->weight;
+        //    }
+        // }
+        // dump($weightPurchaseFailed);
+        return $purchasesFailed->reduce(function($total, $purchase){
+          
+                 return $total + $purchase->purchaseItems->reduce( function( $t , $purchaseItems){
+                        return $t + $purchaseItems->weight;
+             });
+
+        });
+     
+    }
+
+    public function total_stock_loading(){
+        $agribusinessId = auth()->user()->agribusiness_id;
+        $chargemments= Chargement::with('user')
+                                 ->where('year_id','=',$this->year_id)
+                                 ->whereHas('user',function($query) use ($agribusinessId){
+                                    $query->where('agribusiness_id','=',$agribusinessId);
+                                 })
+                                 ->get();
+         
+        return $chargemments->reduce(function($total, $chargement){
+            return $total + $chargement->load_quantity;
+        });
+
+       
     }
 
 	private function no_sync_purcharse()

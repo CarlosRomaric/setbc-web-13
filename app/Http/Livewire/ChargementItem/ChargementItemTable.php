@@ -91,12 +91,13 @@ class ChargementItemTable extends DataTableComponent
             Column::make('Quantité chargée (kg)','weight'),
             Column::make('Producteur')
             ->format(function ($value, $column, $row) {
-                return $row->sealed->purchaseItem->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->purchase->farmer->firstname;
-                //return $row->purchaseItem->purchase->farmer;
+               
+                return $row->sealed->purchaseItem->first()->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->first()->purchase->farmer->firstname;
+                
             }),
             Column::make('scellé')
             ->format(function ($value, $column, $row) {
-                //dd($row->sealed);
+                
                 return $row->sealed->code;
             }),
             Column::make('Magasinier')
@@ -107,7 +108,7 @@ class ChargementItemTable extends DataTableComponent
             Column::make('Délégué')
             ->format(function ($value, $column, $row) {
                 //dd($row);
-                return $row->sealed->purchaseItem->purchase->user->lastname.' '.$row->sealed->purchaseItem->purchase->user->firstname;
+                return $row->sealed->purchaseItem->first()->purchase->user->lastname.' '.$row->sealed->purchaseItem->first()->purchase->user->firstname;
             }),
            
             Column::make('Date','')
@@ -135,11 +136,12 @@ class ChargementItemTable extends DataTableComponent
             // }else{
                
                 $chargementItem=  ChargementItem::query()
+                    ->with('sealed')
                     ->orderByDesc('created_at')
                     //->where('user_id','=',auth()->user()->id)
                     ->where('chargement_id','=',session()->get('chargement_id'))
                     ->when($this->getFilter('search'), function ($query, $search) {
-                        // $query->where('delegation_name', 'like', '%'.$search.'%');
+                        
                     });
                    
                 return $chargementItem;
@@ -148,5 +150,10 @@ class ChargementItemTable extends DataTableComponent
             
     }
 
+    public function revertDate($date){
+        $date = explode('-',$date);
+
+        return implode('-',array_reverse($date));
+    }
     
 }

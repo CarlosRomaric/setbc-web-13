@@ -73,7 +73,10 @@ class RechargementTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Intitulé','title')->sortable(),
+            Column::make('Intitulé','title')
+            ->format(function($value, $column, $row){
+                return view('backend.rechargement.title', compact('row'));
+            })->addClass('w-64'),
             Column::make('Utilisateur','autor')
                 ->format(function($value, $column, $row) {
                     //dump($row);

@@ -237,7 +237,7 @@ class ChargementTable extends DataTableComponent
                  $query->where('reference', 'like', '%'.$search.'%');
                  $query->orWhere('quantity', 'like', '%'.$search.'%');
                  $query->orWhere('status', 'like', '%'.$search.'%');
-                 $query->orWhere('date', 'like', '%'.date("d-m-Y",strtotime($search)).'%');
+                 $query->orWhere('created_at', 'like', '%'.$this->revertDate($search).'%');
                  $query->orWhereHas('speculation', function($query) use ($search){
                         $query->where('speculation_name', 'like','%'.$search.'%');
                  });
@@ -250,5 +250,11 @@ class ChargementTable extends DataTableComponent
             ->when($this->getFilter('search'), function ($query, $search) {
                 // $query->where('delegation_name', 'like', '%'.$search.'%');
             });
+    }
+
+    public function revertDate($date){
+        $date = explode('-',$date);
+
+        return implode('-',array_reverse($date));
     }
 }

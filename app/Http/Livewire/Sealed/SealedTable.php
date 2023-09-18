@@ -86,9 +86,10 @@ class SealedTable extends DataTableComponent
                 ->sortable(),
             Column::make('Délégué')
                 ->format(function ($value, $column, $row) {
-                    if(isset($row->purchaseItem->purchase->user->lastname) && ($row->statut="USED")){
+                   
+                    if(isset($row->purchaseItem->first()->purchase->user->lastname) && ($row->statut="USED")){
                         //dump($row->purchaseItem->purchase->user->agribusiness());
-                        return $row->purchaseItem->purchase->user->lastname.' '.$row->purchaseItem->purchase->user->firstname;
+                        return $row->purchaseItem->first()->purchase->user->lastname.' '.$row->purchaseItem->first()->purchase->user->firstname;
                     }
                    
 
@@ -96,9 +97,9 @@ class SealedTable extends DataTableComponent
             Column::make('Producteur')
                 ->format(function ($value, $column, $row) {
                    
-                    if(isset($row->purchaseItem->purchase->farmer->lastname) && ($row->statut="USED")){
+                    if(isset($row->purchaseItem->first()->purchase->farmer->lastname) && ($row->statut="USED")){
                        
-                        return $row->purchaseItem->purchase->farmer->lastname.' '.$row->purchaseItem->purchase->farmer->firstname;
+                        return $row->purchaseItem->first()->purchase->farmer->lastname.' '.$row->purchaseItem->first()->purchase->farmer->firstname;
                     }
                    
                 }),
@@ -126,7 +127,7 @@ class SealedTable extends DataTableComponent
 
     public function query(): Builder
     {
-        $this->lot_id =session()->get('lot_id');
+        $this->lot_id = session()->get('lot_id');
        
             return Sealed::query()
             ->with(['lot','purchaseItem'])
