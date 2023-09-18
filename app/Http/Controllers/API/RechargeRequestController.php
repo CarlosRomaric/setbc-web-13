@@ -50,7 +50,7 @@ class RechargeRequestController extends Controller
 
         $data = [
             'amount'=>$request->get('amount'),
-            'agribusiness_name'=>auth()->user()->first_name . ' '. auth()->user()->last_name
+            'delegue_name'=>auth()->user()->first_name . ' '. auth()->user()->last_name
         ];
         
         $emails = [
@@ -60,7 +60,7 @@ class RechargeRequestController extends Controller
         $agri_business = $user->agribusiness;
         $admins = $agri_business->users()->whereIn('type',['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
 
-        Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data,$emails) {
+        Mail::send('backend.rechargement.deleguemail',["data" => $data], function($message) use ($data,$emails) {
     		$message->to($emails,'')->subject("Demande de Rechargement d'un délégué");
 		});
 
