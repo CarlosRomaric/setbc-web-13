@@ -61,8 +61,8 @@ abstract class Model extends Eloquent
 
     public function setDateAttribute($date) 
     { 
-                $this->attributes['date'] = Carbon::parse($date)->format('Ymd H:i:s');
-        }
+                $this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+    }
         public function getDateAttribute($date) 
     {
         return Carbon::parse($date)->format('Y-m-d H:i:s');
