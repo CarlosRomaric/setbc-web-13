@@ -2,14 +2,15 @@
 
 namespace App\Http\Livewire\Delegue;
 
-use App\Models\Agribusiness;
 use App\Models\Role;
-use App\Models\RechargeRequest;
 use App\Models\User;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use LivewireUI\Modal\ModalComponent;
-use Illuminate\Support\Facades\Mail;
 use App\Utilities\OSms;
+use App\Models\Agribusiness;
+use App\Models\RechargeRequest;
+use App\Models\OperationsDelegate;
+use Illuminate\Support\Facades\Mail;
+use LivewireUI\Modal\ModalComponent;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class RechargerDelegue extends ModalComponent
 {
@@ -75,6 +76,14 @@ class RechargerDelegue extends ModalComponent
         
         	
         	if($true->status===true){
+
+                $operations = new OperationsDelegate();
+                $operations->libelle = 'Operation de rechargement';
+                $operations->user_id = auth()->user()->id;
+                $operations->delegue_id = $this->user->id;
+                $operations->amount = $this->amount;
+                $operations->save();
+                
             	$this->alert('success', 'Rechargement effectué avec succès');
 	            $this->closeModal();
             

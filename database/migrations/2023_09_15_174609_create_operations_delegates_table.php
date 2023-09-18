@@ -14,11 +14,22 @@ class CreateOperationsDelegatesTable extends Migration
     public function up()
     {
         Schema::create('operations_delegates', function (Blueprint $table) {
-            $table->id();
+            $table->uuid('id')->primary();
             $table->string('libelle')->nullable();
-            $table->string('initiator')->nullable();
+            $table->uuid('initiator_id')->nullable();
+            $table->uuid('delegue_id')->nullable();
             $table->string('amount')->nullable();
             $table->timestamps();
+
+            $table->foreign('initiator_id')
+            ->references('id')
+            ->on('users')
+            ->onDelete('cascade');
+
+            $table->foreign('delegue_id')
+            ->references('id')
+            ->on('users')
+            ->onDelete('cascade');
         });
     }
 

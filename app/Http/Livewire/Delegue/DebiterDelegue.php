@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Delegue;
 
 use App\Models\Agribusiness;
+use App\Models\OperationsDelegate;
 use App\Models\Role;
 use App\Models\RechargeRequest;
 use App\Models\User;
@@ -64,6 +65,17 @@ class DebiterDelegue extends ModalComponent
         } else {
 
         	if ($result->status) {
+
+                /**
+                 * ajout dans la table des operations 
+                 */
+
+                $operations = new OperationsDelegate();
+                $operations->libelle = 'Operation de débit';
+                $operations->user_id = auth()->user()->id;
+                $operations->delegue_id = $this->user->id;
+                $operations->amount = $this->amount;
+                $operations->save();
 
             	$this->alert('success', 'Rechargement effectué avec succès.');
 	            $this->closeModal();
