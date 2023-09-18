@@ -76,7 +76,7 @@ class RechargementTable extends DataTableComponent
             Column::make('Intitulé','title')
             ->format(function($value, $column, $row){
                 return view('backend.rechargement.title', compact('row'));
-            })->addClass('w-'),
+            })->addClass('w-64'),
             Column::make('Utilisateur','autor')
                 ->format(function($value, $column, $row) {
                     //dump($row);
