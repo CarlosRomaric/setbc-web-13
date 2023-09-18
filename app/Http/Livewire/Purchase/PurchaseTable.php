@@ -110,10 +110,8 @@ class PurchaseTable extends DataTableComponent
                 }),
             Column::make('Quantité achetée (Kg)', 'id')
                 ->format(function ($value, $column, $row) {
-                    return $row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->weight;
-                    }, 0);
-                }),
+                    return view('backend.purchase.quantity', compact('row'));
+                })->addClass('text-center'),
             Column::make("Type d'achat/statut", 'origin')
         		->format(function ($value, $column, $row) {
                     return view('backend.purchase.origin', compact('row'));
