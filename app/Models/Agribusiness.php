@@ -30,6 +30,16 @@ class Agribusiness extends Model
     }
 
 
+    public function getStatusAttribute($status) 
+    { 
+        return (int) $status;
+    }
+
+    public function getSmsAmountAttribute($field) 
+    { 
+        return (int) $field;
+    }
+
 
     public function getToken()
     {

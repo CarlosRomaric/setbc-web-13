@@ -26,6 +26,7 @@ use App\Http\Controllers\API\PanelysController;
 use App\Http\Controllers\API\YearController;
 use App\Http\Controllers\API\AgribusinessController;
 use App\Http\Controllers\API\DepotventeController;
+use App\Http\Controllers\API\RegisterController;
 
 use Illuminate\Support\Facades\Route;
 
@@ -43,6 +44,8 @@ use Illuminate\Support\Facades\Route;
 
 
 Route::prefix('v1/')->group(function () {
+    
+    Route::post('register',[RegisterController::class,'register']);
 
     Route::post('login', LoginController::class)->name('login');
     Route::post('logout', LogoutController::class)->name('logout');
