@@ -66,7 +66,7 @@ class RechargeRequestTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Délégué/Pisteur', 'lastname')
+            Column::make('Delegue/Pisteur', 'lastname')
                 ->format(function ($value, $column, $row) {
                 
                     $name = $row->user->firstname.' '.$row->user->lastname;
@@ -79,7 +79,7 @@ class RechargeRequestTable extends DataTableComponent
                    //dd(format_amount($row->amount));
                     return 'Demande de rechargement de: '.format_amount($row->amount).' FCFA';
                 }),
-            Column::make('Montant recharger', 'recharge_amount')
+            Column::make('Montant recharge', 'recharge_amount')
                 ->format(function ($value, $column, $row) {
 
                     return format_amount($row->amount).' FCFA';
