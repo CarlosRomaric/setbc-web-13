@@ -363,7 +363,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g-s">Stock Paiement en attente</p>
+                            <p class="text-xs text-gray-400 uppercase g-s">Stock Paiements en attente</p>
                             <div class="flex items-center space-x-2">
                                 <h1 class="text-xs font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1>
                             </div>
