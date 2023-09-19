@@ -628,7 +628,7 @@
                                         </svg>
                                     </div>
                                     <div class="space-y-2">
-                                        <p class="text-xs text-gray-100  g-xs">Montant dépôt vente à régler </p>
+                                        <p class="text-xs text-gray-100  g-xs">Montant à régler dépôt vente  </p>
                                         <div class="flex items-center space-x-1">
                                             <h1 class="text-xs font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1>
                                         </div>
