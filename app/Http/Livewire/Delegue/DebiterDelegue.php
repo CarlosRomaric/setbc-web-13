@@ -77,7 +77,7 @@ class DebiterDelegue extends ModalComponent
                 $operations->amount = $this->amount;
                 $operations->save();
 
-            	$this->alert('success', 'Rechargement effectué avec succès.');
+            	$this->alert('success', 'Débit effectué avec succès.');
 	            $this->closeModal();
 
             	$this->emit('refreshList');

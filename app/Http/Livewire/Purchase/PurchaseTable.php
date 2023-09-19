@@ -136,7 +136,7 @@ class PurchaseTable extends DataTableComponent
                     //return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
                     return view('backend.purchase.fullnameDelegue', compact('row'));
                 }),
-            Column::make('Action(s)', 'id')
+            Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     $nameOne = "";
                     $linkOne = "";

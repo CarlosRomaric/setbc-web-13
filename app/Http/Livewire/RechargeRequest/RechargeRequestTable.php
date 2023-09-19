@@ -79,7 +79,7 @@ class RechargeRequestTable extends DataTableComponent
                    //dd(format_amount($row->amount));
                     return 'Demande de rechargement de: '.format_amount($row->amount).' FCFA';
                 }),
-            Column::make('Montant recharge', 'recharge_amount')
+            Column::make('Montant rechargé', 'recharge_amount')
                 ->format(function ($value, $column, $row) {
 
                     return format_amount($row->amount).' FCFA';

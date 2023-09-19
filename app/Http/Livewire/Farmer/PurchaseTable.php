@@ -58,7 +58,7 @@ class PurchaseTable extends DataTableComponent
                     return $total + $item->weight;
                 }, 0),
                 'Type d\'achat/statut'=>$row->origin.' - '.$status,
-                'Coût (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                'Montant (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0)),
                 'Montant réglé : carte / espèce (FCFA)'=>format_amount($row->amount_push).' / '.format_amount($row->purchaseItems->reduce(function ($total, $item) {
@@ -104,13 +104,13 @@ class PurchaseTable extends DataTableComponent
                         return $total + $item->weight;
                     }, 0);
                 }),
-            Column::make('Coût (FCFA)', 'id')
+            Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
                     return format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0));
                 }),
-            Column::make('Montant réglé en PUSH / CASH (FCFA)', 'amount_push')
+            Column::make('Montant réglé en PUSH / ESPECES (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
                 }),

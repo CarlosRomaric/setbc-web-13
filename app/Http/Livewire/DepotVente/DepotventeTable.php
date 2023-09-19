@@ -73,17 +73,20 @@ class DepotventeTable extends DataTableComponent
                 ->sortable(),
                 //->searchable(),
            
-            Column::make('Montant','purchase_id')
+            Column::make('Montant à régler (FCFA)','purchase_id')
                 ->format(function ($value, $column, $row) {
-                    return format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
+                    $data = format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
-                    }, 0)).'  FCFA';
+                    }, 0));
+
+                    return view('backend.actions.html', compact('data'));
             }),
             Column::make('Quantité achetée (Kg)')
                 ->format(function ($value, $column, $row) {
-                    return $row->purchase->purchaseItems->reduce(function ($total, $item) {
+                    $data=  $row->purchase->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->weight;
                     }, 0);
+                    return view('backend.actions.html', compact('data'));
                 }),
             Column::make('Date d\'echeance','date_due')
                 ->format(function($value, $column, $row){

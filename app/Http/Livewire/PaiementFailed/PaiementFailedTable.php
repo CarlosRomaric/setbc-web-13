@@ -120,11 +120,11 @@ class PaiementFailedTable extends DataTableComponent
                   ->format(function($value, $column, $row) {
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
-               Column::make('Numéro Délégué', 'sender')
+               Column::make('Numero Delegue', 'sender')
                 ->format(function ($value, $column, $row) {
                         //dd($row->phone);
                         return view('backend.user.phone-splitter',compact('row'));
-                }),
+                })->addClass('text-red-500'),
 
                Column::make('Numéro Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
@@ -158,13 +158,13 @@ class PaiementFailedTable extends DataTableComponent
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
                
-               Column::make('Numéro Délégué', 'sender')
+               Column::make('Numero Delegue', 'sender')
                 ->format(function ($value, $column, $row) {
-                    //dd($row->phone);
+                   
                     return view('backend.user.phone-splitter',compact('row'));
-                }),
+                })->addClass('text-red-500'),
              
-               Column::make('Numéro Producteur', 'receiver')
+               Column::make('Numero Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
                     return view('backend.user.phone-splitter',compact('row'));

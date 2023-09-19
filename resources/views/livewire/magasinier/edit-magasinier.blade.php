@@ -6,7 +6,7 @@
         footerClasses="px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse"
     >
         <x-slot name="title">
-            <span class="px-3">{{ __('Modification d\'un magasinier') }}</span>
+            <span class="px-3">{{ __('Modification informations du magasinier') }}</span>
         </x-slot>
 
         <x-slot name="content">
@@ -50,7 +50,8 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
+                {{-- 
+                    <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
                         Adresse email
                     </label>
@@ -63,6 +64,8 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+                 --}}
+               
                 <!--
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="username">

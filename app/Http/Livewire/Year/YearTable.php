@@ -139,7 +139,7 @@ class YearTable extends DataTableComponent
     {
         if (auth()->user()->type == "COOPERATIVE") {
             return [
-                Column::make('Spéculation')
+                Column::make('Produit')
                     ->format(function($value, $column, $row) {
                         //dump($row);
                         return $row->speculation->speculation_name;

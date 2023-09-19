@@ -1,1 +1,4 @@
-{!!$data!!}
+<div class="text-center">
+    {!!$data!!}
+</div>
+   

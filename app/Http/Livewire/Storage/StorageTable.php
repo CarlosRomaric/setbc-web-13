@@ -136,11 +136,13 @@ class StorageTable extends DataTableComponent
             */
             Column::make('Qté en stock Café (Kg)')
                 ->format(function ($value, $column, $row) {
-                    return  $row->CafeStock;
+                    $data =  $row->CafeStock;
+                    return view('backend.actions.html', compact('data'));
                 }),
             Column::make('Qté en stock Cacao (Kg)')
                 ->format(function ($value, $column, $row) {
-                    return  $row->CacaoStock;
+                    $data =  $row->CacaoStock;
+                    return view('backend.actions.html', compact('data'));
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
@@ -149,8 +151,8 @@ class StorageTable extends DataTableComponent
                     if (Gate::check('MAGASIN EDITION')) {
 
                         if (Gate::check('MAGASIN LISTE')) {
-                            $nameTwo = "Détails";
-                            $linkTwo = route('backend.storage.show', ['storage' => $row->id]);;
+                            //$nameTwo = "Détails";
+                            //$linkTwo = route('backend.storage.show', ['storage' => $row->id]);;
                         }
 
                         $nameOne = "Modifier";

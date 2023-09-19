@@ -106,7 +106,7 @@ class FarmerTable extends DataTableComponent
                 	return view('backend.farmer.department', compact('row'));
                 })
                 ->sortable(),
-            Column::make('Qte vendue /Quota')
+            Column::make('Quantité vendue /Quota')
                 ->format(function ($value, $column, $row) {
 			    	$year = (new GetSelectedYear())->run();
 
@@ -121,7 +121,7 @@ class FarmerTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return format_amount($row->totalAmountQuery($row->id));
                 }),
-            Column::make('Montant réglé en PUSH / CASH (FCFA)', 'amount_push')
+            Column::make('Montant réglé en PUSH / ESPECES (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                 	$data['amount_no_push'] = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
                 	$data['amount_push'] = format_amount($row->totalPushAmountQuery($row->id));

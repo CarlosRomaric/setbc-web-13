@@ -21,7 +21,7 @@ class EditMagasinier extends ModalComponent
         'user.reference' => 'required|string',
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
-        'user.email' => 'required|email|min:8',
+        //'user.email' => 'required|email|min:8',
         //'user.username' => 'required',
         'user.phone' => 'required|numeric|digits:10',
         'password' => 'nullable|required_with:password_confirmation|min:4|same:password_confirmation',
