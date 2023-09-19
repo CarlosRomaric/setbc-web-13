@@ -110,9 +110,8 @@ class MagasinierTable extends DataTableComponent
                     return view('backend.user.fullname', compact('row'));
                 })
                 ->sortable(),
-            Column::make('Nom d\'utilisateur', 'username')
-                ->sortable(),
-            Column::make('Contact', 'phone')
+           
+            Column::make('Contacts', 'phone')
                 ->format(function ($value, $column, $row) {
                     //dd($row->phone);
                     return view('backend.user.phone-splitter',compact('row'));

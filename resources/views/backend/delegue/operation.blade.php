@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title')
-    Historique des operations (rechargement - debit) des délégués
+    Historique des opérations (rechargement - débit) des délégués
 @endsection
 
 @section('content')

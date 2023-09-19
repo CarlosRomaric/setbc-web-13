@@ -118,12 +118,17 @@ class ChargementTable extends DataTableComponent
             //     return $row->user->firstname.' '.$row->user->lastname;
 
             // }),
-            Column::make('Quantité demandée (Kg)','quantity'),
+            Column::make('Quantité demandée (Kg)','quantity')
+            ->format(function($value, $column, $row){
+                $data = $value;
+                return view('backend.actions.html', compact('data'));
+            }),
             Column::make('Quantité chargée (Kg)')
             ->format(function ($value, $column, $row) {
-                return $row->chargementItems->reduce(function ($t, $item) {
+                $data =  $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0);
+                return view('backend.actions.html', compact('data'));
             }),
             Column::make('Produit')
             ->format(function ($value, $column, $row) {
@@ -159,7 +164,7 @@ class ChargementTable extends DataTableComponent
             ->format(function ($value, $column, $row) {
                 return date("d-m-Y",strtotime($row->date));
             }),
-            Column::make('Action(s)', 'id')
+            Column::make('Actions', 'id')
             ->format(function($value, $column, $row) {
 
                 $nameOne = '';

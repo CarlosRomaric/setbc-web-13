@@ -15,7 +15,7 @@
             <div class="grid gap-4 sm:grid-cols-2 sm:gap-6">
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                        ADG
+                        Gesttionnaire de chargement
                     </label>
                     <input readonly
                         class="appearance-none block w-full bg-gray-100 text-gray-700 rounded
@@ -65,10 +65,10 @@
 
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
-                        Spéculation  
+                        Produit  
                     </label>
                     <select id="speculation" wire:model.lazy="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
-                        <option value="">Sélectionnez une spéculation</option>
+                        <option value="">Sélectionnez une produit</option>
                       
                         @foreach(App\Models\Speculation::All() as $speculation)
                             <option value="{{ $speculation->id }}" {{ session()->get('speculation_id')==$speculation->id ? 'selected' : ''}} >{{ $speculation->speculation_name }}</option>

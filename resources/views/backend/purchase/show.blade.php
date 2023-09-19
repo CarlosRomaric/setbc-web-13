@@ -50,7 +50,7 @@
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Date et lieu de naissance</h1>
-                                <h1 class="text-md">{{ $purchase->farmer ? custom_date($purchase->farmer->birthday)." à {$purchase->farmer->birth_place}" : "" }}</h1>
+                                <h1 class="text-md">{{ $purchase->farmer ? date('d/m/Y',strtotime($purchase->farmer->birthday))." à {$purchase->farmer->birth_place}" : "" }}</h1>
                             </div>
                             <div class="flex flex-col bg-gray-100 p-2 mt-2">
                                 <h1 class="text-md font-bold">Résidence / Délégation</h1>
@@ -83,7 +83,7 @@
                     </div>
                 </div>
                 <div class="w-8/12 flex flex-col gray-400">
-                    <h1 class="text-xl font-bold">Détail de la transaction</h1>
+                    <h1 class="text-xl font-bold">Détails de la transaction</h1>
                     <hr>
                     <div class="w-full py-2">
                         <table class="w-full whitespace-nowrap">
@@ -146,14 +146,14 @@
                             </tr>
                         </table>
                         <div class="flex flex-col p-2 mt-5">
-                            <h1 class="text-md font-bold">Détail de la pesée des sacs</h1>
+                            <h1 class="text-md font-bold">Détails de la pesée des sacs</h1>
                             <hr>
                         </div>
                         <div class="flex flex-col bg-white p-2 mt-2">
                             <table class="w-full whitespace-nowrap">
                                 <thead>
                                 <tr class="text-left font-bold">
-                                    <th class="px-6 pt-5 pb-4">Scellé</th>
+                                    <th class="px-6 pt-5 pb-4">Scellé(s)</th>
                                     <th class="px-6 pt-5 pb-4">Poids (Kg)</th>
                                     <th class="px-6 pt-5 pb-4">Montant (FCFA)</th>
                                     <!-- <th class="px-6 pt-5 pb-4">Statut</th> -->
@@ -180,7 +180,7 @@
                             </table>
                         </div>
                     </div>
-                    <label>Lieu de la transactions</label>
+                    <label>Lieu de la transaction</label>
                     <div id="mapid"></div>
                 </div>
             </div>

@@ -41,8 +41,8 @@ class RechargementTable extends DataTableComponent
         $data = [];
         foreach ($this->query()->get() as $row) {
           $data[]= [
-            'Intitulé'=>$row->title,
-            'Utilisateur'=>$row->user->lastname.' '.$row->user->firstname,
+            'Intitule'=>$row->title,
+            'Initiateur'=>$row->user->lastname.' '.$row->user->firstname,
             'Montant (FCFA)'=>$row->amount,
             'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
           ];
@@ -73,11 +73,11 @@ class RechargementTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Intitulé','title')
+            Column::make('Intitule','title')
             ->format(function($value, $column, $row){
                 return view('backend.rechargement.title', compact('row'));
             })->addClass('w-64'),
-            Column::make('Utilisateur','autor')
+            Column::make('Initiateur','autor')
                 ->format(function($value, $column, $row) {
                     //dump($row);
                     return $row->user->lastname.' '.$row->user->firstname;

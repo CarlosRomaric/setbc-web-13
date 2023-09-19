@@ -93,17 +93,19 @@ class PurchaseUserTable extends DataTableComponent
                 }),
             Column::make('Quantité achetée (Kg)', 'id')
                 ->format(function ($value, $column, $row) {
-                    return $row->purchaseItems->reduce(function ($total, $item) {
+                    $data = $row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->weight;
                     }, 0);
+                    return view('backend.actions.html', compact('data'));
                 }),
-            Column::make('Coût (FCFA)', 'id')
+            Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
-                    return format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    $data = format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0));
+                    return view('backend.actions.html', compact('data'));
                 }),
-            Column::make('Montant réglé en PUSH / CASH (FCFA)', 'amount_push')
+            Column::make('Montant réglé en PUSH / Espèce (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
                     return format_amount($value);

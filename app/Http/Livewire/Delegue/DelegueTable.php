@@ -138,7 +138,7 @@ class DelegueTable extends DataTableComponent
                     return view('backend.user.fullname', compact('row'));
                 })
                 ->sortable(),
-            Column::make('Contact', 'phone')
+            Column::make('Contacts', 'phone')
             ->format(function($value, $column, $row){
                 return view('backend.user.phone-splitter', compact('row'));
             }),
@@ -204,7 +204,7 @@ class DelegueTable extends DataTableComponent
                     return view('backend.user.fullname', compact('row'));
                 })
                 ->sortable(),
-            Column::make('Contact', 'phone')
+            Column::make('Contacts', 'phone')
             ->format(function($value, $column, $row){
                 return view('backend.user.phone-splitter', compact('row'));
             }),

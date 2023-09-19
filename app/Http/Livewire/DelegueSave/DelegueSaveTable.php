@@ -91,7 +91,7 @@ class DelegueSaveTable extends DataTableComponent
                         return view('backend.user.fullname', compact('row'));
                     }),
                 // Column::make('Email', 'email'),
-                Column::make('Contact', 'phone')
+                Column::make('Contacts', 'phone')
                     ->format(function($value, $column, $row){
                         return view('backend.user.phone-splitter', compact('row'));
                     }),
@@ -99,13 +99,13 @@ class DelegueSaveTable extends DataTableComponent
                     ->format(function ($value, $column, $row) {
 
                         if($row->status==0):
-                            return 'En attente de validation CCC';
+                            $data = '<div class="text-red-500">En attente de validation CCC</div>';
                         elseif($row->status==1):
-                            return User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
+                            $data =  User::where('username_panelys', '=', $row->username)->count()==1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation PUSH</div>';
                         elseif($row->status==3):
-                            return 'Création de compte refusé';
+                            $data= '<div class="text-red-500 blink">Création de compte refusé</div">';
                         endif;
-
+                        return view('backend.actions.html', compact('data'));
                     }),
                 // Column::make('Actions', 'id')
                 //     ->format(function($value, $column, $row) {
@@ -128,7 +128,7 @@ class DelegueSaveTable extends DataTableComponent
                         return view('backend.user.fullname', compact('row'));
                     }),
                 // Column::make('Email', 'email'),
-                Column::make('Contact', 'phone')
+                Column::make('Contacts', 'phone')
                     ->format(function($value, $column, $row){
                         return view('backend.user.phone-splitter', compact('row'));
                     }),
@@ -136,12 +136,13 @@ class DelegueSaveTable extends DataTableComponent
                     ->format(function ($value, $column, $row) {
 
                         if($row->status==0):
-                            return 'En attente de validation CCC';
+                            $data = '<div class="text-red-500">En attente de validation CCC</div>';
                         elseif($row->status==1):
-                            return User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
+                            $data =  User::where('username_panelys', '=', $row->username)->count()==1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation PUSH</div>';
                         elseif($row->status==3):
-                            return 'Création de compte refusé';
+                            $data= '<div class="text-red-500 blink">Création de compte refusé</div">';
                         endif;
+                        return view('backend.actions.html', compact('data'));
 
                     }),
                 Column::make('Actions', 'id')

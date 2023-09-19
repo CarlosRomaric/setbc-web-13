@@ -148,7 +148,7 @@
 						<path d="m73.5,84c.825,0 1.5,.672 1.5,1.5s0,4.5 0,4.5h-57c0,0 0-3.672 0-4.5s.672-1.5 1.5-1.5h5.01c.249-19.974 13.296-26.412 13.296-34.485 0-8.115-13.287-8.655-13.413-34.515h-4.893c-.828,0-1.5-.672-1.5-1.5s0-4.5 0-4.5h57c0,0 0,3.672 0,4.5s-.675,1.5-1.5,1.5h-4.59c-.126,25.86-13.413,26.4-13.413,34.515 0,8.073 13.05,14.511 13.299,34.485h4.704zm-22.167-34.485c0-8.148 13.29-8.655 13.413-34.515h-36.189c.123,25.86 13.413,26.367 13.413,34.515 0,7.833-13.053,14.436-13.299,34.485h2.274c.534-1.779 2.307-3.918 5.37-5.502l3.981-2.031c2.502-1.293 4.002-2.166 4.5-2.616s1.062-1.458 1.692-3.024c.663,1.563 1.23,2.571 1.71,3.024s1.962,1.323 4.452,2.616l3.96,2.031c3.045,1.584 4.812,3.723 5.337,5.502h2.682c-.246-20.049-13.296-26.652-13.296-34.485zm-3.123-4.404c-.36,.708-.663,2.055-.903,4.041-.06,.6-.192,1.503-.405,2.706-.21-1.203-.345-2.106-.405-2.706-.243-1.986-.546-3.33-.909-4.041-.363-.705-1.386-1.974-3.075-3.813l-3.753-4.104c-2.565-2.766-4.209-4.752-4.932-5.952 4.452,2.835 8.799,4.254 13.041,4.254s8.604-1.419 13.086-4.254c-.75,1.2-2.4,3.186-4.947,5.952l-3.738,4.104c-1.68,1.839-2.703,3.108-3.06,3.813z"/>
 					</svg>
 
-                    <span>Paiement en attente</span>
+                    <span>Paiements en attente</span>
                 </a>
             @endcanany
             @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
@@ -186,13 +186,22 @@
                 </a>
             @endcanany
             @canany(['DELEGUE LISTE', 'DELEGUE AJOUT', 'DELEGUE EDITION', 'DELEGUE SUPPRESSION'])
-                <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegues*')) ? ' bg-customPrimary-light' : '' }}">
+                <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ ( request()->is('delegues*') && request()->is('delegues/operation_delegue*')==false) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                     </svg>
                     <span>Délégués</span>
                 </a>
             @endcanany
+            @canany(['LISTE DES OPERATIONS DELEGUE'])
+           
+           <a href="{{ route('backend.delegues.operations') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegues/operation_delegue*')) ? ' bg-customPrimary-light' : '' }}">
+                   <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                   </svg>
+               <span>Historique débit - crédit délégués</span>
+           </a>
+           @endcanany
 
             @if(auth()->user()->type != "DELEGATION")
             	@canany(['ACHETEUR LISTE', 'ACHETEUR AJOUT', 'ACHETEUR EDITION', 'ACHETEUR SUPPRESSION'])
@@ -302,14 +311,7 @@
                 </a>
             @endcanany -->
            
-            @canany(['LISTE DES OPERATIONS DELEGUE'])
-            <a href="{{ route('backend.delegues.operations') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegues*')) ? ' bg-customPrimary-light' : '' }}">
-                <svg xmlns="http://www.w3.org/2000/svg" x="0px" y="0px" width="24" height="24" viewBox="0 0 172 172"style=" fill:#000000;">
-                    <g fill="none" fill-rule="nonzero" stroke="none" stroke-width="1" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="10" stroke-dasharray="" stroke-dashoffset="0" font-family="none" font-weight="none" font-size="none" text-anchor="none" style="mix-blend-mode: normal"><path d="M0,172v-172h172v172z" fill="none"></path><g fill="#ffffff"><path d="M10.32,30.96v110.08h6.88v-110.08zM24.08,30.96v110.08h10.32v-110.08zM41.28,30.96v110.08h27.52v-110.08zM75.68,30.96v110.08h6.88v-110.08zM89.44,30.96v110.08h10.32v-110.08zM106.64,30.96v110.08h6.88v-110.08zM120.4,30.96v110.08h13.76v-110.08zM141.04,30.96v110.08h6.88v-110.08zM154.8,30.96v110.08h6.88v-110.08z"></path></g></g>
-                </svg>
-                <span>Operations délégués</span>
-            </a>
-            @endcanany
+           
 
             @canany(['LISTE DES SCELLES'])
             <a href="{{ route('backend.lots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('generer-scelles*')) ? ' bg-customPrimary-light' : '' }}">

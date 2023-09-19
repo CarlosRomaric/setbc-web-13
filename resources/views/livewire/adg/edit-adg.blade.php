@@ -50,19 +50,22 @@
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
-                        Adresse email
-                    </label>
-                    <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.email') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="user.email"
-                        name="email" id="email" type="text" placeholder="Adresse email">
-                    @error('user.email')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
-                </div>
+                {{--
+                    <div class="w-full px-3 mb-6 md:mb-0">
+                        <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
+                            Adresse email
+                        </label>
+                        <input
+                            class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.email') ? ' border-red-500' : '' }} rounded
+                                py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                            wire:model.lazy="user.email"
+                            name="email" id="email" type="text" placeholder="Adresse email">
+                        @error('user.email')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        @enderror
+                    </div>
+                 --}}
+                
                 <!--
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="username">

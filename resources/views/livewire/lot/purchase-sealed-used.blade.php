@@ -15,7 +15,7 @@
     >
     <x-slot name="title">
         <span class="px-3 text-center">
-            <h3 class="font-semibold"> liste des Achats liées au code du scellé <b class="text-red-600">{{ $code }}</b></h3>
+            <h3 class="font-semibold"> liste des Achats liés au code du scellé <b class="text-red-600">{{ $code }}</b></h3>
             
            
         </span>

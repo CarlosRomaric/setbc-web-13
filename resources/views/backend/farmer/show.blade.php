@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
     <a href="{{ route('backend.farmers.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light">Producteurs /</a>
-    Détail
+    Détails
 @endsection
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css"
@@ -20,7 +20,7 @@
             <div class="flex flex-row">
                 <div class="w-4/12 flex gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
-                        <h1 class="text-xl font-bold">Info. sur le producteur</h1>
+                        <h1 class="text-xl font-bold">Informations du producteur</h1>
                         <hr>
                         <div class="py-2">
                             @if ($farmer && $farmer->picture)
@@ -50,11 +50,11 @@
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Date et lieu de naissance</h1>
-                                <h1 class="text-md">{{ $farmer ? custom_date($farmer->birthday)." à {$farmer->birth_place}" : "" }}</h1>
+                                <h1 class="text-md">{{ $farmer? date('d/m/Y',strtotime($farmer->birthday))."à$farmer->birth_place":"" }}</h1>
                             </div>
                             <div class="flex flex-col bg-gray-100 p-2 mt-2">
                                 <h1 class="text-md font-bold">Résidence / Délégation</h1>
-                                <h1 class="text-md">{{ $farmer ? "{$farmer->residence} / {$farmer->delegation}" : "" }}</h1>
+                                <h1 class="text-md">{{ $farmer?"$farmer->residence/$farmer->delegation":"" }}</h1>
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Quantité/Quota</h1>
@@ -68,7 +68,7 @@
                     </div>
                 </div>
                 <div class="w-8/12 flex flex-col gray-400">
-                    <h1 class="text-xl font-bold">Liste des dernières transactions</h1>
+                    <h1 class="text-xl font-bold">Liste des transactions</h1>
                     <hr>
                     <div class="py-4">
                         @livewire('farmer.purchase-table', ['farmer' => $farmer->id])

@@ -28,5 +28,10 @@
         
        
     ?>
-        {{ $numeroTelephoneFormate }}
+    <div class="">
+          
+               {{ $numeroTelephoneFormate }}
+         
+    </div>
+       
 </span>
