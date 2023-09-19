@@ -24,7 +24,7 @@ class DelegueController extends Controller
         if(isset($request->recharge_request))
         {
             $recharge_request = RechargeRequest::find($request->recharge_request);
-
+            //dump($recharge_request);
         }
 
         return view('backend.delegue.index')->with([

@@ -28,11 +28,13 @@ class RechargerDelegue extends ModalComponent
         'user.firstname' => 'required|string'
     ];
 
-    public function mount(User $user, $recharge_request = null)
+    public function mount(User $user, RechargeRequest $recharge_request = null)
     {
+        //dd($recharge_request);
         if(!is_null($recharge_request))
-        {   
-            $this->user = $recharge_request->user;
+        {  
+            //$this->user = $recharge_request->user;
+            $this->user = $user;
         }else{
             $this->user = $user ?? new User();
         }

@@ -21,7 +21,6 @@ class OperationDelegateTable extends DataTableComponent
             }),
             Column::make('Initaiteur','initiator_id')
                 ->format(function($value, $column, $row){
-                   
                     return $row->initiator->firstname.' '.$row->initiator->lastname;
                 }),
 
@@ -31,11 +30,12 @@ class OperationDelegateTable extends DataTableComponent
             }),
             Column::make('Montant (FCFA)','delegue_id')
             ->format(function($value, $column, $row){
-                return $row->amount;  
+               
+                return format_amount((float)$row->amount).' FCFA';
             }),
             Column::make('Date','created_at')
             ->format(function($value, $column, $row){
-                return date('d/m/Y H:m:i', strtotime($value));  
+                return date('d-m-Y H:m:i', strtotime($value));  
             }),
         ]; 
     }

@@ -106,9 +106,14 @@ class RechargeRequestTable extends DataTableComponent
                     $linkOne = '';
                     $nameTwo = '';
                     $linkTwo = '';
+                    $nameThree = '';
+                    $linkThree = '';
+                    $nameFour = '';
+                    $linkFour = '';
 
-                    $nameTwo = "Traiter la demande <i class='fa fa-check' ></i>";
-                    $linkTwo = route('backend.delegues.index', ['recharge_request' => $row]);
+                    $nameFour = "Traiter la demande <i class='fa fa-check' ></i>";
+                    
+                    $linkFour = route('backend.delegues.index', ['recharge_request' => $row]);
                     
                     $nameOne = 'Détails';
                     $linkOne = route('backend.recharge-requests.show', ['recharge_request' => $value]);
@@ -116,7 +121,7 @@ class RechargeRequestTable extends DataTableComponent
                  	$user= $row->user;
                     
                     
-                    return view('backend.lot.actions', compact('nameOne', 'linkOne','nameTwo', 'linkTwo', 'row','user'));
+                    return view('backend.lot.actions', compact('nameOne', 'linkOne','nameTwo', 'linkTwo','nameFour', 'linkFour', 'row','user'));
                  })
         ];
     }
@@ -125,7 +130,8 @@ class RechargeRequestTable extends DataTableComponent
     {
         $customQuery = RechargeRequest::query()
  		    ->orderByDesc('created_at')
-            ->with('user');
+            ->with('user')
+            ->where('status','=','0');
     	
     	if (!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent()) {
         	$customQuery = $customQuery->whereHas('user', function ($query) {
