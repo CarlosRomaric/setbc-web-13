@@ -72,7 +72,7 @@ class DebiterDelegue extends ModalComponent
 
                 $operations = new OperationsDelegate();
                 $operations->libelle = 'Operation de débit';
-                $operations->user_id = auth()->user()->id;
+                $operations->initiator_id = auth()->user()->id;
                 $operations->delegue_id = $this->user->id;
                 $operations->amount = $this->amount;
                 $operations->save();

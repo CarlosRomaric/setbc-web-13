@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
+use Log;
 use DateTimeInterface;
+use Illuminate\Support\Str;
+use App\Models\OperationsDelegate;
+use Laravel\Passport\HasApiTokens;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Notifications\Notifiable;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
-use Illuminate\Support\Str;
-use Laravel\Passport\HasApiTokens;
 use Rappasoft\LaravelAuthenticationLog\Traits\AuthenticationLoggable;
-use Log;
-use Illuminate\Support\Facades\Http;
 
 
 class User extends Authenticatable
@@ -97,6 +98,16 @@ class User extends Authenticatable
                 $model->id = Str::uuid();
             }
         });
+    }
+    public function initiatedOperations()
+    {
+        return $this->hasMany(OperationsDelegate::class, 'initiator_id');
+    }
+
+    // Relation pour les opérations dont l'utilisateur est le délégué
+    public function delegatedOperations()
+    {
+        return $this->hasMany(OperationsDelegate::class, 'delegue_id');
     }
 
     public function roles()

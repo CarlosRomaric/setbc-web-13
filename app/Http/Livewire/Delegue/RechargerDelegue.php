@@ -69,7 +69,7 @@ class RechargerDelegue extends ModalComponent
     {
     	$this->amount = str_replace(' ','',$this->amount);
        	$true = $this->user->RechargementUser($this->token,$this->user,$this->amount);
-
+          
     	if($true==false){
 	           $this->alert('warning', 'Api temporairement indisponible');
         }else{
@@ -79,7 +79,7 @@ class RechargerDelegue extends ModalComponent
 
                 $operations = new OperationsDelegate();
                 $operations->libelle = 'Operation de rechargement';
-                $operations->user_id = auth()->user()->id;
+                $operations->initiator_id = auth()->user()->id;
                 $operations->delegue_id = $this->user->id;
                 $operations->amount = $this->amount;
                 $operations->save();
@@ -104,7 +104,7 @@ class RechargerDelegue extends ModalComponent
 	        	// }elseif(!is_null($true->code) && $true->code==99){
 	        	// $this->alert('warning', $true->response);
 	        	// 
-	       	}else{
+	       	}else{http://localhost/phpmyadmin/phpMyAdmin-5.2.0-all-languages/index.php?route=/sql
 	        	$this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
             }
         		
@@ -118,6 +118,13 @@ class RechargerDelegue extends ModalComponent
 
     public function save()
     {
+        // $operations = new OperationsDelegate();
+        // $operations->libelle = 'Operation de rechargement';
+        // $operations->initiator_id = auth()->user()->id;
+        // $operations->delegue_id = $this->user->id;
+        // $operations->amount = $this->amount;
+        // $operations->save();
+
          $this->loading = true;
          $this->alert('warning', 'Vous êtes sur le point de recharger '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
             'showDenyButton' => true,

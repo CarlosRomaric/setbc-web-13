@@ -127,6 +127,7 @@ Route::name('backend.')->group(function () {
 
         Route::prefix('delegues')->group(function() {
             Route::get('/', [DelegueController::class, 'index'])->name('delegues.index');
+            Route::get('/operation_delegue', [DelegueController::class, 'operations'])->name('delegues.operations');
         });
 
         Route::prefix('demandes-creations-delegues')->group(function() {
