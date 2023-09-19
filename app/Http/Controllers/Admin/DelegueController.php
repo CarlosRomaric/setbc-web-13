@@ -31,4 +31,9 @@ class DelegueController extends Controller
             'recharge_request'=>$recharge_request
         ]);
     }
+
+    public function operations(){
+      
+        return view('backend.delegue.operation');
+    }
 }
