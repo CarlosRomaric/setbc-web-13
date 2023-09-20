@@ -266,8 +266,10 @@ class DelegueTable extends DataTableComponent
                     $linkFive = 'delegue.debiter-delegue';
                     $linkThree = "";
                     if (Gate::check('DELEGUE EDITION')) {
+                        $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
+                        $linkThree = route('backend.users.status', ['user' => $value]);
                         $nameOne = "Modifier";
-                        return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo','nameFor','nameFive','linkFor','linkFive', 'row'));
+                        return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo', 'nameThree','linkThree','nameFor','nameFive','linkFor','linkFive', 'row'));
                     }
                     return null;
                 })
