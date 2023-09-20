@@ -53,13 +53,16 @@ class PurchaseSmsController extends Controller
         	], 400);
         }
 
+        $speculation = Speculation::where('speculation_name',$request->get('year_id'))->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
+
     	$purchaseSms = PurchaseSms::firstOrCreate(['reference' => $data['reference']], [
         	'purchase_id' => null,
         	'status' => 'EN ATTENTE',
         	'amount_push' => $amount,
         	'quantity' => $quantity,
         	'user_id' => $user->id,
-        	'year_id' => $data['year_id'],
+        	'year_id' => $year->id,
         ]);
 
     	try {
