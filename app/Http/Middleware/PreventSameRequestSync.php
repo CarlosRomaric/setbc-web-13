@@ -22,7 +22,7 @@ class PreventSameRequestSync
     {
 
 
-        $key = $request->input('user_id');
+        $key = $request->input('id');
         $maxRequests = 1; // Adjust as needed
         $expirationSeconds = 120; // Adjust as needed
 
