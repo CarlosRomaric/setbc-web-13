@@ -1,5 +1,7 @@
 @extends('backend.layouts.app')
-@section('section-title') Liste des magasins @endsection
+@section('section-title') 
+    <b class="uppercase">Liste des magasins</b> 
+@endsection
 @section('content')
     @livewire('storage.index')
 @endsection

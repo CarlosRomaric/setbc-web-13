@@ -1,5 +1,7 @@
 @extends('backend.layouts.app')
-@section('section-title') Liste des parcelles @endsection
+@section('section-title') 
+    <b class="text-uppercase">Liste des parcelles</b> 
+@endsection
 @section('content')
     @livewire('plot.index')
 @endsection

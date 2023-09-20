@@ -66,7 +66,7 @@ class AlertTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Coopérative/Acherteur')
+            Column::make('Coopérative/Acheteur')
                 ->format(function ($value, $column, $row) {
                 
                     return $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname.' '.$row->order->user->buyer->lastname;

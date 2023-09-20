@@ -18,8 +18,8 @@ class OperationDelegateTable extends DataTableComponent
         Column::make('Libelle','libelle')
             ->format(function($value, $column, $row){
                 return $row->libelle;
-            }),
-            Column::make('Initaiteur','initiator_id')
+            })->addCLass('w-4 text-center'),
+            Column::make('Initiateur','initiator_id')
                 ->format(function($value, $column, $row){
                     return $row->initiator->firstname.' '.$row->initiator->lastname;
                 }),

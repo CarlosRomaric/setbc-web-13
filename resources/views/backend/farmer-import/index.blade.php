@@ -1,5 +1,7 @@
 @extends('backend.layouts.app')
-@section('section-title') Importation des producteurs @endsection
+@section('section-title') 
+    <b class="uppercase">Importation des producteurs </b>
+@endsection
 @section('content')
     <div class="w-full flex flex-col sm:flex-row py-8">
         <div class="w-5/12 px-0">

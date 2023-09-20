@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title') 
-    Liste des alertes
+    <b class="uppercase">Liste des alertes</b>
 @endsection
 @section('content')
     @livewire('recharge-request.index')

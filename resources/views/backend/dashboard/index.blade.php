@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('section-title') Tableau de bord campagne / {{ $data['year_name'] }} / {{ $data['year'] }}@endsection
+@section('section-title') <b class="uppercase">Tableau de bord campagne / {{ $data['year_name'] }} / {{ $data['year'] }}</b> @endsection
 @section('content')
    <!-- STATISTICS -->
 

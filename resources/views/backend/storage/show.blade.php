@@ -1,5 +1,7 @@
 @extends('backend.layouts.app')
-@section('section-title') Détails du magasin {{$storage->name}} @endsection 
+@section('section-title') 
+   <b class="uppercase">Détails du magasin {{$storage->name}} </b> 
+@endsection 
 @section('content')
     <select id="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
         @foreach(App\Models\Speculation::All() as $speculation)

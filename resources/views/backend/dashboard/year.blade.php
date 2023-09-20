@@ -1,5 +1,8 @@
 @extends('backend.layouts.app')
-@section('section-title') Tableau de bord campagne / {{ $year->name }} / {{ date('Y',strtotime($year->year)) }}@endsection
+@section('section-title') 
+<b class="uppercase">Tableau de bord campagne / {{ $year->name }} / {{ date('Y',strtotime($year->year)) }}</b> 
+
+@endsection
 @section('content')
    <!-- STATISTICS -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
