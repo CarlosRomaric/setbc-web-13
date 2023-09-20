@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use App\Http\Requests\API\PosIdUpdateRequest;
 use App\Utilities\OSms;
 use Illuminate\Support\Facades\Mail;
+use Carbon\Carbon;
 
 class AgribusinessController extends Controller
 {
@@ -105,6 +106,8 @@ class AgribusinessController extends Controller
 			$agribusiness->manager = $agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname;
 			$agribusiness->pos_id = $request->get('posId');
 			$agribusiness->status = 1;
+			$agribusiness->created_at = Carbon::now();
+			$agribusiness->updated_at = Carbon::now();
 			$agribusiness->save();
 
         	global $user;
