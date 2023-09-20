@@ -8,6 +8,8 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Farmer;
 use App\Models\Year;
+use App\Models\Speculation;
+
 use App\Models\Sealed;
 use App\Models\PurchaseContentious;
 use App\Models\Depotvente;
@@ -53,7 +55,9 @@ class DepotventeController extends Controller
 
         $user = $request->user();
     	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
-        $year = Year::where('id', '=', $request->get('year_id'))->first();
+
+        $speculation = Speculation::where('speculation_name',$request->get('year_id'))->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
 
     	if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
         	return response()->json([
@@ -135,8 +139,9 @@ class DepotventeController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-        $year = Year::where('id', '=', $request->get('year_id'))->first();
-    	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+        
+        $speculation = Speculation::where('speculation_name',$request->get('year_id'))->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();    	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
         if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
         	return response()->json([

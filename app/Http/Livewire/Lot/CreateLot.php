@@ -8,6 +8,7 @@ use App\Models\SealedBadge;
 use App\Models\Departement;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
+use Carbon\Carbon;
 
 class CreateLot extends ModalComponent
 {
@@ -51,6 +52,8 @@ class CreateLot extends ModalComponent
 
         	if ($i % 101 == 0 || $i == 1) {
             	$sealed_badge = new SealedBadge;
+                $sealed_badge->created_at = Carbon::now();
+                $sealed_badge->updated_at = Carbon::now();
             	$sealed_badge->save();
 	            $sealed_badge_id = $sealed_badge->id;
             }
