@@ -141,7 +141,7 @@ class UserController extends Controller
         $sms->getTokenFromConsumerKey();
         $sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$user->username." Mot de passe: ".$user->username);
 
-        $user->roles()->sync(Role::whereName('DELEGUE')->first()->id);
+        $user->roles()->attach(Role::whereName('DELEGUE')->first()->id);
 
         return response()->json([
             'success' => true,

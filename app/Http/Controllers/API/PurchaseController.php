@@ -205,7 +205,9 @@ class PurchaseController extends Controller
             	'type' => 'ONLINE',
             	'reference' => $reference,
             	'reason' => (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason),
-            	'user_id' => $user->id
+            	'user_id' => $user->id,
+                'created_at'=>Carbon::now()->format('Y-m-d H:i:s'),
+                'updated_at'=>Carbon::now()->format('Y-m-d H:i:s')
             ]);
 
         	Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);

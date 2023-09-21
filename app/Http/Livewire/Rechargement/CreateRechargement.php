@@ -10,6 +10,7 @@ use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Mail;
 use Aws\S3\S3Client;
 use Aws\S3\Exception\S3Exception;
+use Carbon\Carbon;
 
 class CreateRechargement extends ModalComponent
 {
@@ -122,6 +123,8 @@ class CreateRechargement extends ModalComponent
         }
 
         $this->rechargement->user_id = $this->user->id;
+        $this->created_at = Carbon::now();
+        $this->updated_at = Carbon::now();
         $this->rechargement->save();
 
     	$data = [
