@@ -164,7 +164,7 @@ class LotTable extends DataTableComponent
                 }),
                  Column::make('Date d\'utilisation','created_at')
                 ->format(function ($value, $column, $row){
-                    return date_format_fr($value);
+                    return date('d-m-Y H:i:s', strtotime($value));
                     //return $value;
 
                 }),
@@ -173,7 +173,7 @@ class LotTable extends DataTableComponent
                  
                     
                     if($row->status=='chargé'){
-                        return date_format_fr($row->sealed->chargementItem->created_at);
+                        return date('d-m-Y H:i:s',strtotime($row->sealed->chargementItem->created_at));
                         //return $row->sealed->chargementItem->created_at;
 
                     }else{
