@@ -78,7 +78,7 @@ class PurchaseSmsController extends Controller
 
         	$reference = $result['data']['transactionId'];
 
-        	$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();
+        	$purchaseSms = PurchaseSms::with('year.speculation')->where('reference', '=', $data['reference'])->first();
             PurchaseSms::find($purchaseSms->id)->update([
             	'reference_panelys' => $reference,
             	'status' => 'PAYE'
