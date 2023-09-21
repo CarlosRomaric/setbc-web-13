@@ -7,7 +7,7 @@
 </style>
 @endpush
 @section('section-title') 
-    Rechargement
+    <b class="uppercase">Rechargement</b> 
 @endsection
 @section('content')
     @canany(['RECHARGEMENT LISTE'])

@@ -74,12 +74,12 @@ class RechargeRequestTable extends DataTableComponent
                     return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-            Column::make('Message', 'amount')
-                ->format(function ($value, $column, $row) {
-                   //dd(format_amount($row->amount));
-                    return 'Demande de rechargement de: '.format_amount($row->amount).' FCFA';
-                }),
-            Column::make('Montant rechargé', 'recharge_amount')
+            // Column::make('Message', 'amount')
+            //     ->format(function ($value, $column, $row) {
+                
+            //         return 'Demande de rechargement de: '.format_amount($row->amount).' FCFA';
+            //     }),
+            Column::make('Montant', 'recharge_amount')
                 ->format(function ($value, $column, $row) {
 
                     return format_amount($row->amount).' FCFA';
@@ -87,28 +87,30 @@ class RechargeRequestTable extends DataTableComponent
                 }),
             Column::make('Statut', 'status')
                 ->format(function ($value, $column, $row) {
-                    
-                    
-                        return view('backend.recharge-request.status', compact('row'));
-                   
-                	
+
+                    return view('backend.recharge-request.status', compact('row'));
                 }),
             Column::make('Date de demande','created_at')
                 ->format(function ($value, $column, $row) {
-
-                    return date('d-m-Y H:i:s', strtotime($row->created_at));
+                    return view('backend.recharge-request.date', compact('row'));
+                   
                 })
                 ->sortable(),
-             Column::make('Actions', 'id')
+             Column::make('TRAITER LA DEMANDE', 'id')
                  ->format(function($value, $column, $row) {
 
                     $nameOne = '';
                     $linkOne = '';
                     $nameTwo = '';
                     $linkTwo = '';
+                    $nameThree = '';
+                    $linkThree = '';
+                    $nameFour = '';
+                    $linkFour = '';
 
-                    $nameTwo = "Traiter la demande <i class='fa fa-check' ></i>";
-                    $linkTwo = route('backend.delegues.index', ['recharge_request' => $row]);
+                    $nameFour = "Traiter la demande";
+                    
+                    $linkFour = route('backend.delegues.index', ['recharge_request' => $row]);
                     
                     $nameOne = 'Détails';
                     $linkOne = route('backend.recharge-requests.show', ['recharge_request' => $value]);
@@ -116,7 +118,7 @@ class RechargeRequestTable extends DataTableComponent
                  	$user= $row->user;
                     
                     
-                    return view('backend.lot.actions', compact('nameOne', 'linkOne','nameTwo', 'linkTwo', 'row','user'));
+                    return view('backend.lot.actions', compact('nameOne', 'linkOne','nameTwo', 'linkTwo','nameFour', 'linkFour', 'row','user'));
                  })
         ];
     }
@@ -125,7 +127,8 @@ class RechargeRequestTable extends DataTableComponent
     {
         $customQuery = RechargeRequest::query()
  		    ->orderByDesc('created_at')
-            ->with('user');
+            ->with('user')
+            ->where('status','=','0');
     	
     	if (!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent()) {
         	$customQuery = $customQuery->whereHas('user', function ($query) {

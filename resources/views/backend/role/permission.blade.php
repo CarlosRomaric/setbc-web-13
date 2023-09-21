@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
     <a href="{{ route('backend.roles.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light">Rôles /</a>
-    Assignation des permissions
+    <b class="uppercase">Assignation des permissions</b>
 @endsection
 @section('content')
     <div class="bg-white rounded shadow overflow-hidden max-w-7xl my-4 flex justify-center">

@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
     <a href="{{ route('backend.users.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light">Utilisateurs /</a>
-    Affectations des rôles
+   <b class="uppercase">Affectations des rôles</b> 
 @endsection
 @section('content')
     <div class="bg-white rounded shadow overflow-hidden max-w-7xl my-4 flex justify-center">

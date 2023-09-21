@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title') 
-    Liste des délégations
+    <b class="uppercase">Liste des délégations</b>
 @endsection
 @section('content')
     @livewire('delegation.index')

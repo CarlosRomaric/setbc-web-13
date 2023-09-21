@@ -112,7 +112,7 @@ class UserTable extends DataTableComponent
                 }),
             Column::make('Crée le', 'created_at')
                 ->format(function ($value, $column, $row) {
-                    return date_format_fr($value);
+                    return date('d-m-Y H:i:s', strtotime($value));
                 })
                 ->sortable(),
             Column::make('Actions', 'id')

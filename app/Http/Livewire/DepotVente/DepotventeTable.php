@@ -49,7 +49,7 @@ class DepotventeTable extends DataTableComponent
                 'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
-                'Date d\'échéance' => date("d/m/Y", strtotime($row->due_date)),
+                'Date d\'échéance' => date("d-m-Y", strtotime($row->due_date)),
                 // Ajoutez d'autres colonnes ici si nécessaire
             ];
         }

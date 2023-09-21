@@ -1,5 +1,7 @@
 @extends('backend.layouts.app')
-@section('section-title') Liste des campagnes @endsection
+@section('section-title')
+    <b class="uppercase">Liste des campagnes </b> 
+@endsection
 @section('content')
     @livewire('year.index')
 @endsection

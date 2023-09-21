@@ -1,5 +1,7 @@
 @extends('backend.layouts.app')
-@section('section-title') Liste des producteurs @endsection
+@section('section-title') 
+   <b class="uppercase">Liste des producteurs </b> 
+@endsection
 @section('content')
     @livewire('farmer.index')
 @endsection

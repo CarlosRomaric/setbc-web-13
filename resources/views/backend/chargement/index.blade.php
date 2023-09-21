@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title') 
-    Liste des chargements
+    <b class="uppercase">Liste des chargements</b> 
 @endsection
 @section('content')
     

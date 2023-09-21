@@ -23,7 +23,8 @@
                 <span class="text-center">
                    <h2 class="font-semibold">
                    
-                        Vous êtes sur le point de payer le producteur <b class="text-blue-800">{{ $depotvente->farmer->civility.' '.$depotvente->farmer->lastname.' '.$depotvente->farmer->firstname }}</b> du montant de <b class="text-red-500">{{ format_amount($montantTotal)  }}</b> FCFA
+                        Vous êtes sur le point de régler le producteur <b class="text-blue-800">{{ $depotvente->farmer->civility.' '.$depotvente->farmer->lastname.' '.$depotvente->farmer->firstname }}</b><br> 
+                        Montant: <b class="text-red-500">{{ format_amount($montantTotal)  }}</b> FCFA
                    </h2>
                     
                 </span>

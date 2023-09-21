@@ -3,9 +3,9 @@
 @section('section-title')
 
     @if(empty($recharge_request))
-         Liste des délégués
+        <b class="uppercase">Liste des délégués</b> 
     @else
-        Demande de Rechargement
+       <b class="uppercase">Demande de Rechargement</b> 
     @endif 
 @endsection
 
@@ -15,7 +15,8 @@
    
         @livewire('delegue.index')
     @else
-        @livewire('delegue.recharger-delegue',['recharge_request'=>$recharge_request])
+        
+       @livewire('delegue.recharger-delegue',['recharge_request'=>$recharge_request])
     @endif
 
 @endsection

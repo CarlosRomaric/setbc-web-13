@@ -113,7 +113,7 @@ class PaiementFailedTable extends DataTableComponent
             return [
                 Column::make('Date')
                    ->format(function($value, $column, $row) {
-                       return date_format_fr($row->created_at); 
+                       return date('d-m-Y H:i:s', strtotime($row->created_at)); 
                    }),
                Column::make('Reference', 'reference'),
                Column::make('Mode de paiement', 'type')
@@ -150,7 +150,7 @@ class PaiementFailedTable extends DataTableComponent
             return [
                 Column::make('Date')
                    ->format(function($value, $column, $row) {
-                       return date_format_fr($row->created_at); 
+                    return date('d-m-Y H:i:s', strtotime($row->created_at)); 
                    }),
                Column::make('Reference', 'reference'),
                Column::make('Mode de paiement', 'type')
@@ -160,9 +160,9 @@ class PaiementFailedTable extends DataTableComponent
                
                Column::make('Numero Delegue', 'sender')
                 ->format(function ($value, $column, $row) {
-                   
+                    
                     return view('backend.user.phone-splitter',compact('row'));
-                })->addClass('text-red-500'),
+                }),
              
                Column::make('Numero Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {

@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('section-title') Mes paramètres @endsection
+@section('section-title') <b class="uppercase"> Mes paramètres</b> @endsection
 @section('content')
     
     @if(session()->has('message'))

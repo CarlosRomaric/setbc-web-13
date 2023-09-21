@@ -12,7 +12,7 @@
         <x-slot name="content">
             <div class="rechargement grid gap-4 sm:grid-cols-2 sm:gap-6">
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="amount">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="amount">
                        Initiateur
                     </label>
                     @error('rechargement.autor')
@@ -27,7 +27,7 @@
                         type="text" placeholder="Initiateur" >
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="amount">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="amount">
                     Montant du dépôt (FCFA)
                     </label>
                      @error('amount')
@@ -42,7 +42,7 @@
                         type="text" placeholder="Montant" x-ref="amount">
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="fee">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="fee">
                         Frais (FCFA)
                     </label>
                 </div>
@@ -54,7 +54,7 @@
                         type="text" placeholder="Frais" >
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="amount">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="amount">
                     Montant hors Frais (FCFA) 
                     </label>
                     @error('rechargement.amount')
@@ -69,7 +69,7 @@
                         type="text" placeholder="Montant du rechargement" x-ref="amount_without_fee">
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="date">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="date">
                        Date de l'opération
                     </label>
                     @error('rechargement.date')
@@ -84,7 +84,7 @@
                         type="date" placeholder="Date">
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="title">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="title">
                         Libellé de l'opération
                     </label>
                 </div>
@@ -99,9 +99,12 @@
             
                 <div class="w-full px-3 mb-6 md:mb-0">
                 	<br>
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2 ml-20 pl-20" for="pj">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold my-3 ml-20 pl-20" for="pj">
                         Pièce jointe <small> (jpg, png ou pdf - 20 Mo maxi) </small>
                     </label>
+                   
+                </div>
+                <div class="w-full px-3 mb-6 md:mb-0">
                     <input accept="image/jpeg,image/png,application/pdf"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('pj') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"

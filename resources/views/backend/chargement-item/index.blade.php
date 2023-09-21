@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title') 
     <button onclick="go_back()" class="btn btn-primary btn-sm"> <i class="fa fa-arrow-left"></i> </button>
-    Détail  du chargement
+    <b class="uppercase">Détail  du chargement</b>
 @endsection
 @section('content')
 <div class="bg-white p-4 rounded shadow-xl overflow-hidden max-w-sm my-4">

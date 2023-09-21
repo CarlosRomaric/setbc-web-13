@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
     <a href="{{ route('backend.purchases.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light">Historique des achats /</a>
-    Détails
+   <b class="uppercase"> Détails</b>
 @endsection
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css"

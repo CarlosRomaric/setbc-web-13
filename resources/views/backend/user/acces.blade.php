@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('section-title') Modification de mot de passe @endsection
+@section('section-title') <b class="uppercase">Modification de mot de passe</b>  @endsection
 @section('content')
     
     @if(session()->has('message'))
