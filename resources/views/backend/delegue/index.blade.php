@@ -3,7 +3,7 @@
 @section('section-title')
 
     @if(empty($recharge_request))
-        <b class="uppercase">Liste des délégués</b> 
+        <b class="uppercase">Liste des delegues</b> 
     @else
        <b class="uppercase">Demande de Rechargement</b> 
     @endif 

@@ -139,7 +139,7 @@ class MagasinierTable extends DataTableComponent
                         $nameFour = "";
                         $linkFour ="";
                         $nameOne = "Modifier";
-                        $nameTwo = $row->is_active ? "Desactiver" : "Activer";
+                        $nameTwo = $row->is_active ? "Désactiver" : "Activer";
                         $linkTwo = route('backend.users.status', ['user' => $value]);
                         return view('backend.magasinier.actions', compact('nameOne', 'nameFour','linkFour', 'row', 'nameTwo', 'linkTwo'));
                     }

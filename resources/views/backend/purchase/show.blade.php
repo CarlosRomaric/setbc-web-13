@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
-    <a href="{{ route('backend.purchases.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light">Historique des achats /</a>
-   <b class="uppercase"> Détails</b>
+    <a href="{{ route('backend.purchases.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light uppercase">Historique des achats /</a>
+   <b class="uppercase"> Details</b>
 @endsection
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css"
@@ -50,7 +50,7 @@
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Date et lieu de naissance</h1>
-                                <h1 class="text-md">{{ $purchase->farmer ? date('d/m/Y',strtotime($purchase->farmer->birthday))." à {$purchase->farmer->birth_place}" : "" }}</h1>
+                                <h1 class="text-md">{{ $purchase->farmer ? date('d-m-Y',strtotime($purchase->farmer->birthday))." à {$purchase->farmer->birth_place}" : "" }}</h1>
                             </div>
                             <div class="flex flex-col bg-gray-100 p-2 mt-2">
                                 <h1 class="text-md font-bold">Résidence / Délégation</h1>
@@ -83,7 +83,7 @@
                     </div>
                 </div>
                 <div class="w-8/12 flex flex-col gray-400">
-                    <h1 class="text-xl font-bold">Détails de la transaction</h1>
+                    <h1 class="text-xl font-bold">Details de la transaction</h1>
                     <hr>
                     <div class="w-full py-2">
                         <table class="w-full whitespace-nowrap">
@@ -92,7 +92,7 @@
                                     <div class="text-md font-bold">Date de la transaction</div>
                                 </td>
                                 <td class="border-t w-full px-6 py-4">
-                                    {{ date_format_fr($purchase->created_at) }}
+                                    {{ date('d-m-Y H:i:s', strtotime($purchase->created_at)) }}
                                 </td>
                             </tr>
                             <tr class="bg-white">

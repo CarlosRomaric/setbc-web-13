@@ -6,10 +6,8 @@
         footerClasses="px-4 py-3 sm:flex sm:flex-row-reverse"
     >
     <x-slot name="title">
-        <span class="px-3 text-center">
-            <h3 class="font-semibold"> Paiement de la transaction / Date d'echeance: {{ date("d/m/Y", strtotime($depotvente->due_date)) }}</h3>
-            
-           
+        <span class="px-3 align-middle">
+            <h1 class="font-semibold"> Depôt vente / Date d'echeance: {{ date("d-m-Y", strtotime($depotvente->due_date)) }}</h1>
         </span>
     </x-slot>
 
@@ -23,7 +21,7 @@
                 <span class="text-center">
                    <h2 class="font-semibold">
                    
-                        Vous êtes sur le point de régler le producteur <b class="text-blue-800">{{ $depotvente->farmer->civility.' '.$depotvente->farmer->lastname.' '.$depotvente->farmer->firstname }}</b><br> 
+                        Vous êtes sur le point de régler le producteur <b class="text-blue-800"><br> {{ $depotvente->farmer->civility.' '.$depotvente->farmer->lastname.' '.$depotvente->farmer->firstname }}</b><br> 
                         Montant: <b class="text-red-500">{{ format_amount($montantTotal)  }}</b> FCFA
                    </h2>
                     

@@ -110,11 +110,11 @@ class PurchaseTable extends DataTableComponent
                         return $total + $item->amount;
                     }, 0));
                 }),
-            Column::make('Montant réglé en PUSH / ESPECES (FCFA)', 'amount_push')
+            Column::make('Montant reglé en PUSH / ESPECES (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
                 }),
-            Column::make('Délégué ou pisteur', 'id')
+            Column::make('Delegue ou pisteur', 'id')
                 ->format(function ($value, $column, $row) {
                     return $row->user ? $row->user->lastname ." ".$row->user->firstname : "";
                 }),
