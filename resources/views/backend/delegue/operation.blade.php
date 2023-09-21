@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title')
-    <b class="uppercase"> Historique des opérations (rechargement - débit) des délégués</b>
+    <b class="uppercase"> Historique des operations (debit - credit) des delegues</b>
 @endsection
 
 @section('content')

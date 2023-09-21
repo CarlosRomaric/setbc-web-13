@@ -100,6 +100,8 @@ class DelegationTable extends DataTableComponent
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
+
+                
             //Column::make('Email du reponsable','manager_email')
               //  ->sortable(),
             Column::make('Action(s)', 'id')

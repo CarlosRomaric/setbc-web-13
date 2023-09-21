@@ -18,7 +18,7 @@
                 <div class="w-full font-bold text-xl px-3 text-center mb-6 md:mb-0">
                     <i class="fa fa-exclamation-triangle text-red-500 fa-3x py-5"></i>
                     <br/>
-                    Voulez vous supprimer cet chargement ?
+                    Voulez vous supprimer ce chargement ?
                     
                 </div>
             </div>

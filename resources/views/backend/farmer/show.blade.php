@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
-    <a href="{{ route('backend.farmers.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light">Producteurs /</a>
-    Détails
+    <a href="{{ route('backend.farmers.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light uppercase">Producteurs /</a>
+    <b class="uppercase">Détails</b>
 @endsection
 @push('styles')
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css"
@@ -50,7 +50,7 @@
                             </div>
                             <div class="flex flex-col bg-white p-2 mt-2">
                                 <h1 class="text-md font-bold">Date et lieu de naissance</h1>
-                                <h1 class="text-md">{{ $farmer? date('d/m/Y',strtotime($farmer->birthday))."à$farmer->birth_place":"" }}</h1>
+                                <h1 class="text-md">{{ $farmer? date('d-m-Y',strtotime($farmer->birthday))."à$farmer->birth_place":"" }}</h1>
                             </div>
                             <div class="flex flex-col bg-gray-100 p-2 mt-2">
                                 <h1 class="text-md font-bold">Résidence / Délégation</h1>
