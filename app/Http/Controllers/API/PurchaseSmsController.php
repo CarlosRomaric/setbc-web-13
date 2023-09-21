@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use Panelys\Push\Facades\Push as PanelysPush;
 use Illuminate\Support\Facades\Log;
 use App\Models\Speculation;
+use App\Models\Year;
 
 class PurchaseSmsController extends Controller
 {
