@@ -103,6 +103,15 @@ class MagasinierTable extends DataTableComponent
     {
         return [
             Column::make('Matricule', 'reference')
+                ->format(function($value, $column, $row){
+                    if(!$row->is_active){
+                        $data = '<b class="text-red-500">'.$value.'</b>';
+                    }else{
+                        $data = $value;
+                    }
+                    
+                    return view('backend.actions.html', compact('data'));
+                })
                 ->sortable(),
             Column::make('Nom et prenoms', 'lastname')
                 ->format(function ($value, $column, $row) {

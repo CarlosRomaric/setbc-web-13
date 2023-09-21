@@ -138,11 +138,12 @@ class LoginController extends Controller
         if (auth()->attempt($this->credentials($request), $request->has('remember_me'))) {
         
     		if (isset(auth()->user()->agribusiness) && auth()->user()->agribusiness->status == 0){
-        
+                
        			$this->accessDenied($request);
             	return back()->withInput($request->input())->with([
             		'status' => 'error',
-            		'message' => 'Votre compte a été désactivé, merci de vous renseigner auprès de votre délégation régionale.'
+            		//'message' => 'Votre compte a été désactivé, merci de vous renseigner auprès de votre délégation régionale.'
+            		'message' => 'Votre compte a été désactivé, merci de vous renseigner auprès de votre coopérative.'
         		]);
 	        }
         
@@ -152,7 +153,8 @@ class LoginController extends Controller
             
             	return back()->withInput($request->input())->with([
             		'status' => 'error',
-            		'message' => 'Votre compte a été désactivé,  merci de vous renseigner auprès de votre délégation régionale.'
+            		//'message' => 'Votre compte a été désactivé,  merci de vous renseigner auprès de votre délégation régionale.'
+            		'message' => 'Votre compte a été désactivé,  merci de vous renseigner auprès de votre coopérative'
         		]);
 	        }
 

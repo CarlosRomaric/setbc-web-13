@@ -12,15 +12,15 @@
         ?>
 
         @if(strtotime($date_jour) < strtotime($dateAlertJ15))
-        <div class="text-md font-bold  bg-customPrimary-light text-gray-50 p-2 rounded-lg">{{ date('d/m/Y',strtotime($row->due_date)) }}</div>
+        <div class="text-md font-bold  bg-customPrimary-light text-gray-50 p-2 rounded-lg">{{ date('d-m-Y',strtotime($row->due_date)) }}</div>
             <hr>
         </div>
         @elseif(strtotime($date_jour) < strtotime($dateAlertJ7))
-        <div class="text-md font-bold bg-yellow-500 text-gray-50 p-2 rounded-lg">{{ date('d/m/Y',strtotime($row->due_date)) }}</div>
+        <div class="text-md font-bold bg-yellow-500 text-gray-50 p-2 rounded-lg">{{ date('d-m-Y',strtotime($row->due_date)) }}</div>
             <hr>
         </div>
         @else
-        <div class="text-md font-bold bg-red-600 text-gray-50 p-2 rounded-lg blink">{{ date('d/m/Y',strtotime($row->due_date)) }}</div>
+        <div class="text-md font-bold bg-red-600 text-gray-50 p-2 rounded-lg blink">{{ date('d-m-Y',strtotime($row->due_date)) }}</div>
             <hr>
         </div>
         @endif

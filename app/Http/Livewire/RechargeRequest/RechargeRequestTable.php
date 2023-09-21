@@ -74,12 +74,12 @@ class RechargeRequestTable extends DataTableComponent
                     return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-            Column::make('Message', 'amount')
-                ->format(function ($value, $column, $row) {
-                   //dd(format_amount($row->amount));
-                    return 'Demande de rechargement de: '.format_amount($row->amount).' FCFA';
-                }),
-            Column::make('Montant rechargé', 'recharge_amount')
+            // Column::make('Message', 'amount')
+            //     ->format(function ($value, $column, $row) {
+                
+            //         return 'Demande de rechargement de: '.format_amount($row->amount).' FCFA';
+            //     }),
+            Column::make('Montant', 'recharge_amount')
                 ->format(function ($value, $column, $row) {
 
                     return format_amount($row->amount).' FCFA';
@@ -87,19 +87,16 @@ class RechargeRequestTable extends DataTableComponent
                 }),
             Column::make('Statut', 'status')
                 ->format(function ($value, $column, $row) {
-                    
-                    
-                        return view('backend.recharge-request.status', compact('row'));
-                   
-                	
+
+                    return view('backend.recharge-request.status', compact('row'));
                 }),
             Column::make('Date de demande','created_at')
                 ->format(function ($value, $column, $row) {
-
-                    return date('d-m-Y H:i:s', strtotime($row->created_at));
+                    return view('backend.recharge-request.date', compact('row'));
+                   
                 })
                 ->sortable(),
-             Column::make('Actions', 'id')
+             Column::make('TRAITER LA DEMANDE', 'id')
                  ->format(function($value, $column, $row) {
 
                     $nameOne = '';
@@ -111,7 +108,7 @@ class RechargeRequestTable extends DataTableComponent
                     $nameFour = '';
                     $linkFour = '';
 
-                    $nameFour = "Traiter la demande <i class='fa fa-check' ></i>";
+                    $nameFour = "Traiter la demande";
                     
                     $linkFour = route('backend.delegues.index', ['recharge_request' => $row]);
                     

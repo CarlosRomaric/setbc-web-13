@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title') 
-    <button onclick="go_back()" class="btn btn-primary btn-sm"> <i class="fa fa-arrow-left"></i> </button>
+    <!-- <button onclick="go_back()" class="btn btn-primary btn-sm"> <i class="fa fa-arrow-left"></i> </button> -->
    <b class="uppercase">Dépôt Vente </b> 
 @endsection
 @section('content')

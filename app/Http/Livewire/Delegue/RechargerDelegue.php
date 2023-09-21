@@ -80,7 +80,7 @@ class RechargerDelegue extends ModalComponent
         	if($true->status===true){
 
                 $operations = new OperationsDelegate();
-                $operations->libelle = 'Operation de rechargement';
+                $operations->libelle = 'CREDIT';
                 $operations->initiator_id = auth()->user()->id;
                 $operations->delegue_id = $this->user->id;
                 $operations->amount = $this->amount;
@@ -91,7 +91,6 @@ class RechargerDelegue extends ModalComponent
             
             
             	if(isset($this->recharge_request->id)){
-                
             		$this->recharge_request->status=1;
             		$this->recharge_request->recharge_amount=$this->amount;
             		$this->recharge_request->update();
@@ -120,14 +119,11 @@ class RechargerDelegue extends ModalComponent
 
     public function save()
     {
-        // $operations = new OperationsDelegate();
-        // $operations->libelle = 'Operation de rechargement';
-        // $operations->initiator_id = auth()->user()->id;
-        // $operations->delegue_id = $this->user->id;
-        // $operations->amount = $this->amount;
-        // $operations->save();
-
          $this->loading = true;
+         if($this->amount < 5000){
+            $this->amount = 5000;
+         }
+         $this->amount = format_amount( $this->amount);
          $this->alert('warning', 'Vous êtes sur le point de recharger '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
             'showDenyButton' => true,
             'denyButtonText' => 'Confirmer',
@@ -138,7 +134,7 @@ class RechargerDelegue extends ModalComponent
             'timer' => 30000,
         ]);
 
-        sleep(5);
+        //sleep(5);
         $this->loading = false;
     	
     }

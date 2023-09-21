@@ -198,6 +198,15 @@ class DelegueTable extends DataTableComponent
         
         return [
             Column::make('Matricule', 'reference')
+            ->format(function($value, $column, $row){
+                    if(!$row->is_active){
+                        $data = '<b class="text-red-500">'.$value.'</b>';
+                    }else{
+                        $data = "<b>$value</b>";
+                    }
+                   
+                	return view('backend.actions.html', compact('data'));
+            })
             ->sortable(),
             Column::make('Nom et prenoms', 'lastname')
                 ->format(function ($value, $column, $row) {
@@ -213,31 +222,58 @@ class DelegueTable extends DataTableComponent
             //     return $row->agribusiness->sigle;
             // })
             // ->sortable(),
-            Column::make('Solde Actuel')
+            Column::make('Solde Actuel (FCFA)')
                 ->format(function ($value, $column, $row) {
-                   
-        			$token = $row->getToken();
-        			if($token==false)
-            			return 'Solde indisponible';
-                
-                	$object_solde = $row->getSoldeByUser($token);
-                
-                	if(isset($object_solde->object) && count($object_solde->object)>0)
-	    				return format_amount($object_solde->object[0]->balance).' FCFA';
-               		else
-                    	return 0;
+                    if(!$row->is_active){
+                        $token = $row->getToken();
+                        $data='';
+                        if($token==false){
+                            $data = '<b class="text-red-500">Solde indisponible</b>';
+                        }
+                            
+                        $object_solde = $row->getSoldeByUser($token);
+                    
+                        if(isset($object_solde->object) && count($object_solde->object)>0){
+                            $data = '<b class="text-red-500 ">'.format_amount($object_solde->object[0]->balance).'</b>';
+                        }else{
+                            $data = '<b class="text-red-500">0</b>';
+                        }
+                    }else{
+                        $token = $row->getToken();
+                        if($token==false){
+                            $data = 'Solde indisponible';
+                        }
+                           
+                        
+                    
+                        $object_solde = $row->getSoldeByUser($token);
+                    
+                        if(isset($object_solde->object) && count($object_solde->object)>0){
+                            $data = format_amount($object_solde->object[0]->balance);
+                        }else{
+                            $data = 0;
+                        }
+                    }
+
+                    return view('backend.actions.html', compact('data'));
                 
                 }),
                 
                 Column::make('Qte achetée (Kg)')
                     ->format(function ($value, $column, $row) {
                     
-                        return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                        $qte = $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
                                 }, 0));
                         }, 0);
-    
+                        if(!$row->is_active){
+                            $data = '<b class="text-red-500">'.$qte.'</b>';
+                        }else{
+                            $data = $qte;
+                        }
+
+                        return view('backend.actions.html', compact('data'));
                 }),
                 // Column::make('Qte livrée (Kg)')
                 //     ->format(function ($value, $column, $row) {

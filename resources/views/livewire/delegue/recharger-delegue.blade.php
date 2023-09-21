@@ -54,16 +54,27 @@
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="firstname">
                         Saisir le montant à recharger
                     </label>
-                    <input x-data="{ mask: Number, thousandsSeparator: ' ', signed: false, min: 1000, max: 100000000 }"  x-init="IMask($refs.amount, { mask, thousandsSeparator, signed, min, max })"
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('amount') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="amount"  x-ref="amount"
-                        name="amount" id="solde" type="text" placeholder="Montant">
+                    <input
+                        x-data="{ mask: Number, thousandsSeparator: ' ', signed: false, min: 5000, max: 9999999 }"  
+                        x-init="IMask($refs.amount, { mask, thousandsSeparator, signed, min, max })"
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('amount') ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" 
+                        autocomplete="off"
+                        wire:model.lazy="amount" 
+                        x-ref="amount"
+                        name="amount" 
+                        id="solde" 
+                        type="text" 
+                        placeholder="Montant"  
+                        oninput="this.value = this.value.replace(/[^0-9]/g, '');"
+                        min="1000"
+                    >
+
                     @error('amount')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
             </div>
+
         </x-slot>
 
         <x-slot name="buttons">
@@ -82,3 +93,4 @@
 
     </x-custom-modal>
 </div>
+

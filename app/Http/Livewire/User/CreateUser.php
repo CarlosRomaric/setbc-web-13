@@ -46,6 +46,11 @@ class CreateUser extends ModalComponent
         'user.buyer_id' => 'nullable|exists:buyers,id',
         'password' => 'required|min:4|same:password_confirmation',
         'password_confirmation' => 'required|min:4|same:password',
+    ]; 
+    
+    protected $messages =[
+        'user.email.unique'=>'Cette adresse existe déjà',
+        'user.reference.unique'=>'Cet matricule existe déjà',
     ];
 
     protected $rule_coop = [
@@ -71,11 +76,11 @@ class CreateUser extends ModalComponent
     {
         $this->user->phone= str_replace(' ', '', $this->user->phone);
         if (auth()->user()->type !== "COOPERATIVE") {
-            $validator = Validator::make($this->all(), $this->rules);
+            $validator = Validator::make($this->all(), $this->rules, $this->messages);
         } else {
             $this->type = "COOPERATIVE-SUPERVISEUR";
             //$this->user->delegation_id = auth()->user()->delegation_id;
-            $validator = Validator::make($this->all(), $this->rule_coop);
+            $validator = Validator::make($this->all(), $this->rule_coop, $this->messages);
             $this->password = $this->user->phone;
             $this->user->username = $this->user->phone;
             $this->user->email = $this->user->email;

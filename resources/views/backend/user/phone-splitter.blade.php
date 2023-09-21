@@ -29,8 +29,11 @@
        
     ?>
     <div class="">
-          
-               {{ $numeroTelephoneFormate }}
+               @if(!$row->is_active)
+                    <b class="text-red-500">{{ $numeroTelephoneFormate }}</b>
+               @else
+                     {{ $numeroTelephoneFormate }}
+               @endif
          
     </div>
        
