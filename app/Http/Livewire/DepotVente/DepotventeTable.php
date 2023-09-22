@@ -81,6 +81,16 @@ class DepotventeTable extends DataTableComponent
 
                     return view('backend.actions.html', compact('data'));
             }),
+            Column::make('Status du paiement','purchase_id')
+            ->format(function ($value, $column, $row) {
+               if($row->status =="1"){
+                $data = "Paiement effectué";
+               }else{
+                $data = "Paiement non effectué";
+               }
+
+                return view('backend.actions.html', compact('data'));
+        }),
             Column::make('Quantité achetée (Kg)')
                 ->format(function ($value, $column, $row) {
                     $data=  $row->purchase->purchaseItems->reduce(function ($total, $item) {
