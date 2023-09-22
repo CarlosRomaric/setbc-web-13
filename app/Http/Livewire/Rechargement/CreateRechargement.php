@@ -123,8 +123,8 @@ class CreateRechargement extends ModalComponent
         }
 
         $this->rechargement->user_id = $this->user->id;
-        $this->created_at = Carbon::now();
-        $this->updated_at = Carbon::now();
+        $this->rechargement->created_at = Carbon::now();
+        $this->rechargement->updated_at = Carbon::now();
         $this->rechargement->save();
 
     	$data = [
