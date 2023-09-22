@@ -41,8 +41,8 @@ class PaiementDepotVente extends ModalComponent
            
                 $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
                  
-                if(isset($this->result->status)){
-                    if($this->result->status==true)
+                if(isset($this->result->success)){
+                    if($this->result->success==true)
                     {
                         $this->depotvente->status = 1;
                         $this->save();
