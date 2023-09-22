@@ -26,7 +26,7 @@ class AddStatusToDepotventes extends Migration
     public function down()
     {
         Schema::table('depotventes', function (Blueprint $table) {
-            $table->dropColumn('nom_de_la_colonne');
+            $table->dropColumn('status');
         });
     }
 }
