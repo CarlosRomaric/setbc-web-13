@@ -43,7 +43,7 @@ class PaiementDepotVente extends ModalComponent
                 if($this->result==false){
                     $this->alert('warning', 'Api temporairement indisponible');
                 }else {
-                    if($this->result['statuts']==true){
+                    if($this->result['status']==true){
                         $this->alert('success', 'Rechargement effectué avec succès');
 	                    $this->closeModal();
                     }else{

@@ -102,7 +102,7 @@ class CreateChargement extends ModalComponent
         $this->chargement->save();
         $create = $this->chargement->storages()->sync($this->storage_id);
 
-        $this->alert('success', 'Chargement enregistrer avec succès.', [
+        $this->alert('success', 'Chargement enregistré avec succès.', [
             'position' => 'top-end',
             'timer' => 3000,
             'toast' => true,
