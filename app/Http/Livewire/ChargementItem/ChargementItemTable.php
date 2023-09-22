@@ -95,9 +95,9 @@ class ChargementItemTable extends DataTableComponent
                 return $row->sealed->purchaseItem->first()->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->first()->purchase->farmer->firstname;
                 
             }),
-            Column::make('scellé')
+            Column::make('scelle')
             ->format(function ($value, $column, $row) {
-                
+            
                 return $row->sealed->code;
             }),
             Column::make('Magasinier')
@@ -105,7 +105,7 @@ class ChargementItemTable extends DataTableComponent
                 return $row->user->firstname.' '.$row->user->lastname;
             }),
           
-            Column::make('Délégué')
+            Column::make('Delegue')
             ->format(function ($value, $column, $row) {
                 //dd($row);
                 return $row->sealed->purchaseItem->first()->purchase->user->lastname.' '.$row->sealed->purchaseItem->first()->purchase->user->firstname;

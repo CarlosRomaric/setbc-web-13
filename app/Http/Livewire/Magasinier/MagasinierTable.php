@@ -101,51 +101,80 @@ class MagasinierTable extends DataTableComponent
 
     public function columns(): array
     {
-        return [
-            Column::make('Matricule', 'reference')
-                ->format(function($value, $column, $row){
-                    if(!$row->is_active){
-                        $data = '<b class="text-red-500">'.$value.'</b>';
-                    }else{
-                        $data = $value;
-                    }
-                    
-                    return view('backend.actions.html', compact('data'));
-                })
-                ->sortable(),
-            Column::make('Nom et prenoms', 'lastname')
-                ->format(function ($value, $column, $row) {
-                    //dump($row->agribusiness);
-                    return view('backend.user.fullname', compact('row'));
-                })
-                ->sortable(),
-           
-            Column::make('Contacts', 'phone')
-                ->format(function ($value, $column, $row) {
-                    //dd($row->phone);
-                    return view('backend.user.phone-splitter',compact('row'));
-                }),
-            Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "Magasins";
-                    $linkTwo = route('backend.magasiniers.storage.create', ['user' => $row->id]);
-                    $nameThree = "";
-                    $linkThree = "";
-                    $nameFour = "";
-                    $linkFour ="";
-                    if (Gate::check('MAGASINIER EDITION')) {
+        if(auth()->user()->type='ADG'){
+            return [
+                Column::make('Matricule', 'reference')
+                    ->format(function($value, $column, $row){
+                        if(!$row->is_active){
+                            $data = '<b class="text-red-500">'.$value.'</b>';
+                        }else{
+                            $data = $value;
+                        }
+                        
+                        return view('backend.actions.html', compact('data'));
+                    })
+                    ->sortable(),
+                Column::make('Nom et prenoms', 'lastname')
+                    ->format(function ($value, $column, $row) {
+                        //dump($row->agribusiness);
+                        return view('backend.user.fullname', compact('row'));
+                    })
+                    ->sortable(),
+               
+                Column::make('Contacts', 'phone')
+                    ->format(function ($value, $column, $row) {
+                        //dd($row->phone);
+                        return view('backend.user.phone-splitter',compact('row'));
+                    }),
+            ];
+        }else{
+            return [
+                Column::make('Matricule', 'reference')
+                    ->format(function($value, $column, $row){
+                        if(!$row->is_active){
+                            $data = '<b class="text-red-500">'.$value.'</b>';
+                        }else{
+                            $data = $value;
+                        }
+                        
+                        return view('backend.actions.html', compact('data'));
+                    })
+                    ->sortable(),
+                Column::make('Nom et prenoms', 'lastname')
+                    ->format(function ($value, $column, $row) {
+                        //dump($row->agribusiness);
+                        return view('backend.user.fullname', compact('row'));
+                    })
+                    ->sortable(),
+               
+                Column::make('Contacts', 'phone')
+                    ->format(function ($value, $column, $row) {
+                        //dd($row->phone);
+                        return view('backend.user.phone-splitter',compact('row'));
+                    }),
+                Column::make('Actions', 'id')
+                    ->format(function($value, $column, $row) {
+                        $nameOne = "";
+                        $linkOne = "";
+                        $nameTwo = "Magasins";
+                        $linkTwo = route('backend.magasiniers.storage.create', ['user' => $row->id]);
+                        $nameThree = "";
+                        $linkThree = "";
                         $nameFour = "";
                         $linkFour ="";
-                        $nameOne = "Modifier";
-                        $nameTwo = $row->is_active ? "Désactiver" : "Activer";
-                        $linkTwo = route('backend.users.status', ['user' => $value]);
-                        return view('backend.magasinier.actions', compact('nameOne', 'nameFour','linkFour', 'row', 'nameTwo', 'linkTwo'));
-                    }
-                    return null;
-                })
-        ];
+                        if (Gate::check('MAGASINIER EDITION')) {
+                            $nameFour = "";
+                            $linkFour ="";
+                            $nameOne = "Modifier";
+                            $nameTwo = $row->is_active ? "Désactiver" : "Activer";
+                            $linkTwo = route('backend.users.status', ['user' => $value]);
+                            return view('backend.magasinier.actions', compact('nameOne', 'nameFour','linkFour', 'row', 'nameTwo', 'linkTwo'));
+                        }
+                        return null;
+                    })
+            ];
+        }
+       
     }
 
     public function query(): Builder

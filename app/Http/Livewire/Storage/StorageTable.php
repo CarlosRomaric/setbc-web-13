@@ -98,69 +98,121 @@ class StorageTable extends DataTableComponent
 
     public function columns(): array
     {
-        return [
-            Column::make('Magasin', 'name')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.storage.name', compact('row'));
-                })
-                ->sortable(),
-            Column::make('Cooperative/Acheteur')
-                ->format(function ($value, $column, $row) {
-                	return view('backend.storage.agri-buyer', compact('row'));
-                }),
-           /*     
-            Column::make('Qté Receptionée Café (Kg)','id')
-                ->format(function ($value, $column, $row) {
-                    return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
-                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+        if(auth()->user()->type=='ADG'){
+            return [
+                Column::make('Magasin', 'name')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.storage.name', compact('row'));
+                    })
+                    ->sortable(),
+                Column::make('Cooperative/Acheteur')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.storage.agri-buyer', compact('row'));
+                    }),
+            /*     
+                Column::make('Qté Receptionée Café (Kg)','id')
+                    ->format(function ($value, $column, $row) {
+                        return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                            return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
-                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+                                    $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
 
-                                if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
-                                    return $t + $Verified_purchase_item->purchaseItem->weight;
-                            }, 0));
-                    }, 0);
-                }),
-            Column::make('Qté Receptionée Cacao (Kg)','id')
-                ->format(function ($value, $column, $row) {
-                    return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
-                        return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+                                    if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
+                                        return $t + $Verified_purchase_item->purchaseItem->weight;
+                                }, 0));
+                        }, 0);
+                    }),
+                Column::make('Qté Receptionée Cacao (Kg)','id')
+                    ->format(function ($value, $column, $row) {
+                        return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                            return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
-                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+                                    $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
 
-                                if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
-                                    return $t + $Verified_purchase_item->purchaseItem->weight;
-                            }, 0));
-                    }, 0);
-                }),
-            */
-            Column::make('Qté en stock Café (Kg)')
-                ->format(function ($value, $column, $row) {
-                    $data =  $row->CafeStock;
-                    return view('backend.actions.html', compact('data'));
-                }),
-            Column::make('Qté en stock Cacao (Kg)')
-                ->format(function ($value, $column, $row) {
-                    $data =  $row->CacaoStock;
-                    return view('backend.actions.html', compact('data'));
-                }),
-            Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    $nameTwo = "";
-                    $linkTwo = "";
-                    if (Gate::check('MAGASIN EDITION')) {
+                                    if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
+                                        return $t + $Verified_purchase_item->purchaseItem->weight;
+                                }, 0));
+                        }, 0);
+                    }),
+                */
+                Column::make('Qté en stock Café (Kg)')
+                    ->format(function ($value, $column, $row) {
+                        $data =  $row->CafeStock;
+                        return view('backend.actions.html', compact('data'));
+                    }),
+                Column::make('Qté en stock Cacao (Kg)')
+                    ->format(function ($value, $column, $row) {
+                        $data =  $row->CacaoStock;
+                        return view('backend.actions.html', compact('data'));
+                    }),
+                
+            ];
+        }else{
+            return [
+                Column::make('Magasin', 'name')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.storage.name', compact('row'));
+                    })
+                    ->sortable(),
+                Column::make('Cooperative/Acheteur')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.storage.agri-buyer', compact('row'));
+                    }),
+            /*     
+                Column::make('Qté Receptionée Café (Kg)','id')
+                    ->format(function ($value, $column, $row) {
+                        return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                            return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
-                        if (Gate::check('MAGASIN LISTE')) {
-                            //$nameTwo = "Détails";
-                            //$linkTwo = route('backend.storage.show', ['storage' => $row->id]);;
+                                    $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                                    if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
+                                        return $t + $Verified_purchase_item->purchaseItem->weight;
+                                }, 0));
+                        }, 0);
+                    }),
+                Column::make('Qté Receptionée Cacao (Kg)','id')
+                    ->format(function ($value, $column, $row) {
+                        return  $row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+                            return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+
+                                    $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+
+                                    if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
+                                        return $t + $Verified_purchase_item->purchaseItem->weight;
+                                }, 0));
+                        }, 0);
+                    }),
+                */
+                Column::make('Qté en stock Café (Kg)')
+                    ->format(function ($value, $column, $row) {
+                        $data =  $row->CafeStock;
+                        return view('backend.actions.html', compact('data'));
+                    }),
+                Column::make('Qté en stock Cacao (Kg)')
+                    ->format(function ($value, $column, $row) {
+                        $data =  $row->CacaoStock;
+                        return view('backend.actions.html', compact('data'));
+                    }),
+                Column::make('Actions', 'id')
+                    ->format(function($value, $column, $row) {
+                        $nameTwo = "";
+                        $linkTwo = "";
+                        if (Gate::check('MAGASIN EDITION')) {
+
+                            if (Gate::check('MAGASIN LISTE')) {
+                                //$nameTwo = "Détails";
+                                //$linkTwo = route('backend.storage.show', ['storage' => $row->id]);;
+                            }
+
+                            $nameOne = "Modifier";
+                            return view('backend.storage.actions', compact('nameOne','nameTwo','linkTwo', 'row'));
                         }
+                        return null;
+                    })
+            ];
+        }
 
-                        $nameOne = "Modifier";
-                        return view('backend.storage.actions', compact('nameOne','nameTwo','linkTwo', 'row'));
-                    }
-                    return null;
-                })
-        ];
     }
 
     public function query(): Builder

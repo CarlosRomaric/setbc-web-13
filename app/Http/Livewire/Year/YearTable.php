@@ -137,7 +137,7 @@ class YearTable extends DataTableComponent
 
     public function columns(): array
     {
-        if (auth()->user()->type == "COOPERATIVE") {
+        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "ADG") {
             return [
                 Column::make('Produit')
                     ->format(function($value, $column, $row) {
