@@ -101,9 +101,7 @@ class DebiterDelegue extends ModalComponent
     	$this->solde = str_replace(' ','',$this->solde);
     	$this->amount = str_replace(' ','',$this->amount);
         $this->loading = true;
-        if($this->amount < 5000){
-           $this->amount = 5000;
-        }
+       
         $this->amount = format_amount($this->amount);
         $this->loading = true;
 
