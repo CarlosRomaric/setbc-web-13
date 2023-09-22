@@ -39,11 +39,11 @@ class PaiementDepotVente extends ModalComponent
 
     public function denied(){
            
-                $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
+                $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '+225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
                 if($this->result==false){
                     $this->alert('warning', 'Api temporairement indisponible');
                 }else {
-                    if($this->result->statuts==true){
+                    if($this->result['statuts']==true){
                         $this->alert('success', 'Rechargement effectué avec succès');
 	                    $this->closeModal();
                     }else{
