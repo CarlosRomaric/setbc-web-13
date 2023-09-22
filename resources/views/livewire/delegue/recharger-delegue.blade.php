@@ -17,7 +17,7 @@
                     </label>
                     <input readonly
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.lastname') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                                 py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="user.lastname"
                         name="lastname" id="lastname" type="text" placeholder="Nom">
                     @error('user.lastname')
@@ -66,7 +66,7 @@
                         type="text" 
                         placeholder="Montant"  
                         oninput="this.value = this.value.replace(/[^0-9]/g, '');"
-                        min="1000"
+                        min="5000"
                     >
 
                     @error('amount')

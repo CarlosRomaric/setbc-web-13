@@ -28,8 +28,9 @@ class AgribusinessController extends Controller
     public function index(Delegation $delegation)
     {
         $this->authorize('COOPERATIVE LISTE');
-
+        
         session()->put('delegation_id', $delegation->id);
+
 
         return view('backend.agribusiness.index', compact('delegation'));
     }

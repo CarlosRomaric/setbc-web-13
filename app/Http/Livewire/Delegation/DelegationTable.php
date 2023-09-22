@@ -109,15 +109,19 @@ class DelegationTable extends DataTableComponent
 
                     $nameOne = "";
                     $nameTwo = "";
+                    $nameThree = "";
+                    $linkOne = "";
                     $linkTwo = "";
+                    $linkThree = "";
+                  
 
                     // $nameOne = "Modifier";
-
+                    $nameOne = "informations simbox";
                     $nameTwo = "Consulter la liste des Coopératives";
                     $linkTwo = route('backend.agribusinesses.delegation', ['delegation' => $value]);
 
-                    return view('backend.delegation.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
-                })
+                    return view('backend.delegation.actions', compact('nameOne', 'nameTwo', 'linkTwo','nameThree', 'linkThree', 'row'));
+                })->addClass('text-center')
 
         ];
     }
