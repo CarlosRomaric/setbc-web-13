@@ -45,7 +45,7 @@ class PaiementDepotVente extends ModalComponent
                     if($this->result['success']==true)
                     {
                         $this->depotvente->status = 1;
-                        $this->save();
+                        $this->depotvente->save();
                         $this->alert('success', 'Rechargement effectué avec succès');
                         $this->closeModal();
                     }else{
