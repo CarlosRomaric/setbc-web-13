@@ -11,6 +11,7 @@ use App\Models\Certification;
 use Livewire\WithFileUploads;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
+use Carbon\Carbon;
 
 class CreateChargement extends ModalComponent
 {
@@ -98,9 +99,10 @@ class CreateChargement extends ModalComponent
         $this->chargement->reference = "CHRG-$departement_code-$count_data-$current_day-$ss";
         #end reference create
         //dd($this->chargement);
-       
+        $this->chargement->created_at = Carbon::now()->format('Y-m-d H:i:s');
+        $this->chargement->updated_at = Carbon::now()->format('Y-m-d H:i:s');
         $this->chargement->save();
-        $create = $this->chargement->storages()->sync($this->storage_id);
+        $create = $this->chargement->storages()->attach($this->storage_id);
 
         $this->alert('success', 'Chargement enregistré avec succès.', [
             'position' => 'top-end',

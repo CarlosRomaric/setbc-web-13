@@ -225,9 +225,6 @@ class MagasinierTable extends DataTableComponent
         return User::query()
             ->retrievingByType()
             ->orderByDesc('created_at')
-            //->orderBy('lastname')
-            //->orderBy('firstname')
-            ->orderByDesc('created_at')
             ->where('type', '=', 'MAGASINIER')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('reference', 'like', '%'.$search.'%');

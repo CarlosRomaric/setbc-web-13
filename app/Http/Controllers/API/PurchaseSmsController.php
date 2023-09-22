@@ -15,6 +15,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Panelys\Push\Facades\Push as PanelysPush;
 use Illuminate\Support\Facades\Log;
+use App\Models\Speculation;
+use App\Models\Year;
 
 class PurchaseSmsController extends Controller
 {
@@ -53,13 +55,16 @@ class PurchaseSmsController extends Controller
         	], 400);
         }
 
+        $speculation = Speculation::where('speculation_name',$data['year_id'])->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
+
     	$purchaseSms = PurchaseSms::firstOrCreate(['reference' => $data['reference']], [
         	'purchase_id' => null,
         	'status' => 'EN ATTENTE',
         	'amount_push' => $amount,
         	'quantity' => $quantity,
         	'user_id' => $user->id,
-        	'year_id' => $data['year_id'],
+        	'year_id' => $year->id,
         ]);
 
     	try {
@@ -73,7 +78,7 @@ class PurchaseSmsController extends Controller
 
         	$reference = $result['data']['transactionId'];
 
-        	$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();
+        	$purchaseSms = PurchaseSms::with('year.speculation')->where('reference', '=', $data['reference'])->first();
             PurchaseSms::find($purchaseSms->id)->update([
             	'reference_panelys' => $reference,
             	'status' => 'PAYE'

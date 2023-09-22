@@ -18,8 +18,9 @@
                 <br>
                 <p>
                     {{date('d/m/Y')}}
-                    Bonjour, prière nous recharger le montant de: {{$data['amount']}} FCFA sur notre compte Push. <br>
-                    Cordialement <br>	
+                    Bonjour, prière nous recharger le montant de: {{ format_amount($data['amount']) }} FCFA sur notre compte Push. <br>
+                    Cordialement <br>
+                    <br>
                     {{$data['delegue_name']}}
                 </p>
             </div><br>

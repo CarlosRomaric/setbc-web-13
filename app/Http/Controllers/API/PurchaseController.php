@@ -16,6 +16,7 @@ use App\Models\VerifiedPurchase;
 use App\Models\VerifiedPurchaseItem;
 use App\Models\ChargementItem;
 use App\Models\Year;
+use App\Models\Speculation;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -99,7 +100,8 @@ class PurchaseController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-        $year = Year::where('id', '=', $request->get('year_id'))->first();
+        $speculation = Speculation::where('speculation_name',$request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
     	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
     	if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
@@ -203,7 +205,9 @@ class PurchaseController extends Controller
             	'type' => 'ONLINE',
             	'reference' => $reference,
             	'reason' => (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason),
-            	'user_id' => $user->id
+            	'user_id' => $user->id,
+                'created_at'=>Carbon::now()->format('Y-m-d H:i:s'),
+                'updated_at'=>Carbon::now()->format('Y-m-d H:i:s')
             ]);
 
         	Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
@@ -273,9 +277,11 @@ class PurchaseController extends Controller
 
         $user = $request->user();
     	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
-        $year = Year::where('id', '=', $request->get('year_id'))->first();
-
-    	if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+        
+        $speculation = Speculation::where('speculation_name',$request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
+    	
+        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
         	return response()->json([
                 'success' => true,
                 'message' => 'Le paiement de la pesée a bien été effectué.',

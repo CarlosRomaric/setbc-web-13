@@ -52,7 +52,7 @@ class PreventSameRequest
     public function sendEmail(Request $request)
     {
         $user = User::find($request->input('sms.body.ID_Del_pist'));
-        $farmer = Farmer::wherePhone($request->input('sms.body.Contact_prod'));
+        $farmer = Farmer::wherePhone($request->input('sms.body.Contact_prod'))->get()->first();
         $cooperative = $user->agribusiness;
         $sealeds = '';
 
