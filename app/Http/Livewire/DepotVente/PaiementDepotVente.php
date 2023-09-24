@@ -7,7 +7,7 @@ use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Panelys\Push\Facades\Push as PanelysPush;
 use Exception;
-
+use Log;
 class PaiementDepotVente extends ModalComponent
 {
     use LivewireAlert;
@@ -40,14 +40,16 @@ class PaiementDepotVente extends ModalComponent
     public function denied(){
            
                 $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
-                 
-                if(isset($this->result->status)){
-                    if($this->result->status==true)
+                Log::info(json_encode($this->result));
+                if(isset($this->result['success'])){
+                    if($this->result['success']==true)
                     {
                         $this->depotvente->status = 1;
-                        $this->save();
+                        $this->depotvente->save();
                         $this->alert('success', 'Rechargement effectué avec succès');
                         $this->closeModal();
+                    }else{
+                        $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
                     }
                 }else{
                     $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
