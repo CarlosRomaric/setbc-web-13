@@ -48,6 +48,7 @@ class PaiementDepotVente extends ModalComponent
                         $this->depotvente->save();
                         $this->alert('success', 'Rechargement effectué avec succès');
                         $this->closeModal();
+                        $this->emit('refreshList');
                     }else{
                         $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
                     }

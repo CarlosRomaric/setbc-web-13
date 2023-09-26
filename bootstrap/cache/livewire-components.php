@@ -102,6 +102,8 @@
   'sealed.edit-sealed' => 'App\\Http\\Livewire\\Sealed\\EditSealed',
   'sealed.index' => 'App\\Http\\Livewire\\Sealed\\Index',
   'sealed.sealed-table' => 'App\\Http\\Livewire\\Sealed\\SealedTable',
+  'simbox.create-simbox' => 'App\\Http\\Livewire\\Simbox\\CreateSimbox',
+  'simbox.simbox-table' => 'App\\Http\\Livewire\\Simbox\\SimboxTable',
   'speculation.create' => 'App\\Http\\Livewire\\Speculation\\Create',
   'speculation.edit' => 'App\\Http\\Livewire\\Speculation\\Edit',
   'speculation.index' => 'App\\Http\\Livewire\\Speculation\\Index',

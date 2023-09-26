@@ -13,3 +13,15 @@
 
     @livewire('depot-vente.depotvente-table')
 @endsection
+
+@push('scripts')
+<script>
+    $("th.ar span").addClass("pl-4 pb-4");
+    $("th.ap span").addClass("pl-4 pb-4");
+    $("th.am span").addClass("pl-6");
+    $("th.as span").addClass("pl-6 pb-4");
+    $("th.ad span").addClass("pb-4");
+    $("th.aa span").addClass("pl-5 pb-4");
+</script>
+    
+@endpush

@@ -203,7 +203,7 @@ class LotTable extends DataTableComponent
             return [
                 Column::make('Crée le', 'created_at')
                     ->format(function ($value, $column, $row) {
-                        return $value->format('d/m/Y H:i:s') ;
+                        return date('d-m-Y H:i:s', strtotime( $value)) ;
                     }),
                 Column::make('N° Lot', 'num'),
                 Column::make('Département')

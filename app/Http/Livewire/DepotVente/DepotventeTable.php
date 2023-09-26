@@ -64,14 +64,15 @@ class DepotventeTable extends DataTableComponent
             ->format(function($value, $column, $row){
                 return $row->purchase->reference;
             })
-            ->sortable(),
+            ->sortable()
+            ->addClass('ar'),
             Column::make('producteur','farmer_id')
                 ->format(function($value, $column, $row){
                     return view('backend.depot-vente.fullname', compact('row'));
                    
                 })
-                ->sortable(),
-                //->searchable(),
+                ->sortable()
+                ->addClass('ap'),
            
             Column::make('Montant à régler (FCFA)','purchase_id')
                 ->format(function ($value, $column, $row) {
@@ -80,17 +81,18 @@ class DepotventeTable extends DataTableComponent
                     }, 0));
 
                     return view('backend.actions.html', compact('data'));
-            }),
-            Column::make('Status du paiement','purchase_id')
-            ->format(function ($value, $column, $row) {
-               if($row->status =="1"){
-                $data = "Paiement effectué";
-               }else{
-                $data = "Paiement non effectué";
-               }
+            })->addClass('am'),
+            Column::make('Statut du paiement','purchase_id')
+                ->format(function ($value, $column, $row) {
+                if($row->status =="1"){
+                    $data = "Paiement effectué";
+                }else{
+                    $data = "Paiement non effectué";
+                }
 
-                return view('backend.actions.html', compact('data'));
-        }),
+                    return view('backend.actions.html', compact('data'));
+                })
+                ->addClass('as'),
             Column::make('Quantité achetée (Kg)')
                 ->format(function ($value, $column, $row) {
                     $data=  $row->purchase->purchaseItems->reduce(function ($total, $item) {
@@ -103,7 +105,8 @@ class DepotventeTable extends DataTableComponent
                     return view('backend.depot-vente.due_date', compact('row'));
                     
                })
-            ->sortable(),
+               ->addClass('ad')
+               ->sortable(),
             
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
@@ -120,7 +123,7 @@ class DepotventeTable extends DataTableComponent
                         return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'linkOne', 'row'));
                     //}
                     return null;
-                })
+                })->addClass('aa')
         ];
     }
 
