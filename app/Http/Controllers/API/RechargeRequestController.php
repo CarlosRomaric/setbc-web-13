@@ -58,6 +58,7 @@ class RechargeRequestController extends Controller
         ];
 
         $agri_business = $user->agribusiness;
+        array_push($emails,$agri_business->email);
         $admins = $agri_business->users()->whereIn('type',['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
         Mail::send('backend.rechargement.deleguemail',["data" => $data], function($message) use ($data,$emails) {
     		$message->to($emails,'')->subject("Demande de Rechargement d'un délégué");
