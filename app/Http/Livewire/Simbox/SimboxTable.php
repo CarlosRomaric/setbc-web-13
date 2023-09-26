@@ -42,7 +42,7 @@ class SimboxTable extends DataTableComponent
         return [
             Column::make('numéro ', 'number_simbox')
             ->format(function($value, $column, $row){
-                return $row->number_simbox;
+                return view('backend.user.phone-splitter', compact('row'));
             }),
             
         ];

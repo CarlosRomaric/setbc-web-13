@@ -29,6 +29,7 @@ class CreateSimbox extends ModalComponent
 
     public function save(){
         $this->simbox->delegation_id =  $this->delegation_id;
+        $this->simbox->number_simbox =  str_replace(' ', '', $this->simbox->number_simbox);
         $this->simbox->save();
         $this->loading = true;
         $this->validate();

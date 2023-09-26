@@ -81,14 +81,14 @@ class DelegationTable extends DataTableComponent
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-            Column::make('Prenom responsable','manager_firstname')
+            Column::make('Prenom(s) responsable','manager_firstname')
         		->format(function ($value, $column, $row) {
                 
                 	$data = "<b>$row->manager_firstname</b>";
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-            Column::make('Contact du reponsable','manager_phone')
+            Column::make('Contact du responsable','manager_phone')
         		->format(function ($value, $column, $row) {
                     $numeroTelephone =  $row->manager_phone;
                     // Diviser la chaîne de caractères en groupes de deux chiffres
