@@ -282,10 +282,10 @@
                                         
                                         @if($data['status']=='TOP UP DONE')
                                             <br>Nous avons rechargé votre compte Push avec un
-                                            Montant: {{ format_amount($rechargeRequest->amount) }} XOF.
+                                            Montant: {{ format_amount($data->amount) }} XOF.
                                         @else
                                             <br>Votre compte n'a pas été rechargé correctement.
-                                            Montant: {{ format_amount($rechargeRequest->amount) }} XOF.
+                                            Montant: {{ format_amount($data->amount) }} XOF.
                                         @endif
 
                                     </td>
