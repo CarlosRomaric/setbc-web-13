@@ -4,6 +4,10 @@ namespace App\Models;
 
 class ChargementItem extends Model
 {
+    public function getWeightAttribute($weight) 
+    {
+        return (float) $weight;
+    }
 
     public function chargement()
     {

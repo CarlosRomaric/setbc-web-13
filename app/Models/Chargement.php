@@ -11,6 +11,15 @@ class Chargement extends Model
         return $this->belongsToMany(Storage::class, 'storage_chargement', 'chargement_id', 'storage_id');
     }
 
+    public function getQuantityAttribute($quantity) 
+    {
+        return (float) $quantity;
+    }
+    public function getLoadQuantityAttribute($load_quantity) 
+    {
+        return (float) $load_quantity;
+    }
+
     public function chargementItems()
     {
         return $this->hasMany(ChargementItem::class);

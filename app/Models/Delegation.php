@@ -25,4 +25,9 @@ class Delegation extends Model
     {
         return $this->hasMany(Lot::class);
     }
+
+    public function simboxes()
+    {
+        return $this->hasMany(Simbox::class);
+    }
 }
