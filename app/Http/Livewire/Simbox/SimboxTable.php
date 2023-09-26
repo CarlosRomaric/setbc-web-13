@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Http\Livewire\Simbox;
+
+use App\Models\Lot;
+use App\Models\Simbox;
+use App\Models\Delegation;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+
+class SimboxTable extends DataTableComponent
+{
+   use LivewireAlert;
+   protected $delegation;
+
+   protected $listeners = ['refreshList' => 'query'];
+
+   public array $bulkActions = [
+    'exportSelected' => 'Exporter en EXCEL',
+    //
+   ];
+
+   protected string $tableName = 'simbox';
+
+
+   public function exportSelected()
+   {
+       return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+   }
+
+   public function mount(Delegation $delegation){
+    $this->delegation = $delegation;
+    session()->put('delegation_id',$this->delegation->id);
+   }
+
+   public function columns(): array
+   {
+        return [
+            Column::make('numéro ', 'number_simbox')
+            ->format(function($value, $column, $row){
+                return $row->number_simbox;
+            }),
+            
+        ];
+   }
+
+   public function query():Builder
+   {
+    return Simbox::query()
+                ->orderByDesc('created_at')
+                ->where('delegation_id','=',session()->get('delegation_id'))
+                ->when($this->getFilter('search'), function($query, $search){
+                });
+   }
+}

@@ -12,7 +12,7 @@
          });
     ?>
 
-
+ @if($row->status=="0")
     @if(strtotime($date_jour) < strtotime($dateAlertJ15))
         <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'depot-vente.paiement-depot-vente', {{ json_encode(['depotvente'=> $row->id]) }} )">
             <button class="inline-block px-6 bg-white btn-green hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none focus:shadow-outline rounded shadow mx-1">{{ $nameOne }} <i class="fa fa-money-bill"></i> </button>
@@ -30,7 +30,7 @@
             <button class="inline-block bg-red-500 hover:bg-red-600 text-white font-semibold py-2 px-4 border border-red-400 outline-none focus:shadow-outline rounded shadow mx-1">{{ $nameOne }} <i class="fa fa-money-bill"></i> </button>
         </a>
     @endif
-    
+@endif
         <!-- <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'depot-vente.paiement-depot-vente', {{ json_encode(['depotvente'=> $row->id]) }} )">
             <span class="inline-block bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 border border-green-400 outline-none focus:shadow-outline rounded shadow mx-1">{{ $nameOne }} <i class="fa fa-money-bill"></i> </span>
         </a> -->

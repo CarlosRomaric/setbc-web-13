@@ -36,6 +36,7 @@ use App\Http\Controllers\Admin\PaiementFailedController;
 use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Tools\AuthentificationLogController;
 use App\Http\Controllers\Admin\DepotventeController;
+use App\Http\Controllers\Admin\SimboxController;
 use App\Http\Controllers\API\AnalystController;
 
 /*
@@ -188,6 +189,11 @@ Route::name('backend.')->group(function () {
 
         Route::prefix('delegations')->group(function() {
             Route::get('/', [DelegationController::class, 'index'])->name('delegations.index');
+        });
+
+        Route::prefix('simbox')->group(function(){
+            Route::get('/{delegation}', [SimboxController::class,'index'])->name('simbox.index');
+            Route::get('/create/{delegation}', [SimboxController::class,'create'])->name('simbox.create');
         });
 
         Route::prefix('producteurs-ko')->group(function() {

@@ -84,7 +84,7 @@ class SealedTable extends DataTableComponent
         return [
             Column::make('Code', 'code')
                 ->sortable(),
-            Column::make('Délégué')
+            Column::make('Delegue')
                 ->format(function ($value, $column, $row) {
                    
                     if(isset($row->purchaseItem->first()->purchase->user->lastname) && ($row->statut="USED")){

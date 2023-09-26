@@ -31,10 +31,6 @@
             $numeroTelephoneFormate = implode(' ', $groupes);
        }
         
-
-        
-        
-       
     ?>
     <div class="">
      
@@ -44,8 +40,6 @@
                      {{ $numeroTelephoneFormate }}
                @endif
 
-
-         
     </div>
        
 </span>
