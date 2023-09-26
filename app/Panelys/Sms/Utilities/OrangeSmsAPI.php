@@ -103,7 +103,8 @@ class OrangeSmsAPI
                 'outboundSMSMessageRequest' => array(
                     'address'                   => $receiverAddress,
                     'senderAddress'             => $senderAddress,
-                    'senderName'                => urlencode($senderName),
+                    //'senderName'                => urlencode($senderName),
+                    'senderName'                => $senderName,
                     'outboundSMSTextMessage'    => array(
                         'message' => $message
                     )
