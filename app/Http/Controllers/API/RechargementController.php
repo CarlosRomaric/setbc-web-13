@@ -8,6 +8,7 @@ use App\Models\Rechargement;
 use App\Models\User;
 
 use Illuminate\Http\Request;
+use Mail;
 
 
 class RechargementController extends Controller
@@ -58,7 +59,7 @@ class RechargementController extends Controller
             array_push($emails,$agri_business->email);
 
             $admins = $agri_business->users()->whereIn('type',['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
-            
+
             Mail::send('emails.others.confirmation_rechargement_coop',["data" => $data], function($message) use ($data,$emails) {
                 $message->to($emails,'')->subject("Confirmation de rechargement");
             });
