@@ -170,7 +170,6 @@ class ChargementController extends Controller
             $load_quantity = 0;
 
             foreach ($chargement->chargementItems as $chargementItem) {
-                Log::info($chargementItem->sealed->purchaseItem->first());
                 $farmer = $chargementItem->sealed->purchaseItem->first()->purchase->farmer;
                 $purchase = $chargementItem->sealed->purchaseItem->first()->purchase;
 
