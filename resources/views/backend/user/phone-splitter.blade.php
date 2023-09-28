@@ -30,6 +30,15 @@
              // Joindre les groupes avec des espaces
             $numeroTelephoneFormate = implode(' ', $groupes);
        }
+
+       if(isset($row->number_simbox)){
+          $numeroTelephone =  $row->number_simbox;
+          // Diviser la chaîne de caractères en groupes de deux chiffres
+          $groupes = str_split($numeroTelephone, 2);
+         
+           // Joindre les groupes avec des espaces
+          $numeroTelephoneFormate = implode(' ', $groupes);
+       }
         
     ?>
     <div class="">
