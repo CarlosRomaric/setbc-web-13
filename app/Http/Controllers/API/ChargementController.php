@@ -255,13 +255,12 @@ class ChargementController extends Controller
         ];
 
         foreach ($chargementsItems as $chargementItem) {
-
-            $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
-            $purchase = $chargementItem->sealed->purchaseItem->purchase;
+            $farmer = $chargementItem->sealed->purchaseItem->first()->purchase->farmer;
+            $purchase = $chargementItem->sealed->purchaseItem->first()->purchase;
             
             $chargement_items[] = [
                 "code_chargement" => isset($chargementItem->chargements) ? $chargementItem->chargements->reference : $request->code_chargement ,
-                'reference_setbc' => $chargementItem->sealed->purchaseItem->purchase->reference,
+                'reference_setbc' => $chargementItem->sealed->purchaseItem->first()->purchase->reference,
                 'producteur_id' => $farmer->identifier,
                 'code_scelle' => $chargementItem->sealed->code,
                 "poids_sac" => $chargementItem->weight,
