@@ -13,7 +13,7 @@ use App\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-
+use Log;
 
 
 class ChargementController extends Controller
@@ -170,9 +170,9 @@ class ChargementController extends Controller
             $load_quantity = 0;
 
             foreach ($chargement->chargementItems as $chargementItem) {
-
-                $farmer = $chargementItem->sealed->purchaseItem->purchase->farmer;
-                $purchase = $chargementItem->sealed->purchaseItem->purchase;
+                Log::info($chargementItem->sealed->purchaseItem->first());
+                $farmer = $chargementItem->sealed->purchaseItem->first()->purchase->farmer;
+                $purchase = $chargementItem->sealed->purchaseItem->first()->purchase;
 
                 $chargement_items[] = [
                     "code_chargement" => $chargement->reference,
