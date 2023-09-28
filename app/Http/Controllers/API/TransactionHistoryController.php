@@ -349,6 +349,9 @@ class TransactionHistoryController extends Controller
         ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
             $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
         })
+        ->when($request->get('reference_achat'),function($query) use ($request){
+            $query->where('reference',$request->get('reference_achat'));
+        })
         ->paginate($request->get('perPage', 100));
             
         $json_response = [];
@@ -383,13 +386,11 @@ class TransactionHistoryController extends Controller
                     return $total + $item->weight;
                 }, 0);
 
-
-                $json_response[] = $datas;
             }
         }
 
         return response()->json([
-            "sacs" => $json_response,
+            "sacs" => $datas,
             "pagination" => [
                 "total_number_of_elements" => $purchases->total(),
                 "per_page" => $purchases->perPage(),
