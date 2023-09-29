@@ -355,6 +355,7 @@ class TransactionHistoryController extends Controller
         ->paginate($request->get('perPage', 100));
             
         $json_response = [];
+        $datas = [];
 
         foreach ($purchases as $data) {
 
