@@ -83,6 +83,7 @@ class PaiementDepotVente extends ModalComponent
 
        sleep(1);
        $this->loading = false;
+       $this->emit('refreshList');
     }
    
     public function render()

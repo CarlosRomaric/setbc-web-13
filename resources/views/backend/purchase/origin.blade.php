@@ -12,9 +12,15 @@
         PAIEMENT EFFECTUÉ
         </div>
     @elseif(!empty($row->depotventes->toArray()))
+        @if($row->depotventes->first()->status == 1)
+        <div class="uppercase text-green-600 font-bold">
+        PAIEMENT EFFECTUÉ
+        </div>
+        @else
         <div class="uppercase text-red-600 font-bold">
         DEPOT VENTE
         </div>
+        @endif
     @else
         <div class="uppercase text-red-600 font-bold">
         PAIEMENT EN ATTENTE
