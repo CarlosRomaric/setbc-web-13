@@ -91,8 +91,8 @@ class OSms
      *
      * @return array
      */
-    public function sendSms($senderAddress, $receiverAddress, $message, $senderName = 'GELICO') {
-        $url = self::BASE_URL . '/smsmessaging/v1/outbound/' . urlencode($senderAddress)
+    public function sendSms($senderAddress, $receiverAddress, $message, $senderName = 'Arlete SMS') {
+        $url = self::BASE_URL . '/smsmessaging/v1/outbound/' . $senderAddress
             . '/requests';
         $headers = array(
             'Authorization: Bearer ' . $this->getToken(),
@@ -103,7 +103,7 @@ class OSms
                 'outboundSMSMessageRequest' => array(
                     'address'                   => $receiverAddress,
                     'senderAddress'             => $senderAddress,
-                    'senderName'                => urlencode($senderName),
+                    'senderName'                => $senderName,
                     'outboundSMSTextMessage'    => array(
                         'message' => $message
                     )
