@@ -91,7 +91,7 @@ class OrangeSmsAPI
      *
      * @return array
      */
-    public function sendSms($senderAddress, $receiverAddress, $message, $senderName = 'GELICO') {
+    public function sendSms($senderAddress, $receiverAddress, $message, $senderName = 'Arlete SMS') {
         $url = self::BASE_URL . '/smsmessaging/v1/outbound/' . urlencode($senderAddress)
             . '/requests';
         $headers = array(
