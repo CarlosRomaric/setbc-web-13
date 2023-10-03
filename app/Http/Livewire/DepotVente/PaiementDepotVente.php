@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\DepotVente;
 
 use App\Models\Depotvente;
+use App\Models\Purchase;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Panelys\Push\Facades\Push as PanelysPush;
@@ -40,12 +41,18 @@ class PaiementDepotVente extends ModalComponent
     public function denied(){
            
                 $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
+              
+
                 Log::info(json_encode($this->result));
                 if(isset($this->result['success'])){
                     if($this->result['success']==true)
                     {
+                        
                         $this->depotvente->status = 1;
                         $this->depotvente->save();
+                        $purchase=Purchase::find($this->depotvente->purchase_id);
+                        $purchase->amount_push = $this->amount_carte;
+                        $purchase->save();
                         $this->alert('success', 'Rechargement effectué avec succès');
                         $this->closeModal();
                         $this->emit('refreshList');
