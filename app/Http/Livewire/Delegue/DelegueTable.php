@@ -46,12 +46,13 @@ class DelegueTable extends DataTableComponent
     public function getDataForExcel(){
         $data = [];
         foreach ($this->query()->get() as $row) {
+            
             if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
                 $data[]=[
                     'Matricule'=>$row->reference,
                     'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
                     'Contact'=>$row->phone,
-                    'Coopérative'=>$row->cooperative,
+                    'Coopérative'=>$row->agribusiness->sigle,
                     'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                                     return $t + $item->weight;
