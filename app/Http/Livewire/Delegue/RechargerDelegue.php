@@ -120,9 +120,13 @@ class RechargerDelegue extends ModalComponent
     public function save()
     {
          $this->loading = true;
-         if($this->amount < 5000){
+         $this->amount= str_replace(' ', '', $this->amount);
+
+         if((int)$this->amount < 5000){
+
             $this->amount = 5000;
          }
+         //dd($this->amount);
          $this->amount = format_amount( $this->amount);
          $this->alert('warning', 'Vous êtes sur le point de recharger '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
             'showDenyButton' => true,
