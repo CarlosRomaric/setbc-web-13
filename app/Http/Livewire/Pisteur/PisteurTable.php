@@ -106,7 +106,7 @@ class PisteurTable extends DataTableComponent
            
                 }
         }
-     return $data;
+        return $data;
     }
 
     public function destroySelected()
