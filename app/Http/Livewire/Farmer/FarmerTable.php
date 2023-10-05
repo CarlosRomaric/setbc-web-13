@@ -36,7 +36,7 @@ class FarmerTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){

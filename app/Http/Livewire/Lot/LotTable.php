@@ -69,7 +69,8 @@ class LotTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function mount()
@@ -80,6 +81,48 @@ class LotTable extends DataTableComponent
     //    }   
     }
 
+    public function getDataForExcel(){
+        $data = [];
+        if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
+            foreach ($this->query()->get() as $row) {
+                $departement = Departement::where('id','=',$row->departement_id)->first();
+
+                $used =  DB::table('sealeds')
+                ->where('lot_id', '=', $row->id)
+                ->where('statut', '=', 'USED')
+                ->get()->count();
+
+
+                $data[]=[
+                    'Crée le'=>date('d-m-Y H:i:s', strtotime( $row->created_at)),
+                    'N° Lot'=>$row->num,
+                    'Departement'=>$departement->name,
+                    'Restant/total'=> ($row->number - $used).'/'.$row->number
+                ];
+            }
+       }
+       if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
+            foreach ($this->query()->get() as $row) {
+                $dateChargement='';
+                if($row->status=='chargé'){
+                    $dateChargement = date('d-m-Y H:i:s',strtotime($row->sealed->chargementItem->created_at));
+                    
+
+                }else{
+                    $dateChargement = '';
+                }
+            
+            $data[]=[
+                'Code du scellé'=>$row->code,
+                'Délégué'=>$row->purchase->user->lastname.' '.$row->purchase->user->firstname,
+                'Date d\'utilisation'=> date('d-m-Y H:i:s', strtotime($row->created_at)),
+                'Date de chargement'=>$dateChargement,
+                'statut'=>$row->status
+            ];
+            }
+       }
+       return $data;
+    }
 
     public function showSealedDeletingConfirmDialog()
     {

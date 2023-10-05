@@ -35,9 +35,27 @@ class AlertTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        
+        return Excel::download(new ExportExcel($data), 'document-alertes-'.date('d-m-Y-H-m').'.xlsx');
     }
     
+    public function getDataForExcel(){
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            $state = $row->state==0 ? 'En attente'  : 'Validée';
+            $state = $row->state==3 ? 'Refusée'  : $state;
+
+            $data[]=[
+                'Coopérative/Acheteur'=>$row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname.' '.$row->order->user->buyer->lastname,
+                'Message'=>$row->message,
+                'statut'=>$state,
+                'Date de commande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+            ];
+        }
+        return $data;
+    }
+
     public function mount()
     {
         $this->alert = new Alert();
