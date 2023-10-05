@@ -2,14 +2,16 @@
 
 namespace App\Http\Livewire\Buyer;
 
+use App\Models\Buyer;
 use App\Models\Stock;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\Buyer;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class BuyerTable extends DataTableComponent
 {
@@ -30,12 +32,36 @@ class BuyerTable extends DataTableComponent
         //'destroySelected' => 'Suppression',
     ];
 
+   
     protected string $tableName = 'buyers';
 
     public function exportSelected()
     {
-
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
     }
+
+    public function getDataForExcel(){
+        $data = [];
+        
+        foreach($this->query()->get() as $row){
+            $numeroTelephone =  $row->phone;
+            // Diviser la chaîne de caractères en groupes de deux chiffres
+            $groupes = str_split($numeroTelephone, 2);
+           
+             // Joindre les groupes avec des espaces
+            $numeroTelephoneFormate = implode(' ', $groupes);
+            $data[]=[
+                'Type/RC'=>$row->type.'/'.$row->commercial_register,
+                'raison sociale'=>$row->type=='PARTICULIER' ? $row->lastname.' '.$row->firstname : $row->name,
+                'Numéro de Téléphone'=>$numeroTelephoneFormate,
+                'Qté achetée  (kg)'=>0,
+                'Qté en stock (kg)'=>Stock::buyerVerifiedStock($row->id)
+            ];
+        }
+        return $data;
+    }
+
 
     public function destroySelected()
     {
