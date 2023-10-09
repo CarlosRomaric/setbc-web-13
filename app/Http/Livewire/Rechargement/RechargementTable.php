@@ -155,7 +155,6 @@ class RechargementTable extends DataTableComponent
         return Rechargement::query()
             ->orderBy('created_at','DESC')
         	->where('type','<>','POS')
-        	->orWhere('type','=','NULL')
         	->where('user_id','=',auth()->user()->id)
             ->with('user')
             ->when($this->getFilter('search'), function ($query, $search) {
