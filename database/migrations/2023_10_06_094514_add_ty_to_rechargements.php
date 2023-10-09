@@ -14,7 +14,7 @@ class AddTyToRechargements extends Migration
     public function up()
     {
         Schema::table('rechargements', function (Blueprint $table) {
-            $table->string('type')->nullable();
+            $table->string('type')->nullable()->default('BANQUE');
         });
     }
 
