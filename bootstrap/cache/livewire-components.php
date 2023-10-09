@@ -93,6 +93,7 @@
   'recharge-request.recharge-request-table' => 'App\\Http\\Livewire\\RechargeRequest\\RechargeRequestTable',
   'rechargement.create-rechargement' => 'App\\Http\\Livewire\\Rechargement\\CreateRechargement',
   'rechargement.index' => 'App\\Http\\Livewire\\Rechargement\\Index',
+  'rechargement.rechargement-pos-table' => 'App\\Http\\Livewire\\Rechargement\\RechargementPosTable',
   'rechargement.rechargement-table' => 'App\\Http\\Livewire\\Rechargement\\RechargementTable',
   'role.create-role' => 'App\\Http\\Livewire\\Role\\CreateRole',
   'role.edit-role' => 'App\\Http\\Livewire\\Role\\EditRole',
