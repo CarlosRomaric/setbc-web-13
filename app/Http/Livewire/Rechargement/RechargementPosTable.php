@@ -17,7 +17,7 @@ class RechargementPosTable extends DataTableComponent
 {
 
     use LivewireAlert;
-    
+
     public $visible="";
 
     protected $listeners = ['refreshList' => 'query'];
@@ -37,7 +37,15 @@ class RechargementPosTable extends DataTableComponent
 
     public function mount()
     {
-        $this->visible = 'Le composant POS est pouvert !';
+        $this->visible = Rechargement::where('visible','=',1)->get();
+        return ($this->visible->reduce(function ($total, $item) {
+           if($item->visible==1){
+                $item->visible = 0;
+                $item->save();
+           }
+          
+        }, 0));
+        
     }
 
     public function exportSelected()

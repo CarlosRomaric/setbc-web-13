@@ -39,8 +39,10 @@ class RechargementTable extends DataTableComponent
     {
         $this->visible = Rechargement::where('visible','=',1)->get();
         return ($this->visible->reduce(function ($total, $item) {
-           $item->visible = 0;
-           $item->save();
+            if($item->visible==1){
+                $item->visible = 0;
+                $item->save();
+            }
         }, 0));
         
     }
