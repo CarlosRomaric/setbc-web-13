@@ -110,7 +110,7 @@ class RechargementTable extends DataTableComponent
             Column::make('Initiateur','autor')
             ->format(function($value, $column, $row) {
                 //dump($row);
-                return $row->user->lastname.' '.$row->user->firstname.' '.$this->visible;
+                return $row->user->lastname.' '.$row->user->firstname;
             }),
 
             Column::make('Statut','status')

@@ -121,7 +121,9 @@
                             @php $banque = App\Models\Rechargement::getNewAskBank(auth()->user()->agribusiness_id) @endphp
                             @php $pos = App\Models\Rechargement::getNewAskPos(auth()->user()->agribusiness_id) @endphp
                                     <!-- <span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">1</span> -->
+                                    @if(($banque + $pos)>0)
                                     <span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;"  class="blink">{{ $banque + $pos }}</span>
+                                    @endif
                               
                             </span>
                         </div>
@@ -144,7 +146,7 @@
                                 @if($pos > 0)
                              	    <span style="background: #f63a03; width: 19px; height: 19px; display: inline-block; border-radius: 50%; padding-left: 6px; font-size: 11px;" class=" blink">{{ $pos }}</span>
                                 @else
-                                    <span style="background: #f63a03; width: 19px; height: 19px; display: inline-block; border-radius: 50%; padding-left: 6px; font-size: 11px;" class=" blink">{{ $pos }}</span>
+                                    <span style=" width: 19px; height: 19px; display: inline-block; border-radius: 50%; padding-left: 6px; font-size: 11px;" class=" bg-green-800">{{ $pos }}</span>
                                 @endif
                         </a>
                     </div>
