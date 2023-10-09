@@ -24,6 +24,12 @@ class RechargementController extends Controller
         return view('backend.rechargement.index');
     }
 
+    public function rechargement_pos()
+    {
+        $this->authorize('RECHARGEMENT AJOUT');
+        return view('backend.rechargement.rechargement_pos');
+    }
+
     public function show()
     {
         $this->authorize('RECHARGEMENT LISTE');

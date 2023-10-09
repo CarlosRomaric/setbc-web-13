@@ -184,6 +184,7 @@ Route::name('backend.')->group(function () {
 
         Route::prefix('rechargements')->group(function() {
             Route::get('/', [RechargementController::class, 'index'])->name('rechargements.index');
+            Route::get('/pos', [RechargementController::class,'rechargement_pos'])->name('rechargements.rechargement_pos');
             Route::get('/historique', [RechargementController::class, 'show'])->name('rechargements.show');
         });
 

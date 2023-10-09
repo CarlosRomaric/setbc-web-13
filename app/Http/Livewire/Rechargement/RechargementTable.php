@@ -11,10 +11,14 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Illuminate\Support\Facades\Route;
 
 class RechargementTable extends DataTableComponent
 {
     use LivewireAlert;
+
+    public $visible="";
+    
 
     protected $listeners = ['refreshList' => 'query'];
 
@@ -31,23 +35,43 @@ class RechargementTable extends DataTableComponent
 
     protected string $tableName = 'rechargements';
 
+    public function mount()
+    {
+        $this->visible = Rechargement::where('visible','=',1)->get();
+        return ($this->visible->reduce(function ($total, $item) {
+           $item->visible = 0;
+           $item->save();
+        }, 0));
+        
+    }
+
     public function exportSelected()
     {
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-rechargement'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-historique-rechargement'.date('d-m-Y-H-i-s').'.xlsx');
     }
 
     public function getDataForExcel(){
+
         $data = [];
+       
         foreach ($this->query()->get() as $row) {
+            if($row->status=="PENDING"){
+                $status = 'EN ATTENTE';
+            }else{
+                $status = 'EFFECTUE';
+            }
           $data[]= [
             'Intitule'=>$row->title,
             'Initiateur'=>$row->user->lastname.' '.$row->user->firstname,
             'Montant (FCFA)'=>$row->amount,
+            'Statut'=>$status,
             'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
           ];
         }
+
         return $data;
+        
     }
 
     public function destroySelected()
@@ -73,27 +97,52 @@ class RechargementTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Intitule','title')
+            Column::make('Libelle','title')
             ->format(function($value, $column, $row){
                 return view('backend.rechargement.title', compact('row'));
             })->addClass('w-64'),
-            Column::make('Initiateur','autor')
-                ->format(function($value, $column, $row) {
-                    //dump($row);
-                    return $row->user->lastname.' '.$row->user->firstname;
-                }),
+           
             Column::make('Montant','amount')
                 ->format(function($value, $column, $row) {
                     return format_amount($value).' FCFA';
                 })
                 ->sortable(),
+            Column::make('Initiateur','autor')
+            ->format(function($value, $column, $row) {
+                //dump($row);
+                return $row->user->lastname.' '.$row->user->firstname.' '.$this->visible;
+            }),
+
+            Column::make('Statut','status')
+                ->format(function($value, $column, $row) {
+                    //dump($row->status);
+                    if($row->status=="PENDING"){
+                        $status = 'EN ATTENTE';
+                    }else{
+                        $status = 'TRAITE';
+                    }
+                    return $status;
+                })
+                ->sortable(),
+
             Column::make('Date de la demande','created_at')
                 ->format(function($value, $column, $row) {
                     return date('d-m-Y H:i:s',strtotime($value));
                 })
                 ->sortable(),
+
+            Column::make('Date de Traitement','updated_at')
+                ->format(function($value, $column, $row) {
+                    if($row->status<>'PENDING'){
+                        return date('d-m-Y H:i:s',strtotime($value));
+                    }
+
+                })
+                ->sortable(),
+               
             Column::make('Pièce jointe')
                 ->format(function($value, $column, $row) {
+
                 	return view('backend.rechargement.actions', compact('row'));
                 }),
         ];
@@ -103,6 +152,7 @@ class RechargementTable extends DataTableComponent
     {
         return Rechargement::query()
             ->orderBy('created_at','DESC')
+        	->where('status','<>','POS')
         	->where('user_id','=',auth()->user()->id)
             ->with('user')
             ->when($this->getFilter('search'), function ($query, $search) {

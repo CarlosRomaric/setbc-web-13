@@ -43,7 +43,8 @@ class RechargementController extends Controller
             }
 
             $rechargement->update([
-                'status' => $request->get('status')
+                'status' => $request->get('status'),
+                'type'=>'BANQUE'
             ]);
 
             $data = [
@@ -83,15 +84,16 @@ class RechargementController extends Controller
                 $rechargement->amount = $request->amount;
                 $rechargement->supply_amount = $request->amount;
                 $rechargement->status = $request->status;
+                $rechargement->type = 'POS';
                 $rechargement->pj = "Rechargement Par Dealer";
                 $rechargement->save();
+
+                
 
                 return response()->json([
                     'success' => true,
                     'message' => "Rechargement a été effectuée avec succès."
                 ], 200);
-
-
 
             }else{
                 return response()->json([
