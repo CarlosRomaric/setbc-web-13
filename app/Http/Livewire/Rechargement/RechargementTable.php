@@ -3,15 +3,16 @@
 namespace App\Http\Livewire\Rechargement;
 
 use App\Models\Rechargement;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class RechargementTable extends DataTableComponent
 {
@@ -117,8 +118,8 @@ class RechargementTable extends DataTableComponent
 
             Column::make('Statut','status')
                 ->format(function($value, $column, $row) {
-                    //dump($row->status);
-                    if($row->status=="PENDING"){
+                    
+                    if(isset($row->status) && ($row->status=="PENDING")){
                         $status = 'EN ATTENTE';
                     }else{
                         $status = 'TRAITE';
@@ -152,12 +153,15 @@ class RechargementTable extends DataTableComponent
 
     public function query(): Builder
     {
+        $agribusiness_id = Auth::user()->agribusiness_id;
         return Rechargement::query()
             ->orderBy('created_at','DESC')
         	->where('type','<>','POS')
-        	->where('user_id','=',auth()->user()->id)
+        	->orWhere('type','=',NULL)
             ->with('user')
-            ->when($this->getFilter('search'), function ($query, $search) {
+            ->whereHas('user', function($query) use ($agribusiness_id){
+                $query->where('agribusiness_id','=',$agribusiness_id);
+            })->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('autor', 'like', '%'.$search.'%');
                 $query->orWhere('title', 'like', '%'.$search.'%');
                 $query->orWhere('amount', 'like', '%'.$search.'%');
