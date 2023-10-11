@@ -35,6 +35,7 @@ class CreateYear extends ModalComponent
         'year.min_weight' => 'required|numeric|min:1',
         'year.max_weight' => 'required|numeric|min:1',
         'year.tare' => 'required|numeric|min:1',
+        'year.toleranceh_chargement' => 'required|numeric|min:1',
         'year.push_percent' => 'required|numeric|min:1|max:100',
 	    // speculation_id
     ];
@@ -62,6 +63,7 @@ class CreateYear extends ModalComponent
         $this->year->month_start_at = date('m');
         $this->year->month_end_at = date('m');
         $this->year->year_end_at = date('Y-m-d',strtotime(date('Y-m-d').' + 1 days'));
+       
     }
 
     public function save()
@@ -72,6 +74,7 @@ class CreateYear extends ModalComponent
     
         $this->validate();
         $this->year->state = 0;
+       
         $this->year->save();
 
 //         foreach(Farmer::all() as $farmer):
