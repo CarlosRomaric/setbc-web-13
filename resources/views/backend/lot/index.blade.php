@@ -1,7 +1,7 @@
 @extends('backend.layouts.app')
 @section('section-title')
     @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
-        <b class="uppercase">Générer un nouveau lot de scellés</b>
+        <b class="uppercase">Generer un nouveau lot de scelles</b>
     @else
          @if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur())
          <b class="uppercase">Liste des scellés utilisés</b>

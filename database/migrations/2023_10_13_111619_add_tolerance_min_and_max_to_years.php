@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class AddToleranceChargementToYears extends Migration
+class AddToleranceMinAndMaxToYears extends Migration
 {
     /**
      * Run the migrations.
@@ -14,7 +14,8 @@ class AddToleranceChargementToYears extends Migration
     public function up()
     {
         Schema::table('years', function (Blueprint $table) {
-            $table->integer('tolerance_chargement')->default(0);
+            $table->integer('tolerance_min_chargement')->default(0);
+            $table->integer('tolerance_max_chargement')->default(0);
         });
     }
 
@@ -26,7 +27,8 @@ class AddToleranceChargementToYears extends Migration
     public function down()
     {
         Schema::table('years', function (Blueprint $table) {
-            $table->dropColumn('tolerance_chargement');
+            $table->dropColumn('tolerance_min_chargement');
+            $table->dropColumn('tolerance_max_chargement');
         });
     }
 }

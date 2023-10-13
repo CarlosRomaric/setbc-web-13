@@ -215,16 +215,29 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
-                <div x-data="{ mask: '0000' }" x-init="IMask($refs.tolerance_chargement, { mask })" class="w-full px-3 mb-6 md:mb-0">
+                <div x-data="{ mask: '0000' }" x-init="IMask($refs.tolerance_max_chargement, { mask })" class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="tare">
-                        Pourcentage de tolerance de chargement <small>(%)</small>
+                        Pourcentage de tolerance de chargement (min) <small>(%)</small>
                     </label>
                     <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.tolerance_chargemennt') ? ' border-red-500' : '' }} rounded
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.tolerance_min_chargemennt') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="year.tolerance_chargement"
-                        name="tolerance_chargement" x-ref="tolerance_chargement" type="text" maxlength="4" placeholder="Pourcentage de tolerance">
-                    @error('year.tolerance_chargement')
+                        wire:model.lazy="year.tolerance_min_chargement"
+                        name="tolerance_min_chargement" x-ref="tolerance_min_chargement" type="text" maxlength="4" placeholder="Pourcentage de tolerance">
+                    @error('year.tolerance_min_chargement')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div x-data="{ mask: '0000' }" x-init="IMask($refs.tolerance_max_chargement, { mask })" class="w-full px-3 mb-6 md:mb-0">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="tare">
+                        Pourcentage de tolerance de chargement (max) <small>(%)</small>
+                    </label>
+                    <input
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.tolerance_min_chargemennt') ? ' border-red-500' : '' }} rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                        wire:model.lazy="year.tolerance_max_chargement"
+                        name="tolerance_max_chargement" x-ref="tolerance_max_chargement" type="text" maxlength="4" placeholder="Pourcentage de tolerance">
+                    @error('year.tolerance_max_chargement')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>

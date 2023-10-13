@@ -35,7 +35,8 @@ class CreateYear extends ModalComponent
         'year.min_weight' => 'required|numeric|min:1',
         'year.max_weight' => 'required|numeric|min:1',
         'year.tare' => 'required|numeric|min:1',
-        'year.toleranceh_chargement' => 'required|numeric|min:1',
+        'year.tolerance_min_chargement' => 'required|numeric|min:1',
+        'year.tolerance_max_chargement' => 'required|numeric|min:1',
         'year.push_percent' => 'required|numeric|min:1|max:100',
 	    // speculation_id
     ];
