@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use App\Models\Agribusiness;
 use App\Models\Purchase;
 use App\Models\PurchaseItems;
+use App\Models\PaiementFailed;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
 use Log;
@@ -85,6 +86,7 @@ class AnalystController extends Controller
                         'solde_cooperative'=>str_replace(" ",'',$this->cooperative_solde),
                         'solde_delegue'=>$this->solde_delegue,
                         'volume'=>$this->getVolume($agri),
+                        'paiement_en_attentes'=>$this->getPaiementEnAttent($agri),
                         'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,                  
                     ];
                     $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_cooperative'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
@@ -155,6 +157,17 @@ class AnalystController extends Controller
         }
 
 
+    }
+
+
+    public function getPaiementEnAttent($agri)
+    {
+        return PaiementFailed::query()
+	    	->where('status','=','IMPAYE')
+    		->whereHas('user', function($query) use ($agri) {
+    			$query->where('agribusiness_id', '=', $agri->id);
+    		})
+    		->sum('amount');
     }
 
     public function getTotalAmountForPosIds($pos_ids)

@@ -165,7 +165,7 @@ class TransactionHistoryController extends Controller
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
-            if ($data->verifiedPurchase) {
+            if (1==1) {
 
                 $purchase_items = [];
 
@@ -176,10 +176,10 @@ class TransactionHistoryController extends Controller
                         "code_scelle" => $purchaseItem->code,
                         "poids" => $purchaseItem->weight,
                         "valeur" => $purchaseItem->amount,
-                        "code_magasin" => $data->verifiedPurchase->storage->id,
-                        "date_reception" => date('d/m/Y H:i:s', strtotime($data->verifiedPurchase->updated_at)),
+                        "code_magasin" => isset($data->verifiedPurchase) ? $data->verifiedPurchase->storage->id : null,
+                        "date_reception" => isset($data->verifiedPurchase) ? date('d/m/Y H:i:s', strtotime($data->verifiedPurchase->updated_at)): null,
                         //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
-                        "statut_sac" => "livré"
+                        "statut_sac" => isset($data->verifiedPurchase) ? "livré" : null
                     ];
                 }
 
@@ -265,7 +265,7 @@ class TransactionHistoryController extends Controller
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
-            if ($data->verifiedPurchase) {
+            if (1==1) {
 
                 $purchase_items = [];
 
@@ -276,10 +276,10 @@ class TransactionHistoryController extends Controller
                         "code_scelle" => $purchaseItem->code,
                         "poids" => $purchaseItem->weight,
                         "valeur" => $purchaseItem->amount,
-                        "code_magasin" => $data->verifiedPurchase->storage->id,
-                        "date_reception" => date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)),
+                        "code_magasin" => isset($data->verifiedPurchase) ? $data->verifiedPurchase->storage->id : null,
+                        "date_reception" => isset($data->verifiedPurchase) ? date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)): null,
                         //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
-                        "statut_sac" => "livré"
+                        "statut_sac" => isset($data->verifiedPurchase) ? "livré" : null
                     ];
                 }
 
@@ -361,7 +361,7 @@ class TransactionHistoryController extends Controller
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
-            if ($data->verifiedPurchase) {
+            if (1==1) {
 
                 $purchase_items = [];
 
@@ -372,8 +372,8 @@ class TransactionHistoryController extends Controller
                         "code_scelle" => $purchaseItem->code,
                         "poids" => $purchaseItem->weight,
                         "valeur" => $purchaseItem->amount,
-                        "code_magasin" => $data->verifiedPurchase->storage->id,
-                        "date_reception" => date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)),
+                        "code_magasin" =>  isset($data->verifiedPurchase) ? $data->verifiedPurchase->storage->id : null,
+                        "date_reception" => isset($data->verifiedPurchase) ? date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)) : null,
                         //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
                         "statut_sac" => "livré"
                     ];

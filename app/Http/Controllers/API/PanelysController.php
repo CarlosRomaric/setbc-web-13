@@ -53,7 +53,7 @@ class PanelysController extends Controller
 
     	$farmer->update([
         	'older_phone' => $farmer->phone,
-        	'phone' => $request->get('phone')
+        	'phone' => $phone
         ]);
 
     	return response()->json([
