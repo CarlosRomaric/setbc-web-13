@@ -326,21 +326,42 @@ class DashboardController extends Controller
 
     private function number_bags()
     {
-        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()){
-            $total_bags = Purchase::where('year_id','=',$this->year_id)
-                            ->with('user')
-                            ->whereHas('user', function ($query){
-                            $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
-                        })->get();
-            return $total_bags->reduce(function($total, $purchase){
-                return $total + $purchase->purchaseItems->count();
-            });
-        }else{
-            return $this->year->purchases->reduce(function($total, $purchase){
-                return $total + $purchase->purchaseItems->count();
-            });
+        // if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()){
+        //     $total_bags = Purchase::where('year_id','=',$this->year_id)
+        //                     ->with('user')
+        //                     ->whereHas('user', function ($query){
+        //                     $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
+        //                 })->get();
+        //     return $total_bags->reduce(function($total, $purchase){
+        //         return $total + $purchase->purchaseItems->count();
+        //     });
+        // }else{
+        //     return $this->year->purchases->reduce(function($total, $purchase){
+        //         return $total + $purchase->purchaseItems->count();
+        //     });
+        // }
+
+        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
+            $total_bags = Purchase::where('year_id', $this->year_id)
+                ->with('user')
+                ->whereHas('user', function ($query) {
+                    $query->where('agribusiness_id', auth()->user()->agribusiness->id);
+                })
+                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+                ->select('purchase_items.code')
+                ->distinct()
+                ->get();
+            
+            return $total_bags->count();
+        } else {
+            $total_bags = Purchase::where('year_id', $this->year_id)
+                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+                ->select('purchase_items.code')
+                ->distinct()
+                ->get();
+            
+            return $total_bags->count();
         }
-       
        
     }
 

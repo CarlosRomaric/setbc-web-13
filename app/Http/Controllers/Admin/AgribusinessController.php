@@ -2,17 +2,20 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Actions\GetSelectedYear;
-use App\Http\Controllers\Controller;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
-use App\Models\Agribusiness;
-use App\Models\Delegation;
-use App\Models\PurchaseSms;
-use App\Models\PaiementFailed;
 use Log;
+use App\Models\Purchase;
+use App\Models\Chargement;
+use App\Models\Delegation;
+use App\Models\Depotvente;
+use App\Models\PurchaseSms;
+use App\Models\Agribusiness;
+use App\Models\PaiementFailed;
+use App\Actions\GetSelectedYear;
+use Illuminate\Contracts\View\View;
+use App\Http\Controllers\Controller;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class AgribusinessController extends Controller
 {
@@ -69,9 +72,16 @@ class AgribusinessController extends Controller
             'agribusiness_name'=> $this->agribusiness->name,
         	'paiement_failed_total_amount' => $this->paiementFailedTotalAmount(),
             'agribusiness_solde'=>$this->agribusinessSolde(),
-            'solde_delegue'=>$this->soldeDelegue()
+            'solde_delegue'=>$this->soldeDelegue(),
+            'number_bags'=>$this->number_bags(),
+            'actual_stock'=>$this->actual_stock()/1000,
+            'total_purchase_weight_sale_deposit'=>$this->total_purchase_weight_sale_deposit(),
+            'total_paiement_failed_weight'=>$this->total_paiement_failed_weight(),
+            'total_purchase_delegue_carte'=> $this->total_purchase_delegue_carte(),
+            'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
         ];
     }
+
 
 
     private function soldeDelegue()
@@ -191,7 +201,7 @@ class AgribusinessController extends Controller
     {
         return $this->agribusiness->users->reduce(function ($total, $users) {
             return $total + $users->purchases->reduce(function ($total, $purchase) {
-                return $purchase->year_id == $this->year->id ? 1 : 0;
+                return $total + ($purchase->year_id == $this->year->id ? 1 : 0);
             }, 0);
         }, 0);
     }
@@ -291,6 +301,135 @@ class AgribusinessController extends Controller
         ]);
 
         return redirect()->back();
+    }
+
+    private function number_bags()
+    {
+        
+                $total_bags = Purchase::where('year_id', $this->year->id)
+                ->whereHas('user', function ($query) {
+                    $query->where('agribusiness_id', $this->agribusiness->id);
+                })
+                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+                ->select('purchase_items.code')
+                ->distinct()
+                ->get();
+                return $total_bags->count();
+       
+            // $total_bags = Purchase::where('year_id','=',$this->year->id)
+            //                 ->with('user')
+            //                 ->whereHas('user', function ($query){
+            //                 $query->where('agribusiness_id','=',$this->agribusiness->id);
+            //             })->get();
+            // return $total_bags->reduce(function($total, $purchase){
+            //     return $total + $purchase->purchaseItems->count();
+            // });
+       
+            
+            
+      
+       
+    }
+
+    public function total_stock_loading(){
+        $agribusinessId = $this->agribusiness->id;
+        $chargemments= Chargement::with('user')
+                                 ->where('year_id','=',$this->year->id)
+                                 ->whereHas('user',function($query) use ($agribusinessId){
+                                    $query->where('agribusiness_id','=',$agribusinessId);
+                                 })
+                                 ->get();
+         
+        return $chargemments->reduce(function($total, $chargement){
+            return $total + $chargement->load_quantity;
+        });
+
+       
+    }
+
+    public function actual_stock(){
+        return $this->total_purchase_weight()-$this->total_stock_loading();
+    }
+
+    private function total_purchase_weight_sale_deposit(){
+        if(isset($this->agribusiness->id)){
+            $depotventes = Depotvente::where('agribusiness_id','=',$this->agribusiness->id)
+                                        ->with('purchase')
+                                        ->whereHas('purchase', function($query){
+                                        $query->where('year_id','=',$this->year->id);
+                                    })->get();
+            return  $depotventes->reduce(function($total, $depotventesItem){
+                return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->weight;
+                }, 0);
+            }, 0);
+        }else{
+            $depotventes = Depotvente::orderBy('created_at','DESC')
+                ->with('purchase')
+                ->whereHas('purchase', function($query){
+                 $query->where('year_id','=',$this->year->id);
+            })->get();
+            
+            return $depotventes->reduce(function($total, $depotventesItem){
+                return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0);
+            }, 0);
+        }
+       
+    }
+
+
+    
+    public function total_paiement_failed_weight(){
+      
+        $paiementFailed = PaiementFailed::all();
+        
+        $referencePaiementFailed = [];
+        $referencePaiementFailed = array_reduce($paiementFailed->toArray(), function($reference, $item){
+            $reference[]= $item['reference'];
+            return $reference;
+        }, $referencePaiementFailed);
+
+        $purchasesFailed = Purchase::where('year_id','=',$this->year->id)
+                            ->with('user')
+                            ->whereHas('user', function($query){
+                                $query->where('agribusiness_id','=',$this->agribusiness->id);
+                            })
+                            ->whereIn('reference', $referencePaiementFailed)
+                            ->get();
+      
+        return $purchasesFailed->reduce(function($total, $purchase){
+          
+                 return $total + $purchase->purchaseItems->reduce( function( $t , $purchaseItems){
+                        return $t + $purchaseItems->weight;
+             });
+
+        });
+     
+    }
+
+    private function total_purchase_delegue_carte(){
+        //if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
+            //dd(auth()->user()->type);
+           
+                $purchaseCarte = Purchase::where('year_id','=',$this->year->id)
+                                         ->with('user')
+                                         ->whereHas('user', function ($query){
+                                            $query->where('agribusiness_id','=',$this->agribusiness->id);
+                                        })->get();
+
+                return $purchaseCarte->reduce(function ($total, $purchase){
+                    return $total + $purchase->amount_push;
+                });
+          
+           
+        //}
+    }
+    
+
+    private function total_purchase_delegue_espece(){
+        return $this->total_purchase_delegue()-$this->total_purchase_delegue_carte();
     }
 
 }
