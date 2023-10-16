@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title') 
-    <b class="uppercase">Historique des demandes (Point de vente PUSH)</b>
+    <b class="uppercase">Historique des rechargements (Point de vente PUSH)</b>
 @endsection
 @section('content')
 	<div class="py-4">

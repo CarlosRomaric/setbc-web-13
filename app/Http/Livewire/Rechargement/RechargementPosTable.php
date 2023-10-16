@@ -3,15 +3,16 @@
 namespace App\Http\Livewire\Rechargement;
 
 use App\Models\Rechargement;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class RechargementPosTable extends DataTableComponent
 {
@@ -39,6 +40,7 @@ class RechargementPosTable extends DataTableComponent
     {
         $this->visible = Rechargement::where('visible','=',1)->get();
         return ($this->visible->reduce(function ($total, $item) {
+
            if($item->visible==1){
                 $item->visible = 0;
                 $item->save();
@@ -62,7 +64,7 @@ class RechargementPosTable extends DataTableComponent
             if($row->status=="PENDING"){
                 $status = 'EN ATTENTE';
             }else{
-                $status = 'EFFECTUE';
+                $status = 'TRAITE';
             }
           $data[]= [
             'Intitule'=>$row->title,
@@ -123,7 +125,7 @@ class RechargementPosTable extends DataTableComponent
                     if($row->status=="PENDING"){
                         $status = 'EN ATTENTE';
                     }else{
-                        $status = 'EFFECTUE';
+                        $status = 'TRAITE';
                     }
                     return $status;
                 })
@@ -141,11 +143,14 @@ class RechargementPosTable extends DataTableComponent
 
     public function query(): Builder
     {
+        $agribusiness_id = Auth::user()->agribusiness_id;
         return Rechargement::query()
             ->orderBy('created_at','DESC')
         	->where('type','=','POS')
-        	->where('user_id','=',auth()->user()->id)
             ->with('user')
+            ->whereHas('user', function($query) use ($agribusiness_id){
+                $query->where('agribusiness_id','=',$agribusiness_id);
+            })
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('autor', 'like', '%'.$search.'%');
                 $query->orWhere('title', 'like', '%'.$search.'%');

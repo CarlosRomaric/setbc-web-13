@@ -94,6 +94,19 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
+                <div x-data="{ mask: '0000' }" x-init="IMask($refs.tolerance_chargement, { mask })" class="w-full px-3 mb-6 md:mb-0">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="tare">
+                        Pourcentage de la demande de chargement <small>(%)</small>
+                    </label>
+                    <input
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('year.tolerance_chargement') ? ' border-red-500' : '' }} rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                        wire:model.lazy="year.tolerance_chargement"
+                        name="tolerance_chargement" x-ref="tolerance_chargement" type="text" maxlength="4" placeholder="La tare">
+                    @error('year.tolerance_chargement')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                    @enderror
+                </div>
                 <div x-data="{ mask: '0000' }" x-init="IMask($refs.min_weight, { mask })" class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="min_weight">
                         Poids mini par pesée (KG)

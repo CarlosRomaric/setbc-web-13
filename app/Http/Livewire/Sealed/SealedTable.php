@@ -112,7 +112,7 @@ class SealedTable extends DataTableComponent
                    
                 })
             ->sortable(),
-            Column::make('Status')
+            Column::make('Statut')
                 ->format(function ($value, $column, $row) {
                     if($row->statut=='USED'){
                         return 'utilisé';

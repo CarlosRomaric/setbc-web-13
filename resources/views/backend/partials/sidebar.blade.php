@@ -117,7 +117,7 @@
 
                             </svg>
                             <span>
-                            Rechargement
+                            Rechargements
                             @php $banque = App\Models\Rechargement::getNewAskBank(auth()->user()->agribusiness_id) @endphp
                             @php $pos = App\Models\Rechargement::getNewAskPos(auth()->user()->agribusiness_id) @endphp
                                     <!-- <span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">1</span> -->
@@ -131,7 +131,8 @@
                         <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </div>
                     <div x-show="open" class="text-sm border-l-2 border-customPrimary-light ml-6 mr-2 pl-1 my-2.5 flex flex-col gap-y-1">
-                        <a href="{{ route('backend.rechargements.index') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
+                        <!-- <a href="{{ route('backend.rechargements.index') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded" >Demande de rechargement</a> -->
+                        <a href="{{ route('backend.rechargements.show') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
                             Banque
                           
                             @if($banque > 0)
@@ -149,6 +150,7 @@
                                     <span style=" width: 19px; height: 19px; display: inline-block; border-radius: 50%; padding-left: 6px; font-size: 11px;" class=" bg-green-800">{{ $pos }}</span>
                                 @endif
                         </a>
+                        
                     </div>
                 </div>
                     <!-- <a href="{{ route('backend.rechargements.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light {{ (request()->is('rechargements*')) ? ' bg-customPrimary-light' : '' }} hover:text-white rounded ">

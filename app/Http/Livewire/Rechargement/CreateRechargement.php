@@ -87,6 +87,7 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->supply_amount = str_replace(' ','',$this->amount);
     	$this->rechargement->reference = (string) time();
     	$this->rechargement->status = 'PENDING';
+        $this->rechargement->visible = 1;
     	$this->rechargement->type = 'BANQUE';
         $this->validate();
 

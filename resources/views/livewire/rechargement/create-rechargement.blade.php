@@ -12,7 +12,7 @@
         <x-slot name="content">
             <div class="rechargement grid gap-4 sm:grid-cols-2 sm:gap-6">
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="amount">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="amount">
                        Initiateur
                     </label>
                     @error('rechargement.autor')
@@ -27,7 +27,7 @@
                         type="text" placeholder="Initiateur" >
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="amount">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="amount">
                     Montant du dépôt (FCFA)
                     </label>
                      @error('amount')
@@ -42,7 +42,7 @@
                         type="text" placeholder="Montant" x-ref="amount">
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="fee">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="fee">
                         Frais (FCFA)
                     </label>
                 </div>
@@ -54,7 +54,7 @@
                         type="text" placeholder="Frais" >
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="amount">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="amount">
                     Montant hors Frais (FCFA) 
                     </label>
                     @error('rechargement.amount')
@@ -69,7 +69,7 @@
                         type="text" placeholder="Montant du rechargement" x-ref="amount_without_fee">
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="date">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="date">
                        Date de l'opération
                     </label>
                     @error('rechargement.date')
@@ -84,7 +84,7 @@
                         type="date" placeholder="Date">
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3 ml-20 pl-20" for="title">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="title">
                         Libellé de l'opération
                     </label>
                 </div>
@@ -99,7 +99,7 @@
             
                 <div class="w-full px-3 mb-6 md:mb-0">
                 	<br>
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold my-3 ml-20 pl-20" for="pj">
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold my-3" for="pj">
                         Pièce jointe <small> (jpg, png ou pdf - 20 Mo maxi) </small>
                     </label>
                    
@@ -128,11 +128,11 @@
                     </button>
                 </span> -->
             </span>
-                {{-- <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
+            <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
                 <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
                 {{ __('Annuler') }}
                 </button>
-            </span> --}}
+            </span> 
         </x-slot>
 
     </x-custom-modal>
