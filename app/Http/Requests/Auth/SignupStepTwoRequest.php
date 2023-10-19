@@ -1,0 +1,153 @@
+<?php
+
+namespace App\Http\Requests\Auth;
+
+use Session;
+use App\Models\Farmer;
+use Illuminate\Foundation\Http\FormRequest;
+use Log;
+
+class SignupStepTwoRequest extends FormRequest
+{
+
+    public function checkIfNumberExists($phoneNumber)
+    {
+        $farmer = Farmer::where('phone', $phoneNumber)->first();
+        if(!is_null($farmer))
+        {
+            return true;
+        }else{
+            return false;
+        }
+
+
+    }
+    /**
+     * Determine if the user is authorized to make this request.
+     *
+     * @return bool
+     */
+    public function authorize()
+    {
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     *
+     * @return array
+     */
+    public function rules()
+    {
+        $rules = [
+            'name_pca'=>'required',
+            'firstname_pca'=>'required',
+            'email_pca'=>'required|email',
+            'phone_pca' => [
+                'required',
+                'string',
+                function ($attribute, $value, $fail) {
+                    // Custom validation logic for the phone field
+                    $value = str_replace(' ','',$value);
+                    $result = checkCustomerExistsPush($value);
+                    if ($result) {
+                        $fail('Le numéro de Président fourni ('.$value.') est déjà utilisé dans Push.');
+                    }
+                },
+            ],
+            'picture_front_identity_document_pca'=>'required|image',
+            'managerfistname'=>'required|string',
+            'managerlastname' => 'required|string',
+            'email' => 'required|email',
+            'phone' => [
+                'required',
+                'string',
+                function ($attribute, $value, $fail) {
+                    // Custom validation logic for the phone field
+                    $value = str_replace(' ','',$value);
+                    $result = checkCustomerExistsPush($value);
+                    if ($result) {
+                        $fail('Le numéro de Gérant fourni ('.$value.') est déjà utilisé dans Push.');
+                    }
+                },
+            ],
+            
+            'portrait_photo_manager' => 'image',
+            'picture_front_identity_document_manager' => 'required|image',
+            'picture_back_identity_document_manager' => 'image',
+            'deleguelastname' => 'required_if:managerAndFocalPoint,off',
+            'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
+            'delegueemail' => 'required_if:managerAndFocalPoint,off|email|unique:users,email',
+            'deleguecontact' => [
+                'required_if:managerAndFocalPoint,off',
+                function ($attribute, $value, $fail) {
+                    $value = str_replace(' ','',$value);
+                    if($value != '')
+                    {
+                        $result = checkCustomerExistsPush($value);
+                        if ($result) {
+                            $fail('Le numéro de Point Focal ('.$value.') est déjà utilisé dans Push.');
+                        }
+                    }
+
+                },
+            ],  
+            'picture_front_identity_document_focal_point' => 'image|required_if:managerAndFocalPoint,off',
+            'picture_back_identity_document_focal_point' => 'image',
+            'g-recaptcha-response' => function ($attribute, $value, $fail){
+                //qa
+               $secretKey = '6LciKSolAAAAAJl2LI2RMlHKR1U3ETXhRpKOWNUf';
+               //local 
+               //$secretKey = "6LfbLTclAAAAAB3moj_rMzHWwnsItXS3IgERmSWN";
+               $response = $value;
+               $userIP = $_SERVER['REMOTE_ADDR'];
+               $url ="https://www.google.com/recaptcha/api/siteverify?secret=$secretKey&response=$response&remoteip=$userIP";
+               $response = \file_get_contents($url);
+               $response = json_decode($response);
+               //dd($response);
+                if(!$response->success){
+                    Session::flash('g-recaptcha-response', 'S\'il vous plait cocher votre captcha');
+                    Session::flash('alert-class', 'alert-danger mt-3');
+                    $fail($attribute.' Cochez le reCaptcha');
+                }
+             },
+        ];
+
+        if ($this->input('managerAndFocalPoint')=='on') {
+            $rules['delegueemail'] = 'nullable';
+        }
+
+        return $rules;
+    }
+
+    public function messages(){
+        return [
+            'name_pca.required'=>'Ce champ est obligatoire',
+            'firstname_pca.required'=>'Ce champ est obligatoire',
+            'email_pca.required'=>'Ce champ est obligatoire',
+            'email_pca.email'=>'vous devez renseignez une adresse email correcte',
+            'phone_pca.required'=>'Ce champ est obligatoire',
+            'managerfistname.required'=>'Ce champ est obligatoire',
+            'managerlastname.required'=>'Ce champ est obligatoire',
+            'email.required'=>'Ce champ est obligatoire',
+            'email.email'=>'vous devez renseignez une adresse email correcte',
+            'phone.required'=>'Ce champ est obligatoire',
+            'picture_front_identity_document_pca.required'=>'Ce champ est obligatoire',
+            'picture_front_identity_document_pca.image'=>'Ce fichier doit être une image',
+            'portrait_photo_manager.required'=>'Ce champ est obligatoire',
+            'portrait_photo_manager.image'=>'Ce fichier doit être une image',
+            'picture_front_identity_document_manager.required'=>'Ce champ est obligatoire',
+            'picture_front_identity_document_manager.image'=>'Ce fichier doit être une image',
+            'picture_back_identity_document_manager.image'=>'Ce fichier doit être une image',
+            'deleguelastname.required_if'=>'Ce champ est obligatoire',
+            'deleguefirstname.required_if'=>'Ce champ est obligatoire ',
+            'delegueemail.required_if'=>'Ce champ est obligatoire ',
+            'delegueemail.email'=>'vous devez renseignez une adresse email correcte',
+            'delegueemail.unique'=>'cette une adresse email a déjà été utilisé',
+            'deleguecontact.required_if'=>'Cet champ est obligatoire ',
+            'picture_front_identity_document_focal_point.required_if'=>'Ce champ est obligatoire',
+            'picture_front_identity_document_focal_point.image'=>'Ce fichier doit être une image',
+            'picture_back_identity_document_focal_point.image'=>'Ce fichier doit être une image',
+        ];
+    }
+}
