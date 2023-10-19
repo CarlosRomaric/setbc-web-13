@@ -135,6 +135,11 @@ class LoginController extends Controller
 
     public function showSignUpFormCoopStepTwo()
     {
+        $test = false;
+        if(env('env')=='qa' && isset(request()->test))
+        {
+            $test = true;
+        }
         return view('backend.auth.signup-step-2', ['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }
 
@@ -461,6 +466,7 @@ class LoginController extends Controller
         //dd($request);
         /**AJOUT DES DONNEES DANS UN TABLEAU DE SESSION */
             $data['matricule'] = $request->matricule;
+            $data['name'] = $request->name;
             $data['sigle'] = $request->sigle;
             $data['delegation_id'] = $request->delegation_id;
             $data['departement'] = $request->departement;
@@ -600,19 +606,29 @@ class LoginController extends Controller
 
     public function signUpFormCoopStepTwo(SignupStepTwoRequest $request)
     {
-        dd(session()->get('infoCoop')[0]);
+       
+       
         /**------------- */
-        
-        $delegation = Delegation::where('identifier','=',$request->delegation_id)->first();
+        $myRequest = session()->get('infoCoop')[0];
+        /**Cooperative */
+        $delegation = Delegation::where('identifier','=',$myRequest['delegation_id'])->first();
         $agribusiness_sign = new AgribusinessSign;
-        $agribusiness_sign->matricule = $request->matricule;
-        $agribusiness_sign->name = $request->name;
-        $agribusiness_sign->sigle = $request->sigle;
+        $agribusiness_sign->matricule = $myRequest['matricule'];
+        $agribusiness_sign->name = $myRequest['name'];
+        $agribusiness_sign->sigle = $myRequest['sigle'];
         $agribusiness_sign->delegation_id = $delegation->id;
-        $agribusiness_sign->departement = $request->departement;
-        $agribusiness_sign->managerfistname = $request->managerfistname;
-        $agribusiness_sign->managerlastname = $request->managerlastname;
+        $agribusiness_sign->departement = $myRequest['departement'];
+        $agribusiness_sign->address = $myRequest['address'];
+        $agribusiness_sign->area = $myRequest['area'];
+        $agribusiness_sign->photo_commercial_register = $myRequest['photo_commercial_register'];
+        $agribusiness_sign->photo_dfe =  $myRequest['photo_dfe'];
+        $agribusiness_sign->certification_id = $myRequest['certification_id'];
+        $agribusiness_sign->choice_bank =  $myRequest['choice_bank'];
+        $agribusiness_sign->sections_number = $myRequest['sections_number'];
+        $agribusiness_sign->producers_number = $myRequest['producers_number'];
+    	$agribusiness_sign->producers_file = $myRequest['producers_file'];
 
+        /**PCA */
         $agribusiness_sign->name_pca = $request->name_pca;
         $agribusiness_sign->firstname_pca = $request->firstname_pca;
         $agribusiness_sign->phone_pca = str_replace(' ','',$request->phone_pca);
@@ -620,22 +636,19 @@ class LoginController extends Controller
         $agribusiness_sign->picture_front_identity_document_pca = $request->picture_front_identity_document_pca->store('piece-recto-identite-pca','public');
         $agribusiness_sign->picture_back_identity_document_pca = (!empty($request->picture_back_identity_document_pca))?$request->picture_back_identity_document_pca->store('piece-verso-identite-pca','public'):'';
 
+        /**Gerant */
+
+        $agribusiness_sign->managerfistname = $request->managerfistname;
+        $agribusiness_sign->managerlastname = $request->managerlastname;
         $agribusiness_sign->phone = $request->phone;
-        $agribusiness_sign->address = $request->address;
-        $agribusiness_sign->area = $request->area;
         $agribusiness_sign->city = $request->city;
         $agribusiness_sign->email = $request->email;
-
-        $agribusiness_sign->choice_bank = ($request->choice_bank == 'null' || $request->choice_bank == null) ? '[""]':json_encode($request->choice_bank);
-        $agribusiness_sign->certification_id = ($request->certification_id == 'null' || $request->certification_id == null) ? '[""]':json_encode($request->certification_id);
-
-        $agribusiness_sign->photo_commercial_register = $request->photo_commercial_register->store('commercial-register','public');
-        $agribusiness_sign->photo_dfe = $request->photo_dfe->store('dfe','public');
         $agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager','public');
         $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
         $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
         $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager))?$request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public'):'';
         
+        /**Point Focal */
 
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
         $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
@@ -648,9 +661,7 @@ class LoginController extends Controller
         $agribusiness_sign->deleguecontact = $request->deleguecontact;
 
         $agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
-        $agribusiness_sign->sections_number = $request->sections_number;
-        $agribusiness_sign->producers_number = $request->producers_number;
-    	$agribusiness_sign->producers_file = $request->producers_file->store('fichier-producteurs','public');
+       
    		$agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
    		$agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
 
@@ -678,6 +689,7 @@ class LoginController extends Controller
     	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
 
         }
+        //dd($agribusiness_sign);
         //dd($agribusiness_sign);
     	if($agribusiness_sign->save()){
             Log::info("inside save");
