@@ -1,0 +1,213 @@
+
+        @font-face {
+            font-family: "poppins";
+            src: url("{{ asset('assets/poppins/Poppins-SemiBold.ttf') }}");
+        }
+
+        body {
+            font-family: "poppins", sans-serif;
+        }
+
+        .banner{
+            width:40%;
+        }
+        .fs{
+            font-size: small;
+        }
+        .text-blue{
+            font-weight: bold;
+            color: #174054;
+        }
+        .text-green{
+           color: #768801;
+        }
+        .inline-block{
+            display: inline-block; vertical-align: middle;
+        }
+
+        .btn-primary{
+            background: #768801;
+            width: 88%;
+            font-size: 20px;
+            height: 48px;
+            margin: auto;
+            border: none;
+        }
+
+        .btn-primary:hover{
+            background: #454f07;
+            width: 88%;
+            font-size: 20px;
+            height: 48px;
+            margin: auto;
+        }
+        .btn-primary:disabled{
+            background: #454f07;
+            width: 88%;
+            font-size: 20px;
+            height: 48px;
+            margin: auto;
+        }
+        .input-with-image {
+            position: relative;
+        }
+        
+        .input-with-image input[type="text"] {
+            padding-right: 40px; /* Ajustez cette valeur en fonction de la largeur de l'image */
+        }
+        
+        .input-with-image .image-icon {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+        }
+
+        .input-with-image .image-icon-phone {
+            position: absolute;
+            top: 20%;
+            right: 20px;
+            transform: translateY(-50%);
+        }
+
+        
+
+        .input-with-image .image-icon-selectize {
+            position: absolute;
+            top: 32%;
+            right: 20px;
+            transform: translateY(-50%);
+            z-index: 9999;
+        }
+
+        .input-with-image .image-icon-selectize-certification {
+            position: absolute;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            z-index: 9999;
+        }
+
+        .input-custom{
+            background: #FFFFFF 0% 0% no-repeat padding-box !important;
+            border: 0.10000000149011612px solid #70707063 !important;
+            opacity: 1;
+            border-radius: 0px !important;
+        }
+        .border-0{
+            border-radius: 0px;
+        }
+        .bg-gray{
+            background-color: #666C72;
+        }
+
+
+        .hidden-file-input {
+            position: absolute;
+            left: -9999px;
+        }
+        .text-gray{
+            color:#666C72;
+            font-size: 0.680em !important;
+        }
+
+        .text-gray-sm{
+            color:#666C72;
+            font-size: 0.620em !important;
+        }
+
+        /* Styles personnalisés pour le bouton "Parcourir" */
+        .input-group-text.file-input-button {
+        cursor: pointer;
+        }
+
+        .loader {
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                display: inline-block;
+                border-top: 4px solid #FFF;
+                border-right: 4px solid transparent;
+                box-sizing: border-box;
+                animation: rotation 1s linear infinite;
+            }
+            .loader::after {
+                content: '';  
+                box-sizing: border-box;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                border-bottom: 4px solid #FF3D00;
+                border-left: 4px solid transparent;
+            }
+            @keyframes rotation {
+                0% {
+                    transform: rotate(0deg);
+                }
+                100% {
+                    transform: rotate(360deg);
+                }
+            } 
+
+            .select2-container--default .select2-selection--single {
+                background-color: #fff;
+                border: 1px solid #aaa;
+                border-radius: 0px;
+                padding-top: 10px;
+                padding-left: 30px;
+                padding-bottom: 30px;
+            }
+
+            .select2-container--default .select2-selection--single .select2-selection__rendered {
+                color: #444;
+                line-height: 15px;
+            }
+
+            .select2-container--default .select2-selection--single .select2-selection__arrow {
+                display: none;
+            }
+
+            .selectize-input, .selectize-input input {
+                color: #303030;
+                font-family: inherit;
+                font-size: 10px;
+                /* line-height: 44px; */
+                font-smoothing: inherit;
+                border: 1px solid #aaa;
+                border-radius: 0px;
+               
+            }
+
+            .selectize-input.dropdown-active {
+                border-radius: 0px;
+            }
+
+            .selectize-control.multi .selectize-input [data-value] {
+                text-shadow: 0 1px 0 rgba(0,51,83,.3);
+                border-radius: 0px;
+                background-color: #778801;
+                border: 1px solid #778801;
+                background-image: linear-gradient(to bottom,#778801,#97a533);
+                background-repeat: repeat-x;
+                box-shadow: 0 1px 0 rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.03)
+            }
+
+            .selectize-control.multi .selectize-input [data-value].active {
+                background-color: #778801;
+                border: 1px solid #778801;
+                background-image: linear-gradient(to bottom,#778801,#97a533);
+                background-repeat: repeat-x;
+            }
+
+                .selectize-control.multi .selectize-input>div.active {
+                background: #92c836;
+                color: #fff;
+                border: 1px solid #778801;
+            }
+            .pl-54{
+                padding-left: 54%;
+            }
+

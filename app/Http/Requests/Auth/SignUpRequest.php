@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Auth;
 
 use Illuminate\Foundation\Http\FormRequest;
+
 use Session;
 use App\Models\Farmer;
 use Log;
@@ -123,7 +124,7 @@ class SignUpRequest extends FormRequest
                //dd($response);
                 if(!$response->success){
                     Session::flash('g-recaptcha-response', 'S\'il vous plait cocher votre captcha');
-                    Session::flash('alert-class', 'alert-danger');
+                    Session::flash('alert-class', 'alert-danger mt-3');
                     $fail($attribute.' Echec google reCaptcha');
                 }
              },
