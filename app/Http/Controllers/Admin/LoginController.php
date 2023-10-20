@@ -494,7 +494,7 @@ class LoginController extends Controller
                 $fichier->store('fichier-producteurs','public'); // Stockage du fichier
                 $data['producers_file'] = 'fichier-producteurs/' . $fichier->getClientOriginalName();
             }
-            session()->push('infoCoop', $data);
+            session()->push('infoCoop', $data, 120);
             //dd(session()->get('infoCoop')[0]);
             if(!empty(session()->get('infoCoop'))){
                 return response()->json(['message' => 'vos  informations connerçant la coopérative a bien été enregistré avec succès vous pouvez passer à l\'étape suivante.']);
