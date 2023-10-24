@@ -74,7 +74,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="firstname_pca" class="text-blue col-md-6 text-end text-right py-2">Prénoms <i class="text-danger mr-3">*</i>  :</label>
+                                <label for="firstname_pca" class="text-blue col-md-6 text-end text-right py-2">Prénoms <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 firstname_pca">
                                     <input type="text" name="firstname_pca" id="firstname_pca" value="{{ old('firstname_pca') }}" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -83,7 +83,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="email_pca" class="text-blue col-md-6 text-end text-right pt-2 ">Email :</label>
+                                <label for="email_pca" class="text-blue col-md-6 text-end text-right pt-2 ">Email <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 email_pca">
                                     <input type="text" name="email_pca"  id="email_pca" value="{{ old('email_pca') }}" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -92,7 +92,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="phone_pca" class="text-blue col-md-6 text-end text-right py-2">Contact<i class="text-danger mr-3">*</i>: </label>
+                                <label for="phone_pca" class="text-blue col-md-6 text-end text-right py-2">Contact <i class="text-danger mr-3">*</i>: </label>
                                 <div class="input-with-image col-md-6 phone_pca">
                                     <input type="text" name="phone_pca" id="phone_pca" class=" ci-phone input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon-phone" value="{{ old('phone_pca') }}" alt="Icône">
@@ -122,20 +122,20 @@
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="picture_front_identity_document_pca"  id="picture_front_identity_document_pca" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
-                                        <label for="picture_front_identity_document_pca" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                        <label for="picture_front_identity_document_pca" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jepg</small>
+                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div>  
                             </div>
                             <div class="form-group  row my-3" id="input-back-identity-pca">
-                                <label for="picture_back_identity_document_pca" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso) <i class="text-danger mr-3">*</i> : </label>
+                                <label for="picture_back_identity_document_pca" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso)  : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="picture_back_identity_document_pca"  id="picture_back_identity_document_pca" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
-                                        <label for="picture_back_identity_document_pca" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                        <label for="picture_back_identity_document_pca" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jepg</small>
+                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div> 
                             </div>
 
@@ -161,7 +161,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="" class="text-blue col-md-6 text-end text-right py-2">Prénoms :</label>
+                                <label for="" class="text-blue col-md-6 text-end text-right py-2">Prénoms <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerlastname">
                                     <input type="text" name="managerlastname" value="{{ old('managerlastname') }}"  id="managerlastname" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -169,7 +169,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="coopemail" class="text-blue col-md-6 text-end text-right py-2">Email :</label>
+                                <label for="coopemail" class="text-blue col-md-6 text-end text-right py-2">Email <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 email" >
                                     <input type="text" name="email" id="coopemail"   class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -179,7 +179,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="phonecoop" class="text-blue col-md-6 text-end text-right py-2">Contact<i class="text-danger mr-3">*</i> : </label>
+                                <label for="phonecoop" class="text-blue col-md-6 text-end text-right py-2">Contact <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 phone" >
                                     <input type="text" name="phone" id="phonecoop"  class="ci-phone input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon-phone" alt="Icône">
@@ -203,37 +203,37 @@
                                 </div>  
                             </div>
                             <div class="form-group  portrait_photo_manager row my-3">
-                                <label for="portrait_photo_manager" class="text-blue col-md-6 text-end text-right py-2">Photo d'identité <i class="text-danger mr-3">*</i> : </label>
+                                <label for="portrait_photo_manager" class="text-blue col-md-6 text-end text-right py-2">Photo d'identité <i class="text-danger mr-3">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="portrait_photo_manager"  id="portrait_photo_manager" class="hidden-file-input" onchange="updateFilename(this)">
-                                        <label for="portrait_photo_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                        <label for="portrait_photo_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jepg</small>
+                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div>  
                             </div>
 
                             <div class="form-group picture_front_identity_document_manager row my-3" id="input-front-identity-manager">
-                                <label for="picture_front_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (recto) <i class="text-danger mr-3">*</i> : </label>
+                                <label for="picture_front_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (recto) <i class="text-danger mr-3">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="picture_front_identity_document_manager"  id="picture_front_identity_document_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
-                                        <label for="picture_front_identity_document_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                        <label for="picture_front_identity_document_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jepg</small>
+                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div>  
                             </div>
                             <div class="form-group picture_back_identity_document_manager row my-3" id="input-back-identity-manager">
-                                <label for="picture_back_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso) <i class="text-danger mr-3">*</i> : </label>
+                                <label for="picture_back_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso)  :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="picture_back_identity_document_manager"  id="picture_back_identity_document_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
-                                        <label for="picture_back_identity_document_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                        <label for="picture_back_identity_document_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jepg</small>
+                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div> 
                             </div>
 
@@ -273,7 +273,7 @@
                                 </div>
 
                                 <div class="form-group  row my-3 delegueemail">
-                                    <label for="delegueemail" class="text-blue col-md-6 text-end text-right py-2">Email :</label>
+                                    <label for="delegueemail" class="text-blue col-md-6 text-end text-right py-2">Email <i class="text-danger mr-3">*</i> :</label>
                                     <div class="input-with-image col-md-6" >
                                         <input type="text" name="delegueemail" id="delegueemail" value="{{ old('delegueemail') }}" class="input-custom form-control">
                                         <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -282,7 +282,7 @@
                                 </div>
 
                                 <div class="form-group  row my-3 deleguecontact">
-                                    <label for="deleguecontact" class="text-blue col-md-6 text-end text-right py-2">Contact<i class="text-danger mr-3">*</i> : </label>
+                                    <label for="deleguecontact" class="text-blue col-md-6 text-end text-right py-2">Contact <i class="text-danger mr-3">*</i> :</label>
                                     <div class="input-with-image col-md-6" >
                                         <input type="text" name="deleguecontact" value="{{ old('deleguecontact') }}" class="ci-phone input-custom form-control">
                                         <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon-phone" alt="Icône">
@@ -311,22 +311,22 @@
                                     <div class="col-md-6 ">
                                         <div class="input-group">
                                             <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                            <input type="file" name="picture_back_identity_document_focal_point"  id="picture_back_identity_document_focal_point" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
-                                            <label for="picture_back_identity_document_focal_point" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                            <input type="file" name="picture_front_identity_document_focal_point"  id="picture_front_identity_document_focal_point" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
+                                            <label for="picture_front_identity_document_focal_point" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                         </div>
-                                        <small class="text-gray">Fichier autorisés png,jepg</small>
+                                        <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                     </div>  
                                 </div>
 
                                 <div class="form-group picture_back_identity_document_focal_point row my-3" id="input-back-identity-delegue">
-                                    <label for="" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso) <i class="text-danger mr-3">*</i> : </label>
+                                    <label for="" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso) : </label>
                                     <div class="col-md-6 ">
                                         <div class="input-group">
                                             <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                             <input type="file" name="picture_back_identity_document_focal_point"  id="picture_back_identity_document_focal_point" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
-                                            <label for="picture_back_identity_document_focal_point" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                            <label for="picture_back_identity_document_focal_point" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                         </div>
-                                        <small class="text-gray">Fichier autorisés png,jepg</small>
+                                        <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                     </div> 
                                 </div>
 
