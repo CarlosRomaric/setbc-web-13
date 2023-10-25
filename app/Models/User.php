@@ -62,6 +62,38 @@ class User extends Authenticatable
         'updated_at' => 'datetime:Y-m-d H:i:s',
     ];
 
+    public function setLastPasswordChangeDateAttribute($date)
+    {
+        $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+    }
+
+    public function getLastPasswordChangeDateAttribute($date)
+    {
+        return Carbon::parse($date)->format('Y-m-d H:i:s');
+    }
+
+    public function setCreatedAtAttribute($date)
+    {
+        $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+    }
+
+    public function getCreatedAtAttribute($date)
+    {
+        return Carbon::parse($date)->format('Y-m-d H:i:s');
+    }
+
+    public function setUpdatedAtAttribute($date)
+    {
+        $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+    }
+
+    public function getUpdatedAtAttribute($date)
+    {
+        return Carbon::parse($date)->format('Y-m-d H:i:s');
+    }
+
+
+
     public function getIsActiveAttribute($field) 
     { 
         return (int) $field;
