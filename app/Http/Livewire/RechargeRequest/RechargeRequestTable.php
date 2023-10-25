@@ -125,7 +125,6 @@ class RechargeRequestTable extends DataTableComponent
 
     public function query(): Builder
     {
-        $user_ids = auth()->user->agribusiness->users->pluck('id');
         $customQuery = RechargeRequest::query()
  		    ->orderByDesc('created_at')
             ->with('user')
