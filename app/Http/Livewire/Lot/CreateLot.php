@@ -52,8 +52,8 @@ class CreateLot extends ModalComponent
 
         	if ($i % 101 == 0 || $i == 1) {
             	$sealed_badge = new SealedBadge;
-                $sealed_badge->created_at = Carbon::now();
-                $sealed_badge->updated_at = Carbon::now();
+                $sealed_badge->created_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
+                $sealed_badge->updated_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
             	$sealed_badge->save();
 	            $sealed_badge_id = $sealed_badge->id;
             }

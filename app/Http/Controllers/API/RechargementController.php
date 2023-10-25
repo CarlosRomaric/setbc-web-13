@@ -62,7 +62,7 @@ class RechargementController extends Controller
             $admins = $agri_business->users()->whereIn('type',['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
 
             Mail::send('emails.others.confirmation_rechargement_coop',["data" => $data], function($message) use ($data,$emails) {
-                $message->to($emails,'')->subject("Confirmation de rechargement");
+                $message->to($emails)->subject("Confirmation de rechargement");
             });
 
             return response()->json([
