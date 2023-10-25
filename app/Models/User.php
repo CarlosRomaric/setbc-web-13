@@ -64,7 +64,7 @@ class User extends Authenticatable
 
     public function setLastPasswordChangeDateAttribute($date)
     {
-        $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Ymd H:i:s');
     }
 
     public function getLastPasswordChangeDateAttribute($date)
@@ -74,7 +74,7 @@ class User extends Authenticatable
 
     public function setCreatedAtAttribute($date)
     {
-        $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        $this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i:s');
     }
 
     public function getCreatedAtAttribute($date)
@@ -84,7 +84,7 @@ class User extends Authenticatable
 
     public function setUpdatedAtAttribute($date)
     {
-        $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        $this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i:s');
     }
 
     public function getUpdatedAtAttribute($date)
