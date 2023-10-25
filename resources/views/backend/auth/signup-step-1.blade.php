@@ -93,7 +93,7 @@
                           
 
                             <div class="form-group  row my-3">
-                                <label for="delegation_id" class="text-blue col-md-6 text-end text-right py-2">Délégation régionales <i class="text-danger mr-3">*</i> : </label>
+                                <label for="delegation_id" class="text-blue col-md-6 text-end text-right py-2">Délégation régionale <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 delegation_id">
                                     <select id="delegation_id" name="delegation_id" class="select2 input-custom form-control">
                                         <option value=""></option>
@@ -116,7 +116,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="sous_prefecture" class="text-blue col-md-6 text-end text-right py-2">Sous-préfectures du siège : </label>
+                                <label for="sous_prefecture" class="text-blue col-md-6 text-end text-right py-2">Sous-préfecture du siège : </label>
                                 <div class="input-with-image col-md-6 sous_prefecture">
                                     <input type="text" name="sous_prefecture" id="sous_prefecture" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -213,7 +213,7 @@
                                         <input type="file" name="photo_commercial_register"  id="photo_commercial_register" class="hidden-file-input" onchange="updateFilename(this)">
                                         <label for="photo_commercial_register" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png, jepg, pdf</small>
+                                    <small class="text-gray">Fichier autorisés png, jpeg, pdf  (Taille maximale 2 Mo)</small>
                                 </div>  
                             </div>
 
@@ -225,7 +225,7 @@
                                         <input type="file" name="photo_dfe"  id="photo_dfe" class="hidden-file-input" onchange="updateFilename(this)">
                                         <label for="photo_dfe" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png, jepg, pdf</small>
+                                    <small class="text-gray">Fichier autorisés png, jpeg, pdf  (Taille maximale 2 Mo)</small>
                                 </div>  
                             </div>
 

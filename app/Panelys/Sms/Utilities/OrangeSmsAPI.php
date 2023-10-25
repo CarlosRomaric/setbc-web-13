@@ -96,14 +96,14 @@ class OrangeSmsAPI
             . '/requests';
         $headers = array(
             'Authorization: Bearer ' . $this->getToken(),
-            'Content-Type: application/json'
+            'Content-Type: application/json',
+            'Accept: application/json',
         );
         if (!empty($senderName)) {
             $args = array(
                 'outboundSMSMessageRequest' => array(
                     'address'                   => $receiverAddress,
                     'senderAddress'             => $senderAddress,
-                    //'senderName'                => urlencode($senderName),
                     'senderName'                => $senderName,
                     'outboundSMSTextMessage'    => array(
                         'message' => $message
