@@ -36,7 +36,7 @@ abstract class Model extends Eloquent
 
     protected function serializeDate(DateTimeInterface $date)
     {
-        if(env('DB_CONNECTION') == 'mysql')
+        if(config('database.default') == 'mysql')
         {
             return $date->format('Y-m-d H:i:s');
         }else{
@@ -59,7 +59,7 @@ abstract class Model extends Eloquent
 
     public function setDateAttribute($date) 
     { 
-        if(env('DB_CONNECTION') == 'mysql')
+        if(config('database.default') == 'mysql')
         {
             $this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         }else{
@@ -69,7 +69,7 @@ abstract class Model extends Eloquent
     }
     public function getDateAttribute($date) 
     {
-        if(env('DB_CONNECTION') == 'mysql')
+        if(config('database.default') == 'mysql')
         {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
         }else{
@@ -80,7 +80,7 @@ abstract class Model extends Eloquent
 
     public function setBirthdayAttribute($date) 
     { 
-        if(env('DB_CONNECTION') == 'mysql')
+        if(config('database.default') == 'mysql')
         {
             $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         }else{
@@ -90,7 +90,7 @@ abstract class Model extends Eloquent
     }
     public function getBirthdayAttribute($date) 
     {
-        if(env('DB_CONNECTION') == 'mysql')
+        if(config('database.default') == 'mysql')
         {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
         }else{
@@ -101,7 +101,7 @@ abstract class Model extends Eloquent
 
     public function setCreatedAtAttribute($date) 
     { 
-        if(env('DB_CONNECTION') == 'mysql')
+        if(config('database.default') == 'mysql')
         {
             $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         }else{
@@ -116,7 +116,7 @@ abstract class Model extends Eloquent
 
     public function setUpdatedAtAttribute($date) 
     {
-        if(env('DB_CONNECTION') == 'mysql')
+        if(config('database.default') == 'mysql')
         {
             $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         }else{
@@ -127,7 +127,7 @@ abstract class Model extends Eloquent
 
     public function getUpdatedAtAttribute($date) 
     {
-        if(env('DB_CONNECTION') == 'mysql')
+        if(config('database.default') == 'mysql')
         {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
         }else{
