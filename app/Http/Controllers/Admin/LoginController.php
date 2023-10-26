@@ -476,13 +476,15 @@ class LoginController extends Controller
             if ($request->hasFile('photo_commercial_register')) {
                 $fichier = $request->file('photo_commercial_register');
                 $fichier->store('commercial-register','public'); // Stockage du fichier
-                $data['photo_commercial_register'] = 'fichier-producteurs/' . $fichier->getClientOriginalName();
+                //$data['photo_commercial_register'] = 'fichier-producteurs/' . $fichier->getClientOriginalName();
+                $data['photo_commercial_register'] = 'commercial-register/'.$fichier->hashName();
             }
             //$data[''] = $request->only(['photo_dfe']);
             if ($request->hasFile('photo_dfe')) {
                 $fichier = $request->file('photo_dfe');
                 $fichier->store('dfe','public'); // Stockage du fichier
-                $data['photo_dfe'] = 'photo_dfe/' . $fichier->getClientOriginalName();
+                //$data['photo_dfe'] = 'photo_dfe/' . $fichier->getClientOriginalName();
+                $data['photo_dfe'] = 'dfe/'.$fichier->hashName();
             }
             $data['certification_id'] = ($request->certification_id == 'null' || $request->certification_id == null) ? '[""]':json_encode($request->certification_id);
             $data['choice_bank'] = ($request->choice_bank == 'null' || $request->choice_bank == null) ? '[""]':json_encode($request->choice_bank);
@@ -492,7 +494,8 @@ class LoginController extends Controller
             if ($request->hasFile('producers_file')) {
                 $fichier = $request->file('producers_file');
                 $fichier->store('fichier-producteurs','public'); // Stockage du fichier
-                $data['producers_file'] = 'fichier-producteurs/' . $fichier->getClientOriginalName();
+                //$data['producers_file'] = 'fichier-producteurs/' . $fichier->getClientOriginalName();
+                $data['producers_file'] = 'fichier-producteurs/'.$fichier->hashName();
             }
             session()->push('infoCoop', $data, 120);
             //dd(session()->get('infoCoop')[0]);
@@ -607,9 +610,10 @@ class LoginController extends Controller
     public function signUpFormCoopStepTwo(SignupStepTwoRequest $request)
     {
        
-       
+        
         /**------------- */
         $myRequest = session()->get('infoCoop')[0];
+       
         /**Cooperative */
         $delegation = Delegation::where('identifier','=',$myRequest['delegation_id'])->first();
         $agribusiness_sign = new AgribusinessSign;
@@ -689,7 +693,7 @@ class LoginController extends Controller
     	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
 
         }
-        //dd($agribusiness_sign);
+        dd($agribusiness_sign);
         //dd($agribusiness_sign);
     	if($agribusiness_sign->save()){
             Log::info("inside save");
