@@ -29,14 +29,6 @@ abstract class Model extends Eloquent
      */
     protected $guarded = [];
 
-    /**
-     * @var array
-     */
-    protected $casts = [
-        'created_at' => 'datetime:Y-m-d H:i:s',
-        'updated_at' => 'datetime:Y-m-d H:i:s',
-    ];
-
     protected $dates = [
         'created_at',
         'updated_at'
