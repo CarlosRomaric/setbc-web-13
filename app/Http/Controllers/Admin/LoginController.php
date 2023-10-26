@@ -693,7 +693,7 @@ class LoginController extends Controller
     	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
 
         }
-        dd($agribusiness_sign);
+        //dd($agribusiness_sign);
         //dd($agribusiness_sign);
     	if($agribusiness_sign->save()){
             Log::info("inside save");
