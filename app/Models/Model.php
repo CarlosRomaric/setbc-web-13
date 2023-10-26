@@ -79,8 +79,8 @@ abstract class Model extends Eloquent
         }
 
         public function setUpdatedAtAttribute($date) 
-    { 
-                $this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        { 
+                $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         }
         public function getUpdatedAtAttribute($date) 
     {
