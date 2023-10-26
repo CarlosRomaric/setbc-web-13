@@ -145,8 +145,7 @@ class RechargeRequestTable extends DataTableComponent
                 $query->orWhere('phone', 'like', '%'.$search.'%');
                 $query->orWhere('username', 'like', '%'.$search.'%');
                 $query->orWhere('email', 'like', '%'.$search.'%');
-            })
-            ->orderByDesc('created_at');    
+            });
          });    
     }
 }
