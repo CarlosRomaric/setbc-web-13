@@ -122,14 +122,30 @@ class PaiementFailedTable extends DataTableComponent
                   }),
                Column::make('Numero Delegue', 'sender')
                 ->format(function ($value, $column, $row) {
-                        //dd($row->phone);
-                        return view('backend.user.phone-splitter',compact('row'));
+                    $numeroTelephone =  $row->sender; 
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+                        // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                    return $numeroTelephoneFormate;
                 })->addClass('text-red-500'),
 
                Column::make('Numéro Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
-                    //dd($row->phone);
-                    return view('backend.user.phone-splitter',compact('row'));
+                    $numeroTelephone =  $row->receiver; 
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+                        // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                    return $numeroTelephoneFormate;
                 }),
                Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
@@ -160,14 +176,31 @@ class PaiementFailedTable extends DataTableComponent
                
                Column::make('Numero Delegue', 'sender')
                 ->format(function ($value, $column, $row) {
-                    
-                    return view('backend.user.phone-splitter',compact('row'));
+                    $numeroTelephone =  $row->sender; 
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+                        // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                    return $numeroTelephoneFormate;
                 }),
              
                Column::make('Numero Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
-                    //dd($row->phone);
-                    return view('backend.user.phone-splitter',compact('row'));
+                    
+                    $numeroTelephone =  $row->receiver; 
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+                        // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                    return $numeroTelephoneFormate;
                 }),
                Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
