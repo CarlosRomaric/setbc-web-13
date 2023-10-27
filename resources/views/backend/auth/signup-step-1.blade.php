@@ -642,7 +642,7 @@
         });
 
         $('#select-bank').selectize({ maxItems: 3 });
-        $('#select-certification').selectize();
+        $('#select-certification').selectize({ maxItems: 3 });
 
         function updateFilename(input) {
             var filename = input.value.split("\\").pop(); // Récupère uniquement le nom du fichier

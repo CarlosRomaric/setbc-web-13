@@ -486,6 +486,9 @@
                }
            })
        });
+                function resetRecaptcha() {
+                        grecaptcha.reset();
+                }
 
                 $("#valider").click(function(){
                     
@@ -493,6 +496,7 @@
                     $("#btn-text").text("Chargement en cours...");
                     $("#btn-text").show();
                     $("#loader").show(); // Afficher le loader
+                  
 
                     var formCoop = $('#formCoop');
 
@@ -546,6 +550,8 @@
                         }
 
                     });
+
+                    resetRecaptcha();
                 });
 
         $('#type_piece_pca').change(function(){
@@ -594,7 +600,7 @@
         }
     });
 
-   
+    
 
     // Fonction pour ajouter des séparateurs de milliers
     function numberWithCommas(value) {
