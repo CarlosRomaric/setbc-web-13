@@ -343,9 +343,7 @@ class LoginController extends Controller
     }
 
     public function signup(SignUpRequest $request)
-    {
-
-       
+    {       
         //dd($request->all());
         $request->phone = str_replace(' ','',$request->phone);
         $request->phone_pca = str_replace(' ','',$request->phone_pca);
@@ -628,8 +626,9 @@ class LoginController extends Controller
         $agribusiness_sign->photo_dfe =  $myRequest['photo_dfe'];
         $agribusiness_sign->certification_id = $myRequest['certification_id'];
         $agribusiness_sign->choice_bank =  $myRequest['choice_bank'];
-        $agribusiness_sign->sections_number = $myRequest['sections_number'];
-        $agribusiness_sign->producers_number = $myRequest['producers_number'];
+        $agribusiness_sign->sections_number = str_replace(' ','',$myRequest['sections_number']);
+        $agribusiness_sign->producers_number = str_replace(' ','',$myRequest['producers_number']);
+        $agribusiness_sign->delegue_number = str_replace(' ','',$myRequest['delegue_number']);
     	$agribusiness_sign->producers_file = $myRequest['producers_file'];
 
         /**PCA */
@@ -644,7 +643,7 @@ class LoginController extends Controller
 
         $agribusiness_sign->managerfistname = $request->managerfistname;
         $agribusiness_sign->managerlastname = $request->managerlastname;
-        $agribusiness_sign->phone = $request->phone;
+        $agribusiness_sign->phone = str_replace(' ','',$request->phone);
         $agribusiness_sign->city = $request->city;
         $agribusiness_sign->email = $request->email;
         $agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager','public');
@@ -656,13 +655,13 @@ class LoginController extends Controller
 
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
         $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
-        $agribusiness_sign->deleguecontact = $request->deleguecontact;
+        $agribusiness_sign->deleguecontact = str_replace(' ','',$request->deleguecontact);
         $agribusiness_sign->delegueemail = $request->delegueemail;
         $agribusiness_sign->deleguecity = $request->deleguecity;
         $agribusiness_sign->deleguebirthdate = $request->deleguebirthdate;
         $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
         $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
-        $agribusiness_sign->deleguecontact = $request->deleguecontact;
+       
 
         $agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
        
