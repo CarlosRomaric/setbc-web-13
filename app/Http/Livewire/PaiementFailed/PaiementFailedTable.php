@@ -190,15 +190,19 @@ class PaiementFailedTable extends DataTableComponent
         $startDate = $this->getFilter('start_date'); // Récupérer la date de début depuis votre filtre
         $endDate = $this->getFilter('end_date'); 
         return PaiementFailed::query()
-        			->fromAgribusinessAndBuyer()
         			->where('status','IMPAYE')
         			->orderByDesc('created_at')
                     ->with('user')
                     ->when($this->getFilter('search'), function($query, $search){
-                        $query->whereHas('user',function($query) use ($search){
-                            $query->where('firstname','like','%'.$search.'%');
-                            $query->where('lastname','like','%'.$search.'%');
-                        });
+                        $query->where('reference','like','%'.$search.'%')->orWhereHas('user',function($userquery) use ($search){
+                            $userquery->where('firstname','like','%'.$search.'%');
+                            $userquery->orWhere('lastname','like','%'.$search.'%');
+                        })
+                        ->orWhere('sender','like','%'.$search.'%')
+                        ->orWhere('receiver','like','%'.$search.'%')
+                        ->orWhere('amount','like','%'.$search.'%')
+                        ;
+
                     })
                     ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
                         // Filtrer par plage de dates
@@ -206,6 +210,7 @@ class PaiementFailedTable extends DataTableComponent
                             Carbon::parse($startDate)->startOfDay(),
                             Carbon::parse($endDate)->endOfDay(),
                         ]);
-                    });
+                    })
+                    ->fromAgribusinessAndBuyer();
     }
 }
