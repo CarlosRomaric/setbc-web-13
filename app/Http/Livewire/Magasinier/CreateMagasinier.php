@@ -69,11 +69,11 @@ class CreateMagasinier extends ModalComponent
     	// 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte magasinier');
 		// });
     
-    	//$sms = new OSms();
-    	$sms = new Sms();
+    	$sms = new OSms();
+    	//$sms = new Sms();
         $sms->getTokenFromConsumerKey();
-        //$sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour l'application mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
-        $sms->send($this->user->phone, "[SETBC] Vos accès pour l'application mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
+        $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour l'application mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
+        //$sms->send($this->user->phone, "[SETBC] Vos accès pour l'application mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
     
         $this->user->roles()->sync(Role::whereName('MAGASINIER')->first()->id);
 
