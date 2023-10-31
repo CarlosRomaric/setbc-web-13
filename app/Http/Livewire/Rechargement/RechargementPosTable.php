@@ -58,8 +58,12 @@ class RechargementPosTable extends DataTableComponent
 
     public function getDataForExcel(){
 
+
         $data = [];
        
+        if($this->query()->get()->count()>0){
+
+        
         foreach ($this->query()->get() as $row) {
             if($row->status=="PENDING"){
                 $status = 'EN ATTENTE';
@@ -74,6 +78,15 @@ class RechargementPosTable extends DataTableComponent
             'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
           ];
         }
+     }else{
+        $data[]= [
+            'Intitule'=>'',
+            'Initiateur'=>'',
+            'Montant (FCFA)'=>'',
+            'Statut'=>'',
+            'Date de la Demande'=>'',
+          ];
+     }
 
         return $data;
         

@@ -19,9 +19,12 @@ class RechargementTable extends DataTableComponent
     use LivewireAlert;
 
     public $visible="";
-    
+    public $selectedStatus;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'getStatus'
+    ];
 
     public array $sortNames = [
         'name' => 'Année',
@@ -34,10 +37,24 @@ class RechargementTable extends DataTableComponent
         //'destroySelected' => 'Suppression',
     ];
 
+    public function updatedSelectedStatus()
+    {
+        $this->resetPage();  
+    }
+
     protected string $tableName = 'rechargements';
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->selectedStatus = 'tout';
+    }
+
+   
 
     public function mount()
     {
+       
         $this->visible = Rechargement::where('visible','=',1)->get();
         return ($this->visible->reduce(function ($total, $item) {
             if($item->visible==1){
@@ -57,21 +74,31 @@ class RechargementTable extends DataTableComponent
     public function getDataForExcel(){
 
         $data = [];
-       
-        foreach ($this->query()->get() as $row) {
-            if($row->status=="PENDING"){
-                $status = 'EN ATTENTE';
-            }else{
-                $status = 'EFFECTUE';
+        if($this->query()->get()->count()>0){
+            foreach ($this->query()->get() as $row) {
+                if($row->status=="PENDING"){
+                    $status = 'EN ATTENTE';
+                }else{
+                    $status = 'EFFECTUE';
+                }
+              $data[]= [
+                'Intitule'=>$row->title,
+                'Initiateur'=>$row->user->lastname.' '.$row->user->firstname,
+                'Montant (FCFA)'=>$row->amount,
+                'Statut'=>$status,
+                'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+              ];
             }
-          $data[]= [
-            'Intitule'=>$row->title,
-            'Initiateur'=>$row->user->lastname.' '.$row->user->firstname,
-            'Montant (FCFA)'=>$row->amount,
-            'Statut'=>$status,
-            'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
-          ];
+        }else{
+            $data[]= [
+                'Intitule'=>'',
+                'Initiateur'=>'',
+                'Montant (FCFA)'=>'',
+                'Statut'=>'',
+                'Date de la Demande'=>'',
+              ];
         }
+       
 
         return $data;
         
@@ -97,6 +124,10 @@ class RechargementTable extends DataTableComponent
         $this->resetAll();
     }
 
+    public function getStatus($code){
+        $this->selectedStatus = $code;
+    }
+
     public function columns(): array
     {
         return [
@@ -119,12 +150,17 @@ class RechargementTable extends DataTableComponent
 
             Column::make('Statut','status')
                 ->format(function($value, $column, $row) {
-                    
+                    //dump($row->status);
                     if(isset($row->status) && ($row->status=="PENDING")){
+
                         $status = 'EN ATTENTE';
+
                     }else{
+
                         $status = 'TRAITE';
+
                     }
+
                     return $status;
                 })
                 ->sortable(),
@@ -140,7 +176,6 @@ class RechargementTable extends DataTableComponent
                     if($row->status<>'PENDING'){
                         return date('d-m-Y H:i:s',strtotime($value));
                     }
-
                 })
                 ->sortable(),
                
@@ -155,18 +190,37 @@ class RechargementTable extends DataTableComponent
     public function query(): Builder
     {
         $agribusiness_id = Auth::user()->agribusiness_id;
-        return Rechargement::query()
+        $statusFilter = $this->getFilter('status');
+        $query = Rechargement::query()
             ->orderBy('created_at','DESC')
         	->where('type','<>','POS')
         	->orWhere('type','=',NULL)
             ->with('user')
             ->whereHas('user', function($query) use ($agribusiness_id){
                 $query->where('agribusiness_id','=',$agribusiness_id);
-            })->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('autor', 'like', '%'.$search.'%');
-                $query->orWhere('title', 'like', '%'.$search.'%');
-                $query->orWhere('amount', 'like', '%'.$search.'%');
-                $query->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+            })
+            ->when($statusFilter === 'en attente', function ($query) {
+                $query->where('status', 'PENDING');
+            })
+            ->when($statusFilter === 'traité', function ($query) {
+                $query->where('status','<>','PENDING');
+            })
+            // ->when($this->getFilter('search'), function ($query, $search) {
+            //     $query->where('autor', 'like', '%'.$search.'%');
+            //     $query->orWhere('title', 'like', '%'.$search.'%');
+            //     $query->orWhere('amount', 'like', '%'.$search.'%');
+            //     $query->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+            // });
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('autor', 'like', '%' . $search . '%')
+                        ->orWhere('title', 'like', '%' . $search . '%')
+                        ->orWhere('amount', 'like', '%' . $search . '%')
+                        ->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+                });
             });
+            
+
+        return $query;
     }
 }

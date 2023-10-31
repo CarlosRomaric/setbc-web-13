@@ -64,32 +64,65 @@ class User extends Authenticatable
 
     public function setLastPasswordChangeDateAttribute($date)
     {
-        $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Ymd H:i:s');
+        
+        if(config('database.default') == 'mysql')
+        {
+            $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        }else{
+            $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Ymd H:i:s');
+        }
+        //$this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Ymd H:i:s');
     }
 
     public function getLastPasswordChangeDateAttribute($date)
     {
-        return Carbon::parse($date)->format('Y-m-d H:i:s');
+        if(config('database.default') == 'mysql')
+        {
+            return Carbon::parse($date)->format('Y-m-d H:i:s');
+        }else{
+            return Carbon::parse($date)->format('Ymd H:i:s');
+        }
     }
 
     public function setCreatedAtAttribute($date)
     {
-        $this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        if(config('database.default') == 'mysql')
+        {
+            $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        }
+        else{
+             $this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        }
     }
 
     public function getCreatedAtAttribute($date)
     {
-        return Carbon::parse($date)->format('Y-m-d H:i:s');
+        if(config('database.default') == 'mysql')
+        {
+            return Carbon::parse($date)->format('Y-m-d H:i:s');
+        }else{
+            return Carbon::parse($date)->format('Ymd H:i:s');
+        }
     }
 
     public function setUpdatedAtAttribute($date)
     {
-        $this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        if(config('database.default') == 'mysql')
+        {
+            $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        }else{
+            $this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        }
     }
 
     public function getUpdatedAtAttribute($date)
     {
-        return Carbon::parse($date)->format('Y-m-d H:i:s');
+        if(config('database.default') == 'mysql')
+        {
+            return Carbon::parse($date)->format('Y-m-d H:i:s');
+        }else{
+            return Carbon::parse($date)->format('Ymd H:i:s');
+        }
     }
 
 
@@ -101,7 +134,12 @@ class User extends Authenticatable
 
     protected function serializeDate(DateTimeInterface $date)
     {
-        return $date->format('Y-m-d H:i:s');
+        if(config('database.default') == 'mysql')
+        {   
+            return $date->format('Y-m-d H:i:s');
+        }else{
+            return $date->format('Ymd H:i:s');
+        }
     }
 
     /**

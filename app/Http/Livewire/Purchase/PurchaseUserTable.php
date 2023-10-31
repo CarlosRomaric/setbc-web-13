@@ -38,30 +38,45 @@ class PurchaseUserTable extends DataTableComponent
     }
 
     public function getDataForExcel(){
-        $data = [];
-        foreach ($this->query()->get() as $row) {
-            if($row->status == 'PAYE'){
-                $status = 'PAIEMENT EFFECTUÉ';
+            $data = [];
+
+            if($this->query()->get()->count()>0){
+                foreach ($this->query()->get() as $row) {
+                    if($row->status == 'PAYE'){
+                        $status = 'PAIEMENT EFFECTUÉ';
+                    }else{
+                        $status = 'PAIEMENT EN ATTENTE';
+                    }
+                    $data[]=[
+                        'Ref/Date'=>$row->reference.' / '. date_format_fr($row->created_at),
+                        'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {
+                            return $total + $item->weight;
+                        }, 0),
+                        'Type d\'achat/statut'=>$row->origin.' - '.$status,
+                        'Coût (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                            return $total + $item->amount;
+                        }, 0)),
+                        'Montant réglé : carte / espèce (FCFA)'=>format_amount($row->amount_push).' / '.format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                            return $total + $item->amount;
+                        }, 0) - $row->amount_push),
+                        'Producteur'=>$row->farmer->lastname.' '.$row->farmer->firstname.' '.$row->farmer->phone,
+                        'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                    ];
+                }
             }else{
-                $status = 'PAIEMENT EN ATTENTE';
+                $data[]=[
+                    'Ref/Date'=>'',
+                    'Quantité achetée (Kg)'=>'',
+                    'Type d\'achat/statut'=>'',
+                    'Coût (FCFA)'=>'',
+                    'Montant réglé : carte / espèce (FCFA)'=>'',
+                    'Producteur'=>'',
+                    'Délégué'=>'',
+                ];
             }
-            $data[]=[
-                'Ref/Date'=>$row->reference.' / '. date_format_fr($row->created_at),
-                'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0),
-                'Type d\'achat/statut'=>$row->origin.' - '.$status,
-                'Coût (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0)),
-                'Montant réglé : carte / espèce (FCFA)'=>format_amount($row->amount_push).' / '.format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0) - $row->amount_push),
-                'Producteur'=>$row->farmer->lastname.' '.$row->farmer->firstname.' '.$row->farmer->phone,
-                'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-            ];
-        }
-        return $data;
+        
+        
+            return $data;
     }
 
     public function destroySelected()
