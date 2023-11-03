@@ -43,7 +43,7 @@ class CreateRechargement extends ModalComponent
         $this->user = auth()->user();
         $this->token = $this->user->getToken();
         $this->number = $this->user->getSolde($this->token)->object[0]->number ?? '';
-    	$this->rechargement->date = date('Y-m-d');
+    	$this->rechargement->date = date('Y-m-d H:i:s');
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
     }
 

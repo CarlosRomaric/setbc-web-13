@@ -54,17 +54,18 @@ class CreateAdg extends ModalComponent
         $this->user->departement = $agribusiness->departement;
         $this->user->first_activation = 0;
         $this->user->is_active = 1;
-        
+        //dd($this->user);
         $this->user->save(); 
     
     	$sms = new OSms();
+        
         $sms->getTokenFromConsumerKey();
         $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour espace d'administation ADG. Login: ".$this->user->username." Mot de passe: ".$this->password);
    		
     	$data = ['user' => $this->user,'password'=>$this->password];
 
 		//Mail::send('backend.user.mail', $data, function($message)
-	//	{
+	    //	{
     	//	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte délégué');
 		//});
     

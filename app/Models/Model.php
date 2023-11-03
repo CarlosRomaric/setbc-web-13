@@ -65,7 +65,7 @@ abstract class Model extends Eloquent
         }else{
             $this->attributes['date'] = Carbon::parse($date)->format('Ymd H:i:s');
         }
-               //$this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        //$this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
     public function getDateAttribute($date) 
     {
@@ -86,7 +86,7 @@ abstract class Model extends Eloquent
         }else{
             $this->attributes['birthday'] = Carbon::parse($date)->format('Ymd H:i:s');
         }
-                //$this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+          //  $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
     public function getBirthdayAttribute($date) 
     {
@@ -96,7 +96,7 @@ abstract class Model extends Eloquent
         }else{
             return Carbon::parse($date)->format('Ymd H:i:s');
         }
-       
+        //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
 
     public function setCreatedAtAttribute($date) 
@@ -107,11 +107,16 @@ abstract class Model extends Eloquent
         }else{
             $this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i:s');
         }
-                //$this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        //$this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
     public function getCreatedAtAttribute($date) 
     {
-        return Carbon::parse($date)->format('Y-m-d H:i:s');
+        if(config('database.default') == 'mysql'){
+            return Carbon::parse($date)->format('Y-m-d H:i:s');
+        }else{
+            return Carbon::parse($date)->format('Ymd H:i:s');
+        }
+        //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
 
     public function setUpdatedAtAttribute($date) 
@@ -122,7 +127,7 @@ abstract class Model extends Eloquent
         }else{
             $this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i:s');
         }
-                //$this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        //$this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
 
     public function getUpdatedAtAttribute($date) 

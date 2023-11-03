@@ -5,7 +5,9 @@
     <div class="uppercase  text-blue-600 font-bold" style="display: flex;">
 		  <img width="30px" style="margin: 5px" src="{{asset('assets/images/cash.png')}}">  <span style="padding: 10px;;color:#678635">
     @if(!empty($row->depotventes->toArray()))
-    0
+       
+         0
+       
     @else
     {{ format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;

@@ -125,6 +125,13 @@
       'Excel' => 'Maatwebsite\\Excel\\Facades\\Excel',
     ),
   ),
+  'mateusjunges/laravel-kafka' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'Junges\\Kafka\\Providers\\LaravelKafkaServiceProvider',
+    ),
+  ),
   'nesbot/carbon' => 
   array (
     'providers' => 
@@ -137,13 +144,6 @@
     'providers' => 
     array (
       0 => 'NunoMaduro\\Collision\\Adapters\\Laravel\\CollisionServiceProvider',
-    ),
-  ),
-  'rappasoft/laravel-authentication-log' => 
-  array (
-    'providers' => 
-    array (
-      0 => 'Rappasoft\\LaravelAuthenticationLog\\LaravelAuthenticationLogServiceProvider',
     ),
   ),
   'rappasoft/laravel-livewire-tables' => 

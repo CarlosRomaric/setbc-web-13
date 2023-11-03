@@ -5,5 +5,6 @@
         @endcanany
     </div>
     
+    @livewire('chargement.dropdown-status-component')
     @livewire('chargement.chargement-table')
 </div>

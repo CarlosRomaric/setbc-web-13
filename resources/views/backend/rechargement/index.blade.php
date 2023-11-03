@@ -16,5 +16,6 @@
         </div>
     @endcanany
 	<br><br>
+    
     @livewire('rechargement.create-rechargement')
 @endsection

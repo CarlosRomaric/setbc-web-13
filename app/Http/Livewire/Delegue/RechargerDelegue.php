@@ -22,6 +22,7 @@ class RechargerDelegue extends ModalComponent
 	public $amount;
 	public $recharge_request;
     public $loading = false;
+    public $montantMin= false;
 
     protected $rules = [
         'user.lastname' => 'required|string',
@@ -117,17 +118,30 @@ class RechargerDelegue extends ModalComponent
         
     }
 
+    public function updatedAmount($value)
+    {
+        if ($value < 5000) {
+            $this->montantMin = false;
+        } else {
+            $this->montantMin = true;
+        }
+    }
+
     public function save()
     {
          $this->loading = true;
          $this->amount= str_replace(' ', '', $this->amount);
-
+        
          if((int)$this->amount < 5000){
-
-            $this->amount = 5000;
+            $this->montantMin = true;
+         }else{
+            $this->montantMin = false;
          }
+         
          //dd($this->amount);
-         $this->amount = format_amount( $this->amount);
+         $this->amount = format_amount($this->amount);
+        
+       
          $this->alert('warning', 'Vous êtes sur le point de recharger '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
             'showDenyButton' => true,
             'denyButtonText' => 'Confirmer',

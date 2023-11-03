@@ -522,7 +522,8 @@
                             }).then((result) => {
                                 // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"
                                 if (result.isConfirmed) {
-                                    window.location.reload();
+                                    //window.location.reload();
+                                    window.location = "{{ route('backend.auth.showForgetForm') }}"
                                 }
                             });
                         },

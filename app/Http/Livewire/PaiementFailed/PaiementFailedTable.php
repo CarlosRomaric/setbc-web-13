@@ -18,13 +18,22 @@ class PaiementFailedTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    public $selectedPayementMethod;
+
+    protected $listeners = [
+        'refreshList' => 'query',
+        'getStatus'
+    ];
 
     public array $sortNames = [
         'created_at' => 'Date',
     ];
 
-    
+    public function __construct()
+    {
+        parent::__construct();
+        $this->selectedPayementMethod = 'tout';
+    }
 
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
@@ -87,6 +96,11 @@ class PaiementFailedTable extends DataTableComponent
         return $data;
     }
 
+    public function getStatus($value){
+        $this->selectedPayementMethod = $value;
+        //dd($this->selectedStatus);
+    }
+
     public function destroySelected()
     {
         if ($this->selectedKeys() < 1) {
@@ -122,14 +136,31 @@ class PaiementFailedTable extends DataTableComponent
                   }),
                Column::make('Numero Delegue', 'sender')
                 ->format(function ($value, $column, $row) {
-                        //dd($row->phone);
-                        return view('backend.user.phone-splitter',compact('row'));
+                   
+                    $numeroTelephone =  $row->sender; 
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+                        // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                    return $numeroTelephoneFormate;
                 })->addClass('text-red-500'),
 
                Column::make('Numéro Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
-                    //dd($row->phone);
-                    return view('backend.user.phone-splitter',compact('row'));
+                    $numeroTelephone =  $row->receiver; 
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+                        // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                    return $numeroTelephoneFormate;
                 }),
                Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
@@ -152,7 +183,11 @@ class PaiementFailedTable extends DataTableComponent
                    ->format(function($value, $column, $row) {
                     return date('d-m-Y H:i:s', strtotime($row->created_at)); 
                    }),
-               Column::make('Reference', 'reference'),
+               Column::make('Reference', 'reference')
+               ->format(function($value, $column, $row){
+               
+                    return $row->reference; 
+                }),
                Column::make('Mode de paiement', 'type')
                   ->format(function($value, $column, $row) {
                       return view('backend.paiement-failed.payment-type', compact('row'));
@@ -160,14 +195,32 @@ class PaiementFailedTable extends DataTableComponent
                
                Column::make('Numero Delegue', 'sender')
                 ->format(function ($value, $column, $row) {
-                    
-                    return view('backend.user.phone-splitter',compact('row'));
+                   
+                    $numeroTelephone =  $row->sender; 
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+                        // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                    return $numeroTelephoneFormate;
                 }),
              
                Column::make('Numero Producteur', 'receiver')
                 ->format(function ($value, $column, $row) {
-                    //dd($row->phone);
-                    return view('backend.user.phone-splitter',compact('row'));
+                    
+                    $numeroTelephone =  $row->receiver; 
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+                        // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                    return $numeroTelephoneFormate;
                 }),
                Column::make('Montant (FCFA)')
                    ->format(function($value, $column, $row) {
@@ -188,21 +241,22 @@ class PaiementFailedTable extends DataTableComponent
     public function query(): Builder
     {
         $startDate = $this->getFilter('start_date'); // Récupérer la date de début depuis votre filtre
-        $endDate = $this->getFilter('end_date'); 
-        return PaiementFailed::query()
-        			->where('status','IMPAYE')
-        			->orderByDesc('created_at')
+        $endDate = $this->getFilter('end_date');
+        $searchType = $this->getFilter('type');
+        $query = PaiementFailed::query()
+                    ->where('status','IMPAYE')
+                    ->orderByDesc('created_at')
                     ->with('user')
                     ->when($this->getFilter('search'), function($query, $search){
-                        $query->where('reference','like','%'.$search.'%')->orWhereHas('user',function($userquery) use ($search){
+                        $query->where('reference','like','%'.$search.'%')
+                               ->orWhereHas('user',function($userquery) use ($search){
                             $userquery->where('firstname','like','%'.$search.'%');
                             $userquery->orWhere('lastname','like','%'.$search.'%');
                         })
                         ->orWhere('sender','like','%'.$search.'%')
                         ->orWhere('receiver','like','%'.$search.'%')
-                        ->orWhere('amount','like','%'.$search.'%')
-                        ;
-
+                        ->orWhere('amount','like','%'.$search.'%');
+                       
                     })
                     ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
                         // Filtrer par plage de dates
@@ -212,5 +266,16 @@ class PaiementFailedTable extends DataTableComponent
                         ]);
                     })
                     ->fromAgribusinessAndBuyer();
+ 
+                    if($this->selectedPayementMethod !=='tout'){
+                        if($this->selectedPayementMethod == 'en ligne'){
+                          $query->where('type','ONLINE');
+                        }else{
+                          $query->where('type','OFFLINE');
+                        }
+                      }
+       
+ 
+        return $query;
     }
 }

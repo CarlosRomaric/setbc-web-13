@@ -18,8 +18,12 @@ use App\Http\Livewire\ExportExcel\ExportExcel;
 class PurchaseTable extends DataTableComponent
 {
     use LivewireAlert;
+    public $selectedTypePurchase;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'getTypePurchase',
+    ];
 
     public array $sortNames = [
         'created_at' => 'Crée le',
@@ -31,6 +35,17 @@ class PurchaseTable extends DataTableComponent
     ];
 
     protected string $tableName = 'purchases';
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->selectedTypePurchase = 'TOUT';
+    }
+
+    public function getTypePurchase($value){
+        $this->selectedTypePurchase = $value;
+        //dd($this->selectedTypePurchase);
+    }
 
     public function exportSelected()
     {
@@ -155,6 +170,8 @@ class PurchaseTable extends DataTableComponent
         ];
     }
 
+    
+
     public function query(): Builder
     {
 
@@ -167,7 +184,7 @@ class PurchaseTable extends DataTableComponent
 
             if(isset($year_purchase_id) && !is_null($year_purchase_id)){
 
-                return Purchase::query()
+                $purchases = Purchase::query()
                     ->with('user', 'farmer', 'purchaseItems','year')
                     ->latest('created_at')
                     ->whereHas('year', function ($query) {
@@ -207,8 +224,30 @@ class PurchaseTable extends DataTableComponent
                     });
                 });
 
+                if($this->selectedTypePurchase !=='TOUT'){
+                    if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
+                      $purchases->where('status','PAYE')
+                                ->with('depotventes')
+                                ->orWhereHas('depotventes',function($query){
+                                    $query->where('depotventes.status',1);
+                                });
+                    }
+                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
+                      $purchases->where('status','IMPAYE')
+                                ->orWhereNull('status');
+                    }
+                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
+                      $purchases->with('depotventes')
+                                ->whereHas('depotventes', function($query){
+                                    $query->where('depotventes.status','<>',1);
+                                });
+                    } 
+                }
+
+                return $purchases;
+
             }else{
-                return Purchase::query()
+                $purchases = Purchase::query()
                     ->with('user', 'farmer', 'purchaseItems','year')
                     ->latest('created_at')
                     ->whereHas('year', function ($query) {
@@ -247,12 +286,35 @@ class PurchaseTable extends DataTableComponent
                         $query->orWhere('price', 'like', '%'.$search.'%');
                     });
                 });
+
+                if($this->selectedTypePurchase !=='TOUT'){
+                    if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
+                      $purchases->where('status','PAYE')
+                                ->with('depotventes')
+                                ->orWhereHas('depotventes',function($query){
+                                    $query->where('depotventes.status',1);
+                                });
+                    }
+                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
+                      $purchases->where('status','IMPAYE')
+                                ->orWhereNull('status');
+                    }
+                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
+                      $purchases->with('depotventes')
+                                ->whereHas('depotventes', function($query){
+                                    $query->where('depotventes.status','<>',1);
+                                });
+                    } 
+                }
+
+
+                return $purchases;
             }
         }
 
         if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin() && !isset($agribusiness_id)) {
 
-            return Purchase::query()
+            $purchases = Purchase::query()
             ->latest('created_at')
             ->with('user', 'farmer', 'purchaseItems','year')
             ->where('year_id', '=', session()->get('year_purchase_id'))
@@ -284,12 +346,35 @@ class PurchaseTable extends DataTableComponent
                 	$query->orWhere('price', 'like', '%'.$search.'%');
                 });
             });
+            
+            if($this->selectedTypePurchase !=='TOUT'){
+                if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
+                      $purchases->where('status','PAYE')
+                                ->with('depotventes')
+                                ->orWhereHas('depotventes',function($query){
+                                    $query->where('depotventes.status',1);
+                                });
+                    }
+                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
+                      $purchases->where('status','IMPAYE')
+                                ->orWhereNull('status');
+                    }
+                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
+                      $purchases->with('depotventes')
+                                ->whereHas('depotventes', function($query){
+                                    $query->where('depotventes.status','<>',1);
+                                });
+                    } 
+              }
+
+            
+            return $purchases; 
         }
 
 
         if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
 
-            return Purchase::query()
+            $purchases = Purchase::query()
             ->latest('created_at')
             ->with('user', 'farmer', 'purchaseItems','year')
             ->where('year_id', '=', session()->get('year_id'))
@@ -321,11 +406,39 @@ class PurchaseTable extends DataTableComponent
                 	$query->orWhere('price', 'like', '%'.$search.'%');
                 });
             });
+
+            
+            if($this->selectedTypePurchase !=='TOUT'){
+                 if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
+                      $purchases->where('status','PAYE')
+                                ->with('depotventes')
+                                ->orWhereHas('depotventes',function($query){
+                                    $query->where('depotventes.status',1);
+                                });
+                    }
+                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
+                      $purchases->where('status','IMPAYE')
+                                ->orWhereNull('status');
+                    }
+                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
+                     
+                       $purchases->with('depotventes')
+                                ->whereHas('depotventes', function($query){
+                                    $query->where('depotventes.status','<>',1);
+                                });
+                     
+                    
+                    }
+              }
+
+           
+
+            return $purchases;
         }
 
         if (isset($agribusiness_id) && !is_null($agribusiness_id)) {
 
-            return Purchase::query()
+            $purchases = Purchase::query()
             ->latest('created_at')
             ->with('user', 'farmer', 'purchaseItems','year')
             ->whereHas('farmer', function ($query) {
@@ -368,10 +481,35 @@ class PurchaseTable extends DataTableComponent
                 	$query->orWhere('price', 'like', '%'.$search.'%');
                 });
             });
+
+            
+            if($this->selectedTypePurchase !=='TOUT'){
+                 if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
+                      $purchases->where('status','PAYE')
+                                ->with('depotventes')
+                                ->orWhereHas('depotventes',function($query){
+                                    $query->where('depotventes.status',1);
+                                });
+                    }
+                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
+                      $purchases->where('status','IMPAYE')
+                                ->orWhereNull('status');
+                    }
+                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
+                      $purchases->with('depotventes')
+                                ->whereHas('depotventes', function($query){
+                                    $query->where('depotventes.status','<>',1);
+                                });
+                    } 
+              }
+
+           
+
+            return $purchases;
         }
 
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            return Purchase::query()
+            $purchases = Purchase::query()
                 ->with('user', 'farmer', 'purchaseItems','year')
                 ->latest('created_at')
             	->whereHas('year', function ($query) {
@@ -405,11 +543,36 @@ class PurchaseTable extends DataTableComponent
                     $query->orWhere('price', 'like', '%'.$search.'%');
                 });
             });
+
+            
+            if($this->selectedTypePurchase !=='TOUT'){
+                 if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
+                      $purchases->where('status','PAYE')
+                                ->with('depotventes')
+                                ->orWhereHas('depotventes',function($query){
+                                    $query->where('depotventes.status',1);
+                                });
+                    }
+                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
+                      $purchases->where('status','IMPAYE')
+                                ->orWhereNull('status');
+                    }
+                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
+                      $purchases->with('depotventes')
+                                ->whereHas('depotventes', function($query){
+                                    $query->where('depotventes.status','<>',1);
+                                });
+                    } 
+              }
+
+           
+
+            return $purchases;
         }
 
         if(isset($year_purchase_id) && !is_null($year_purchase_id)){
 
-	        return Purchase::query()
+	        $purchases = Purchase::query()
             ->latest('created_at')
             ->with('user', 'farmer', 'purchaseItems','year')
            	->whereHas('year', function ($query) {
@@ -446,9 +609,31 @@ class PurchaseTable extends DataTableComponent
                 	$query->orWhere('price', 'like', '%'.$search.'%');
                 });
             });
+           
+            if($this->selectedTypePurchase !=='TOUT'){
+                if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
+                      $purchases->where('status','PAYE')
+                                ->with('depotventes')
+                                ->orWhereHas('depotventes',function($query){
+                                    $query->where('depotventes.status',1);
+                                });
+                    }
+                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
+                      $purchases->where('status','IMPAYE')
+                                ->orWhereNull('status');
+                    }
+                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
+                      $purchases->with('depotventes')
+                                ->whereHas('depotventes', function($query){
+                                    $query->where('depotventes.status','<>',1);
+                                });
+                    } 
+              }
+
+            return $purchases;
         }
 
-        return Purchase::query()
+        $purchases = Purchase::query()
             ->latest('created_at')
             ->with('user', 'farmer', 'purchaseItems','year')
            	->whereHas('year', function ($query) {
@@ -487,5 +672,27 @@ class PurchaseTable extends DataTableComponent
                 	$query->orWhere('price', 'like', '%'.$search.'%');
                 });
             });
+           
+            if($this->selectedTypePurchase !=='TOUT'){
+                 if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
+                      $purchases->where('status','PAYE')
+                                ->with('depotventes')
+                                ->orWhereHas('depotventes',function($query){
+                                    $query->where('depotventes.status',1);
+                                });
+                    }
+                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
+                      $purchases->where('status','IMPAYE')
+                                ->orWhereNull('status');
+                    }
+                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
+                      $purchases->with('depotventes')
+                                ->whereHas('depotventes', function($query){
+                                    $query->where('depotventes.status','<>',1);
+                                });
+                    } 
+              }
+
+            return $purchases;
     }
 }
