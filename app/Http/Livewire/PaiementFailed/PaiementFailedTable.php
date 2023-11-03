@@ -241,11 +241,11 @@ class PaiementFailedTable extends DataTableComponent
     public function query(): Builder
     {
         $startDate = $this->getFilter('start_date'); // Récupérer la date de début depuis votre filtre
-        $endDate = $this->getFilter('end_date'); 
+        $endDate = $this->getFilter('end_date');
         $searchType = $this->getFilter('type');
         $query = PaiementFailed::query()
-        			->where('status','IMPAYE')
-        			->orderByDesc('created_at')
+                    ->where('status','IMPAYE')
+                    ->orderByDesc('created_at')
                     ->with('user')
                     ->when($this->getFilter('search'), function($query, $search){
                         $query->where('reference','like','%'.$search.'%')
@@ -256,16 +256,7 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhere('sender','like','%'.$search.'%')
                         ->orWhere('receiver','like','%'.$search.'%')
                         ->orWhere('amount','like','%'.$search.'%');
-                        // ->orWhere(function($query) use ($search){
-                        //     if (strcasecmp($search, 'EN LIGNE') === 0) {
-                        //         $query->whereRaw("LOWER(type) LIKE '%ONLINE%'");
-                        //     }
-                        // })
-                        // ->orWhere(function($query) use ($search){
-                        //     if (strcasecmp($search, 'HORS LIGNE') === 0) {
-                        //         $query->whereRaw("LOWER(type) LIKE '%OFFLINE%'");
-                        //     }
-                        // })->orWhere('created_at','like','%'.$search.'%');
+                       
                     })
                     ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
                         // Filtrer par plage de dates
@@ -275,7 +266,7 @@ class PaiementFailedTable extends DataTableComponent
                         ]);
                     })
                     ->fromAgribusinessAndBuyer();
-
+ 
                     if($this->selectedPayementMethod !=='tout'){
                         if($this->selectedPayementMethod == 'en ligne'){
                           $query->where('type','ONLINE');
@@ -283,9 +274,8 @@ class PaiementFailedTable extends DataTableComponent
                           $query->where('type','OFFLINE');
                         }
                       }
-        
-
-        return $query;
        
+ 
+        return $query;
     }
 }
