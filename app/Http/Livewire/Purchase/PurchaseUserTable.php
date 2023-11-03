@@ -18,7 +18,9 @@ class PurchaseUserTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+            'refreshList' => 'query'
+        ];
 
     public array $sortNames = [
         'created_at' => 'Crée le',
@@ -157,13 +159,17 @@ class PurchaseUserTable extends DataTableComponent
             })
             ->where('year_id', '=', session()->get('year_purchase_id'))
             ->when($this->getFilter('search'), function ($query, $search) {
-                $query->whereHas('farmer', function ($query) use ($search) {
+                $query->where('reference','like','%'.$search.'%');
+                $query->orWhere('created_at','like','%'.$search.'%');
+               
+                $query->orWhereHas('farmer', function ($query) use ($search) {
                     $query->where('lastname', 'like', '%'.$search.'%');
                     $query->where('firstname', 'like', '%'.$search.'%');
                     $query->where('phone', 'like', '%'.$search.'%');
                     $query->orWhere('residence', 'like', '%'.$search.'%');
                     $query->orWhere('delegation', 'like', '%'.$search.'%');
                 });
+
             });
         }
         
@@ -177,7 +183,10 @@ class PurchaseUserTable extends DataTableComponent
                 $query->where('state', '=', 1);
             })
             ->when($this->getFilter('search'), function ($query, $search) {
-                $query->whereHas('farmer', function ($query) use ($search) {
+                $query->where('reference','like','%'.$search.'%');
+                $query->orWhere('created_at','like','%'.$search.'%');
+                
+                $query->orWhereHas('farmer', function ($query) use ($search) {
                     $query->where('lastname', 'like', '%'.$search.'%');
                     $query->where('firstname', 'like', '%'.$search.'%');
                     $query->where('phone', 'like', '%'.$search.'%');

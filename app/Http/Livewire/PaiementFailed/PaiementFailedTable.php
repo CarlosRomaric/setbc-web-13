@@ -18,13 +18,22 @@ class PaiementFailedTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    public $selectedPayementMethod;
+
+    protected $listeners = [
+        'refreshList' => 'query',
+        'getStatus'
+    ];
 
     public array $sortNames = [
         'created_at' => 'Date',
     ];
 
-    
+    public function __construct()
+    {
+        parent::__construct();
+        $this->selectedPayementMethod = 'tout';
+    }
 
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
@@ -87,6 +96,11 @@ class PaiementFailedTable extends DataTableComponent
         return $data;
     }
 
+    public function getStatus($value){
+        $this->selectedPayementMethod = $value;
+        //dd($this->selectedStatus);
+    }
+
     public function destroySelected()
     {
         if ($this->selectedKeys() < 1) {
@@ -122,6 +136,7 @@ class PaiementFailedTable extends DataTableComponent
                   }),
                Column::make('Numero Delegue', 'sender')
                 ->format(function ($value, $column, $row) {
+                   
                     $numeroTelephone =  $row->sender; 
                     if (substr($numeroTelephone, 0, 3) === "225") {
                         $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
@@ -170,7 +185,7 @@ class PaiementFailedTable extends DataTableComponent
                    }),
                Column::make('Reference', 'reference')
                ->format(function($value, $column, $row){
-                    //dump($row);
+               
                     return $row->reference; 
                 }),
                Column::make('Mode de paiement', 'type')
@@ -225,66 +240,52 @@ class PaiementFailedTable extends DataTableComponent
 
     public function query(): Builder
     {
-        if(auth()->user()->type=="AUTRES")
-        {
-            $startDate = $this->getFilter('start_date'); // Récupérer la date de début depuis votre filtre
-            $endDate = $this->getFilter('end_date'); 
-            return PaiementFailed::query()
-                        ->fromAgribusinessAndBuyer()
-                        ->where('status','IMPAYE')
-                        ->orderByDesc('created_at')
-                        ->with('user')
-                       
-                        ->when($this->getFilter('search'), function($query, $search){
-                            $query->where('reference','like','%'.$search.'%');
-                            $query->orWhere('receiver','like','%'.$search.'%');
-                            $query->orWhere('sender','like','%'.$search.'%');
-                            $query->orWhereHas('user',function($query) use ($search){
-                                $query->where('firstname','like','%'.$search.'%');
-                                $query->where('lastname','like','%'.$search.'%');
-                            });
+        $startDate = $this->getFilter('start_date'); // Récupérer la date de début depuis votre filtre
+        $endDate = $this->getFilter('end_date'); 
+        $searchType = $this->getFilter('type');
+        $query = PaiementFailed::query()
+        			->where('status','IMPAYE')
+        			->orderByDesc('created_at')
+                    ->with('user')
+                    ->when($this->getFilter('search'), function($query, $search){
+                        $query->where('reference','like','%'.$search.'%')
+                               ->orWhereHas('user',function($userquery) use ($search){
+                            $userquery->where('firstname','like','%'.$search.'%');
+                            $userquery->orWhere('lastname','like','%'.$search.'%');
                         })
-                        ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
-                            // Filtrer par plage de dates
-                            $query->whereBetween('created_at', [
-                                Carbon::parse($startDate)->startOfDay(),
-                                Carbon::parse($endDate)->endOfDay(),
-                            ]);
-                        });
-        }else{
-            $startDate = $this->getFilter('start_date'); // Récupérer la date de début depuis votre filtre
-            $endDate = $this->getFilter('end_date'); 
-            return PaiementFailed::query()
-                        //->fromAgribusinessAndBuyer()
-                        ->where('status','IMPAYE')
-                        ->orderByDesc('created_at')
-                        ->with('user')
-                        ->whereHas('user', function($query){
-                             $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
-                        })
-                        ->when($this->getFilter('search'), function($query, $search){
+                        ->orWhere('sender','like','%'.$search.'%')
+                        ->orWhere('receiver','like','%'.$search.'%')
+                        ->orWhere('amount','like','%'.$search.'%');
+                        // ->orWhere(function($query) use ($search){
+                        //     if (strcasecmp($search, 'EN LIGNE') === 0) {
+                        //         $query->whereRaw("LOWER(type) LIKE '%ONLINE%'");
+                        //     }
+                        // })
+                        // ->orWhere(function($query) use ($search){
+                        //     if (strcasecmp($search, 'HORS LIGNE') === 0) {
+                        //         $query->whereRaw("LOWER(type) LIKE '%OFFLINE%'");
+                        //     }
+                        // })->orWhere('created_at','like','%'.$search.'%');
+                    })
+                    ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
+                        // Filtrer par plage de dates
+                        $query->whereBetween('created_at', [
+                            Carbon::parse($startDate)->startOfDay(),
+                            Carbon::parse($endDate)->endOfDay(),
+                        ]);
+                    })
+                    ->fromAgribusinessAndBuyer();
 
-                            $query->where('reference','like','%'.$search.'%');
-                            $query->orWhere('receiver','like','%'.$search.'%');
-                            $query->orWhere('sender','like','%'.$search.'%');
-                            $query->orWhere('amount','like','%'.$search.'%');
-                            
-                            $query->orWhereHas('user',function($query) use ($search){
-            
-                                 $query->orWhere('firstname','like','%'.$search.'%');
-                                 $query->orWhere('lastname','like','%'.$search.'%');
+                    if($this->selectedPayementMethod !=='tout'){
+                        if($this->selectedPayementMethod == 'en ligne'){
+                          $query->where('type','ONLINE');
+                        }else{
+                          $query->where('type','OFFLINE');
+                        }
+                      }
+        
 
-                            });
-                        })
-                        
-                        ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
-                            // Filtrer par plage de dates
-                            $query->whereBetween('created_at', [
-                                Carbon::parse($startDate)->startOfDay(),
-                                Carbon::parse($endDate)->endOfDay(),
-                            ]);
-                        });
-        }
+        return $query;
        
     }
 }

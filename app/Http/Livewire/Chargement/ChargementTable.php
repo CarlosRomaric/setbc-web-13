@@ -22,8 +22,12 @@ class ChargementTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'getStatus'
+    ];
     public $lot;
+    public $selectedStatus;
     public $usernametest;
 
     public array $sortNames = [
@@ -34,6 +38,17 @@ class ChargementTable extends DataTableComponent
         'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->selectedStatus = 'tout';
+    }
+
+    public function getStatus($value){
+        $this->selectedStatus = $value;
+        //dd($this->selectedStatus);
+    }
 
     protected string $tableName = 'lots';
 
@@ -103,21 +118,12 @@ class ChargementTable extends DataTableComponent
             Column::make('Référence','reference'),
             Column::make('Magasin','storage_id')
             ->format(function($value, $column, $row) {
-                if(isset($row->storages[0]))
-                {
-                    $storage = Storage::where('id','=',$row->storages[0]->id)->first();
-                    return $storage->name;
-                }else{
-                    return '';
+                if(isset( $row->storages->first()->name)){
+                    return $row->storages->first()->name;
                 }
-
+                
             }),
-            // Column::make('Utilisateur')
-            // ->format(function ($value, $column, $row) {
-            //     //dd(auth()->user()->firstname);
-            //     return $row->user->firstname.' '.$row->user->lastname;
-
-            // }),
+           
             Column::make('Quantité demandée (Kg)','quantity')
             ->format(function($value, $column, $row){
                 $data = $value;
@@ -212,21 +218,39 @@ class ChargementTable extends DataTableComponent
     {
         $usersCoop = User::where('agribusiness_id','=',auth()->user()->agribusiness_id)->get();
         $userCoopId = [];
+
         foreach ($usersCoop as $key => $value) {
             $userCoopId[] = $value->id;
         }
-        //dd($userCoopId);
 
         if (auth()->user()->type == "COOPERATIVE") {
 
             $chargements= Chargement::query()
-            ->orderByDesc('created_at')
-            ->whereIn('user_id', $userCoopId)
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference', 'like', '%'.$search.'%');
-                $query->where('quantity', 'like', '%'.$search.'%');
-            });
-           
+                                    ->orderByDesc('created_at')
+                                   
+                                    ->with('speculation','storages')
+                                    ->when($this->getFilter('search'), function ($query, $search) {
+                                        $query->where('reference', 'like', '%'.$search.'%')
+                                              ->orWhere('quantity', 'like', '%'.$search.'%')
+                                              ->orWhere('load_quantity', 'like', '%'.$search.'%')
+                                              ->orWhereHas('speculation',function($subquery) use ($search){
+                                                 $subquery->where('speculation_name','like','%'.$search.'%');
+                                              })
+                                              ->orWhereHas('storages',function($subquery) use ($search){
+                                                $subquery->where('name','like','%'.$search.'%');
+                                             });
+                                    })->whereIn('user_id', $userCoopId);
+
+                                    if($this->selectedStatus !=='tout'){
+                                        if($this->selectedStatus == 'en attente'){
+                                          $chargements->where('status','En attente');
+                                        }elseif($this->selectedStatus == 'terminé'){
+                                          $chargements->where('status','=','Terminé');
+                                        }else{
+                                            $chargements->where('status','=','En pause');
+                                        }
+                                      }
+                                    
             return $chargements;
         }
 
@@ -234,26 +258,41 @@ class ChargementTable extends DataTableComponent
             //dd()
             //$chargements = DB::table("chargements")->where('status','=','Terminé')->first();
             //dd($chargements);
-            return Chargement::query()
+            $chargements = Chargement::query()
             ->orderByDesc('created_at')
-            ->where('user_id', auth()->user()->id)
+           
             ->when($this->getFilter('search'), function ($query, $search) {
 
                  $query->where('reference', 'like', '%'.$search.'%');
                  $query->orWhere('quantity', 'like', '%'.$search.'%');
                  $query->orWhere('status', 'like', '%'.$search.'%');
                  $query->orWhere('created_at', 'like', '%'.$this->revertDate($search).'%');
+
                  $query->orWhereHas('speculation', function($query) use ($search){
                         $query->where('speculation_name', 'like','%'.$search.'%');
                  });
+                 $query->orWhereHas('storages', function($query) use ($search){
+                    $query->first()->where('name', 'like','%'.$search.'%');
+                 });
 
-            });
+            })->where('user_id', auth()->user()->id);
+
+            if($this->selectedStatus !=='tout'){
+                if($this->selectedStatus == 'en attente'){
+                  $chargements->where('status','En attente');
+                }elseif($this->selectedStatus == 'terminé'){
+                  $chargements->where('status','=','Terminé');
+                }else{
+                    $chargements->where('status','=','En pause');
+                }
+              }
+            return $chargements;
         }
 
         return Chargement::query()
             ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
-                // $query->where('delegation_name', 'like', '%'.$search.'%');
+                 $query->where('delegation_name', 'like', '%'.$search.'%');
             });
     }
 

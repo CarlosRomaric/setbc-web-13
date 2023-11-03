@@ -22,8 +22,8 @@ class RechargementTable extends DataTableComponent
     public $selectedStatus;
 
     protected $listeners = [
-        'refreshList' => 'query',
-        'getStatus'
+      'refreshList' => 'query',
+      'getStatus',
     ];
 
     public array $sortNames = [
@@ -37,11 +37,8 @@ class RechargementTable extends DataTableComponent
         //'destroySelected' => 'Suppression',
     ];
 
-    public function updatedSelectedStatus()
-    {
-        $this->resetPage();  
-    }
-
+ 
+   
     protected string $tableName = 'rechargements';
 
     public function __construct()
@@ -50,7 +47,10 @@ class RechargementTable extends DataTableComponent
         $this->selectedStatus = 'tout';
     }
 
-   
+    public function getStatus($value){
+        $this->selectedStatus = $value;
+        //dd($this->selectedStatus);
+    }
 
     public function mount()
     {
@@ -65,6 +65,7 @@ class RechargementTable extends DataTableComponent
         
     }
 
+   
     public function exportSelected()
     {
         $data = $this->getDataForExcel();
@@ -123,10 +124,7 @@ class RechargementTable extends DataTableComponent
 
         $this->resetAll();
     }
-
-    public function getStatus($code){
-        $this->selectedStatus = $code;
-    }
+    
 
     public function columns(): array
     {
@@ -150,7 +148,7 @@ class RechargementTable extends DataTableComponent
 
             Column::make('Statut','status')
                 ->format(function($value, $column, $row) {
-                    //dump($row->status);
+                  
                     if(isset($row->status) && ($row->status=="PENDING")){
 
                         $status = 'EN ATTENTE';
@@ -167,14 +165,14 @@ class RechargementTable extends DataTableComponent
 
             Column::make('Date de la demande','created_at')
                 ->format(function($value, $column, $row) {
-                    return date('d-m-Y H:i:s',strtotime($value));
+                    return date('Y-m-d H:i:s',strtotime($value));
                 })
                 ->sortable(),
 
             Column::make('Date de Traitement','updated_at')
                 ->format(function($value, $column, $row) {
                     if($row->status<>'PENDING'){
-                        return date('d-m-Y H:i:s',strtotime($value));
+                        return date('Y-m-d H:i:s',strtotime($value));
                     }
                 })
                 ->sortable(),
@@ -190,36 +188,34 @@ class RechargementTable extends DataTableComponent
     public function query(): Builder
     {
         $agribusiness_id = Auth::user()->agribusiness_id;
-        $statusFilter = $this->getFilter('status');
-        $query = Rechargement::query()
-            ->orderBy('created_at','DESC')
-        	->where('type','<>','POS')
-        	->orWhere('type','=',NULL)
-            ->with('user')
-            ->whereHas('user', function($query) use ($agribusiness_id){
-                $query->where('agribusiness_id','=',$agribusiness_id);
-            })
-            ->when($statusFilter === 'en attente', function ($query) {
-                $query->where('status', 'PENDING');
-            })
-            ->when($statusFilter === 'traité', function ($query) {
-                $query->where('status','<>','PENDING');
-            })
-            // ->when($this->getFilter('search'), function ($query, $search) {
-            //     $query->where('autor', 'like', '%'.$search.'%');
-            //     $query->orWhere('title', 'like', '%'.$search.'%');
-            //     $query->orWhere('amount', 'like', '%'.$search.'%');
-            //     $query->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
-            // });
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('autor', 'like', '%' . $search . '%')
-                        ->orWhere('title', 'like', '%' . $search . '%')
-                        ->orWhere('amount', 'like', '%' . $search . '%')
-                        ->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
-                });
-            });
-            
+        
+            $query = Rechargement::query()
+                        ->orderBy('created_at','DESC')
+                        ->where(function ($query) {
+                            $query
+                                ->where('type', 'BANQUE')
+                                ->orWhereNull('type');
+                        })
+                        ->with('user')
+                        ->when($this->getFilter('search'), function ($query, $search){
+                            $query->where(function ($query) use ($search) {
+                                $query->where('title', 'like', '%'.$search.'%' )
+                                      ->orWhere('amount', 'like',$search)
+                                      ->orWhere('autor', 'like',  '%'.$search.'%')
+                                      ->orWhereDate('created_at', '=', '%'.date('Y-m-d', strtotime($search)).'%');
+                            });
+
+                        })->whereHas('user', function($query) use ($agribusiness_id){
+                            $query->where('agribusiness_id','=',$agribusiness_id);
+                        });
+
+                        if($this->selectedStatus !=='tout'){
+                          if($this->selectedStatus == 'en attente'){
+                            $query->where('status','PENDING');
+                          }else{
+                            $query->where('status','<>','PENDING');
+                          }
+                        }
 
         return $query;
     }

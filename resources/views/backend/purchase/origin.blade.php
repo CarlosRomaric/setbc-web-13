@@ -5,7 +5,7 @@
       @else
        Hors ligne
     @endif
-		
+	
     </div>
     @if($row->status == 'PAYE')
         <div class="uppercase text-green-600 font-bold">
