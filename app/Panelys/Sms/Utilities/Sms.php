@@ -1,7 +1,7 @@
 <?php
 
 
-namespace App\Panelys\Sms\Utilities\Sms;
+namespace App\Panelys\Sms\Utilities;
 
 
 use Illuminate\Support\Facades\Http;

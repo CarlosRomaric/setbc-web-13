@@ -2,13 +2,14 @@
 
 namespace App\Http\Livewire\Adg;
 
-use App\Models\Agribusiness;
 use App\Models\Role;
 use App\Models\User;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use LivewireUI\Modal\ModalComponent;
+use Panelys\Sms\Sms;
+use App\Models\Agribusiness;
 use Illuminate\Support\Facades\Mail;
-use App\Utilities\OSms;
+use LivewireUI\Modal\ModalComponent;
+//use App\Utilities\OSms;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 
 class CreateAdg extends ModalComponent
@@ -57,10 +58,12 @@ class CreateAdg extends ModalComponent
         //dd($this->user);
         $this->user->save(); 
     
-    	$sms = new OSms();
+    	//$sms = new OSms();
+    	$sms = new Sms();
         
-        $sms->getTokenFromConsumerKey();
-        $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour espace d'administation ADG. Login: ".$this->user->username." Mot de passe: ".$this->password);
+        // $sms->getTokenFromConsumerKey();
+        // $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour espace d'administation ADG. Login: ".$this->user->username." Mot de passe: ".$this->password);
+        $sms->send([$this->user->phone], "[SETBC] Vos accès pour espace d'administation ADG. Login: ".$this->user->username." Mot de passe: ".$this->password);
    		
     	$data = ['user' => $this->user,'password'=>$this->password];
 
