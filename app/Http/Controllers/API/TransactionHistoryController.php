@@ -176,10 +176,10 @@ class TransactionHistoryController extends Controller
                         "code_scelle" => $purchaseItem->code,
                         "poids" => $purchaseItem->weight,
                         "valeur" => $purchaseItem->amount,
-                        "code_magasin" => isset($data->verifiedPurchase) ? $data->verifiedPurchase->storage->id : null,
-                        "date_reception" => isset($data->verifiedPurchase) ? date('d/m/Y H:i:s', strtotime($data->verifiedPurchase->updated_at)): null,
+                        "code_magasin" => isset($data->verifiedPurchase) ?$data->verifiedPurchase->storage->id  : null,
+                        "date_reception" => isset($data->verifiedPurchase) ?  date('d/m/Y H:i:s', strtotime($data->verifiedPurchase->updated_at)) : null,
                         //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
-                        "statut_sac" => isset($data->verifiedPurchase) ? "livré" : null
+                        "statut_sac" => isset($data->verifiedPurchase)?"livré": null
                     ];
                 }
 
@@ -277,9 +277,9 @@ class TransactionHistoryController extends Controller
                         "poids" => $purchaseItem->weight,
                         "valeur" => $purchaseItem->amount,
                         "code_magasin" => isset($data->verifiedPurchase) ? $data->verifiedPurchase->storage->id : null,
-                        "date_reception" => isset($data->verifiedPurchase) ? date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)): null,
+                        "date_reception" => isset($data->verifiedPurchase) ? date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)):null,
                         //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
-                        "statut_sac" => isset($data->verifiedPurchase) ? "livré" : null
+                        "statut_sac" => isset($data->verifiedPurchase) ?"livré":null
                     ];
                 }
 
@@ -372,10 +372,10 @@ class TransactionHistoryController extends Controller
                         "code_scelle" => $purchaseItem->code,
                         "poids" => $purchaseItem->weight,
                         "valeur" => $purchaseItem->amount,
-                        "code_magasin" =>  isset($data->verifiedPurchase) ? $data->verifiedPurchase->storage->id : null,
+                        "code_magasin" => isset($data->verifiedPurchase) ? $data->verifiedPurchase->storage->id : null,
                         "date_reception" => isset($data->verifiedPurchase) ? date('d/m/Y H:i:s', strtotime($purchaseItem->created_at)) : null,
                         //"date_reception" => date('d-m-Y H:i:s', strtotime($data->verifiedPurchase->purchase->created_at)),
-                        "statut_sac" => "livré"
+                        "statut_sac" => isset($data->verifiedPurchase) ? "livré" : null
                     ];
                 }
 
