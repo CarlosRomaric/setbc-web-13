@@ -61,7 +61,7 @@
                 <input required
                     class="appearance-none ci_mask block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.phone') ? ' border-red-500' : '' }} rounded
                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                    wire:model.lazy="user.phone" value="{{$user->phone}}"
+                    wire:model.lazy="user.phone" readonly value="{{ $user->phone }}"
                     name="phone" id="phone" type="text" placeholder="Numéro de téléphone">
                 @error('user.phone')
                 <p class="text-red-500 text-sm">{{ $message }}</p>

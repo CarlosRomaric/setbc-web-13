@@ -19,6 +19,7 @@ use App\Models\Purchase;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Auth\Access\AuthorizationException;
+use Panelys\Sms\Sms;
 
 class DashboardController extends Controller
 {
@@ -68,7 +69,8 @@ class DashboardController extends Controller
             'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
             'number_bags'=>$this->number_bags(),
             'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
-            'actual_stock'=>$this->actual_stock()/1000
+            'actual_stock'=>$this->actual_stock()/1000,
+            'balance_sms'=>$this->balance_sms()
 
         ];
     }
@@ -724,6 +726,11 @@ class DashboardController extends Controller
     	return redirect()->back();
     }
 
+    public function balance_sms(){
+        $sms = new Sms();
+        $balance_sms = json_decode($sms->balance());
+        return $balance_sms->balance;
+    }
 
     private function total_stock_storage()
     {

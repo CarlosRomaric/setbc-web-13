@@ -87,7 +87,7 @@ class RechargementPosTable extends DataTableComponent
             // }
           $data[]= [
             'Intitule'=>$row->title,
-            'Initiateur'=>$row->user->lastname.' '.$row->user->firstname,
+            'PDV'=>$row->user->lastname.' '.$row->user->firstname,
             'Montant (FCFA)'=>$row->amount,
             //'Statut'=>$status,
             'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
@@ -96,7 +96,7 @@ class RechargementPosTable extends DataTableComponent
      }else{
         $data[]= [
             'Intitule'=>'',
-            'Initiateur'=>'',
+            'PDV'=>'',
             'Montant (FCFA)'=>'',
             //'Statut'=>'',
             'Date de la Demande'=>'',
@@ -130,18 +130,27 @@ class RechargementPosTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Libellé','title')
+            
+            Column::make('Date de la demande','created_at')
+                ->format(function($value, $column, $row) {
+                    return view('backend.rechargement.date', compact('row'));
+                   
+                })
+                ->sortable(),
+
+            Column::make('REFERENCE','title')
             ->format(function($value, $column, $row){
-                return view('backend.rechargement.title', compact('row'));
+                //return view('backend.rechargement.title', compact('row'));
+                return $row->reference;
             })->addClass('w-64'),
            
-            Column::make('Montant','amount')
+            Column::make('MONTANT','amount')
                 ->format(function($value, $column, $row) {
                     return format_amount($value).' FCFA';
                 })
                 ->sortable(),
                 
-            Column::make('Initiateur','autor')
+            Column::make('POINT DE VENTE','autor')
                 ->format(function($value, $column, $row) {
                     //dump($row);
                     //return $row->user->lastname.' '.$row->user->firstname;
@@ -160,11 +169,6 @@ class RechargementPosTable extends DataTableComponent
             //     })
             //     ->sortable(),
 
-            Column::make('Date de la demande','created_at')
-                ->format(function($value, $column, $row) {
-                    return date('d-m-Y H:i:s',strtotime($value));
-                })
-                ->sortable(),
                
            
         ];

@@ -2,13 +2,14 @@
 
 namespace App\Http\Livewire\Delegue;
 
-use App\Models\Agribusiness;
 use App\Models\Role;
 use App\Models\User;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use LivewireUI\Modal\ModalComponent;
-use Illuminate\Support\Facades\Mail;
+use Panelys\Sms\Sms;
 use App\Utilities\OSms;
+use App\Models\Agribusiness;
+use Illuminate\Support\Facades\Mail;
+use LivewireUI\Modal\ModalComponent;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class CreateDelegue extends ModalComponent
 {
@@ -59,9 +60,10 @@ class CreateDelegue extends ModalComponent
         
         $this->user->save(); 
     
-    	$sms = new OSms();
-        $sms->getTokenFromConsumerKey();
-        $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
+    	$sms = new Sms();
+        //$sms->getTokenFromConsumerKey();
+        //$sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
+        $sms->send([$this->user->phone],'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$this->user->username." Mot de passe: ".$this->password);
    		
     	$data = ['user' => $this->user,'password'=>$this->password];
 

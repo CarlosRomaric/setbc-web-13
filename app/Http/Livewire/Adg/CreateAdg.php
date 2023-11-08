@@ -2,13 +2,14 @@
 
 namespace App\Http\Livewire\Adg;
 
-use App\Models\Agribusiness;
 use App\Models\Role;
 use App\Models\User;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use LivewireUI\Modal\ModalComponent;
+use Panelys\Sms\Sms;
+use App\Models\Agribusiness;
 use Illuminate\Support\Facades\Mail;
-use App\Utilities\OSms;
+use LivewireUI\Modal\ModalComponent;
+//use App\Utilities\OSms;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 
 class CreateAdg extends ModalComponent
@@ -26,7 +27,7 @@ class CreateAdg extends ModalComponent
         'user.reference' => 'required|string|unique:users,reference',
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
-        //'user.email' => 'email|unique:users,email|nullable',
+        'user.email' => 'email|unique:users,email|nullable',
         //'user.username' => 'required|unique:users,username',
         'user.phone' => 'required|unique:users,phone|numeric|digits:10',
         // 'password' => 'required|min:4|same:password_confirmation',
@@ -44,7 +45,8 @@ class CreateAdg extends ModalComponent
         $this->validate();
         $this->loading = true;
         $this->password = $this->user->phone;
-        $this->user->email = $this->user->phone.'@setbc.ci';
+        $this->user->email = $this->user->email;
+        //$this->user->email = $this->user->phone.'@setbc.ci';
         $this->user->username = $this->user->phone;
         $this->user->password = bcrypt($this->password);
         $this->user->type = "ADG";
@@ -57,17 +59,19 @@ class CreateAdg extends ModalComponent
         //dd($this->user);
         $this->user->save(); 
     
-    	$sms = new OSms();
+    	//$sms = new OSms();
+    	$sms = new Sms();
         
-        $sms->getTokenFromConsumerKey();
-        $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour espace d'administation ADG. Login: ".$this->user->username." Mot de passe: ".$this->password);
+        // $sms->getTokenFromConsumerKey();
+        // $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "[SETBC] Vos accès pour espace d'administation ADG. Login: ".$this->user->username." Mot de passe: ".$this->password);
+        $sms->send([$this->user->phone], "[SETBC] Vos accès pour espace d'administation ADG. Login: ".$this->user->username." Mot de passe: ".$this->password);
    		
     	$data = ['user' => $this->user,'password'=>$this->password];
 
-		//Mail::send('backend.user.mail', $data, function($message)
-	    //	{
-    	//	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte délégué');
-		//});
+		// Mail::send('backend.user.mail', $data, function($message)
+	    // 	{
+    	// 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte du gestionnaire de chargement');
+		// });
     
         $this->user->roles()->sync(Role::whereName('ADG')->first()->id);
 

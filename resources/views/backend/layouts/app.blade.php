@@ -150,6 +150,11 @@
     }
 </style>
 <div class="flex relative" x-data="{navOpen: false}">
+<?php
+    use Panelys\Sms\Sms;
+    $sms = new Sms();
+    $balance_sms = json_decode($sms->balance());
+?>
 
     @include('backend.partials.sidebar')
 
@@ -170,7 +175,7 @@
                     @endif
                     @yield('section-title')
                 </h1>
-                <div class=" items-center">
+                <div class="items-center">
                     @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue() || auth()->user()->isAgribusinessAdminSupervieur())
                         <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                     @endif
@@ -189,8 +194,15 @@
                     @if (auth()->user()->isDeveloper())
                         <h1 class="text-base font-semibold pt-2 pb-6">DEVELOPERS</h1>
                     @endif
+                   
                 </div>
+                
+               
+                
             </div>
+            
+            
+
 			@php
 				$link = explode('/',url()->current())[5] ?? '';
 				$link2 =  explode('/',url()->current())[3] ?? '';
