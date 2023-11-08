@@ -130,19 +130,27 @@ class RechargementPosTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Libellé','title')
+            
+            Column::make('Date de la demande','created_at')
+                ->format(function($value, $column, $row) {
+                    return view('backend.rechargement.date', compact('row'));
+                    return date('Y-m-d',strtotime($value));
+                })
+                ->sortable(),
+
+            Column::make('REFERENCE','title')
             ->format(function($value, $column, $row){
                 //return view('backend.rechargement.title', compact('row'));
                 return $row->reference;
             })->addClass('w-64'),
            
-            Column::make('Montant','amount')
+            Column::make('MONTANT','amount')
                 ->format(function($value, $column, $row) {
                     return format_amount($value).' FCFA';
                 })
                 ->sortable(),
                 
-            Column::make('PDV','autor')
+            Column::make('POINT DE VENTE','autor')
                 ->format(function($value, $column, $row) {
                     //dump($row);
                     //return $row->user->lastname.' '.$row->user->firstname;
@@ -161,11 +169,6 @@ class RechargementPosTable extends DataTableComponent
             //     })
             //     ->sortable(),
 
-            Column::make('Date de la demande','created_at')
-                ->format(function($value, $column, $row) {
-                    return date('d-m-Y H:i:s',strtotime($value));
-                })
-                ->sortable(),
                
            
         ];
