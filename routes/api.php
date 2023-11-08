@@ -55,12 +55,14 @@ Route::prefix('v1/')->group(function () {
     Route::get('simbox',[SimboxController::class,'me']);
 
 	Route::get('farmers', [FarmerController::class, 'index']);
+    Route::post('farmers/cards',[FarmerController::class,'cards']);
 	Route::get('farmers-archive', [FarmerArchiveController::class, 'index']);
 	Route::get('farmers-hash', [FarmerHashController::class, 'index']);
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
 
     Route::get('purchases', [PurchaseController::class, 'index']);
     Route::post('purchase/store', [PurchaseController::class, 'store']);
+    Route::put('/purchase/{id}', [PurchaseController::class,'update']);
     Route::post('depotvente/store',[DepotventeController::class,'store']);
     Route::post('depotvente/sms',[DepotventeController::class,'storeFromSms']);
     Route::get('depotvente/limite',[DepotventeController::class,'limite']);

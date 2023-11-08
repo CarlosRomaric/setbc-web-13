@@ -37,6 +37,52 @@ class FarmerController extends Controller
             ]);
     }
 
+    public function cards(Request $request)
+    {
+        $identifier = $request->input('identifier');
+        $active = $request->input('active'); // Default to false if not provided
+    
+        $farmer = Farmer::where('identifier', $identifier)->first();
+    
+        if (!is_null($farmer)) {
+    
+
+            if ($active == false) {
+                if (strpos($farmer->phone, '99') === 0) {
+                    return response()->json([
+                        'code' => 200,
+                        'message' => 'Farmer is already blocked'
+                    ]);
+                }
+                // Add '99' prefix to phone number
+                $farmer->phone = '99' . $farmer->phone;
+                $farmer->save();
+                return response()->json([
+                    'code' => 200,
+                    'message' => 'Farmer was deactivated'
+                ]);
+            } else {
+
+                // Remove '99' prefix if it exists
+                $farmer->phone = ltrim($farmer->phone, '99');
+                $farmer->save();
+                return response()->json([
+                    'code' => 200,
+                    'message' => 'Farmer was activated'
+                ]);
+            }
+    
+
+
+        } else {
+            return response()->json([
+                'code' => 404,
+                'message' => 'Farmer not found'
+            ], 404);
+        }
+    }
+    
+
     public function findByIdentifier(Request $request, $identifier)
     {
         $farmer = Farmer::query()
