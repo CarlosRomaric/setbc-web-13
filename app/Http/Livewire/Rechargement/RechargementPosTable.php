@@ -134,7 +134,7 @@ class RechargementPosTable extends DataTableComponent
             Column::make('Date de la demande','created_at')
                 ->format(function($value, $column, $row) {
                     return view('backend.rechargement.date', compact('row'));
-                    return date('Y-m-d',strtotime($value));
+                   
                 })
                 ->sortable(),
 
