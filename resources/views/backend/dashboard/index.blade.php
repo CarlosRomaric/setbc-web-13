@@ -8,6 +8,8 @@
             <small>Le mot de passe actuel est celui par défaut, merci de le modifier <b><a href="{{route('backend.users.password')}}" >ici</a></b></small>
         </div>
     @endif
+
+   
     
 
     @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isAgribusinessAdg() && !auth()->user()->isAgribusinessAdminSupervieur())
@@ -129,7 +131,7 @@
             <div class="col-md-4"> 
                 <h4><b>TRANSACTIONS</b></h4>
              
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <!-- <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row"> -->
                     <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <a class="flex" href="{{ route('backend.purchases.index') }}" style="width:100%">
@@ -155,7 +157,7 @@
 
                             </div>
                             <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-s">Nombre de transactions</p>
+                                <p class="text-xs text-gray-400 uppercase g-l">Nombre de transactions</p>
                                 <div class="flex items-center space-x-2">
                                     <h1 class="text-xl font-semibold g-title-s" >{{ $data['total_purchase'] }}</h1>
                                 </div>
@@ -163,7 +165,7 @@
 
                         </a>
                     </div>
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <!-- <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <a class="flex" href="{{ route('backend.purchases.index') }}" style="width:100%">
                             <div class="fa-icon ">
@@ -219,8 +221,8 @@
                             </div>
 
                         </a>
-                    </div>
-                </div>
+                    </div> -->
+                <!-- </div> -->
                 <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                     <div class="fa-icon ">

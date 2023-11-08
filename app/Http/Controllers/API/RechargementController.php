@@ -80,7 +80,7 @@ class RechargementController extends Controller
                 $rechargement->user_id = User::where('agribusiness_id',$agribusiness->id)->where('type','cooperative')->get()->first()->id;
                 $rechargement->autor = "Rechargement Par Dealer";
                 $rechargement->date = $request->date;
-                $rechargement->title = $request->title;
+                $rechargement->title = (isset($request->phoneNumber)) ? $request->phoneNumber: $request->pos_id;
                 $rechargement->amount = $request->amount;
                 $rechargement->supply_amount = $request->amount;
                 $rechargement->status = $request->status;
