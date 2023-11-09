@@ -465,8 +465,9 @@
                
            
         </div>
-        @endif
+      
         @endcanany
+        @endif
 
         <!-- PROFILE -->
         
