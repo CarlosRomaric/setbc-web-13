@@ -87,6 +87,47 @@ class PurchaseController extends Controller
         return $reference;
     }
 
+    public function update(Request $request, $id)
+    {
+        $purchase = Purchase::where('reference', $id)->first();
+        $paiement_failed = PaiementFailed::where('reference', $id)->first();
+    
+        if (!$purchase) {
+            return response()->json([
+                'code' => 404,
+                'message' => 'Purchase not found'
+            ], 404);
+        }
+    
+        if (!$paiement_failed) {
+            return response()->json([
+                'code' => 404,
+                'message' => 'PaiementFailed not found'
+            ], 404);
+        }
+    
+        if ($purchase->status === 'PAYE') {
+            return response()->json([
+                'code' => 400,
+                'message' => 'Purchase is already marked as PAYE'
+            ], 400);
+        }
+        
+        // Update purchase status
+        $purchase->status = 'PAYE';
+        $purchase->reference = $request->input('reference', $id);
+        $purchase->save();
+        
+        // Delete PaiementFailed record
+        $paiement_failed->delete();
+    
+        return response()->json([
+            'code' => 200,
+            'message' => 'Purchase updated successfully'
+        ]);
+    }
+    
+
     /**
      * @param Request $request
      * @return JsonResponse

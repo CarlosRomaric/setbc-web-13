@@ -71,6 +71,7 @@ class AnalystController extends Controller
                 {
                     $montant_recharge = $this->total_rechargement[$agri->pos_id];
                     $montant_push = $this->getMontantPush($agri);
+                    $montant_recharge_pos = $this->getRechargementPos($agri);
                     $montant_total = $this->getMontantTotal($agri);
                     $cooperative_solde = $this->getSoldePush($agri);
                     $data = [
@@ -79,6 +80,7 @@ class AnalystController extends Controller
                         'reference'=>$agri->reference,
                         'name'=>$agri->name,
                         'montant_recharge'=>$montant_recharge,
+                        'montant_recharge_pos'=>$montant_recharge_pos,
                         'transactions'=>$this->getTransactions($agri),
                         'montant_push'=>$montant_push,
                         'montant_espece'=>$montant_total-$montant_push,
@@ -89,9 +91,7 @@ class AnalystController extends Controller
                         'paiement_en_attentes'=>$this->getPaiementEnAttent($agri),
                         'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,                  
                     ];
-                    $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_cooperative'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
-    
-        
+                    $data['difference'] = (int)$data['montant_recharge'] + $data['montant_recharge_pos'] - ((int)$data['solde_cooperative'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
                     array_push($arrayData,$data);
                 }else{
                     $montant_push = $this->getMontantPush($agri);
@@ -158,6 +158,44 @@ class AnalystController extends Controller
 
 
     }
+
+
+
+public function getRechargementPos($agri)
+{
+    try {
+        // Create a comma-separated list of placeholders for the IN clause
+        $pos_ids = implode(',', [$agri->pos_id]);
+        
+        // SQL query to get the sum of amount from t_va_transaction with sens='c' for multiple POS IDs
+        $query = "
+            SELECT p.id AS pos_id, SUM(vt.amount) AS total_amount
+            FROM t_pos AS p
+            JOIN t_pos_employee AS pe ON p.id = pe.pos_id
+            JOIN t_virtual_account AS va ON pe.virtual_account_id = va.id
+            JOIN t_va_transaction AS vt ON va.`number` = vt.account_va
+            WHERE p.id IN ($pos_ids)
+            AND vt.sens = 'C'
+            AND vt.creation_date >='2023-06-12 00:00:00'
+            AND vt.transaction_type = 8
+            AND vt.label = 'TRANSFER DEALER VERS COOPERATIVE'
+            GROUP BY p.id
+        ";
+
+        // Use Laravel's DB facade to execute the query with bindings
+        $results = DB::connection('mysql_push')->select($query);
+
+        if (!empty($results)) {
+            return $results[0]->total_amount;
+        } else {
+            Log::info("No records found for the specified POS IDs with sens='C'");
+        }
+    } catch (\Exception $e) {
+        // Handle exceptions and return an error response
+        Log::info(json_encode($e));
+    }
+}
+
 
 
     public function getPaiementEnAttent($agri)

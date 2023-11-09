@@ -14,8 +14,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Log;
-use Junges\Kafka\Facades\Kafka;
-use Junges\Kafka\Message\Message;
+// use Junges\Kafka\Facades\Kafka;
+// use Junges\Kafka\Message\Message;
 
 class ChargementController extends Controller
 {
@@ -123,20 +123,20 @@ class ChargementController extends Controller
                 }
             }
 
-            if($chargement->status=='Terminé')
-            {
-                $chargement_message = new Message(
-                    headers: [],
-                    body: $chargement->toArray(),
-                    key: 'kafka key here'  
-                );
+            // if($chargement->status=='Terminé')
+            // {
+            //     $chargement_message = new Message(
+            //         headers: [],
+            //         body: $chargement->toArray(),
+            //         key: 'kafka key here'  
+            //     );
         
-                $producer = Kafka::publishOn('chargement')
-                ->withMessage($chargement_message);
+            //     $producer = Kafka::publishOn('chargement')
+            //     ->withMessage($chargement_message);
                 
-                $producer->send();
+            //     $producer->send();
 
-            }
+            // }
 
 
 

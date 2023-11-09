@@ -47,17 +47,25 @@ class CreateFarmerAndSealedFileCommand extends Command
 
         try {
             foreach ($departments as $department) {
+                $this->info("Department ".$department->name .":");
+
                 if (in_array($type, ['all', 'farmer'])) {
                     Artisan::call('zip:farmer', [
                         '--departement' => $department->name
                     ]);
                 }
+                $this->info("Farmers of ".$department->name ." has been zipped successfully.");
+                gc_collect_cycles();
+                sleep(1);
+                // if (in_array($type, ['all', 'sealed'])) {
+                //     Artisan::call('zip:sealed', [
+                //         '--departement' => $department->name
+                //     ]);
+                // }
 
-                if (in_array($type, ['all', 'sealed'])) {
-                    Artisan::call('zip:sealed', [
-                        '--departement' => $department->name
-                    ]);
-                }
+                $this->info("Sealeds of ".$department->name ." has been zipped successfully.");
+                gc_collect_cycles();
+                sleep(1);
             }
 
             $this->info("The zip files for 'farmers' and 'sealeds' were created successfully.");

@@ -22,10 +22,9 @@ class PreventSameRequestSync
     {
 
 
-        // $key = $request->input('id');
         $key = $request->input('farmer_id');
         $maxRequests = 1; // Adjust as needed
-        $expirationSeconds = 60; // Adjust as needed
+        $expirationSeconds = 120; // Adjust as needed
 
         $obj = json_encode([
             'farmer_id'=>$request->input('farmer_id'),
