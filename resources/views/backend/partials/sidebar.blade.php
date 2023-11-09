@@ -432,7 +432,10 @@
                 @endcanany
             </div>
         </div>
-
+        @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
+        @canany(['NOMBRE SMS RESTANTS'])
+            
+       
         <div class="text-gray-200 border-t border-customPrimary-light rounded flex items-center pl-3 pt-2">
            
                 <a href="#" class="block px-2 pt-0 flex items-center space-x-1 text-white">
@@ -462,6 +465,8 @@
                
            
         </div>
+        @endif
+        @endcanany
 
         <!-- PROFILE -->
         
