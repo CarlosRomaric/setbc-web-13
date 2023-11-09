@@ -14,7 +14,7 @@ use App\Models\Sealed;
 use App\Models\PurchaseContentious;
 use App\Models\Depotvente;
 use Carbon\Carbon;
-use Panelys\Sms\Facades\Sms;
+use PaneFlys\Sms\Facades\Sms;
 use App\Jobs\SendSmsJob;
 
 

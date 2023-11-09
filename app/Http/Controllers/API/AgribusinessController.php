@@ -11,6 +11,7 @@ use App\Models\Role;
 use Illuminate\Http\Request;
 use App\Http\Requests\API\PosIdUpdateRequest;
 use App\Utilities\OSms;
+use Panelys\Sms\Sms;
 use Illuminate\Support\Facades\Mail;
 use Carbon\Carbon;
 
@@ -126,9 +127,11 @@ class AgribusinessController extends Controller
 			$user->buyer_id = null;
 			$user->is_active = 1;
 			$user->password = bcrypt($agribusiness_sign->deleguecontact);
-			$sms = new OSms();
-			$sms->getTokenFromConsumerKey();
-			$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
+			//$sms = new OSms();
+			$sms = new Sms();
+			//$sms->getTokenFromConsumerKey();
+			//$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
+			$sms->send([$user->phone], "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
 
     		$data = ['user' => $user, 'password' => $user->phone];
 

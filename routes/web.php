@@ -51,6 +51,7 @@ use App\Http\Controllers\API\AnalystController;
 */
 
 Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
+//Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
 Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
 Route::post('signup-step-2', [LoginController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
 
@@ -62,8 +63,9 @@ Route::name('backend.')->group(function () {
         Route::get('/login', [LoginController::class, 'showLoginForm']);
         Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
         Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
-        Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
-        Route::get('/signup-step-2', [LoginController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
+        //Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
+        Route::get('/inscription', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
+        Route::get('/inscription_', [LoginController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
         Route::post('login', [LoginController::class, 'login'])->name('auth.login');
         Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');
         Route::post('restore', [LoginController::class, 'restore'])->name('auth.restore');

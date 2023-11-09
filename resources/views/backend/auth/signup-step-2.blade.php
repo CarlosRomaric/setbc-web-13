@@ -92,7 +92,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="phone_pca" class="text-blue col-md-6 text-end text-right py-2">Contact <i class="text-danger mr-3">*</i>: </label>
+                                <label for="phone_pca" class="text-blue col-md-6 text-end text-right py-2">Contact <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 phone_pca">
                                     <input type="text" name="phone_pca" id="phone_pca" class=" ci-phone input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon-phone" value="{{ old('phone_pca') }}" alt="Icône">
@@ -104,7 +104,7 @@
                         </div>
                         <div class="col col-md-6">
                             <div class="form-group  row my-3">
-                                <label for="type_piece_pca" class="text-blue col-md-6 text-end text-right py-2">Type de pièce <i class="text-danger mr-3">*</i>: </label>
+                                <label for="type_piece_pca" class="text-blue col-md-6 text-end text-right py-2">Type de pièce <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 type_piece_pca">
                                     <select id="type_piece_pca" name="type_piece_pca" class="select2 input-custom form-control">
                                         <option value=""></option>
@@ -124,7 +124,7 @@
                                         <input type="file" name="picture_front_identity_document_pca"  id="picture_front_identity_document_pca" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="picture_front_identity_document_pca" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div>  
                             </div>
                             <div class="form-group  row my-3" id="input-back-identity-pca">
@@ -135,7 +135,7 @@
                                         <input type="file" name="picture_back_identity_document_pca"  id="picture_back_identity_document_pca" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="picture_back_identity_document_pca" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div> 
                             </div>
 
@@ -192,7 +192,7 @@
 
                         <div class="col col-md-6">
                             <div class="form-group  row my-3">
-                                <label for="type_piece_gerant" class="text-blue col-md-6 text-end text-right py-2">Type de pièce <i class="text-danger mr-3">*</i>: </label>
+                                <label for="type_piece_gerant" class="text-blue col-md-6 text-end text-right py-2">Type de pièce <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 type_piece_gerant">
                                     <select id="type_piece_gerant" name="type_piece_gerant" class="select2 input-custom form-control">
                                         <option value=""></option>
@@ -210,7 +210,7 @@
                                         <input type="file" name="portrait_photo_manager"  id="portrait_photo_manager" class="hidden-file-input" onchange="updateFilename(this)">
                                         <label for="portrait_photo_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div>  
                             </div>
 
@@ -222,18 +222,18 @@
                                         <input type="file" name="picture_front_identity_document_manager"  id="picture_front_identity_document_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="picture_front_identity_document_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div>  
                             </div>
                             <div class="form-group picture_back_identity_document_manager row my-3" id="input-back-identity-manager">
-                                <label for="picture_back_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso)  :</label>
+                                <label for="picture_back_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso) :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="picture_back_identity_document_manager"  id="picture_back_identity_document_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="picture_back_identity_document_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div> 
                             </div>
 
@@ -314,7 +314,7 @@
                                             <input type="file" name="picture_front_identity_document_focal_point"  id="picture_front_identity_document_focal_point" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
                                             <label for="picture_front_identity_document_focal_point" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                         </div>
-                                        <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
+                                        <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                     </div>  
                                 </div>
 
@@ -326,7 +326,7 @@
                                             <input type="file" name="picture_back_identity_document_focal_point"  id="picture_back_identity_document_focal_point" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
                                             <label for="picture_back_identity_document_focal_point" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                         </div>
-                                        <small class="text-gray">Fichier autorisés png,jpeg  (Taille maximale 2Mo)</small>
+                                        <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                     </div> 
                                 </div>
 

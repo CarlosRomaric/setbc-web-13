@@ -75,7 +75,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="name" class="text-blue col-md-6 text-end text-right py-2">Dénomination : <i class="text-danger mr-3">*</i></label>
+                                <label for="name" class="text-blue col-md-6 text-end text-right py-2">Dénomination  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 name" >
                                     <input type="text" name="name"  value="{{ old('name') }}" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -83,7 +83,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="sigle" class="text-blue col-md-6 text-end text-right py-2">Sigle : <i class="text-danger mr-3">*</i></label>
+                                <label for="sigle" class="text-blue col-md-6 text-end text-right py-2">Sigle  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 sigle">
                                     <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -93,7 +93,7 @@
                           
 
                             <div class="form-group  row my-3">
-                                <label for="delegation_id" class="text-blue col-md-6 text-end text-right py-2">Délégation régionale <i class="text-danger mr-3">*</i> : </label>
+                                <label for="delegation_id" class="text-blue col-md-6 text-end text-right py-2">Délégation régionale <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 delegation_id">
                                     <select id="delegation_id" name="delegation_id" class="select2 input-custom form-control">
                                         <option value=""></option>
@@ -106,7 +106,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="departement_id" class="text-blue col-md-6 text-end text-right py-2">Département du siège <i class="text-danger mr-3">*</i> : </label>
+                                <label for="departement_id" class="text-blue col-md-6 text-end text-right py-2">Département du siège <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 departement">
                                     <select  name="departement" id="departement_id" class="select2 input-custom form-control">
                                         <option value=""></option>
@@ -116,7 +116,7 @@
                             </div>
 
                             <div class="form-group  row my-3">
-                                <label for="sous_prefecture" class="text-blue col-md-6 text-end text-right py-2">Sous-préfecture du siège : </label>
+                                <label for="sous_prefecture" class="text-blue col-md-6 text-end text-right py-2">Sous-préfecture du siège <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 sous_prefecture">
                                     <input type="text" name="sous_prefecture" id="sous_prefecture" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
@@ -211,9 +211,9 @@
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="photo_commercial_register"  id="photo_commercial_register" class="hidden-file-input" onchange="updateFilename(this)">
-                                        <label for="photo_commercial_register" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                        <label for="photo_commercial_register" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png, jpeg, pdf  (Taille maximale 2 Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png, jpeg, pdf  (Taille maximale 2 Mo)</small>
                                 </div>  
                             </div>
 
@@ -223,9 +223,9 @@
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="photo_dfe"  id="photo_dfe" class="hidden-file-input" onchange="updateFilename(this)">
-                                        <label for="photo_dfe" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                        <label for="photo_dfe" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés png, jpeg, pdf  (Taille maximale 2 Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png, jpeg, pdf  (Taille maximale 2 Mo)</small>
                                 </div>  
                             </div>
 
@@ -255,14 +255,14 @@
 
 
                             <div class="form-group  row my-3">
-                                <label for="producers_file" class="text-blue col-md-6 text-end text-right py-2">Fichier des producteurs <i class="text-danger mr-3">*</i> : </label>
+                                <label for="producers_file" class="text-blue col-md-6 text-end text-right py-2">Fichier des producteurs : </label>
                                 <div class="col-md-6 producers_file">
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
                                         <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)">
-                                        <label for="producers_file" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Pacourir</label>
+                                        <label for="producers_file" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichier autorisés xls, csv, xlsx (Taille Maximale 20 Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés xls, csv, xlsx (Taille Maximale 20 Mo)</small>
                                 </div>  
                             </div>
 
@@ -433,7 +433,7 @@
 
                         success: function(response){
                             formCoop[0].reset();
-                            window.location = "{{ route('backend.auth.signup-step-2') }}";
+                            window.location = "{{ route('backend.auth.showSignUpFormCoop-2') }}";
                             // Swal.fire({
                             //     icon: 'success',
                             //     title: 'Cliquez sur ok pour passer a l\'étape suivante',
