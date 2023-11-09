@@ -134,7 +134,10 @@ class LoginController extends Controller
     }
 
     public function showSignUpFormCoopStepTwo()
-    {
+    { 
+        if((session()->get('infoCoop')==null)){
+                return redirect()->to('/sign-up');
+        }
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
         {
@@ -495,6 +498,7 @@ class LoginController extends Controller
                 //$data['producers_file'] = 'fichier-producteurs/' . $fichier->getClientOriginalName();
                 $data['producers_file'] = 'fichier-producteurs/'.$fichier->hashName();
             }
+            $data['step-1'] = 'ok';
             session()->push('infoCoop', $data, 120);
             //dd(session()->get('infoCoop')[0]);
             if(!empty(session()->get('infoCoop'))){
@@ -611,7 +615,7 @@ class LoginController extends Controller
         
         /**------------- */
         $myRequest = session()->get('infoCoop')[0];
-       
+        
         /**Cooperative */
         $delegation = Delegation::where('identifier','=',$myRequest['delegation_id'])->first();
         $agribusiness_sign = new AgribusinessSign;
@@ -685,7 +689,7 @@ class LoginController extends Controller
             Log::info("inside the else");
             $agribusiness_sign->deleguelastname = $request->deleguelastname;
             $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
-            $agribusiness_sign->deleguecontact = $request->deleguecontact;
+            $agribusiness_sign->deleguecontact =  str_replace(' ','',$request->deleguecontact);
             $agribusiness_sign->delegueemail = $request->delegueemail;
 
             $agribusiness_sign->picture_front_identity_document_focal_point = (!empty($request->picture_front_identity_document_focal_point)) ? $request->picture_front_identity_document_focal_point->store('piece-recto-identite-point-focal','public'):'';
