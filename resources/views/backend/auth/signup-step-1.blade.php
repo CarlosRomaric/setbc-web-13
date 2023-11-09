@@ -433,7 +433,7 @@
 
                         success: function(response){
                             formCoop[0].reset();
-                            window.location = "{{ route('backend.auth.signup-step-2') }}";
+                            window.location = "{{ route('backend.auth.showSignUpFormCoop-2') }}";
                             // Swal.fire({
                             //     icon: 'success',
                             //     title: 'Cliquez sur ok pour passer a l\'étape suivante',

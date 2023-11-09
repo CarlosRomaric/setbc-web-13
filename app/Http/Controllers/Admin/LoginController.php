@@ -136,7 +136,7 @@ class LoginController extends Controller
     public function showSignUpFormCoopStepTwo()
     { 
         if((session()->get('infoCoop')==null)){
-                return redirect()->to('/sign-up');
+                return redirect()->to('/inscription');
         }
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
