@@ -13,6 +13,8 @@ class VerifyCsrfToken extends Middleware
      */
     protected $except = [
         'livewire/*',
-        'sign-up'
+        'sign-up',
+        'inscription',
+        'inscription_'
     ];
 }
