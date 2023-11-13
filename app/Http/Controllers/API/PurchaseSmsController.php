@@ -114,7 +114,7 @@ class PurchaseSmsController extends Controller
 
         	$date = Carbon::now()->format('d/m/Y H:i:s');
 
-            $addresses = [$farmerPhoneNumber, $user->phone, '0748900455','0710245525'];
+            $addresses = [$farmerPhoneNumber, $user->phone,'0710245525'];
 
             $content = "Recu d'achat {$purchaseSms->year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
             //Sms::send($addresses, $content);
@@ -131,7 +131,7 @@ class PurchaseSmsController extends Controller
 	private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agentNumber, $purchaseSms)
     {
     	try {
-            $addresses = [$agentNumber, $farmer->phone, '0748900455', '0710245525'];
+            $addresses = [$agentNumber, $farmer->phone, '0710245525'];
             $content = "Le paiement de $amount XOF ($quantity Kg de {$purchaseSms->year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support.";
             //Sms::send($addresses, $content);
         	SendSmsJob::dispatch($addresses, $content);

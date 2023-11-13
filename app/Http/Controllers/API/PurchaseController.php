@@ -214,10 +214,10 @@ class PurchaseController extends Controller
 
             	//$addresses = [$farmer->phone, '0748900455', '0709851750'];
                 if (env('APP_ENV') == 'qa') {
-                    $addresses = ['0748900455','0710245525'];
+                    $addresses = ['0710245525'];
 
                 } else {
-                    $addresses = [$farmer->phone,'0710245525','0748900455','0748434929'];
+                    $addresses = [$farmer->phone,'0710245525','0748434929'];
                 }
             	$content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
             	//Sms::send($addresses, $content);
@@ -280,7 +280,7 @@ class PurchaseController extends Controller
 	private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year)
     {
     	try {
-            $addresses = [$agent->phone, $farmer->phone, '0748900455', '0710245525','0748434929'];
+            $addresses = [$agent->phone, $farmer->phone, '0710245525','0748434929'];
 
             $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support.";
             //Sms::send($addresses, $content);
@@ -427,7 +427,7 @@ class PurchaseController extends Controller
         		$date = Carbon::now()->format('d/m/Y H:i');
 
         		try {
-            		$addresses = [$farmer->phone, '0748900455', '0710245525','0748434929'];
+            		$addresses = [$farmer->phone, '0710245525','0748434929'];
             		$content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
                 	//Sms::send($addresses, $content);
                 	SendSmsJob::dispatch($addresses, $content);

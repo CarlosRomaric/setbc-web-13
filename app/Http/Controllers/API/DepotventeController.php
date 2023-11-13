@@ -202,10 +202,10 @@ class DepotventeController extends Controller
 
             //$addresses = [$farmer->phone, '0748900455', '0709851750'];
             if (env('APP_ENV') == 'qa') {
-                $addresses = ['0748900455','0710245525'];
+                $addresses = ['0710245525'];
 
             } else {
-                $addresses = [$farmer->phone,'0710245525','0748900455',];
+                $addresses = [$farmer->phone,'0710245525',];
             }
             $date = Carbon::now()->format('d/m/Y H:i');
 
