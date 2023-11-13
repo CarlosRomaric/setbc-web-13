@@ -216,7 +216,7 @@ class ChargementController extends Controller
                 "nombre_sacs" => $chargement->chargementItems->count(),
                 "fournisseur_id" => $chargement->user->agribusiness->reference,
                 "traite_id" => ($chargement->speculation->speculation_name == "Café") ? 1 : (($chargement->year->type == "Grande campagne") ? 1 : 2),
-                "campagne_id" => 22,
+                "campagne_id" => $chargement->year->ccc_id,
                 // "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
                 // "chargements_items" => $chargement_items,
             ];
