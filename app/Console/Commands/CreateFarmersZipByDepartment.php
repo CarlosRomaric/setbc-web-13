@@ -8,9 +8,8 @@ use App\Actions\CreateZipFileFromQuery;
 use App\Models\Departement;
 use App\Models\Sealed;
 use App\Models\Farmer;
-
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Console\Command;
-
 class CreateFarmersZipByDepartment extends Command
 {
 
@@ -41,15 +40,26 @@ class CreateFarmersZipByDepartment extends Command
     public function handle()
     {
         $department = Departement::whereName($this->option('departement'))->first();
-        $department_dr = $department->delegation_id;
-        $departments = Departement::where('delegation_id',$department_dr)->pluck('name')->toArray();
+        $departmentDr = $department->delegation_id;
+        $departments = Departement::where('delegation_id', $departmentDr)->pluck('name')->toArray();
+    
         $farmers = Farmer::whereHas('departement', function($query) use($departments) {
             $query->whereIn('name', $departments);
         })->get();
-
-        foreach($departments as $department) 
+    
+        foreach ($departments as $deptName) 
         {
-            (new CreateZipFileFromQuery())->run($farmers, $department, "zip-files/farmers");
+            // Check if the department's zip file already exists in Redis
+            if (!Redis::get('zipped:' . $deptName)) 
+            {
+                (new CreateZipFileFromQuery())->run($farmers, $deptName, "zip-files/farmers");
+                // Set a Redis key to indicate completion of zipping
+                Redis::set('zipped:' . $deptName, true);
+                // Optionally, set an expiration time for the key
+                Redis::expire('zipped:' . $deptName, 3600); // Expires in 1 hour
+            }
         }
+        
     }
+    
 }
