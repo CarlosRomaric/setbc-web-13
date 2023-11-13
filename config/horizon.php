@@ -167,7 +167,7 @@ return [
     'defaults' => [
         'supervisor-1' => [
             'connection' => 'redis',
-            'queue' => ['default', 'jobs', 'mail', 'import', 'importProcess'],
+            'queue' => ['default', 'jobs','sms', 'mail', 'import', 'importProcess'],
             'balance' => 'auto',
             'maxProcesses' => 5,
             'maxTime' => 0,
