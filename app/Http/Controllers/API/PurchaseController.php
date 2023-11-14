@@ -561,7 +561,7 @@ class PurchaseController extends Controller
     public function storeVerified(PurchaseVerificationRequest $request)
     {
         ProcessPurchaseVerification::dispatch($request);
-
+        $data = [];
         return response()->json([
             'success' => true,
             'message' => 'verification successfully created.',
