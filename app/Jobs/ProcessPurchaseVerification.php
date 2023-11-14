@@ -116,4 +116,21 @@ class ProcessPurchaseVerification implements ShouldQueue
             $data->push($verifiedPurchaseReceipt);
         }
     }
+
+    private function generatePurchaseReceiptRef()
+    {
+        $firstPrefix = random_int(100, 999);
+        $secondPrefix = random_int(100, 999);
+
+        return "REP-{$firstPrefix}-{$secondPrefix}";
+    }
+
+    private function purchaseReceiptReference()
+    {
+        $reference = $this->generatePurchaseReceiptRef();
+        if (VerifiedPurchase::query()->where('reference', '=', $reference)->exists()) {
+            $this->purchaseReceiptReference();
+        }
+        return $reference;
+    }
 }
