@@ -560,7 +560,7 @@ class PurchaseController extends Controller
      */
     public function storeVerified(PurchaseVerificationRequest $request)
     {
-        ProcessPurchaseVerification::dispatch($request)->onQueue('purchases');
+        ProcessPurchaseVerification::dispatch($request->all())->onQueue('purchases');
         $data = [];
         return response()->json([
             'success' => true,

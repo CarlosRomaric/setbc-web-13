@@ -41,7 +41,7 @@ class ProcessPurchaseVerification implements ShouldQueue
         $verifiedPurchase = null;
         $data = collect();
 
-        foreach ($request->get('items') as $item) {
+        foreach ($request['items'] as $item) {
 
             $item = (object) $item;
 
