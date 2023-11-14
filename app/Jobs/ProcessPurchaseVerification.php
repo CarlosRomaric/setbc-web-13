@@ -93,7 +93,7 @@ class ProcessPurchaseVerification implements ShouldQueue
                     'reference' => $this->purchaseReceiptReference(),
                     'storage_id' => $item->storage_id,
                     'purchase_id' => $item->purchase_id,
-                    'user_id' => $request->user()->id,
+                    'user_id' => $request['user_id'],
                     'latitude' => isset($item->latitude) ? $item->latitude : 0,
                     'longitude' => isset($item->longitude) ? $item->longitude: 0,
                 ]);
