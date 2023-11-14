@@ -31,8 +31,6 @@ class PreventSameRequestSync
             'amount_push'=>$request->input('amount_push'),
             'speculation_name'=>$request->input('speculation_name'),
             'weights'=>$request->input('weights'),
-            'created_at'=>$request->input('created_at'),
-            'updated_at'=>$request->input('updated_at')
         ]);
         
 
