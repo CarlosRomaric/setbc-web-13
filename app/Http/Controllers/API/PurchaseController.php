@@ -562,7 +562,7 @@ class PurchaseController extends Controller
     {
         $data = $request->all();
         $data['user_id']=$request->user()->id;
-        ProcessPurchaseVerification::dispatch($request->all())->onQueue('purchases');
+        ProcessPurchaseVerification::dispatch($data)->onQueue('purchases');
         $data = [];
         return response()->json([
             'success' => true,
