@@ -18,6 +18,8 @@ class ProcessPurchaseVerification implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public $request = '';
+
     /**
      * Create a new job instance.
      *
