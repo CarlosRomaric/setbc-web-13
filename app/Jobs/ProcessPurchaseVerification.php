@@ -82,11 +82,7 @@ class ProcessPurchaseVerification implements ShouldQueue
 
             }
 
-
             //if status is null set default status to Correct @todo quick fix for mobile app version 1.0.15
-
-
-            
 
             $verifiedPurchase = VerifiedPurchase::query()
                 ->firstOrCreate(['purchase_id' => $item->purchase_id], [
