@@ -127,7 +127,7 @@ class UserController extends Controller
         $user->save();
          //le status 2 correspond au délégués qui on été validés par le BO de de PUSH
          $delegue_save->status = 2;
-        $delegue_save->update();
+             $delegue_save->update();
 
     	$data = ['user' => $user,'password'=>$user->phone];
        	Mail::send('backend.user.mail', $data, function($message)
