@@ -27,7 +27,7 @@ class ChargementResource extends JsonResource
             "nombre_sacs" => $this->chargementItems->count(),
             "fournisseur_id" => $this->user->agribusiness->reference,
             "traite_id" => $this->year ? $this->year->type : '',
-            "campagne_id" => $this->year ? $this->year->year : '',
+            "campagne_id" => $this->year->ccc_id ? $this->year->year->ccc_id : '',
         ];
 
         if ($request->has('load_items') && $request->get('load_items')) {

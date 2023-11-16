@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 use Panelys\Push\Facades\Push as PanelysPush;
 use Illuminate\Support\Facades\Log;
 use Panelys\Sms\Facades\Sms;
-
+use App\Jobs\ProcessPurchaseVerification;
 
 class PurchaseController extends Controller
 {
@@ -87,9 +87,10 @@ class PurchaseController extends Controller
         return $reference;
     }
 
-    public function update(Request $request, $id)
+    public function update(Request $request)
     {
-        $purchase = Purchase::where('reference', $id)->first();
+
+        $purchase = Purchase::where('reference', $request->get('id'))->first();
         $paiement_failed = PaiementFailed::where('reference', $id)->first();
     
         if (!$purchase) {
@@ -214,10 +215,10 @@ class PurchaseController extends Controller
 
             	//$addresses = [$farmer->phone, '0748900455', '0709851750'];
                 if (env('APP_ENV') == 'qa') {
-                    $addresses = ['0748900455','0710245525'];
+                    $addresses = ['0710245525'];
 
                 } else {
-                    $addresses = [$farmer->phone,'0710245525','0748900455','0748434929'];
+                    $addresses = [$farmer->phone,'0710245525'];
                 }
             	$content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
             	//Sms::send($addresses, $content);
@@ -280,7 +281,7 @@ class PurchaseController extends Controller
 	private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year)
     {
     	try {
-            $addresses = [$agent->phone, $farmer->phone, '0748900455', '0710245525','0748434929'];
+            $addresses = [$agent->phone, $farmer->phone, '0710245525'];
 
             $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support.";
             //Sms::send($addresses, $content);
@@ -427,7 +428,7 @@ class PurchaseController extends Controller
         		$date = Carbon::now()->format('d/m/Y H:i');
 
         		try {
-            		$addresses = [$farmer->phone, '0748900455', '0710245525','0748434929'];
+            		$addresses = [$farmer->phone, '0710245525'];
             		$content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
                 	//Sms::send($addresses, $content);
                 	SendSmsJob::dispatch($addresses, $content);
@@ -559,84 +560,10 @@ class PurchaseController extends Controller
      */
     public function storeVerified(PurchaseVerificationRequest $request)
     {
-        $verifiedPurchase = null;
-        $data = collect();
-
-        foreach ($request->get('items') as $item) {
-
-            $item = (object) $item;
-
-            $sealed = Sealed::where('code',$item->code)->first();
-
-            if(!is_null($sealed))
-            {
-                $chargement_item = ChargementItem::where('sealed_id',$sealed->id)->first();
-                if(is_null($chargement_item))
-                {
-                    $sealed->status = 'CORRECT';
-                }
-            }
-
-            if(isset($item->purchase_id))
-            {
-                //if purchase id is null retrieve purchase id @todo quick fix for mobile app version 1.0.15
-                if(is_null($item->purchase_id))
-                {
-                    $purchaseItem = PurchaseItem::where('code',$item->code)->first();
-                    $item->purchase_id = $purchaseItem->purchase_id;
-
-                }
-            }else{
-                $purchaseItem = PurchaseItem::where('code',$item->code)->first();
-                $item->purchase_id = $purchaseItem->purchase_id;
-            }
-
-
-            if(isset($item->status))
-            {
-                if(is_null($item->status))
-                {
-                    $item->status = 'CORRECT';
-                }
-            }else{
-                $item->status = 'CORRECT';
-
-            }
-
-
-            //if status is null set default status to Correct @todo quick fix for mobile app version 1.0.15
-
-
-            
-
-            $verifiedPurchase = VerifiedPurchase::query()
-                ->firstOrCreate(['purchase_id' => $item->purchase_id], [
-                    'reference' => $this->purchaseReceiptReference(),
-                    'storage_id' => $item->storage_id,
-                    'purchase_id' => $item->purchase_id,
-                    'user_id' => $request->user()->id,
-                    'latitude' => isset($item->latitude) ? $item->latitude : 0,
-                    'longitude' => isset($item->longitude) ? $item->longitude: 0,
-                ]);
-
-            VerifiedPurchaseItem::updateOrCreate(['verified_purchase_id' => $verifiedPurchase->id, 'code' => $item->code], [
-                'status' => $item->status,
-                'purchase_item_id' => PurchaseItem::query()
-                    ->where('purchase_id', '=', $item->purchase_id)
-                    ->where('code', '=', $item->code)
-                    ->first()
-                    ->id
-            ]);
-
-        	$verifiedPurchaseReceipt = VerifiedPurchase::with(['items' => function($query) use($item) {
-                    $query->where('code', $item->code);
-                }, 'purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'user', 'storage'])
-                ->where('id', '=', $verifiedPurchase->id)
-                ->first();
-
-            $data->push($verifiedPurchaseReceipt);
-        }
-
+        $data = $request->all();
+        $data['user_id']=$request->user()->id;
+        ProcessPurchaseVerification::dispatch($data)->onQueue('purchases');
+        $data = [];
         return response()->json([
             'success' => true,
             'message' => 'verification successfully created.',

@@ -13,6 +13,8 @@ use App\Support\Collection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Jobs\StoreChargementJob;
+
 use Log;
 // use Junges\Kafka\Facades\Kafka;
 // use Junges\Kafka\Message\Message;
@@ -70,82 +72,18 @@ class ChargementController extends Controller
     public function store(ChargementCreateRequest $request)
     {
         try {
+            
+            $data = $request->all();
+            $data['user_id']=$request->user()->id;
+            StoreChargementJob::dispatch($data)->onQueue('chargement');
 
-            $items = $request->get('items');
-
-            $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
-            $chargement = Chargement::find($items[0]['chargement_id']);
-            $chargement->update([
-                'status' => $request->get('status'),
-                'load_quantity' => $totalWeight
-            ]);
-
-//            if ($chargement->quantity < $totalWeight) {
-//                return response()->json([
-//                    'success' => false,
-//                    'message' => 'Le poids total du chargement effectué est supérieur au poids initial demandé.',
-//                ], 400);
-//            }
-
-            $success = 0;
-
-            foreach ($items as $item) {
-
-                $item = (object) $item;
-
-                $code = $item->code;
-
-                $sealed = Sealed::query()
-                    ->where('code', '=', $item->code)
-                    ->first();
-
-                $verifiedPurchase = VerifiedPurchase::with('items')
-                    ->whereHas('items', function (Builder $builder) use ($code) {
-                        $builder->where('code', '=', $code);
-                    })
-                    ->first();
-
-                if (!is_null($verifiedPurchase) && !empty($verifiedPurchase)) {
-                    if ($verifiedPurchase->storage_id == $item->storage_id) {
-                        $isCreated = ChargementItem::updateOrCreate([
-                            'chargement_id' => $item->chargement_id,
-                            'storage_id' => $item->storage_id,
-                            'sealed_id' => $sealed->id,
-                        ], [
-                            'user_id' => $request->user()->id,
-                            'weight' => $item->weight,
-                        ]);
-
-                        if ($isCreated) {
-                            $success++;
-                        }
-                    }
-                }
-            }
-
-            // if($chargement->status=='Terminé')
-            // {
-            //     $chargement_message = new Message(
-            //         headers: [],
-            //         body: $chargement->toArray(),
-            //         key: 'kafka key here'  
-            //     );
-        
-            //     $producer = Kafka::publishOn('chargement')
-            //     ->withMessage($chargement_message);
-                
-            //     $producer->send();
-
-            // }
-
-
-
+            $success = true;
             return response()->json([
                 'success' => true,
                 'message' => 'Les données ont bien été enregistrées.',
                 'data' => [
                     'success' => $success,
-                    'total' => count($items)
+                    'total' => count($request->get('items'))
                 ]
             ], 200);
 
@@ -216,7 +154,7 @@ class ChargementController extends Controller
                 "nombre_sacs" => $chargement->chargementItems->count(),
                 "fournisseur_id" => $chargement->user->agribusiness->reference,
                 "traite_id" => ($chargement->speculation->speculation_name == "Café") ? 1 : (($chargement->year->type == "Grande campagne") ? 1 : 2),
-                "campagne_id" => 22,
+                "campagne_id" => $chargement->year->ccc_id,
                 // "prix_bord_champs" => $chargement->year ? $chargement->year->price : '',
                 // "chargements_items" => $chargement_items,
             ];
