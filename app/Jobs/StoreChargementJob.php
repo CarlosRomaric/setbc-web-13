@@ -93,6 +93,7 @@ class StoreChargementJob implements ShouldQueue
                     }
                 }
             }
+            Redis::del('items_'.$concatenatedCodes);
         }else{
             StoreChargementJob::dispatch($this->request)->onQueue('chargement');
         }
