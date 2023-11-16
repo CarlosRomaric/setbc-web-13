@@ -344,8 +344,9 @@ class DashboardController extends Controller
         // }
 
         if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
-            $total_bags = Purchase::where('year_id', $this->year_id)
-                ->with('user')
+            $total_bags = 
+            //Purchase::where('year_id', $this->year_id)
+            Purchase::with('user')
                 ->whereHas('user', function ($query) {
                     $query->where('agribusiness_id', auth()->user()->agribusiness->id);
                 })
