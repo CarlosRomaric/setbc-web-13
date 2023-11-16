@@ -21,13 +21,19 @@ use Log;
 
 class ChargementController extends Controller
 {
-
+    public $test_agribusiness =[];
     /**
      * ChargementController constructor.
      */
     public function __construct()
     {
         $this->middleware('auth:api');
+        $test_agribusiness =  config('testAccounts.agribusinesses');
+
+        foreach($test_agribusiness as $agri)
+        {
+            array_push($this->test_agribusiness,$agri);
+        }
     }
 
     /**
@@ -105,12 +111,15 @@ class ChargementController extends Controller
         }
 
     	$json_response = [];
-
+        $test_agribusiness = $this->test_agribusiness;
     	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')->where('status','Terminé')
                             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
                             })
                             ->orderBy('created_at','desc')
+                            ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
+                                $query->whereIn('id', $test_agribusiness);
+                            })
                             ->paginate($request->get('perPage', 100));
 
         $certificate_dictionary = [
@@ -185,6 +194,7 @@ class ChargementController extends Controller
         }
 
     	$json_response = [];
+        $test_agribusiness = $this->test_agribusiness;
         
         if(!is_null($request->code_chargement))
         {
@@ -193,10 +203,16 @@ class ChargementController extends Controller
             })->with('chargements')->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
             })
+            ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
+                $query->whereIn('id', $test_agribusiness);
+            })
             ->paginate($request->get('perPage', 100));
         }else{
             $chargementsItems = ChargementItem::with('chargements')->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+            })
+            ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
+                $query->whereIn('id', $test_agribusiness);
             })
             ->paginate($request->get('perPage', 100));
         }

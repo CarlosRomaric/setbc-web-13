@@ -39,23 +39,28 @@ class CreateSealedsZipByDepartment extends Command
 
     public function handle()
     {
-        $department = $this->option('departement');
-
-        $department_obj = Departement::where('name',$department)->get()->first();
-        $department_dr = $department_obj->delegation_id;
-        $departments = Departement::where('delegation_id',$department_dr)->pluck('name')->toArray();
+        $department = Departement::whereName($this->option('departement'))->first();
+        $departmentDr = $department->delegation_id;
+        $departments = Departement::where('delegation_id', $departmentDr)->pluck('name')->toArray();
 
         $sealeds = Sealed::query()
         ->whereHas('lot.departement', function($query) use($departments) {
             $query->whereIn('name', $departments);
         })->with('purchaseItem','purchaseItem.purchase')
         ->get();
-
-        foreach($departments as $department)
+    
+        foreach ($departments as $deptName) 
         {
-            (new CreateZipFileFromQuery())->run($sealeds, $department, "zip-files/sealeds");
+            // Check if the department's zip file already exists in Redis
+            if (!Redis::get('zipped:sealed:' . $deptName)) 
+            {
+                (new CreateZipFileFromQuery())->run($sealeds, $deptName, "zip-files/farmers");
+                // Set a Redis key to indicate completion of zipping
+                Redis::set('zipped:sealed:' . $deptName, true);
+                // Optionally, set an expiration time for the key
+                Redis::expire('zipped:sealed:' . $deptName, 3600); // Expires in 1 hour
+            }
         }
-
     }
 
 }
