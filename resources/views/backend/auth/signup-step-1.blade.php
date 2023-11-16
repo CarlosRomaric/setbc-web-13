@@ -77,7 +77,7 @@
                             <div class="form-group  row my-3">
                                 <label for="name" class="text-blue col-md-6 text-end text-right py-2">Dénomination  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 name" >
-                                    <input type="text" name="name"  value="{{ old('name') }}" class="input-custom form-control">
+                                    <input type="text" name="name"  value="{{ old('name') }}" class="input-custom form-control" maxlength="100 ">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
