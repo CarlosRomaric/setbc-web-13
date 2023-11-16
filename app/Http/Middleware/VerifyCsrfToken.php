@@ -15,6 +15,9 @@ class VerifyCsrfToken extends Middleware
         'livewire/*',
         'sign-up',
         'inscription',
-        'inscription_'
+        'inscription_',
+        'sign-up-step-1',
+        'sign-up-step-2'
+
     ];
 }

@@ -13,12 +13,19 @@ use Illuminate\Http\Request;
 class TransactionHistoryController extends Controller
 {
 
+    public $test_agribusiness=[];
     /**
      * TransactionHistoryController constructor.
      */
     public function __construct()
     {
         $this->middleware('auth:api');
+        $test_agribusiness =  config('testAccounts.agribusinesses');
+
+        foreach($test_agribusiness as $agri)
+        {
+            array_push($this->test_agribusiness,$agri);
+        }
     }
 
     public function sidore(Request $request)
@@ -134,6 +141,8 @@ class TransactionHistoryController extends Controller
                 'message' => "Accès non autorisé."
             ], 403);
         }
+
+        $test_agribusiness = $this->test_agribusiness;
         
         $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
             ->when($request->get('receptioned'), function ($query) {
@@ -141,6 +150,9 @@ class TransactionHistoryController extends Controller
             })
             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                 $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+            })
+            ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
+                $query->whereIn('id', $test_agribusiness);
             })
             ->paginate($request->get('perPage', 100));
 
@@ -183,41 +195,45 @@ class TransactionHistoryController extends Controller
                     ];
                 }
 
-                $amount = $data->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0);
+                if(!in_array($data->user->agribusiness->id,$this->test_agribusiness))
+                {
+                    $amount = $data->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->amount;
+                    }, 0);
+    
+                    $weight = $data->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->weight;
+                    }, 0);
+    
+                    $datas = [
+                        "reference_achat" => $data->reference,
+                        "producteur_id" => $data->farmer->identifier,
+                        "fournisseur_id" => $data->user->agribusiness->reference,
+                        "collecteur_id" => $data->user->reference,
+                        "produit_id" => $data->year->speculation->speculation_name == "Cacao" ? 2:1,
+                        "campagne_id" => $data->year->ccc_id,
+                        "traite_id" => ($data->year->speculation->speculation_name == "Café") ? 1 : (($data->year->type == "Grande campagne") ? 1 : 2),
+                        "volume" => $weight,
+                        "nombre_sacs" => $data->purchaseItems->count(),
+                        "certification_id" => isset($certificate_dictionary[$data->certifications])?$certificate_dictionary[$data->certifications]: $data->certifications,
+                        "latitude"=>$data->latitude,
+                        "longitude"=>$data->longitude,
+                        "prix_bord_champs" => $data->year->price,
+                        "code_parcelle" => null,
+                        "montant" => $amount,
+                        "type_achat" => $data->origin,
+                        "mode_pesage" => $data->type == 'INDIVIDUELLE' ? 'Individuel' : 'Par lot',
+                        "montant_push" => $data->amount_push,
+                        "montant_espece" => $amount - $data->amount_push,
+                        "statut_paiement" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
+                        "date_paiement" => date('d/m/Y H:i:s', strtotime($data->created_at)),
+                        "date_achat"=> date('d/m/Y H:i:s', strtotime($data->created_at)),
+                        "sacs" => $purchase_items
+                    ];
+    
+                    $json_response[] = $datas;
+                }
 
-                $weight = $data->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0);
-
-                $datas = [
-                    "reference_achat" => $data->reference,
-                    "producteur_id" => $data->farmer->identifier,
-                    "fournisseur_id" => $data->user->agribusiness->reference,
-                    "collecteur_id" => $data->user->reference,
-                    "produit_id" => $data->year->speculation->speculation_name == "Cacao" ? 2:1,
-                    "campagne_id" => $data->year->ccc_id,
-                    "traite_id" => ($data->year->speculation->speculation_name == "Café") ? 1 : (($data->year->type == "Grande campagne") ? 1 : 2),
-                    "volume" => $weight,
-                    "nombre_sacs" => $data->purchaseItems->count(),
-                    "certification_id" => isset($certificate_dictionary[$data->certifications])?$certificate_dictionary[$data->certifications]: $data->certifications,
-                    "latitude"=>$data->latitude,
-                    "longitude"=>$data->longitude,
-                    "prix_bord_champs" => $data->year->price,
-                    "code_parcelle" => null,
-                    "montant" => $amount,
-                    "type_achat" => $data->origin,
-                    "mode_pesage" => $data->type == 'INDIVIDUELLE' ? 'Individuel' : 'Par lot',
-                    "montant_push" => $data->amount_push,
-                    "montant_espece" => $amount - $data->amount_push,
-                    "statut_paiement" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
-                    "date_paiement" => date('d/m/Y H:i:s', strtotime($data->created_at)),
-                    "date_achat"=> date('d/m/Y H:i:s', strtotime($data->created_at)),
-                    "sacs" => $purchase_items
-                ];
-
-                $json_response[] = $datas;
             }
         }
 
@@ -243,6 +259,8 @@ class TransactionHistoryController extends Controller
                 'message' => "Accès non autorisé."
             ], 403);
         }
+
+        $test_agribusiness = $this->test_agribusiness;
         
         $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
         ->when($request->get('receptioned'), function ($query) {
@@ -250,6 +268,9 @@ class TransactionHistoryController extends Controller
         })
         ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
             $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+        })
+        ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
+            $query->whereIn('id', $test_agribusiness);
         })
         ->paginate($request->get('perPage', 100));
             
@@ -283,39 +304,44 @@ class TransactionHistoryController extends Controller
                     ];
                 }
 
-                $amount = $data->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0);
 
-                $weight = $data->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0);
+                if(!in_array($data->user->agribusiness->id,$this->test_agribusiness))
+                {
+                    $amount = $data->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->amount;
+                    }, 0);
+    
+                    $weight = $data->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->weight;
+                    }, 0);
+    
+                    $datas = [
+                        "reference_achat" => $data->reference,
+                        "producteur_id" => $data->farmer->identifier,
+                        "fournisseur_id" => $data->user->agribusiness->reference,
+                        "collecteur_id" => $data->user->reference,
+                        "produit_id" => $data->year->speculation->speculation_name == "Cacao" ? 2:1,
+                        "campagne_id" => $data->year->ccc_id,
+                        "traite_id" => ($data->year->speculation->speculation_name == "Café") ? 1 : (($data->year->type == "Grande campagne") ? 1 : 2),
+                        "volume" => $weight,
+                        "nombre_sacs" => $data->purchaseItems->count(),
+                        "certification_id" => isset($certificate_dictionary[$data->certifications])?$certificate_dictionary[$data->certifications]: $data->certifications,
+                        "latitude"=>$data->latitude,
+                        "longitude"=>$data->longitude,
+                        "prix_bord_champs" => $data->year->price,
+                        "code_parcelle" => null,
+                        "montant" => $amount,
+                        "type_achat" => $data->origin,
+                        "montant_push" => $data->amount_push,
+                        "montant_espece" => $amount - $data->amount_push,
+                        "statut_paiement" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
+                        "date_paiement" => date('d/m/Y H:i:s', strtotime($data->created_at)),
+                        // "sacs" => $purchase_items
+                    ];
+    
+                    $json_response[] = $datas;
+                }
 
-                $datas = [
-                    "reference_achat" => $data->reference,
-                    "producteur_id" => $data->farmer->identifier,
-                    "fournisseur_id" => $data->user->agribusiness->reference,
-                    "collecteur_id" => $data->user->reference,
-                    "produit_id" => $data->year->speculation->speculation_name == "Cacao" ? 2:1,
-                    "campagne_id" => $data->year->ccc_id,
-                    "traite_id" => ($data->year->speculation->speculation_name == "Café") ? 1 : (($data->year->type == "Grande campagne") ? 1 : 2),
-                    "volume" => $weight,
-                    "nombre_sacs" => $data->purchaseItems->count(),
-                    "certification_id" => isset($certificate_dictionary[$data->certifications])?$certificate_dictionary[$data->certifications]: $data->certifications,
-                    "latitude"=>$data->latitude,
-                    "longitude"=>$data->longitude,
-                    "prix_bord_champs" => $data->year->price,
-                    "code_parcelle" => null,
-                    "montant" => $amount,
-                    "type_achat" => $data->origin,
-                    "montant_push" => $data->amount_push,
-                    "montant_espece" => $amount - $data->amount_push,
-                    "statut_paiement" => $data->status == 'PAYE' ? 'PAYER' : 'NON PAYER',
-                    "date_paiement" => date('d/m/Y H:i:s', strtotime($data->created_at)),
-                    // "sacs" => $purchase_items
-                ];
-
-                $json_response[] = $datas;
             }
         }
         
@@ -341,6 +367,7 @@ class TransactionHistoryController extends Controller
                 'message' => "Accès non autorisé."
             ], 403);
         }
+        $test_agribusiness = $this->test_agribusiness;
 
         $purchases = Purchase::with('purchaseItems', 'verifiedPurchase.storage', 'year.speculation', 'farmer', 'user.agribusiness')
         ->when($request->get('receptioned'), function ($query) {
@@ -351,6 +378,9 @@ class TransactionHistoryController extends Controller
         })
         ->when($request->get('reference_achat'),function($query) use ($request){
             $query->where('reference',$request->get('reference_achat'));
+        })
+        ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
+            $query->whereIn('id', $test_agribusiness);
         })
         ->paginate($request->get('perPage', 100));
             
