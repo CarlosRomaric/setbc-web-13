@@ -13,6 +13,8 @@ use App\Models\Sealed;
 use App\Models\VerifiedPurchase;
 use App\Models\ChargementItem;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Database\Eloquent\Builder;
+
 
 class StoreChargementJob implements ShouldQueue
 {
