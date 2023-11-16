@@ -13,6 +13,7 @@ use App\Models\ChargementItem;
 use App\Models\PurchaseItem;
 use App\Models\VerifiedPurchase;
 use App\Models\VerifiedPurchaseItem;
+use Illuminate\Support\Facades\Redis;
 
 class ProcessPurchaseVerification implements ShouldQueue
 {
@@ -40,6 +41,12 @@ class ProcessPurchaseVerification implements ShouldQueue
         $request = $this->request;
         $verifiedPurchase = null;
         $data = collect();
+
+        $itemsCollection = collect($this->request['items']);
+        $sortedItems = $itemsCollection->sortBy('code');
+        $firstFiveItems = $sortedItems->take(5);
+        $concatenatedCodes = $firstFiveItems->pluck('code')->join('');
+        Redis::set('items_' . $concatenatedCodes, json_encode($this->request['items']));
 
         foreach ($request['items'] as $item) {
 

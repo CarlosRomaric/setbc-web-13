@@ -74,6 +74,7 @@ class ChargementController extends Controller
         try {
             
             $data = $request->all();
+            $data['user_id']=$request->user()->id;
             StoreChargementJob::dispatch($data)->onQueue('chargement');
 
             $success = true;
