@@ -367,8 +367,15 @@ class DashboardController extends Controller
        
     }
 
-    private function total_purchase_weight()
+    private function total_purchase_weight($without_year=null)
     {
+        $query = function ($query) use ($without_year) {
+            if (!$without_year) {
+                $query->where('year_id', $this->year->id);
+            }
+            return $query->get();
+        };
+
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
             return $this->year->purchases->reduce(function ($total, $purchase) {
@@ -389,8 +396,8 @@ class DashboardController extends Controller
             }, 0);
 
         } else {
-            return auth()->user()->agribusiness->users->reduce(function ($total, $users) {
-                return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+            return auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($query) {
+                return $total + $query($users->purchases())->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                         return $t + $item->weight;
                     }, 0));
@@ -400,7 +407,8 @@ class DashboardController extends Controller
     }
 
     public function actual_stock(){
-        return $this->total_purchase_weight()-$this->total_stock_loading();
+
+        return $this->total_purchase_weight(true)-$this->total_stock_loading();
     }
 
     private function total_purchase_month_weight()
@@ -639,7 +647,6 @@ class DashboardController extends Controller
     public function total_stock_loading(){
         $agribusinessId = auth()->user()->agribusiness_id;
         $chargemments= Chargement::with('user')
-                                 ->where('year_id','=',$this->year_id)
                                  ->whereHas('user',function($query) use ($agribusinessId){
                                     $query->where('agribusiness_id','=',$agribusinessId);
                                  })
