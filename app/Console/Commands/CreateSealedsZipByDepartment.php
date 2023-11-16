@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Actions\CreateZipFileFromQuery;
 use App\Models\Sealed;
 use App\Models\Departement;
+use Illuminate\Support\Facades\Redis;
 
 use Illuminate\Console\Command;
 
