@@ -1,4 +1,4 @@
 <div>
-    {{ date('Y-m-d',strtotime($value))}}<br>
-    {{ date('H:i:s',strtotime($value))}}
+    {{ date('Y-m-d',strtotime($row->created_at))}}<br>
+    {{ date('H:i:s',strtotime($row->created_at))}}
 </div>

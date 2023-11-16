@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\DelegueSave;
 use App\Models\Agribusiness;
-use App\Utilities\OSms;
+use Panelys\Sms\Sms;
 use App\Models\Role;
 use Illuminate\Support\Facades\Mail;
 
@@ -137,9 +137,10 @@ class UserController extends Controller
 		});
 
 
-    	$sms = new OSms();
-        $sms->getTokenFromConsumerKey();
-        $sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$user->username." Mot de passe: ".$user->username);
+    	$sms = new Sms();
+       // $sms->getTokenFromConsumerKey();
+        //$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$user->username." Mot de passe: ".$user->username);
+        $sms->send([$user->phone], "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$user->username." Mot de passe: ".$user->username);
 
         $user->roles()->attach(Role::whereName('DELEGUE')->first()->id);
 
