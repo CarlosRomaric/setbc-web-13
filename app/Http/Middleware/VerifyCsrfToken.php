@@ -16,8 +16,8 @@ class VerifyCsrfToken extends Middleware
         'sign-up',
         'inscription',
         'inscription_',
-        'sign-up-step-1',
-        'sign-up-step-2'
+        'signup-step-1',
+        'signup-step-2'
 
     ];
 }
