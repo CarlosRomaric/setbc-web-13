@@ -42,7 +42,7 @@ class FixChargement extends Command
         $verified_puchases = json_decode($verified_puchases);
         $verified_puchases = $verified_puchases->items;
         $output = [];
-        $chargement_id = '56bab93d-3881-4026-b588-9bdfa3603f9f';
+        $chargement_id = 'f5da6032-2688-4e71-b4bc-8353211245ef';
         foreach($verified_puchases as $item)
         {
             $obj = [
