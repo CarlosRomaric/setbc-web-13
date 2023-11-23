@@ -4,22 +4,23 @@ namespace App\Http\Controllers\Admin;
 
 use App\Models\Year;
 use App\Models\Storage;
+use App\Models\Purchase;
 use App\Models\YearStat;
+use App\Models\Chargement;
 use App\Models\Depotvente;
 use App\Models\PurchaseSms;
 use App\Models\Speculation;
 use App\Models\Agribusiness;
 use Illuminate\Http\Request;
+use App\Models\ChargementItem;
 use App\Models\PaiementFailed;
 use App\Actions\GetSelectedYear;
 use Illuminate\Contracts\View\View;
 use App\Http\Controllers\Controller;
-use App\Models\Chargement;
-use App\Models\Purchase;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Auth\Access\AuthorizationException;
-use Panelys\Sms\Sms;
+//use Panelys\Sms\Sms;
 
 class DashboardController extends Controller
 {
@@ -70,7 +71,7 @@ class DashboardController extends Controller
             'number_bags'=>$this->number_bags(),
             'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
             'actual_stock'=>$this->actual_stock()/1000,
-            'balance_sms'=>$this->balance_sms()
+            //'balance_sms'=>$this->balance_sms()
 
         ];
     }
@@ -355,7 +356,19 @@ class DashboardController extends Controller
                 ->distinct()
                 ->get();
             
-            return $total_bags->count();
+            $total_chargements = Chargement::with('user','chargementItems')
+                                                ->where('status','Terminé')
+                                                ->whereHas('user', function($query){
+                                                    $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
+                                                })->get();
+            $total_bags_chargements = $total_chargements->reduce(function($total, $chargement){
+                return $total + $chargement->chargementItems->count();
+            });
+
+            //dd($total_bags_chargements);
+
+            return $total_bags->count() - $total_bags_chargements;
+            
         } else {
             $total_bags = Purchase::where('year_id', $this->year_id)
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
@@ -734,11 +747,11 @@ class DashboardController extends Controller
     	return redirect()->back();
     }
 
-    public function balance_sms(){
-        $sms = new Sms();
-        $balance_sms = json_decode($sms->balance());
-        return $balance_sms->balance;
-    }
+    // public function balance_sms(){
+    //     $sms = new Sms();
+    //     $balance_sms = json_decode($sms->balance());
+    //     return $balance_sms->balance;
+    // }
 
     private function total_stock_storage()
     {

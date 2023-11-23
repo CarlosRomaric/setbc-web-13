@@ -395,6 +395,7 @@
            $.ajax({
                url: _url,
                type: "POST",
+               timeout: 0, 
                data: {
                 "_token": "{{ csrf_token() }}",
                 "delegation_id": delegation_id

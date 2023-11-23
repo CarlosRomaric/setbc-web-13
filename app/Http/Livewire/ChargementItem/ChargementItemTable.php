@@ -135,7 +135,7 @@ class ChargementItemTable extends DataTableComponent
             //     return $chargementItem;
             // }else{
                
-                $chargementItem=  ChargementItem::query()
+                $chargementItem =  ChargementItem::query()
                     ->with('sealed')
                     ->orderByDesc('created_at')
                     //->where('user_id','=',auth()->user()->id)

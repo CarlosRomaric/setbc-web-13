@@ -151,9 +151,19 @@
 </style>
 <div class="flex relative" x-data="{navOpen: false}">
 <?php
-    use Panelys\Sms\Sms;
+use Panelys\Sms\Sms;
+try {
     $sms = new Sms();
     $balance_sms = json_decode($sms->balance());
+} catch (\Exception $e){
+   
+    //echo 'Une erreur est survenue lors de la récupération du solde SMS : ' . $e->getMessage();
+    $balance_sms = 'service insponible';
+}
+
+
+
+   
 ?>
 
     @include('backend.partials.sidebar')
