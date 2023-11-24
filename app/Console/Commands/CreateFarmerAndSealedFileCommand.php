@@ -56,13 +56,13 @@ class CreateFarmerAndSealedFileCommand extends Command
                 }
                 $this->info("Farmers of ".$department->name ." has been zipped successfully.");
 
-                // if (in_array($type, ['all', 'sealed'])) {
-                //     Artisan::call('zip:sealed', [
-                //         '--departement' => $department->name
-                //     ]);
-                // }
+                if (in_array($type, ['all', 'sealed'])) {
+                    Artisan::call('zip:sealed', [
+                        '--departement' => $department->name
+                    ]);
+                }
 
-                //$this->info("Sealeds of ".$department->name ." has been zipped successfully.");
+                $this->info("Sealeds of ".$department->name ." has been zipped successfully.");
 
             }
 

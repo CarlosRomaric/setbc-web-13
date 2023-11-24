@@ -47,18 +47,22 @@ class CreateSealedsZipByDepartment extends Command
         $sealeds = Sealed::query()
         ->whereHas('lot.departement', function($query) use($departments) {
             $query->whereIn('name', $departments);
-        })->with('purchaseItem','purchaseItem.purchase')
-        ->get();
+        })
+        ->get()
+        ->each(function($sealed) {
+            $sealed->setRelation('purchaseItem', collect([])); // Set purchaseItem as an empty collection
+        });
     
+        // Now $sealeds contains all Sealed models with purchaseItem as an empty array.
+    
+
         foreach ($departments as $deptName) 
         {
             // Check if the department's zip file already exists in Redis
             if (!Redis::get('zipped:sealed:' . $deptName)) 
             {
-                (new CreateZipFileFromQuery())->run($sealeds, $deptName, "zip-files/farmers");
-                // Set a Redis key to indicate completion of zipping
+                (new CreateZipFileFromQuery())->run($sealeds, $deptName, "zip-files/sealeds");
                 Redis::set('zipped:sealed:' . $deptName, true);
-                // Optionally, set an expiration time for the key
                 Redis::expire('zipped:sealed:' . $deptName, 3600); // Expires in 1 hour
             }
         }

@@ -14,7 +14,7 @@ use App\Models\VerifiedPurchase;
 use App\Models\ChargementItem;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Database\Eloquent\Builder;
-
+use Mail;
 
 class StoreChargementJob implements ShouldQueue
 {
@@ -40,7 +40,7 @@ class StoreChargementJob implements ShouldQueue
      */
     public function handle()
     {
-        sleep(30);
+        sleep(15);
         $request = $this->request;
         $items = $this->request['items'];
         $itemsCollection = collect($items);
@@ -52,14 +52,48 @@ class StoreChargementJob implements ShouldQueue
         {
             $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
             $chargement = Chargement::find($items[0]['chargement_id']);
-            $chargement->update([
-                'status' => $request['status'],
-                'load_quantity' => $totalWeight
-            ]);
+            
+            //check if the number of items sent are equal to the number of items scanned
+            $charged_items_count = count($items);
+            $scanned_items_count = Redis::zcard('mag:'.$request['user_id']);
+            if($charged_items_count >= $scanned_items_count - ($scanned_items_count*0.25))
+            {
+                $chargement->update([
+                    'status' => $request['status'],
+                    'load_quantity' => $totalWeight
+                ]);
+
+                Redis::del('mag:'.$request['user_id']);
+
+            }else{
+                $chargement->update([
+                    'status' => 'EN PAUSE',
+                    'load_quantity' => $totalWeight
+                ]);
+
+                //send email
+                $data = [
+                    'chargement_id'=>$items[0]['chargement_id'],
+                    'scanned_sealeds_count'=>$scanned_items_count,
+                    'charged_sealeds_count'=>$charged_items_count,
+                    'scanned_sealeds'=>json_encode(Redis::zrange('mag:'.$request['user_id'],0,-1)),
+                    'charged_sealeds'=>json_encode($items)
+                ];
+                Mail::send('emails.others.chargementIssue', ['data' => $data], function($message) {
+                    $message->to([
+                        'i.fleifel@panelys.com',
+                        ])->subject('SETBC | Issue with Chargement');
+                });
+                Redis::del('mag:'.$request['user_id']);
+            }
+
+
+
     
             $success = 0;
     
             foreach ($items as $item) {
+
     
                 $item = (object) $item;
     
@@ -74,10 +108,12 @@ class StoreChargementJob implements ShouldQueue
                         $builder->where('code', '=', $code);
                     })
                     ->first();
+                
+
     
                 if (!is_null($verifiedPurchase) && !empty($verifiedPurchase)) {
+
                     if ($verifiedPurchase->storage_id == $item->storage_id) {
-                        
                         $isCreated = ChargementItem::updateOrCreate([
                             'chargement_id' => $item->chargement_id,
                             'storage_id' => $item->storage_id,
@@ -113,4 +149,6 @@ class StoreChargementJob implements ShouldQueue
 
         // }
     }
+
+
 }

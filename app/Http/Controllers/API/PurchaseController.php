@@ -26,7 +26,7 @@ use Panelys\Push\Facades\Push as PanelysPush;
 use Illuminate\Support\Facades\Log;
 use Panelys\Sms\Facades\Sms;
 use App\Jobs\ProcessPurchaseVerification;
-
+use Illuminate\Support\Facades\Redis;
 class PurchaseController extends Controller
 {
 
@@ -523,6 +523,14 @@ class PurchaseController extends Controller
                 'data' => $data
             ], 400);
         }
+
+        //verify that the authenticated user is a magasinier
+        if(auth()->user()->type=='MAGASINIER')
+        {
+            $user_id = auth()->user()->id;
+            Redis::zadd('mag:'.$user_id, $code, $code);
+        }
+
 
         return response()->json([
             'success' => true,
