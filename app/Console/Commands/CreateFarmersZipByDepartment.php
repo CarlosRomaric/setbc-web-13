@@ -49,15 +49,15 @@ class CreateFarmersZipByDepartment extends Command
     
         foreach ($departments as $deptName) 
         {
-            // // Check if the department's zip file already exists in Redis
-            // if (!Redis::get('zipped:' . $deptName)) 
-            // {
+            // Check if the department's zip file already exists in Redis
+            if (!Redis::get('zipped:' . $deptName)) 
+            {
                 (new CreateZipFileFromQuery())->run($farmers, $deptName, "zip-files/farmers");
                 // Set a Redis key to indicate completion of zipping
-            //     Redis::set('zipped:' . $deptName, true);
-            //     // Optionally, set an expiration time for the key
-            //     Redis::expire('zipped:' . $deptName, 3600); // Expires in 1 hour
-            // }
+                Redis::set('zipped:' . $deptName, true);
+                // Optionally, set an expiration time for the key
+                Redis::expire('zipped:' . $deptName, 3600); // Expires in 1 hour
+            }
         }
         
     }
