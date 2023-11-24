@@ -196,7 +196,7 @@ try {
                         <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
                     @endif
                     @if (auth()->user()->isAdmin())
-                        <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" >Le Conseil du Café-Cacao</h1> <div><img style="width: 300px" src="{{asset('assets/images/banner-hm-2.png')}}"></div>
+                        <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" ></h1> <div><img style="width:200px; transform: scaleX(1.5);" class="pr-5" src="{{asset('assets/images/banner-hm-3.png')}}"></div>
                     @endif
                     @if (auth()->user()->isPanelysAgent())
                         <h1 class="text-base font-semibold pt-2 pb-6">PANELYS</h1>

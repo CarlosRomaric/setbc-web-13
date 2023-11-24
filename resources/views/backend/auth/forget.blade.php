@@ -78,7 +78,9 @@
 			<img src="{{ asset('assets/images/Cacao.png') }}" style="width:100%" >
         </div>
         <div class="col-md-4">
-			<img src="{{ asset('assets/images/banner-hm-2.png') }}" style="width:100%" >
+		<div class="justify-center flex">
+                <img src="{{ asset('assets/images/banner-hm-3.png') }}" style="width:35%; transform: scaleX(1.5);" >
+            </div>
 
             <div class="w-full  flex-col justify-center align-items-start min-h-screen px-24 pd-top" style="min-height: 85vh;">
                 @if(session()->has('message') && session()->get('status'))
