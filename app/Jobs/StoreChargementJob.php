@@ -15,6 +15,7 @@ use App\Models\ChargementItem;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Database\Eloquent\Builder;
 use Mail;
+use Carbon\Carbon;
 
 class StoreChargementJob implements ShouldQueue
 {
@@ -58,10 +59,15 @@ class StoreChargementJob implements ShouldQueue
             $scanned_items_count = Redis::zcard('mag:'.$request['user_id']);
             if($charged_items_count >= $scanned_items_count - ($scanned_items_count*0.25))
             {
-                $chargement->update([
-                    'status' => $request['status'],
-                    'load_quantity' => $totalWeight
-                ]);
+                if($request['status']=='Terminé')
+                {
+                    $chargement->update([
+                        'status' => $request['status'],
+                        'load_quantity' => $totalWeight,
+                        'end_chargement'=> Carbon::parse(Carbon::now())->format('Y-m-d H:i:s')
+                    ]);
+                }
+
 
                 Redis::del('mag:'.$request['user_id']);
 

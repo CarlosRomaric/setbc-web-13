@@ -114,7 +114,7 @@ class ChargementController extends Controller
         $test_agribusiness = $this->test_agribusiness;
     	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')->where('status','Terminé')
                             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
-                                $query->whereBetween('created_at', [$request->get('start_date'), $request->get('end_date')]);
+                                $query->whereBetween('end_chargement', [$request->get('start_date'), $request->get('end_date')]);
                             })
                             ->orderBy('created_at','desc')
                             ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
@@ -128,7 +128,6 @@ class ChargementController extends Controller
             "UTZ"=>"203",
             "RAINFOREST"=>"304",
         ];
-
         foreach ($chargements as $chargement) {
 
             $chargement_items = [];
