@@ -39,7 +39,7 @@ class DashboardController extends Controller
 
     	$this->year = (new GetSelectedYear())->run();
         $this->year_id = $this->year->id;
-
+       
         return view('backend.dashboard.index', [
             'data' => $this->formatData()
         ]);
@@ -112,10 +112,10 @@ class DashboardController extends Controller
     private function total_deposit_sale_amount(){
         if(isset(auth()->user()->agribusiness->id)){
             $depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)
-                                     ->with('purchase')
-                                     ->whereHas('purchase', function($query){
-                                        $query->where('year_id','=',$this->year_id);
-                                    })
+                                    //  ->with('purchase')
+                                    //  ->whereHas('purchase', function($query){
+                                    //     $query->where('year_id','=',$this->year_id);
+                                    // })
                                     ->get();
                                     //dump($depotventes);
         
@@ -347,30 +347,42 @@ class DashboardController extends Controller
         if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
             $total_bags = 
             //Purchase::where('year_id', $this->year_id)
-            Purchase::with('user')
+            Purchase::with('user','year')
                 ->whereHas('user', function ($query) {
                     $query->where('agribusiness_id', auth()->user()->agribusiness->id);
+                })
+                ->whereHas('year', function ($query) {
+                    
+                    $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
+                    $query->where('speculation_id',$speculationId);
                 })
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
                 ->distinct()
                 ->get();
+           
             
-            $total_chargements = Chargement::with('user','chargementItems')
+            $total_chargements = Chargement::with('user','chargementItems', 'year')
                                                 ->where('status','Terminé')
+                                                ->whereHas('year', function ($query) {
+                                                    $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
+                                                    $query->where('speculation_id', $speculationId);
+                                                })
                                                 ->whereHas('user', function($query){
                                                     $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
                                                 })->get();
+
             $total_bags_chargements = $total_chargements->reduce(function($total, $chargement){
                 return $total + $chargement->chargementItems->count();
             });
-
+            //$speculation = 
+            //dump($total_bags, $total_chargements, session()->get('speculation_id'), Speculation::first()->speculation_name);
             //dd($total_bags_chargements);
 
             return $total_bags->count() - $total_bags_chargements;
             
         } else {
-            $total_bags = Purchase::where('year_id', $this->year_id)
+            $total_bags = Purchase::where('year_id', $this->year_id,)
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
                 ->distinct()
@@ -575,6 +587,14 @@ class DashboardController extends Controller
                     }, 0));
                 }, 0);
             }, 0);
+
+            // return auth()->user()->agribusiness->users->reduce(function ($total, $users) {
+            //     return $total + $users->purchases()->get()->reduce(function ($total, $purchase) {
+            //         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+            //             return $t + $item->amount;
+            //         }, 0));
+            //     }, 0);
+            // }, 0);
         }
     }
 
@@ -587,6 +607,12 @@ class DashboardController extends Controller
                                          ->whereHas('user', function ($query){
                                             $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
                                         })->get();
+                
+                // $purchaseCarte = Purchase::with('user')
+                //     ->whereHas('user', function ($query){
+                //         $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
+                // })->get();
+
 
                 return $purchaseCarte->reduce(function ($total, $purchase){
                     return $total + $purchase->amount_push;
@@ -734,6 +760,7 @@ class DashboardController extends Controller
 	public function dashboard_speculation(Request $request)
     {
     	$year = Year::where([['speculation_id','=',$request->speculation_id],['state','=',1]])->first();
+        //dd($year);
    		session()->put('speculation_id',$request->speculation_id);
 
     	if (!is_null($year)) {
