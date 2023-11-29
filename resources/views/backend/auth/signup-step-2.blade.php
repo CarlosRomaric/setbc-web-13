@@ -336,7 +336,7 @@
 
                        
                             
-                        <div class="col-md-6 row my-3" >
+                        <!-- <div class="col-md-6 row my-3" >
                             <div class="col-md-6"></div>
                             <div class="col-md-6">
                                 <small class="my-3 text-gray fs">Veuillez cocher la case ci-dessous pour continuer.</small>
@@ -345,7 +345,7 @@
                                     <p class="text-red-500 text-sm help-block">Vous n'avez pas cochez le captcha</p>
                                 @endif
                             </div>
-                        </div>
+                        </div> -->
 
                         <div class="col-md-5 text-center offset-md-4 py-5" >
                     

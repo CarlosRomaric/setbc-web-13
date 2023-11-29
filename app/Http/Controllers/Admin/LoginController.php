@@ -486,6 +486,7 @@ class LoginController extends Controller
             $data['delegation_id'] = $request->delegation_id;
             $data['departement'] = $request->departement;
             $data['address'] = $request->address;
+            $data['sous_prefecture'] = $request->sous_prefecture;
             $data['area'] = $request->area;
            // $data[''] = $request->only(['photo_commercial_register']);
             if ($request->hasFile('photo_commercial_register')) {
@@ -513,7 +514,7 @@ class LoginController extends Controller
                 $data['producers_file'] = 'fichier-producteurs/'.$fichier->hashName();
             }
             $data['step-1'] = 'ok';
-            $redisKey = 'formCoop:' . session()->getId();
+            $redisKey = 'formCoop:' . $request->matricule;
             //session()->push('infoCoop', $data, 120);
             Redis::setex($redisKey, 120, json_encode($data));
             //dd(Redis::get($redisKey));
