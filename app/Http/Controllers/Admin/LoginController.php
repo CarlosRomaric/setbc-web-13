@@ -29,6 +29,7 @@ use App\Http\Requests\Password\ResetPasswordRequest;
 use App\Http\Requests\Password\ForgotPasswordRequest;
 use App\Notifications\Password\PasswordResetNotification;
 use App\Notifications\Password\PasswordForgotNotification;
+use Illuminate\Support\Facades\Redis;
 
 class LoginController extends Controller
 {
@@ -98,6 +99,17 @@ class LoginController extends Controller
 
     public function showSignUpFormCoopStepOne()
     {
+        if((session()->get('keyMatricule')!== null)){
+            $redisKey = 'formCoop:' . session()->get('keyMatricule')[0];
+            if (Redis::exists($redisKey)) {
+                // La clé Redis existe, la supprimer
+                Redis::del($redisKey);
+            }
+        }
+      
+        //dd($redisKey);
+        
+
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
         {
@@ -129,14 +141,22 @@ class LoginController extends Controller
         }
       
         session()->put('csvData',$objetsDonnees);
-        session()->forget('infoCoop');
+        //session()->forget('infoCoop');
+      
         return view('backend.auth.signup-step-1', ['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }
 
     public function showSignUpFormCoopStepTwo()
     { 
-        if((session()->get('infoCoop')==null)){
+        if((session()->get('keyMatricule')==null)){
                 return redirect()->to('/inscription');
+        }
+        $redisKey = session()->get('keyMatricule')[0];
+        //dd($redisKey);
+        $myRequest = json_decode(Redis::get($redisKey), true);
+        //dd($myRequest);
+        if(empty($myRequest)){
+            return redirect()->to('/inscription');
         }
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
@@ -227,6 +247,11 @@ class LoginController extends Controller
         ]);
     }
 
+    public function checkMatricule(Request $request){
+            $redisKey = 'formCoop:' . $request->matricule;
+            session()->push('keyMatricule', $redisKey, 86400);
+            return response()->json(['message' => 'renseigner a nouveau le formulaire.']);
+    }
 
 	
     public function sign_up(SignUpRequest $request)
@@ -461,8 +486,6 @@ class LoginController extends Controller
 
     public function signUpFormCoopStepOne(SignupStepOneRequest $request)
     {
-
-        
     
         //dd($request);
         /**AJOUT DES DONNEES DANS UN TABLEAU DE SESSION */
@@ -472,6 +495,7 @@ class LoginController extends Controller
             $data['delegation_id'] = $request->delegation_id;
             $data['departement'] = $request->departement;
             $data['address'] = $request->address;
+            $data['sous_prefecture'] = $request->sous_prefecture;
             $data['area'] = $request->area;
            // $data[''] = $request->only(['photo_commercial_register']);
             if ($request->hasFile('photo_commercial_register')) {
@@ -499,9 +523,16 @@ class LoginController extends Controller
                 $data['producers_file'] = 'fichier-producteurs/'.$fichier->hashName();
             }
             $data['step-1'] = 'ok';
-            session()->push('infoCoop', $data, 120);
+            
+            $redisKey = 'formCoop:' . $request->matricule;
+            session()->push('keyMatricule', $redisKey, 86400);
+            //session()->push('infoCoop', $data, 120);
+           
+            Redis::setex($redisKey, 86400, json_encode($data));
+            //dd(Redis::get($redisKey));
             //dd(session()->get('infoCoop')[0]);
-            if(!empty(session()->get('infoCoop'))){
+            //if(!empty(session()->get('infoCoop'))){
+            if (!empty(Redis::get($redisKey))) {
                 return response()->json(['message' => 'vos  informations connerçant la coopérative a bien été enregistré avec succès vous pouvez passer à l\'étape suivante.']);
             }else{
                 return response()->json(['message' => 'oops ! une erreur s\'est produite']);
@@ -614,8 +645,12 @@ class LoginController extends Controller
        
         
         /**------------- */
-        $myRequest = session()->get('infoCoop')[0];
-        
+        //$myRequest = session()->get('infoCoop')[0];
+
+        $redisKey = session()->get('keyMatricule');
+        dd($redisKey);
+        $myRequest = json_decode(Redis::get($redisKey), true);
+
         /**Cooperative */
         $delegation = Delegation::where('identifier','=',$myRequest['delegation_id'])->first();
         $agribusiness_sign = new AgribusinessSign;
@@ -718,7 +753,7 @@ class LoginController extends Controller
         	// ]);  
             return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
-
+        Redis::del($redisKey);
         
     }
 

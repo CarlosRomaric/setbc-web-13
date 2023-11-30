@@ -168,14 +168,14 @@ class Purchase extends Model
         $year = (new GetSelectedYear())->run();
 
         $data = DB::table('purchase_items')
-        ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
-        ->join('users', 'users.id', '=', 'purchases.user_id')
-        ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
-        ->join('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
-        ->where('year_id', '=', $year->id)
-        ->select('delegations.delegation_name as delegation_name', DB::raw('SUM(purchase_items.weight) as total_weight'))
-        ->groupBy('delegations.delegation_name')
-        ->get();
+                    ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+                    ->join('users', 'users.id', '=', 'purchases.user_id')
+                    ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
+                    ->join('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
+                    ->where('year_id', '=', $year->id)
+                    ->select('delegations.delegation_name as delegation_name', DB::raw('SUM(purchase_items.weight) as total_weight'))
+                    ->groupBy('delegations.delegation_name')
+                    ->get();
 
     	 return $data;
     }

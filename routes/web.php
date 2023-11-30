@@ -66,6 +66,7 @@ Route::name('backend.')->group(function () {
         //Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
         Route::get('/inscription', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
         Route::get('/inscription_', [LoginController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
+        Route::post('/check-matricule', [LoginController::class, 'checkMatricule'])->name('auth.checkMatricule');
         Route::post('login', [LoginController::class, 'login'])->name('auth.login');
         Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');
         Route::post('restore', [LoginController::class, 'restore'])->name('auth.restore');

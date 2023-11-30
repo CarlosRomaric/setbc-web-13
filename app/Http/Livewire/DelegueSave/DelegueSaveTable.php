@@ -166,7 +166,7 @@ class DelegueSaveTable extends DataTableComponent
     public function query(): Builder
     {
 
-    	if(auth()->user()->type=="COOPERATIVE"){
+    	if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR"){
 
             // return DelegueSave::query()
             //     ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)

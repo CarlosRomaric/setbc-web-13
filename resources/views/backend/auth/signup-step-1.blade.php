@@ -45,9 +45,10 @@
 </head>
 <body>
     <div class="container">
-         <img src="{{ asset('assets/images/banner-hm-2.png') }}" class="banner" >
+         <img src="{{ asset('assets/images/banner-hm-3.png') }}" class="" style="transform: scaleX(1.5); width:20%;">
          <div class="mt-3">
             <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ</h4>
+            <p>Temps restant avant l'expiration du formulaire : <span id="token-expiration-time"></span> secondes</p>
             <div class="text-green row">
                 
                 <form id="formCoop" method="post" enctype="multipart/form-data" >
@@ -299,6 +300,41 @@
 <script>
     $(document).ready(()=>{
 
+        var csrfTokenExpiration = {{ config('session.lifetime') * 60 }}; // Durée de vie du jeton CSRF en secondes
+        var popupDisplayed = false; // Variable pour suivre si le popup a été affiché
+
+        function updateTokenExpirationTime() {
+            csrfTokenExpiration--;
+
+            // Afficher le temps restant sur la page
+            $('#token-expiration-time').text(csrfTokenExpiration);
+
+            setTimeout(updateTokenExpirationTime, 1000);
+
+                if (csrfTokenExpiration <= 0 && !popupDisplayed) {
+                    popupDisplayed = true; // Marquer que le popup a été affiché
+                    Swal.fire({
+                    icon: 'warning',
+                    title: 'Formulaire Expiré',
+                    text: 'Le formulaire a expiré. Veuillez rafraîchir la page.',
+                    confirmButtonText: 'Rafraîchir',
+                    allowOutsideClick: false,
+                    confirmButtonColor: '#768801',
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        // Vous pouvez ajouter d'autres actions ici, comme le rechargement de la page.
+                        location.reload();
+                    }
+                });
+
+            }
+        }
+
+        $(document).ready(function() {
+            // Appeler la fonction pour la première fois lorsque la page est chargée
+            updateTokenExpirationTime();
+        });
+
        
         $('.select2').select2({
             sorter: data => data.sort((a, b) => a.text.localeCompare(b.text)),
@@ -395,6 +431,7 @@
            $.ajax({
                url: _url,
                type: "POST",
+               timeout: 0, 
                data: {
                 "_token": "{{ csrf_token() }}",
                 "delegation_id": delegation_id
@@ -419,10 +456,14 @@
                     var formCoop = $('#formCoop');
 
                     var formData = new FormData(formCoop[0]);//creer un objet FormData pour contenir les données du formulaire
-                    formData._token = "{{ csrf_token() }}";
+                    //formData._token = "{{ csrf_token() }}";
+                    
                     
                     //envoie des données du formulaire
                     $.ajax({
+                        beforeSend: function(xhr) {
+                            xhr.setRequestHeader('X-CSRF-TOKEN', '{{ csrf_token() }}');
+                        },
                         url: "{{ route('backend.auth.signup-step-1') }}" ,// Remplacez ceci par l'URL de votre action Laravel
                         type: 'POST',
                         data: formData, 
@@ -447,27 +488,51 @@
                             // });
                         },
 
-                        error: function(xhr, status, error){
-                            $("#valider").prop("disabled", false);
-                            $("#btn-text").text("Continuer");
-                            $("#loader").hide(); // Afficher le loader
-                            var err = eval("(" + xhr.responseText + ")");
-                            $.each(err.errors, function(index, value){
+                        error: function(xhr, status, error) {
+                                $("#valider").prop("disabled", false);
+                                $("#btn-text").text("Continuer");
+                                $("#loader").hide(); // Afficher le loader
+
+                                // Supprimer tous les messages d'erreur existants
+                                $('[id^=error]').remove();
+
+                                var err = eval("(" + xhr.responseText + ")");
+                                
+                                // Vérifier si la session a expiré (statut 419)
+                                if (xhr.status == 419) {
+                                    // Afficher un popup SweetAlert pour informer l'utilisateur
+                                    Swal.fire({
+                                        icon: 'error',
+                                        title: 'Session expirée',
+                                        text: 'Votre session a expiré. Veuillez recharger la page pour continuer.',
+                                        confirmButtonText: 'rafraichir'
+                                    }).then((result) => {
+                                        if (result.isConfirmed) {
+                                            // Recharger la page
+                                            location.reload();
+                                        }
+                                    });
+                                } else {
+                                    // Afficher le message d'erreur général
                                     Swal.fire(
                                         'Erreur',
                                         'Veuillez renseigner les champs obligatoires du formulaire.',
                                         'error'
                                     );
-                               var errorDiv = $('#error' + index);
-                               if (errorDiv.length > 0) {
-                                 errorDiv.text(value);
-                               }else{
-                                $('.'+index+'').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="error'+index+'">' + value + '</div>');
-                               }
-                               //$('#error'+index).html('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="error'+index+'">' + value + '</div>');
-                               window.scrollTo(0, 0); // Faites défiler la page vers le haut
-                            });
-                        }
+
+                                    // Afficher les erreurs spécifiques aux champs
+                                    $.each(err.errors, function(index, value){
+                                        var errorDiv = $('#error' + index);
+                                        if (errorDiv.length > 0) {
+                                            errorDiv.text(value);
+                                        } else {
+                                            $('.'+index+'').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="error'+index+'">' + value + '</div>');
+                                        }
+                                    });
+
+                                    window.scrollTo(0, 0); // Faites défiler la page vers le haut
+                                }
+                            }
 
                     });
                 });

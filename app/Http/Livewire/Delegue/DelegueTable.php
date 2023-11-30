@@ -145,6 +145,7 @@ class DelegueTable extends DataTableComponent
             }),
             Column::make('Coopérative',)
             ->format(function($value, $column, $row){
+               
                 return $row->agribusiness->sigle;
             })
             ->sortable(),

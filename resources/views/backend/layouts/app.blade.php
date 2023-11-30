@@ -151,9 +151,22 @@
 </style>
 <div class="flex relative" x-data="{navOpen: false}">
 <?php
-    use Panelys\Sms\Sms;
-    $sms = new Sms();
-    $balance_sms = json_decode($sms->balance());
+ use Panelys\Sms\Sms;
+if (auth()->user()->isDeveloper() || auth()->user()->isAdmin() || auth()->user()->isPanelysAgent()) {
+    try {
+        $sms = new Sms();
+        $balance_sms = json_decode($sms->balance());
+    } catch (\Exception $e){
+    
+        //echo 'Une erreur est survenue lors de la récupération du solde SMS : ' . $e->getMessage();
+        $balance_sms = 'service insponible';
+    }
+}
+
+
+
+
+   
 ?>
 
     @include('backend.partials.sidebar')
@@ -186,7 +199,7 @@
                         <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
                     @endif
                     @if (auth()->user()->isAdmin())
-                        <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" >Le Conseil du Café-Cacao</h1> <div><img style="width: 300px" src="{{asset('assets/images/banner-hm-2.png')}}"></div>
+                        <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" ></h1> <div><img style="width:200px; transform: scaleX(1.5);" class="pr-5" src="{{asset('assets/images/banner-hm-3.png')}}"></div>
                     @endif
                     @if (auth()->user()->isPanelysAgent())
                         <h1 class="text-base font-semibold pt-2 pb-6">PANELYS</h1>

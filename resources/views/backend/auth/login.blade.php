@@ -94,9 +94,12 @@
 			<img src="{{ asset('assets/images/Cacao.png') }}" style="width:100%" >
         </div>
         <div class="col-md-4">
-			<img src="{{ asset('assets/images/banner-hm-2.png') }}" style="width:100%" >
+            <div class="justify-center flex">
+                <img src="{{ asset('assets/images/banner-hm-3.png') }}" style="width:45%; transform: scaleX(1.5);" >
+            </div>
+			
 
-            <div class="w-full  flex-col justify-center align-items-start min-h-screen px-24 pd-top" style="min-height: 85vh;">
+            <div class="w-full  flex-col justify-center align-items-start min-h-screen px-24 pd-top" style="min-height: 80vh;">
                 @if(session()->has('message') && session()->get('status'))
                     <div class="{{ session()->get('status') === 'error' ? 'bg-red-400 border border-red-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl' : 'bg-green-400 border border-green-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl' }}" role="alert" >
                         <span class="block sm:inline">{{ session()->get('message') }}</span>

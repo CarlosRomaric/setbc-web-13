@@ -134,6 +134,7 @@
                                     <option value="ADG">ADG</option>
                                     <option value="DELEGATION">DELEGATION</option>
                                     <option value="COOPERATIVE">COOPERATIVE</option>
+                                    <option value="COOPERATIVE-SUPERVISEUR">SUPERVISEUR COOPERATIVE </option>
                                 @endif
                                 @if (auth()->user()->isPanelysAgent() || auth()->user()->isDeveloper())
                                     <option value="PANELYS">PANELYS</option>

@@ -457,7 +457,24 @@
                         <p class="text-sm  pt-5 mr-2 flex flex-col gap-y-1">
                             <h1>
                             Sms restants<br>
-                            {{ $balance_sms->balance }}
+
+                               @php
+                                   try{
+
+                                  
+                               @endphp
+                                    @if(isset($balance_sms->balance) && !empty($balance_sms->balance))
+                                        {{ $balance_sms->balance }}
+                                        @else
+                                        service sms indisponible
+                                    @endif
+
+                               @php
+                                   } catch(\Exception $e){
+                                        echo 'Service indisponible';
+                                   }
+                               @endphp
+                           
                             </h1>
                         </p>
                    
