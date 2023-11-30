@@ -48,6 +48,7 @@
          <img src="{{ asset('assets/images/banner-hm-3.png') }}" style="transform: scaleX(1.5); width:20%;" >
          <div class="mt-3">
             <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ</h4>
+            <p>Temps restant avant l'expiration du formulaire : <span id="token-expiration-time"></span> secondes</p>
             <div class="text-green row">
                 
                 <form id="formCoop" method="post" enctype="multipart/form-data" >
@@ -336,7 +337,7 @@
 
                        
                             
-                        <!-- <div class="col-md-6 row my-3" >
+                     {{--  <div class="col-md-6 row my-3" >
                             <div class="col-md-6"></div>
                             <div class="col-md-6">
                                 <small class="my-3 text-gray fs">Veuillez cocher la case ci-dessous pour continuer.</small>
@@ -345,7 +346,7 @@
                                     <p class="text-red-500 text-sm help-block">Vous n'avez pas cochez le captcha</p>
                                 @endif
                             </div>
-                        </div> -->
+                        </div> --}}
 
                         <div class="col-md-5 text-center offset-md-4 py-5" >
                     
@@ -375,6 +376,40 @@
    }
 </script>
 <script>
+    var csrfTokenExpiration = {{ config('session.lifetime') * 60 }}; // Durée de vie du jeton CSRF en secondes
+        var popupDisplayed = false; // Variable pour suivre si le popup a été affiché
+
+        function updateTokenExpirationTime() {
+            csrfTokenExpiration--;
+
+            // Afficher le temps restant sur la page
+            $('#token-expiration-time').text(csrfTokenExpiration);
+
+            setTimeout(updateTokenExpirationTime, 1000);
+
+                if (csrfTokenExpiration <= 0 && !popupDisplayed) {
+                    popupDisplayed = true; // Marquer que le popup a été affiché
+                    Swal.fire({
+                    icon: 'warning',
+                    title: 'Formulaire Expiré',
+                    text: 'Le formulaire a expiré. Veuillez rafraîchir la page.',
+                    confirmButtonText: 'Rafraîchir',
+                    allowOutsideClick: false,
+                    confirmButtonColor: '#768801',
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        // Vous pouvez ajouter d'autres actions ici, comme le rechargement de la page.
+                        location.reload();
+                    }
+                });
+
+            }
+        }
+
+        $(document).ready(function() {
+            // Appeler la fonction pour la première fois lorsque la page est chargée
+            updateTokenExpirationTime();
+        });
     $(document).ready(()=>{
 
        
@@ -486,9 +521,9 @@
                }
            })
        });
-                function resetRecaptcha() {
-                        grecaptcha.reset();
-                }
+                // function resetRecaptcha() {
+                //         grecaptcha.reset();
+                // }
 
                 $("#valider").click(function(){
                     

@@ -38,7 +38,7 @@ class CreateUser extends ModalComponent
     	'user.delegation_id'=> 'nullable|exists:delegations,id',
         'user.firstname' => 'required|string',
         'user.email' => 'required|unique:users,email|min:8',
-        'user.username' =>'required|unique:users,username',
+        //'user.username' =>'required|unique:users,username',
         //'user.phone' => 'required|unique:users,phone|numeric|digits:10',
         'user.phone' => 'required|unique:users,phone|numeric',
         'type' => 'required',
@@ -106,7 +106,7 @@ class CreateUser extends ModalComponent
         	$agribusiness = Agribusiness::find($this->user->agribusiness_id);
         	$this->user->departement = $agribusiness->departement;
         }
-
+        $this->user->username = $this->user->phone;
         $this->user->save();
         
     	$data = ['user' => $this->user, 'password' => $this->password];

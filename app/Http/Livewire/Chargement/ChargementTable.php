@@ -223,7 +223,7 @@ class ChargementTable extends DataTableComponent
             $userCoopId[] = $value->id;
         }
 
-        if (auth()->user()->type == "COOPERATIVE") {
+        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR") {
 
             $chargements= Chargement::query()
                                     ->orderByDesc('created_at')

@@ -99,12 +99,16 @@ class LoginController extends Controller
 
     public function showSignUpFormCoopStepOne()
     {
-        $redisKey = 'formCoop:' . session()->getId();
-
-        if (Redis::exists($redisKey)) {
-            // La clé Redis existe, la supprimer
-            Redis::del($redisKey);
+        if((session()->get('keyMatricule')!== null)){
+            $redisKey = 'formCoop:' . session()->get('keyMatricule')[0];
+            if (Redis::exists($redisKey)) {
+                // La clé Redis existe, la supprimer
+                Redis::del($redisKey);
+            }
         }
+      
+        //dd($redisKey);
+        
 
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
@@ -144,11 +148,13 @@ class LoginController extends Controller
 
     public function showSignUpFormCoopStepTwo()
     { 
-        // if((session()->get('infoCoop')==null)){
-        //         return redirect()->to('/inscription');
-        // }
-        $redisKey = 'formCoop:' . session()->getId();
+        if((session()->get('keyMatricule')==null)){
+                return redirect()->to('/inscription');
+        }
+        $redisKey = session()->get('keyMatricule')[0];
+        //dd($redisKey);
         $myRequest = json_decode(Redis::get($redisKey), true);
+        //dd($myRequest);
         if(empty($myRequest)){
             return redirect()->to('/inscription');
         }
@@ -475,8 +481,6 @@ class LoginController extends Controller
 
     public function signUpFormCoopStepOne(SignupStepOneRequest $request)
     {
-
-        
     
         //dd($request);
         /**AJOUT DES DONNEES DANS UN TABLEAU DE SESSION */
@@ -514,9 +518,12 @@ class LoginController extends Controller
                 $data['producers_file'] = 'fichier-producteurs/'.$fichier->hashName();
             }
             $data['step-1'] = 'ok';
+            
             $redisKey = 'formCoop:' . $request->matricule;
+            session()->push('keyMatricule', $redisKey, 86400);
             //session()->push('infoCoop', $data, 120);
-            Redis::setex($redisKey, 120, json_encode($data));
+           
+            Redis::setex($redisKey, 86400, json_encode($data));
             //dd(Redis::get($redisKey));
             //dd(session()->get('infoCoop')[0]);
             //if(!empty(session()->get('infoCoop'))){
@@ -635,7 +642,8 @@ class LoginController extends Controller
         /**------------- */
         //$myRequest = session()->get('infoCoop')[0];
 
-        $redisKey = 'formCoop:' . session()->getId();
+        $redisKey = session()->get('keyMatricule');
+        dd($redisKey);
         $myRequest = json_decode(Redis::get($redisKey), true);
 
         /**Cooperative */
