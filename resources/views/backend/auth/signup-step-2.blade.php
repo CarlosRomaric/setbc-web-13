@@ -47,8 +47,7 @@
     <div class="container">
          <img src="{{ asset('assets/images/banner-hm-3.png') }}" style="transform: scaleX(1.5); width:20%;" >
          <div class="mt-3">
-            <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ</h4>
-            <p>Temps restant avant l'expiration du formulaire : <span id="token-expiration-time"></span> secondes</p>
+            <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ : {{$myRequest['matricule']}}</h4>
             <div class="text-green row">
                 
                 <form id="formCoop" method="post" enctype="multipart/form-data" >
@@ -376,78 +375,7 @@
    }
 </script>
 <script>
-    var csrfTokenExpiration = {{ config('session.lifetime') * 60 }}; // Durée de vie du jeton CSRF en secondes
-        var popupDisplayed = false; // Variable pour suivre si le popup a été affiché
 
-        function updateTokenExpirationTime() {
-            csrfTokenExpiration--;
-
-            // Afficher le temps restant sur la page
-            $('#token-expiration-time').text(csrfTokenExpiration);
-
-            setTimeout(updateTokenExpirationTime, 1000);
-
-                if (csrfTokenExpiration <= 0 && !popupDisplayed) {
-                    popupDisplayed = true; // Marquer que le popup a été affiché
-                    var newCsrfToken = "{{ csrf_token() }}";
-                    Swal.fire({
-                    icon: 'warning',
-                    title: 'Formulaire Expiré',
-                    text: 'Le formulaire a expiré. Veuillez renseigner le matricule de la coopérative.',
-                    input: 'text',
-                    inputPlaceholder: 'Entrez votre matricule',
-                    showCancelButton: false,
-                    confirmButtonText: 'Envoyer',
-                   // cancelButtonText: 'Annuler',
-                    allowOutsideClick: false,
-                    confirmButtonColor: '#768801',
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // Vous pouvez ajouter d'autres actions ici, comme le rechargement de la page.
-                        //location.reload();
-                        var matricule = result.value;
-
-                        // Exécuter votre requête AJAX pour vérifier le matricule côté serveur ici
-                        $.ajax({
-                            url: "{{ route('backend.auth.checkMatricule') }}",
-                            type: "POST",
-                            data: {
-                                matricule: matricule,
-                                "_token": newCsrfToken 
-                            },
-                            success: function(response) {
-                                // Gérer la réponse côté client, par exemple, afficher un message de succès
-                                Swal.fire({
-                                    icon: 'success',
-                                    title: 'Matricule envoyé avec succès!',
-                                    text: 'Rafraîchir et renseigner a nouveau le formulaire pour finaliser votre inscription',
-                                    confirmButtonText: 'Rafraîchir',
-                                }).then((result) => {
-                                    if(result.isConfirmed){
-                                        location.reload();
-                                    }
-                                });
-                            },
-                            error: function(xhr, status, error) {
-                                // Gérer les erreurs, par exemple, afficher un message d'erreur
-                                Swal.fire({
-                                    icon: 'error',
-                                    title: 'Erreur',
-                                    text: 'Une erreur s\'est produite. Veuillez réessayer.'
-                                    
-                                });
-                            }
-                        });
-                    }
-                });
-
-            }
-        }
-
-        $(document).ready(function() {
-            // Appeler la fonction pour la première fois lorsque la page est chargée
-            updateTokenExpirationTime();
-        });
     $(document).ready(()=>{
 
        

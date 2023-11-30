@@ -96,10 +96,17 @@ class RechargementController extends Controller
                 array_push($emails,$agri_business->email);
     
                 $admins = $agri_business->users()->whereIn('type',['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
-    
+                $data = $request->toArray();
                 Mail::send('emails.others.confirmation_rechargement_coop',["data" => $data], function($message) use ($data,$emails) {
                     $message->to($emails)->subject("Confirmation de rechargement");
                 });
+
+
+            $addresses = [$farmer->phone,'0710245525',];
+            $date = Carbon::now()->format('d/m/Y H:i');
+
+            $content = "Vous avez reçu une recharge de ".$request->amount." XOF provenant du: ".$requst->phoneNumber;
+            SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 
                 return response()->json([
                     'success' => true,

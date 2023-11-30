@@ -48,7 +48,6 @@
          <img src="{{ asset('assets/images/banner-hm-3.png') }}" class="" style="transform: scaleX(1.5); width:20%;">
          <div class="mt-3">
             <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ</h4>
-            <p>Temps restant avant l'expiration du formulaire : <span id="token-expiration-time"></span> secondes</p>
             <div class="text-green row">
                 
                 <form id="formCoop" method="post" enctype="multipart/form-data" >
@@ -70,7 +69,7 @@
                             <div class="form-group  row my-3 ">
                                 <label for="matricule" class="text-blue col-md-6 text-end text-right py-2">Matricule <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 matricule" >
-                                    <input type="text"  name="matricule" value="{{ old('matricule') }}" class="input-custom form-control">
+                                    <input type="text" id="matriculeInput"  name="matricule" value="{{ old('matricule') }}" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
@@ -300,40 +299,38 @@
 <script>
     $(document).ready(()=>{
 
-        var csrfTokenExpiration = {{ config('session.lifetime') * 60 }}; // Durée de vie du jeton CSRF en secondes
-        var popupDisplayed = false; // Variable pour suivre si le popup a été affiché
+    // Debounce function
+    function debounce(func, delay) {
+        let debounceTimer;
+        return function() {
+            const context = this;
+            const args = arguments;
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => func.apply(context, args), delay);
+        };
+    }
 
-        function updateTokenExpirationTime() {
-            csrfTokenExpiration--;
-
-            // Afficher le temps restant sur la page
-            $('#token-expiration-time').text(csrfTokenExpiration);
-
-            setTimeout(updateTokenExpirationTime, 1000);
-
-                if (csrfTokenExpiration <= 0 && !popupDisplayed) {
-                    popupDisplayed = true; // Marquer que le popup a été affiché
-                    Swal.fire({
-                    icon: 'warning',
-                    title: 'Formulaire Expiré',
-                    text: 'Le formulaire a expiré. Veuillez rafraîchir la page.',
-                    confirmButtonText: 'Rafraîchir',
-                    allowOutsideClick: false,
-                    confirmButtonColor: '#768801',
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        // Vous pouvez ajouter d'autres actions ici, comme le rechargement de la page.
-                        location.reload();
-                    }
-                });
-
+    // Event handler
+    function handleDataInput() {
+        const matriculeValue = $('#matriculeInput').val();
+        // Call the API function
+        $.ajax({
+            url: '/api/checkSession/'+matriculeValue,
+            type: 'get',
+            data: { matricule: matriculeValue },
+            success: function(response) {
+                // Handle response
+                if(response==true)
+                {
+                    window.location="/inscription_?matricule=formCoop:"+matriculeValue
+                }
             }
-        }
-
-        $(document).ready(function() {
-            // Appeler la fonction pour la première fois lorsque la page est chargée
-            updateTokenExpirationTime();
         });
+    }
+
+    // Attach events with debounce
+    $('#matriculeInput').on('keyup', debounce(handleDataInput, 500));
+    $('#matriculeInput').on('blur', handleDataInput);
 
        
         $('.select2').select2({
@@ -571,6 +568,10 @@
             }
         });
     });
+
+
+
+
 
     var inputSectionNumber = $('#sections_number');
 

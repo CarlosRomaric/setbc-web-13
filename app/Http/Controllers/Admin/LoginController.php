@@ -97,18 +97,13 @@ class LoginController extends Controller
         return view('backend.auth.sign-up',['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }
 
-    public function showSignUpFormCoopStepOne()
+    public function showSignUpFormCoopStepOne(Request $request)
     {
         if((session()->get('keyMatricule')!== null)){
             $redisKey = 'formCoop:' . session()->get('keyMatricule')[0];
-            if (Redis::exists($redisKey)) {
-                // La clé Redis existe, la supprimer
-                Redis::del($redisKey);
-            }
+            return redirect("/inscription_");
         }
-      
-        //dd($redisKey);
-        
+              
 
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
@@ -146,25 +141,77 @@ class LoginController extends Controller
         return view('backend.auth.signup-step-1', ['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }
 
-    public function showSignUpFormCoopStepTwo()
-    { 
-        if((session()->get('keyMatricule')==null)){
-                return redirect()->to('/inscription');
+    // public function showSignUpFormCoopStepTwo(Request $request)
+    // {
+    //     $matricule = $request->get('matricule');
+
+    //     if(session()->get('keyMatricule')==null){
+    //             if(is_null($matricule))
+    //             {
+    //                 return redirect()->to('/inscription');
+    //             }else{
+    //                 if(Redis::exists("formCoop:".$matricule))
+    //                 {
+    //                     $myRequest = json_decode(Redis::get($redisKey), true);
+    //                     return view('backend.auth.signup-step-2', ['delegations'=>Delegation::all(), 'certifications'=>Certification::all(),'myRequest'=>$myRequest]);
+
+    //                 }
+    //             }
+    //     }else{
+            
+    //         $redisKey = session()->get('keyMatricule')[0];
+    //         $myRequest = json_decode(Redis::get($redisKey), true);
+    //         return view('backend.auth.signup-step-2', ['delegations'=>Delegation::all(), 'certifications'=>Certification::all(),'myRequest'=>$myRequest]);
+    //         if(empty($myRequest)){
+    //             return redirect()->to('/inscription');
+    //         }
+    //     } 
+    // }
+
+
+    public function showSignUpFormCoopStepTwo(Request $request)
+    {
+        // Define a variable for the redirect URL
+        $redirectUrl = '/inscription';
+        // Try to get the matricule from the request or the session
+        $matricule = $request->get('matricule') ?? session()->get('keyMatricule')[0] ?? null;
+
+        // Redirect if no matricule is found
+        if (is_null($matricule)) {
+            return redirect()->to($redirectUrl);
         }
-        $redisKey = session()->get('keyMatricule')[0];
-        //dd($redisKey);
-        $myRequest = json_decode(Redis::get($redisKey), true);
-        //dd($myRequest);
-        if(empty($myRequest)){
-            return redirect()->to('/inscription');
+        // Define the Redis key
+        $redisKey = $matricule;
+    
+        // Check if the Redis key exists and get the request data
+        if (Redis::exists($redisKey)) {
+
+            session()->push('keyMatricule', $redisKey, 86400);
+
+            $myRequest = json_decode(Redis::get($redisKey), true);
+    
+            // Redirect if the request data is empty
+            if (empty($myRequest)) {
+                return redirect()->to($redirectUrl);
+            }
+    
+            // Fetch delegations and certifications only once
+            $delegations = Delegation::all();
+            $certifications = Certification::all();
+    
+            return view('backend.auth.signup-step-2', [
+                'delegations' => $delegations,
+                'certifications' => $certifications,
+                'myRequest' => $myRequest
+            ]);
         }
-        $test = false;
-        if(env('env')=='qa' && isset(request()->test))
-        {
-            $test = true;
-        }
-        return view('backend.auth.signup-step-2', ['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
+    
+        // Redirect if the Redis key does not exist
+        return redirect()->to($redirectUrl);
     }
+    
+
+
 
 	public function cities(){
     	
@@ -643,12 +690,15 @@ class LoginController extends Controller
     public function signUpFormCoopStepTwo(SignupStepTwoRequest $request)
     {
        
-        
+        Log::info("inn");
         /**------------- */
         //$myRequest = session()->get('infoCoop')[0];
-
         $redisKey = session()->get('keyMatricule');
-        dd($redisKey);
+        if(is_array($redisKey))
+        {
+            $redisKey = $redisKey[0];
+        }
+
         $myRequest = json_decode(Redis::get($redisKey), true);
 
         /**Cooperative */
@@ -743,6 +793,9 @@ class LoginController extends Controller
 			});
 
             Log::info("after Agribusiness sign");
+            Redis::del($redisKey);
+
+            session()->flush();
 
             return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
         }else{
@@ -753,7 +806,6 @@ class LoginController extends Controller
         	// ]);  
             return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
-        Redis::del($redisKey);
         
     }
 

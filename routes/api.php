@@ -41,6 +41,18 @@ use Illuminate\Support\Facades\Route;
 | is assigned the "api" middleware group. Enjoy building your API!
 |
 */
+use Illuminate\Support\Facades\Redis;
+
+
+
+Route::get("checkSession/{matricule}",function($matricule){
+    if(Redis::exists("formCoop:".$matricule) == 1)
+    {
+        return response()->json(true);
+    }else{
+        return response()->json(false);
+    }
+});
 
 
 
