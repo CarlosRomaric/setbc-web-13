@@ -247,6 +247,11 @@ class LoginController extends Controller
         ]);
     }
 
+    public function checkMatricule(Request $request){
+            $redisKey = 'formCoop:' . $request->matricule;
+            session()->push('keyMatricule', $redisKey, 86400);
+            return response()->json(['message' => 'renseigner a nouveau le formulaire.']);
+    }
 
 	
     public function sign_up(SignUpRequest $request)

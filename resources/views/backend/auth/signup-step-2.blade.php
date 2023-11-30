@@ -389,17 +389,55 @@
 
                 if (csrfTokenExpiration <= 0 && !popupDisplayed) {
                     popupDisplayed = true; // Marquer que le popup a été affiché
+                    var newCsrfToken = "{{ csrf_token() }}";
                     Swal.fire({
                     icon: 'warning',
                     title: 'Formulaire Expiré',
-                    text: 'Le formulaire a expiré. Veuillez rafraîchir la page.',
-                    confirmButtonText: 'Rafraîchir',
+                    text: 'Le formulaire a expiré. Veuillez renseigner le matricule de la coopérative.',
+                    input: 'text',
+                    inputPlaceholder: 'Entrez votre matricule',
+                    showCancelButton: false,
+                    confirmButtonText: 'Envoyer',
+                   // cancelButtonText: 'Annuler',
                     allowOutsideClick: false,
                     confirmButtonColor: '#768801',
                 }).then((result) => {
                     if (result.isConfirmed) {
                         // Vous pouvez ajouter d'autres actions ici, comme le rechargement de la page.
-                        location.reload();
+                        //location.reload();
+                        var matricule = result.value;
+
+                        // Exécuter votre requête AJAX pour vérifier le matricule côté serveur ici
+                        $.ajax({
+                            url: "{{ route('backend.auth.checkMatricule') }}",
+                            type: "POST",
+                            data: {
+                                matricule: matricule,
+                                "_token": newCsrfToken 
+                            },
+                            success: function(response) {
+                                // Gérer la réponse côté client, par exemple, afficher un message de succès
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Matricule envoyé avec succès!',
+                                    text: 'Rafraîchir et renseigner a nouveau le formulaire pour finaliser votre inscription',
+                                    confirmButtonText: 'Rafraîchir',
+                                }).then((result) => {
+                                    if(result.isConfirmed){
+                                        location.reload();
+                                    }
+                                });
+                            },
+                            error: function(xhr, status, error) {
+                                // Gérer les erreurs, par exemple, afficher un message d'erreur
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Erreur',
+                                    text: 'Une erreur s\'est produite. Veuillez réessayer.'
+                                    
+                                });
+                            }
+                        });
                     }
                 });
 
