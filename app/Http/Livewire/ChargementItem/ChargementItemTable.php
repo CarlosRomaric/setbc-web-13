@@ -14,6 +14,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Log;
 
 class ChargementItemTable extends DataTableComponent
 {
@@ -121,7 +122,6 @@ class ChargementItemTable extends DataTableComponent
 
     public function query(): Builder
     {
-      
         // if(auth()->user()->type=="ADG"){
            // dd(session()->get('chargement_id'), auth()->user()->id);
             // if(is_null(session()->get('chargement_id'))){
@@ -141,7 +141,27 @@ class ChargementItemTable extends DataTableComponent
                     //->where('user_id','=',auth()->user()->id)
                     ->where('chargement_id','=',session()->get('chargement_id'))
                     ->when($this->getFilter('search'), function ($query, $search) {
-                        
+                        $query->whereHas('sealed',function($q) use($search) {
+                            $q->where('code','like',"%".$search."%");
+                        });
+
+                        // return $row->sealed->purchaseItem->first()->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->first()->purchase->farmer->firstname;
+
+
+
+                        $query->orWhereHas('sealed',function($q) use($search) {
+                            $q->whereHas('purchaseItem',function($q) use($search){
+                                $q->whereHas('purchase',function($q) use($search){
+                                    $q->whereHas('farmer',function($q)use($search){
+                                        $q->where('lastname','like','%'.$search.'%');
+                                        $q->orWhere('firstname','like','%'.$search.'%');
+
+                                    });
+                                });
+                            });
+                        });
+
+
                     });
                    
                 return $chargementItem;
