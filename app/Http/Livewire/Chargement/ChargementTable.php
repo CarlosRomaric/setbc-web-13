@@ -223,7 +223,7 @@ class ChargementTable extends DataTableComponent
             $userCoopId[] = $value->id;
         }
 
-        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR") {
+        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
 
             $chargements= Chargement::query()
                                     ->orderByDesc('created_at')
@@ -254,40 +254,40 @@ class ChargementTable extends DataTableComponent
             return $chargements;
         }
 
-        if (auth()->user()->type == "ADG") {
-            //dd()
-            //$chargements = DB::table("chargements")->where('status','=','Terminé')->first();
-            //dd($chargements);
-            $chargements = Chargement::query()
-            ->orderByDesc('created_at')
+        // if (auth()->user()->type == "ADG") {
+        //     //dd()
+        //     //$chargements = DB::table("chargements")->where('status','=','Terminé')->first();
+        //     //dd($chargements);
+        //     $chargements = Chargement::query()
+        //     ->orderByDesc('created_at')
            
-            ->when($this->getFilter('search'), function ($query, $search) {
+        //     ->when($this->getFilter('search'), function ($query, $search) {
 
-                 $query->where('reference', 'like', '%'.$search.'%');
-                 $query->orWhere('quantity', 'like', '%'.$search.'%');
-                 $query->orWhere('status', 'like', '%'.$search.'%');
-                 $query->orWhere('created_at', 'like', '%'.$this->revertDate($search).'%');
+        //          $query->where('reference', 'like', '%'.$search.'%');
+        //          $query->orWhere('quantity', 'like', '%'.$search.'%');
+        //          $query->orWhere('status', 'like', '%'.$search.'%');
+        //          $query->orWhere('created_at', 'like', '%'.$this->revertDate($search).'%');
 
-                 $query->orWhereHas('speculation', function($query) use ($search){
-                        $query->where('speculation_name', 'like','%'.$search.'%');
-                 });
-                 $query->orWhereHas('storages', function($query) use ($search){
-                    $query->first()->where('name', 'like','%'.$search.'%');
-                 });
+        //          $query->orWhereHas('speculation', function($query) use ($search){
+        //                 $query->where('speculation_name', 'like','%'.$search.'%');
+        //          });
+        //          $query->orWhereHas('storages', function($query) use ($search){
+        //             $query->first()->where('name', 'like','%'.$search.'%');
+        //          });
 
-            })->where('user_id', auth()->user()->id);
+        //     })->where('user_id', auth()->user()->id);
 
-            if($this->selectedStatus !=='tout'){
-                if($this->selectedStatus == 'en attente'){
-                  $chargements->where('status','En attente');
-                }elseif($this->selectedStatus == 'terminé'){
-                  $chargements->where('status','=','Terminé');
-                }else{
-                    $chargements->where('status','=','En pause');
-                }
-              }
-            return $chargements;
-        }
+        //     if($this->selectedStatus !=='tout'){
+        //         if($this->selectedStatus == 'en attente'){
+        //           $chargements->where('status','En attente');
+        //         }elseif($this->selectedStatus == 'terminé'){
+        //           $chargements->where('status','=','Terminé');
+        //         }else{
+        //             $chargements->where('status','=','En pause');
+        //         }
+        //       }
+        //     return $chargements;
+        // }
 
         return Chargement::query()
             ->orderByDesc('created_at')
