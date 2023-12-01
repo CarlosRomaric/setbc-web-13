@@ -98,11 +98,14 @@ class ChargementItemTable extends DataTableComponent
             }),
             Column::make('scelle')
             ->format(function ($value, $column, $row) {
-            
+             
                 return $row->sealed->code;
+
+                
             }),
             Column::make('Magasinier')
             ->format(function ($value, $column, $row) {
+                //dump($row);
                 return $row->user->firstname.' '.$row->user->lastname;
             }),
           
@@ -135,34 +138,115 @@ class ChargementItemTable extends DataTableComponent
             //     return $chargementItem;
             // }else{
                
-                $chargementItem =  ChargementItem::query()
-                    ->with('sealed')
-                    ->orderByDesc('created_at')
-                    //->where('user_id','=',auth()->user()->id)
-                    ->where('chargement_id','=',session()->get('chargement_id'))
-                    ->when($this->getFilter('search'), function ($query, $search) {
-                        $query->whereHas('sealed',function($q) use($search) {
-                            $q->where('code','like',"%".$search."%");
-                        });
+                // $chargementItem =  ChargementItem::query()
+                //     ->with('sealed','user')
+                //     ->orderByDesc('created_at')
+                //     ->Where('chargement_id','=',session()->get('chargement_id'))
+                //     ->whereHas('user', function($q){
+                //         $q->where('agribusiness_id','=',auth()->user()->agribusiness_id);
+                //     })
+                //     ->when($this->getFilter('search'), function ($query, $search) {
+                //         $query->whereHas('sealed',function($q) use($search) {
+                //             $q->where('code','like',"%".$search."%");
+                //         });
+                //         $query->orWhereHas('user',function($q) use($search) {
+                //             $q->where('lastname','like','%'.$search.'%');
+                //             $q->orWhere('firstname','like','%'.$search.'%');
+                //         });
 
-                        // return $row->sealed->purchaseItem->first()->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->first()->purchase->farmer->firstname;
+                //         $query->orWhereHas('sealed.purchaseItem.purchase.farmer', function ($q) use ($search) {
+                //             $q->where('lastname', 'like', '%' . $search . '%')
+                //                 ->orWhere('firstname', 'like', '%' . $search . '%');
+                //         });
+
+                //         $query->orWhereHas('sealed.purchaseItem.purchase.user', function ($q) use ($search) {
+                //             $q->where('lastname', 'like', '%' . $search . '%')
+                //                 ->orWhere('firstname', 'like', '%' . $search . '%');
+                //         });
+
+                //         $query->orWhereHas('sealed',function($q) use($search) {
+                //             $q->whereHas('purchaseItem',function($q) use($search){
+                //                 $q->whereHas('purchase',function($q) use($search){
+                //                     $q->whereHas('farmer',function($q)use($search){
+                //                         $q->where('lastname','like','%'.$search.'%');
+                //                         $q->orWhere('firstname','like','%'.$search.'%');
+                //                     });
+                //                 });
+                //             });
+                //         });
+
+                //         $query->orWhereHas('sealed',function($q) use($search) {
+                //             $q->whereHas('purchaseItem',function($q) use($search){
+                //                 $q->whereHas('purchase',function($q) use($search){
+                //                     $q->whereHas('user',function($q)use($search){
+                //                         $q->where('lastname','like','%'.$search.'%');
+                //                         $q->orWhere('firstname','like','%'.$search.'%');
+                //                     });
+                //                 });
+                //             });
+                //         });
 
 
+                // });
 
-                        $query->orWhereHas('sealed',function($q) use($search) {
-                            $q->whereHas('purchaseItem',function($q) use($search){
-                                $q->whereHas('purchase',function($q) use($search){
-                                    $q->whereHas('farmer',function($q)use($search){
-                                        $q->where('lastname','like','%'.$search.'%');
-                                        $q->orWhere('firstname','like','%'.$search.'%');
-
-                                    });
-                                });
-                            });
-                        });
-
-
+                $chargementItem = ChargementItem::query()
+                ->with('sealed', 'user')
+                ->orderByDesc('created_at')
+                ->where('chargement_id', '=', session()->get('chargement_id'))
+                ->whereHas('user', function ($q) {
+                    $q->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+                })
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($query) use ($search) {
+                        $query->where('weight','like','%'.$search.'%');
+                        $query->orWhereHas('sealed', function ($q) use ($search) {
+                            $q->where('code', 'like', '%' . $search . '%');
+                        })
+                        ->orWhereHas('user', function ($q) use ($search) {
+                            $q->where('lastname', 'like', '%' . $search . '%')
+                                ->orWhere('firstname', 'like', '%' . $search . '%');
+                        })
+                        ->orWhereHas('sealed.purchaseItem.purchase.farmer', function ($q) use ($search) {
+                            $q->where('lastname', 'like', '%' . $search . '%')
+                                ->orWhere('firstname', 'like', '%' . $search . '%');
+                        })
+                        ->orWhereHas('sealed.purchaseItem.purchase.user', function ($q) use ($search) {
+                            $q->where('lastname', 'like', '%' . $search . '%')
+                                ->orWhere('firstname', 'like', '%' . $search . '%');
+                         });
                     });
+                });
+
+                // $chargementItem = ChargementItem::query()
+                // ->with('sealed', 'user')
+                // ->orderByDesc('created_at')
+                // ->where('chargement_id', '=', session()->get('chargement_id'))
+                // ->whereHas('user', function ($q) {
+                //     $q->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+                // })
+                // ->when($this->getFilter('search'), function ($query, $search) {
+                //     $query->where(function ($query) use ($search) {
+                //         $searchTerm = '%' . $search . '%';
+                //         $caseInsensitiveCollation = 'utf8mb4_general_ci';
+
+                //         $query->whereHas('sealed', function ($q) use ($searchTerm, $caseInsensitiveCollation) {
+                //             $q->where('code', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation);
+                //         })
+                //             ->orWhereHas('user', function ($q) use ($searchTerm, $caseInsensitiveCollation) {
+                //                 $q->where('lastname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation)
+                //                     ->orWhere('firstname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation);
+                //             })
+                //             ->orWhereHas('sealed.purchaseItem.purchase.farmer', function ($q) use ($searchTerm, $caseInsensitiveCollation) {
+                //                 $q->where('lastname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation)
+                //                     ->orWhere('firstname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation);
+                //             })
+                //             ->orWhereHas('sealed.purchaseItem.purchase.user', function ($q) use ($searchTerm, $caseInsensitiveCollation) {
+                //                 $q->where('lastname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation)
+                //                     ->orWhere('firstname', 'LIKE', $searchTerm . ' COLLATE ' . $caseInsensitiveCollation);
+                //             });
+                //     });
+                // });
+                
                    
                 return $chargementItem;
             // }
