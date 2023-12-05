@@ -16,21 +16,29 @@ class CreateDelegueSave extends ModalComponent
 	public $agribusiness_id;
     public $loading = false;
 
-    protected $rules = [
-        'delegue_save.reference' => 'required|string|unique:users,reference',
-        'delegue_save.lastname' => 'required|string',
-        'delegue_save.firstname' => 'required|string',
-        //'delegue_save.email' => 'required|email|unique:users,email|min:8',
-        'delegue_save.phone' => 'required|unique:users,phone|numeric',
-        'delegue_save.agribusiness_id' => 'required|string',
-        'delegue_save.username' => 'required|string',
-        //'delegue_save.address' => 'string',
-        'delegue_save.birthdate' => 'string',
-        //'delegue_save.birthplace' => 'string',
-        //'delegue_save.city' => 'required|string',
-        'delegue_save.user_id' => 'required|string',
-    ];
+    protected function rules(){
 
+            return [
+                'delegue_save.reference' => 'required|string|unique:users,reference',
+                'delegue_save.lastname' => 'required|string',
+                'delegue_save.firstname' => 'required|string',
+                'delegue_save.phone' => [
+                    'required', 
+                    'numeric', 
+                    'unique:users,phone', function ($attribute, $value, $fail) {
+                    // Logique de validation personnalisée pour le champ téléphone
+                    $value = str_replace(' ', '', $value);
+                    $result = checkCustomerExistsPush($value);
+                    if ($result) {
+                        $fail('Le numéro de Gérant fourni (' . $value . ') est déjà utilisé dans Push.');
+                    }
+                }],
+                'delegue_save.agribusiness_id' => 'required|string',
+                'delegue_save.username' => 'required|string',
+                'delegue_save.birthdate' => 'string',
+                'delegue_save.user_id' => 'required|string',
+            ];
+    }
 
     public function mount()
     {

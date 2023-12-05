@@ -49,9 +49,6 @@ class PreventSameRequestSync
 
         return $next($request);
 
-
-
-        return $next($request);
     }
 
     public function sendEmail(Request $request)
@@ -87,6 +84,7 @@ class PreventSameRequestSync
                 'a.kongo@panelys.com',
                 'j.ehui@panelys.com',
                 'f.kouadio@panelys.com',
+                'c.nguetta@panelys.com'
 
                 ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });
