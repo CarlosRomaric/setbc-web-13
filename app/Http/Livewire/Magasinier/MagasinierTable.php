@@ -243,7 +243,7 @@ class MagasinierTable extends DataTableComponent
         }
 
 
-        if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR"){
+        if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR" || auth()->user()->type=="ADG"){
         
     		return User::query()
                 ->orderByDesc('created_at')
@@ -261,20 +261,23 @@ class MagasinierTable extends DataTableComponent
                 	
             	});
         
+        }else{
+
+            return User::query()
+                ->retrievingByType()
+                ->orderByDesc('created_at')
+                ->where('type', '=', 'MAGASINIER')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('reference', 'like', '%'.$search.'%');
+                    $query->orWhere('lastname', 'like', '%'.$search.'%');
+                    $query->orWhere('firstname', 'like', '%'.$search.'%');
+                    $query->orWhere('email', 'like', '%'.$search.'%');
+                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                    $query->orWhere('username', 'like', '%'.$search.'%');
+                });
         }
        
     
-        return User::query()
-            ->retrievingByType()
-            ->orderByDesc('created_at')
-            ->where('type', '=', 'MAGASINIER')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference', 'like', '%'.$search.'%');
-                $query->orWhere('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->orWhere('email', 'like', '%'.$search.'%');
-                $query->orWhere('phone', 'like', '%'.$search.'%');
-                $query->orWhere('username', 'like', '%'.$search.'%');
-            });
+        
     }
 }

@@ -278,9 +278,8 @@ class StorageTable extends DataTableComponent
             });
            
         });
-        }
-
-        return Storage::query()
+        }else{
+            return Storage::query()
             //->latest('created_at')
             ->retrievingForAgribusinessAndBuyer()
             ->when($this->getFilter('search'), function ($query, $search) {
@@ -303,5 +302,8 @@ class StorageTable extends DataTableComponent
                     $query->orWhere('type', 'like', '%'.$search.'%');
                 });
             });
+        }
+
+        
     }
 }
