@@ -16,8 +16,8 @@ class SealedObserver
      */
     public function created(Sealed $sealed)
     {
-        $department = $sealed->lot->departement->name;
-        StoreSealedHashInRedisJob::dispatch($department);
+        // $department = $sealed->lot->departement->name;
+        // StoreSealedHashInRedisJob::dispatch($department);
     }
 
     /**
@@ -28,9 +28,9 @@ class SealedObserver
      */
     public function updated(Sealed $sealed)
     {
-        Log::info("Inside Observer");
-        $department = $sealed->lot->departement->name;
-        StoreSealedHashInRedisJob::dispatch($department);
+        // Log::info("Inside Observer");
+        // $department = $sealed->lot->departement->name;
+        // StoreSealedHashInRedisJob::dispatch($department);
     }
 
     /**
@@ -52,8 +52,8 @@ class SealedObserver
      */
     public function deleting(Sealed $sealed)
     {
-        $department = $sealed->lot->departement->name;
-        StoreSealedHashInRedisJob::dispatch($department);
+        // $department = $sealed->lot->departement->name;
+        // StoreSealedHashInRedisJob::dispatch($department);
     }
 
     /**

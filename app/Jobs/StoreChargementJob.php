@@ -66,6 +66,11 @@ class StoreChargementJob implements ShouldQueue
                         'load_quantity' => $totalWeight,
                         'end_chargement'=> Carbon::parse(Carbon::now())->format('Y-m-d H:i:s')
                     ]);
+                }else{
+                    $chargement->update([
+                        'status' => $request['status'],
+                        'load_quantity' => $totalWeight,
+                    ]);
                 }
 
 
