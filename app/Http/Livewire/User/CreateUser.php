@@ -110,10 +110,12 @@ class CreateUser extends ModalComponent
         $this->user->save();
         
     	$data = ['user' => $this->user, 'password' => $this->password];
-
-		// Mail::send('backend.user.mail', $data, function($message) {
-    	// 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
-		// });
+        if($this->user->type == 'CONSEIL' || $this->user->type == 'DELEGATION'){
+            Mail::send('backend.user.mail', $data, function($message) {
+                $message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
+            });
+        }
+		
 
         if (env('APP_ENV') == 'qa') {
             $addresses = ['0710245525'];

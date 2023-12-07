@@ -92,7 +92,8 @@ class Table extends DataTableComponent
                 }),
             Column::make('Date de naissance', 'birthday')
                 ->format(function ($birthday, $column, $row) {
-                    return custom_date($birthday)."<br>".$row->birth_place;
+                    //return custom_date($birthday)."<br>".$row->birth_place;
+                    return date('Y-m-d', strtotime($birthday))."<br>".$row->birth_place;
                 })->asHtml(),
             Column::make('Département/Délégation')
                 ->format(function ($value, $column, $row) {
