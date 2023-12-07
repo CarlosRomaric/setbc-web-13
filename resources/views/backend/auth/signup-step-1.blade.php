@@ -435,7 +435,7 @@
                },
                success: function(data) {
                    $('#departement_id').empty();
-                   $('#departement_id').append('<option value="">Choississez un departement</option>');
+                   $('#departement_id').append('<option value="">Choisissez un departement</option>');
                    $.each(data, function(index, departement) {
                        $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
                    })
