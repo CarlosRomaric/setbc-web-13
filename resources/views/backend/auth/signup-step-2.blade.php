@@ -154,18 +154,18 @@
 
                             <div class="form-group  row my-3">
                                 <label for="managername" class="text-blue col-md-6 text-end text-right py-2">Nom <i class="text-danger mr-3">*</i> :</label>
-                                <div class="input-with-image col-md-6 managerfistname">
-                                    <input type="text" name="managerfistname" id="managername"  value="{{ old('managerfistname') }}" class="input-custom form-control" maxlength="20">
+                                <div class="input-with-image col-md-6 managerlastname">
+                                    <input type="text" name="managerlastname" value="{{ old('managerlastname') }}"  id="managerlastname" class="input-custom form-control" maxlength="70">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
 
                             <div class="form-group  row my-3">
                                 <label for="" class="text-blue col-md-6 text-end text-right py-2">Prénoms <i class="text-danger mr-3">*</i> :</label>
-                                <div class="input-with-image col-md-6 managerlastname">
-                                    <input type="text" name="managerlastname" value="{{ old('managerlastname') }}"  id="managerlastname" class="input-custom form-control" maxlength="30">
+                                <div class="input-with-image col-md-6 managerfistname">
+                                    <input type="text" name="managerfistname" id="managername"  value="{{ old('managerfistname') }}" class="input-custom form-control" maxlength="30">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
-                                </div>  
+                                </div> 
                             </div>
 
                             <div class="form-group  row my-3">
@@ -259,7 +259,7 @@
                                 <div class="form-group  row my-3 deleguelastname">
                                     <label for="deleguelastname" class="text-blue col-md-6 text-end text-right py-2">Nom <i class="text-danger mr-3">*</i> :</label>
                                     <div class="input-with-image col-md-6" >
-                                        <input type="text" name="deleguelastname" id="deleguelastname" value="{{ old('deleguelastname') }}" class="input-custom form-control">
+                                        <input type="text" name="deleguelastname" id="deleguelastname" value="{{ old('deleguelastname') }}" class="input-custom form-control" maxlength="50">
                                         <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                     </div>  
                                 </div>
