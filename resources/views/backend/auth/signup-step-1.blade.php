@@ -318,8 +318,25 @@
             url: '/api/checkSession/'+matriculeValue,
             type: 'get',
             data: { matricule: matriculeValue },
+            
             success: function(response) {
                 // Handle response
+                if(response.checkRequest=="ok"){
+                    Swal.fire({
+                                icon: 'warning',
+                                title: 'La demande de coopérative a déjà été enrégistrée et est en cours de traitement',
+                                showConfirmButton: true,
+                                allowOutsideClick: false,
+                            }).then((result) => {
+                                // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"
+                                if (result.isConfirmed) {
+                                    //window.location.reload();
+                                    //window.location = "{{ route('backend.auth.showLoginForm') }}"
+                                    window.location = "http://www.conseilcafecacao.ci/";
+                                }
+                            });
+                }
+
                 if(response==true)
                 {
                     window.location="/inscription_?matricule=formCoop:"+matriculeValue
