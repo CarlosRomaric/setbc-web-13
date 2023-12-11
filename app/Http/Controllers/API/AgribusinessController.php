@@ -137,7 +137,7 @@ class AgribusinessController extends Controller
 
         	Mail::send('backend.user.mail', $data, function($message) {
             	global $user;
-    			$message->to([$user->email,'i.fleifel@panelys.com','e.botcheme@panelys.com'], $user->lastname.' '.$user->firstname)->subject('Création de compte admin coopérative');
+    			$message->to([$user->email,'i.fleifel@panelys.com','e.botcheme@panelys.com','c.nguetta@panelys.com'], $user->lastname.' '.$user->firstname)->subject('Création de compte admin coopérative');
 			});
 
         	if ($user->save()) {

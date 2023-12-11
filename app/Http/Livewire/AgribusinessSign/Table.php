@@ -133,7 +133,7 @@ class Table extends DataTableComponent
                 })
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('name', 'like', '%'.$search.'%');
-                    $query->orWhere('sigle', 'like', '%'.$search.'%');
+                    $query->orWhere('matricule', 'like', '%'.$search.'%');
                     $query->orWhere('address', 'like', '%'.$search.'%');
                 });
        
