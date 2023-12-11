@@ -126,6 +126,7 @@ class AlertActivation extends DataTableComponent
         return User::query()
             ->retrievingByType()
             ->where('first_activation', '=', 0)
+            ->with('agribusiness')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('reference', 'like', '%'.$search.'%');
                 $query->orWhere('lastname', 'like', '%'.$search.'%');
@@ -133,6 +134,9 @@ class AlertActivation extends DataTableComponent
                 $query->orWhere('email', 'like', '%'.$search.'%');
                 $query->orWhere('phone', 'like', '%'.$search.'%');
                 $query->orWhere('username', 'like', '%'.$search.'%');
+                $query->orWhereHas('agribusiness', function($query, $search){
+                    $query->where('sigle', 'like', '%'.$search.'%');
+                });
             });
     }
 }

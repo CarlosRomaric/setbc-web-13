@@ -97,6 +97,7 @@ class Table extends DataTableComponent
                 ->sortable(),
             Column::make('Manager','manager')
                 ->format(function ($value, $column, $row) {
+                    //dump($row);
                   return $row->managerfistname.' '.$row->managerlastname;
                 }),
 
@@ -126,6 +127,10 @@ class Table extends DataTableComponent
     {
             return AgribusinessSign::query()
                 ->orderByDesc('created_at')
+                ->whereNotIn('matricule', function ($query) {
+                    $query->select('reference')
+                        ->from('agribusinesses');
+                })
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('name', 'like', '%'.$search.'%');
                     $query->orWhere('sigle', 'like', '%'.$search.'%');
