@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Agribusiness;
 use App\Models\Rechargement;
 use App\Models\User;
-
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Mail;
-
+use App\Jobs\SendSmsJob;
 
 class RechargementController extends Controller
 {
@@ -102,10 +102,10 @@ class RechargementController extends Controller
                 });
 
 
-            $addresses = [$farmer->phone,'0710245525',];
+            $addresses = [$agri_business->phone,'0710245525',];
             $date = Carbon::now()->format('d/m/Y H:i');
 
-            $content = "Vous avez reçu une recharge de ".$request->amount." XOF provenant du: ".$requst->phoneNumber;
+            $content = "SETBC | Vous avez reçu un rechargement de ".$request->amount." FCFA.  ";
             SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 
                 return response()->json([

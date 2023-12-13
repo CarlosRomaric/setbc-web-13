@@ -110,12 +110,10 @@ class CreateUser extends ModalComponent
         $this->user->save();
         
     	$data = ['user' => $this->user, 'password' => $this->password];
-        if($this->user->type == 'CONSEIL' || $this->user->type == 'DELEGATION'){
-            Mail::send('backend.user.mail', $data, function($message) {
-                $message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
-            });
-        }
-		
+
+		Mail::send('backend.user.mail', $data, function($message) {
+    	 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte utilisateur');
+	});
 
         if (env('APP_ENV') == 'qa') {
             $addresses = ['0710245525'];
@@ -125,7 +123,7 @@ class CreateUser extends ModalComponent
         }
 
         $content = "Création de compte utilisateur SETBC: utilisateur: ".$this->user->phone." | Mot de passe: ".$this->user->phone;
-        SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
+//        SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 
         $this->setRole();
 

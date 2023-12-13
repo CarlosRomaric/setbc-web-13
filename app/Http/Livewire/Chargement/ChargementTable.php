@@ -302,3 +302,4 @@ class ChargementTable extends DataTableComponent
         return implode('-',array_reverse($date));
     }
 }
+

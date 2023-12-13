@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Redis;
 use Mail;
 use App\Models\User;
 use App\Models\Farmer;
+use Log;
+use Carbon\Carbon;
 
 class PreventSameRequestSync
 {
@@ -20,8 +22,9 @@ class PreventSameRequestSync
      */
     public function handle(Request $request, Closure $next)
     {
-
-
+	Log::info("Received at: ". Carbon::now());
+	$randomNumber = mt_rand(1, 99) / 100;
+	usleep($randomNumber*100000);
         $key = $request->input('farmer_id');
         $maxRequests = 1; // Adjust as needed
         $expirationSeconds = 120; // Adjust as needed
