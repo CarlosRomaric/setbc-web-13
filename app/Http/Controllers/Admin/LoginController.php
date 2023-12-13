@@ -508,12 +508,11 @@ class LoginController extends Controller
     	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
 
         }
-        $user = new User;
-        $resp = json_decode(AgribusinessSign::post($user->token(),$agribusiness_sign));
-
-        dd($resp);
+      
         //dd($agribusiness_sign);
     	if($agribusiness_sign->save()){
+            $user = new User;
+            AgribusinessSign::post($user->token(),$agribusiness_sign);
             Log::info("inside save");
 
         	Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
