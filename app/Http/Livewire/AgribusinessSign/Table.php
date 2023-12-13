@@ -92,9 +92,14 @@ class Table extends DataTableComponent
         return [
             Column::make('Matricule', 'matricule')
                 ->sortable(),
+            Column::make('Sigle', 'sigle')
+                ->sortable(),
             
             Column::make('Nom Commerciale','name')
-                ->sortable(),
+                ->format(function($value, $column, $row){
+                    return view('backend.agribusiness-sign.title', compact('row'));
+                    //return $row->name;
+                }),
             Column::make('Manager','manager')
                 ->format(function ($value, $column, $row) {
                     //dump($row);
@@ -109,7 +114,7 @@ class Table extends DataTableComponent
             Column::make('Status')
                 ->format(function ($value, $column, $row) {
                     $checkAgribusiness = Agribusiness::where('reference', $row->matricule)
-                            ->first();
+                                                    ->first();
                     if(isset($checkAgribusiness))
                     {
                         $status = 'Compte validé';
@@ -134,6 +139,7 @@ class Table extends DataTableComponent
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('name', 'like', '%'.$search.'%');
                     $query->orWhere('matricule', 'like', '%'.$search.'%');
+                    $query->orWhere('sigle', 'like', '%'.$search.'%');
                     $query->orWhere('address', 'like', '%'.$search.'%');
                 });
        

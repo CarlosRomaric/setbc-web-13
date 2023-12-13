@@ -117,6 +117,11 @@ class AgribusinessTable extends DataTableComponent
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
+                Column::make('Nom Commerciale','name')
+                ->format(function($value, $column, $row){
+                    return view('backend.agribusiness.name', compact('row'));
+                    //return $row->name;
+                }),
                 Column::make('Contact', 'phone')
                 ->format(function($value, $column, $row){
                     return view('backend.user.phone-splitter', compact('row'));

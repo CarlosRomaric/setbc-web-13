@@ -25,12 +25,12 @@ class CreateDelegueSave extends ModalComponent
                 'delegue_save.phone' => [
                     'required', 
                     'numeric', 
-                    'unique:users,phone', function ($attribute, $value, $fail) {
+                    'unique:delegue_saves,phone', function ($attribute, $value, $fail) {
                     // Logique de validation personnalisée pour le champ téléphone
                     $value = str_replace(' ', '', $value);
                     $result = checkCustomerExistsPush($value);
                     if ($result) {
-                        $fail('Le numéro de Gérant fourni (' . $value . ') est déjà utilisé dans Push.');
+                        $fail('Le numéro du delegué fourni (' . $value . ') est déjà utilisé dans Push.');
                     }
                 }],
                 'delegue_save.agribusiness_id' => 'required|string',
@@ -53,8 +53,8 @@ class CreateDelegueSave extends ModalComponent
         $this->delegue_save->username = $this->delegue_save->phone;
         $this->delegue_save->email = $this->delegue_save->phone;
 
-        $result = checkCustomerExistsPush($this->delegue_save->phone);
-        Log::info($result);
+        //$result = checkCustomerExistsPush($this->delegue_save->phone);
+        //Log::info($result);
         // if($result)
         // {
         //     return $this->alert('error', '"Le numéro de téléphone ('.$this->delegue_save->phone.') existe déjà dans Push."', [
