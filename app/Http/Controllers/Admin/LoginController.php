@@ -718,7 +718,7 @@ class LoginController extends Controller
         $agribusiness_sign->sections_number = str_replace(' ','',$myRequest['sections_number']);
         $agribusiness_sign->producers_number = str_replace(' ','',$myRequest['producers_number']);
         $agribusiness_sign->delegue_number = str_replace(' ','',$myRequest['delegue_number']);
-    	$agribusiness_sign->producers_file = $myRequest['producers_file'];
+    	$agribusiness_sign->producers_file = isset($myRequest['producers_file'])? $myRequest['producers_file']:'';
 
         /**PCA */
         $agribusiness_sign->name_pca = $request->name_pca;

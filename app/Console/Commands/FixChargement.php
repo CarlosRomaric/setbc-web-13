@@ -42,7 +42,7 @@ class FixChargement extends Command
         $verified_puchases = json_decode($verified_puchases);
         $verified_puchases = $verified_puchases->items;
         $output = [];
-        $chargement_id = 'f5da6032-2688-4e71-b4bc-8353211245ef';
+        $chargement_id = '92486f4e-0e2d-4016-86c1-909054d463f4';
         foreach($verified_puchases as $item)
         {
             $obj = [
@@ -62,7 +62,11 @@ class FixChargement extends Command
 
     public function getWeight($code)
     {
+	try{
         $item = PurchaseItem::whereCode($code)->get()->first();
         return $item->weight;
+	}catch(\Exception $e){
+	 print($code);
+	}
     }
 }

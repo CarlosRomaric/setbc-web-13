@@ -44,10 +44,11 @@ class CreateSealedsZipByDepartment extends Command
         $departmentDr = $department->delegation_id;
         $departments = Departement::where('delegation_id', $departmentDr)->pluck('name')->toArray();
 
-        $sealeds = Sealed::query()
+	$sealeds = Sealed::query()
         ->whereHas('lot.departement', function($query) use($departments) {
             $query->whereIn('name', $departments);
         })
+	->take(20000)
         ->get()
         ->each(function($sealed) {
             $sealed->setRelation('purchaseItem', collect([])); // Set purchaseItem as an empty collection
