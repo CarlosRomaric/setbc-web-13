@@ -213,7 +213,7 @@
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="portrait_photo_manager"  id="portrait_photo_manager" class="hidden-file-input" onchange="updateFilename(this)">
+                                        <input type="file" name="portrait_photo_manager"  id="portrait_photo_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="portrait_photo_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>

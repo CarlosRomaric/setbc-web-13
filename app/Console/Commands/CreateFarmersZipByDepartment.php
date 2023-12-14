@@ -46,6 +46,18 @@ class CreateFarmersZipByDepartment extends Command
         $farmers = Farmer::whereHas('departement', function($query) use($departments) {
             $query->whereIn('name', $departments);
         })->get();
+
+        foreach ($farmers as $key => $farmer) {
+            if(!is_null($farmer->matricule_fixed) && $farmer->matricule_fixed <> 'NULL'){
+                $obj = $farmer;
+                $obj->marticule = $farmer->matricule_fixed;
+                array_push($new_farmers,$obj);
+
+            }else{
+                array_push($new_farmers, $farmer);
+            }
+        }
+
     
         foreach ($departments as $deptName) 
         {

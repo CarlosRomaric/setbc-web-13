@@ -55,7 +55,8 @@ class SignupStepTwoRequest extends FormRequest
                     }
                 },
             ],
-            'picture_front_identity_document_pca'=>'required|image',
+            'picture_front_identity_document_pca'=>'required|image|max:2048',
+            'picture_back_identity_document_pca'=>'image|max:2048',
             'managerfistname'=>'required|string|max:100',
             'managerlastname' => 'required|string|max:50',
             'email' => 'required|email|max:50',
@@ -72,9 +73,9 @@ class SignupStepTwoRequest extends FormRequest
                 },
             ],
             
-            'portrait_photo_manager' => 'image',
-            'picture_front_identity_document_manager' => 'required|image',
-            'picture_back_identity_document_manager' => 'image',
+            'portrait_photo_manager' => 'image|max:2048',
+            'picture_front_identity_document_manager' => 'required|image|max:2048',
+            'picture_back_identity_document_manager' => 'image|max:2048',
             'deleguelastname' => 'required_if:managerAndFocalPoint,off',
             'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
             'delegueemail' => 'required_if:managerAndFocalPoint,off|email|unique:users,email',
@@ -92,8 +93,8 @@ class SignupStepTwoRequest extends FormRequest
 
                 },
             ],  
-            'picture_front_identity_document_focal_point' => 'image|required_if:managerAndFocalPoint,off',
-            'picture_back_identity_document_focal_point' => 'image',
+            'picture_front_identity_document_focal_point' => 'image|required_if:managerAndFocalPoint,off|max:2048',
+            'picture_back_identity_document_focal_point' => 'image|max:2048',
             // 'g-recaptcha-response' => function ($attribute, $value, $fail){
             //     //qa
             //    $secretKey = '6LciKSolAAAAAJl2LI2RMlHKR1U3ETXhRpKOWNUf';
@@ -135,11 +136,17 @@ class SignupStepTwoRequest extends FormRequest
             'phone.required'=>'Ce champ est obligatoire',
             'picture_front_identity_document_pca.required'=>'Ce champ est obligatoire',
             'picture_front_identity_document_pca.image'=>'Ce fichier doit être une image',
+            'picture_front_identity_document_pca.max'=>'La taille maximale de ce fichier doit être de 2 M0',
+            'picture_back_identity_document_pca.image'=>'Ce fichier doit être une image',
+            'picture_back_identity_document_pca.max'=>'La taille maximale de ce fichier doit être de 2 M0',
             'portrait_photo_manager.required'=>'Ce champ est obligatoire',
             'portrait_photo_manager.image'=>'Ce fichier doit être une image',
+            'portrait_photo_manager.max'=>'La taille maximale de ce fichier doit être de 2 M0',
             'picture_front_identity_document_manager.required'=>'Ce champ est obligatoire',
             'picture_front_identity_document_manager.image'=>'Ce fichier doit être une image',
+            'picture_front_identity_document_manager.max'=>'La taille maximale de ce fichier doit être de 2 M0',
             'picture_back_identity_document_manager.image'=>'Ce fichier doit être une image',
+            'picture_back_identity_document_manager.max'=>'La taille maximale de ce fichier doit être de 2 M0',
             'deleguelastname.required_if'=>'Ce champ est obligatoire',
             'deleguefirstname.required_if'=>'Ce champ est obligatoire ',
             'delegueemail.required_if'=>'Ce champ est obligatoire ',
@@ -148,7 +155,9 @@ class SignupStepTwoRequest extends FormRequest
             'deleguecontact.required_if'=>'Cet champ est obligatoire ',
             'picture_front_identity_document_focal_point.required_if'=>'Ce champ est obligatoire',
             'picture_front_identity_document_focal_point.image'=>'Ce fichier doit être une image',
+            'picture_front_identity_document_focal_point.max'=>'La taille maximale de ce fichier doit être de 2 M0',
             'picture_back_identity_document_focal_point.image'=>'Ce fichier doit être une image',
+            'picture_back_identity_document_focal_point.max'=>'La taille maximale de ce fichier doit être de 2 M0',
         ];
     }
 }
