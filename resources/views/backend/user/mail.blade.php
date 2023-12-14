@@ -20,7 +20,9 @@
                     Bonjour <b style="color: #1d2939;">{{$user->lastname.' '.$user->firstname}}</b> <br>
                     Vos accès ont été créés avec succès <br><br>
 					Login: <b>{{$user->username}}</b><br>
-					Mot de passe: <b>{{$password}}</b>
+					Mot de passe: <b>{{$password}}</b><br><br>
+                    le numéro de votre coopérative est le {{$data['phone']}}. ce numéro vous servira pour vos rechargements via les points de vente PUSH </b>
+                </p>
                 </p>
             </div><br>
             <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;
