@@ -210,10 +210,10 @@
                                 <div class="col-md-6 photo_commercial_register">
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="photo_commercial_register"  id="photo_commercial_register" class="hidden-file-input" onchange="updateFilename(this)">
+                                        <input type="file" name="photo_commercial_register"  id="photo_commercial_register" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".pdf, .png, .jpeg, .jpg" >
                                         <label for="photo_commercial_register" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichiers autorisés png, jpeg, pdf  (Taille maximale 2 Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png, jpg, jpeg, pdf  (Taille maximale 2 Mo)</small>
                                 </div>  
                             </div>
 
@@ -222,10 +222,10 @@
                                 <div class="col-md-6 photo_dfe">
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="photo_dfe"  id="photo_dfe" class="hidden-file-input" onchange="updateFilename(this)">
+                                        <input type="file" name="photo_dfe"  id="photo_dfe" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".pdf, .png, .jpeg, .jpg" >
                                         <label for="photo_dfe" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichiers autorisés png, jpeg, pdf  (Taille maximale 2 Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés png, jpg, jpeg, pdf  (Taille maximale 2 Mo)</small>
                                 </div>  
                             </div>
 
@@ -259,7 +259,7 @@
                                 <div class="col-md-6 producers_file">
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)">
+                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="20M" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
                                         <label for="producers_file" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés xls, csv, xlsx (Taille Maximale 20 Mo)</small>
@@ -318,8 +318,25 @@
             url: '/api/checkSession/'+matriculeValue,
             type: 'get',
             data: { matricule: matriculeValue },
+            
             success: function(response) {
                 // Handle response
+                // if(response.checkRequest=="ok"){
+                //     Swal.fire({
+                //                 icon: 'warning',
+                //                 title: 'La demande de coopérative a déjà été enrégistrée et est en cours de traitement',
+                //                 showConfirmButton: true,
+                //                 allowOutsideClick: false,
+                //             }).then((result) => {
+                //                 // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"
+                //                 if (result.isConfirmed) {
+                //                     //window.location.reload();
+                //                     //window.location = "{{ route('backend.auth.showLoginForm') }}"
+                //                     window.location = "http://www.conseilcafecacao.ci/";
+                //                 }
+                //             });
+                // }
+
                 if(response==true)
                 {
                     window.location="/inscription_?matricule=formCoop:"+matriculeValue

@@ -20,7 +20,8 @@
                     Bonjour</b> <br>
                     Vous avez reçu une nouvelle demande de création d'une nouvelle coopérative <br><br>
 					Nom <b>{{$data['name']}}</b><br>
-					Numero Telephone <b>{{$data['phone']}}</b>
+					Numero Telephone <b>{{$data['phone']}}<br>
+                    le numéro de votre coopérative est le {{$data['phone']}}. ce numéro vous servira pour vos rechargements via les points de vente PUSH </b>
                 </p>
             </div><br>
             <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;

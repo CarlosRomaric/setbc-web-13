@@ -54,6 +54,7 @@ class DelegueSaveTable extends DataTableComponent
                 'Email'=>$row->email,
                 'Contact'=>$row->phone,
                 'statut'=>$status,
+                'Date de creation'=>date('Y-m-d', strtotime($row->created_at)),
             ];
         }
         return $data;
@@ -81,7 +82,7 @@ class DelegueSaveTable extends DataTableComponent
 
     public function columns(): array
     {
-        if(auth()->user()->type=='COOPERATIVE'){
+        if(auth()->user()->type=='COOPERATIVE' || auth()->user()->type=='COOPERATIVE-SUPERVISEUR'){
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
@@ -107,6 +108,10 @@ class DelegueSaveTable extends DataTableComponent
                         endif;
                         return view('backend.actions.html', compact('data'));
                     }),
+                Column::make('Date de creation')
+                    ->format(function ($value, $column, $row){
+                        return date('Y-m-d',strtotime($row->created_at));
+                    })
                 // Column::make('Actions', 'id')
                 //     ->format(function($value, $column, $row) {
                 //         $nameThree = "";
@@ -145,6 +150,10 @@ class DelegueSaveTable extends DataTableComponent
                         return view('backend.actions.html', compact('data'));
 
                     }),
+                Column::make('Date de creation')
+                ->format(function ($value, $column, $row){
+                    return date('Y-m-d',strtotime($row->created_at));
+                }),
                 Column::make('Actions', 'id')
                     ->format(function($value, $column, $row) {
                         // dump($value);
@@ -156,7 +165,9 @@ class DelegueSaveTable extends DataTableComponent
                             return view('backend.delegue-save.actions', compact('linkThree','nameThree','row'));
                         }
                         return null;
-                    })
+                    }),
+                   
+                    
                 ];
         }
 
@@ -190,7 +201,8 @@ class DelegueSaveTable extends DataTableComponent
                             ->orWhere('lastname', 'like', '%' . $search . '%')
                             ->orWhere('firstname', 'like', '%' . $search . '%')
                             ->orWhere('email', 'like', '%' . $search . '%')
-                            ->orWhere('phone', 'like', '%' . $search . '%');
+                            ->orWhere('phone', 'like', '%' . $search . '%')
+                            ->orWhere('created_at', 'like', '%' . $search . '%');
                     });
                 });
         }else{
@@ -204,7 +216,8 @@ class DelegueSaveTable extends DataTableComponent
                             ->orWhere('lastname', 'like', '%' . $search . '%')
                             ->orWhere('firstname', 'like', '%' . $search . '%')
                             ->orWhere('email', 'like', '%' . $search . '%')
-                            ->orWhere('phone', 'like', '%' . $search . '%');
+                            ->orWhere('phone', 'like', '%' . $search . '%')
+                            ->orWhere('created_at', 'like', '%' . $search . '%');
                     });
                 });
         }

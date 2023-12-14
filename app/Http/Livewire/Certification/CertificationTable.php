@@ -75,6 +75,7 @@ class CertificationTable extends DataTableComponent
             Column::make('Code', 'code'),
             Column::make('Spéculation', 'speculation_id')
                 ->format(function ($value, $column, $row) {
+                    //dump($row);
                     return $row->speculation ? $row->speculation->speculation_name : "";
                 }),
             Column::make('Actions', 'id')
@@ -96,6 +97,15 @@ class CertificationTable extends DataTableComponent
 
     public function query(): Builder
     {
-        return Certification::query()->orderByDesc('name');
+        return Certification::query()
+                ->orderByDesc('name')
+                ->with('speculation')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('name', 'like', '%'.$search.'%');
+                    $query->orWhere('code', 'like', '%'.$search.'%');
+                    $query->orWhereHas('speculation',function ($q) use ($search) {
+                        $q->where('speculation_name', 'like', '%'.$search.'%');
+                    });
+                });
     }
 }

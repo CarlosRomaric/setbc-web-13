@@ -166,9 +166,18 @@ class FarmerTable extends DataTableComponent
             	})
             	->when($this->getFilter('search'), function ($query, $search) {
                 	$query->where('identifier', 'like', '%'.$search.'%');
-	                $query->where('lastname', 'like', '%'.$search.'%');
-    	            $query->orWhere('firstname', 'like', '%'.$search.'%');
-        	        $query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
+                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                    $query->orWhere(function ($query) use ($search) {
+                        $query->where('civility', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('lastname', 'like', '%' . $search . '%');
+                    });
+	                
+                   
+    	           
+    	            
+    	           
+        	        //$query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
             	});
         }
 
@@ -182,9 +191,15 @@ class FarmerTable extends DataTableComponent
             return Farmer::when($searchTerm, function ($query, $search) {
 
                 $query->where(function ($query) use ($search) {
-                    $query->where('identifier', 'like', '%'.$search.'%')
-                        ->orWhere('lastname', 'like', '%'.$search.'%')
-                        ->orWhere('firstname', 'like', '%'.$search.'%');
+                   
+                    $query->where('identifier', 'like', '%'.$search.'%');
+                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                    $query->orWhere(function ($query) use ($search) {
+                        $query->where('civility', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('lastname', 'like', '%' . $search . '%');
+                    });
+
                 });
             });
         
@@ -205,9 +220,13 @@ class FarmerTable extends DataTableComponent
             })
             ->when($searchTerm, function ($query, $search) {
                 $query->where(function ($query) use ($search) {
-                    $query->where('identifier', 'like', '%'.$search.'%')
-                        ->orWhere('lastname', 'like', '%'.$search.'%')
-                        ->orWhere('firstname', 'like', '%'.$search.'%');
+                    $query->where('identifier', 'like', '%'.$search.'%');
+                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                    $query->orWhere(function ($query) use ($search) {
+                        $query->where('civility', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('lastname', 'like', '%' . $search . '%');
+                    });
                 });
             });
 
@@ -224,9 +243,13 @@ class FarmerTable extends DataTableComponent
             ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('identifier', 'like', '%'.$search.'%');
-                $query->orWhere('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+                $query->orWhere('phone', 'like', '%'.$search.'%');
+                $query->orWhere(function ($query) use ($search) {
+                    $query->where('civility', 'like', '%' . $search . '%')
+                        ->orWhere('firstname', 'like', '%' . $search . '%')
+                        ->orWhere('lastname', 'like', '%' . $search . '%');
+                });
+                
                 // $query->orWhere('civility', 'like', '%'.$search.'%');
                 // $query->orWhere('phone', 'like', '%'.$search.'%');
                 // $query->orWhere('birthday', 'like', '%'.$search.'%');

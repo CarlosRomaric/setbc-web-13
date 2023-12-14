@@ -28,7 +28,7 @@ use App\Http\Controllers\API\AgribusinessController;
 use App\Http\Controllers\API\DepotventeController;
 use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\SimboxController;
-
+use App\Models\AgribusinessSign;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -46,6 +46,24 @@ use Illuminate\Support\Facades\Redis;
 
 
 Route::get("checkSession/{matricule}",function($matricule){
+
+    // $agribusinessSign = AgribusinessSign::whereNotIn('matricule', function ($query) {
+    //     $query->select('reference')
+    //         ->from('agribusinesses');
+    // })->get();
+    // $matriculeCoop = [];
+
+    // foreach ($agribusinessSign as $key => $item) {
+    //     $matriculeCoop[]= $item->matricule;
+    // }
+    // //dd($matriculeCoop);
+    // if(in_array($matricule, $matriculeCoop)){
+    //     //dd('yes');
+    //     return response()->json(['message'=>'la demande a déjà été soumis', 'checkRequest'=>"ok"]);
+    // }
+
+    
+    
     if(Redis::exists("formCoop:".$matricule) == 1)
     {
         return response()->json(true);

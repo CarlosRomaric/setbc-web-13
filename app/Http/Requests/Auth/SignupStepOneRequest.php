@@ -31,14 +31,14 @@ class SignupStepOneRequest extends FormRequest
             'departement' => 'required|string',
             'address' => 'required|string|max:100',
             'area' => 'required|string|max:50',
-            'photo_commercial_register' => 'required|mimes:pdf,png,jpeg,jpg',
-            'photo_dfe' => 'required|mimes:pdf,png,jpeg,jpg',
+            'photo_commercial_register' => 'required|mimes:pdf,png,jpeg,jpg|max:2048',
+            'photo_dfe' => 'required|mimes:pdf,png,jpeg,jpg|max:2048',
             'certification_id' => 'required',
             'choice_bank' => 'required',
             'sections_number' => 'required|string',
             'producers_number' => 'required|string',
             'delegue_number' => 'required|string',
-            'producers_file' => 'mimes:csv,xlsx,xlsl,xls',
+            'producers_file' => 'mimes:csv,xlsx,xlsl,xls|max:20480',
         ];
         
         return $rules;
@@ -58,13 +58,16 @@ class SignupStepOneRequest extends FormRequest
             'area.required'=>'Ce champ est  obligatoire',
             'area.max'=>'Ce champ ne doit contenir que 50 caractères',
             'photo_commercial_register.required'=>'Ce champ est obligatoire',
+            'photo_commercial_register.max'=>'la taille maximale du fichier doit etre de 2 Mo',
             'photo_dfe.required'=>'Ce champ est obligatoire',
+            'photo_dfe.max'=>'La taille maximale de ce fichier doit être de 2 M0',
             'choice_bank.required'=>'Ce champ est  obligatoire',
             'certification_id.required'=>'Ce champ est  obligatoire',
             'sections_number.required'=>'Ce champ est  obligatoire',
             'producers_number.required'=>'Ce champ est  obligatoire',
             'delegue_number.required'=>'Ce champ est  obligatoire',
-            'producers_file.mimes' => 'le fichier que vous devez uploader doit être de l\'un de ces types csv,xlsx,xlsl,xls ',
+            'producers_file.mimes' => 'le fichier que vous devez uploader doit être de l\'un de ces types csv,xlsx,xlsl,xls',
+            'producers_file.max' => 'La taille maximale de ce fichier doit être de 20 M0',
         ];
     }
 }

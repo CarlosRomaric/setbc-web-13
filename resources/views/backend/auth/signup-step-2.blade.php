@@ -109,7 +109,10 @@
                                     <select id="type_piece_pca" name="type_piece_pca" class="select2 input-custom form-control">
                                         <option value=""></option>
                                         <option value="Autres">Autres</option>
-                                        <option value="CNI">CNI</option>
+                                        <option value="PCI">(PCI) Permis de conduire ivoirien</option>
+                                        <option value="CCC">(CCC) Carte consulaire CEDEAO </option>
+                                        <option value="CNI">(CNI) Carte National d'Identité </option>
+                                        <option value="CR">(CR) Carte de résident </option>
                                     </select>
                                     <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
                                 </div>  
@@ -197,7 +200,10 @@
                                     <select id="type_piece_gerant" name="type_piece_gerant" class="select2 input-custom form-control">
                                         <option value=""></option>
                                         <option value="Autres">Autres</option>
-                                        <option value="CNI">CNI</option>
+                                        <option value="PCI">(PCI) Permis de conduire ivoirien</option>
+                                        <option value="CCC">(CCC) Carte consulaire CEDEAO </option>
+                                        <option value="CNI">(CNI) Carte National d'Identité </option>
+                                        <option value="CR">(CR) Carte de résident </option>
                                     </select>
                                     <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
                                 </div>  
@@ -207,7 +213,7 @@
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="portrait_photo_manager"  id="portrait_photo_manager" class="hidden-file-input" onchange="updateFilename(this)">
+                                        <input type="file" name="portrait_photo_manager"  id="portrait_photo_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="portrait_photo_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
@@ -300,7 +306,10 @@
                                         <select id="type_piece_delegue" name="type_piece_delegue" class="select2 input-custom form-control">
                                             <option value=""></option>
                                             <option value="Autres">Autres</option>
-                                            <option value="CNI">CNI</option>
+                                            <option value="PCI">(PCI) Permis de conduire ivoirien</option>
+                                            <option value="CCC">(CCC) Carte consulaire CEDEAO </option>
+                                            <option value="CNI">(CNI) Carte National d'Identité </option>
+                                            <option value="CR">(CR) Carte de résident </option>
                                         </select>
                                         <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
                                     </div>  
@@ -460,33 +469,33 @@
                 }
         });
 
-        $('#delegation_id').on('change', function(e) {
+                $('#delegation_id').on('change', function(e) {
 
-            $.ajaxSetup({
-                headers: {
-                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-                }
-            });
-           
-            var delegation_id = $(this).val();
-            var _url = "{{ route('backend.auth.ajax_departement') }}";
-           
-           $.ajax({
-               url: _url,
-               type: "POST",
-               data: {
-                "_token": "{{ csrf_token() }}",
-                "delegation_id": delegation_id
-               },
-               success: function(data) {
-                   $('#departement_id').empty();
-                   $('#departement_id').append('<option value="">Choississez un departement</option>');
-                   $.each(data, function(index, departement) {
-                       $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
-                   })
-               }
-           })
-       });
+                        $.ajaxSetup({
+                            headers: {
+                                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                            }
+                        });
+                    
+                        var delegation_id = $(this).val();
+                        var _url = "{{ route('backend.auth.ajax_departement') }}";
+                    
+                    $.ajax({
+                        url: _url,
+                        type: "POST",
+                        data: {
+                            "_token": "{{ csrf_token() }}",
+                            "delegation_id": delegation_id
+                        },
+                        success: function(data) {
+                            $('#departement_id').empty();
+                            $('#departement_id').append('<option value="">Choississez un departement</option>');
+                            $.each(data, function(index, departement) {
+                                $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
+                            })
+                        }
+                    })
+                });
                 // function resetRecaptcha() {
                 //         grecaptcha.reset();
                 // }

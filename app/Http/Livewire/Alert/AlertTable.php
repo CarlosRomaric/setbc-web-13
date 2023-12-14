@@ -86,7 +86,7 @@ class AlertTable extends DataTableComponent
         return [
             Column::make('Coopérative/Acheteur')
                 ->format(function ($value, $column, $row) {
-                
+                    //dump($row);
                     return $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname.' '.$row->order->user->buyer->lastname;
                     
                 })
@@ -127,9 +127,12 @@ class AlertTable extends DataTableComponent
     public function query(): Builder
     {
         return Alert::query()
-            ->with(['order'])
+            ->with(['order.user.agribusiness'])
             ->when($this->getFilter('search'), function ($query, $search) {
                  $query->where('message', 'like', '%'.$search.'%');
+                 $query->orWhereHas('order.user.agribusiness',function ($q) use ($search) {
+                    $q->where('name', 'like', '%'.$search.'%');
+                });
             })            
             ->orderByDesc('created_at');
 
