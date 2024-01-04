@@ -38,35 +38,29 @@ class FixChargement extends Command
      */
     public function handle()
     {
-        $verified_puchases = file_get_contents(storage_path('chargement.json'));
-        $verified_puchases = json_decode($verified_puchases);
-        $verified_puchases = $verified_puchases->items;
-        $output = [];
-        $chargement_id = '92486f4e-0e2d-4016-86c1-909054d463f4';
-        foreach($verified_puchases as $item)
-        {
-            $obj = [
-                "weight"=>$this->getWeight($item->code),
-                "code"=> $item->code,
-                "status"=> "CORRECT",
-                "purchase_id"=> $item->purchase_id,
-                "chargement_id"=> $chargement_id,
-                "storage_id"=> $item->storage_id
-            ];
-            
-            array_push($output,$obj);
-        }
-        file_put_contents(storage_path('output.json'),json_encode($output));
-        return 0;
-    }
+        $sealeds = [];
+        
+        $jobs = file_get_contents(storage_path('debugjobs.json'));
+        $jobs = json_decode($jobs);
 
-    public function getWeight($code)
-    {
-	try{
-        $item = PurchaseItem::whereCode($code)->get()->first();
-        return $item->weight;
-	}catch(\Exception $e){
-	 print($code);
-	}
+        foreach($jobs as $job)
+        {
+            $items = $job->request->items;
+            foreach($items as $item)
+            {
+               $sealeds[$item->code]=$item->weight;
+            }
+        }
+
+        $weight = 0.0;
+        foreach($sealeds as $key=>$value)
+        {
+            $val = (double)$value;
+            $weight = $weight + $val;
+        }
+
+        dd($weight);
+
+        return 0;
     }
 }
