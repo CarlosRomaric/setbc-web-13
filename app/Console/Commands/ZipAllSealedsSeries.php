@@ -41,11 +41,17 @@ class ZipAllSealedsSeries extends Command
     {
         $delegations = Delegation::all();
         foreach ($delegations as $delegation) {
-            $this->info($delegation->delegation_name);
-            Artisan::call('zip:series', [
-                '--dr' => $delegation->delegation_name
-            ]);
-            $this->info("$delegation->delegation_name is zipped successfully");
+            try {
+                $this->info($delegation->delegation_name);
+                Artisan::call('zip:series', [
+                    '--dr' => $delegation->delegation_name
+                ]);
+                $this->info("$delegation->delegation_name is zipped successfully");
+            } catch (\Throwable $th) {
+                
+                $this->error("An error occurred while processing $delegation->delegation_name.");
+            }
+
         }
         return 0;
     }
