@@ -434,7 +434,7 @@ class DashboardController extends Controller
 
     public function actual_stock(){
 
-        return $this->total_purchase_weight(true)-$this->total_stock_loading();
+        return $this->total_purchase_weight()-$this->total_stock_loading();
     }
 
     private function total_purchase_month_weight()
@@ -691,9 +691,12 @@ class DashboardController extends Controller
                                     $query->where('agribusiness_id','=',$agribusinessId);
                                  })
                                  ->get();
+
          
         return $chargemments->reduce(function($total, $chargement){
-            return $total + $chargement->load_quantity;
+            return $total + $chargement->chargementItems->reduce(function($t,$chargementItem){
+                return $t + $chargementItem->weight;
+            });
         });
 
        

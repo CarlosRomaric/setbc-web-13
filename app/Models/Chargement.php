@@ -25,6 +25,13 @@ class Chargement extends Model
         return $this->hasMany(ChargementItem::class);
     }
 
+    public function getLoadedQuantity()
+    {
+        return $this->chargementItems->reduce(function($t,$chargementItem){
+            return $t + $chargementItem->weight;
+        });
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

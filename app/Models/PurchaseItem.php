@@ -19,13 +19,7 @@ class PurchaseItem extends Model
 
     public function getTotalWeightAttribute()
     {
-        if(!is_null($this->sealed))
-        {
-            return $this->select('weight')->where('code',$this->sealed->code)->sum('weight');
-        }else{
-            return 0;
-        }
-
+        return $this->where('code',$this->code)->sum('weight');
     }
 
     public function verifiedPurchaseItem()

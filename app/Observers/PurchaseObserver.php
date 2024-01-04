@@ -15,7 +15,7 @@ class PurchaseObserver
      */
     public function created(Purchase $purchase)
     {
-        StoreSealedHashInRedisJob::dispatch($purchase->farmer->departement);
+        // StoreSealedHashInRedisJob::dispatch($purchase->farmer->departement);
     }
 
     /**
@@ -26,7 +26,7 @@ class PurchaseObserver
      */
     public function updated(Purchase $purchase)
     {
-        StoreSealedHashInRedisJob::dispatch($purchase->farmer->departement);
+        // StoreSealedHashInRedisJob::dispatch($purchase->farmer->departement);
     }
 
     /**
@@ -37,7 +37,7 @@ class PurchaseObserver
      */
     public function deleted(Purchase $purchase)
     {
-        StoreSealedHashInRedisJob::dispatch($purchase->farmer->departement);
+        // StoreSealedHashInRedisJob::dispatch($purchase->farmer->departement);
     }
 
     /**

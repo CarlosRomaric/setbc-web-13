@@ -49,15 +49,12 @@ class AnalystController extends Controller
         if( auth()->user()->isPanelysAgent() OR auth()->user()->isDeveloper())
         {
             $agribusiness = Agribusiness::whereNotIn('id',$excludes)->get();
-            $this->getTotalAmountForPosIds($agribusiness->pluck('pos_id')->toArray());
             $arrayData = [];
             foreach($agribusiness as $agri)
             {
-                if(array_key_exists($agri->pos_id,$this->total_rechargement))
-                {
-                    $montant_recharge = $this->total_rechargement[$agri->pos_id];
+                    $montant_recharge_bank = $this->getMontantRechargeParBank($agri->pos_id);
                     $montant_push = $this->getMontantPush($agri);
-                    $montant_recharge_pos = $this->getRechargementPos($agri);
+                    $montant_recharge_pos = $this->getRechargementPos($agri->pos_id);
                     $montant_total = $this->getMontantTotal($agri);
                     $cooperative_solde = $this->getSoldePush($agri);
                     $data = [
@@ -65,7 +62,7 @@ class AnalystController extends Controller
                         'sigle'=>$agri->sigle,
                         'reference'=>$agri->reference,
                         'name'=>$agri->name,
-                        'montant_recharge'=>$montant_recharge,
+                        'montant_recharge_bank'=>$montant_recharge_bank,
                         'montant_recharge_pos'=>$montant_recharge_pos,
                         'transactions'=>$this->getTransactions($agri),
                         'montant_push'=>$montant_push,
@@ -77,33 +74,8 @@ class AnalystController extends Controller
                         'paiement_en_attentes'=>$this->getPaiementEnAttent($agri),
                         'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,                  
                     ];
-                    $data['difference'] = (int)$data['montant_recharge'] + $data['montant_recharge_pos'] - ((int)$data['solde_cooperative'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
+                    $data['difference'] = (int)$data['montant_recharge_bank'] + $data['montant_recharge_pos'] - ((int)$data['solde_cooperative'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
                     array_push($arrayData,$data);
-                }else{
-                    $montant_push = $this->getMontantPush($agri);
-                    $montant_total = $this->getMontantTotal($agri);
-                    $cooperative_solde = $this->getSoldePush($agri);
-                    $data = [
-                        'id'=>$agri->id,
-                        'sigle'=>$agri->sigle,
-                        'reference'=>$agri->reference,
-                        'name'=>$agri->name,
-                        'montant_recharge'=>'NAN',
-                        'transactions'=>$this->getTransactions($agri),
-                        'montant_push'=>$montant_push,
-                        'montant_espece'=>$montant_total-$montant_push,
-                        'montant_total'=>$montant_total,
-                        'solde_cooperative'=>$this->cooperative_solde,
-                        'solde_delegue'=>$this->solde_delegue,
-                        'volume'=>$this->getVolume($agri),
-                        'offset'=>0                  
-                    ];
-                    $data['difference'] = 'NAN';
-    
-        
-                    array_push($arrayData,$data);
-                }
-
             }
     
 
@@ -147,25 +119,21 @@ class AnalystController extends Controller
 
 
 
-public function getRechargementPos($agri)
+public function getRechargementPos($pos_id)
 {
     try {
         // Create a comma-separated list of placeholders for the IN clause
-        $pos_ids = implode(',', [$agri->pos_id]);
         
         // SQL query to get the sum of amount from t_va_transaction with sens='c' for multiple POS IDs
         $query = "
-            SELECT p.id AS pos_id, SUM(vt.amount) AS total_amount
-            FROM t_pos AS p
-            JOIN t_pos_employee AS pe ON p.id = pe.pos_id
-            JOIN t_virtual_account AS va ON pe.virtual_account_id = va.id
-            JOIN t_va_transaction AS vt ON va.`number` = vt.account_va
-            WHERE p.id IN ($pos_ids)
-            AND vt.sens = 'C'
-            AND vt.creation_date >='2023-06-12 00:00:00'
-            AND vt.transaction_type = 8
-            AND vt.label = 'TRANSFER DEALER VERS COOPERATIVE'
-            GROUP BY p.id
+            SELECT pos_id, SUM(amount) as total_amount
+            FROM 
+            t_va_transaction
+            left join t_virtual_account on t_va_transaction.account_va = t_virtual_account.`number`                
+            WHERE pos_id = $pos_id
+            and t_va_transaction.sens='C'
+            and t_va_transaction.transaction_type = 8
+            group by pos_id;
         ";
 
         // Use Laravel's DB facade to execute the query with bindings
@@ -194,11 +162,10 @@ public function getRechargementPos($agri)
     		->sum('amount');
     }
 
-    public function getTotalAmountForPosIds($pos_ids)
+    public function getMontantRechargeParBank($pos_id)
     {
         try {
             // Create a comma-separated list of placeholders for the IN clause
-            $pos_id_placeholders = implode(',', array_fill(0, count($pos_ids), '?'));
 
             // SQL query to get the sum of amount from t_va_transaction with sens='c' for multiple POS IDs
             $query = "
@@ -207,7 +174,7 @@ public function getRechargementPos($agri)
                 JOIN t_pos_employee AS pe ON p.id = pe.pos_id
                 JOIN t_virtual_account AS va ON pe.virtual_account_id = va.id
                 JOIN t_va_transaction AS vt ON va.`number` = vt.account_va
-                WHERE p.id IN ($pos_id_placeholders)
+                WHERE p.id = $pos_id
                 AND vt.sens = 'C'
                 AND vt.creation_date >='2023-06-12 00:00:00'
                 AND vt.transaction_type = 12
@@ -218,9 +185,7 @@ public function getRechargementPos($agri)
             $results = DB::connection('mysql_push')->select($query, $pos_ids);
 
             if ($results) {
-                foreach ($results as $result) {
-                    $this->total_rechargement[$result->pos_id] = $result->total_amount;
-                }
+                return $results[0]->total_amount;
             } else {
                 Log::info("No records found for the specified POS IDs with sens=\'c\'");
             }

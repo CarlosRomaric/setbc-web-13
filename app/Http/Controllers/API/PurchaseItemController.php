@@ -23,6 +23,24 @@ class PurchaseItemController extends Controller
         $this->middleware('auth:api');
     }
 
+    public function archive(Request $request)
+    {
+        $fileName = $request->user()->agribusiness->reference;
+        $filePath = storage_path("app/zip-files/purchases/$fileName.zip");
+
+        if (file_exists($filePath)) {
+            return response()->download($filePath, $fileName . '.zip', [
+                'Content-Type' => 'application/zip',
+                'Content-Disposition' => 'attachment'
+            ]);
+        }
+
+        return response()->json([
+            'success' => false,
+            'message' => 'File not found or is not a zip file.'
+        ], 400);
+    }
+
     /**
      * @param Request $request
      * @param $code

@@ -103,6 +103,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
     Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
     Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
+    Route::get('purchase-items',[PurchaseItemController::class,'archive']);
 
     Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
 
@@ -117,6 +118,8 @@ Route::prefix('v1/')->group(function () {
 
 	Route::get('scelles', [SealedController::class, 'index']);
     Route::get('scelles-archive', [SealedArchiveController::class, 'index']);
+    Route::get('scelles-series',[SealedArchiveController::class,'series']);
+    Route::get('scelles-series/infos',[SealedArchiveController::class,'infos']);
     Route::get('scelles-hash', [SealedHashController::class, 'index']);
     Route::get('scelles/used', [SealedController::class, 'used']);
 
