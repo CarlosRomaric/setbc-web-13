@@ -254,7 +254,7 @@ class PurchaseController extends Controller
 
         	Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
 
-        	$this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year);
+        	$this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year,$result);
 
         	if (!$paiementFailed) {
                 return response()->json([
@@ -278,12 +278,13 @@ class PurchaseController extends Controller
         }
     }
 
-	private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year)
+	private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year,$result=null)
     {
     	try {
             $addresses = [$agent->phone, $farmer->phone, '0710245525'];
+            $result = (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : null;
 
-            $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support.";
+            $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support. $result";
             //Sms::send($addresses, $content);
         	SendSmsJob::dispatch($addresses, $content);
 
@@ -456,7 +457,7 @@ class PurchaseController extends Controller
 
         		Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
 
-        		$this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year);
+        		$this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year,$result);
             }
         }
     }
