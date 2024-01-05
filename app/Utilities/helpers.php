@@ -4,6 +4,10 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Http;
+use App\Models\AgribusinessSign;
+use App\Models\DelegueSave;
+use App\Models\Agribusiness;
+use App\Models\User;
 
 if (!function_exists('date_format_fr')) {
     /**
@@ -24,7 +28,33 @@ if (!function_exists('checkCustomerExistsPush')) {
      * @return string
      */
     function checkCustomerExistsPush($number) {
-        
+        //check if phone number exists in agribusiness sign
+        $agribusiness_sign = AgribusinessSign::wherePhone($number)->get()->first();
+        if(!is_null($agribusiness_sign))
+        {
+            return false;
+        }
+
+        //check if phone number exits in deleguate save
+        $delegue_save = DelegueSave::wherePhone($number)->get()->first();
+        if(!is_null($delegue_save))
+        {
+            return false;
+        }
+
+        //check if phone number exits in agribuiness
+        $agribusiness = Agribusiness::wherePhone($number)->get()->first();
+        if(!is_null($agribusiness))
+        {
+            return false;
+        }
+
+        //check if phone number exits in users
+        $user = User::wherePhone($number)->get()->first();
+        if(!is_null($user))
+        {
+            return false;
+        }
 
         $username = config('panelys-push.username');
         $password = config('panelys-push.password');
