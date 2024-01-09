@@ -62,7 +62,7 @@ class PrepareStoreVerified extends Command
                 'purchase_id'=>null,
                 'user_id'=>'f0ce14ef-4f44-48cd-8314-45bd5e0d0497',
                 'status'=>'CORRECT',
-                'code'=>$code,
+                'code'=>$code->code,
                 'latitude'=>0,
                 'longitude'=>0
         ];

@@ -4,9 +4,17 @@ namespace App\Models;
 
 class ChargementItem extends Model
 {
+    protected $appends = ['code'];
+
     public function getWeightAttribute($weight) 
     {
         return (float) $weight;
+    }
+
+    public function getCodeAttribute()
+    {
+        $code = $this->sealed->code;
+        return $code;
     }
 
     public function chargement()

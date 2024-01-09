@@ -4,7 +4,7 @@ namespace App\Models;
 use Log;
 class PurchaseItem extends Model
 {
-    protected $appends = ['total_weight'];
+    protected $appends = ['total_weight','type'];
 
     public function purchase()
     {
@@ -20,6 +20,11 @@ class PurchaseItem extends Model
     public function getTotalWeightAttribute()
     {
         return $this->where('code',$this->code)->sum('weight');
+    }
+    public function getTypeAttribute()
+    {
+        $value = $this->purchase()->get(['type']);
+        return $value[0]['type'];
     }
 
     public function verifiedPurchaseItem()

@@ -50,13 +50,15 @@ class CreatePurchaseItemZipByCooperative extends Command
             $agribusiness_id = $agribusiness->id;
             $users = User::where('agribusiness_id',$agribusiness_id)->where('type','delegue')->get()->pluck('id');
             $purchases = Purchase::whereIn('user_id',$users)->get()->pluck('id');
+            $purchaseItemWeights = PurchaseItem::
+            whereIn('purchase_id', $purchases)
+            ->get(['code','weight','purchase_id']);
 
-            $purchaseItemWeights = PurchaseItem::whereIn('purchase_id', $purchases)->get(['code']);
-
+            
             (new CreateZipFileFromQuery())->run($purchaseItemWeights, $agribusiness->reference, "zip-files/purchases");
-            var_dump($agribusiness->name . " Purchases Zipped File was created Successfully");
+            $this->info($agribusiness->name . " Purchases Zipped File was created Successfully");
         }else{
-            var_dump("Agribusiness is not found!");
+            $this->error("Agribusiness is not found!");
         }
 
 
