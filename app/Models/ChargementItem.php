@@ -13,7 +13,13 @@ class ChargementItem extends Model
 
     public function getCodeAttribute()
     {
-        $code = $this->sealed->code;
+        if(!is_null($this->sealed))
+        {
+            $code = $this->sealed->code;
+        }else{
+            $code = '';
+        }
+        
         return $code;
     }
 

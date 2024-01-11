@@ -11,7 +11,7 @@ class PrepareStoreVerified extends Command
      *
      * @var string
      */
-    protected $signature = 'store:verified';
+    protected $signature = 'store:verified {--user_id= : The user ID} {--storage_id= : The storage ID}';
 
     /**
      * The console command description.
@@ -38,31 +38,44 @@ class PrepareStoreVerified extends Command
     public function handle()
     {
         $unique = [];
-        $sealeds = file_get_contents(storage_path('sealed_november.json'));
+        $sealeds = file_get_contents(storage_path('raw_sql_logs.json'));
         $sealeds = json_decode($sealeds);
         $result = [];
-        foreach($sealeds as $seald)
+        $user_id = $this->option('user_id');
+        $storage_id = $this->option('storage_id');
+        if(!is_null($sealeds))
         {
-            if(!in_array($seald,$unique))
+            foreach($sealeds as $seald)
             {
-                $obj = $this->prepareObject($seald);
-                array_push($result,$obj);
+                // $seald = json_decode($seald->content);
+                $seald = $seald->content->uri;
+                $seald = str_replace("/api/v1/purchase/","",$seald);
+                $seald = explode("?",$seald);
+                $seald = $seald[0];
+                if(!in_array($seald,$result) && $seald!="store-verified")
+                {
+                    $obj = $this->prepareObject($seald,$user_id,$storage_id);
+                    array_push($result,$obj);
+                }
+    
             }
+            file_put_contents(storage_path('store_verified_body.json'),json_encode($result));
+            return 0;
+        }else{
+            $this->error("No Logs found!");
         }
 
-        file_put_contents(storage_path('sealed_november_output.json'),json_encode($result));
-        return 0;
     }
 
 
-    public function prepareObject($code)
+    public function prepareObject($code,$user_id,$storage_id)
     {
         $obj = [
-                'storage_id'=>'bf0fc3ba-fc9a-4155-ad88-f4cf1068246c',
+                'storage_id'=>$storage_id,
                 'purchase_id'=>null,
-                'user_id'=>'f0ce14ef-4f44-48cd-8314-45bd5e0d0497',
+                'user_id'=>$user_id,
                 'status'=>'CORRECT',
-                'code'=>$code->code,
+                'code'=>$code,
                 'latitude'=>0,
                 'longitude'=>0
         ];

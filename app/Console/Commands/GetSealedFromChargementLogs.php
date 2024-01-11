@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Console\Commands;
-
+use Exception\Exception;
 use Illuminate\Console\Command;
 use App\Models\PurchaseItem;
 
@@ -12,7 +12,7 @@ class GetSealedFromChargementLogs extends Command
      *
      * @var string
      */
-    protected $signature = 'chargement:sealeds';
+    protected $signature = 'chargement:sealeds {--chargement_id= : Chargement ID} {--storage_id= : The storage ID}';
 
     /**
      * The console command description.
@@ -38,14 +38,11 @@ class GetSealedFromChargementLogs extends Command
      */
     public function handle()
     {
-        $sealeds = json_decode(file_get_contents(storage_path('sealedsChargement.json')));
+        $sealeds = json_decode(file_get_contents(storage_path('store_verified_body.json')));
 
-
-        $chargement_id = "9dcb039e-bcb5-46c6-b699-354661955698";
-        $storage_id = "bf0fc3ba-fc9a-4155-ad88-f4cf1068246c";
-
+        $chargement_id = $this->option('chargement_id');
+        $storage_id = $this->option('storage_id');
         $items =[];
-
         foreach($sealeds as $sealed)
         {
           $weight = $this->getWeight($sealed->code);
@@ -65,14 +62,19 @@ class GetSealedFromChargementLogs extends Command
           'status'=>'En pause'
         ];
 
-        file_put_contents(storage_path('verified_purchase_chargement.json'),json_encode($dto));
+        file_put_contents(storage_path('chargement_body.json'),json_encode($dto));
 
         return 0;
     }
 
     public function getWeight($code)
     {
-      $pruchaseItem = PurchaseItem::where('code',$code)->get()->first();
-      return $pruchaseItem->weight;
-    }
+	      $purchaseItem = PurchaseItem::where('code',$code)->get()->first();
+		if(!is_null($purchaseItem))
+		{
+			return $purchaseItem->weight;
+		}else{
+			var_dump("issue with code ".$code); 
+		}
+ 	}
 }
