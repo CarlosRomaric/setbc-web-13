@@ -101,6 +101,7 @@ Route::prefix('v1/')->group(function () {
     Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
+    Route::get('purchase/{code}/remove',[PurchaseController::class,'removeByCode']);
     Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
     Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
     Route::get('purchase-items',[PurchaseItemController::class,'archive']);

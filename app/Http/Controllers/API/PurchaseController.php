@@ -528,8 +528,13 @@ class PurchaseController extends Controller
         //verify that the authenticated user is a magasinier
         if(auth()->user()->type=='MAGASINIER')
         {
-            $user_id = auth()->user()->id;
-            Redis::zadd('mag:'.$user_id, $code, $code);
+            if(request()->get('chargement_id')!=null)
+            {
+                Redis::zadd('chrg:'.request()->get('chargement_id'),$code,$code);
+            }else{
+                $user_id = auth()->user()->id;
+                Redis::zadd('mag:'.$user_id, $code, $code);
+            }
         }
 
 
@@ -538,6 +543,35 @@ class PurchaseController extends Controller
             'message' => 'Purchase detail successfully returned.',
             'data' => $this->formData($data, $code)
         ], 200);
+    }
+
+
+    public function removeByCode(Request $request, $code)
+    {
+        // Check if the user is a 'MAGASINIER'
+        if (auth()->user()->type == 'MAGASINIER') {
+            // Check if a 'chargement_id' is provided in the request
+            if (request()->get('chargement_id') != null) {
+                // Remove the code from the 'chrg:<chargement_id>' set
+                Redis::zrem('chrg:'.request()->get('chargement_id'), $code);
+            } else {
+                // Get the user's ID
+                $user_id = auth()->user()->id;
+                // Remove the code from the 'mag:<user_id>' set
+                Redis::zrem('mag:'.$user_id, $code);
+            }
+
+            return response()->json([
+                'code'=>200,
+                'message'=>"scealed removed"
+            ]);
+        }else{
+            return response()->json([
+                'code'=>400,
+                'message'=>"User is not magasinier"
+            ]);
+        }
+    
     }
 
     private function formData($purchase, $code)
