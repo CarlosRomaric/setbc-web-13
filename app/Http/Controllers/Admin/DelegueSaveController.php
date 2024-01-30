@@ -2,15 +2,16 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
+use App\Models\User;
 use App\Models\DelegueSave;
 use App\Models\Agribusiness;
+use Illuminate\Http\Request;
+use Illuminate\Contracts\View\View;
+use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Auth\Access\AuthorizationException;
 
 class DelegueSaveController extends Controller
 {
@@ -39,8 +40,18 @@ class DelegueSaveController extends Controller
     			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin delegue');
 			});
 
+        }elseif($request->state==3){
+            $delegue_save->status = $request->state;
+            $agribusiness = Agribusiness::find($delegue_save->agribusiness_id);
+            $user = User::where('agribusiness_id','=',$agribusiness->id)->where('type','=','COOPERATIVE')->first();
+            $emailUser = $user->email;
+            Mail::send('backend.user.accountDelegueRefuse', ['data' => $delegue_save->toArray()], function($message) use ($emailUser) {
+    			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com', $emailUser])->subject('Demande Création de compte admin delegue');
+			});
+            
         }else{
             $delegue_save->status = $request->state;
+            
         }
     
         $delegue_save->update();

@@ -27,6 +27,7 @@ class AgribusinessController extends Controller
 
     private $agribusiness;
     public $year;
+    public $year_id;
 
     public function index(Delegation $delegation)
     {
@@ -50,6 +51,7 @@ class AgribusinessController extends Controller
 
         $this->agribusiness = $agribusiness;
         $this->year = (new GetSelectedYear)->run();
+        $this->year_id = $this->year->id;
 
         session()->put('agribusiness_id', $agribusiness->id);
 
@@ -206,7 +208,7 @@ class AgribusinessController extends Controller
         }, 0);
     }
 
-    private function total_purchase_weight()
+    private function total_purchase_weight($without_year=null)
     {
         return $this->agribusiness->users->reduce(function ($total, $users) {
             return $total + $users->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
@@ -215,6 +217,21 @@ class AgribusinessController extends Controller
                 }, 0));
             }, 0);
         }, 0);
+
+        // $query = function ($query) use ($without_year) {
+        //     if (!$without_year) {
+        //         $query->where('year_id', $this->year->id);
+        //     }
+        //     return $query->get();
+        // };
+
+        // return $this->agribusiness->users->reduce(function ($total, $users) use ($query) {
+        //     return $total + $query($users->purchases())->reduce(function ($total, $purchase) {
+        //         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+        //             return $t + $item->weight;
+        //         }, 0));
+        //     }, 0);
+        // }, 0);
     }
 
     private function total_purchase_delegue()
@@ -306,15 +323,15 @@ class AgribusinessController extends Controller
     private function number_bags()
     {
         
-                $total_bags = Purchase::where('year_id', $this->year->id)
-                ->whereHas('user', function ($query) {
-                    $query->where('agribusiness_id', $this->agribusiness->id);
-                })
-                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-                ->select('purchase_items.code')
-                ->distinct()
-                ->get();
-                return $total_bags->count();
+                // $total_bags = Purchase::where('year_id', $this->year->id)
+                // ->whereHas('user', function ($query) {
+                //     $query->where('agribusiness_id', $this->agribusiness->id);
+                // })
+                // ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+                // ->select('purchase_items.code')
+                // ->distinct()
+                // ->get();
+                // return $total_bags->count();
        
             // $total_bags = Purchase::where('year_id','=',$this->year->id)
             //                 ->with('user')
@@ -325,7 +342,16 @@ class AgribusinessController extends Controller
             //     return $total + $purchase->purchaseItems->count();
             // });
        
-            
+            $total_bags = Purchase::where('year_id', $this->year_id,)
+            ->whereHas('user', function ($query) {
+                    $query->where('agribusiness_id', $this->agribusiness->id);
+             })
+            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->select('purchase_items.code')
+            ->distinct()
+            ->get();
+        
+        return $total_bags->count();
             
       
        
@@ -333,16 +359,30 @@ class AgribusinessController extends Controller
 
     public function total_stock_loading(){
         $agribusinessId = $this->agribusiness->id;
-        $chargemments= Chargement::with('user')
-                                 ->where('year_id','=',$this->year->id)
-                                 ->whereHas('user',function($query) use ($agribusinessId){
-                                    $query->where('agribusiness_id','=',$agribusinessId);
-                                 })
-                                 ->get();
+        // $chargemments= Chargement::with('user')
+        //                          ->where('year_id','=',$this->year->id)
+        //                          ->whereHas('user',function($query) use ($agribusinessId){
+        //                             $query->where('agribusiness_id','=',$agribusinessId);
+        //                          })
+        //                          ->get();
          
+        // return $chargemments->reduce(function($total, $chargement){
+        //     return $total + $chargement->load_quantity;
+        // });
+        
+        $chargemments= Chargement::with('user')
+                ->whereHas('user',function($query) use ($agribusinessId){
+                $query->where('agribusiness_id','=',$agribusinessId);
+                })
+                ->get();
+
+
         return $chargemments->reduce(function($total, $chargement){
-            return $total + $chargement->load_quantity;
-        });
+            return $total + $chargement->chargementItems->reduce(function($t,$chargementItem){
+                return $t + $chargementItem->weight;
+            });
+         });
+
 
        
     }
