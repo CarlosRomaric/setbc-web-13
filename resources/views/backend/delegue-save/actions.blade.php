@@ -10,7 +10,7 @@
         </a>
     @endif
     @if(isset($linkThree) && !empty($linkThree))
-        <a onclick="sweet_confirm('Voulez vous envoyer la création du compte délégué {{addslashes($row->firstname)}} {{addslashes($row->lastname)}} pour validation vers Push?','{{$linkThree}}')"  class="flex items-center text-center my-2 mx-1 btn" style="cursor:pointer">
+        <a onclick="sweet_confirm('Voulez vous envoyer la création du compte délégué {{addslashes($row->firstname)}} {{addslashes($row->lastname)}} pour validation vers Push ?','{{$linkThree}}')"  class="flex items-center text-center my-2 mx-1 btn" style="cursor:pointer">
             <span class="inline-block btn-green bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none focus:shadow-outline rounded shadow mx-1">{!! $nameThree !!}</span>
         </a>
     @endif
