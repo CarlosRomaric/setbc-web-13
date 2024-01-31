@@ -19,7 +19,9 @@
                         class="mag_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.reference') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="user.reference"
-                        name="reference" id="reference" type="text" placeholder="Matricule">
+                        name="reference" id="reference" type="number" placeholder="Matricule" maxlength="5"
+                        x-data
+                        x-on:input="if ($event.target.value.length > 5) $event.target.value = $event.target.value.slice(0, 5)">
                     @error('user.reference')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
