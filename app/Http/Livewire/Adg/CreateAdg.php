@@ -24,7 +24,7 @@ class CreateAdg extends ModalComponent
     public $loading = false;
 
     protected $rules = [
-        'user.reference' => 'required|string|unique:users,reference',
+        'user.reference' => 'required|numeric|digits:5|unique:users,reference',
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
         'user.email' => 'email|unique:users,email|nullable',
@@ -56,7 +56,7 @@ class CreateAdg extends ModalComponent
         $this->user->departement = $agribusiness->departement;
         $this->user->first_activation = 0;
         $this->user->is_active = 1;
-        //dd($this->user);
+        $this->user->reference = 'GES-'.$agribusiness->reference.'-'.$this->user->reference;
         $this->user->save(); 
     
     	//$sms = new OSms();
