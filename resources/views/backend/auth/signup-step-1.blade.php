@@ -66,12 +66,13 @@
 
                         <div class="col col-md-6">
 
-                            <div class="form-group  row my-3 ">
+                            <div class="form-group row my-3">
                                 <label for="matricule" class="text-blue col-md-6 text-end text-right py-2">Matricule <i class="text-danger mr-3">*</i> :</label>
-                                <div class="input-with-image col-md-6 matricule" >
-                                    <input type="text" id="matriculeInput"  name="matricule" value="{{ old('matricule') }}" class="input-custom form-control">
+                                <div class="input-with-image col-md-6 matricule">
+                                    <input type="text" id="matriculeInput" name="matricule" value="{{ old('matricule') }}" class="input-custom form-control" maxlength="8">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
-                                </div>  
+                                </div>
+                                <div id="matriculeError" class="col-md-6 offset-md-6 text-danger"></div>
                             </div>
 
                             <div class="form-group  row my-3">
@@ -312,37 +313,56 @@
 
     // Event handler
     function handleDataInput() {
-        const matriculeValue = $('#matriculeInput').val();
-        // Call the API function
-        $.ajax({
-            url: '/api/checkSession/'+matriculeValue,
-            type: 'get',
-            data: { matricule: matriculeValue },
-            
-            success: function(response) {
-                // Handle response
-                // if(response.checkRequest=="ok"){
-                //     Swal.fire({
-                //                 icon: 'warning',
-                //                 title: 'La demande de coopérative a déjà été enrégistrée et est en cours de traitement',
-                //                 showConfirmButton: true,
-                //                 allowOutsideClick: false,
-                //             }).then((result) => {
-                //                 // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"
-                //                 if (result.isConfirmed) {
-                //                     //window.location.reload();
-                //                     //window.location = "{{ route('backend.auth.showLoginForm') }}"
-                //                     window.location = "http://www.conseilcafecacao.ci/";
-                //                 }
-                //             });
-                // }
+        const matriculeInput = $('#matriculeInput');
+        const matriculeValue = matriculeInput.val().trim();
+        const matriculeError = $('#matriculeError');
 
-                if(response==true)
-                {
-                    window.location="/inscription_?matricule=formCoop:"+matriculeValue
+        // Définir une expression régulière pour le format SC suivi de 6 chiffres
+        var regex = /^SC\d{6}$/;
+     if (matriculeValue !== '') {
+            if (regex.test(matriculeValue)) {
+                matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
+                matriculeError.removeClass('error-message');
+
+            $.ajax({
+                url: '/api/checkSession/'+matriculeValue,
+                type: 'get',
+                data: { matricule: matriculeValue },
+                
+                success: function(response) {
+                    // Handle response
+                    // if(response.checkRequest=="ok"){
+                    //     Swal.fire({
+                    //                 icon: 'warning',
+                    //                 title: 'La demande de coopérative a déjà été enrégistrée et est en cours de traitement',
+                    //                 showConfirmButton: true,
+                    //                 allowOutsideClick: false,
+                    //             }).then((result) => {
+                    //                 // actualiser la page lorsque l'utilisateur clique sur le bouton "OK"
+                    //                 if (result.isConfirmed) {
+                    //                     //window.location.reload();
+                    //                     //window.location = "{{ route('backend.auth.showLoginForm') }}"
+                    //                     window.location = "http://www.conseilcafecacao.ci/";
+                    //                 }
+                    //             });
+                    // }
+                    
+
+                    if(response==true)
+                    {
+                        window.location="/inscription_?matricule=formCoop:"+matriculeValue
+                    }
                 }
+            });
+            }else {
+                matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
+                matriculeError.addClass('error-message');
             }
-        });
+
+        } else {
+            matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
+            matriculeError.removeClass('error-message');
+        }
     }
 
     // Attach events with debounce
