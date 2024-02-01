@@ -103,7 +103,7 @@ class AgribusinessController extends Controller
 			$agribusiness->delegation_id = $agribusiness_sign->delegation_id;
 			$agribusiness->departement = $departement->name;
 			$agribusiness->city = $agribusiness_sign->address;
-			$agribusiness->phone = $agribusiness_sign->phone;
+			$agribusiness->phone = $agribusiness_sign->phone_pca;
 			$agribusiness->manager = $agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname;
 			$agribusiness->pos_id = $request->get('posId');
 			$agribusiness->status = 1;
@@ -133,7 +133,7 @@ class AgribusinessController extends Controller
 			//$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
 			$sms->send([$user->phone], "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
 
-    		$data = ['user' => $user, 'password' => $user->phone];
+    		$data = ['user' => $user, 'password' => $user->phone, 'phone_pca'=>$agribusiness_sign->phone_pca];
 
         	Mail::send('backend.user.mail', $data, function($message) {
             	global $user;

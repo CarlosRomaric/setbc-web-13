@@ -24,7 +24,7 @@ class AgribusinessSign extends Model
         $data = '{"name": "'.$agribusiness_sign->name.'",
                     "contactLastname": "'.$agribusiness_sign->managerfistname.'",
                     "contactFirstname": "'.$agribusiness_sign->managerlastname.'",
-                    "contact": "'.$agribusiness_sign->phone.'",
+                    "contact": "'.$agribusiness_sign->phone_pca.'",
                     "address": "'.$agribusiness_sign->address.'",
                     "area": "'.$agribusiness_sign->area.'",
                     "city": "'.$agribusiness_sign->area.'",
