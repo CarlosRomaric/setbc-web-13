@@ -50,6 +50,7 @@ class EditUser extends ModalComponent
         }
 
         // $this->user->type = $this->type;
+        $this->user->phone = str_replace(' ', '', $this->user->phone);
         $this->user->update();
 
         $this->reset();
