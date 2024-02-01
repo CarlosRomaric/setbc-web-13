@@ -41,6 +41,7 @@ class EditMagasinier extends ModalComponent
         if (isset($this->password) && !empty($this->password)) {
             $this->user->password = bcrypt($this->password);
         }
+        $this->user->phone = str_replace(' ', '', $this->user->phone);
         $this->user->update();
         
         $this->reset();

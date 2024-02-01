@@ -81,7 +81,7 @@
                     @enderror
                 </div>
                 -->
-                <div x-data="{ mask: '0000000000' }" x-init="IMask($refs.phone, { mask })" class="w-full px-3 mb-6 md:mb-0">
+                <div x-data="{ mask: '00 00 00 00 00' }" x-init="IMask($refs.phone, { mask })" class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="phone">
                         Contact
                     </label>
@@ -89,7 +89,7 @@
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.phone') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="user.phone"
-                        name="phone" x-ref="phone" type="text" min='0' placeholder="Contact">
+                        name="phone" x-ref="phone" type="text" min='0' placeholder="Contact" readonly>
                     @error('user.phone')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror

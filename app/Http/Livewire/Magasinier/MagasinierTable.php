@@ -143,7 +143,7 @@ class MagasinierTable extends DataTableComponent
                     }),
             ];
         }else{
-            if(auth()->user()->type='ADG'){
+            if(auth()->user()->type=='ADG'){
                 return [
                     Column::make('Matricule', 'reference')
                         ->format(function($value, $column, $row){
@@ -191,7 +191,7 @@ class MagasinierTable extends DataTableComponent
                 
                     Column::make('Contacts', 'phone')
                         ->format(function ($value, $column, $row) {
-                            //dd($row->phone);
+                          
                             return view('backend.user.phone-splitter',compact('row'));
                         }),
                     Column::make('Actions', 'id')

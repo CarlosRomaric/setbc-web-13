@@ -88,7 +88,7 @@
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.phone') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="user.phone"
-                        name="phone" x-ref="phone" type="text" placeholder="Contact">
+                        name="phone" x-ref="phone" type="text" placeholder="Contact" readonly>
                     @error('user.phone')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
