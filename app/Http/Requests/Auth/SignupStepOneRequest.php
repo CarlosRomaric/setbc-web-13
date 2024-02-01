@@ -24,7 +24,7 @@ class SignupStepOneRequest extends FormRequest
     public function rules()
     {
         $rules = [
-            'matricule' => 'required|string|unique:agribusinesses,reference',
+            'matricule' => 'required|string|regex:/^SC\d{6}$/|unique:agribusinesses,reference',
             'name' => 'required|string|max:100',
             'sigle' => 'required|string',
             'delegation_id' => 'required|exists:delegations,identifier',
@@ -48,6 +48,7 @@ class SignupStepOneRequest extends FormRequest
     {
         return [
             'matricule.required'=>'Ce champ est  obligatoire',
+            'matricule.regex' => 'Le matricule doit commencer par "SC" suivi de 6 chiffres.',
             'name.required'=>'Ce champ est  obligatoire',
             'name.max'=>'Ce champ ne doit contenir que 100 caractères',
             'sigle.required'=>'Ce champ est obligatoire',

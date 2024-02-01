@@ -22,10 +22,11 @@ class CreateMagasinier extends ModalComponent
     public $storage_id;
 	public $agribusiness_id = null;
     public $loading = false;
+   
 
 
     protected $rules = [
-        'user.reference' => 'required|string|unique:users,reference',
+        'user.reference' => 'required|numeric|digits:5|unique:users,reference',
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
         //'user.email' => 'email|unique:users,email|nullable',
@@ -43,6 +44,7 @@ class CreateMagasinier extends ModalComponent
     public function save()
     {
         $this->loading = true;
+      
         $this->user->phone= str_replace(' ', '', $this->user->phone);
         $this->validate();
         $this->user->username = $this->user->phone;
@@ -53,6 +55,7 @@ class CreateMagasinier extends ModalComponent
         $this->user->agribusiness_id = request()->user()->agribusiness_id ?: null;
         $this->user->buyer_id = request()->user()->buyer_id ?: null;
         $this->user->is_active = 1;
+
     
     	
     	if(is_null($this->agribusiness_id)){
@@ -61,7 +64,8 @@ class CreateMagasinier extends ModalComponent
         }else{
         	$this->user->departement = request()->user()->agribusiness_id;
         }
-    
+        $this->user->reference = 'MAG-'.$agribusiness->reference.'-'.$this->user->reference;
+        //dd($this->user);
         $this->user->save();
 
     	// $data = ['user' => $this->user,'password'=>$this->password];

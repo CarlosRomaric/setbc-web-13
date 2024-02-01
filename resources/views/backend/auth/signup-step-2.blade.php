@@ -244,18 +244,18 @@
                             </div>
 
                         </div>
-
-                        <div class="row my-5">
+                        
+                        <!-- <div class="row my-5">
                             <div class="col col-md-2">
                                 <label class=" inline-block" >Point focal</label>
                             </div>
                             <div class="col-md-10">
                                 <hr class="text-green">
                             </div> 
-                        </div>
+                        </div> -->
 
-                        <div class="col-md-12 py-3" >
-                                <input  type="checkbox" id="manager_focal_point" name="managerAndFocalPoint">
+                        <div class="col-md-12 py-3" hidden>
+                                <input  type="checkbox" id="manager_focal_point" name="managerAndFocalPoint" checked>
                                 <label for="manager_focal_point" class="text-gray">En tant que gérant, êtes-vous également le point focal de la coopérative?</label>
                         </div>
                         <div id="focal_point" class="row">
@@ -344,8 +344,8 @@
                         </div>
 
                        
-                            
-                     {{--  <div class="col-md-6 row my-3" >
+                     {{--
+                       <div class="col-md-6 row my-3" >
                             <div class="col-md-6"></div>
                             <div class="col-md-6">
                                 <small class="my-3 text-gray fs">Veuillez cocher la case ci-dessous pour continuer.</small>
@@ -386,7 +386,7 @@
 <script>
 
     $(document).ready(()=>{
-
+        $("#manager_focal_point").prop('checked');
        
         $('.select2').select2({
             sorter: data => data.sort((a, b) => a.text.localeCompare(b.text)),
@@ -424,10 +424,10 @@
 
        
 
-        $("#manager_focal_point").click(function(){
+        //$("#manager_focal_point").click(function(){
 
            
-                if($(this).prop('checked')){
+                if($("#manager_focal_point").prop('checked')){
                     $('#focal_point').hide();
                     // var managername = $("#managerlastname").val();
                     // var managerlastname =  $("#managername").val();
@@ -456,7 +456,7 @@
                     
                 });
            
-                if(!$(this).prop('checked')){
+                if(!$("#manager_focal_point").prop('checked')){
                     // $('#deleguefirstname').val('').prop('disabled', false);
                     // $('#deleguelastname').val('').prop('disabled', false);
                     // $('#deleguecontact').val('').prop('disabled', false);
@@ -467,7 +467,7 @@
                     // $('#input-back-identity-delegue').parent().show();
                     $('#focal_point').show();
                 }
-        });
+        //});
 
                 $('#delegation_id').on('change', function(e) {
 
