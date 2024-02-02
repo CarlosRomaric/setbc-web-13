@@ -751,7 +751,7 @@ class LoginController extends Controller
         $agribusiness_sign->deleguebirthdate = $request->deleguebirthdate;
         $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
         $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
-       
+        
 
         $agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
        
@@ -783,7 +783,7 @@ class LoginController extends Controller
 
         }
         //dd($agribusiness_sign);
-        //dd($agribusiness_sign);
+       
     	if($agribusiness_sign->save()){
             Log::info("inside save");
         	$user = new User;

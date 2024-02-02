@@ -120,7 +120,7 @@
                            
 
                             <div class="form-group  row my-3 picture_front_identity_document_pca" id="input-front-identity-pca">
-                                <label  for="picture_front_identity_document_pca" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (recto) <i class="text-danger mr-3">*</i> : </label>
+                                <label  for="picture_front_identity_document_pca" class="text-blue col-md-6 text-end text-right py-2">Pièce (recto) <i class="text-danger mr-3">*</i> : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
@@ -131,7 +131,7 @@
                                 </div>  
                             </div>
                             <div class="form-group  row my-3" id="input-back-identity-pca">
-                                <label for="picture_back_identity_document_pca" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso)  : </label>
+                                <label for="picture_back_identity_document_pca" class="text-blue col-md-6 text-end text-right py-2">Pièce (verso)  : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
@@ -221,7 +221,7 @@
                             </div>
 
                             <div class="form-group picture_front_identity_document_manager row my-3" id="input-front-identity-manager">
-                                <label for="picture_front_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (recto) <i class="text-danger mr-3">*</i> :</label>
+                                <label for="picture_front_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce  (recto) <i class="text-danger mr-3">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
@@ -232,7 +232,7 @@
                                 </div>  
                             </div>
                             <div class="form-group picture_back_identity_document_manager row my-3" id="input-back-identity-manager">
-                                <label for="picture_back_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité (verso) :</label>
+                                <label for="picture_back_identity_document_manager" class="text-blue col-md-6 text-end text-right py-2">Pièce (verso) :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>

@@ -319,10 +319,10 @@
 
         // Définir une expression régulière pour le format SC suivi de 6 chiffres
         var regex = /^SC\d{6}$/;
-    //  if (matriculeValue !== '') {
-    //         if (regex.test(matriculeValue)) {
-    //             matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
-    //             matriculeError.removeClass('error-message');
+     if (matriculeValue !== '') {
+            if (regex.test(matriculeValue)) {
+                matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
+                matriculeError.removeClass('error-message');
 
             $.ajax({
                 url: '/api/checkSession/'+matriculeValue,
@@ -354,15 +354,15 @@
                     }
                 }
             });
-        //     }else {
-        //         matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
-        //         matriculeError.addClass('error-message');
-        //     }
+            }else {
+                matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
+                matriculeError.addClass('error-message');
+            }
 
-        // } else {
-        //     matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
-        //     matriculeError.removeClass('error-message');
-        // }
+        } else {
+            matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
+            matriculeError.removeClass('error-message');
+        }
     }
 
     // Attach events with debounce
