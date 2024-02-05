@@ -48,7 +48,8 @@ class SignupStepOneRequest extends FormRequest
     {
         return [
             'matricule.required'=>'Ce champ est  obligatoire',
-            'matricule.regex' => 'Le matricule doit commencer par "SC" suivi de 6 chiffres.',
+            //'matricule.regex' => 'Le matricule doit commencer par "SC" suivi de 6 chiffres.',
+            'matricule.regex' => '',
             'name.required'=>'Ce champ est  obligatoire',
             'name.max'=>'Ce champ ne doit contenir que 100 caractères',
             'sigle.required'=>'Ce champ est obligatoire',

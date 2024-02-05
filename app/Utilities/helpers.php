@@ -76,7 +76,9 @@ if (!function_exists('checkCustomerExistsPush')) {
 
 
         $number = "+225".$number;
-        $url = "https://partnerapi.panelys.com/api/checkCustomer/".$number;
+        //$url = "https://partnerapi.panelys.com/api/checkCustomer/".$number;
+        //$url = "https://partner-api-gateway.qa.panelys.com/checkCustomer/".$number;
+        $url = config('panelys-push.host')."/api/checkCustomer/".$number;
         $headers = [
             "Authorization"=> "Bearer ".$token,
             "Content-Type"=> "application/json",

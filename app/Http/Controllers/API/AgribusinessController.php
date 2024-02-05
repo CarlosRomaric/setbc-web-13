@@ -103,7 +103,7 @@ class AgribusinessController extends Controller
 			$agribusiness->delegation_id = $agribusiness_sign->delegation_id;
 			$agribusiness->departement = $departement->name;
 			$agribusiness->city = $agribusiness_sign->address;
-			$agribusiness->phone = $agribusiness_sign->phone;
+			$agribusiness->phone = $agribusiness_sign->phone_pca;
 			$agribusiness->manager = $agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname;
 			$agribusiness->pos_id = $request->get('posId');
 			$agribusiness->status = 1;
@@ -114,26 +114,26 @@ class AgribusinessController extends Controller
         	global $user;
 
 			$user = new User;
-			$user->reference = $agribusiness_sign->deleguecontact;
+			$user->reference = $agribusiness_sign->phone;
 			$user->lastname = $agribusiness_sign->deleguelastname;
-			$user->firstname = $agribusiness_sign->deleguefirstname;
+			$user->firstname = $agribusiness_sign->managerlastname;
 			$user->delegation_id = '';
-			$user->email = $agribusiness_sign->delegueemail;
-			$user->username = $agribusiness_sign->deleguecontact;
+			$user->email = $agribusiness_sign->email;
+			$user->username = $agribusiness_sign->phone;
 			$user->username_panelys = $request->get('username');
-			$user->phone = $agribusiness_sign->deleguecontact;
+			$user->phone = $agribusiness_sign->phone;
 			$user->type = 'COOPERATIVE';
 			$user->agribusiness_id = $agribusiness->id;
 			$user->buyer_id = null;
 			$user->is_active = 1;
-			$user->password = bcrypt($agribusiness_sign->deleguecontact);
+			$user->password = bcrypt($agribusiness_sign->phone);
 			//$sms = new OSms();
 			$sms = new Sms();
 			//$sms->getTokenFromConsumerKey();
 			//$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
 			$sms->send([$user->phone], "[SETBC] Vos accès à votre espace. Login: ".$user->username." Mot de passe: ".$user->phone);
 
-    		$data = ['user' => $user, 'password' => $user->phone];
+    		$data = ['user' => $user, 'password' => $user->phone, 'phone_pca'=>$agribusiness_sign->phone_pca];
 
         	Mail::send('backend.user.mail', $data, function($message) {
             	global $user;

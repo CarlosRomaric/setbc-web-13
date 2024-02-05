@@ -18,11 +18,11 @@
                 <br>
                 <p>
                     Bonjour <b style="color: #1d2939;">{{$user->lastname.' '.$user->firstname}}</b> <br>
-                    Vos accès ont été créés avec succès <br><br>
+                    Vos accès ont été crées avec succès <br><br>
 					Login: <b>{{$user->username}}</b><br>
 					Mot de passe: <b>{{$password}}</b><br><br>
-                    @if(isset($data['phone']))
-                        le numéro de votre coopérative est le {{$data['phone']}}. ce numéro vous servira pour vos rechargements via les points de vente PUSH </b>
+                    @if(isset($data['phone_pca']))
+                        le numéro de votre coopérative est le {{$data['phone_pca']}}. ce numéro vous servira pour vos rechargements via les points de vente PUSH </b>
                     @endif
                 </p>
                 </p>
