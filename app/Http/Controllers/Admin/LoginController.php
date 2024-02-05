@@ -789,9 +789,9 @@ class LoginController extends Controller
         	$user = new User;
         	AgribusinessSign::post($user->token(),$agribusiness_sign);
 
-        	// Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
-    		// 	$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin coopérative');
-			// });
+        	Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
+    			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com','c.nguetta@panelys.com'])->subject('Demande Création de compte admin coopérative');
+			});
 
             Log::info("after Agribusiness sign");
             Redis::del($redisKey);
