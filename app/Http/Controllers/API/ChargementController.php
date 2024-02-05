@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Jobs\StoreChargementJob;
+use Illuminate\Support\Facades\Redis;
 
 use Log;
 // use Junges\Kafka\Facades\Kafka;
@@ -259,6 +260,44 @@ class ChargementController extends Controller
 
 
         ], 200);
+
+    }
+
+    public function refresh($chargement_id)
+    {
+
+        $chargement = Chargement::find($chargement_id);
+
+        if ($chargement) {
+                if (auth()->user()->type == 'MAGASINIER') {
+
+                    if ($chargement_id != null) {
+                            $chargementId = $chargement_id;
+                            $dataChrg =  collect(Redis::zrange('chrg:' . $chargementId, 0, -1))->toArray();
+                    } else {
+                            $userId = auth()->user()->id;
+                            $dataChrg = collect(Redis::zrange('mag:' . $userId, 0, -1))->toArray();
+                    }
+                    $code = [];
+                    // Afficher les données
+                    foreach ($dataChrg as $element) {
+                        $code[]=$element;
+                    }
+                    
+                }
+
+                $data = [
+                    'reference'=>$chargement->refernce,
+                    'status'=>$chargement->status,
+                    'sealed'=>[
+                        'code'=>$code
+                    ]
+                ];
+
+                return response()->json($data);
+            }else{
+                return response()->json(['error' => 'Chargement not found'], 404);
+            }
 
     }
 
