@@ -742,7 +742,7 @@ class LoginController extends Controller
         $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager))?$request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public'):'';
         
         /**Point Focal */
-
+        /*
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
         $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
         $agribusiness_sign->deleguecontact = str_replace(' ','',$request->deleguecontact);
@@ -781,7 +781,7 @@ class LoginController extends Controller
             $agribusiness_sign->picture_front_identity_document_focal_point = (!empty($request->picture_front_identity_document_focal_point)) ? $request->picture_front_identity_document_focal_point->store('piece-recto-identite-point-focal','public'):'';
     	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
 
-        }
+        }*/
         //dd($agribusiness_sign);
        
     	if($agribusiness_sign->save()){
@@ -789,9 +789,9 @@ class LoginController extends Controller
         	$user = new User;
         	AgribusinessSign::post($user->token(),$agribusiness_sign);
 
-        	Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
-    			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin coopérative');
-			});
+        	// Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
+    		// 	$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin coopérative');
+			// });
 
             Log::info("after Agribusiness sign");
             Redis::del($redisKey);

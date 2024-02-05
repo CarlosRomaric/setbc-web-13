@@ -244,20 +244,21 @@
                             </div>
 
                         </div>
-                        
-                        <!-- <div class="row my-5">
+                    {{--
+                        <div class="row my-5">
                             <div class="col col-md-2">
                                 <label class=" inline-block" >Point focal</label>
                             </div>
                             <div class="col-md-10">
                                 <hr class="text-green">
                             </div> 
-                        </div> -->
+                        </div> 
 
-                        <div class="col-md-12 py-3" hidden>
-                                <input  type="checkbox" id="manager_focal_point" name="managerAndFocalPoint" checked>
+                        <div class="col-md-12 py-3" >
+                                <input  type="checkbox" id="manager_focal_point" name="managerAndFocalPoint">
                                 <label for="manager_focal_point" class="text-gray">En tant que gérant, êtes-vous également le point focal de la coopérative?</label>
                         </div>
+
                         <div id="focal_point" class="row">
                             
                             <div class="col col-md-6">
@@ -344,7 +345,7 @@
                         </div>
 
                        
-                     {{--
+                    
                        <div class="col-md-6 row my-3" >
                             <div class="col-md-6"></div>
                             <div class="col-md-6">
@@ -354,7 +355,8 @@
                                     <p class="text-red-500 text-sm help-block">Vous n'avez pas cochez le captcha</p>
                                 @endif
                             </div>
-                        </div> --}}
+                        </div> 
+                    --}}
 
                         <div class="col-md-5 text-center offset-md-4 py-5" >
                     
@@ -386,7 +388,7 @@
 <script>
 
     $(document).ready(()=>{
-        $("#manager_focal_point").prop('checked');
+        
        
         $('.select2').select2({
             sorter: data => data.sort((a, b) => a.text.localeCompare(b.text)),

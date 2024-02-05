@@ -63,14 +63,14 @@ class SignupStepTwoRequest extends FormRequest
             'phone' => [
                 'required',
                 'string',
-                // function ($attribute, $value, $fail) {
-                //     // Custom validation logic for the phone field
-                //     $value = str_replace(' ','',$value);
-                //     $result = checkCustomerExistsPush($value);
-                //     if ($result) {
-                //         $fail('Le numéro de Gérant fourni ('.$value.') est déjà utilisé dans Push.');
-                //     }
-                // },
+                function ($attribute, $value, $fail) {
+                    // Custom validation logic for the phone field
+                    $value = str_replace(' ','',$value);
+                    $result = checkCustomerExistsPush($value);
+                    if ($result) {
+                        $fail('Le numéro de Gérant fourni ('.$value.') est déjà utilisé dans Push.');
+                    }
+                },
             ],
             
             'portrait_photo_manager' => 'image|max:2048',

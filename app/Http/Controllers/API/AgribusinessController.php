@@ -114,19 +114,19 @@ class AgribusinessController extends Controller
         	global $user;
 
 			$user = new User;
-			$user->reference = $agribusiness_sign->deleguecontact;
+			$user->reference = $agribusiness_sign->phone;
 			$user->lastname = $agribusiness_sign->deleguelastname;
-			$user->firstname = $agribusiness_sign->deleguefirstname;
+			$user->firstname = $agribusiness_sign->managerlastname;
 			$user->delegation_id = '';
-			$user->email = $agribusiness_sign->delegueemail;
-			$user->username = $agribusiness_sign->deleguecontact;
+			$user->email = $agribusiness_sign->email;
+			$user->username = $agribusiness_sign->phone;
 			$user->username_panelys = $request->get('username');
-			$user->phone = $agribusiness_sign->deleguecontact;
+			$user->phone = $agribusiness_sign->phone;
 			$user->type = 'COOPERATIVE';
 			$user->agribusiness_id = $agribusiness->id;
 			$user->buyer_id = null;
 			$user->is_active = 1;
-			$user->password = bcrypt($agribusiness_sign->deleguecontact);
+			$user->password = bcrypt($agribusiness_sign->phone);
 			//$sms = new OSms();
 			$sms = new Sms();
 			//$sms->getTokenFromConsumerKey();

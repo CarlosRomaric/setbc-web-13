@@ -45,13 +45,13 @@ class AgribusinessSign extends Model
                     }').',
                     "photoProfil": "'.$path.$agribusiness_sign->portrait_photo_manager.'",
                     "fullName": "'.$agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname.'",
-                    "lastname": "'.$agribusiness_sign->deleguelastname.'",
-                    "firstname": "'.$agribusiness_sign->deleguefirstname.'",
-                    "contactDelegue": "'.$agribusiness_sign->deleguecontact.'",
-                    "emailDelegue": "'.$agribusiness_sign->delegueemail.'",
-                    "cityDelegue": "'.$agribusiness_sign->deleguecity.'",
-                    "delegueBirthdate": "'.$agribusiness_sign->deleguebirthdate.'",
-                    "delegueBirthplace" : "'.$agribusiness_sign->deleguebirthplace.'"}';
+                    "lastname": "'.$agribusiness_sign->managerlastname.'",
+                    "firstname": "'.$agribusiness_sign->managerfistname.'",
+                    "contactDelegue": "'.$agribusiness_sign->phone.'",
+                    "emailDelegue": "'.$agribusiness_sign->email.'",
+                    "cityDelegue": "'.$agribusiness_sign->city.'",
+                    "delegueBirthdate": "",
+                    "delegueBirthplace" : ""}';
 
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
         Log::info($data);
