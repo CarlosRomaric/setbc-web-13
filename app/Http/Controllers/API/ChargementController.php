@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use App\Jobs\StoreChargementJob;
+use App\Models\PurchaseItem;
 use Illuminate\Support\Facades\Redis;
 
 
@@ -268,7 +269,10 @@ class ChargementController extends Controller
     {
 
         $chargement = Chargement::where('reference','=',$reference)->first();
+       
 
+        
+       
         if ($chargement) {
                 if (auth()->user()->type == 'MAGASINIER') {
 
@@ -279,20 +283,39 @@ class ChargementController extends Controller
                             $userId = auth()->user()->id;
                             $dataChrg = collect(Redis::zrange('mag:' . $userId, 0, -1))->toArray();
                     }
-                    $code = [];
+                    $sealeds = [];
                     // Afficher les données
                     foreach ($dataChrg as $element) {
-                        $code[]=$element;
+                        $purchase_item = PurchaseItem::where('code',$element)->get()->first();
+                        if(!is_null($purchase_item))
+                        {
+                            $obj = (object)[
+                                'code'=>$purchase_item->code,
+                                'weight'=>$purchase_item->weight
+                            ];
+                            array_push($sealeds,$obj);
+
+                        }else{
+                            return response()->json([
+                                'code'=>400,
+                                'message'=>'Purchase Item with code '. $element . 'is not found'
+                            ]);
+                        }
+                        /*recuperer le poids assigné a chaque scellé
+                            -prendre le poids du purchase_items 
+
+                        */
+                       ;
                     }
 
                 }
 
+
+
                 $data = [
                     'reference'=>$chargement->reference,
                     'status'=>$chargement->status,
-                    'sealed'=>[
-                        'code'=>$code
-                    ]
+                    'sealed'=>$sealeds
                 ];
 
                 return response()->json($data);
