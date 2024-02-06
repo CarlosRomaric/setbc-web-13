@@ -168,7 +168,7 @@ Route::prefix('v1/')->group(function () {
 
     Route::get('chargements-sidore', [ChargementController::class, 'sidore']);
     Route::get('chargements-items-sidore', [ChargementController::class, 'items']);
-    Route::get('chargements/{chargement_id}/refresh',[ChargementController::class, 'refresh']);
+    Route::get('chargements/{reference}/refresh',[ChargementController::class, 'refresh']);
     Route::post('/chargements/{reference}/change-status', [ChargementController::class, 'changeStatus']);
 
     Route::get('/ping',function(){

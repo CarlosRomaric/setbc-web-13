@@ -315,7 +315,7 @@ class ChargementController extends Controller
                 $data = [
                     'reference'=>$chargement->reference,
                     'status'=>$chargement->status,
-                    'sealed'=>$sealeds
+                    'sealeds'=>$sealeds
                 ];
 
                 return response()->json($data);
