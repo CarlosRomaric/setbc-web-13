@@ -551,9 +551,9 @@ class PurchaseController extends Controller
         // Check if the user is a 'MAGASINIER'
         if (auth()->user()->type == 'MAGASINIER') {
             // Check if a 'chargement_id' is provided in the request
-            if (request()->get('chargement_id') != null) {
+            if (request()->get('reference') != null) {
                 // Remove the code from the 'chrg:<chargement_id>' set
-                Redis::zrem('chrg:'.request()->get('chargement_id'), $code);
+                Redis::zrem('chrg:'.request()->get('refernce'), $code);
             } else {
                 // Get the user's ID
                 $user_id = auth()->user()->id;
