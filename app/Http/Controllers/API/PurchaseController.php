@@ -530,7 +530,7 @@ class PurchaseController extends Controller
         {
             if(request()->get('reference')!=null)
             {
-                Redis::zadd('chrg:'.request()->get('chargement_id'),$code,$code);
+                Redis::zadd('chrg:'.request()->get('reference'),$code,$code);
             }else{
                 $user_id = auth()->user()->id;
                 Redis::zadd('mag:'.$user_id, $code, $code);
