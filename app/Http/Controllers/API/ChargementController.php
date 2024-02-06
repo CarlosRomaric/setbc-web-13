@@ -264,17 +264,17 @@ class ChargementController extends Controller
 
     }
 
-    public function refresh($chargement_id)
+    public function refresh($reference)
     {
 
-        $chargement = Chargement::find($chargement_id);
+        $chargement = Chargement::where('reference','=',$reference)->first();
 
         if ($chargement) {
                 if (auth()->user()->type == 'MAGASINIER') {
 
-                    if ($chargement_id != null) {
-                            $chargementId = $chargement_id;
-                            $dataChrg =  collect(Redis::zrange('chrg:' . $chargementId, 0, -1))->toArray();
+                    if ($reference != null) {
+                            //$chrgReference = $reference;
+                            $dataChrg =  collect(Redis::zrange('chrg:' . $reference, 0, -1))->toArray();
                     } else {
                             $userId = auth()->user()->id;
                             $dataChrg = collect(Redis::zrange('mag:' . $userId, 0, -1))->toArray();
@@ -288,7 +288,7 @@ class ChargementController extends Controller
                 }
 
                 $data = [
-                    'reference'=>$chargement->refernce,
+                    'reference'=>$chargement->reference,
                     'status'=>$chargement->status,
                     'sealed'=>[
                         'code'=>$code
