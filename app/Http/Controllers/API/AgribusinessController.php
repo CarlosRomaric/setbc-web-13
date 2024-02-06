@@ -115,8 +115,8 @@ class AgribusinessController extends Controller
 
 			$user = new User;
 			$user->reference = $agribusiness_sign->phone;
-			$user->lastname = $agribusiness_sign->deleguelastname;
-			$user->firstname = $agribusiness_sign->managerlastname;
+			$user->lastname = $agribusiness_sign->managerlastname;
+			$user->firstname = $agribusiness_sign->managerfistname;
 			$user->delegation_id = '';
 			$user->email = $agribusiness_sign->email;
 			$user->username = $agribusiness_sign->phone;
