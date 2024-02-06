@@ -528,7 +528,7 @@ class PurchaseController extends Controller
         //verify that the authenticated user is a magasinier
         if(auth()->user()->type=='MAGASINIER')
         {
-            if(request()->get('chargement_id')!=null)
+            if(request()->get('reference')!=null)
             {
                 Redis::zadd('chrg:'.request()->get('chargement_id'),$code,$code);
             }else{
