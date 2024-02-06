@@ -78,7 +78,7 @@ class AgribusinessController extends Controller
             ], 403);
         }
 
-        $agribusiness_sign = AgribusinessSign::where('phone', '=', str_replace('225','',$request->get('username')))->first();
+        $agribusiness_sign = AgribusinessSign::where('phone_pca', '=', str_replace('225','',$request->get('username')))->first();
 
     	if (is_null($agribusiness_sign)) {
         	return response()->json([
