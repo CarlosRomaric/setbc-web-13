@@ -553,7 +553,7 @@ class PurchaseController extends Controller
             // Check if a 'chargement_id' is provided in the request
             if (request()->get('reference') != null) {
                 // Remove the code from the 'chrg:<chargement_id>' set
-                Redis::zrem('chrg:'.request()->get('refernce'), $code);
+                Redis::zrem('chrg:'.request()->get('reference'), $code);
             } else {
                 // Get the user's ID
                 $user_id = auth()->user()->id;
