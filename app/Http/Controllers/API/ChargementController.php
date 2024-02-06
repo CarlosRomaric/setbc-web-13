@@ -16,6 +16,7 @@ use Illuminate\Http\Request;
 use App\Jobs\StoreChargementJob;
 use Illuminate\Support\Facades\Redis;
 
+
 use Log;
 // use Junges\Kafka\Facades\Kafka;
 // use Junges\Kafka\Message\Message;
@@ -283,7 +284,7 @@ class ChargementController extends Controller
                     foreach ($dataChrg as $element) {
                         $code[]=$element;
                     }
-                    
+
                 }
 
                 $data = [
@@ -299,6 +300,25 @@ class ChargementController extends Controller
                 return response()->json(['error' => 'Chargement not found'], 404);
             }
 
+    }
+
+    public function changeStatus(Request $request, $reference){
+        $request->validate([
+            'new_status' => 'required|in:En pause,En attente,Terminé',
+        ]);
+        
+            $chargement = Chargement::where('reference','=',$reference)->first();
+
+            if (!$chargement) {
+                return response()->json(['error' => 'Chargement not found'], 404);
+            }else{
+                $chargement->status = $request->input('new_status');
+                $chargement->save();
+            }
+
+            return response()->json(['success' => true, 'message' => 'Status updated successfully']);
+
+        
     }
 
 }
