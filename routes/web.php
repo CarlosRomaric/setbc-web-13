@@ -84,6 +84,8 @@ Route::name('backend.')->group(function () {
         Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
 
         Route::get('analyst',[AnalystController::class,'index']);
+        Route::get('fix-chargement',[ChargementController::class,'fix']);
+        Route::get('zip-farmer',[FarmerController::class,'zip']);
 
 
         Route::prefix('profile')->group(function() {

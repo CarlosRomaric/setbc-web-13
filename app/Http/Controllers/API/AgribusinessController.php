@@ -78,6 +78,7 @@ class AgribusinessController extends Controller
             ], 403);
         }
 
+		$agribusiness_sign = AgribusinessSign::where('phone', '=', preg_replace('/^225/', '', $request->get('username')))->first();
         $agribusiness_sign = AgribusinessSign::where('phone_pca', '=', str_replace('225','',$request->get('username')))->first();
 
     	if (is_null($agribusiness_sign)) {
@@ -137,7 +138,15 @@ class AgribusinessController extends Controller
 
         	Mail::send('backend.user.mail', $data, function($message) {
             	global $user;
-    			$message->to([$user->email,'i.fleifel@panelys.com','e.botcheme@panelys.com','c.nguetta@panelys.com'], $user->lastname.' '.$user->firstname)->subject('Création de compte admin coopérative');
+    			$message->to([
+					$user->email,
+					'i.fleifel@panelys.com',
+					'e.botcheme@panelys.com',
+					'c.nguetta@panelys.com',
+					'ekjd06@yahoo.fr',
+					'agbozia@panelys.com',
+					'a.nadou@panelys.com'
+				], $user->lastname.' '.$user->firstname)->subject('Création de compte admin coopérative');
 			});
 
         	if ($user->save()) {

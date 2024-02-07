@@ -24,7 +24,7 @@ class EditFarmer extends ModalComponent
         'farmer.phone' => 'required|numeric|digits:10',
         'farmer.birthday' => 'required|string',
         'farmer.other_phone' => 'required|numeric|digits:10',
-        'farmer.sub_prefecture' => 'string',
+        'farmer.departement' => 'string',
         //'farmer.birth_place' => 'required|string',
         'farmer.residence' => 'required|string',
        // 'farmer.delegation' => 'required|string',

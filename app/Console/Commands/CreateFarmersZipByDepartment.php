@@ -46,28 +46,14 @@ class CreateFarmersZipByDepartment extends Command
         $farmers = Farmer::whereHas('departement', function($query) use($departments) {
             $query->whereIn('name', $departments);
         })->get();
-
-        $new_farmers = [];
-
-        foreach ($farmers as $key => $farmer) {
-
-            if(!is_null($farmer->matricule_fixed) && $farmer->matricule_fixed <> 'NULL'){
-                $obj = $farmer;
-                $obj->marticule = $farmer->matricule_fixed;
-                array_push($new_farmers,$obj);
-
-            }else{
-                array_push($new_farmers, $farmer);
-            }
-        }
-
     
+
         foreach ($departments as $deptName) 
         {
             // Check if the department's zip file already exists in Redis
             if (!Redis::get('zipped:' . $deptName)) 
             {
-                (new CreateZipFileFromQuery())->run($new_farmers, $deptName, "zip-files/farmers");
+                (new CreateZipFileFromQuery())->run($farmers, $deptName, "zip-files/farmers");
                 // Set a Redis key to indicate completion of zipping
                 Redis::set('zipped:' . $deptName, true);
                 // Optionally, set an expiration time for the key

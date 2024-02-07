@@ -114,15 +114,15 @@
                     @enderror
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="sub_prefecture">
-                        Sous-préfecture
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="departement">
+                        departement
                     </label>
                     <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('farmer.sub_prefecture') ? ' border-red-500' : '' }} rounded
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('farmer.departement') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="farmer.sub_prefecture"
-                        name="sub_prefecture" id="sub_prefecture" type="text" placeholder="Sous-préfecture">
-                    @error('farmer.sub_prefecture')
+                        wire:model.lazy="farmer.departement"
+                        name="departement" id="departement" type="text" placeholder="Departement">
+                    @error('farmer.departement')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>

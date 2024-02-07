@@ -43,16 +43,35 @@ class CreateSealedsZipByDepartment extends Command
         $department = Departement::whereName($this->option('departement'))->first();
         $departmentDr = $department->delegation_id;
         $departments = Departement::where('delegation_id', $departmentDr)->pluck('name')->toArray();
-	    $sealeds = Sealed::query()
-        ->whereHas('lot.departement', function($query) use($departments) {
-            $query->whereIn('name', $departments);
-        })
-        ->orderByDesc('created_at')
-	    ->take(200)
-        ->get()
+
+	$test_sealeds = Sealed::where('lot_id','5d0dc3ec-4051-47a5-80b7-291069b3df81')->get()
         ->each(function($sealed) {
-            $sealed->setRelation('purchaseItem', collect([])); // Set purchaseItem as an empty collection
-        });
+                $sealed->setRelation('purchaseItem', collect([])); // Set purchaseItem as an empty collection
+         });
+
+        $old_sealeds =Sealed::query()->where('created_at','<=','2023-11-31')
+            ->whereHas('lot.departement', function($query) use($departments) {
+                $query->whereIn('name', $departments);
+            })
+            ->get()
+            ->each(function($sealed) {
+                $sealed->setRelation('purchaseItem', collect([])); // Set purchaseItem as an empty collection
+            });
+
+	$old_sealeds = $old_sealeds->merge($test_sealeds);
+
+        $sealeds = Sealed::query()->where('code','like',$departmentDr.'232400%')
+            ->whereHas('lot.departement', function($query) use($departments) {
+                $query->whereIn('name', $departments);
+            })
+	->orderBy('code', 'asc') 
+        ->take(60000)
+            ->get()
+            ->each(function($sealed) {
+                $sealed->setRelation('purchaseItem', collect([])); // Set purchaseItem as an empty collection
+            });
+        
+        $sealeds = $sealeds->merge($old_sealeds);
     
         // Now $sealeds contains all Sealed models with purchaseItem as an empty array.
     

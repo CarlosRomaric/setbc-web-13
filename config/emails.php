@@ -5,7 +5,6 @@ return [
         'i.fleifel@panelys.com',
         'j.ehui@panelys.com',
         'agbozia@panelys.com',
-        'a.kongo@panelys.com',
         'm.lagou@panelys.com',
         'e.botcheme@panelys.com',
         'm.koffi@panelys.com',

@@ -88,7 +88,7 @@ class UserController extends Controller
             ], 403);
         }
 
-        $delegue_save = DelegueSave::where('username', '=', str_replace('225','',$request->get('username')))->first();
+        $delegue_save = DelegueSave::where('username', '=', preg_replace('/^225/', '', $request->get('username')))->first();
 
     	if (is_null($delegue_save)) {
         	return response()->json([
