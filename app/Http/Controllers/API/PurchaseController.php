@@ -553,7 +553,21 @@ class PurchaseController extends Controller
             // Check if a 'chargement_id' is provided in the request
             if (request()->get('reference') != null && !is_null($code)) {
                 // Remove the code from the 'chrg:<chargement_id>' set
-                Redis::zrem('chrg:'.request()->get('reference'), $code);
+                $sealed = Sealed::whereCode($code)->get()->first();
+                if(!is_null($sealed))
+                {
+                    Redis::zrem('chrg:'.request()->get('reference'), $code);
+                    //verifier si le scelle existe dans chargement_items
+                    $chargement_item = ChargementItem::where('sealed_id',$sealed->id)->get()->first();
+                    $chargement_item->delete();
+                }else{
+                    return response()->json([
+                        'code'=>400,
+                        'message'=> "Sealed $code does not exists"
+                    ]);
+                }
+
+
             } else {
                 // Get the user's ID
                 $user_id = auth()->user()->id;
@@ -563,7 +577,7 @@ class PurchaseController extends Controller
 
             return response()->json([
                 'code'=>200,
-                'message'=>"scealed removed"
+                'message'=>"sealed removed"
             ]);
         }else{
             return response()->json([
