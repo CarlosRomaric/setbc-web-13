@@ -21,8 +21,8 @@
                     Vos accès ont été crées avec succès <br><br>
 					Login: <b>{{$user->username}}</b><br>
 					Mot de passe: <b>{{$password}}</b><br><br>
-                    @if(isset($data['phone_pca']))
-                        le numéro de votre coopérative est le {{$data['phone_pca']}}. ce numéro vous servira pour vos rechargements via les points de vente PUSH </b>
+                    @if(isset($phone_pca))
+                        le numéro de votre coopérative est le {{$phone_pca}}. ce numéro vous servira pour vos rechargements via les points de vente PUSH </b>
                     @endif
                 </p>
                 </p>
