@@ -123,7 +123,7 @@ class UserController extends Controller
         $user->departement = $agribusiness->departement;
         $user->first_activation = 1;
         $user->is_active = 1;
-	$user->last_password_change_date = "2023-01-01 00:00:00";
+	    $user->last_password_change_date = "2023-01-01 00:00:00";
         $user->save();
          //le status 2 correspond au délégués qui on été validés par le BO de de PUSH
          $delegue_save->status = 2;
@@ -140,7 +140,7 @@ class UserController extends Controller
     	$sms = new Sms();
        // $sms->getTokenFromConsumerKey();
         //$sms->sendSms('tel:+225'.$user->phone,'tel:+225'.$user->phone, "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$user->username." Mot de passe: ".$user->username);
-        $sms->send([$user->phone], "[SETBC] Vos accès pour l'applicattion mobile. Login: ".$user->username." Mot de passe: ".$user->username);
+        $sms->send([$user->phone], "[SETBC] Vos accès pour l'application mobile. Login: ".$user->username." Mot de passe: ".$user->username);
 
         $user->roles()->attach(Role::whereName('DELEGUE')->first()->id);
 
