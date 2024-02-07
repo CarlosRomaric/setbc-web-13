@@ -268,12 +268,15 @@ class ChargementController extends Controller
     public function refresh($reference)
     {
 
-        $chargement = Chargement::where('reference','=',$reference)->first();
+        $chargement = Chargement::with('storages')
+                                ->where('reference','=',$reference)
+                                ->first();
        
 
         
        
         if ($chargement) {
+
                 if (auth()->user()->type == 'MAGASINIER') {
 
                     if ($reference != null) {
@@ -286,13 +289,23 @@ class ChargementController extends Controller
                     $sealeds = [];
                     // Afficher les données
                     foreach ($dataChrg as $element) {
-                        $purchase_item = PurchaseItem::where('code',$element)->get()->first();
+                        
+                        $purchase_item = PurchaseItem::with('purchase')
+                                                      ->where('code',$element)
+                                                      ->get()
+                                                      ->first();
                         if(!is_null($purchase_item))
                         {
                             $obj = (object)[
+
                                 'code'=>$purchase_item->code,
-                                'weight'=>$purchase_item->weight
+                                'weight'=>$purchase_item->weight,
+                                'purchase_id'=>$purchase_item->purchase->id,
+                                'chargement_id'=>$chargement->id,
+                                'status'=>'CORRECT',
+                                'storage_id'=>$chargement->storages->first()->id
                             ];
+
                             array_push($sealeds,$obj);
 
                         }else{
@@ -301,13 +314,14 @@ class ChargementController extends Controller
                                 'message'=>'Purchase Item with code '. $element . 'is not found'
                             ]);
                         }
-                        /*recuperer le poids assigné a chaque scellé
-                            -prendre le poids du purchase_items 
-
-                        */
-                       ;
+                       
                     }
 
+                }else{
+                    return response()->json([
+                        'code'=>400,
+                        'error' => 'Vous devez être un magasinier pour effectuer cette action'
+                    ], 404);
                 }
 
 
