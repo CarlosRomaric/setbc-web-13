@@ -297,12 +297,12 @@ class ChargementController extends Controller
                         if(!is_null($purchase_item))
                         {
                             $obj = (object)[
-                                
+
                                 'code'=>$purchase_item->code,
                                 'weight'=>$purchase_item->weight,
                                 'purchase_id'=>$purchase_item->purchase->id,
                                 'chargement_id'=>$chargement->id,
-                                'status'=>$chargement->status,
+                                'status'=>'CORRECT',
                                 'storage_id'=>$chargement->storages->first()->id
                             ];
 
