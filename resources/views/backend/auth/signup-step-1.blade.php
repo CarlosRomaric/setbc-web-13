@@ -135,7 +135,7 @@
                             <div class="form-group  row my-3">
                                 <label for="address" class="text-blue col-md-6 text-end text-right py-2">Adresse postale <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 address">
-                                    <input type="text" name="address" id="address" value="{{ old('address') }}" class="input-custom form-control" maxlength="100">
+                                    <input type="text" name="address" id="address" value="{{ old('address') }}" class="input-custom form-control" maxlength="50">
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
