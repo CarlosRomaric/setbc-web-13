@@ -8,7 +8,7 @@
     <h1 class="text-1xl text-red font-semibold pt-3 pb-2">Référence : <b class="text-red-700">{{ $chargement->reference }}</b></h1>
     <h2 class="text-1xl font-semibold pt-1 pb-1">Magasin:  <b class="uppercase">{{ $chargement->chargementItems[0]->storage->name }}</b></h2>
     <h3 class="text-1xl font-semibold pt-1 pb-1">Quantité demandée: {{ $chargement->quantity }} Kg</h3>
-    <h3 class="text-1xl font-semibold pt-1 pb-1">Quantité chargée: {{ $chargement->load_quantity }} Kg</h3>
+    <h3 class="text-1xl font-semibold pt-1 pb-1">Quantité chargée: {{ $chargement->getLoadedQuantity() }} Kg</h3>
     <h3 class="text-1xl font-semibold pt-1 pb-1">Nombre de sacs: {{ $chargement->chargementItems->count() }}</h3>
     <h3 class="text-1xl font-semibold pt-2 pb-6">Statut du chargement: <b class="text-green-600 uppercase"> {{$chargement->status  }}</b></h3>
 </div>

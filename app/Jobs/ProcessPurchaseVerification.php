@@ -105,32 +105,37 @@ class ProcessPurchaseVerification implements ShouldQueue
     
                 //if status is null set default status to Correct @todo quick fix for mobile app version 1.0.15
     
-                $verifiedPurchase = VerifiedPurchase::query()
-                    ->firstOrCreate(['purchase_id' => $item->purchase_id], [
-                        'reference' => $this->purchaseReceiptReference(),
-                        'storage_id' => $item->storage_id,
-                        'purchase_id' => $item->purchase_id,
-                        'user_id' => $request['user_id'],
-                        'latitude' => isset($item->latitude) ? $item->latitude : 0,
-                        'longitude' => isset($item->longitude) ? $item->longitude: 0,
+                if(!is_null($item->purchase_id))
+                {
+                        $verifiedPurchase = VerifiedPurchase::query()
+                        ->firstOrCreate(['purchase_id' => $item->purchase_id], [
+                            'reference' => $this->purchaseReceiptReference(),
+                            'storage_id' => $item->storage_id,
+                            'purchase_id' => $item->purchase_id,
+                            'user_id' => $request['user_id'],
+                            'latitude' => isset($item->latitude) ? $item->latitude : 0,
+                            'longitude' => isset($item->longitude) ? $item->longitude: 0,
+                        ]);
+        
+                    VerifiedPurchaseItem::updateOrCreate(['verified_purchase_id' => $verifiedPurchase->id, 'code' => $item->code], [
+                        'status' => $item->status,
+                        'purchase_item_id' => PurchaseItem::query()
+                            ->where('purchase_id', '=', $item->purchase_id)
+                            ->where('code', '=', $item->code)
+                            ->first()
+                            ->id
                     ]);
-    
-                VerifiedPurchaseItem::updateOrCreate(['verified_purchase_id' => $verifiedPurchase->id, 'code' => $item->code], [
-                    'status' => $item->status,
-                    'purchase_item_id' => PurchaseItem::query()
-                        ->where('purchase_id', '=', $item->purchase_id)
-                        ->where('code', '=', $item->code)
-                        ->first()
-                        ->id
-                ]);
-    
-                $verifiedPurchaseReceipt = VerifiedPurchase::with(['items' => function($query) use($item) {
-                        $query->where('code', $item->code);
-                    }, 'purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'user', 'storage'])
-                    ->where('id', '=', $verifiedPurchase->id)
-                    ->first();
-    
-                $data->push($verifiedPurchaseReceipt);
+        
+                    $verifiedPurchaseReceipt = VerifiedPurchase::with(['items' => function($query) use($item) {
+                            $query->where('code', $item->code);
+                        }, 'purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'user', 'storage'])
+                        ->where('id', '=', $verifiedPurchase->id)
+                        ->first();
+        
+                    $data->push($verifiedPurchaseReceipt);
+                }
+
+
 
 
             } catch (\Throwable $th) {

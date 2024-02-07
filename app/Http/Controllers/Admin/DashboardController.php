@@ -396,7 +396,7 @@ class DashboardController extends Controller
     private function total_purchase_weight($without_year=null)
     {
         $query = function ($query) use ($without_year) {
-            if (!$without_year) {
+            if ($without_year) {
                 $query->where('year_id', $this->year->id);
             }
             return $query->get();
@@ -691,13 +691,18 @@ class DashboardController extends Controller
                                     $query->where('agribusiness_id','=',$agribusinessId);
                                  })
                                  ->get();
-
          
-        return $chargemments->reduce(function($total, $chargement){
+
+        $value= $chargemments->reduce(function($total, $chargement){
             return $total + $chargement->chargementItems->reduce(function($t,$chargementItem){
                 return $t + $chargementItem->weight;
             });
         });
+
+
+	return ceil($value);
+
+
 
        
     }

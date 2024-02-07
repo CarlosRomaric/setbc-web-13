@@ -9,6 +9,9 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Artisan;
+
+
 
 class ChargementController extends Controller
 {
@@ -28,4 +31,27 @@ class ChargementController extends Controller
         $chargement->delete();
         return response()->json(['message','le chargement a bien été supprimé avec succès']);
     }
+
+
+    public function fix(Request $request)
+    {
+        if(isset($request['chargement_id']))
+        {
+            
+            Artisan::call("chargement:doubleConfirm", [
+                "--chargement" => $request['chargement_id']
+            ]);
+            
+        }else{
+            return response()->json([
+                'code'=>400,
+                'message'=>'chargement_id is missing'
+            ]);
+        }
+    }
+
+
+
+
+
 }

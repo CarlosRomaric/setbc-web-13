@@ -9,6 +9,7 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 
 class FarmerController extends Controller
 {
@@ -146,5 +147,27 @@ class FarmerController extends Controller
 
     	return "Farmers file has successfully imported.";
     }
+
+
+
+    public function zip(Request $request)
+    {
+        if(isset($request['delegation']))
+        {
+            
+            Artisan::call("zip:farmer", [
+                "--departement" => $request['delegation']
+            ]);
+
+        }else{
+            return response()->json([
+                'code'=>400,
+                'message'=>'delegation is missing'
+            ]);
+        }
+    }
+
+
+
 
 }
