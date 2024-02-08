@@ -4,6 +4,7 @@ namespace App\Http\Livewire\DelegueSave;
 
 use App\Models\Agribusiness;
 use App\Models\DelegueSave;
+use App\Models\User;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use Log;
@@ -25,12 +26,23 @@ class CreateDelegueSave extends ModalComponent
                 'delegue_save.phone' => [
                     'required', 
                     'numeric', 
-                    'unique:delegue_saves,phone', function ($attribute, $value, $fail) {
-                    // Logique de validation personnalisée pour le champ téléphone
+                    function ($attribute, $value, $fail) {
+                    //suppression des espaces dans la bd
+
                     $value = str_replace(' ', '', $value);
+                     // Vérification dans la table "delegue_saves"
+                    $resultDelegueSaves = DelegueSave::where('phone', $value)
+                        ->exists();
+
+                    // Vérification dans la table "users"
+                    $resultUsers = User::where('phone', $value)
+                        ->exists();
+                        
+                    //verification si le numero existe déjà dans PUSH
                     $result = checkCustomerExistsPush($value);
-                    if ($result) {
-                        $fail('Le numéro du delegué fourni (' . $value . ') est déjà utilisé dans Push.');
+
+                    if ($resultDelegueSaves || $resultUsers || $result) {
+                        $fail('vous ne pouvez pas utiliser le numero' . $value .  'car il existe déja dans notre système');
                     }
                 }],
                 'delegue_save.agribusiness_id' => 'required|string',

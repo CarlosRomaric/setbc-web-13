@@ -100,16 +100,17 @@ class Table extends DataTableComponent
                     return view('backend.agribusiness-sign.title', compact('row'));
                     //return $row->name;
                 }),
+            Column::make('Contact cooperative', 'phone')
+            ->format(function($value, $column, $row){
+                return view('backend.user.phone-splitter', compact('row'));
+            }),
             Column::make('Manager','manager')
                 ->format(function ($value, $column, $row) {
                     //dump($row);
                   return $row->managerfistname.' '.$row->managerlastname;
                 }),
 
-            Column::make('Contact', 'phone')
-            ->format(function($value, $column, $row){
-                return view('backend.user.phone-splitter', compact('row'));
-            }),
+          
             
             Column::make('Status')
                 ->format(function ($value, $column, $row) {
