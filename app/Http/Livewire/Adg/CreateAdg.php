@@ -6,9 +6,10 @@ use App\Models\Role;
 use App\Models\User;
 use Panelys\Sms\Sms;
 use App\Models\Agribusiness;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use LivewireUI\Modal\ModalComponent;
 //use App\Utilities\OSms;
+use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 
@@ -23,16 +24,35 @@ class CreateAdg extends ModalComponent
 	public $agribusinessS;
     public $loading = false;
 
-    protected $rules = [
-        'user.reference' => 'required|numeric|digits:5|unique:users,reference',
-        'user.lastname' => 'required|string',
-        'user.firstname' => 'required|string',
-        'user.email' => 'email|unique:users,email|nullable',
-        //'user.username' => 'required|unique:users,username',
-        'user.phone' => 'required|unique:users,phone|numeric|digits:10',
-        // 'password' => 'required|min:4|same:password_confirmation',
-        // 'password_confirmation' => 'required|min:4|same:password',
-    ];
+    protected function rules() {
+        return   [
+            'user.reference' => [
+                'required',
+                'numeric',
+                'digits:5',
+                function($attribute, $value, $fail) {
+                    //dd($value);
+                    // Vérifier si la référence existe déjà dans la base de données
+                    $agribusiness = Agribusiness::where('id',auth()->user()->agribusiness_id)->first();
+                    $matricule = 'GES-'.$agribusiness->reference.'-'.$value;
+                    Log::info('Validation started for reference: ' . $matricule);
+                    $matriculeCount = User::where('reference', $matricule)->count();
+                    Log::info('Matricule count in the database: ' . $matriculeCount);
+                    if ($matriculeCount > 0) {
+                        $fail('Le matricule fourni existe déjà dans notre système');
+                    }
+                },
+            ],
+            'user.lastname' => 'required|string',
+            'user.firstname' => 'required|string',
+            'user.email' => 'email|unique:users,email|nullable',
+            //'user.username' => 'required|unique:users,username',
+            'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+            // 'password' => 'required|min:4|same:password_confirmation',
+            // 'password_confirmation' => 'required|min:4|same:password',
+        ];
+    } 
+  
 
     public function mount()
     {
@@ -68,10 +88,10 @@ class CreateAdg extends ModalComponent
    		
     	$data = ['user' => $this->user,'password'=>$this->password];
 
-		Mail::send('backend.user.mail', $data, function($message)
-	    	{
-    		$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte du gestionnaire de chargement');
-		});
+		// Mail::send('backend.user.mail', $data, function($message)
+	    // 	{
+    	// 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte du gestionnaire de chargement');
+		// });
     
         $this->user->roles()->sync(Role::whereName('ADG')->first()->id);
 

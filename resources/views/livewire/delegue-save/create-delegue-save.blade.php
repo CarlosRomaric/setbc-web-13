@@ -44,7 +44,7 @@
                     <input
                         class="del_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('delegue_save.reference') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="delegue_save.reference"
+                        wire:model="delegue_save.reference"
                         name="reference" id="reference" type="text" placeholder="Matricule">
                     @error('delegue_save.reference')
                     <p class="text-red-500 text-sm">{{ $message }}</p>

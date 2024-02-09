@@ -20,7 +20,21 @@ class CreateDelegueSave extends ModalComponent
     protected function rules(){
 
             return [
-                'delegue_save.reference' => 'required|string|unique:users,reference',
+                'delegue_save.reference' => [
+                                            'required',
+                                            'string',
+                                            function($attribute, $value, $fail){
+                                                $matriculeDelegate = User::where('reference',$value)
+                                                                          ->exists();
+                                                $matriculeDelegateSave = DelegueSave::where('reference',$value)
+                                                                                    ->where('status','<>','3')
+                                                                                    ->exists(); 
+                                                               
+                                                if($matriculeDelegate || $matriculeDelegateSave){
+                                                    $fail('Le matricule saisi existe déjà dans notre système');
+                                                }
+                                            }
+                                            ],
                 'delegue_save.lastname' => 'required|string',
                 'delegue_save.firstname' => 'required|string',
                 'delegue_save.phone' => [
@@ -38,12 +52,16 @@ class CreateDelegueSave extends ModalComponent
                     $resultUsers = User::where('phone', $value)
                         ->exists();
                         
-                    //verification si le numero existe déjà dans PUSH
+                   // verification si le numero existe déjà dans PUSH
                     $result = checkCustomerExistsPush($value);
 
                     if ($resultDelegueSaves || $resultUsers || $result) {
-                        $fail('vous ne pouvez pas utiliser le numero' . $value .  'car il existe déja dans notre système');
+                        $fail('le numéro saisi  existe déja dans notre système');
                     }
+
+                    // if ($resultDelegueSaves || $resultUsers) {
+                    //     $fail('le numéro saisi  existe déja dans notre système');
+                    // }
                 }],
                 'delegue_save.agribusiness_id' => 'required|string',
                 'delegue_save.username' => 'required|string',

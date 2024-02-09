@@ -51,7 +51,7 @@ class SignupStepTwoRequest extends FormRequest
                     $value = str_replace(' ','',$value);
                     $result = checkCustomerExistsPush($value);
                     if ($result) {
-                        $fail('Le numéro de Président fourni ('.$value.') est déjà utilisé dans Push.');
+                        $fail('Le numéro saisit ('.$value.') existe déjà dans notre système.');
                     }
                 },
             ],
@@ -68,7 +68,7 @@ class SignupStepTwoRequest extends FormRequest
                     $value = str_replace(' ','',$value);
                     $result = checkCustomerExistsPush($value);
                     if ($result) {
-                        $fail('Le numéro de Gérant fourni ('.$value.') est déjà utilisé dans Push.');
+                        $fail('Le numéro saisit ('.$value.') existe déjà dans notre système');
                     }
                 },
             ],
