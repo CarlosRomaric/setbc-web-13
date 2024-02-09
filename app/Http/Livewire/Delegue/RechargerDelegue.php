@@ -26,7 +26,8 @@ class RechargerDelegue extends ModalComponent
 
     protected $rules = [
         'user.lastname' => 'required|string',
-        'user.firstname' => 'required|string'
+        'user.firstname' => 'required|string',
+        'amount'=>'required|numeric'
     ];
 
     public function mount(User $user, RechargeRequest $recharge_request = null)
@@ -129,6 +130,7 @@ class RechargerDelegue extends ModalComponent
 
     public function save()
     {
+        $this->validate();
          $this->loading = true;
          $this->amount= str_replace(' ', '', $this->amount);
         

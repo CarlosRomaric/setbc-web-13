@@ -125,14 +125,14 @@ class MagasinierTable extends DataTableComponent
                     ->sortable(),
                 Column::make('Nom et prenoms', 'lastname')
                     ->format(function ($value, $column, $row) {
-                        //dump($row->agribusiness);
+                        //dump($row->type);
                         return view('backend.user.fullname', compact('row'));
                     })
                     ->sortable(),
 
                 Column::make('Cooperative', 'agribuisness')
                     ->format(function ($value, $column, $row) {
-                        return $row->agribusiness->sigle;
+                        return !is_null($row->agribusiness)?$row->agribusiness->sigle:'';
                     })
                     ->sortable(),
             
@@ -261,19 +261,39 @@ class MagasinierTable extends DataTableComponent
                 	
             	});
         
-        }else{
+        }
+            if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="AUTRES"){
+                // return User::query()
+                //     ->with('agribusiness')
+                //     ->retrievingByType()
+                //     ->orderByDesc('created_at')
+                //     ->where('type', '=', 'MAGASINIER')
+                //     ->when($this->getFilter('search'), function ($query, $search) {
+                //         $query->where('reference', 'like', '%'.$search.'%');
+                //         $query->orWhere('lastname', 'like', '%'.$search.'%');
+                //         $query->orWhere('firstname', 'like', '%'.$search.'%');
+                //         $query->orWhere('email', 'like', '%'.$search.'%');
+                //         $query->orWhere('phone', 'like', '%'.$search.'%');
+                //         $query->orWhere('username', 'like', '%'.$search.'%');
+                //     });
 
-            return User::query()
-                ->retrievingByType()
-                ->orderByDesc('created_at')
-                ->where('type', '=', 'MAGASINIER')
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('reference', 'like', '%'.$search.'%');
-                    $query->orWhere('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
+                return User::query()
+                    ->with('agribusiness')
+                    ->retrievingByType()
+                    ->orderByDesc('created_at')
+                    ->where('type', '=', 'MAGASINIER')
+                    ->when($this->getFilter('search'), function ($query, $search) {
+                        $query->where(function ($subquery) use ($search) {
+                            $subquery->where('reference', 'like', '%'.$search.'%')
+                                ->orWhere('lastname', 'like', '%'.$search.'%')
+                                ->orWhere('firstname', 'like', '%'.$search.'%')
+                                ->orWhere('email', 'like', '%'.$search.'%')
+                                ->orWhere('phone', 'like', '%'.$search.'%')
+                                ->orWhere('username', 'like', '%'.$search.'%')
+                                ->orWhereHas('agribusiness', function ($agribusinessQuery) use ($search) {
+                                    $agribusinessQuery->where('sigle', 'like', '%'.$search.'%');
+                                });
+                        });
                 });
         }
        

@@ -19,7 +19,9 @@
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.reference') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="user.reference"
-                        name="reference" id="reference" type="text" placeholder="Matricule">
+                        name="reference" id="reference" type="text" placeholder="Matricule"
+                        disabled
+                        tabindex="-1">
                     @error('user.reference')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
@@ -89,7 +91,9 @@
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.phone') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="user.phone"
-                        name="phone" x-ref="phone" type="text" min='0' placeholder="Contact" readonly>
+                        name="phone" x-ref="phone" type="text" min='0' placeholder="Contact" 
+                        disabled
+                        tabindex="-1">
                     @error('user.phone')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror

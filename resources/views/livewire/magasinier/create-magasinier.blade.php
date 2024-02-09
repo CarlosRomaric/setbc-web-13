@@ -11,16 +11,16 @@
 
         <x-slot name="content">
             <div class="grid gap-4 sm:grid-cols-2 sm:gap-6">
-                <div class="w-full px-3 mb-6 md:mb-0">
+                <div class="w-full px-3 mb-6 md:mb-0"  x-data="{ mask: '00000' }" x-init="IMask($refs.reference, { mask })">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="reference">
                         Matricule
                     </label>
                     <input
                         class="mag_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.reference') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="user.reference"
-                        name="reference" id="reference" type="number" placeholder="Matricule" maxlength="5"
-                        x-data
+                        wire:model="user.reference"
+                        name="reference" id="reference" type="text" placeholder="Matricule" maxlength="5"
+                        x-ref="reference"
                         x-on:input="if ($event.target.value.length > 5) $event.target.value = $event.target.value.slice(0, 5)">
                     @error('user.reference')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
@@ -87,7 +87,7 @@
                     <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('user.phone') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="user.phone"
+                        wire:model="user.phone"
                         name="phone" x-ref="phone" type="text" placeholder="Contact" >
                     @error('user.phone')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
