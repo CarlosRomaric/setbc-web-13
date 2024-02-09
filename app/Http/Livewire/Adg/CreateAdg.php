@@ -39,7 +39,7 @@ class CreateAdg extends ModalComponent
                     $matriculeCount = User::where('reference', $matricule)->count();
                     Log::info('Matricule count in the database: ' . $matriculeCount);
                     if ($matriculeCount > 0) {
-                        $fail('Le matricule fourni existe déjà dans notre système');
+                        $fail('Le matricule saiait existe déjà dans notre système');
                     }
                 },
             ],
@@ -52,6 +52,16 @@ class CreateAdg extends ModalComponent
             // 'password_confirmation' => 'required|min:4|same:password',
         ];
     } 
+    protected function messages(){
+        return [
+            'user.phone.unique'=>'le numero saisit existe déjà dans notre système'
+        ];
+    }
+
+    public function updated($propertyName)
+    {
+        $this->validateOnly($propertyName);
+    }
   
 
     public function mount()

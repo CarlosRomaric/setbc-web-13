@@ -16,6 +16,7 @@ class EditMagasinier extends ModalComponent
     public $password_confirmation;
     public $storage_id;
     public $loading = false;
+    public $champDesactive = true;
 
     protected $rules = [
         'user.reference' => 'required|string',

@@ -96,7 +96,7 @@
                     <input
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('delegue_save.phone') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="delegue_save.phone"
+                        wire:model="delegue_save.phone"
                         name="phone" x-ref="phone" type="text" placeholder="Contact">
                     @error('delegue_save.phone')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
