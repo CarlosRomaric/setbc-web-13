@@ -39,7 +39,7 @@ class CreateAdg extends ModalComponent
                     $matriculeCount = User::where('reference', $matricule)->count();
                     Log::info('Matricule count in the database: ' . $matriculeCount);
                     if ($matriculeCount > 0) {
-                        $fail('Le matricule saiait existe déjà dans notre système');
+                        $fail('Le matricule saisit existe déjà dans notre système');
                     }
                 },
             ],
