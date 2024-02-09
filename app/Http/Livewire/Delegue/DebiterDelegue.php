@@ -26,7 +26,7 @@ class DebiterDelegue extends ModalComponent
     protected $rules = [
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
-        'amount'=>'required|numeric'
+        'amount'=>'required'
     ];
 
     public function mount(User $user,RechargeRequest $recharge_request=null)
