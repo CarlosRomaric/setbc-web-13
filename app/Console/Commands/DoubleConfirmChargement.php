@@ -141,7 +141,7 @@ class DoubleConfirmChargement extends Command
 
     public function callVerifyPurchaseAPI($token)
     {
-        $url = 'http://localhost:8000/api/v1/purchase/store-verified';
+        $url = 'https://setbc.ci/api/v1/purchase/store-verified';
         $items = json_decode(file_get_contents(storage_path('store_verified_body.json')));
 
         $data = [
@@ -153,11 +153,11 @@ class DoubleConfirmChargement extends Command
 
     public function callStoreChargementAPI($token)
     {
-        $url = "http://localhost:8000/api/v1/demandes-chargements/store";
+        $url = "https://setbc.ci/api/v1/demandes-chargements/store";
         $items = json_decode(file_get_contents(storage_path('chargement_body.json')));
 
         $data = [
-            'items'=>$items,
+            'items'=>$items->items,
             "status"=>"Terminé"
         ];
 
