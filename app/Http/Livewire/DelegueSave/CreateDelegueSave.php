@@ -39,7 +39,6 @@ class CreateDelegueSave extends ModalComponent
                 'delegue_save.firstname' => 'required|string',
                 'delegue_save.phone' => [
                     'required', 
-                    'numeric', 
                     function ($attribute, $value, $fail) {
                     //suppression des espaces dans la bd
 

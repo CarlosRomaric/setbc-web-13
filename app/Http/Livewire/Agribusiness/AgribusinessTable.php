@@ -177,7 +177,7 @@ class AgribusinessTable extends DataTableComponent
 			
             return Agribusiness::query()
                 ->orderByDesc('created_at')
-                ->with('delegation','user')
+                ->with('delegation','users')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('reference', 'like', '%'.$search.'%');
                     $query->orWhere('phone', 'like', '%'.$search.'%');

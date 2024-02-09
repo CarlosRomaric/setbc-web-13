@@ -17,7 +17,7 @@ class CreateStorage extends ModalComponent
     protected $rules = [
         'storage.name' => 'required|string',
         'storage.description' => 'nullable|string',
-        'storage.town' => 'nullable|string',
+        'storage.town' => 'required|string',
     ];
 
     public function mount()
