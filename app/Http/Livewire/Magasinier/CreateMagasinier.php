@@ -40,7 +40,7 @@ class CreateMagasinier extends ModalComponent
                                     $matriculeCount = User::where('reference', $matricule)->count();
                                     Log::info('Matricule count in the database: ' . $matriculeCount);
                                     if ($matriculeCount > 0) {
-                                        $fail('Le matricule saisit existe déjà dans notre système');
+                                        $fail('Le matricule saisi existe déjà dans notre système');
                                     }
                                 },
                             ],
@@ -56,7 +56,7 @@ class CreateMagasinier extends ModalComponent
 
     protected function messages(){
         return [
-            'user.phone.unique'=>'le numero saisit existe déjà dans notre système'
+            'user.phone.unique'=>'le numero saisi existe déjà dans notre système'
         ];
     }
 

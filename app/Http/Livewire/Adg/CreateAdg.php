@@ -54,7 +54,7 @@ class CreateAdg extends ModalComponent
     } 
     protected function messages(){
         return [
-            'user.phone.unique'=>'le numero saisit existe déjà dans notre système'
+            'user.phone.unique'=>'le numero saisi existe déjà dans notre système'
         ];
     }
 

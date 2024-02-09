@@ -70,6 +70,8 @@ class CreateDelegueSave extends ModalComponent
             ];
     }
 
+
+
     public function mount()
     {
         $this->delegue_save = new DelegueSave();
