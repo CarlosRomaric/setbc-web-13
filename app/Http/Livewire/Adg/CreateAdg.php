@@ -35,26 +35,27 @@ class CreateAdg extends ModalComponent
                     // Vérifier si la référence existe déjà dans la base de données
                     $agribusiness = Agribusiness::where('id',auth()->user()->agribusiness_id)->first();
                     $matricule = 'GES-'.$agribusiness->reference.'-'.$value;
-                    Log::info('Validation started for reference: ' . $matricule);
+                   
                     $matriculeCount = User::where('reference', $matricule)->count();
-                    Log::info('Matricule count in the database: ' . $matriculeCount);
+                    
                     if ($matriculeCount > 0) {
-                        $fail('Le matricule saiait existe déjà dans notre système');
+                        $fail('Le matricule saisi existe déjà dans notre système');
                     }
                 },
             ],
             'user.lastname' => 'required|string',
             'user.firstname' => 'required|string',
-            'user.email' => 'email|unique:users,email|nullable',
+            'user.email' => 'required|email|unique:users,email|nullable',
             //'user.username' => 'required|unique:users,username',
-            'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+            'user.phone' => 'required|unique:users,phone',
             // 'password' => 'required|min:4|same:password_confirmation',
             // 'password_confirmation' => 'required|min:4|same:password',
         ];
     } 
     protected function messages(){
         return [
-            'user.phone.unique'=>'le numero saisit existe déjà dans notre système'
+            'user.phone.unique'=>'le numero saisi existe déjà dans notre système',
+            'user.email'=>'le Champ  Adresse email est obligatoire'
         ];
     }
 

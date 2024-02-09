@@ -36,7 +36,7 @@ class CreateStorage extends ModalComponent
             $this->storage->agribusiness_id = auth()->user()->agribusiness_id;
         }
 
-        $this->storage->town = '';
+       
         $this->storage->created_at = Carbon::now()->format('Y-m-d H:i:s');
         $this->storage->updated_at = Carbon::now()->format('Y-m-d H:i:s');
         $this->storage->save();
