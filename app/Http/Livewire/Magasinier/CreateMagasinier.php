@@ -48,7 +48,7 @@ class CreateMagasinier extends ModalComponent
         'user.firstname' => 'required|string',
         //'user.email' => 'email|unique:users,email|nullable',
         //'user.username' => 'required|unique:users,username',
-        'user.phone' => 'required|unique:users,phone|numeric|digits:10',
+        'user.phone' => 'required|unique:users,phone',
         //'password' => 'required|min:4|same:password_confirmation',
         //'password_confirmation' => 'required|min:4|same:password',
         ];
