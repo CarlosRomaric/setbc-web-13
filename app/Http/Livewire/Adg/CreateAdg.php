@@ -99,10 +99,10 @@ class CreateAdg extends ModalComponent
    		
     	$data = ['user' => $this->user,'password'=>$this->password];
 
-		// Mail::send('backend.user.mail', $data, function($message)
-	    // 	{
-    	// 	$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte du gestionnaire de chargement');
-		// });
+		Mail::send('backend.user.mail', $data, function($message)
+	    	{
+    		$message->to($this->user->email, $this->user->lastname.' '.$this->user->firstname)->subject('Création de compte du gestionnaire de chargement');
+		});
     
         $this->user->roles()->sync(Role::whereName('ADG')->first()->id);
 
