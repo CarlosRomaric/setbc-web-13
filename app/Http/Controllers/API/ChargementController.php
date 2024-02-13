@@ -300,9 +300,10 @@ class ChargementController extends Controller
                             {
                                 $total_weight = $total_weight + $pi->weight;
                             }
-                        }else{
-                            $purchase_item = $purchase_item->first();
+
                         }
+                        $purchase_item = $purchase_item->first();
+                        
                         if(!is_null($purchase_item))
                         {
                             $obj = (object)[
