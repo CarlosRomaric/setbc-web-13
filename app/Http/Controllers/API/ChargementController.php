@@ -292,14 +292,21 @@ class ChargementController extends Controller
                         
                         $purchase_item = PurchaseItem::with('purchase')
                                                       ->where('code',$element)
-                                                      ->get()
-                                                      ->first();
+                                                      ->get();
+                        $total_weight=0;
+                        if($purchase_item->count()>1)
+                        {
+                            foreach($purchase_item as $pi)
+                            {
+                                $total_weight = $total_weight + $pi->weight;
+                            }
+                        }
                         if(!is_null($purchase_item))
                         {
                             $obj = (object)[
 
                                 'code'=>$purchase_item->code,
-                                'weight'=>$purchase_item->weight,
+                                'weight'=>$total_weight == 0 ? $purchase_item->weight: $total_weight,
                                 'purchase_id'=>$purchase_item->purchase->id,
                                 'chargement_id'=>$chargement->id,
                                 'status'=>'CORRECT',
