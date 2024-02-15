@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\Agribusiness;
+use App\Models\AgribusinessSign;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SignupStepOneRequest extends FormRequest
@@ -24,7 +26,23 @@ class SignupStepOneRequest extends FormRequest
     public function rules()
     {
         $rules = [
-            'matricule' => 'required|string|regex:/^SC\d{6}$/|unique:agribusinesses,reference',
+            'matricule' => ['required',
+                            'string','accepted^SC\d{6}$/',
+                            'unique:agribusinesses,reference',
+                            function($attribute, $value, $fail){
+                                //$matriculeAgribusinessExist = Agribusiness::where('reference',$value)->first();
+                                $matriculeAgribusinessSignExist = AgribusinessSign::where('matricule', $value)
+                                ->whereNotIn('matricule', function($query) {
+                                    $query->select('reference')
+                                          ->from('agribusiness'); // Correction du nom de la table
+                                })
+                                ->first();
+
+                                if($matriculeAgribusinessSignExist){
+                                    $fail('le matricule('.$value.') saisi existe déjà dans notre système');
+                                }
+                            }
+                           ],
             'name' => 'required|string|max:100',
             'sigle' => 'required|string',
             'delegation_id' => 'required|exists:delegations,identifier',
