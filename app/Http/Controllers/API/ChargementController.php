@@ -116,6 +116,10 @@ class ChargementController extends Controller
     	$json_response = [];
         $test_agribusiness = $this->test_agribusiness;
     	$chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')->where('status','Terminé')
+        
+                            ->when($request->get('reference'), function ($query) use ($request) {
+                                $query->whereReference($request->get('reference'));
+                            })
                             ->when($request->get('start_date') && $request->get('end_date'), function ($query) use ($request) {
                                 $query->whereBetween('end_chargement', [$request->get('start_date'), $request->get('end_date')]);
                             })

@@ -78,19 +78,18 @@ class AgribusinessController extends Controller
             ], 403);
         }
 
-		//$agribusiness_sign = AgribusinessSign::where('phone', '=', preg_replace('/^225/', '', $request->get('username')))->first();
-        $agribusiness_sign = AgribusinessSign::where('phone_pca', '=', str_replace('/^225/','',$request->get('username')))->first();
-		if(!is_null($agribusiness_sign))
-        {
-            $agribusiness_sign = AgribusinessSign::where('phone', '=', preg_replace('/^225/', '', $request->get('username')))->first();
-        }
 
-    	if (is_null($agribusiness_sign)) {
-        	return response()->json([
-            	'success' => false,
-            	'message' => "Information inexistante."
-            ], 400);
-        }
+		$username = $request->get('username');
+
+		if (substr($username, 0, 3) === '225') {
+			$username = substr($username, 3); // Remove the first 3 characters
+		}
+		
+		$agribusiness_sign = AgribusinessSign::where('phone_pca', '=', $username)->first();
+		if(is_null($agribusiness_sign))
+		{
+			$agribusiness_sign = AgribusinessSign::where('phone', '=', $username)->first();
+		}
 
         $agribusiness = Agribusiness::where('reference', '=', $agribusiness_sign->matricule)->first();
 

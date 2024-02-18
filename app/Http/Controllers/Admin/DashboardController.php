@@ -825,10 +825,14 @@ class DashboardController extends Controller
 
                         return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
-                            $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+                                $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+                                if(!is_null($year))
+                                {
+                                    if($Verified_purchase_item->status=='CORRECT' && $year->id==$this->year->id)
+                                        return $t + $Verified_purchase_item->purchaseItem->weight;
+                                }
+                            
 
-                            if($Verified_purchase_item->status=='CORRECT' && $year->id==$this->year->id)
-                                return $t + $Verified_purchase_item->purchaseItem->weight;
                             }
                             
                         ,0));
