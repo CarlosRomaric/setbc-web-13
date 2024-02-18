@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\Agribusiness;
+use App\Models\AgribusinessSign;
 use Session;
 use App\Models\Farmer;
 use Illuminate\Foundation\Http\FormRequest;
@@ -50,9 +52,11 @@ class SignupStepTwoRequest extends FormRequest
                     // Custom validation logic for the phone field
                     $value = str_replace(' ','',$value);
                     $result = checkCustomerExistsPush($value);
+            
                     if ($result) {
                         $fail('Le numéro saisit ('.$value.') existe déjà dans notre système.');
                     }
+
                 },
             ],
             'picture_front_identity_document_pca'=>'required|image|max:2048',
@@ -67,6 +71,7 @@ class SignupStepTwoRequest extends FormRequest
                     // Custom validation logic for the phone field
                     $value = str_replace(' ','',$value);
                     $result = checkCustomerExistsPush($value);
+                   
                     if ($result) {
                         $fail('Le numéro saisit ('.$value.') existe déjà dans notre système');
                     }

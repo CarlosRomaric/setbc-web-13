@@ -102,11 +102,11 @@ class RechargementController extends Controller
                 });
 
 
-            $addresses = [$agri_business->phone,'0710245525',];
-            $date = Carbon::now()->format('d/m/Y H:i');
+                $addresses = [$agri_business->phone,'0710245525',];
+                $date = Carbon::now()->format('d/m/Y H:i');
 
-            $content = "SETBC | Vous avez reçu un rechargement de ".$request->amount." FCFA.  ";
-            SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
+                $content = "SETBC | Vous avez reçu un rechargement de ".$request->amount." FCFA.  ";
+                SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 
                 return response()->json([
                     'success' => true,

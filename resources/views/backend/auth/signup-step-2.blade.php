@@ -108,11 +108,13 @@
                                 <div class="input-with-image col-md-6 type_piece_pca">
                                     <select id="type_piece_pca" name="type_piece_pca" class="select2 input-custom form-control">
                                         <option value=""></option>
-                                        <option value="Autres">Autres</option>
-                                        <option value="PCI">(PCI) Permis de conduire ivoirien</option>
-                                        <option value="CCC">(CCC) Carte consulaire CEDEAO </option>
                                         <option value="CNI">(CNI) Carte National d'Identité </option>
+                                        <option value="passeport">Passeport</option>
+                                        <option value="PCI">(PCI) Permis de conduire B</option>
+                                        <option value="CCC">(CCC) Carte consulaire </option>
                                         <option value="CR">(CR) Carte de résident </option>
+                                        <option value="ADI">Attestation d'Identité </option>
+                                        <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO  </option>
                                     </select>
                                     <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
                                 </div>  
@@ -199,11 +201,14 @@
                                 <div class="input-with-image col-md-6 type_piece_gerant">
                                     <select id="type_piece_gerant" name="type_piece_gerant" class="select2 input-custom form-control">
                                         <option value=""></option>
-                                        <option value="Autres">Autres</option>
-                                        <option value="PCI">(PCI) Permis de conduire ivoirien</option>
-                                        <option value="CCC">(CCC) Carte consulaire CEDEAO </option>
                                         <option value="CNI">(CNI) Carte National d'Identité </option>
+                                        <option value="passeport">Passeport</option>
+                                        <option value="PCI">(PCI) Permis de conduire B</option>
+                                        <option value="CCC">(CCC) Carte consulaire </option>
                                         <option value="CR">(CR) Carte de résident </option>
+                                        <option value="ADI">Attestation d'Identité </option>
+                                        <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO  </option>
+                                       
                                     </select>
                                     <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
                                 </div>  
@@ -306,11 +311,13 @@
                                     <div class="input-with-image col-md-6 type_piece_gerant">
                                         <select id="type_piece_delegue" name="type_piece_delegue" class="select2 input-custom form-control">
                                             <option value=""></option>
-                                            <option value="Autres">Autres</option>
-                                            <option value="PCI">(PCI) Permis de conduire ivoirien</option>
-                                            <option value="CCC">(CCC) Carte consulaire CEDEAO </option>
                                             <option value="CNI">(CNI) Carte National d'Identité </option>
+                                            <option value="passeport">Passeport</option>
+                                            <option value="PCI">(PCI) Permis de conduire B</option>
+                                            <option value="CCC">(CCC) Carte consulaire </option>
                                             <option value="CR">(CR) Carte de résident </option>
+                                            <option value="ADI">Attestation d'Identité </option>
+                                            <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO  </option>
                                         </select>
                                         <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
                                     </div>  
@@ -569,7 +576,7 @@
                 });
 
         $('#type_piece_pca').change(function(){
-            if($(this).val() === 'Autres'){
+            if($(this).val() === 'passeport'){
                 // $('#input-back-identity-manager-label').parent().hide();
                 // $('#input-back-identity-manager').parent().hide();
                 $('#input-back-identity-pca-label').hide();
@@ -581,7 +588,7 @@
         });
 
         $('#type_piece_gerant').change(function(){
-            if($(this).val() === 'Autres'){
+            if($(this).val() === 'passeport'){
                 // $('#input-back-identity-manager-label').parent().hide();
                 // $('#input-back-identity-manager').parent().hide();
                 $('#input-back-identity-manager-label').hide();
@@ -593,7 +600,7 @@
         });
 
         $('#type_piece_delegue').change(function(){
-            if($(this).val() === 'Autres'){
+            if($(this).val() === 'passeport'){
                 $('#input-back-identity-delegue-label').hide();
                 $('#input-back-identity-delegue').hide();
             }else{
