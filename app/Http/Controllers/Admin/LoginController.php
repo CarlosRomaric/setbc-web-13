@@ -30,6 +30,7 @@ use App\Http\Requests\Password\ForgotPasswordRequest;
 use App\Notifications\Password\PasswordResetNotification;
 use App\Notifications\Password\PasswordForgotNotification;
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
@@ -208,6 +209,52 @@ class LoginController extends Controller
     
         // Redirect if the Redis key does not exist
         return redirect()->to($redirectUrl);
+    }
+
+    public function reject(Request $request)
+    {
+        $rules = [
+            'phone' => 'required|numeric', // Example rule for phone number
+            'raison' => 'required|string', // Example rule for reason
+        ];
+
+        // Create an instance of validator to validate input
+        $validator = Validator::make($request->all(), $rules);
+
+        // Check if the validation fails
+        if ($validator->fails()) {
+            // Return validation errors
+            return response()->json(['errors' => $validator->errors()], 400);
+        }
+
+        // Validation passed, continue with your logic here
+        $phone = $request->get('phone');
+        $raison = $request->get('raison');
+
+        $agribusiness_sign = AgribusinessSign::where('phone_pca',$phone)->get()->first();
+        if(!is_null($agribusiness_sign))
+        {
+            $data = $agribusiness_sign->toArray();
+            $data['raison'] = $raison;
+
+        	Mail::send('emails.others.rejetCooperative',[ 'data' => $data], function($message) use($agribusiness_sign) {
+    			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com',$agribusiness_sign->email])->subject('SETBC - NON CONFORMITE DES COOPERATIVES :   '.$agribusiness_sign->sigle);
+			});
+
+            $agribusiness_sign->delete();
+
+
+                    // Return success response
+        return response()->json(['message' => "Cooperative: $agribusiness_sign->sigle is deleted!"], 200);
+
+        }else{
+            return response()->json(['errors' => "Cooperative not found with phone: $phone"], 400);
+        }
+        
+
+
+
+
     }
     
 

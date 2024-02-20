@@ -29,12 +29,23 @@ class LoginController extends Controller
      */
     public function __invoke(LoginRequest $request)
     {
+
         if (method_exists($this, 'hasTooManyLoginAttempts') &&
             $this->hasTooManyLoginAttempts($request)) {
             $this->fireLockoutEvent($request);
 
             return $this->sendLockoutResponse($request);
         }
+        $exept = ["panelys","ccc"];
+        $version_app = $request->header('version-app');
+        if($version_app != 'V 1.17.2 QA' && !in_array($request->login,$exept))
+        {
+            return response()->json([
+                'success' => false,
+                'message' => "Échec de connexion avec une ancienne version. Veuillez télécharger la nouvelle version 1.17.0."
+            ], 401);
+        }
+
 
         if (!$this->attemptLogin($request)) {
             return $this->unauthenticated($request);

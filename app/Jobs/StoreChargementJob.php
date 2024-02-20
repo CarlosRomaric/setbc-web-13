@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\Redis;
 use Illuminate\Database\Eloquent\Builder;
 use Mail;
 use Carbon\Carbon;
+use Log;
 
 class StoreChargementJob implements ShouldQueue
 {
@@ -142,7 +143,8 @@ class StoreChargementJob implements ShouldQueue
             }
             Redis::del('items_'.$concatenatedCodes);
         }else{
-            StoreChargementJob::dispatch($this->request)->onQueue('chargement');
+            // StoreChargementJob::dispatch($this->request)->onQueue('chargement');
+            Log::info("sealed in redis not found");
         }
 
         // if($chargement->status=='Terminé')

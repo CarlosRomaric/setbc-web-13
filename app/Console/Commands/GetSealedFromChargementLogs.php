@@ -46,15 +46,18 @@ class GetSealedFromChargementLogs extends Command
         foreach($sealeds as $sealed)
         {
           $weight = $this->getWeight($sealed->code);
+          if(!is_null($weight))
+          {
+              $obj = [
+                'weight'=>$weight,
+                'code'=>$sealed->code,
+                'chargement_id'=>$chargement_id,
+                'storage_id'=>$storage_id
+              ];
+    
+              array_push($items,$obj);
+          }
 
-          $obj = [
-            'weight'=>$weight,
-            'code'=>$sealed->code,
-            'chargement_id'=>$chargement_id,
-            'storage_id'=>$storage_id
-          ];
-
-          array_push($items,$obj);
         }
 
         $dto = [
@@ -75,6 +78,7 @@ class GetSealedFromChargementLogs extends Command
 			return $purchaseItem->weight;
 		}else{
 			var_dump("issue with code ".$code); 
+			return null;
 		}
  	}
 }

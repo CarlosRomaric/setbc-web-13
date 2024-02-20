@@ -52,14 +52,23 @@ class Storage extends Model
         $speculation = Speculation::query()->where('speculation_name', '=', $speculationName)->first();
         $total = 0;
         foreach ($this->verifiedPurchases()->get() as $verifiedPurchase) {
-            if ($speculation->id == $verifiedPurchase->purchase->year->speculation->id) {
-                $t = 0;
-                foreach ($verifiedPurchase->items as $item) {
-
-                    $t += $item->purchaseItem->weight;
+            if(!is_null($verifiedPurchase->purchase))
+            {
+                if(!is_null($verifiedPurchase->purchase->year))
+                {
+                    if ($speculation->id == $verifiedPurchase->purchase->year->speculation->id) {
+                        $t = 0;
+                        foreach ($verifiedPurchase->items as $item) {
+        
+                            $t += $item->purchaseItem->weight;
+                        }
+                        $total += $t;
+                    } 
                 }
-                $total += $t;
+                
+
             }
+
         }
 
         $total_charged_weight = ChargementItem::getTotalWeightChargedByStore($this->id,$speculation->id);
