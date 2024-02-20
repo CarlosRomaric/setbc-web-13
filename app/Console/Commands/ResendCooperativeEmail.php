@@ -45,10 +45,10 @@ class ResendCooperativeEmail extends Command
         foreach($agribusinesses as $agribusiness)
         {
             $user = User::where('agribusiness_id',$agribusiness->id)->where('type','COOPERATIVE')->get()->first();
-            
             $data = [];
             $data['phone_pca']=$user->username_panelys;
             $data['user']=$user;
+            $data['password']=$user->username;
             Mail::send('backend.user.mail', $data, function($message) use($user) {
     			$message->to([
 					//$user->email,
