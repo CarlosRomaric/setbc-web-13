@@ -27,14 +27,14 @@ class SignupStepOneRequest extends FormRequest
     {
         $rules = [
             'matricule' => ['required',
-                            'string','accepted^SC\d{6}$/',
+                            'string',
                             'unique:agribusinesses,reference',
                             function($attribute, $value, $fail){
                                 //$matriculeAgribusinessExist = Agribusiness::where('reference',$value)->first();
                                 $matriculeAgribusinessSignExist = AgribusinessSign::where('matricule', $value)
                                 ->whereNotIn('matricule', function($query) {
                                     $query->select('reference')
-                                          ->from('agribusiness'); // Correction du nom de la table
+                                          ->from('agribusinesses'); // Correction du nom de la table
                                 })
                                 ->first();
 
