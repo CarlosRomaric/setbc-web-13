@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Mail;
 use App\Models\Agribusiness;
+use App\Models\User;
 
 class ResendCooperativeEmail extends Command
 {
@@ -41,24 +42,22 @@ class ResendCooperativeEmail extends Command
     {
 
         $agribusinesses = Agribusiness::where('created_at','>=','2024-02-08 00:00:00')->get();
-        dd($agribusinesses->toArray());
         foreach($agribusinesses as $agribusiness)
         {
-            $user = $agribusiness->whereHas('users',function($q){
-                $q->where('type','COOPERATIVE');
-            })->get()->first();
-
+            $user = User::where('agribusiness_id',$agribusiness->id)->where('type','COOPERATIVE')->get()->first();
+            
+            $data = [];
             $data['phone_pca']=$user->username_panelys;
-
+            $data['user']=$user;
             Mail::send('backend.user.mail', $data, function($message) use($user) {
     			$message->to([
-					$user->email,
+					//$user->email,
 					'i.fleifel@panelys.com',
-					'e.botcheme@panelys.com',
-					'c.nguetta@panelys.com',
-					'ekjd06@yahoo.fr',
-					'agbozia@panelys.com',
-					'a.nadou@panelys.com'
+					//'e.botcheme@panelys.com',
+					//'c.nguetta@panelys.com',
+					//'ekjd06@yahoo.fr',
+					//'agbozia@panelys.com',
+					//'a.nadou@panelys.com'
 				], $user->lastname.' '.$user->firstname)->subject('Création de compte admin coopérative');
 			});
         }
