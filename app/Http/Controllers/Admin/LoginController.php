@@ -231,7 +231,7 @@ class LoginController extends Controller
         $phone = $request->get('phone');
         $raison = $request->get('raison');
 
-        $agribusiness_sign = AgribusinessSign::where('phone',$phone)->get()->first();
+        $agribusiness_sign = AgribusinessSign::where('phone_pca',$phone)->get()->first();
         if(!is_null($agribusiness_sign))
         {
             $data = $agribusiness_sign->toArray();
