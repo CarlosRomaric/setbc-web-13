@@ -836,16 +836,30 @@ class LoginController extends Controller
         	$user = new User;
         	AgribusinessSign::post($user->token(),$agribusiness_sign);
 
-        	Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
-    			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com','c.nguetta@panelys.com'])->subject('Demande Création de compte admin coopérative');
-			});
+            try {
+                Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
+                    $message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com','c.nguetta@panelys.com'])->subject('Demande Création de compte admin coopérative');
+                });
 
-            Log::info("after Agribusiness sign");
-            Redis::del($redisKey);
+                Log::info("after Agribusiness sign");
+                Redis::del($redisKey);
+    
+                session()->flush();
+    
+                return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
 
-            session()->flush();
+            } catch (\Exception  $e) {
 
-            return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
+                Log::info("after Agribusiness sign");
+                Redis::del($redisKey);
+    
+                session()->flush();
+                return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès contacter PUSH pour leur en informer car ils n\'ont pas reçu d\'email']);
+                
+            }
+        	
+
+           
         }else{
             Log::info("inside else save");
     		// return redirect('/sign-up')->with([
