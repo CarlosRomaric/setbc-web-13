@@ -2,15 +2,16 @@
 
 namespace App\Http\Livewire\Rechargement;
 
-use App\Models\Rechargement;
 use Exception;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use LivewireUI\Modal\ModalComponent;
-use Livewire\WithFileUploads;
-use Illuminate\Support\Facades\Mail;
-use Aws\S3\S3Client;
-use Aws\S3\Exception\S3Exception;
 use Carbon\Carbon;
+use Aws\S3\S3Client;
+use App\Models\Delegation;
+use App\Models\Rechargement;
+use Livewire\WithFileUploads;
+use Aws\S3\Exception\S3Exception;
+use Illuminate\Support\Facades\Mail;
+use LivewireUI\Modal\ModalComponent;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class CreateRechargement extends ModalComponent
 {
@@ -127,13 +128,20 @@ class CreateRechargement extends ModalComponent
         $this->rechargement->user_id = $this->user->id;
         $this->rechargement->save();
 
+        $delegation = Delegation::where('identifier',$this->rechargement->delegation_id)->first();
     	$data = [
         			"objet" => 'Demande de rechargement',
         			"pj" => $this->rechargement->pj,
         			"amount" => $this->rechargement->amount,
         			"agribusiness_name" => $this->user->agribusiness->name,
-        			// "file" => env('APP_URL').$this->rechargement->pj       		
+                    "sigle"=>$this->user->agribusiness->sigle,
+        			// "file" => env('APP_URL').$this->rechargement->pj
+                    "delegation"=>$delegation->delegation_name,
+                    "locality"=>$this->rechargement->locality,
+                    
         ];
+
+    	
 
         $env = env('APP_ENV','Production');
         $emails = config('emails')[$env];
