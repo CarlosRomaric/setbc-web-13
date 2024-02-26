@@ -19,8 +19,10 @@
                 <p>
                     Bonjour</b> <br>
                     Vous avez reçu une nouvelle demande de création d'une nouvelle coopérative <br><br>
-					Nom <b>{{$data['name']}}</b><br>
-					Numero Telephone <b>{{$data['phone']}}
+                    Nom de la coopérative: {{ $data['name'] }}<br>
+                    Sigle : {{ $data['sigle'] }}<br>
+                    Matricule : {{ $data['matricule'] }}<br>
+					Numero de Téléphone <b>{{$data['phone']}} <br>
                 </p>
             </div><br>
             <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;
