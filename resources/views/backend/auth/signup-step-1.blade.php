@@ -319,12 +319,23 @@
 
         // Définir une expression régulière pour le format SC suivi de 6 chiffres
         var regex = /^SC\d{6}$/;
-     if (matriculeValue !== '') {
+        if (matriculeValue !== '') {
             if (regex.test(matriculeValue)) {
                 matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
                 matriculeError.removeClass('error-message');
 
-            $.ajax({
+           
+            }else {
+                matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
+                matriculeError.addClass('error-message');
+            }
+
+        } else {
+            matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
+            matriculeError.removeClass('error-message');
+        }
+
+        $.ajax({
                 url: '/api/checkSession/'+matriculeValue,
                 type: 'get',
                 data: { matricule: matriculeValue },
@@ -354,15 +365,6 @@
                     }
                 }
             });
-            }else {
-                matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
-                matriculeError.addClass('error-message');
-            }
-
-        } else {
-            matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
-            matriculeError.removeClass('error-message');
-        }
     }
 
     // Attach events with debounce
@@ -491,7 +493,7 @@
 
                     var formData = new FormData(formCoop[0]);//creer un objet FormData pour contenir les données du formulaire
                     //formData._token = "{{ csrf_token() }}";
-                    
+                    console.log(formData.);
                     
                     //envoie des données du formulaire
                     $.ajax({
