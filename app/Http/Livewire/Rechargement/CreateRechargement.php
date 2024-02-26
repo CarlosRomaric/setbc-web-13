@@ -141,13 +141,7 @@ class CreateRechargement extends ModalComponent
                     
         ];
 
-    	$data = [
-        			"objet" => 'Demande de rechargement',
-        			"pj" => $this->rechargement->pj,
-        			"amount" => $this->rechargement->amount,
-        			"agribusiness_name" => $this->user->agribusiness->name,
-        			// "file" => env('APP_URL').$this->rechargement->pj       		
-        ];
+    	
 
         $env = env('APP_ENV','Production');
         $emails = config('emails')[$env];
