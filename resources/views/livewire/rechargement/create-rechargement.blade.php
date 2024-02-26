@@ -95,25 +95,52 @@
                         wire:model.lazy="rechargement.title" id="title"
                         type="text" placeholder="Libellé de l'opération" >
                 </div>
+                <div class="w-full px-3 mb-6 md:mb-0" >
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="title">
+                        Delegation Regionale
+                    </label>
+                </div>
+                <div class="w-full px-3 mb-6 md:mb-0" >
+                   <select wire:model.lazy="rechargement.delegation_id" name="" class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('rechargement.delegation_id') ? ' border-red-500' : '' }} rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" id="">
+                        <option value="">Choisi la delegation regionale</option>
+                        @foreach ($delegations as $delegation)
+                            <option value="{{ $delegation->identifier }}">{{ $delegation->delegation_name }}</option>
+                        @endforeach
+                   </select>
+                </div>
+                <div class="w-full px-3 mb-6 md:mb-0" >
+                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="title">
+                        Ville / Localité
+                    </label>
+                </div>
+                <div class="w-full px-3 mb-6 md:mb-0" >
+                    <input
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border {{ $errors->has('rechargement.locality') ? ' border-red-500' : '' }} rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                        wire:model.lazy="rechargement.locality" id="title"
+                        type="text" placeholder="Entrez la la ville / localité" >
+                </div>
             </div>
             
-                <div class="w-full px-3 mb-6 md:mb-0">
-                	<br>
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold my-3" for="pj">
-                        Pièce jointe <small> (jpg, png ou pdf - 20 Mo maxi) </small>
-                    </label>
-                   
-                </div>
-                <div class="w-full px-3 mb-6 md:mb-0">
-                    <input accept="image/jpeg,image/png,application/pdf"
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('pj') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model="pj"
-                        type="file" >
-                    @error('pj')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
-                    @enderror
-                </div>
+            <div class="w-full px-3 mb-6 md:mb-0">
+                <br>
+                <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold my-3" for="pj">
+                    Pièce jointe <small> (jpg, png ou pdf - 20 Mo maxi) </small>
+                </label>
+                
+            </div>
+            <div class="w-full px-3 mb-6 md:mb-0">
+                <input accept="image/jpeg,image/png,application/pdf"
+                    class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('pj') ? ' border-red-500' : '' }} rounded
+                            py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                    wire:model="pj"
+                    type="file" >
+                @error('pj')
+                <p class="text-red-500 text-sm">{{ $message }}</p>
+                @enderror
+            </div>
+                
         </x-slot>
 		
         <x-slot name="buttons">
