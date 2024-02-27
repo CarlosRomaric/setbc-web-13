@@ -52,8 +52,9 @@ class SignupStepTwoRequest extends FormRequest
                     // Custom validation logic for the phone field
                     $value = str_replace(' ','',$value);
                     $result = checkCustomerExistsPush($value);
-            
-                    if ($result) {
+                    $demande = AgribusinessSign::where('phone_pca',$value)->get();
+                   
+                    if ( $result || ($demande->count() > 0)  ) {
                         $fail('Le numéro saisit ('.$value.') existe déjà dans notre système.');
                     }
 
@@ -71,10 +72,13 @@ class SignupStepTwoRequest extends FormRequest
                     // Custom validation logic for the phone field
                     $value = str_replace(' ','',$value);
                     $result = checkCustomerExistsPush($value);
+                    $demande = AgribusinessSign::where('phone',$value)->get();
+                    $demande = Agribusiness::where('phone',$value)->get();
                    
-                    if ($result) {
+                    if ($result || ($demande->count() > 0)) {
                         $fail('Le numéro saisit ('.$value.') existe déjà dans notre système');
                     }
+
                 },
             ],
             
