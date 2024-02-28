@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Rechargement;
 
+use App\Models\Delegation;
 use App\Models\Rechargement;
 use Livewire\WithFileUploads;
 use Aws\S3\Exception\S3Exception;
@@ -19,7 +20,7 @@ class CreateRechargement extends ModalComponent
     public $number;
 	public $fee;
 	public $amount;
-    public $delegation_id;
+    public $delegation;
     public $locality;
 	public $token;
     public $loading = false;
@@ -33,9 +34,9 @@ class CreateRechargement extends ModalComponent
         'rechargement.title' => 'required|string',
         'rechargement.amount' => 'required|numeric',
         'rechargement.date' => 'required|date',
-        'rechargement.delegation_id'=>'required',
         'rechargement.locality'=>'required',
-        'pj'=>'required'
+        'pj'=>'required',
+        'delegation'=>'required'
     ];
 
     public function mount()
@@ -46,6 +47,7 @@ class CreateRechargement extends ModalComponent
         $this->number = $this->user->getSolde($this->token)->object[0]->number ?? '';
     	$this->rechargement->date = date('Y-m-d H:i:s');
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
+        $this->delegation = auth()->user()->agribusiness->delegation->delegation_name;
     }
 
 	public function fee()
@@ -137,7 +139,7 @@ class CreateRechargement extends ModalComponent
         			"agribusiness_name" => $this->user->agribusiness->name,
                     "sigle"=>$this->user->agribusiness->sigle,
         			// "file" => env('APP_URL').$this->rechargement->pj
-                    "delegation"=>$delegation->delegation_name,
+                    "delegation"=>$this->delegation,
                     "locality"=>$this->rechargement->locality,
                     
         ];

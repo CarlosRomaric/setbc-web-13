@@ -4,7 +4,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class AddDelegationAndLocalityToRechargementsTable extends Migration
+class AddLocalityToRechargementsTable extends Migration
 {
     /**
      * Run the migrations.
@@ -14,7 +14,6 @@ class AddDelegationAndLocalityToRechargementsTable extends Migration
     public function up()
     {
         Schema::table('rechargements', function (Blueprint $table) {
-            $table->string('delegation_id')->nullable();
             $table->string('locality')->nullable();
         });
     }
@@ -27,8 +26,7 @@ class AddDelegationAndLocalityToRechargementsTable extends Migration
     public function down()
     {
         Schema::table('rechargements', function (Blueprint $table) {
-            $table->dropColumn('delegation_id')->nullable();
-            $table->dropColumn('locality')->nullable();
+            $table->dropColumn('locality');
         });
     }
 }
