@@ -18,12 +18,20 @@
                 <br>
                 <p>
                     Bonjour <b style="color: #1d2939;">{{$user->lastname.' '.$user->firstname}}</b> <br>
-                    Vos accès ont été crées avec succès <br><br>
+                    Vos accès au système de traçabilité du Conseil café-cacao (SETBC) été créés avec succès. <br><br>
 					Login: <b>{{$user->username}}</b><br>
 					Mot de passe: <b>{{$password}}</b><br><br>
                     @if(isset($phone_pca))
-                        le numéro de votre coopérative est le {{$phone_pca}}. ce numéro vous servira pour vos rechargements via les points de vente PUSH </b>
+                        Le numéro de téléphone affilié à votre coopérative est le <b>{{$phone_pca}}</b>. Ce numéro vous servira pour effectuer vos rechargements en points de vente PUSH.
+                        <br></br>
+                        <a href="http://www.setbc.ci" target="_blank">Lien du site SETBC</a>
                     @endif
+                    <br>
+                    <br>
+
+                    
+                    Cordialement
+
                 </p>
                 </p>
             </div><br>

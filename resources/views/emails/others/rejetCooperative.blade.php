@@ -278,17 +278,20 @@
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td class="content-block">
-                                        Bonjour,
-                                        <br>Nous vous remercions pour l’intérêt porté au Programme de traçabilité national du Conseil café-cacao.<br/>
- 
-                                        <br> Nous avons bien reçu votre formulaire d’enregistrement.<br/>
-                                            
-                                        <br>Cependant, nous ne pouvons valider votre demande en l’état, car nous restons en attente d’une copie : <br/>
-                                            
-                                        <br> {{$data['raison']}} <br/>
 
-                                        <br> Nous vous prions de bien vouloir soumettre un nouveau formulaire d’enregistrement avec les pièces jointes requises.
-                                            Cordialement. <br/>
+                                            Bonjour,
+
+                                            <br>Nous vous remercions pour l’intérêt porté au Programme de traçabilité nationale du Conseil café-cacao.<br/>
+
+                                            <br>Nous avons bien reçu votre formulaire d’enregistrement.<br/>
+
+                                            <br>Cependant, nous ne pouvons valider votre demande en l’état, car nous restons en attente d’une copie :<br/>
+                                            
+                                            <br> {{$data['raison']}} <br/>
+
+                                            <br>Nous vous prions de bien vouloir soumettre un nouveau formulaire d’enregistrement avec les pièces jointes requises.<br/>
+                                                
+                                            <br>Cordialement<br/>
                                         
                                     </td>
                                 </tr>

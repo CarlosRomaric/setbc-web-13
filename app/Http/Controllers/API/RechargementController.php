@@ -53,7 +53,13 @@ class RechargementController extends Controller
             ];
             
             $emails = [
-                'i.fleifel@panelys.com'
+                'i.fleifel@panelys.com',
+                's.ehui@panelys.com',
+                'e.botcheme@panelys.com',
+                'a.nadou@panelys.com',
+                'jp.dougrou@panelys.com',
+                'agbozia@panelys.com'
+
             ];
 
             $agri_business = $rechargement->user->agribusiness;
@@ -89,7 +95,12 @@ class RechargementController extends Controller
                 $rechargement->save();
 
                 $emails = [
-                    'i.fleifel@panelys.com'
+                'i.fleifel@panelys.com',
+                's.ehui@panelys.com',
+                'e.botcheme@panelys.com',
+                'a.nadou@panelys.com',
+                'jp.dougrou@panelys.com',
+                'agbozia@panelys.com'
                 ];
     
                 $agri_business = $rechargement->user->agribusiness;
