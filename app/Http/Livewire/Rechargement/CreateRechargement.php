@@ -2,10 +2,6 @@
 
 namespace App\Http\Livewire\Rechargement;
 
-use Exception;
-use Carbon\Carbon;
-use Aws\S3\S3Client;
-use App\Models\Delegation;
 use App\Models\Rechargement;
 use Livewire\WithFileUploads;
 use Aws\S3\Exception\S3Exception;
@@ -23,6 +19,8 @@ class CreateRechargement extends ModalComponent
     public $number;
 	public $fee;
 	public $amount;
+    public $delegation_id;
+    public $locality;
 	public $token;
     public $loading = false;
 
@@ -35,6 +33,8 @@ class CreateRechargement extends ModalComponent
         'rechargement.title' => 'required|string',
         'rechargement.amount' => 'required|numeric',
         'rechargement.date' => 'required|date',
+        'rechargement.delegation_id'=>'required',
+        'rechargement.locality'=>'required',
         'pj'=>'required'
     ];
 
@@ -90,6 +90,7 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->status = 'PENDING';
         $this->rechargement->visible = 1;
     	$this->rechargement->type = 'BANQUE';
+       
         $this->validate();
 
     	$path = storage_path('app/public/');
@@ -126,9 +127,9 @@ class CreateRechargement extends ModalComponent
         }
 
         $this->rechargement->user_id = $this->user->id;
+        //dd($this->rechargement);
         $this->rechargement->save();
 
-        $delegation = Delegation::where('identifier',$this->rechargement->delegation_id)->first();
     	$data = [
         			"objet" => 'Demande de rechargement',
         			"pj" => $this->rechargement->pj,
@@ -242,6 +243,10 @@ class CreateRechargement extends ModalComponent
 
     public function render()
     {
-        return view('livewire.rechargement.create-rechargement');
+        $delegations = Delegation::all();
+        $data = [
+            'delegations'=>$delegations
+        ];
+        return view('livewire.rechargement.create-rechargement')->with($data);
     }
 }

@@ -26,6 +26,8 @@
                   
                     @if(isset($data['delegation'] )) Délégation régionale:   {{ $data['delegation'] }} <br> @endif
                     @if(isset($data['locality'])) Ville / Localité : {{ $data['locality'] }} @endif
+                   
+                    
                 </p>
             </div><br>
         </div><!-- login-wrapper --><br>
