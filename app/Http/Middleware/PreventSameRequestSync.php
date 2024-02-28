@@ -87,7 +87,8 @@ class PreventSameRequestSync
                 'a.kongo@panelys.com',
                 'j.ehui@panelys.com',
                 'f.kouadio@panelys.com',
-                'c.nguetta@panelys.com'
+                'c.nguetta@panelys.com',
+		's.ehui@panelys.com'
 
                 ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });

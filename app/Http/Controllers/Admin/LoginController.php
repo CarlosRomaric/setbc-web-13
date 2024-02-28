@@ -36,9 +36,9 @@ class LoginController extends Controller
 {
     use CredentialsTrait, ThrottlesLogins;
 
-    public $maxAttempts = 5;
+    public $maxAttempts = 500;
 
-    public $decayMinutes = 10;
+    public $decayMinutes = 1;
 
     public function showLoginForm()
     {
@@ -232,6 +232,12 @@ class LoginController extends Controller
         $raison = $request->get('raison');
 
         $agribusiness_sign = AgribusinessSign::where('phone_pca',$phone)->get()->first();
+
+        if(is_null($agribusiness_sign))
+        {
+            $agribusiness_sign = AgribusinessSign::where('phone',$phone)->get()->first();
+        }
+
         if(!is_null($agribusiness_sign))
         {
             $data = $agribusiness_sign->toArray();
@@ -836,30 +842,16 @@ class LoginController extends Controller
         	$user = new User;
         	AgribusinessSign::post($user->token(),$agribusiness_sign);
 
-            try {
-                Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
-                    $message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com','c.nguetta@panelys.com'])->subject('Demande Création de compte admin coopérative');
-                });
+        	Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
+    			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com','c.nguetta@panelys.com'])->subject('Demande Création de compte admin coopérative');
+			});
 
-                Log::info("after Agribusiness sign");
-                Redis::del($redisKey);
-    
-                session()->flush();
-    
-                return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
+            Log::info("after Agribusiness sign");
+            Redis::del($redisKey);
 
-            } catch (\Exception  $e) {
+            session()->flush();
 
-                Log::info("after Agribusiness sign");
-                Redis::del($redisKey);
-    
-                session()->flush();
-                return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès contacter PUSH pour leur en informer car ils n\'ont pas reçu d\'email']);
-                
-            }
-        	
-
-           
+            return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
         }else{
             Log::info("inside else save");
     		// return redirect('/sign-up')->with([

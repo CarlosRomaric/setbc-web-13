@@ -515,7 +515,7 @@
                     $("#btn-text").text("Chargement en cours...");
                     $("#btn-text").show();
                     $("#loader").show(); // Afficher le loader
-                  
+		    $('.text-danger').text("");                  
 
                     var formCoop = $('#formCoop');
 

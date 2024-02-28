@@ -41,7 +41,7 @@ class ResendCooperativeEmail extends Command
     public function handle()
     {
 
-        $agribusinesses = Agribusiness::where('created_at','>=','2024-02-08 00:00:00')->get();
+        $agribusinesses = Agribusiness::whereIn('reference',["SC130013","SC040073","SC010039","SC010217","SC010068","SC010099","SC020223","SC020134","SC020178","SC020086","SC090084","SC020019","SC040028","SC090012","SC080998","SC081235","SC080872","SC08028","SC030028"])->get();
         foreach($agribusinesses as $agribusiness)
         {
             $user = User::where('agribusiness_id',$agribusiness->id)->where('type','COOPERATIVE')->get()->first();
@@ -51,9 +51,9 @@ class ResendCooperativeEmail extends Command
             $data['password']=$user->username;
             Mail::send('backend.user.mail', $data, function($message) use($user) {
     			$message->to([
-					//$user->email,
+					$user->email,
 					'i.fleifel@panelys.com',
-					//'e.botcheme@panelys.com',
+					'e.botcheme@panelys.com',
 					//'c.nguetta@panelys.com',
 					//'ekjd06@yahoo.fr',
 					//'agbozia@panelys.com',
