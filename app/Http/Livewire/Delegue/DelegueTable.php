@@ -346,7 +346,7 @@ class DelegueTable extends DataTableComponent
         
         }
 
-        if(auth()->user()->type=="COOPERATIVE"){
+        if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR"){
             return User::query()
             ->where('type', '=', 'DELEGUE')
             	->with('agribusiness')
