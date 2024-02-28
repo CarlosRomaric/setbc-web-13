@@ -323,7 +323,12 @@
             if (regex.test(matriculeValue)) {
                 matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
                 matriculeError.removeClass('error-message');
+                $("#valider").removeAttr("disabled");
+            }else {  
                 $("#valider").attr("disabled", "disabled");
+                matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
+                matriculeError.addClass('error-message');
+            }
                
 
             $.ajax({
@@ -356,11 +361,7 @@
                     }
                 }
             });
-            }else {  $("#valider").attr("disabled", "disabled");
-              
-                matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
-                matriculeError.addClass('error-message');
-            }
+           
 
         } else {
             $("#valider").removeAttr("disabled");
