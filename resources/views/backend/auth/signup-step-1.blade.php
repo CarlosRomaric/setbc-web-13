@@ -496,7 +496,7 @@
 
                     var formData = new FormData(formCoop[0]);//creer un objet FormData pour contenir les données du formulaire
                     //formData._token = "{{ csrf_token() }}";
-                    console.log(formData.);
+                  
                     
                     //envoie des données du formulaire
                     $.ajax({
