@@ -101,13 +101,9 @@
                     </label>
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0" >
-                   <select wire:model.lazy="rechargement.delegation_id" name="" class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('rechargement.delegation_id') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" id="">
-                        <option value="">Choisi la delegation regionale</option>
-                        @foreach ($delegations as $delegation)
-                            <option value="{{ $delegation->identifier }}">{{ $delegation->delegation_name }}</option>
-                        @endforeach
-                   </select>
+                   <input wire:model.lazy="delegation" readonly class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" type="text" placeholder="entrer la delegation" id="">
+                   </input>
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0" >
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="title">

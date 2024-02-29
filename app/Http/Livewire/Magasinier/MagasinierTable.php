@@ -110,7 +110,7 @@ class MagasinierTable extends DataTableComponent
 
     public function columns(): array
     {
-        if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
+        if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER" || auth()->user()->type=="AUTRES"){
             return [
                 Column::make('Matricule', 'reference')
                     ->format(function($value, $column, $row){

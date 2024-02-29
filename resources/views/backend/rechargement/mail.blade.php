@@ -17,7 +17,8 @@
 				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SETBC</b></span> <span class="tx-normal"></span>
                 <br>
                 <p>
-                {{ $date('d/m/Y')}}
+                    {{ $date('d/m/Y')}}
+                    </br></br>
                     Bonjour,<br><br>
                     prière nous recharger le montant de: {{$data['amount']}} FCFA sur notre compte Push. <br>
                     Vous trouverez la preuve de versement en pièce jointe. <br><br>
@@ -26,6 +27,8 @@
                   
                     @if(isset($data['delegation'] )) Délégation régionale:   {{ $data['delegation'] }} <br> @endif
                     @if(isset($data['locality'])) Ville / Localité : {{ $data['locality'] }} @endif
+                   
+                    
                 </p>
             </div><br>
         </div><!-- login-wrapper --><br>
