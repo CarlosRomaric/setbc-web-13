@@ -251,6 +251,7 @@ class MagasinierTable extends DataTableComponent
             	->where('agribusiness_id','=',auth()->user()->agribusiness_id)
             	->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function($sbquery) use ($search){
+                        $sbquery->where('type', '=', 'MAGASINIER');
                         $sbquery->where('reference', 'like', '%'.$search.'%');
                         $sbquery->orWhere('lastname', 'like', '%'.$search.'%');
                         $sbquery->orWhere('firstname', 'like', '%'.$search.'%');
@@ -284,7 +285,8 @@ class MagasinierTable extends DataTableComponent
                     ->where('type', '=', 'MAGASINIER')
                     ->when($this->getFilter('search'), function ($query, $search) {
                         $query->where(function ($subquery) use ($search) {
-                            $subquery->where('reference', 'like', '%'.$search.'%')
+                            $subquery->where('type', '=', 'MAGASINIER')
+                                ->where('reference', 'like', '%'.$search.'%')
                                 ->orWhere('lastname', 'like', '%'.$search.'%')
                                 ->orWhere('firstname', 'like', '%'.$search.'%')
                                 ->orWhere('email', 'like', '%'.$search.'%')

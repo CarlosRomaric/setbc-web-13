@@ -323,26 +323,44 @@ class DelegueTable extends DataTableComponent
     
         $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
                 
-    	if(auth()->user()->type=="DELEGATION" || auth()->user()->type=="CONSEIL"){
+    	if(auth()->user()->type=="DELEGATION" || auth()->user()->type=="CONSEIL" || auth()->user()->type="AUTRES"){
         
-    		return User::query()
-            	->where('type', '=', 'DELEGUE')
-            	->with('agribusiness')
-           		// ->whereHas('agribusiness', function ($query) {
-                // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
-            	// })
+    		// return User::query()
+            // 	->where('type', '=', 'DELEGUE')
+            // 	->with('agribusiness')
+           	// 	// ->whereHas('agribusiness', function ($query) {
+            //     // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
+            // 	// })
+            //     ->orderByDesc('created_at')
+            // 	->when($this->getFilter('search'), function ($query, $search) {
+            //     	$query->where('reference', 'like', '%'.$search.'%');
+            //     	$query->orWhere('lastname', 'like', '%'.$search.'%');
+            //     	$query->orWhere('firstname', 'like', '%'.$search.'%');
+            //     	$query->orWhere('email', 'like', '%'.$search.'%');
+            //     	$query->orWhereHas('agribusiness', function($query) use ($search){
+            //             $query->where('sigle','like','%'.$search.'%');
+            //         });
+            //     	$query->orWhere('phone', 'like', '%'.$search.'%');
+            //     	$query->orWhere('username', 'like', '%'.$search.'%');
+            // 	});
+            return User::query()
+                ->where('type', '=', 'DELEGUE')  // Ajout de cette condition pour filtrer par type
+                ->with('agribusiness')
                 ->orderByDesc('created_at')
-            	->when($this->getFilter('search'), function ($query, $search) {
-                	$query->where('reference', 'like', '%'.$search.'%');
-                	$query->orWhere('lastname', 'like', '%'.$search.'%');
-                	$query->orWhere('firstname', 'like', '%'.$search.'%');
-                	$query->orWhere('email', 'like', '%'.$search.'%');
-                	$query->orWhereHas('agribusiness', function($query) use ($search){
-                        $query->where('sigle','like','%'.$search.'%');
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('type', '=', 'DELEGUE');  // Ajout de cette condition pour filtrer par type
+                        $subquery->where('reference', 'like', '%' . $search . '%');
+                        $subquery->orWhere('lastname', 'like', '%' . $search . '%');
+                        $subquery->orWhere('firstname', 'like', '%' . $search . '%');
+                        $subquery->orWhere('email', 'like', '%' . $search . '%');
+                        $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
+                            $query->where('sigle', 'like', '%' . $search . '%');
+                        });
+                        $subquery->orWhere('phone', 'like', '%' . $search . '%');
+                        $subquery->orWhere('username', 'like', '%' . $search . '%');
                     });
-                	$query->orWhere('phone', 'like', '%'.$search.'%');
-                	$query->orWhere('username', 'like', '%'.$search.'%');
-            	});
+            });
         
         }
 
@@ -357,6 +375,7 @@ class DelegueTable extends DataTableComponent
                 ->orderByDesc('created_at')
             	->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function ($subquery) use ($search) {
+                        $subquery->where('type', '=', 'DELEGUE'); 
                         $subquery->where('reference', 'like', '%'.$search.'%');
                         $subquery->orWhere('lastname', 'like', '%'.$search.'%');
                         $subquery->orWhere('firstname', 'like', '%'.$search.'%');
