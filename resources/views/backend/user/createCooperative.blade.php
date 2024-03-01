@@ -17,21 +17,21 @@
 				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SETBC</b></span> <span class="tx-normal"></span>
                 <br>
                 <p>
-                    Bonjour</b> <br>
-                    Vous avez reçu une nouvelle demande de création d'une nouvelle coopérative <br><br>
+                    Bonjour,<br> <br>
+                    Vous avez reçu une nouvelle demande de création de coopérative <br><br>
                     Nom de la coopérative: {{ $data['name'] }}<br>
                     Sigle : {{ $data['sigle'] }}<br>
                     Matricule : {{ $data['matricule'] }}<br>
 					Numero de Téléphone <b>{{$data['phone']}} <br>
                 </p>
             </div><br>
-            <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;
+            <!-- <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;
             background: #678635;
             padding: 10px;
             border-radius: 5px;
-            text-decoration: none;">Aller au site</a>
+            text-decoration: none;">Aller au site</a> -->
         </div><!-- login-wrapper --><br>
-        <center style="color:#fff">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a> </center>
+        <!-- <center style="color:#fff">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a> </center> -->
     </div><!-- d-flex -->
 
 </body>
