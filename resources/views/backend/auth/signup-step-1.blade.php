@@ -260,10 +260,10 @@
                                 <div class="col-md-6 producers_file">
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="20M" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
+                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
                                         <label for="producers_file" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichiers autorisés xls, csv, xlsx (Taille Maximale 20 Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés xls, csv, xlsx (Taille Maximale 2 Mo)</small>
                                 </div>  
                             </div>
  
@@ -310,6 +310,65 @@
             debounceTimer = setTimeout(() => func.apply(context, args), delay);
         };
     }
+
+        //verification de la taille du fichier des DFE
+        $('#producers_file').change(function(event){
+           
+            const fileDfe = event.target.files[0];
+            const maxSizeDfe = 2 * 1024 *1024;
+
+            if (fileDfe.size > maxSizeDfe) {
+                $('.producers_file').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorproducers_file">La taille maximale du fichier doit être de  2M</div>');
+                // Optionally, you can clear the input field after showing the alert
+                $('#producers_file').val('');
+                $("#valider").attr("disabled", "disabled");
+            }else {
+                // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+                if ($('#errorproducers_file').length) {
+                    $('#errorproducers_file').remove();
+                    $("#valider").removeAttr("disabled");
+                }
+            }
+        });
+
+        //verification de la taille du fichier des DFE
+        $('#photo_dfe').change(function(event){
+           
+           const fileDfe = event.target.files[0];
+           const maxSizeDfe = 2 * 1024 *1024;
+
+           if (fileDfe.size > maxSizeDfe) {
+               $('.photo_dfe').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorphoto_dfe">La taille maximale du fichier doit être de  2M</div>');
+               // Optionally, you can clear the input field after showing the alert
+               $('#photo_dfe').val('');
+               $("#valider").attr("disabled", "disabled");
+           }else {
+               // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+               if ($('#errorphoto_dfe').length) {
+                   $('#errorphoto_dfe').remove();
+                   $("#valider").removeAttr("disabled");
+               }
+           }
+       });
+
+        //verification de la taille du fichier des produceturs
+        $('#photo_commercial_register').change(function(event){
+            const filePhotoCommercialRegister = event.target.files[0];
+            const maxSizePhotoCommercialRegister = 2 * 1024 *1024;
+            if (filePhotoCommercialRegister.size > maxSizePhotoCommercialRegister) {
+
+                $('.photo_commercial_register').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorphoto_commercial_register">La taille maximale du fichier doit être de  2M</div>');
+                // Optionally, you can clear the input field after showing the alert
+                $('#photo_commercial_register').val('');
+                $("#valider").attr("disabled", "disabled");
+            }else{
+                  // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+                if ($('#errorphoto_commercial_register').length) {
+                    $('#errorphoto_commercial_register').remove();
+                    $("#valider").removeAttr("disabled");
+                }
+            }
+        });
  
     // Event handler
     function handleDataInput() {
@@ -498,6 +557,9 @@
                     //formData._token = "{{ csrf_token() }}";
                  
                    
+
+                    
+
                     //envoie des données du formulaire
                     $.ajax({
                         beforeSend: function(xhr) {

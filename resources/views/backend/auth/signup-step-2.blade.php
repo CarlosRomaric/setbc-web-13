@@ -132,7 +132,7 @@
                                     <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
                                 </div>  
                             </div>
-                            <div class="form-group  row my-3" id="input-back-identity-pca">
+                            <div class="form-group picture_back_identity_document_pca row my-3" id="input-back-identity-pca">
                                 <label for="picture_back_identity_document_pca" class="text-blue col-md-6 text-end text-right py-2">Pièce (verso)  : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
@@ -218,7 +218,7 @@
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="portrait_photo_manager"  id="portrait_photo_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
+                                        <input type="file" name="portrait_photo_manager"  id="portrait_photo_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" >
                                         <label for="portrait_photo_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
@@ -241,7 +241,7 @@
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="picture_back_identity_document_manager"  id="picture_back_identity_document_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M">
+                                        <input type="file" name="picture_back_identity_document_manager"  id="picture_back_identity_document_manager" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".pdf, .png, .jepg, .jpg">
                                         <label for="picture_back_identity_document_manager" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg  (Taille maximale 2Mo)</small>
@@ -323,7 +323,7 @@
                                     </div>  
                                 </div>
 
-                                <div class="form-group picture_back_identity_document_focal_point  row my-3" id="input-front-identity-delegue">
+                                <div class="form-group picture_front_identity_document_focal_point  row my-3" id="input-front-identity-delegue">
                                     <label for="" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité  (recto) <i class="text-danger mr-3">*</i> : </label>
                                     <div class="col-md-6 ">
                                         <div class="input-group">
@@ -430,7 +430,101 @@
         // $('#input-back-identity-manager').on('change', function(){
         //     fileBackManager = $(this).dropify('getFile');
         // });
+        $('#picture_front_identity_document_pca').change(function(event){
+           
+           const file = event.target.files[0];
+           const maxSize = 2 * 1024 *1024;
 
+           if (file.size > maxSize) {
+               $('.picture_front_identity_document_pca').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorpicture_front_identity_document_pca">La taille maximale du fichier doit être de  2M</div>');
+               // Optionally, you can clear the input field after showing the alert
+               $('#picture_front_identity_document_pca').val('');
+               $("#valider").attr("disabled", "disabled");
+           }else{
+               // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+               if ($('#errorpicture_front_identity_document_pca').length) {
+                   $('#errorpicture_front_identity_document_pca').remove();
+                   $("#valider").removeAttr("disabled");
+               }
+           }
+       });
+         //verification de la taille du fichier des DFE
+         $('#picture_back_identity_document_pca').change(function(event){
+          
+           const file = event.target.files[0];
+           const maxSize = 2 * 1024 *1024;
+
+           if (file.size > maxSize) {
+               $('.picture_back_identity_document_pca').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorpicture_back_identity_document_pca">La taille maximale du fichier doit être de  2M</div>');
+               // Optionally, you can clear the input field after showing the alert
+               $('#picture_back_identity_document_pca').val('');
+               $("#valider").attr("disabled", "disabled");
+           }else{
+               // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+               if ($('#errorpicture_back_identity_document_pca').length) {
+                   $('#errorpicture_back_identity_document_pca').remove();
+                   $("#valider").removeAttr("disabled");
+               }
+           }
+       });
+
+       $('#portrait_photo_manager').change(function(event){
+          
+          const file = event.target.files[0];
+          const maxSize = 2 * 1024 *1024;
+
+          if (file.size > maxSize) {
+              $('.portrait_photo_manager').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorportrait_photo_manager">La taille maximale du fichier doit être de  2M</div>');
+              // Optionally, you can clear the input field after showing the alert
+              $('#portrait_photo_manager').val('');
+              $("#valider").attr("disabled", "disabled");
+          }else{
+              // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+              if ($('#errorportrait_photo_manager').length) {
+                  $('#errorportrait_photo_manager').remove();
+                  $("#valider").removeAttr("disabled");
+              }
+          }
+      });
+
+      $('#picture_front_identity_document_manager').change(function(event){
+          
+          const file = event.target.files[0];
+          const maxSize = 2 * 1024 *1024;
+
+          if (file.size > maxSize) {
+              $('.picture_front_identity_document_manager').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorpicture_front_identity_document_manager">La taille maximale du fichier doit être de  2M</div>');
+              // Optionally, you can clear the input field after showing the alert
+              $('#picture_front_identity_document_manager').val('');
+              $("#valider").attr("disabled", "disabled");
+          }else{
+              // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+              if ($('#errorpicture_front_identity_document_manager').length) {
+                  $('#errorpicture_front_identity_document_manager').remove();
+                  $("#valider").removeAttr("disabled");
+              }
+          }
+      });
+
+      $('#picture_back_identity_document_manager').change(function(event){
+          
+          const file = event.target.files[0];
+          const maxSize = 2 * 1024 *1024;
+
+          if (file.size > maxSize) {
+              $('.picture_back_identity_document_manager').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorpicture_back_identity_document_manager">La taille maximale du fichier doit être de  2M</div>');
+              // Optionally, you can clear the input field after showing the alert
+              $('#picture_back_identity_document_manager').val('');
+              $("#valider").attr("disabled", "disabled");
+          }else {
+              // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+              if ($('#errorpicture_back_identity_document_manager').length) {
+                  $('#errorpicture_back_identity_document_manager').remove();
+                  $("#valider").removeAttr("disabled");
+              }
+          }
+
+      });
        
 
         //$("#manager_focal_point").click(function(){
