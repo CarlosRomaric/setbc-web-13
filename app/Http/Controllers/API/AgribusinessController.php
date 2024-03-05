@@ -91,12 +91,6 @@ class AgribusinessController extends Controller
 		{
 			$agribusiness_sign = AgribusinessSign::where('phone', '=', $username)->first();
 		}
-		$dateCreationAgribusinessSin = $agribusiness_sign->created_at;
-		if (strtotime($dateCreationAgribusinessSin) > strtotime('2024-02-07')){
-			$phonePos= $agribusiness_sign->phone_pca;
-		}else {
-			$phonePos= $agribusiness_sign->phone;
-		}
 
         $agribusiness = Agribusiness::where('reference', '=', $agribusiness_sign->matricule)->first();
 
@@ -115,7 +109,7 @@ class AgribusinessController extends Controller
 			$agribusiness->departement = $departement->name;
 			$agribusiness->city = $agribusiness_sign->address;
 			//$agribusiness->phone = $agribusiness_sign->phone_pca;
-			$agribusiness->phone = $phonePos;
+			$agribusiness->phone = ($agribusiness_sign->created_at >= "2024-02-07 00:00:00") ? $agribusiness_sign->phone_pca : $agribusiness_sign->phone;			
 			$agribusiness->manager = $agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname;
 			$agribusiness->pos_id = $request->get('posId');
 			$agribusiness->status = 1;
