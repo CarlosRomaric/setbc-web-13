@@ -4,7 +4,8 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-
+use App\Models\Departement;
+use App\Models\Delegation;
 class FarmerArchiveController extends Controller
 {
 
@@ -19,8 +20,12 @@ class FarmerArchiveController extends Controller
     public function index(Request $request)
     {
         $fileName = $request->user()->departement;
-
-        $filePath = storage_path("app/zip-files/farmers/$fileName.zip");
+        $departement=Departement::where('name',$fileName)->get()->first();
+        $delegation_id = $departement->delegation_id;
+        $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
+	    $delegation = $delegation->delegation_name;
+        
+        $filePath = storage_path("app/zip-files/farmers/$delegation.zip");
 
         if (file_exists($filePath)) {
             return response()->download($filePath, $fileName . '.zip', [
