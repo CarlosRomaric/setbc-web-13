@@ -24,6 +24,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
+	$schedule->command('zip:allSealeds')->everyTenMinutes();
+	$schedule->command('zip:purchasesAll')->everyTenMinutes();
         // $schedule->command('inspire')->hourly();
     }
 
