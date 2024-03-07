@@ -38,37 +38,67 @@ class FarmersValidate extends Command
      */
     public function handle()
     {
-        $csvFilePath = storage_path('kycpiece.csv'); // Adjust the file path as needed
+        $csvFilePath = storage_path('farmers_data.csv'); // Adjust the file path as needed
         $file = fopen($csvFilePath, 'r');
         if (!$file) {
             die("Failed to open the CSV file.");
         }
+        $i=0;
 
 
             while (($data = fgetcsv($file)) !== false) {
-                
-                try {
-                    //code...
-                    $data = $data[0];
-                    $data = explode(';',$data);
-                    $matricule = str_replace('"','',$data[8]);
-                    $phone = $data[4];
-                    $phone = str_replace('"','',$phone);
-                    $phone = str_replace('+225','',$phone);
-                    $phone = "99".$phone;
-                    $farmer = Farmer::where('identifier',$matricule)->get()->first();
-                    if(!is_null($farmer))
-                    {
-                        $farmer->phone = $phone;
-                        $farmer->save();
-                    }else{
-                        var_dump($matricule . ' farmer not registered');
-                    }
-                } catch (\Throwable $th) {
+                if($i != 0)
+                {
+                    try {
+                        $data = $data[0];
+                        $data = explode(';',$data);
+                        $matricule = str_replace('"','',$data[0]);
+                        $phone = $data[4];
+                        $phone = str_replace("+","",$phone);
+                        if (substr($phone, 0, 3) === '225') {
+                            $phone = substr($phone, 3); // Remove the first 3 characters
+                        }                    
+                        $farmer = Farmer::where('identifier',$matricule)->get()->first();
+                        
+                        if(!is_null($farmer))
+                        {
+                            if($data[10]=='kyc_sans_pieces')
+                            {
+                                $phone = '99'.$phone;
+                            }
+    
+                            $farmer->phone = $phone;
+                            $farmer->save();
+                            
+                        }else{
+                            var_dump($matricule . ' farmer not registered');
+                            $new_farmer = new Farmer();
+                            $new_farmer->identifier = $matricule;
+                            $new_farmer->firstname = $data[2];
+                            $new_farmer->lastname = $data[3];
+                            $new_farmer->phone = $phone;
 
-                    var_dump($matricule);
-                    var_dump('error');
+                            $dr = $data[9];
+                            if (substr($dr, 0, 3) === 'DR ') {
+                                $dr = substr($dr, 3); // Remove the first 3 characters
+                            }
+
+                            $departement = $data[8];
+                            if (substr($departement, 0, 3) === 'DR ') {
+                                $departement = substr($departement, 3); // Remove the first 3 characters
+                            }
+                            $new_farmer->delegation  = $dr;
+                            $new_farmer->departement = $departement;
+                            $result = $new_farmer->save();
+                        }
+                    } catch (\Throwable $th) {
+                        var_dump('error: ' . $th->getMessage()); // Displaying the error message
+                        var_dump($matricule);
+                        var_dump('error');
+                    }
+                    
                 }
+                $i=$i+1;
                 // Process the data as required
             }
             
