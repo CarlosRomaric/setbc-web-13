@@ -10,8 +10,11 @@ use App\Http\Controllers\Admin\YearController;
 use App\Http\Controllers\Admin\AlertController;
 use App\Http\Controllers\Admin\BuyerController;
 use App\Http\Controllers\Admin\LoginController;
+use App\Http\Controllers\Admin\StatsController;
+use App\Http\Controllers\API\AnalystController;
 use App\Http\Controllers\Admin\FarmerController;
 use App\Http\Controllers\Admin\LogoutController;
+use App\Http\Controllers\Admin\SimboxController;
 use App\Http\Controllers\Admin\DelegueController;
 use App\Http\Controllers\Admin\PisteurController;
 use App\Http\Controllers\Admin\ProfileController;
@@ -22,6 +25,7 @@ use App\Http\Controllers\Admin\UserRoleController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\ChargementController;
 use App\Http\Controllers\Admin\DelegationController;
+use App\Http\Controllers\Admin\DepotventeController;
 use App\Http\Controllers\Admin\MagasinierController;
 use App\Http\Controllers\Admin\PermissionController;
 use App\Http\Controllers\Admin\DelegueSaveController;
@@ -35,9 +39,6 @@ use App\Http\Controllers\Admin\ChargementItemController;
 use App\Http\Controllers\Admin\PaiementFailedController;
 use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Tools\AuthentificationLogController;
-use App\Http\Controllers\Admin\DepotventeController;
-use App\Http\Controllers\Admin\SimboxController;
-use App\Http\Controllers\API\AnalystController;
 
 /*
 |--------------------------------------------------------------------------
@@ -82,6 +83,13 @@ Route::name('backend.')->group(function () {
         Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
         Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
         Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
+
+        Route::get('/calculate-total-purchase-weight', [StatsController::class,'calculateTotalPurchaseWeight']);
+        Route::get('/calculate-number-bags', [StatsController::class,'calculateTotalnumberBags']);
+        Route::get('/calculate-total-purchases', [StatsController::class,'calculateTotalPurchase']);
+        Route::get('/calculate-total-purchases-day', [StatsController::class,'calculateTotalPurchaseWeightDay']);
+        Route::get('/calculate-total-purchases-month', [StatsController::class,'calculateTotalPurchaseWeightMonth']);
+        Route::get('/calculate-achat-attendue', [StatsController::class,'calculateTotalPurchaseWeightMonth']);
 
         Route::get('analyst',[AnalystController::class,'index']);
         Route::get('/cooperative/rejet',[LoginController::class,'reject']);

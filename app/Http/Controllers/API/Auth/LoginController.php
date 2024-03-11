@@ -37,9 +37,11 @@ class LoginController extends Controller
             return $this->sendLockoutResponse($request);
         }
         $exept = ["panelys","ccc"];
+        
         $version_app = $request->header('version-app');
-	$version_app = str_replace("QA","",$version_app);
-	$version_app = str_replace("PROD","",$version_app);
+        $version_app = str_replace("QA","",$version_app);
+        $version_app = str_replace("PROD","",$version_app);
+
         if($version_app != 'V 1.17.2 ' && !in_array($request->login,$exept))
         {
             return response()->json([
