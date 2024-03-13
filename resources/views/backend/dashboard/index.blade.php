@@ -1268,6 +1268,7 @@ $(document).ready(function() {
             console.error('Erreur :', error);
         }
     });
+    
 
 });
 </script>
