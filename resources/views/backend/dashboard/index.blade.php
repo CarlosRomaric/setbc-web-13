@@ -40,7 +40,9 @@
                             <p class="text-xs  uppercase g">Total acheté: </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
-                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1>
+                                    <h1 class="text-base font-semibold g-title-s" id="loading-message-total-weight">Chargement en Cours...</h1>
+                                    <h1 class="text-base font-semibold g-title-s" id="result-container-total-weight"></h1>
+                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
                                 </div> 
                             </div>
                         </div>
@@ -55,7 +57,9 @@
                             <p class="text-xs  uppercase g">Nombre de sacs: </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
-                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1>
+                                    <h1 class="text-base font-semibold g-title-s" id="loading-message-bags">Chargement en cours...</h1>
+                                    <h1 class="text-base font-semibold g-title-s" id="result-bags-container"></h1>
+                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1> -->
                                 </div> 
                             </div>
                         </div>
@@ -94,7 +98,9 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total acheté du jour</p>
                             <div class="flex items-center space-x-2">
-                                <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_day_weight'] }} <small>T</small></h1>
+                                <!-- <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_day_weight'] }} <small>T</small></h1> -->
+                                <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-day-weight">Chargement en cours ...</h1>
+                                <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-day-weight" ><small>T</small></h1>
                             </div>
                         </div>
                     </div>
@@ -121,7 +127,9 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Total acheté du mois</p>
                             <div class="flex items-center space-x-2 ">
-                                <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_month_weight'] }} <small>T</small></h1>
+                                <!-- <h1 class="text-xl font-semibold g-title-s">{{ $data['total_purchase_month_weight'] }} <small>T</small></h1> -->
+                                <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases-month-weight" >Chargement en cours ... <small>T</small></h1>
+                                <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases-month-weight" ></h1>
                             </div>
                         </div>
                     </div>
@@ -159,7 +167,9 @@
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-l">Nombre de transactions</p>
                                 <div class="flex items-center space-x-2">
-                                    <h1 class="text-xl font-semibold g-title-s" >{{ $data['total_purchase'] }}</h1>
+                                    <!-- <h1 class="text-xl font-semibold g-title-s" >{{ $data['total_purchase'] }}</h1> -->
+                                    <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases">Chargement en cours...</h1>
+                                    <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases" ></h1>
                                 </div>
                             </div>
 
@@ -195,7 +205,9 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-sd">Pourcentage acheté / Quantité attendue</p>
                         <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold g-title-sd">{{ $data['achat_attendue'] }} <sup><small>%</small></sup><small>&nbsp;</small></h1>
+                            <!-- <h1 class="text-xl font-semibold g-title-sd">{{ $data['achat_attendue'] }} <sup><small>%</small></sup><small>&nbsp;</small></h1> -->
+                            <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-achat-attentude">Chargement en cours... </h1>
+                            <h1 class="text-xl font-semibold g-title-sd" id="result-container-achat-attendue"></h1>
                         </div>
                     </div>
                 </div>
@@ -996,7 +1008,12 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.css" rel="stylesheet" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
+    
+    <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script>
+
     <script>
+
+
         function name(params) {
 
         }
@@ -1131,5 +1148,129 @@
         });
 
     </script>
+    
+    <!-- Ajoutez ceci dans votre vue Blade ou un fichier JS séparé -->
+
+<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+
+<script>
+$(document).ready(function() {
+    // Afficher le message de chargement
+    $('#loading-message-total-weight').html('Chargement en cours...');
+
+    // Faire la requête AJAX
+    $.ajax({
+        url: '/calculate-total-purchase-weight',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-total-weight').html(data.result + ' T');
+
+            // Masquer le message de chargement
+            $('#loading-message-total-weight').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    // Afficher le message de chargement
+    $('#loading-message-bags').html('Chargement en cours...');
+
+    // Faire la requête AJAX
+    $.ajax({
+        url: '/calculate-number-bags',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-bags-container').html(data.result);
+
+            // Masquer le message de chargement
+            $('#loading-message-bags').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('#loading-messages-total-purchases').html('Chargement en cours...');
+
+    // Faire la requête AJAX
+
+    $.ajax({
+        url: '/calculate-total-purchases',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-total-purchases').html(data.result);
+
+            // Masquer le message de chargement
+            $('#loading-messages-total-purchases').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('#loading-total-purchases-day-weight').html('Chargement en cours ....');
+
+    $.ajax({
+        url: '/calculate-total-purchases-day',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-total-purchases-day-weight').html(data.result + ' T');
+
+            // Masquer le message de chargement
+            $('#loading-messages-total-purchases-day-weight').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('#loading-total-purchases-month-weight').html('Chargement en cours ....');
+
+    $.ajax({
+        url: '/calculate-total-purchases-month',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-total-purchases-month-weight').html(data.result + ' T');
+
+            // Masquer le message de chargement
+            $('#loading-messages-total-purchases-month-weight').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('#loading-messages-achat-attentude').html('Chargement en cours ...');
+   
+    $.ajax({
+        url: '/calculate-achat-attendue',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-achat-attendue').html(data.result + ' <sup><small>%</small></sup><small>&nbsp;</small>');
+
+            // Masquer le message de chargement
+            $('#loading-messages-achat-attentude').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+    
+
+});
+</script>
 
 @endpush

@@ -403,13 +403,14 @@ class DashboardController extends Controller
         };
 
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-
-            return $this->year->purchases->reduce(function ($total, $purchase) {
+           
+            $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0));
             }, 0);
-
+            
+            return  $total_purchases_weight;
         } elseif(auth()->user()->type == 'DELEGATION') {
             return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
                 return $total + $agribusiness->users->reduce(function ($total, $users) {
@@ -431,6 +432,12 @@ class DashboardController extends Controller
             }, 0);
         }
     }
+
+
+
+ 
+
+   
 
     public function actual_stock(){
 
