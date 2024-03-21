@@ -65,7 +65,8 @@ class Kernel extends HttpKernel
         'throttle' => \Illuminate\Routing\Middleware\ThrottleRequests::class,
         'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
         'custom_rate_limiter' => \App\Http\Middleware\PreventSameRequest::class,
-        'custom_rate_limiter_sync' => \App\Http\Middleware\PreventSameRequestSync::class
+        'custom_rate_limiter_sync' => \App\Http\Middleware\PreventSameRequestSync::class,
+        'custom_rate_limiter_dv'=> \App\Http\Middleware\PreventSameRequestDepotVente::class
 
     ];
 

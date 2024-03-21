@@ -59,7 +59,7 @@ class createSealedsZipsSeriesByDepartement extends Command
                     '8396e13e-7021-4c1b-ad51-f5897265d5bd'
                 ],
                 'ABOISSO'=>[
-			'12e456a1-fe33-4d8d-b397-b97973f18c91'
+			        '12e456a1-fe33-4d8d-b397-b97973f18c91'
                 ],
                 'AGBOVILLE'=>[
 	                    '83042684-22e6-4456-a7a8-c21c44a75c94'
@@ -70,7 +70,7 @@ class createSealedsZipsSeriesByDepartement extends Command
                 'DALOA'=>[
                     'b3d45edf-75a4-428f-97e4-1dc3c6657e97',
                     '9e299885-3f1f-4109-8211-d4ae50b0b041',
-                    '9d5ae188-1c47-4ddc-b277-66b2a5c34653'
+                    '9d5ae188-1c47-4ddc-b277-66b2a5c34653',
                 ],
                 'DIVO'=>[
                     '64a55a31-a501-4562-bea9-f72bb2b6ebee',
@@ -103,7 +103,7 @@ class createSealedsZipsSeriesByDepartement extends Command
 
 
 
-            $sealeds = Sealed::whereIn("lot_id",$lots[$dr])->orderBy('code','asc')->limit(508000)->get()->toArray();
+            $sealeds = Sealed::whereIn("lot_id",$lots[$dr])->orderBy('code','asc')->limit(100)->get()->toArray();
             $groups = array_chunk($sealeds, 64);
             $encodedGroups = [];
             foreach ($groups as $group) {
@@ -113,11 +113,16 @@ class createSealedsZipsSeriesByDepartement extends Command
                 }
                 $binaryString = strrev($binaryString);
                 $value = bindec($binaryString);
-		$value = sprintf('%d', $value);
+		        $value = sprintf('%d', $value);
+                // If the most significant bit is set, add a high-order bit to make it positive
+                if ($value < 0) {
+                    $value = $value & PHP_INT_MAX;
+                }
                 //$value = dechex((int)$value);
                 $encodedGroups[]=$value;
     
             }
+            dd($encodedGroups);
 
             (new CreateZipFileFromQuery())->run($encodedGroups, $dr, "zip-files/sealeds/series");
             var_dump($dr . " Series Zipped File was created Successfully");

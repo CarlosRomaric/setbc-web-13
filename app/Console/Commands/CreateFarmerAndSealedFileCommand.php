@@ -2,7 +2,7 @@
 
 namespace App\Console\Commands;
 
-use App\Models\Departement;
+use App\Models\Delegation;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 
@@ -38,32 +38,20 @@ class CreateFarmerAndSealedFileCommand extends Command
      */
     public function handle()
     {
-        // Get all departments
-        $departments = Departement::query()
-            ->whereNotNull('name')
-            ->get();
+        $delegations = Delegation::all();
 
         $type = $this->option('type');
 
         try {
-            foreach ($departments as $department) {
-                $this->info("Department ".$department->name .":");
+            foreach ($delegations as $delegation) {
+                $this->info("Department ".$delegation->delegation_name .":");
 
                 if (in_array($type, ['all', 'farmer'])) {
                     Artisan::call('zip:farmer', [
-                        '--departement' => $department->name
+                        '--departement' => $delegation->delegation_name
                     ]);
                 }
-                $this->info("Farmers of ".$department->name ." has been zipped successfully.");
-
-                if (in_array($type, ['all', 'sealed'])) {
-                    Artisan::call('zip:sealed', [
-                        '--departement' => $department->name
-                    ]);
-                }
-
-                $this->info("Sealeds of ".$department->name ." has been zipped successfully.");
-
+                $this->info("Farmers of ".$delegation->delegation_name ." has been zipped successfully.");
             }
 
             $this->info("The zip files for 'farmers' and 'sealeds' were created successfully.");

@@ -22,9 +22,9 @@ class PreventSameRequestSync
      */
     public function handle(Request $request, Closure $next)
     {
-	Log::info("Received at: ". Carbon::now());
-	$randomNumber = mt_rand(1, 99) / 100;
-	usleep($randomNumber*100000);
+        Log::info("Received at: ". Carbon::now());
+        $randomNumber = mt_rand(1, 99) / 100;
+        usleep($randomNumber*100000);
         $key = $request->input('farmer_id');
         $maxRequests = 1; // Adjust as needed
         $expirationSeconds = 120; // Adjust as needed
@@ -88,7 +88,7 @@ class PreventSameRequestSync
                 'j.ehui@panelys.com',
                 'f.kouadio@panelys.com',
                 'c.nguetta@panelys.com',
-		's.ehui@panelys.com'
+		        's.ehui@panelys.com'
 
                 ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });

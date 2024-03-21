@@ -74,7 +74,7 @@ class CreateSealed extends Command
 
             $sealed = new Sealed;
             $paddedNumber = str_pad($i, 6, "0", STR_PAD_LEFT);
-            $sealed->code = $start.$paddedNumber;
+        $sealed->code = $start.$paddedNumber;
             $sealed->sealed_badge_id = $sealed_badge_id;
             $sealed->statut = 'NO USED';
             $sealed->lot_id = $lot_id;
