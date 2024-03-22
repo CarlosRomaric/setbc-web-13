@@ -36,9 +36,9 @@ class LoginController extends Controller
 {
     use CredentialsTrait, ThrottlesLogins;
 
-    public $maxAttempts = 5;
+    public $maxAttempts = 500;
 
-    public $decayMinutes = 10;
+    public $decayMinutes = 1;
 
     public function showLoginForm()
     {
@@ -232,6 +232,12 @@ class LoginController extends Controller
         $raison = $request->get('raison');
 
         $agribusiness_sign = AgribusinessSign::where('phone_pca',$phone)->get()->first();
+
+        if(is_null($agribusiness_sign))
+        {
+            $agribusiness_sign = AgribusinessSign::where('phone',$phone)->get()->first();
+        }
+
         if(!is_null($agribusiness_sign))
         {
             $data = $agribusiness_sign->toArray();

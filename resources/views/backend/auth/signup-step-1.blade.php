@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/Dropify/0.2.2/css/dropify.css" integrity="sha512-In/+MILhf6UMDJU4ZhDL0R0fEpsp4D3Le23m6+ujDWXwl3whwpucJG1PEmI3B07nyJx+875ccs+yX2CqQJUxUw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/css/all.min.css" integrity="sha512-SzlrxWUlpfuzQ+pcUCosxcglQRNAq/DZjVsC0lE40xsADsfeQoEypE+enwcOiGjk/bSuGGKHEyjSoQ1zVisanQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
-
+ 
     <link
     rel="stylesheet"
     href="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.15.2/css/selectize.default.min.css"
@@ -20,9 +20,9 @@
     crossorigin="anonymous"
     referrerpolicy="no-referrer"
     />
-
+ 
    
-
+ 
     <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script>
     <script src="https://www.google.com/recaptcha/api.js" async defer></script>
     <!-- <link href="{{ asset('assets/select-multiple/css/mobiscroll.jquery.min.css') }}" rel="stylesheet" />
@@ -33,7 +33,7 @@
     crossorigin="anonymous"
     referrerpolicy="no-referrer"
     ></script>
-
+ 
     <script src="
     https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.all.min.js
     "></script>
@@ -41,7 +41,7 @@
     https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css
     " rel="stylesheet">
     <link href="{{ asset('assets/css/formCoop.css') }}" rel="stylesheet">
-    
+   
 </head>
 <body>
     <div class="container">
@@ -49,23 +49,23 @@
          <div class="mt-3">
             <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ</h4>
             <div class="text-green row">
-                
+               
                 <form id="formCoop" method="post" enctype="multipart/form-data" >
                 @csrf
                     <div class="row">
-
+ 
                         <div class="row my-4">
                             <div class="col col-md-1">
                                 <label class=" inline-block" >Coopérative</label>
                             </div>
                             <div class="col-md-11">
                                 <hr class="text-green">
-                            </div> 
+                            </div>
                         </div>
                        
-
+ 
                         <div class="col col-md-6">
-
+ 
                             <div class="form-group row my-3">
                                 <label for="matricule" class="text-blue col-md-6 text-end text-right py-2">Matricule <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 matricule">
@@ -74,7 +74,7 @@
                                 </div>
                                 <div id="matriculeError" class="col-md-6 offset-md-6 text-danger"></div>
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="name" class="text-blue col-md-6 text-end text-right py-2">Dénomination  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 name" >
@@ -82,7 +82,7 @@
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="sigle" class="text-blue col-md-6 text-end text-right py-2">Sigle  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 sigle">
@@ -90,9 +90,9 @@
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
-                          
-
+ 
+                         
+ 
                             <div class="form-group  row my-3">
                                 <label for="delegation_id" class="text-blue col-md-6 text-end text-right py-2">Délégation régionale <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 delegation_id">
@@ -105,7 +105,7 @@
                                     <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="departement_id" class="text-blue col-md-6 text-end text-right py-2">Département du siège <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 departement">
@@ -115,7 +115,7 @@
                                     <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="sous_prefecture" class="text-blue col-md-6 text-end text-right py-2">Sous-préfecture du siège <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 sous_prefecture">
@@ -123,7 +123,7 @@
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="area" class="text-blue col-md-6 text-end text-right py-2">Adresse physique <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 area">
@@ -131,7 +131,7 @@
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="address" class="text-blue col-md-6 text-end text-right py-2">Adresse postale <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 address">
@@ -139,21 +139,21 @@
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
+ 
                          
-
-                          
+ 
+                         
                         </div>
-
+ 
                         <div class="col col-md-6">
-
-                          
-
+ 
+                         
+ 
                             <div class="form-group  row my-3">
                                 <label for="" class="text-blue col-md-6 text-end text-right py-2">Liste des certifications <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 certification_id" >
                                     <select  id="select-certification" multiple name="certification_id[]" class="input-custom demo-default">
-                                            
+                                           
                                         @foreach ($certifications as $certification )
                                             <option   value="{{ $certification->id  }}">{{ $certification->name }} </option>
                                         @endforeach
@@ -161,9 +161,9 @@
                                     <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon-selectize-certification" alt="Icône">
                                 </div>  
                             </div>
-
-                            
-
+ 
+                           
+ 
                             <div class="form-group  row my-3">
                                 <label for="choice_bank" class="text-blue col-md-6 text-end text-right py-2">Liste des banques <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 choice_bank" >
@@ -171,7 +171,7 @@
                                     <select id="select-bank"  multiple name="choice_bank[]"class="input-custom demo-default">
                                        
                                         <option   value="SGCI">SGCI</option>
-                                        <option   value="BACI">	BACI</option>
+                                        <option   value="BACI"> BACI</option>
                                         <option   value="BBG-CI">BBG-CI</option>
                                         <option   value="ECOBANK CI">ECOBANK CI</option>
                                         <option   value="NSIA BANQUE">NSIA BANQUE</option>
@@ -203,9 +203,9 @@
                                     <small class="text-gray">(3 choix maximum) </small>
                                 </div>  
                             </div>
-
+ 
                            
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="photo_commercial_register" class="text-blue col-md-6 text-end text-right py-2">Registre de commerce <i class="text-danger mr-3">*</i> : </label>
                                 <div class="col-md-6 photo_commercial_register">
@@ -217,7 +217,7 @@
                                     <small class="text-gray">Fichiers autorisés png, jpg, jpeg, pdf  (Taille maximale 2 Mo)</small>
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="photo_dfe" class="text-blue col-md-6 text-end text-right py-2">DFE <i class="text-danger mr-3">*</i> : </label>
                                 <div class="col-md-6 photo_dfe">
@@ -229,7 +229,7 @@
                                     <small class="text-gray">Fichiers autorisés png, jpg, jpeg, pdf  (Taille maximale 2 Mo)</small>
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="sections_number" class="text-blue col-md-6 text-end text-right py-2">Nombre de sections <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 sections_number">
@@ -237,7 +237,7 @@
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="delegue_number" class="text-blue col-md-6 text-end text-right py-2">Nombre  de délégués  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 delegue_number">
@@ -245,7 +245,7 @@
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
+ 
                             <div class="form-group  row my-3">
                                 <label for="producers_number" class="text-blue col-md-6 text-end text-right py-2">Nombre de producteurs <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 producers_number">
@@ -253,45 +253,45 @@
                                     <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
-
-
+ 
+ 
                             <div class="form-group  row my-3">
                                 <label for="producers_file" class="text-blue col-md-6 text-end text-right py-2">Fichier des producteurs : </label>
                                 <div class="col-md-6 producers_file">
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="20M" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
+                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
                                         <label for="producers_file" class="input-group-text border-0 text-white bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichiers autorisés xls, csv, xlsx (Taille Maximale 20 Mo)</small>
+                                    <small class="text-gray">Fichiers autorisés xls, csv, xlsx (Taille Maximale 2 Mo)</small>
                                 </div>  
                             </div>
-
-                            
+ 
+                           
                         </div>
-
+ 
                         <div class="col-md-5 text-center offset-md-4 py-5" >
-                    
+                   
                                 <button id="valider" type="button" class="btn btn-primary btn-block">
                                     <span  id="loader" class="loader  text-center" style="display:none;"></span>
-                                    <b id="btn-text" class="">Continuer</b> 
+                                    <b id="btn-text" class="">Continuer</b>
                                 </button>
-                                
+                               
                         </div>
-                    
+                   
                 </form>
             </div>
          </div>
     </div>
-    
+   
 </body>
 <script src="{{ asset('js/app.js') }}"></script>
-
+ 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Dropify/0.2.2/js/dropify.js" integrity="sha512-hJsxoiLoVRkwHNvA5alz/GVA+eWtVxdQ48iy4sFRQLpDrBPn6BFZeUcW4R4kU+Rj2ljM9wHwekwVtsb0RY/46Q==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery.inputmask/5.0.7/jquery.inputmask.min.js" integrity="sha512-jTgBq4+dMYh73dquskmUFEgMY5mptcbqSw2rmhOZZSJjZbD2wMt0H5nhqWtleVkyBEjmzid5nyERPSNBafG4GQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script src="https://www.google.com/recaptcha/api.js"></script>
-
+ 
 <script>
    function onSubmit(token) {
      document.getElementById("demo-form").submit();
@@ -299,7 +299,7 @@
 </script>
 <script>
     $(document).ready(()=>{
-
+ 
     // Debounce function
     function debounce(func, delay) {
         let debounceTimer;
@@ -311,24 +311,90 @@
         };
     }
 
+        //verification de la taille du fichier des DFE
+        $('#producers_file').change(function(event){
+           
+            const fileDfe = event.target.files[0];
+            const maxSizeDfe = 2 * 1024 *1024;
+
+            if (fileDfe.size > maxSizeDfe) {
+                $('.producers_file').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorproducers_file">La taille maximale du fichier doit être de  2M</div>');
+                // Optionally, you can clear the input field after showing the alert
+                $('#producers_file').val('');
+                $("#valider").attr("disabled", "disabled");
+            }else {
+                // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+                if ($('#errorproducers_file').length) {
+                    $('#errorproducers_file').remove();
+                    $("#valider").removeAttr("disabled");
+                }
+            }
+        });
+
+        //verification de la taille du fichier des DFE
+        $('#photo_dfe').change(function(event){
+           
+           const fileDfe = event.target.files[0];
+           const maxSizeDfe = 2 * 1024 *1024;
+
+           if (fileDfe.size > maxSizeDfe) {
+               $('.photo_dfe').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorphoto_dfe">La taille maximale du fichier doit être de  2M</div>');
+               // Optionally, you can clear the input field after showing the alert
+               $('#photo_dfe').val('');
+               $("#valider").attr("disabled", "disabled");
+           }else {
+               // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+               if ($('#errorphoto_dfe').length) {
+                   $('#errorphoto_dfe').remove();
+                   $("#valider").removeAttr("disabled");
+               }
+           }
+       });
+
+        //verification de la taille du fichier des produceturs
+        $('#photo_commercial_register').change(function(event){
+            const filePhotoCommercialRegister = event.target.files[0];
+            const maxSizePhotoCommercialRegister = 2 * 1024 *1024;
+            if (filePhotoCommercialRegister.size > maxSizePhotoCommercialRegister) {
+
+                $('.photo_commercial_register').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorphoto_commercial_register">La taille maximale du fichier doit être de  2M</div>');
+                // Optionally, you can clear the input field after showing the alert
+                $('#photo_commercial_register').val('');
+                $("#valider").attr("disabled", "disabled");
+            }else{
+                  // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
+                if ($('#errorphoto_commercial_register').length) {
+                    $('#errorphoto_commercial_register').remove();
+                    $("#valider").removeAttr("disabled");
+                }
+            }
+        });
+ 
     // Event handler
     function handleDataInput() {
         const matriculeInput = $('#matriculeInput');
         const matriculeValue = matriculeInput.val().trim();
         const matriculeError = $('#matriculeError');
-
+ 
         // Définir une expression régulière pour le format SC suivi de 6 chiffres
         var regex = /^SC\d{6}$/;
-     if (matriculeValue !== '') {
+        if (matriculeValue !== '') {
             if (regex.test(matriculeValue)) {
                 matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
                 matriculeError.removeClass('error-message');
-
+                $("#valider").removeAttr("disabled");
+            }else {  
+                $("#valider").attr("disabled", "disabled");
+                matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
+                matriculeError.addClass('error-message');
+            }
+               
+ 
             $.ajax({
                 url: '/api/checkSession/'+matriculeValue,
                 type: 'get',
                 data: { matricule: matriculeValue },
-                
+               
                 success: function(response) {
                     // Handle response
                     // if(response.checkRequest=="ok"){
@@ -346,29 +412,27 @@
                     //                 }
                     //             });
                     // }
-                    
-
+                   
+ 
                     if(response==true)
                     {
                         window.location="/inscription_?matricule=formCoop:"+matriculeValue
                     }
                 }
             });
-            }else {
-                matriculeError.text('Le matricule doit commencer par "SC" suivi de 6 chiffres.');
-                matriculeError.addClass('error-message');
-            }
-
+           
+ 
         } else {
+            $("#valider").removeAttr("disabled");
             matriculeError.text(''); // Effacer le message d'erreur s'il était affiché
             matriculeError.removeClass('error-message');
         }
     }
-
+ 
     // Attach events with debounce
     $('#matriculeInput').on('keyup', debounce(handleDataInput, 500));
     $('#matriculeInput').on('blur', handleDataInput);
-
+ 
        
         $('.select2').select2({
             sorter: data => data.sort((a, b) => a.text.localeCompare(b.text)),
@@ -376,13 +440,13 @@
         $('.bank-multiple').select2({
             maximumSelectionLength: 3
         });
-
+ 
         $(".ci-phone").inputmask("99 99 99 99 99",{placeholder:""});
         Inputmask().mask(".birth");
-
+ 
         $(".ci-number").inputmask("99",{placeholder:""});
         Inputmask().mask(".birth");
-
+ 
         $('.dropify').dropify({
             messages: {
                 default: 'Glissez-déposez un fichier ici ou cliquez',
@@ -391,23 +455,23 @@
                 error:   'Désolé, le fichier trop volumineux'
             }
         });
-
+ 
         var fileFrontManager = '';
         var fileBackManager = '';
-
+ 
         $('#input-front-identity-manager').on('change', function(){
             fileFrontManager = $(this).dropify('getFile');
-
+ 
         });
-
+ 
         $('#input-back-identity-manager').on('change', function(){
             fileBackManager = $(this).dropify('getFile');
         });
-
+ 
        
-
+ 
         $("#manager_focal_point").click(function(){
-
+ 
            
                 if($(this).prop('checked')){
                     $('#focal_point').hide();
@@ -416,26 +480,26 @@
                     // var phonecoop = $("#phonecoop").val();
                     // var coopemail = $("#coopemail").val();
                     // var coopcity = $("#coopcity").val();
-
+ 
                     // $('#deleguefirstname').val(managername).prop('disabled', true);
                     // $('#deleguelastname').val(managerlastname).prop('disabled', true);
                     // $('#deleguecontact').val(phonecoop).prop('disabled', true);
                     // $('#delegueemail').val(coopemail).prop('disabled', true);
-
+ 
                     // $('#input-front-identity-delegue').parent().hide();
                     // $('#input-back-identity-delegue').parent().hide();
                 }
-
+ 
                 $(this,'#coopcity').on('change', function() {
-                    
-
+                   
+ 
                     if($('#manager_focal_point').prop('checked') && $('#coopcity').val() !=null){
                         var valeur = $('#coopcity').val();
                         if($('select option[value="'+ valeur+'"]').length > 0){
                             $('select').val(valeur).trigger('change');
                         }
                     }
-                    
+                   
                 });
            
                 if(!$(this).prop('checked')){
@@ -444,15 +508,15 @@
                     // $('#deleguecontact').val('').prop('disabled', false);
                     // $('#delegueemail').val('').prop('disabled', false);
                     // $('#deleguecity').val('').prop('disabled', false);
-
+ 
                     // $('#input-front-identity-delegue').parent().show();
                     // $('#input-back-identity-delegue').parent().show();
                     $('#focal_point').show();
                 }
         });
-
+ 
         $('#delegation_id').on('change', function(e) {
-
+ 
             $.ajaxSetup({
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
@@ -465,7 +529,7 @@
            $.ajax({
                url: _url,
                type: "POST",
-               timeout: 0, 
+               timeout: 0,
                data: {
                 "_token": "{{ csrf_token() }}",
                 "delegation_id": delegation_id
@@ -479,20 +543,23 @@
                }
            })
        });
-
+ 
                 $("#valider").click(function(){
-                    
+                   
                     $("#valider").prop("disabled", true);
                     $("#btn-text").text("Chargement en cours...");
                     $("#btn-text").show();
                     $("#loader").show(); // Afficher le loader
-
+ 
                     var formCoop = $('#formCoop');
-
+ 
                     var formData = new FormData(formCoop[0]);//creer un objet FormData pour contenir les données du formulaire
                     //formData._token = "{{ csrf_token() }}";
+                 
+                   
+
                     
-                    
+
                     //envoie des données du formulaire
                     $.ajax({
                         beforeSend: function(xhr) {
@@ -500,12 +567,12 @@
                         },
                         url: "{{ route('backend.auth.signup-step-1') }}" ,// Remplacez ceci par l'URL de votre action Laravel
                         type: 'POST',
-                        data: formData, 
+                        data: formData,
                         dataType: 'json',
-                        cache: false, 
+                        cache: false,
                         contentType: false,
                         processData: false,
-
+ 
                         success: function(response){
                             formCoop[0].reset();
                             window.location = "{{ route('backend.auth.showSignUpFormCoop-2') }}";
@@ -521,17 +588,17 @@
                             //     }
                             // });
                         },
-
+ 
                         error: function(xhr, status, error) {
                                 $("#valider").prop("disabled", false);
                                 $("#btn-text").text("Continuer");
                                 $("#loader").hide(); // Afficher le loader
-
+ 
                                 // Supprimer tous les messages d'erreur existants
                                 $('[id^=error]').remove();
-
+ 
                                 var err = eval("(" + xhr.responseText + ")");
-                                
+                               
                                 // Vérifier si la session a expiré (statut 419)
                                 if (xhr.status == 419) {
                                     // Afficher un popup SweetAlert pour informer l'utilisateur
@@ -553,7 +620,7 @@
                                         'Veuillez renseigner les champs obligatoires du formulaire.',
                                         'error'
                                     );
-
+ 
                                     // Afficher les erreurs spécifiques aux champs
                                     $.each(err.errors, function(index, value){
                                         var errorDiv = $('#error' + index);
@@ -563,14 +630,14 @@
                                             $('.'+index+'').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="error'+index+'">' + value + '</div>');
                                         }
                                     });
-
+ 
                                     window.scrollTo(0, 0); // Faites défiler la page vers le haut
                                 }
                             }
-
+ 
                     });
                 });
-
+ 
         $('#type_piece_pca').change(function(){
             if($(this).val() === 'Autres'){
                 // $('#input-back-identity-manager-label').parent().hide();
@@ -582,7 +649,7 @@
                 $('#input-back-identity-pca').show()
             }
         });
-
+ 
         $('#type_piece_gerant').change(function(){
             if($(this).val() === 'Autres'){
                 // $('#input-back-identity-manager-label').parent().hide();
@@ -594,7 +661,7 @@
                 $('#input-back-identity-manager').show()
             }
         });
-
+ 
         $('#type_piece_delegue').change(function(){
             if($(this).val() === 'Autres'){
                 $('#input-back-identity-delegue-label').hide();
@@ -605,13 +672,13 @@
             }
         });
     });
-
-
-
-
-
+ 
+ 
+ 
+ 
+ 
     var inputSectionNumber = $('#sections_number');
-
+ 
     // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
     inputSectionNumber.on('keypress', function(event) {
         var charCode = (event.which) ? event.which : event.keyCode;
@@ -620,16 +687,16 @@
         event.preventDefault(); // Empêche la saisie du caractère
         }
     });
-
+ 
    
-
+ 
     // Fonction pour ajouter des séparateurs de milliers
     function numberWithCommas(value) {
         return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     }
-
+ 
      var inputProducersNumber = $('#producers_number');
-
+ 
     // // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
     // inputProducersNumber.on('keypress', function(event) {
     //     var charCode = (event.which) ? event.which : event.keyCode;
@@ -638,20 +705,20 @@
     //     event.preventDefault(); // Empêche la saisie du caractère
     //     }
     // });
-
+ 
     inputProducersNumber.on('input', function() {
         // Supprimez tous les caractères non numériques
         var numericValue = $(this).val().replace(/\D/g, '');
-
+ 
         // Formatez avec le séparateur de milliers
         var formattedValue = numberWithCommas(numericValue);
-
+ 
         // Mettez à jour la valeur du champ
         $(this).val(formattedValue);
     });
-
+ 
     var inputDelegueNumber = $('#delegue_number');
-
+ 
     // // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
     // inputDelegueNumber.on('keypress', function(event) {
     //     var charCode = (event.which) ? event.which : event.keyCode;
@@ -660,23 +727,23 @@
     //     event.preventDefault(); // Empêche la saisie du caractère
     //     }
     // });
-
+ 
     inputDelegueNumber.on('input', function() {
         // Supprimez tous les caractères non numériques
         var numericValue = $(this).val().replace(/\D/g, '');
-
+ 
         // Formatez avec le séparateur de milliers
         var formattedValue = numberWithCommas(numericValue);
-
+ 
         // Mettez à jour la valeur du champ
         $(this).val(formattedValue);
     });
-
+ 
     $('#coopemail').on('input', function() {
         var email = $(this).val();
         var emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
         var errorCoopEmailContainer = $('#errorCoopEmailContainer');
-        
+       
         if (email === '') {
             errorCoopEmailContainer.text('');
         }
@@ -688,31 +755,31 @@
           errorCoopEmailContainer.text('Adresse e-mail invalide');
         }
     });
-
+ 
     $('#email_pca').on('input', function() {
         var email = $(this).val();
         var emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
         var errorEmailPcaContainer = $('#errorEmailPcaContainer');
-        
+       
         if (email === '') {
             errorEmailPcaContainer.text('');
         }
         else if (emailRegex.test(email)) {
           $(this).removeClass('invalid').addClass('valid');
           errorEmailPcaContainer.text('');
-
+ 
         } else {
           $(this).removeClass('valid').addClass('invalid');
           errorEmailPcaContainer.text('Adresse e-mail invalide');
         }
     });
-
-
+ 
+ 
     $('#delegueemail').on('input', function() {
         var email = $(this).val();
         var emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
         var errorContainerDelegue = $('#errorDelegueContainer');
-        
+       
         if (email === '') {
             errorContainerDelegue.text('');
         }
@@ -724,7 +791,7 @@
           errorContainerDelegue.text('Adresse e-mail invalide');
         }
     });
-
+ 
         var eventHandler = function(name) {
                 return function() {
                     $('#log').append('<div><span class="name">' + name + '</span></div>');
@@ -743,10 +810,10 @@
             onBlur          : eventHandler('onBlur'),
             onInitialize    : eventHandler('onInitialize'),
         });
-
+ 
         $('#select-bank').selectize({ maxItems: 3 });
         $('#select-certification').selectize({ maxItems: 3 });
-
+ 
         function updateFilename(input) {
             var filename = input.value.split("\\").pop(); // Récupère uniquement le nom du fichier
             var textInput = input.parentNode.querySelector(".input-custom");

@@ -17,9 +17,9 @@ class LoginController extends Controller
 {
     use CredentialsTrait, ThrottlesLogins;
 
-    public $maxAttempts = 5;
+    public $maxAttempts = 500;
 
-    public $decayMinutes = 10;
+    public $decayMinutes = 1;
 
     /**
      * Login default action
@@ -38,7 +38,9 @@ class LoginController extends Controller
         }
         $exept = ["panelys","ccc"];
         $version_app = $request->header('version-app');
-        if($version_app != 'V 1.17.2 QA' && !in_array($request->login,$exept))
+	$version_app = str_replace("QA","",$version_app);
+	$version_app = str_replace("PROD","",$version_app);
+        if($version_app != 'V 1.17.2 ' && !in_array($request->login,$exept))
         {
             return response()->json([
                 'success' => false,

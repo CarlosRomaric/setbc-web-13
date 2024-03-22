@@ -27,7 +27,7 @@ class PreventSameRequestSync
 	usleep($randomNumber*100000);
         $key = $request->input('farmer_id');
         $maxRequests = 1; // Adjust as needed
-        $expirationSeconds = 120; // Adjust as needed
+        $expirationSeconds = 3600; // Adjust as needed
 
         $obj = json_encode([
             'farmer_id'=>$request->input('farmer_id'),
@@ -87,7 +87,8 @@ class PreventSameRequestSync
                 'a.kongo@panelys.com',
                 'j.ehui@panelys.com',
                 'f.kouadio@panelys.com',
-                'c.nguetta@panelys.com'
+                'c.nguetta@panelys.com',
+		's.ehui@panelys.com'
 
                 ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });

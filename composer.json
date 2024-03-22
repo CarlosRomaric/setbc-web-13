@@ -20,8 +20,6 @@
         "laravel/tinker": "^2.5",
         "livewire/livewire": "^2.7",
         "maatwebsite/excel": "^3.1",
-        "mateusjunges/laravel-kafka": "^1.9",
-        "nmred/kafka-php": "^0.1.6",
         "picqer/php-barcode-generator": "^2.2",
         "predis/predis": "^2.0",
         "rappasoft/laravel-livewire-tables": "^1.21",

@@ -23,7 +23,7 @@ class PreventSameRequest
 
         $key = $request->input('sms.senderNumber');
         $maxRequests = 1; // Adjust as needed
-        $expirationSeconds = 120; // Adjust as needed
+        $expirationSeconds = 3600; // Adjust as needed
 
         $obj = json_encode([
             'Contact_prod'=>$request->input('sms.body.Contact_prod'),

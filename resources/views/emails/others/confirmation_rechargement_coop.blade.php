@@ -278,16 +278,27 @@
                             <table width="100%" cellpadding="0" cellspacing="0">
                                 <tr>
                                     <td class="content-block">
-                                        Bonjour,
-                                        
+                                        Bonjour {{$data['cooperative_name']}},
+                                        <br>
+
                                         @if($data['status']=='TOP UP DONE')
-                                            <br>Nous avons rechargé votre compte Push avec un
+                                            
+                                        <br>Nous avons rechargé votre compte Push avec un
                                             Montant: {{ format_amount($data['amount']) }} XOF.
+                                            <br>
+
                                         @else
                                             <br>Votre compte n'a pas été rechargé correctement.
                                             Montant: {{ format_amount($data['amount']) }} XOF.
                                         @endif
-
+                                        <br>
+                                        Matricule: {{$data['matricule']}}
+                                        <br>
+                                        Délégation régionale: {{$data['delegation']}}
+                                        <br>
+                                        Téléphone: {{$data['phone']}}
+                                        <br>
+                                        Date: {{$data['date']}}
                                     </td>
                                 </tr>
                             </table>

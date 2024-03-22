@@ -8,6 +8,7 @@ use App\Models\Departement;
 use App\Models\Lot;
 use App\Models\Sealed;
 use Log;
+use App\Models\Delegation;
 
 
 class SealedArchiveController extends Controller
@@ -42,8 +43,15 @@ class SealedArchiveController extends Controller
 
     public function series(Request $request)
     {
+
+
         $fileName = $request->user()->departement;
-        $filePath = storage_path("app/zip-files/sealeds/series/$fileName.zip");
+        $departement=Departement::where('name',$fileName)->get()->first();
+        $delegation_id = $departement->delegation_id;
+        $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
+	$delegation = $delegation->delegation_name;
+        $filePath = storage_path("app/zip-files/sealeds/series/$delegation.zip");
+
 
         if (file_exists($filePath)) {
             return response()->download($filePath, $fileName . '.zip', [
@@ -60,9 +68,13 @@ class SealedArchiveController extends Controller
 
     public function infos(Request $request)
     {
+
         $departement = $request->user()->departement;
-        $departement = Departement::whereName($departement)->get()->first();
-        $base = $departement->code_ccc . "2324";
+        $departement = Departement::where('name',$departement)->get()->first();
+        $delegation_id = $departement->delegation_id;
+        $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
+        $base = $delegation->identifier . "2324";
+
 
         return response()->json([
             'status'=>200,

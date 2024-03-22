@@ -44,16 +44,16 @@ class CreateSealed extends Command
      */
     public function handle()
     {
-        $dr = 'ABIDJAN';
-        $nombre = 233000;
-        $start="02232400";
-        $end  ="02232400";
+        $dr = 'DUEKOUE';
+        $nombre = 677000;
+        $start="08232400";
+        $end  ="08232400";
         $lot = new Lot();
         $departement = Departement::where('name',$dr)->get()->first();
         $departement_code = sprintf('%02d',$departement->code_ccc);
         $user = User::whereUsername('yeo')->get()->first();
         $user_id = $user->id;
-
+	
         $count = Sealed::where('code','like',substr($departement->code_ccc, 0, 2).'%')->count()+1;
         $current_year = date('y');
         $current_month = date('m');
@@ -61,10 +61,11 @@ class CreateSealed extends Command
         $lot->type = 'BARCODE' ;
         $lot->save();
         $lot_id = $lot->id;
+	$this->info($nombre);
+        for ($i=667001; $i <= $nombre ; $i++) { 
 
-        for ($i=20112; $i <= $nombre ; $i++) { 
-
-        	if ($i % 101 == 0 || $i == 20112) {
+		$this->info($i);
+        	if ($i % 101 == 0 || $i == 667001) {
             	$sealed_badge = new SealedBadge;
                 $sealed_badge->created_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
                 $sealed_badge->updated_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');

@@ -125,13 +125,6 @@
       'Excel' => 'Maatwebsite\\Excel\\Facades\\Excel',
     ),
   ),
-  'mateusjunges/laravel-kafka' => 
-  array (
-    'providers' => 
-    array (
-      0 => 'Junges\\Kafka\\Providers\\LaravelKafkaServiceProvider',
-    ),
-  ),
   'nesbot/carbon' => 
   array (
     'providers' => 

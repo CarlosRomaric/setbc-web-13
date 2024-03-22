@@ -28,32 +28,39 @@ if (!function_exists('checkCustomerExistsPush')) {
      * @return string
      */
     function checkCustomerExistsPush($number) {
+        $number = str_replace(" ","",$number);
         //check if phone number exists in agribusiness sign
         $agribusiness_sign = AgribusinessSign::wherePhone($number)->get()->first();
         if(!is_null($agribusiness_sign))
         {
-            return false;
+            return true;
+        }
+
+        $agribusiness_sign = AgribusinessSign::where('phone_pca',$number)->get()->first();
+        if(!is_null($agribusiness_sign))
+        {
+            return true;
         }
 
         //check if phone number exits in deleguate save
         $delegue_save = DelegueSave::wherePhone($number)->get()->first();
         if(!is_null($delegue_save))
         {
-            return false;
+            return true;
         }
 
         //check if phone number exits in agribuiness
         $agribusiness = Agribusiness::wherePhone($number)->get()->first();
         if(!is_null($agribusiness))
         {
-            return false;
+            return true;
         }
 
         //check if phone number exits in users
         $user = User::wherePhone($number)->get()->first();
         if(!is_null($user))
         {
-            return false;
+            return true;
         }
 
         $username = config('panelys-push.username');
