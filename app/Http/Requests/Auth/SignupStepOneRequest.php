@@ -28,6 +28,7 @@ class SignupStepOneRequest extends FormRequest
         $rules = [
             'matricule' => ['required',
                             'string',
+                            // 'regex:/^SC\d{6}$/',
                             'unique:agribusinesses,reference',
                             function($attribute, $value, $fail){
                                 //$matriculeAgribusinessExist = Agribusiness::where('reference',$value)->first();

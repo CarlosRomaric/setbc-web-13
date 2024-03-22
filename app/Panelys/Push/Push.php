@@ -90,7 +90,7 @@ class Push
         }
     }
 
-	public function transferByMatricule($amount, $posId, $senderNumber, $matricule)
+	public function transferByMatricule($amount, $posId, $senderNumber, $matricule,$reference)
     {
         try {
 
@@ -101,6 +101,7 @@ class Push
                     'posId' => $posId,
                     'senderNumber' => $senderNumber,
                     'matricule' => $matricule,
+                    'reference'=>$reference
                 ])->json();
 
             if (is_array($response) && array_key_exists('code', $response) && $response['code'] === '00') {

@@ -280,13 +280,12 @@
                                     <td class="content-block">
                                         Bonjour {{$data['cooperative_name']}},
                                         <br>
-
+                                        
                                         @if($data['status']=='TOP UP DONE')
                                             
                                         <br>Nous avons rechargé votre compte Push avec un
                                             Montant: {{ format_amount($data['amount']) }} XOF.
                                             <br>
-
                                         @else
                                             <br>Votre compte n'a pas été rechargé correctement.
                                             Montant: {{ format_amount($data['amount']) }} XOF.

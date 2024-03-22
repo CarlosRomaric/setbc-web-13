@@ -28,6 +28,7 @@ use App\Http\Controllers\API\AgribusinessController;
 use App\Http\Controllers\API\DepotventeController;
 use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\SimboxController;
+use App\Http\Controllers\API\StatsController;
 use App\Models\AgribusinessSign;
 use Illuminate\Support\Facades\Route;
 
@@ -78,6 +79,9 @@ Route::prefix('v1/')->group(function () {
     
     Route::post('register',[RegisterController::class,'register']);
 
+
+    
+
     Route::post('login', LoginController::class)->name('login');
     Route::post('logout', LogoutController::class)->name('logout');
 
@@ -91,14 +95,14 @@ Route::prefix('v1/')->group(function () {
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
 
     Route::get('purchases', [PurchaseController::class, 'index']);
-    Route::post('purchase/store', [PurchaseController::class, 'store']);
+    Route::post('purchase/store', [PurchaseController::class, 'store']);//TOMIGRATE
     Route::post('/purchase', [PurchaseController::class,'update']);
     Route::middleware('custom_rate_limiter_dv')->post('depotvente/store',[DepotventeController::class,'store']);
     Route::post('depotvente/sms',[DepotventeController::class,'storeFromSms']);
     Route::get('depotvente/limite',[DepotventeController::class,'limite']);
     Route::get('depotvente',[DepotventeController::class,'index']);
 
-    Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);
+    Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);//TOMIGRATE
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
     Route::get('purchase/{code}/remove',[PurchaseController::class,'removeByCode']);
@@ -106,16 +110,16 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
     Route::get('purchase-items',[PurchaseItemController::class,'archive']);
 
-    Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);
+    Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);//TOMIGRATE
 
     Route::get('demandes-chargements', [ChargementController::class, 'index']);
-    Route::post('demandes-chargements/store', [ChargementController::class, 'store']);
+    Route::post('demandes-chargements/store', [ChargementController::class, 'store']); //TOMIGRATE
 
 	Route::get('payment-failed', [PaiementController::class, 'failed']);
-	Route::post('payment-retry', [PaiementController::class, 'retry']);
+	Route::post('payment-retry', [PaiementController::class, 'retry']); //TOMIGRATE
 
     Route::get('storages', [StorageController::class, 'index']);
-    Route::post('recharge/request', [RechargeRequestController::class, 'create']);
+    Route::post('recharge/request', [RechargeRequestController::class, 'create']); //TOMIGRATE
 
 	Route::get('scelles', [SealedController::class, 'index']);
     Route::get('scelles-archive', [SealedArchiveController::class, 'index']);
@@ -125,10 +129,10 @@ Route::prefix('v1/')->group(function () {
     Route::get('scelles/used', [SealedController::class, 'used']);
 
 	Route::get('phone-code/{phone}', [PhoneCodeController::class, 'create']);
-	Route::post('phone-code/verify', [PhoneCodeController::class, 'verify']);
+	Route::post('phone-code/verify', [PhoneCodeController::class, 'verify']); //TOMIGRATE
 
 	Route::get('balance', [PushController::class, 'balance']);
-	Route::post('transfer', [PushController::class, 'transfer']);
+	Route::post('transfer', [PushController::class, 'transfer']); //TOMIGRATE
 
 	Route::get('certifications', [CertificationController::class, 'index']);
 

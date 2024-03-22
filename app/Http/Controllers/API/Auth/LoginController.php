@@ -37,15 +37,25 @@ class LoginController extends Controller
             return $this->sendLockoutResponse($request);
         }
         $exept = ["panelys","ccc"];
+        
         $version_app = $request->header('version-app');
-	$version_app = str_replace("QA","",$version_app);
-	$version_app = str_replace("PROD","",$version_app);
-        if($version_app != 'V 1.17.2 ' && !in_array($request->login,$exept))
+        $version_app = str_replace("QA","",$version_app);
+        $version_app = str_replace("PROD","",$version_app);
+        $version_app = str_replace("V ","",$version_app);
+        $version_app = explode(".",$version_app);
+        $major_version = isset($version_app[0])?$version_app[0]:0;
+        $middle_version = isset($version_app[1])?$version_app[1]:0;
+        $minor_version = isset($version_app[2])?$version_app[2]:0;
+
+        if(!in_array($request->login,$exept))
         {
-            return response()->json([
-                'success' => false,
-                'message' => "Échec de connexion avec une ancienne version. Veuillez télécharger la nouvelle version 1.17.0."
-            ], 401);
+            if ($major_version < 1 || ($major_version == 1 && $middle_version < 17)) // Check for both major and middle version
+            {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Échec de connexion avec une ancienne version. Veuillez télécharger la nouvelle version 1.17.0."
+                ], 401);
+            }
         }
 
 
