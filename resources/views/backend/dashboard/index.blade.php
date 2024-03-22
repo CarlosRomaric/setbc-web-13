@@ -42,7 +42,7 @@
                                 <div class="col-md-6 w-full">
                                     <h1 class="text-base font-semibold g-title-s" id="loading-message-total-weight">Chargement en Cours...</h1>
                                     <h1 class="text-base font-semibold g-title-s" id="result-container-total-weight"></h1>
-                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
+                                   
                                 </div> 
                             </div>
                         </div>
