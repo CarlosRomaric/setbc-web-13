@@ -424,7 +424,7 @@ class DashboardController extends Controller
         return $query->get();
     };
 
-    if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+    if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
        
         $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
