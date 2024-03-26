@@ -48,7 +48,7 @@ class DashboardController extends Controller
     public function formatData()
     {
 
-        $admins = ['DELEGATION','ADMIN','CONSEIL'];
+        $admins = ['DELEGATION','ADMIN','CONSEIL','AUTRES'];
         if(in_array(auth()->user()->type,$admins))
         {
             return [
