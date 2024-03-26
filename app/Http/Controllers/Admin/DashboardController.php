@@ -11,10 +11,12 @@ use App\Models\Depotvente;
 use App\Models\PurchaseSms;
 use App\Models\Speculation;
 use App\Models\Agribusiness;
+use App\Models\PurchaseItem;
 use Illuminate\Http\Request;
 use App\Models\ChargementItem;
 use App\Models\PaiementFailed;
 use App\Actions\GetSelectedYear;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use App\Http\Controllers\Controller;
 use Illuminate\Contracts\View\Factory;
@@ -415,43 +417,39 @@ class DashboardController extends Controller
     }
 
     private function total_purchase_weight($without_year=null)
-    {
-        $query = function ($query) use ($without_year) {
-            if ($without_year) {
-                $query->where('year_id', $this->year->id);
-            }
-            return $query->get();
-        };
+    {$query = function ($query) use ($without_year) {
+        if ($without_year) {
+            $query->where('year_id', $this->year->id);
+        }
+        return $query->get();
+    };
 
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-           
-            $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0));
-            }, 0);
-            
-            return  $total_purchases_weight;
-        } elseif(auth()->user()->type == 'DELEGATION') {
-            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-                }, 0);
-            }, 0);
-
-        } else {
-            return auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($query) {
-                return $total + $query($users->purchases())->reduce(function ($total, $purchase) {
+    if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+       
+        $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
+            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                return $t + $item->weight;
+            }, 0));
+        }, 0);
+        
+        return  $total_purchases_weight;
+    } elseif(auth()->user()->type == 'DELEGATION') {
+        return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
+            return $total + $agribusiness->users->reduce(function ($total, $users) {
+                return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                         return $t + $item->weight;
                     }, 0));
                 }, 0);
             }, 0);
-        }
+        }, 0);
+
+    } else {
+        $result = DB::select('select sum(weight) from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id="'.auth()->user()->agribusiness->id.'" and type="delegue") and year_id in (select id from years where speculation_id="'.$this->year->speculation->id.'"));');
+         return ($result[0]->{'sum(weight)'});
+    }
+        
+      
     }
 
 
@@ -715,6 +713,7 @@ class DashboardController extends Controller
     public function total_stock_loading(){
         $agribusinessId = auth()->user()->agribusiness_id;
         $chargemments= Chargement::with('user')
+                                 ->where('speculation_id','=',$this->year->speculation_id)
                                  ->whereHas('user',function($query) use ($agribusinessId){
                                     $query->where('agribusiness_id','=',$agribusinessId);
                                  })
