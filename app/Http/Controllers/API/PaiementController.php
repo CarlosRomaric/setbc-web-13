@@ -58,7 +58,7 @@ class PaiementController extends Controller
 
     	try {
             $farmer = Farmer::where('phone', '=', $paiementFailed->receiver)->first();
-        	$data = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier);
+        	$data = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier,$paiementFailed->reference);
 
         } catch(Exception $e) {
         	$errorReason = $e->getMessage();
