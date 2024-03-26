@@ -445,8 +445,8 @@ class DashboardController extends Controller
         }, 0);
 
     } else {
-        $result = DB::select("select sum(weight) from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
-        return ($result[0]->{'sum(weight)'});
+        $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
+        return ($result[0]->TotalWeight);
     }
         
       
