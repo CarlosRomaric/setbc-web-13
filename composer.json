@@ -6,6 +6,7 @@
     "license": "MIT",
     "require": {
         "php": "^7.3|^8.0",
+        "arkaitzgarro/elastic-apm-laravel": "^5.0",
         "aws/aws-sdk-php": "^3.241",
         "barryvdh/laravel-dompdf": "^1.0",
         "fruitcake/laravel-cors": "^2.0",
@@ -20,6 +21,7 @@
         "laravel/tinker": "^2.5",
         "livewire/livewire": "^2.7",
         "maatwebsite/excel": "^3.1",
+        "php-http/guzzle7-adapter": "^1.0",
         "picqer/php-barcode-generator": "^2.2",
         "predis/predis": "^2.0",
         "rappasoft/laravel-livewire-tables": "^1.21",
@@ -77,7 +79,8 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
-            "treeware/plant": true
+            "treeware/plant": true,
+            "php-http/discovery": true
         }
     },
     "minimum-stability": "dev",

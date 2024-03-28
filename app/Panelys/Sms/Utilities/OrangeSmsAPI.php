@@ -221,7 +221,7 @@ class OrangeSmsAPI
         }
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         if ($this->getVerifyPeerSSL() === false) {
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, true);
         }
         // Make sure we can access the response when we execute the call
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
