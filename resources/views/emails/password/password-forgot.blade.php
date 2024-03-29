@@ -317,7 +317,7 @@
                     <tr>
                         <td class="content-block aligncenter">
                             <br/>
-                            <img src="{{ asset('assets/images/embleme_civ.png') }}" width="60" height="60" alt="Emblème Côte d'Ivoire">
+                            <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="60" height="60" alt="Emblème Côte d'Ivoire">
                             <h1 class="m-0">{{ strtoupper(config('app.name')) }}</h1>
                         </td>
                     </tr>

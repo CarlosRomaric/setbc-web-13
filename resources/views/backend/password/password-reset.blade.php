@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ config('app.name') }} - Réinitialisation</title>
 
-    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" />
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" alt="banner" />
 
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,600" rel="stylesheet">
@@ -73,12 +73,12 @@
         
         <div class="col-md-8" >
 			<div style="box-shadow: 0px 0px 35px #00000029;padding-left: 70px;">
-				<img src="{{ asset('assets/images/banner-ham.png') }}" style="width:55%;padding:10px;" >
+				<img src="{{ asset('assets/images/banner-ham.png') }}" alt="banner" style="width:55%;padding:10px;" >
 			</div>
-			<img src="{{ asset('assets/images/Cacao.png') }}" style="width:100%" >
+			<img src="{{ asset('assets/images/Cacao.png') }}" alt="banner" style="width:100%" >
         </div>
         <div class="col-md-4">
-			<img src="{{ asset('assets/images/banner-hm-2.png') }}" style="width:100%" >
+			<img src="{{ asset('assets/images/banner-hm-2.png') }}" alt="banner" style="width:100%" >
 
             <div class="w-full  flex-col justify-center align-items-start min-h-screen px-24 pd-top" style="min-height: 85vh;">
                 @if(session()->has('message') && session()->get('status'))

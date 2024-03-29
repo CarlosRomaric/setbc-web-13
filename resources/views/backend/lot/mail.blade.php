@@ -23,7 +23,6 @@
                 </p>
             </div><br>
         </div><!-- login-wrapper --><br>
-        <center style="color:#fff">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a> </center>
+        <div style="color:#fff; text-align: center;">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a></div>
     </div><!-- d-flex -->
-
 </body>

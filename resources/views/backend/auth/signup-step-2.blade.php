@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name') }} - Enregistrement Coopérative</title>
-    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" />
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" alt="banner" />
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,600" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
@@ -45,7 +45,7 @@
 </head>
 <body>
     <div class="container">
-         <img src="{{ asset('assets/images/banner-hm-3.png') }}" style="transform: scaleX(1.5); width:20%;" >
+         <img src="{{ asset('assets/images/banner-hm-3.png') }}" alt="banner" alt="banner" style="transform: scaleX(1.5); width:20%;" >
          <div class="mt-3">
             <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ : {{$myRequest['matricule']}}</h4>
             <div class="text-green row">
@@ -69,7 +69,7 @@
                                 <label for="name_pca" class="text-blue col-md-6 text-end text-right py-2">Nom <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 name_pca">
                                     <input type="text" name="name_pca" id="name_pca"   value="{{ old('name_pca') }}" class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
 
@@ -77,7 +77,7 @@
                                 <label for="firstname_pca" class="text-blue col-md-6 text-end text-right py-2">Prénoms <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 firstname_pca">
                                     <input type="text" name="firstname_pca" id="firstname_pca" value="{{ old('firstname_pca') }}" class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                     
                                 </div>  
                             </div>
@@ -86,7 +86,7 @@
                                 <label for="email_pca" class="text-blue col-md-6 text-end text-right pt-2 ">Email <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 email_pca">
                                     <input type="text" name="email_pca"  id="email_pca" value="{{ old('email_pca') }}" class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>
                                  
                             </div>
@@ -95,7 +95,7 @@
                                 <label for="phone_pca" class="text-blue col-md-6 text-end text-right py-2">Contact <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 phone_pca">
                                     <input type="text" name="phone_pca" id="phone_pca" class=" ci-phone input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon-phone" value="{{ old('phone_pca') }}" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon-phone" value="{{ old('phone_pca') }}" alt="Icône">
                                     <small class="text-gray-sm">Si vous détenez une carte de producteur, veuillez renseigner un contact différent de celui fourni au retrait de la carte</small>
                                 </div>
                                
@@ -116,7 +116,7 @@
                                         <option value="ADI">Attestation d'Identité </option>
                                         <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO  </option>
                                     </select>
-                                    <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
                            
@@ -161,7 +161,7 @@
                                 <label for="managername" class="text-blue col-md-6 text-end text-right py-2">Nom <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerlastname">
                                     <input type="text" name="managerlastname" value="{{ old('managerlastname') }}"  id="managerlastname" class="input-custom form-control" maxlength="70">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
 
@@ -169,7 +169,7 @@
                                 <label for="" class="text-blue col-md-6 text-end text-right py-2">Prénoms <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerfistname">
                                     <input type="text" name="managerfistname" id="managername"  value="{{ old('managerfistname') }}" class="input-custom form-control" maxlength="30">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div> 
                             </div>
 
@@ -177,7 +177,7 @@
                                 <label for="coopemail" class="text-blue col-md-6 text-end text-right py-2">Email <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 email" >
                                     <input type="text" name="email" id="coopemail"   class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                    
                                 </div>
                                 <p class="text-danger pl-54" id="errorCoopEmailContainer"></p>
@@ -187,7 +187,7 @@
                                 <label for="phonecoop" class="text-blue col-md-6 text-end text-right py-2">Contact <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 phone" >
                                     <input type="text" name="phone" id="phonecoop"  class="ci-phone input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon-phone" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon-phone" alt="Icône">
                                     <small class="text-gray-sm">Si vous détenez une carte de producteur, veuillez renseigner un contact différent de celui fourni au retrait de la carte</small>
                                 </div>  
                                 <p class="text-danger pl-54" id="errorCoopPhoneContainer"></p>
@@ -210,7 +210,7 @@
                                         <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO  </option>
                                        
                                     </select>
-                                    <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
                             <div class="form-group  portrait_photo_manager row my-3">
@@ -272,7 +272,7 @@
                                     <label for="deleguelastname" class="text-blue col-md-6 text-end text-right py-2">Nom <i class="text-danger mr-3">*</i> :</label>
                                     <div class="input-with-image col-md-6" >
                                         <input type="text" name="deleguelastname" id="deleguelastname" value="{{ old('deleguelastname') }}" class="input-custom form-control" maxlength="50">
-                                        <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                        <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                     </div>  
                                 </div>
 
@@ -280,7 +280,7 @@
                                     <label for="deleguefirstname" class="text-blue col-md-6 text-end text-right py-2">Prénoms  <i class="text-danger mr-3">*</i> :</label>
                                     <div class="input-with-image col-md-6" >
                                         <input type="text" name="deleguefirstname"  value="{{ old('deleguefirstname') }}" class="input-custom form-control">
-                                        <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                        <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                     </div>  
                                 </div>
 
@@ -288,7 +288,7 @@
                                     <label for="delegueemail" class="text-blue col-md-6 text-end text-right py-2">Email <i class="text-danger mr-3">*</i> :</label>
                                     <div class="input-with-image col-md-6" >
                                         <input type="text" name="delegueemail" id="delegueemail" value="{{ old('delegueemail') }}" class="input-custom form-control">
-                                        <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                        <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                     </div>
                                     <p class="text-danger pl-54" id="errorDelegueContainer"></p>
                                 </div>
@@ -297,7 +297,7 @@
                                     <label for="deleguecontact" class="text-blue col-md-6 text-end text-right py-2">Contact <i class="text-danger mr-3">*</i> :</label>
                                     <div class="input-with-image col-md-6" >
                                         <input type="text" name="deleguecontact" value="{{ old('deleguecontact') }}" class="ci-phone input-custom form-control">
-                                        <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon-phone" alt="Icône">
+                                        <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon-phone" alt="Icône">
                                         <small class="text-gray-sm">Si vous détenez une carte de producteur, veuillez renseigner un contact différent de celui fourni au retrait de la carte</small>
                                     </div>  
                                 </div>
@@ -319,7 +319,7 @@
                                             <option value="ADI">Attestation d'Identité </option>
                                             <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO  </option>
                                         </select>
-                                        <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
+                                        <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner" class="image-icon" alt="Icône">
                                     </div>  
                                 </div>
 

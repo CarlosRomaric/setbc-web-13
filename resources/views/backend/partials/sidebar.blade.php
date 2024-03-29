@@ -4,7 +4,7 @@
         <div class="py-4 px-2">
             <!-- Logo -->
             <a class="flex items-center bg-customPrimary-light py-4 pl-2 rounded-lg text-white space-x-4" href="">
-                <img src="{{ asset('assets/images/embleme_civ.png') }}" width="30" height="30" alt="Emblème Côte d'Ivoire">
+                <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="30" height="30" alt="Emblème Côte d'Ivoire">
                 <span class="text-2xl font-bold">SETBC <span class="text-sm">V {{env('app_version',"1.17.2")}}<span></span>
             </a>
             <!-- NAV LINKS -->

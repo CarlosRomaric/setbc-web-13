@@ -124,7 +124,7 @@
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
-                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
+                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffe-bag-blue"></div>
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs  uppercase g">Stock réel </p>
@@ -165,7 +165,7 @@
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
-                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
+                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee-bag-blue"></div>
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs  uppercase g-s">Nombre de sacs </p>
