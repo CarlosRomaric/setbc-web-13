@@ -27,7 +27,7 @@ class PreventSameRequestSync
 	usleep($randomNumber*100000);
         $key = $request->input('farmer_id');
         $maxRequests = 1; // Adjust as needed
-        $expirationSeconds = 3600; // Adjust as needed
+        $expirationSeconds = 43200; // Adjust as needed
 
         $obj = json_encode([
             'farmer_id'=>$request->input('farmer_id'),

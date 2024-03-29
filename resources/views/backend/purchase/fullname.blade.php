@@ -1,7 +1,7 @@
 <div class="flex flex-row">
     {{--@if ($row->farmer && $row->farmer->picture)
         <div>
-            <img class="w-24 h-24 rounded-full" src="{{ asset("storage/{$row->farmer->picture}") }}" alt="Photo du producteur">
+            <img class="w-24 h-24 rounded-full" src="{{ asset('storage/{$row->farmer->picture}') }}" alt="Photo du producteur">
         </div>
     @endif--}}
     <div class="flex flex-col">
