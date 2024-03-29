@@ -873,7 +873,6 @@ class LoginController extends Controller
                 'status' => 'error',
                 'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
             ]);
-            return redirect()->route('backend.auth.forget');
         }
 
         $passwordReset = PasswordReset::updateOrCreate($request->only('email'), [
@@ -902,7 +901,6 @@ class LoginController extends Controller
                 'status' => 'error',
                 'message' => 'Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule et un chiffre.'
                 ]);
-        	exit();
         }
                                 
     	if(request('password')!=request('password_confirmation')){

@@ -58,7 +58,7 @@ class CreateYear extends ModalComponent
 
     public function mount()
     {
-        $this->year = $year ?? new Year();
+        $this->year = new Year();
         $this->year->year = date('Y-m-d');
         $this->year->year_start_at = date('Y-m-d');
         $this->year->month_start_at = date('m');

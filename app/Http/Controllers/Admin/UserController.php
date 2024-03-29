@@ -81,7 +81,6 @@ class UserController extends Controller
 
         if(!$uppercase || !$lowercase || !$number || strlen( $request->password) < $request->char) {
         	return redirect()->back()->with('error', "Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule, une lettre ninuscule et un chiffre.");
-        	exit();
         }
     
         $this->validate($request,$this->rules_password);

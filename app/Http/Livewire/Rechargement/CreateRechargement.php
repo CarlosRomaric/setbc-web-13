@@ -9,7 +9,7 @@ use Aws\S3\Exception\S3Exception;
 use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-
+use Exception;
 class CreateRechargement extends ModalComponent
 {
     use LivewireAlert, WithFileUploads;

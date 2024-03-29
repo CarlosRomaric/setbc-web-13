@@ -111,7 +111,6 @@ class DepotventeTable extends DataTableComponent
             
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
-                    //if (Gate::check('PRODUCTEUR EDITION') || Gate::check('PRODUCTEUR DETAIL')) {
                         
                         $nameOne = "";
                         $nameTwo = "";
@@ -119,11 +118,8 @@ class DepotventeTable extends DataTableComponent
                         $linkTwo = "";
                       
                         $nameOne = "Payer";
-
-                        //$linkOne = route('backend.depot-vente.paiement',['depotvente'=>$value] );
                         return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'linkOne', 'row'));
-                    //}
-                    return null;
+                    
                 })->addClass('aa')
         ];
     }

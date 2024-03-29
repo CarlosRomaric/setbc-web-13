@@ -81,7 +81,8 @@ class EmailReport extends Command
                 $montant_recharge = $this->total_rechargement[$agri->pos_id];
                 $montant_push = $this->getMontantPush($agri);
                 $montant_total = $this->getMontantTotal($agri);
-                $cooperative_solde = $this->getSoldePush($agri);
+                $this->getSoldePush($agri);
+                
                 $data = [
                     'id'=>$agri->id,
                     'sigle'=>$agri->sigle,
@@ -95,7 +96,7 @@ class EmailReport extends Command
                     'solde_cooperative'=>str_replace(" ",'',$this->cooperative_solde),
                     'solde_delegue'=>$this->solde_delegue,
                     'volume'=>$this->getVolume($agri),
-                    'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,                  
+                    'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0                  
                 ];
                 $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_cooperative'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
 
@@ -104,7 +105,7 @@ class EmailReport extends Command
             }else{
                 $montant_push = $this->getMontantPush($agri);
                 $montant_total = $this->getMontantTotal($agri);
-                $cooperative_solde = $this->getSoldePush($agri);
+                $this->getSoldePush($agri);
                 $data = [
                     'id'=>$agri->id,
                     'sigle'=>$agri->sigle,
@@ -239,7 +240,7 @@ class EmailReport extends Command
 
     public function getSoldePush($agri)
     {
-        return $this->agribusinessSolde($agri);
+        $this->agribusinessSolde($agri);
     }
 
 
@@ -351,7 +352,7 @@ class EmailReport extends Command
 
         ];
 
-        Mail::send('emails.others.dailyReport', ['data' => $data], function($message) {
+        return Mail::send('emails.others.dailyReport', ['data' => $data], function($message) {
             $message->to([
                 'i.fleifel@panelys.com',
                 ])->subject('SETBC | Rapport Quotidien');

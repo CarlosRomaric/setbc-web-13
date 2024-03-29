@@ -196,7 +196,8 @@ class AgribusinessController extends Controller
 
     public function year()
     {
-    	$data = $this->year;
+    	return $this->year;
+        
     }
 
     public function total_purchase()

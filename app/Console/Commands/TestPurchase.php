@@ -77,8 +77,5 @@ class TestPurchase extends Command
         file_put_contents(storage_path('puchasedto.json'),json_encode($obj));
         return 0;
 
-
-
-        return 0;
     }
 }

@@ -125,7 +125,6 @@ class PurchaseUserTable extends DataTableComponent
             Column::make('Montant réglé: PUSH / Espèce (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
-                    return format_amount($value);
                 }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {

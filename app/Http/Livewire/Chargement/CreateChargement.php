@@ -62,7 +62,6 @@ class CreateChargement extends ModalComponent
         $this->user = auth()->user();
         $this->fullname = $this->user->firstname.' '.$this->user->lastname;
         $this->date = date('d/m/Y');
-        $this->storage_id=$this->storage_id;
         $this->disableCertification = false;
     }
 

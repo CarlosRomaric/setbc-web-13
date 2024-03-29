@@ -43,7 +43,7 @@ class AgribusinessTable extends DataTableComponent
     public function getDataForExcel(){
         $data = [];
         foreach ($this->query()->get() as  $row) {
-            if (isset($row->sender) || isset($row->sender)) {
+            if (isset($row->sender)) {
                 $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
                 
                 // Extraire les 3 premiers chiffres
@@ -159,9 +159,7 @@ class AgribusinessTable extends DataTableComponent
                         return view('backend.agribusiness.actions', compact(['nameOne','nameTwo','linkTwo','nameThree','linkThree'], 'row'));
                     }else{
                         return view('backend.agribusiness.actions', compact(['nameTwo','linkTwo','nameThree','linkThree'], 'row'));
-                    }
-                           
-                    return null;
+                    }                           
                 })
         ];
     }

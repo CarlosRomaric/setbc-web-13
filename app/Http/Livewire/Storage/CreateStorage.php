@@ -22,7 +22,7 @@ class CreateStorage extends ModalComponent
 
     public function mount()
     {
-        $this->storage = $storage ?? new Storage();
+        $this->storage = new Storage();
     }
 
     public function save()

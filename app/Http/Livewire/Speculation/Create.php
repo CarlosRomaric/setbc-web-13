@@ -18,7 +18,7 @@ class Create extends ModalComponent
 
     public function mount()
     {
-        $this->speculation = $speculation ?? new Speculation();
+        $this->speculation = new Speculation();
     }
 
     public function save()

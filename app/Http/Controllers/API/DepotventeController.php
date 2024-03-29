@@ -16,7 +16,7 @@ use App\Models\Depotvente;
 use Carbon\Carbon;
 use PaneFlys\Sms\Facades\Sms;
 use App\Jobs\SendSmsJob;
-
+use Exception;
 
 class DepotventeController extends Controller
 {
@@ -225,9 +225,6 @@ class DepotventeController extends Controller
                 ->first(),
             'meta' => []
         ], 200);
-
-
-        dd($request->all());
     }
 
 

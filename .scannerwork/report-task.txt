@@ -2,5 +2,5 @@ projectKey=setbc
 serverUrl=https://sonarqube.panelys.com
 serverVersion=10.3.0.82913
 dashboardUrl=https://sonarqube.panelys.com/dashboard?id=setbc
-ceTaskId=AY6F1Vco-sITSQ_6jmOS
-ceTaskUrl=https://sonarqube.panelys.com/api/ce/task?id=AY6F1Vco-sITSQ_6jmOS
+ceTaskId=AY6JsP7_-sITSQ_6jmbP
+ceTaskUrl=https://sonarqube.panelys.com/api/ce/task?id=AY6JsP7_-sITSQ_6jmbP

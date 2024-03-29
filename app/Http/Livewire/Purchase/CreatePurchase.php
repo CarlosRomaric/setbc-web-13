@@ -28,7 +28,7 @@ class CreatePurchase extends ModalComponent
 
     public function mount()
     {
-        $this->purchase = $purchase ?? new Purchase();
+        $this->purchase = new Purchase();
     }
 
     public function save()
