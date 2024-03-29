@@ -45,7 +45,7 @@
 </head>
 <body>
     <div class="container">
-         <img src="{{ asset('assets/images/banner-hm-3.png') }}" alt="banner" alt="banner" style="transform: scaleX(1.5); width:20%;" >
+         <img src="{{ asset('assets/images/banner-hm-3.png') }}" alt="banner"" style="transform: scaleX(1.5); width:20%;" >
          <div class="mt-3">
             <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ : {{$myRequest['matricule']}}</h4>
             <div class="text-green row">

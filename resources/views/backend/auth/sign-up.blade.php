@@ -255,7 +255,7 @@
 <div id="app" class="">
     <div class="row">
         <div class="col-md-6 offset-md-3" >
-			<img src="{{ asset('assets/images/banner-hm-2.png') }}" alt="banner" alt="banner" style="width:100%" >
+			<img src="{{ asset('assets/images/banner-hm-2.png') }}" alt="banner"" style="width:100%" >
         </div>
     </div>
 
