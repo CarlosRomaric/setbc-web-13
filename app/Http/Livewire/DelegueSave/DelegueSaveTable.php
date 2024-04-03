@@ -154,6 +154,7 @@ class DelegueSaveTable extends DataTableComponent
                 ->format(function ($value, $column, $row){
                     return date('Y-m-d',strtotime($row->created_at));
                 }),
+                
                 Column::make('Actions', 'id')
                     ->format(function($value, $column, $row) {
                         // dump($value);
