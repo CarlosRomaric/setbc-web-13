@@ -41,8 +41,11 @@ class CreateDelegueSave extends ModalComponent
                     'required', 
                     function ($attribute, $value, $fail) {
                     //suppression des espaces dans la bd
-
+                     
                     $value = str_replace(' ', '', $value);
+                    if(strlen($value < 11)){
+                        $fail('le numéro saisi  est incorrecte');
+                    }
                      // Vérification dans la table "delegue_saves"
                     $resultDelegueSaves = DelegueSave::where('phone', $value)
                         ->exists();
