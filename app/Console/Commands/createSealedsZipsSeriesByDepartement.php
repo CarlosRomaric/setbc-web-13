@@ -103,7 +103,7 @@ class createSealedsZipsSeriesByDepartement extends Command
 
 
 
-            $sealeds = Sealed::whereIn("lot_id",$lots[$dr])->orderBy('code','asc')->limit(508000)->get()->toArray();
+            $sealeds = Sealed::whereIn("lot_id",$lots[$dr])->orderBy('code','asc')->limit(540000)->get()->toArray();
             $groups = array_chunk($sealeds, 64);
             $encodedGroups = [];
             foreach ($groups as $group) {
@@ -111,10 +111,15 @@ class createSealedsZipsSeriesByDepartement extends Command
                 foreach ($group as $sealed) {
                     $binaryString .= ($sealed['statut'] === 'USED') ? '1' : '0';
                 }
-                $binaryString = strrev($binaryString);
-                $value = bindec($binaryString);
+                $binaryString = strrev($binaryString); 
+	     $value = bindec($binaryString);
 		$value = sprintf('%d', $value);
                 //$value = dechex((int)$value);
+    // If the most significant bit is set, add a high-order bit to make it positive
+    if ($value < 0) {
+        $value = $value & PHP_INT_MAX;
+    }
+	$value = sprintf('%d', $value);
                 $encodedGroups[]=$value;
     
             }

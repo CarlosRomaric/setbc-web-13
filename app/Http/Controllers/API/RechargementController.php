@@ -34,13 +34,14 @@ class RechargementController extends Controller
         if(!is_null($request->reference) && $request->reference != "")
         {
             $rechargement = Rechargement::where('reference', '=', $request->get('reference'))->first();
-
             if (is_null($rechargement)) {
                 return response()->json([
                     'success' => false,
                     'message' => "Cette reférence est inexistante."
                 ], 400);
             }
+            $user = User::find($rechargement->user_id)->get()->first();
+            $agribusiness = $user->agribusiness;
 
             $rechargement->update([
                 'status' => $request->get('status'),
@@ -49,9 +50,14 @@ class RechargementController extends Controller
 
             $data = [
                 'amount'=>$rechargement->amount,
-                'status'=>$request->get('status')
+                'status'=>$request->get('status'),
+                'date' => Carbon::now()->format('d/m/Y H:i'),
+                'cooperative_name'=>$agribusiness->name,
+                'matricule' => $agribusiness->reference,
+                'phone'=>$agribusiness->phone,
+                'delegation'=>$agribusiness->delegation->delegation_name
             ];
-            
+
             $emails = [
                 'i.fleifel@panelys.com',
                 's.ehui@panelys.com',
@@ -108,6 +114,13 @@ class RechargementController extends Controller
     
                 $admins = $agri_business->users()->whereIn('type',['COOPERATIVE-SUPERVISEUR','COOPERATIVE'])->get(['email']);
                 $data = $request->toArray();
+                $data['delegation']=$agri_business->delegation->delegation_name;
+                $data['phone']=$agri_business->phone;
+                $data['date'] = Carbon::now()->format('d/m/Y H:i');
+
+                $data['matricule']=$agri_business->reference;
+                $data['cooperative_name']=$agri_business->name;
+
                 Mail::send('emails.others.confirmation_rechargement_coop',["data" => $data], function($message) use ($data,$emails) {
                     $message->to($emails)->subject("Confirmation de rechargement");
                 });

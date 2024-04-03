@@ -198,7 +198,7 @@ class PurchaseController extends Controller
     	$senderNumber = $user->username_panelys;
 
     	try {
-        	$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier);
+        	$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier,$reference);
             Log::info(json_encode($result));
         } catch(Exception $e) {
         	$errorReason = $e->getMessage();
@@ -411,7 +411,7 @@ class PurchaseController extends Controller
             }
         } else {
         	try {
-        		$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier);
+        		$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier,$reference);
         	} catch(Exception $e) {
         		$errorReason = $e->getMessage();
         	}

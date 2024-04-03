@@ -26,6 +26,7 @@ class Kernel extends ConsoleKernel
     {
 	$schedule->command('zip:allSealeds')->everyTenMinutes();
 	$schedule->command('zip:purchasesAll')->everyTenMinutes();
+	$schedule->command('zip:create --type=all')->daily('00:30');
         // $schedule->command('inspire')->hourly();
     }
 

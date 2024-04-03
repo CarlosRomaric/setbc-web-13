@@ -49,33 +49,54 @@ class DashboardController extends Controller
 
     public function formatData()
     {
-        return [
-            'total_purchase_weight_sale_deposit'=> $this->total_purchase_weight_sale_deposit()/1000,
-            'total_purchase_weight'=> $this->total_purchase_weight()/1000,
-            //'total_purchase_sms'=> $this->total_purchase_sms(),
-            'total_stock_storage'=> $this->total_stock_storage()/1000,
-            'year'=> $this->year(),
-            'year_name'=> $this->year_name(),
-            'total_purchase' => $this->total_purchase(),
-            'total_purchase_delegue'=> $this->total_purchase_delegue(),
-        	'no_sync' => $this->no_sync_purcharse() / 1000,
-        	'paiement_failed_total_amount' => $this->paiementFailedTotalAmount(),
-        	'solde_delegue' => auth()->user()->type != 'CONSEIL' ? $this->soldeDelegue() : 0,
-        	'agribusiness_solde' => auth()->user()->type != 'CONSEIL' ?  $this->agribusinessSolde(): 0,
-        	'achat_attendue' => round($this->achat_attendue(), 2),
-        	'speculations' => Speculation::all(),
-        	'total_purchase_day_weight' => $this->total_purchase_day_weight() / 1000,
-			'total_purchase_month_weight' => $this->total_purchase_month_weight() / 1000,
-            'quantite_stock'=> $this->total_quantity_store(),
-            'total_deposit_sale_amount'=> $this->total_deposit_sale_amount(),
-            'total_purchase_delegue_carte'=> $this->total_purchase_delegue_carte(),
-            'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
-            'number_bags'=>$this->number_bags(),
-            'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
-            'actual_stock'=>$this->actual_stock()/1000,
-            //'balance_sms'=>$this->balance_sms()
 
-        ];
+        $admins = ['DELEGATION','ADMIN','CONSEIL','AUTRES'];
+        if(in_array(auth()->user()->type,$admins))
+        {
+            return [
+                'year'=> $this->year(),
+                'year_name'=> $this->year_name(),
+                'total_purchase_weight'=>0,
+                'number_bags'=>0,
+                'total_purchase_day_weight' => 0,
+                'total_purchase_month_weight' => 0,
+                'total_purchase' => 0,
+                'achat_attendue' => 0,
+                'speculations' => Speculation::all(),
+            ];
+        }else{
+            return [
+                'total_purchase_weight_sale_deposit'=> $this->total_purchase_weight_sale_deposit()/1000,
+                'total_purchase_weight'=> $this->total_purchase_weight()/1000,
+                //'total_purchase_sms'=> $this->total_purchase_sms(),
+                'total_stock_storage'=> $this->total_stock_storage()/1000,
+                'year'=> $this->year(),
+                'year_name'=> $this->year_name(),
+                'total_purchase' => $this->total_purchase(),
+                'total_purchase_delegue'=> $this->total_purchase_delegue(),
+                'no_sync' => $this->no_sync_purcharse() / 1000,
+                'paiement_failed_total_amount' => $this->paiementFailedTotalAmount(),
+                'solde_delegue' => auth()->user()->type != 'CONSEIL' ? $this->soldeDelegue() : 0,
+                'agribusiness_solde' => auth()->user()->type != 'CONSEIL' ?  $this->agribusinessSolde(): 0,
+                'achat_attendue' => round($this->achat_attendue(), 2),
+                'speculations' => Speculation::all(),
+                'total_purchase_day_weight' => $this->total_purchase_day_weight() / 1000,
+                'total_purchase_month_weight' => $this->total_purchase_month_weight() / 1000,
+                'quantite_stock'=> $this->total_quantity_store(),
+                'total_deposit_sale_amount'=> $this->total_deposit_sale_amount(),
+                'total_purchase_delegue_carte'=> $this->total_purchase_delegue_carte(),
+                'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
+                'number_bags'=>$this->number_bags(),
+                'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
+                'actual_stock'=>$this->actual_stock()/1000,
+                //'balance_sms'=>$this->balance_sms()
+    
+            ];
+        }
+
+
+
+
     }
 
     private function total_purchase_weight_sale_deposit(){
@@ -403,7 +424,7 @@ class DashboardController extends Controller
         return $query->get();
     };
 
-    if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+    if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
        
         $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -424,8 +445,8 @@ class DashboardController extends Controller
         }, 0);
 
     } else {
-        $result = DB::select('select sum(weight) from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id="'.auth()->user()->agribusiness->id.'" and type="delegue") and year_id in (select id from years where speculation_id="'.$this->year->speculation->id.'"));');
-         return ($result[0]->{'sum(weight)'});
+        $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
+        return ($result[0]->TotalWeight);
     }
         
       

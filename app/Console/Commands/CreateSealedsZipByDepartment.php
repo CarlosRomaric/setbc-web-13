@@ -72,6 +72,13 @@ class CreateSealedsZipByDepartment extends Command
             });
         
         $sealeds = $sealeds->merge($old_sealeds);
+
+        if($departmentDr=="08")
+        {
+            $duekoue_sealeds = Sealed::where("code",">","08232400540033")->where("code","<","08232400677000")->get();
+            $sealeds = $sealeds->merge($duekoue_sealeds);
+        }
+
     
         // Now $sealeds contains all Sealed models with purchaseItem as an empty array.
     
