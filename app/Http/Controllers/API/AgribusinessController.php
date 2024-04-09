@@ -206,4 +206,24 @@ class AgribusinessController extends Controller
             ], 200);
 
     }
+
+	public function updatePhoneDelegate($oldPhone, $newPhone){
+		$delegate = User::where('phone','=', $oldPhone)->first();
+		$delegate->phone = $newPhone;
+		$delegate->save();
+		return response()->json([
+			'success' => true,
+			'message' => "Le numero de ce Delegué  a bien été modifié",
+		], 200);
+	}
+
+	public function updatePhoneCooperative($posId,  $newPhone){
+		$agribusiness = Agribusiness::where('pos_id','=', $posId)->first();
+		$agribusiness->phone = $newPhone;
+		$agribusiness->save();
+		return response()->json([
+			'success' => true,
+			'message' => "Le numero de cette Coopérative a bien été modifié",
+		], 200);
+	}
 }

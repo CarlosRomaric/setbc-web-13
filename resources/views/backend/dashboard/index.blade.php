@@ -1009,8 +1009,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
     
-    <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script>
-
+    <!-- <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script> -->
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
     <script>
 
 
@@ -1151,7 +1151,7 @@
     
     <!-- Ajoutez ceci dans votre vue Blade ou un fichier JS séparé -->
 
-<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+
 
 <script>
 $(document).ready(function() {

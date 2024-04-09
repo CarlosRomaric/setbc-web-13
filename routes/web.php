@@ -56,6 +56,9 @@ use App\Http\Controllers\Tools\AuthentificationLogController;
 Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
 Route::post('signup-step-2', [LoginController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
 
+Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
+Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class,'calculatePurchaseAmount']);
+Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation']);
 
 Route::name('backend.')->group(function () {
 
