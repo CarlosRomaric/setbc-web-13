@@ -23,7 +23,7 @@ class AgribusinessSign extends Model
         
         $data = '{
                     "name": "'.$agribusiness_sign->name.'",
-                    "matricule": "'.$agribusiness_sign->matricule.'",
+                    "matriculeCooperative": "'.$agribusiness_sign->matricule.'",
                     "sigle": "'.$agribusiness_sign->sigle.'",
                     "contactLastname": "'.$agribusiness_sign->managerfistname.'",
                     "contactFirstname": "'.$agribusiness_sign->managerlastname.'",
