@@ -21,7 +21,10 @@ class AgribusinessSign extends Model
         );
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
         
-        $data = '{"name": "'.$agribusiness_sign->name.'",
+        $data = '{
+                    "name": "'.$agribusiness_sign->name.'",
+                    "matricule": "'.$agribusiness_sign->matricule.'",
+                    "sigle": "'.$agribusiness_sign->sigle.'",
                     "contactLastname": "'.$agribusiness_sign->managerfistname.'",
                     "contactFirstname": "'.$agribusiness_sign->managerlastname.'",
                     "contact": "'.$agribusiness_sign->phone_pca.'",
