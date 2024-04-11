@@ -51,6 +51,7 @@ class OperationDelegateTable extends DataTableComponent
                     $query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
                     })
                     ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
                     $query->where('amount','like','%'.$search.'%');
                     $query->orWhere('libelle','like','%'.$search.'%');
                     $query->orWhereHas('initiator',function($subquery)use($search){

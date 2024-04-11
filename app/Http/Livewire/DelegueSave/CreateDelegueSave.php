@@ -5,6 +5,7 @@ namespace App\Http\Livewire\DelegueSave;
 use App\Models\Agribusiness;
 use App\Models\DelegueSave;
 use App\Models\User;
+use Illuminate\Support\Facades\Mail;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 use Log;
@@ -41,8 +42,11 @@ class CreateDelegueSave extends ModalComponent
                     'required', 
                     function ($attribute, $value, $fail) {
                     //suppression des espaces dans la bd
-
+                     
                     $value = str_replace(' ', '', $value);
+                    if(strlen($value < 11)){
+                        $fail('le numéro saisi  est incorrecte');
+                    }
                      // Vérification dans la table "delegue_saves"
                     $resultDelegueSaves = DelegueSave::where('phone', $value)
                         ->exists();
@@ -83,6 +87,7 @@ class CreateDelegueSave extends ModalComponent
         
         $this->delegue_save->username = $this->delegue_save->phone;
         $this->delegue_save->email = $this->delegue_save->phone;
+        $this->delegue_save->status = 1;
 
         //$result = checkCustomerExistsPush($this->delegue_save->phone);
         //Log::info($result);
@@ -109,6 +114,13 @@ class CreateDelegueSave extends ModalComponent
         $this->delegue_save->city = $agribusiness->city;
         $this->delegue_save->email = $this->delegue_save->phone.'@setbc.ci';
         $this->delegue_save->save();
+
+        //$agribusiness = Agribusiness::find($delegue_save->agribusiness_id);
+        DelegueSave::post(auth()->user()->token(),$this->delegue_save,$agribusiness->pos_id);
+
+        Mail::send('backend.user.createDelegue', ['data' => $this->delegue_save->toArray()], function($message) {
+            $message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin delegue');
+        });
 
         // DelegueSave::post(auth()->user()->token(),$this->delegue_save,$agribusiness->pos_id);
 

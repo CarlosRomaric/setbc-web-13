@@ -143,7 +143,7 @@ class DelegueSaveTable extends DataTableComponent
                         if($row->status==0):
                             $data = '<div class="text-red-500">En attente de validation CCC</div>';
                         elseif($row->status==1):
-                            $data =  User::where('username_panelys', '=', $row->username)->count()==1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation PUSH</div>';
+                            $data =  User::where('username_panelys', '=', $row->username)->count()==1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation</div>';
                         elseif($row->status==3):
                             $data= '<div class="text-red-500 blink">Création de compte refusé</div">';
                         endif;
@@ -154,6 +154,7 @@ class DelegueSaveTable extends DataTableComponent
                 ->format(function ($value, $column, $row){
                     return date('Y-m-d',strtotime($row->created_at));
                 }),
+                
                 Column::make('Actions', 'id')
                     ->format(function($value, $column, $row) {
                         // dump($value);
