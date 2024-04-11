@@ -25,7 +25,7 @@ class PreventSameRequestDepotVente
         Log::info("Received at: ". Carbon::now());
         $randomNumber = mt_rand(1, 99) / 100;
         usleep($randomNumber*100000);
-        $key = $request->input('farmer_id');
+        $key = $request->input('farmer_id').':'.$request->input('id');
         $maxRequests = 1; // Adjust as needed
         $expirationSeconds = 43200; // Adjust as needed
 

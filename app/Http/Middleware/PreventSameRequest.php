@@ -21,7 +21,7 @@ class PreventSameRequest
     public function handle(Request $request, Closure $next)
     {
 
-        $key = $request->input('sms.senderNumber');
+        $key = $request->input('sms.senderNumber').':'.$request->input('sms.body.reference');
         $maxRequests = 1; // Adjust as needed
         $expirationSeconds = 43200; // Adjust as needed
 
