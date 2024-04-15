@@ -124,17 +124,8 @@
                                     <div class="text-md font-bold">Montant Espèce (FCFA)</div>
                                 </td>
                                 <td class="border-t w-full px-6 py-4">
-                                {{
-                                    $totalAmount = $purchase->purchaseItems->reduce(function ($total, $item) {
-                                        return $total + $item->amount;
-                                    }, 0) - $purchase->amount_push;
+                                {{ ($totalAmount = $purchase->purchaseItems->reduce(function ($total, $item) { return $total + $item->amount; }, 0) - $purchase->amount_push) <= 0 ? "Les données seront mises à jour une fois la synchronisation du terminal effectuée." : format_amount($totalAmount) }}
 
-                                    if ($totalAmount <= 0) {
-                                        echo "Les données seront mises à jour une fois la synchronisation du terminal effectuée.";
-                                    } else {
-                                        echo format_amount($totalAmount);
-                                    }
-                                }}
                                 </td>
                             </tr>
                             <tr class="bg-white">
@@ -189,17 +180,7 @@
                                     </tbody>
                                 </table>
                             @else
-                                {{
-                                    $totalAmount = $purchase->purchaseItems->reduce(function ($total, $item) {
-                                        return $total + $item->amount;
-                                    }, 0) - $purchase->amount_push;
-
-                                    if ($totalAmount <= 0) {
-                                        echo "Les données seront mises à jour une fois la synchronisation du terminal effectuée.";
-                                    } else {
-                                        echo format_amount($totalAmount);
-                                    }
-                                }}
+                                Les données seront mises à jour une fois la synchronisation du terminal effectuée.
                             @endif
                         </div>
                     </div>
