@@ -124,7 +124,7 @@
                                     <div class="text-md font-bold">Montant Espèce (FCFA)</div>
                                 </td>
                                 <td class="border-t w-full px-6 py-4">
-                                {{ ($totalAmount = $purchase->purchaseItems->reduce(function ($total, $item) { return $total + $item->amount; }, 0) - $purchase->amount_push) <= 0 ? "Les données seront mises à jour une fois la synchronisation du terminal effectuée." : format_amount($totalAmount) }}
+                                {{ ($totalAmount = $purchase->purchaseItems->reduce(function ($total, $item) { return $total + $item->amount; }, 0) - $purchase->amount_push) < 0 ? "Les données seront mises à jour une fois la synchronisation du terminal effectuée." : format_amount($totalAmount) }}
 
                                 </td>
                             </tr>
