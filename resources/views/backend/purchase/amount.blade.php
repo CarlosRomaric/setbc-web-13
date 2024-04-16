@@ -9,9 +9,10 @@
          0
        
     @else
-    {{ format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0) - $row->amount_push) }}
+    {{ (($totalAmount = format_amount($row->purchaseItems->reduce(function ($total, $item) { return $total + $item->amount; }, 0) - $row->amount_push)) < 0) ? "En Attente de Synchronisation" : $totalAmount }}
+
+
+
     @endif
     </span>
     </div>
