@@ -236,19 +236,19 @@ class FarmerTable extends DataTableComponent
         // $uniqueFarmers now contains the list of unique farmers that the agribusiness purchased from
 
 
-        return Farmer::query()
-            ->retrievingForAgribusinessAndBuyer()
-            //->orderBy('lastname')
-            //->orderBy('firstname')
-            ->orderByDesc('created_at')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('identifier', 'like', '%'.$search.'%');
-                $query->orWhere('phone', 'like', '%'.$search.'%');
-                $query->orWhere(function ($query) use ($search) {
-                    $query->where('civility', 'like', '%' . $search . '%')
-                        ->orWhere('firstname', 'like', '%' . $search . '%')
-                        ->orWhere('lastname', 'like', '%' . $search . '%');
-                });
+        // return Farmer::query()
+        //     ->retrievingForAgribusinessAndBuyer()
+        //     //->orderBy('lastname')
+        //     //->orderBy('firstname')
+        //     ->orderByDesc('created_at')
+        //     ->when($this->getFilter('search'), function ($query, $search) {
+        //         $query->where('identifier', 'like', '%'.$search.'%');
+        //         $query->orWhere('phone', 'like', '%'.$search.'%');
+        //         $query->orWhere(function ($query) use ($search) {
+        //             $query->where('civility', 'like', '%' . $search . '%')
+        //                 ->orWhere('firstname', 'like', '%' . $search . '%')
+        //                 ->orWhere('lastname', 'like', '%' . $search . '%');
+        //         });
                 
                 // $query->orWhere('civility', 'like', '%'.$search.'%');
                 // $query->orWhere('phone', 'like', '%'.$search.'%');
@@ -272,6 +272,6 @@ class FarmerTable extends DataTableComponent
                 //     $query->orWhere('created_year', 'like', '%'.$search.'%');
                 //     $query->orWhere('type', 'like', '%'.$search.'%');
                 // });
-            });
+            //});
     }
 }
