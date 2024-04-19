@@ -152,10 +152,10 @@ class DepotventeTable extends DataTableComponent
     public function query():Builder{
         return Depotvente::query()
                 ->latest('created_at')
+                ->where('status',0)
                 ->with('farmer','agribusiness','purchase')
                 ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
                 ->whereHas('purchase', function($query){
-                        $query->where('year_id','=',session()->get('yearId'));
                 })
                 ->when($this->getFilter('search'), function($query, $search){
                     $query->whereHas('farmer', function($query) use ($search){
