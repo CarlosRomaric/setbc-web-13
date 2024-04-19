@@ -68,7 +68,7 @@ class StatsController extends Controller
 
         }
         //dd($total_purchases_weight);
-        return response()->json(['result' => $total_purchases_weight/1000]);
+        return response()->json(['result' => (int) $total_purchases_weight/1000]);
     }
 
     public function calculateTotalPurchase()
