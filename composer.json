@@ -6,7 +6,6 @@
     "license": "MIT",
     "require": {
         "php": "^7.3|^8.0",
-        "arkaitzgarro/elastic-apm-laravel": "^5.0",
         "aws/aws-sdk-php": "^3.241",
         "barryvdh/laravel-dompdf": "^1.0",
         "fruitcake/laravel-cors": "^2.0",

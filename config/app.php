@@ -174,8 +174,6 @@ return [
         Illuminate\View\ViewServiceProvider::class,
         Barryvdh\DomPDF\ServiceProvider::class,
         SimpleSoftwareIO\QrCode\QrCodeServiceProvider::class,
-        \AG\ElasticApmLaravel\ServiceProvider::class,
-
 
         /*
          * Package Service Providers...
