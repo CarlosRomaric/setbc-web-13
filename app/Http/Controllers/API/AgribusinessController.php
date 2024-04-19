@@ -130,7 +130,7 @@ class AgribusinessController extends Controller
 			$user->agribusiness_id = $agribusiness->id;
 			$user->buyer_id = null;
 			$user->is_active = 1;
-			$user->password = bcrypt($agribusiness_sign->phone);
+			$user->password = bcrypt(trim($agribusiness_sign->phone));
 			//$sms = new OSms();
 			$sms = new Sms();
 			//$sms->getTokenFromConsumerKey();
