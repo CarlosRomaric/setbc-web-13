@@ -9,6 +9,7 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use App\Models\RechargeRequest;
+use Log;
 class DelegueController extends Controller
 {
 
@@ -18,6 +19,7 @@ class DelegueController extends Controller
      */
     public function index(Request $request)
     {
+        Log::info("APMMMM");
         $this->authorize('DELEGUE LISTE');
         $recharge_request = [];
 

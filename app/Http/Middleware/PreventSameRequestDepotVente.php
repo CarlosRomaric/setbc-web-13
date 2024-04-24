@@ -23,11 +23,13 @@ class PreventSameRequestDepotVente
     public function handle(Request $request, Closure $next)
     {
         Log::info("Received at: ". Carbon::now());
+        $ref = $this->generateRef($request);
+        $request['id'] = $ref;
         $randomNumber = mt_rand(1, 99) / 100;
         usleep($randomNumber*100000);
-        $key = $request->input('farmer_id');
+        $key = $request->input('farmer_id').':'.$request->input('id');
         $maxRequests = 1; // Adjust as needed
-        $expirationSeconds = 3600; // Adjust as needed
+        $expirationSeconds = 43200; // Adjust as needed
 
         $obj = json_encode([
             'farmer_id'=>$request->input('farmer_id'),
@@ -93,5 +95,19 @@ class PreventSameRequestDepotVente
 
                 ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });
+    }
+
+
+    public function generateRef(Request $request)
+    {
+        $obj = [
+            'farmer_id'=>$request['farmer_id'],
+            'user_id'=>$request['user_id'],
+            'amount_push'=>$request['amount_push'],
+            'weights'=>$request['weights']
+        ];
+        $payment_json_string = json_encode($obj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $ref = hash("sha256", $payment_json_string);
+        return $ref;
     }
 }

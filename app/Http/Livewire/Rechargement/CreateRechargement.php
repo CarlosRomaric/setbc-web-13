@@ -6,10 +6,11 @@ use App\Models\Delegation;
 use App\Models\Rechargement;
 use Livewire\WithFileUploads;
 use Aws\S3\Exception\S3Exception;
+use Aws\S3\S3Client;
 use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-
+use Exception;
 class CreateRechargement extends ModalComponent
 {
     use LivewireAlert, WithFileUploads;

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name') }} - Enregistrement Coopérative</title>
-    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" />
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" alt="banner" />
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,600" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
@@ -41,11 +41,11 @@
     https://cdn.jsdelivr.net/npm/sweetalert2@11.7.3/dist/sweetalert2.min.css
     " rel="stylesheet">
     <link href="{{ asset('assets/css/formCoop.css') }}" rel="stylesheet">
-   
+
 </head>
 <body>
     <div class="container">
-         <img src="{{ asset('assets/images/banner-hm-3.png') }}" class="" style="transform: scaleX(1.5); width:20%;">
+         <img src="{{ asset('assets/images/banner-hm-3.png') }}" alt="banner"" class="" style="transform: scaleX(1.5); width:20%;">
          <div class="mt-3">
             <h4 class="text-blue">Formulaire d'enregistrement  au Système National de Traçabilité Bord-Champ</h4>
             <div class="text-green row">
@@ -70,7 +70,7 @@
                                 <label for="matricule" class="text-blue col-md-6 text-end text-right py-2">Matricule <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 matricule">
                                     <input type="text" id="matriculeInput" name="matricule" value="{{ old('matricule') }}" class="input-custom form-control" maxlength="8">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>
                                 <div id="matriculeError" class="col-md-6 offset-md-6 text-danger"></div>
                             </div>
@@ -79,7 +79,7 @@
                                 <label for="name" class="text-blue col-md-6 text-end text-right py-2">Dénomination  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 name" >
                                     <input type="text" name="name"  value="{{ old('name') }}" class="input-custom form-control" maxlength="100 ">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -87,7 +87,7 @@
                                 <label for="sigle" class="text-blue col-md-6 text-end text-right py-2">Sigle  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 sigle">
                                     <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -102,7 +102,7 @@
                                             <option value="{{$data->identifier}}" {{ old('delegation_id')==$data->id ? 'selected' : '' }}>{{$data->delegation_name}}</option>
                                         @endforeach
                                     </select>
-                                    <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -112,7 +112,7 @@
                                     <select  name="departement" id="departement_id" class="select2 input-custom form-control">
                                         <option value=""></option>
                                     </select>
-                                    <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -120,7 +120,7 @@
                                 <label for="sous_prefecture" class="text-blue col-md-6 text-end text-right py-2">Sous-préfecture du siège <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 sous_prefecture">
                                     <input type="text" name="sous_prefecture" id="sous_prefecture" class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -128,7 +128,7 @@
                                 <label for="area" class="text-blue col-md-6 text-end text-right py-2">Adresse physique <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 area">
                                     <input type="text" name="area" id="area" value="{{ old('area') }}" class="input-custom form-control" maxlength="50">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -136,7 +136,7 @@
                                 <label for="address" class="text-blue col-md-6 text-end text-right py-2">Adresse postale <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 address">
                                     <input type="text" name="address" id="address" value="{{ old('address') }}" class="input-custom form-control" maxlength="50">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -158,7 +158,7 @@
                                             <option   value="{{ $certification->id  }}">{{ $certification->name }} </option>
                                         @endforeach
                                     </select>
-                                    <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon-selectize-certification" alt="Icône">
+                                    <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner" class="image-icon-selectize-certification" alt="Icône">
                                 </div>  
                             </div>
  
@@ -199,7 +199,7 @@
                                         <option   value="MANSA BANK">MANSA BANK</option>
                                         <option   value="ORANGE BANK">ORANGE BANK</option>
                                     </select>
-                                    <img src="{{ asset('assets/images/icon-select.png') }}" class="image-icon-selectize" style="display: block !important;" alt="Icône">
+                                    <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner" class="image-icon-selectize" style="display: block !important;" alt="Icône">
                                     <small class="text-gray">(3 choix maximum) </small>
                                 </div>  
                             </div>
@@ -234,7 +234,7 @@
                                 <label for="sections_number" class="text-blue col-md-6 text-end text-right py-2">Nombre de sections <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 sections_number">
                                     <input type="text" name="sections_number" value="{{ old('sections_number') }}"  maxlength="3" id="sections_number" class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -242,7 +242,7 @@
                                 <label for="delegue_number" class="text-blue col-md-6 text-end text-right py-2">Nombre  de délégués  <i class="text-danger mr-3">*</i> :</label>
                                 <div class="input-with-image col-md-6 delegue_number">
                                     <input type="text" name="delegue_number" id="delegue_number"  maxlength="5" value="{{ old('delegue_number') }}" class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  
@@ -250,7 +250,7 @@
                                 <label for="producers_number" class="text-blue col-md-6 text-end text-right py-2">Nombre de producteurs <i class="text-danger mr-3">*</i> : </label>
                                 <div class="input-with-image col-md-6 producers_number">
                                     <input type="text" name="producers_number" id="producers_number"   maxlength="7" value="{{ old('producers_number') }}" class="input-custom form-control">
-                                    <img src="{{ asset('assets/images/pencil.png') }}" class="image-icon" alt="Icône">
+                                    <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>  
                             </div>
  

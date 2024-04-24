@@ -1,7 +1,7 @@
 <div class="flex flex-row">
     @if ($row->picture)
         <div>
-            <img style="width: 50px; height: 70px" src="{{ asset("storage/{$row->picture}") }}" alt="Photo du producteur">
+            <img style="width: 50px; height: 70px" src="{{ asset('storage/{$row->picture}') }}" alt="Photo du producteur">
             <br>
             {{$row->identifier}}
         </div>

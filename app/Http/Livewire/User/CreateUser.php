@@ -69,7 +69,7 @@ class CreateUser extends ModalComponent
 
     public function mount()
     {
-        $this->user = $user ?? new User();
+        $this->user = new User();
     }
 
     public function save()
@@ -83,7 +83,6 @@ class CreateUser extends ModalComponent
             $validator = Validator::make($this->all(), $this->rule_coop, $this->messages);
             $this->password = $this->user->phone;
             $this->user->username = $this->user->phone;
-            $this->user->email = $this->user->email;
             $this->user->username_panelys = auth()->user()->username_panelys;
             $this->user->first_activation = auth()->user()->first_activation;
         }

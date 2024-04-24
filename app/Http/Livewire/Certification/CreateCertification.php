@@ -21,7 +21,7 @@ class CreateCertification extends ModalComponent
 
     public function mount()
     {
-        $this->certification = $certification ?? new Certification();
+        $this->certification = new Certification();
     }
 
     public function save()

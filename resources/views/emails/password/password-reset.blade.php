@@ -8,7 +8,7 @@
 ?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN"
         "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml">
+<html lang="fr" xmlns="http://www.w3.org/1999/xhtml">
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
@@ -325,7 +325,7 @@
                     <tr>
                         <td class="content-block aligncenter">
                             <br/>
-                            <img src="{{ asset('assets/images/embleme_civ.png') }}" width="60" height="60" alt="Emblème Côte d'Ivoire">
+                            <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="60" height="60" alt="Emblème Côte d'Ivoire">
                             <h1 class="m-0">{{ strtoupper(config('app.name')) }}</h1>
                         </td>
                     </tr>

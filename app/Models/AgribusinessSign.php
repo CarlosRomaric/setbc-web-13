@@ -21,7 +21,10 @@ class AgribusinessSign extends Model
         );
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
         
-        $data = '{"name": "'.$agribusiness_sign->name.'",
+        $data = '{
+                    "name": "'.$agribusiness_sign->name.'",
+                    "matriculeCooperative": "'.$agribusiness_sign->matricule.'",
+                    "sigle": "'.$agribusiness_sign->sigle.'",
                     "contactLastname": "'.$agribusiness_sign->managerfistname.'",
                     "contactFirstname": "'.$agribusiness_sign->managerlastname.'",
                     "contact": "'.$agribusiness_sign->phone_pca.'",
@@ -56,8 +59,8 @@ class AgribusinessSign extends Model
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
         Log::info($data);
         //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
 
         $resp = curl_exec($curl);
         Log::info(json_encode($resp));

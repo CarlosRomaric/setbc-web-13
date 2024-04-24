@@ -27,7 +27,7 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     @if ($picture)
-                        <img class="w-20 h-24" src="{{ $picture->temporaryUrl() }}">
+                        <img class="w-20 h-24" src="{{ $picture->temporaryUrl() }}" alt="img">
                     @endif
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">

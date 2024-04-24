@@ -88,7 +88,7 @@ class DashboardController extends Controller
                 'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
                 'number_bags'=>$this->number_bags(),
                 'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
-                'actual_stock'=>$this->actual_stock()/1000,
+                'actual_stock'=>abs(round($this->actual_stock()/1000)),
                 //'balance_sms'=>$this->balance_sms()
     
             ];
@@ -187,7 +187,7 @@ class DashboardController extends Controller
                     }
                 }, 0);
             }, 0);
-            return 0;
+            
 
         } else {
 

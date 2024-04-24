@@ -55,8 +55,6 @@ class PurchaseController extends Controller
     public function show(Purchase $purchase, $code=null)
     {
         $this->authorize('ACHAT DETAIL');
-        $code = $code;
-
         return view('backend.purchase.show', compact('purchase','code'));
     }
 

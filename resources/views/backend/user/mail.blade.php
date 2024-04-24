@@ -39,9 +39,11 @@
             background: #678635;
             padding: 10px;
             border-radius: 5px;
-            text-decoration: none;">Aller au site</a>
+            text-decoration: none;"
+            rel="noopener"
+            >Aller au site</a>
         </div><!-- login-wrapper --><br>
-        <center style="color:#fff">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a> </center>
+        <div style="text-align: center; color:#fff;">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" rel="noopener"> >setbc.ci</a></div>
     </div><!-- d-flex -->
 
 </body>

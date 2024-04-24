@@ -100,7 +100,6 @@ if (!function_exists('checkCustomerExistsPush')) {
             $errorMessage = $response->body(); // Get the error message
             // Handle the error appropriately
             return false;
-            return response()->json(['error' => $errorMessage], $errorCode);
         }
 
 

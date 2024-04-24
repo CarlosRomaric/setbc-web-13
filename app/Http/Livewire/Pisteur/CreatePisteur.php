@@ -35,7 +35,7 @@ class CreatePisteur extends ModalComponent
 
     public function mount()
     {
-        $this->user = $user ?? new User();
+        $this->user = new User();
     }
 
     public function save()

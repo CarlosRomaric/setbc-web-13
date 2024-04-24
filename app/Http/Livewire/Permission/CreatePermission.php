@@ -17,7 +17,7 @@ class CreatePermission extends ModalComponent
 
     public function mount()
     {
-        $this->permission = $permission ?? new Permission();
+        $this->permission = new Permission();
     }
 
     public function save()

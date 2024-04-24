@@ -63,62 +63,41 @@
                     <h1 class="text-xl font-bold">Détail de la transaction</h1>
                     <hr>
                     <div class="w-full py-2">
-                        <table class="w-full whitespace-nowrap">
-                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Date de la transaction</div>
-                                </td>
-                                <td class="border-t w-full px-6 py-4">
-                                    {{ date_format_fr($purchase->created_at) }}
-                                </td>
-                            </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Référence de la transaction</div>
-                                </td>
-                                <td class="border-t w-full px-6 py-4">
-                                    {{ $purchase->reference }}
-                                </td>
-                            </tr>
-                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Quantité totale (Kg)</div>
-                                </td>
-                                <td class="border-t w-full px-6 py-4">
-                                    {{ $purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0) }}
-                                </td>
-                            </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Montant réglé via PUSH (XOF)</div>
-                                </td>
-                                <td class="border-t w-full px-6 py-4">
-                                    {{ format_amount($purchase->amount_push) }}
-                                </td>
-                            </tr>
-                            <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Montant total (XOF)</div>
-                                </td>
-                                <td class="border-t w-full px-6 py-4">
-                                    {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)) }}
-                                </td>
-                            </tr>
-                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Opération effectuée par</div>
-                                </td>
-                                <td class="border-t w-full px-6 py-4">
-                                    {{ $purchase->user ? "{$purchase->user->lastname} {$purchase->user->firstname}" : "" }}
-                                </td>
-                            </tr>
-                        </table>
+                    <table class="w-full whitespace-nowrap">
+                        <caption>Description de la transaction</caption>
+                        <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <th class="border-t px-6 py-4">Date de la transaction</th>
+                            <td class="border-t px-6 py-4">{{ date_format_fr($purchase->created_at) }}</td>
+                        </tr>
+                        <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <th class="border-t px-6 py-4">Référence de la transaction</th>
+                            <td class="border-t px-6 py-4">{{ $purchase->reference }}</td>
+                        </tr>
+                        <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <th class="border-t px-6 py-4">Quantité totale (Kg)</th>
+                            <td class="border-t px-6 py-4">{{ $purchase->purchaseItems->sum('weight') }}</td>
+                        </tr>
+                        <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <th class="border-t px-6 py-4">Montant réglé via PUSH (XOF)</th>
+                            <td class="border-t px-6 py-4">{{ format_amount($purchase->amount_push) }}</td>
+                        </tr>
+                        <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <th class="border-t px-6 py-4">Montant total (XOF)</th>
+                            <td class="border-t px-6 py-4">{{ format_amount($purchase->purchaseItems->sum('amount')) }}</td>
+                        </tr>
+                        <tr class="bg-white hover:bg-gray-200 focus-within:bg-gray-200">
+                            <th class="border-t px-6 py-4">Opération effectuée par</th>
+                            <td class="border-t px-6 py-4">{{ $purchase->user ? "{$purchase->user->lastname} {$purchase->user->firstname}" : "" }}</td>
+                        </tr>
+                    </table>
+
                         <div class="flex flex-col p-2 mt-5">
                             <h1 class="text-md font-bold">Détail de la pesée des sacs</h1>
                             <hr>
                         </div>
                         <div class="flex flex-col bg-white p-2 mt-2">
                             <table class="w-full whitespace-nowrap">
+                            <caption>Description des articles achetés</caption>
                                 <thead>
                                 <tr class="text-left font-bold">
                                     <th class="px-6 pt-5 pb-4">Code</th>

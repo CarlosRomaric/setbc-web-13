@@ -68,7 +68,7 @@ class StatsController extends Controller
 
         }
         //dd($total_purchases_weight);
-        return response()->json(['result' => $total_purchases_weight/1000]);
+        return response()->json(['result' => (int) $total_purchases_weight/1000]);
     }
 
     public function calculateTotalPurchase()
@@ -149,7 +149,7 @@ class StatsController extends Controller
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0));
-            }, 0);
+            }, 0)/1000;
         } elseif(auth()->user()->type == 'DELEGATION') {
 
             $total_purchases_weight_month = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
@@ -160,7 +160,7 @@ class StatsController extends Controller
                         }, 0));
                     }, 0);
                 }, 0);
-            }, 0);
+            }, 0)/1000;
 
         } else {
             $total_purchases_weight_month = auth()->user()->agribusiness->users->reduce(function ($total, $users) {
@@ -169,7 +169,7 @@ class StatsController extends Controller
                         return $t + $item->weight;
                     }, 0));
                 }, 0);
-            }, 0);
+            }, 0)/1000;
         }
 
         return response()->json(['result' => $total_purchases_weight_month]);

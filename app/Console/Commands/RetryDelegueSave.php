@@ -44,7 +44,9 @@ class RetryDelegueSave extends Command
         $delegue = DelegueSave::where('phone',$this->option('phone'))->get()->first();
         $user = User::where('username','panelys')->get()->first();
         $token = $user->token();
+	dd($delegue->agribusiness_id);
         $agribusiness = Agribusiness::where('id',$delegue->agribusiness_id)->get()->first();
+
         DelegueSave::post($token,$delegue,$agribusiness->pos_id);
 
         return 0;
@@ -80,8 +82,8 @@ class RetryDelegueSave extends Command
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
 
         //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
 
         $resp = curl_exec($curl);
         curl_close($curl);
