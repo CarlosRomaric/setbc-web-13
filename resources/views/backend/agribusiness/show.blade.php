@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('section-title') Tableau de bord campagne / {{ $data['year_name'] }} / {{ $data['year'] }}@endsection
+@section('section-title') Tableau de bord campagne / {{ $data['year_name'] }} / {{ date('Y',strtotime($data['year']->year)) }}@endsection
 @section('content')
    <!-- STATISTICS -->
    <h4><b>{{ $data['agribusiness_name'] }}</b> <a href="{{route('backend.purchases.agribusiness')}}" style="float:right" class="btn-primary">Historique des achats</a> </h4> <br>
