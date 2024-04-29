@@ -88,7 +88,8 @@ class DashboardController extends Controller
                 'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
                 'number_bags'=>$this->number_bags(),
                 'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
-                'actual_stock'=>abs(round($this->actual_stock()/1000)),
+                'actual_stock'=>$this->actual_stock(),
+                //'actual_stock'=>abs(round($this->actual_stock()/1000)),
                 //'balance_sms'=>$this->balance_sms()
     
             ];
@@ -417,37 +418,38 @@ class DashboardController extends Controller
     }
 
     private function total_purchase_weight($without_year=null)
-    {$query = function ($query) use ($without_year) {
+    {
+        $query = function ($query) use ($without_year) {
         if ($without_year) {
             $query->where('year_id', $this->year->id);
         }
-        return $query->get();
-    };
+            return $query->get();
+        };
 
-    if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-       
-        $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
-            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                return $t + $item->weight;
-            }, 0));
-        }, 0);
+        if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
         
-        return  $total_purchases_weight;
-    } elseif(auth()->user()->type == 'DELEGATION') {
-        return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-            return $total + $agribusiness->users->reduce(function ($total, $users) {
-                return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
+            $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
+                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0));
+            }, 0);
+            
+            return  $total_purchases_weight;
+        } elseif(auth()->user()->type == 'DELEGATION') {
+            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
+                return $total + $agribusiness->users->reduce(function ($total, $users) {
+                    return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                            return $t + $item->weight;
+                        }, 0));
+                    }, 0);
                 }, 0);
             }, 0);
-        }, 0);
 
-    } else {
-        $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
-        return ($result[0]->TotalWeight);
-    }
+        } else {
+            $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
+            return ($result[0]->TotalWeight);
+        }
         
       
     }
@@ -459,8 +461,9 @@ class DashboardController extends Controller
    
 
     public function actual_stock(){
+        //dd(($this->total_purchase_weight() - $this->total_stock_loading())/1000);
 
-        return $this->total_purchase_weight()-$this->total_stock_loading();
+        return ($this->total_purchase_weight()-$this->total_stock_loading())/1000;
     }
 
     private function total_purchase_month_weight()
@@ -726,6 +729,7 @@ class DashboardController extends Controller
             });
         });
 
+    
 
 	return ceil($value);
 

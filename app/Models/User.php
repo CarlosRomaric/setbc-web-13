@@ -365,7 +365,8 @@ class User extends Authenticatable
 
     public function RechargementS3AwsPanelys($data)
     {
-    	$url = config('panelys-push.host')."/api/partner/doCoopProvision";
+    	//$url = config('panelys-push.host')."/api/partner/doCoopProvision";
+    	$url = "https://partnerapi.panelyscash.com/api/partner/doCoopProvision";
 
     	$token = $this->getToken();
 

@@ -1,11 +1,4 @@
 <?php return array (
-  'arkaitzgarro/elastic-apm-laravel' => 
-  array (
-    'providers' => 
-    array (
-      0 => 'AG\\ElasticApmLaravel\\ServiceProvider',
-    ),
-  ),
   'barryvdh/laravel-dompdf' => 
   array (
     'providers' => 
@@ -130,6 +123,13 @@
     'aliases' => 
     array (
       'Excel' => 'Maatwebsite\\Excel\\Facades\\Excel',
+    ),
+  ),
+  'mateusjunges/laravel-kafka' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'Junges\\Kafka\\Providers\\LaravelKafkaServiceProvider',
     ),
   ),
   'nesbot/carbon' => 
