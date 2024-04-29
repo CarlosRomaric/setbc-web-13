@@ -95,6 +95,7 @@ class DashboardController extends Controller
                 'number_bags'=>$this->number_bags(),
                 'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
                 'actual_stock'=>number_format(abs($this->actual_stock()/1000),3),
+                //'actual_stock'=>abs(round($this->actual_stock()/1000)),
                 //'balance_sms'=>$this->balance_sms()
 
             ];
@@ -420,12 +421,13 @@ class DashboardController extends Controller
     }
 
     private function total_purchase_weight($without_year=null)
-    {$query = function ($query) use ($without_year) {
+    {
+        $query = function ($query) use ($without_year) {
         if ($without_year) {
             $query->where('year_id', $this->year->id);
         }
-        return $query->get();
-    };
+            return $query->get();
+        };
 
     if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
@@ -445,7 +447,6 @@ class DashboardController extends Controller
                     }, 0));
                 }, 0);
             }, 0);
-        }, 0);
 
     } else {
         $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
@@ -462,8 +463,9 @@ class DashboardController extends Controller
 
 
     public function actual_stock(){
+        //dd(($this->total_purchase_weight() - $this->total_stock_loading())/1000);
 
-        return $this->total_purchase_weight()-$this->total_stock_loading();
+        return ($this->total_purchase_weight()-$this->total_stock_loading())/1000;
     }
 
     private function total_purchase_month_weight()
@@ -729,6 +731,7 @@ class DashboardController extends Controller
             });
         });
 
+    
 
 	return ceil($value);
 
