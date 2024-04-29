@@ -140,7 +140,7 @@ class PurchaseTable extends DataTableComponent
     {
         return Purchase::query()
             ->orderByDesc('created_at')
-            ->latest('created_at')
+            //->latest('created_at')
             ->with('user', 'farmer', 'purchaseItems','year')
             ->where('farmer_id', '=', $this->farmer->id)
         	->whereHas('year', function ($query){
