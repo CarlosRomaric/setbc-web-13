@@ -98,6 +98,7 @@ Route::name('backend.')->group(function () {
         Route::get('/cooperative/rejet',[LoginController::class,'reject']);
         Route::get('fix-chargement',[ChargementController::class,'fix']);
         Route::get('zip-farmer',[FarmerController::class,'zip']);
+        Route::get('/delegue/retry/{id}',[DelegueSaveController::class,'retry']);
 
 
         Route::prefix('profile')->group(function() {
