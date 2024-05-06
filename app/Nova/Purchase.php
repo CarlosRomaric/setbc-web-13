@@ -32,7 +32,7 @@ class Purchase extends Resource
      * @var array
      */
     public static $search = [
-        'id','reference','amount'
+        'id','reference','amount_push'
     ];
 
     /**
