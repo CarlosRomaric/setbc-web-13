@@ -54,9 +54,9 @@ class Purchase extends Resource
     
             Text::make('Amount Push')->sortable(),
     
-            Text::make('Latitude')->nullable(),
+            Text::make('Latitude')->nullable()->hideFromIndex(),
     
-            Text::make('Longitude')->nullable(),
+            Text::make('Longitude')->nullable()->hideFromIndex(),
     
             Text::make('Origin')->sortable()->default('ONLINE'),
     
@@ -64,7 +64,7 @@ class Purchase extends Resource
     
             BelongsTo::make('Year', 'year', 'App\Nova\Year')->sortable()->nullable(),
     
-            Text::make('Reference Synchro')->nullable(),
+            Text::make('Reference Synchro')->nullable()->hideFromIndex(),
     
             Text::make('Status')->nullable(),
     
@@ -72,7 +72,7 @@ class Purchase extends Resource
     
             Text::make('Created At')->sortable(),
     
-            Text::make('Updated At')->sortable(),
+            Text::make('Updated At')->sortable()->hideFromIndex(),
             HasMany::make('PurchaseItems')
         ];
     }
