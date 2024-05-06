@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\Models\DepotVente;
+use App\Models\Depotvente;
 use App\Models\Purchase;
 use App\Models\PaiementFailed;
 

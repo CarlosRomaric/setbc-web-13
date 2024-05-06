@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Gate;
 use Laravel\Nova\Cards\Help;
 use Laravel\Nova\Nova;
 use Laravel\Nova\NovaApplicationServiceProvider;
-
+use Log;
 class NovaServiceProvider extends NovaApplicationServiceProvider
 {
     /**
@@ -42,6 +42,9 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     protected function gate()
     {
         Gate::define('viewNova', function ($user) {
+            return in_array($user->username,[
+                'kone'
+            ]);
             return true;
         });
     }

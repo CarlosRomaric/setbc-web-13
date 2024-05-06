@@ -282,6 +282,8 @@ class User extends Authenticatable
         }
         DATA;
 
+        Log::info(json_encode($data));
+
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
 
         //for debug only!
@@ -289,6 +291,7 @@ class User extends Authenticatable
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
 
         $resp = curl_exec($curl);
+        Log::info($resp);
         curl_close($curl);
 
         return json_decode($resp)->access_token ?? false;
