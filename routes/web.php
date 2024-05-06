@@ -169,9 +169,9 @@ Route::name('backend.')->group(function () {
             Route::get('/{user}/user', [PurchaseController::class, 'purchaseUser'])->name('purchases.user');
         });
 
-        Route::prefix('conflits')->group(function() {
-            Route::get('/', [PurchaseContentiouseController::class, 'index'])->name('purchase-contentiouses.index');
-        });
+        // Route::prefix('conflits')->group(function() {
+        //     Route::get('/', [PurchaseContentiouseController::class, 'index'])->name('purchase-contentiouses.index');
+        // });
 
         Route::prefix('generer-scelles')->group(function() {
             Route::get('/', [LotController::class, 'index'])->name('lots.index');
