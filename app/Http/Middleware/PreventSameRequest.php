@@ -54,6 +54,7 @@ class PreventSameRequest
 
     public function generateRef(Request $request)
     {
+        return $request['sms.body.reference'];
         $obj = [
             'farmer_id'=>$request['sms.body.Contact_prod'],
             'user_id'=>$request['sms.body.ID_Del_pist'],

@@ -97,6 +97,7 @@ class PreventSameRequestSync
 
     public function generateRef(Request $request)
     {
+        return $request['id'];
         $obj = [
             'farmer_id'=>$request['farmer_id'],
             'user_id'=>$request['user_id'],
