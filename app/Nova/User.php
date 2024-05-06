@@ -7,6 +7,11 @@ use Laravel\Nova\Fields\Gravatar;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Password;
 use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Boolean;
+use Laravel\Nova\Fields\DateTime;
+use Laravel\Nova\Fields\HasMany;
+
+use Laravel\Nova\Fields\BelongsTo;
 
 class User extends Resource
 {
@@ -22,7 +27,7 @@ class User extends Resource
      *
      * @var string
      */
-    public static $title = 'name';
+    public static $title = 'username';
 
     /**
      * The columns that should be searched.
@@ -30,7 +35,7 @@ class User extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'name', 'email',
+        'id', 'firstname','lastname','reference', 'email',
     ];
 
     /**
@@ -44,22 +49,41 @@ class User extends Resource
         return [
             ID::make()->sortable(),
 
-            Gravatar::make()->maxWidth(50),
+            Text::make('Reference')->sortable()->nullable(),
 
-            Text::make('Name')
-                ->sortable()
-                ->rules('required', 'max:255'),
-
-            Text::make('Email')
-                ->sortable()
-                ->rules('required', 'email', 'max:254')
-                ->creationRules('unique:users,email')
-                ->updateRules('unique:users,email,{{resourceId}}'),
-
-            Password::make('Password')
-                ->onlyOnForms()
-                ->creationRules('required', 'string', 'min:8')
-                ->updateRules('nullable', 'string', 'min:8'),
+            Text::make('Lastname')->sortable(),
+    
+            Text::make('Firstname')->sortable(),
+    
+            Text::make('Username')->sortable()->nullable(),
+    
+            Text::make('Username Panelys')->sortable()->nullable(),
+    
+            Text::make('Phone')->sortable(),
+    
+            Text::make('Other Phone')->sortable()->nullable(),
+    
+            Text::make('Email')->sortable()->nullable(),
+        
+            Password::make('Password')->onlyOnForms(),
+    
+            Text::make('Type')->sortable(),
+    
+            Text::make('Remember Token')->hideFromIndex()->nullable(),
+    
+            BelongsTo::make('Agribusiness', 'agribusiness', 'App\Nova\Agribusiness')->nullable(),
+    
+            Text::make('Departement')->sortable()->nullable(),
+    
+            Text::make("Delegation"),
+            
+            Boolean::make('Is Active'),
+    
+            Boolean::make('First Activation')->sortable(),
+            
+            Text::make('created_at'),
+            Text::make('update_at'),
+            HasMany::make('purchases')
         ];
     }
 
