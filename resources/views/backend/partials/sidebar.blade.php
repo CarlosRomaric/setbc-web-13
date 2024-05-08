@@ -1,3 +1,11 @@
+<?php
+        use Panelys\Sms\Sms;
+        $sms = new Sms();
+        $balance_sms = json_decode($sms->balance());
+        $balance_sms->balance;
+     
+?>
+
 <!-- NAV -->
 <nav class="absolute md:relative w-64 transform -translate-x-full md:translate-x-0 h-screen overflow-y-scroll bg-customPrimary-normal transition-all duration-300" :class="{'-translate-x-full': !navOpen}">
     <div class="flex flex-col justify-between h-full">
@@ -434,7 +442,7 @@
         </div>
         @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
         @canany(['NOMBRE SMS RESTANTS'])
-            
+           
        
         <div class="text-gray-200 border-t border-customPrimary-light rounded flex items-center pl-3 pt-2">
            
@@ -455,6 +463,7 @@
                             </g>
                         </svg>
                         <p class="text-sm  pt-5 mr-2 flex flex-col gap-y-1">
+                            
                             <h1>
                             Sms restants<br>
 
@@ -463,7 +472,7 @@
 
                                   
                                @endphp
-                                    @if(isset($balance_sms->balance) && !empty($balance_sms->balance))
+                                    @if(isset($balance_sms) && !empty($balance_sms))
                                         {{ $balance_sms->balance }}
                                         @else
                                         service sms indisponible

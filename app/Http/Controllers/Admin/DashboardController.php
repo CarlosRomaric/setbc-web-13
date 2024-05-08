@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Models\Year;
+use Panelys\Sms\Sms;
 use App\Models\Storage;
 use App\Models\Purchase;
 use App\Models\YearStat;
@@ -41,7 +42,7 @@ class DashboardController extends Controller
 
     	$this->year = (new GetSelectedYear())->run();
         $this->year_id = $this->year->id;
-       
+        //dd($this->balance_sms());
         return view('backend.dashboard.index', [
             'data' => $this->formatData()
         ]);
@@ -90,9 +91,10 @@ class DashboardController extends Controller
                 'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
                 'actual_stock'=>$this->actual_stock(),
                 //'actual_stock'=>abs(round($this->actual_stock()/1000)),
-                //'balance_sms'=>$this->balance_sms()
+                'balance_sms'=>$this->balance_sms()
     
             ];
+           
         }
 
 
@@ -813,11 +815,11 @@ class DashboardController extends Controller
     	return redirect()->back();
     }
 
-    // public function balance_sms(){
-    //     $sms = new Sms();
-    //     $balance_sms = json_decode($sms->balance());
-    //     return $balance_sms->balance;
-    // }
+    public function balance_sms(){
+        $sms = new Sms();
+        $balance_sms = json_decode($sms->balance());
+        return $balance_sms->balance;
+    }
 
     private function total_stock_storage()
     {
