@@ -1,0 +1,141 @@
+<?php
+
+namespace App\Nova;
+
+use Illuminate\Http\Request;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Http\Requests\NovaRequest;
+
+class AgribusinessSign extends Resource
+{
+    /**
+     * The model the resource corresponds to.
+     *
+     * @var string
+     */
+    public static $model = \App\Models\AgribusinessSign::class;
+
+    /**
+     * The single value that should be used to represent the resource when being displayed.
+     *
+     * @var string
+     */
+    public static $title = 'matricule';
+
+    /**
+     * The columns that should be searched.
+     *
+     * @var array
+     */
+    public static $search = [
+        'name',
+        'matricule',
+        'sigle',
+        'phone'
+    ];
+
+
+    public static function label()
+    {
+        return 'Demande Creation des Cooperatives'; // Set your custom display name here
+    }
+
+    /**
+     * Get the fields displayed by the resource.
+    
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function fields(Request $request)
+    {
+        return [
+            ID::make(__('ID'), 'id')->sortable(),
+            Text::make('Matricule'),
+            Text::make('Name'),
+            Text::make('Sigle')->nullable(),
+            Text::make('Delegation ID'),
+            Text::make('Departement'),
+            Text::make('Manager Firstname')->nullable(),
+            Text::make('Manager Lastname')->nullable(),
+            Text::make('Phone'),
+            Text::make('Address'),
+            Text::make('Area'),
+            Text::make('City')->nullable(),
+            Text::make('Email'),
+            Text::make('Photo Commercial Register')->nullable()->hideFromIndex(),
+            Text::make('Photo DFE')->nullable()->hideFromIndex(),
+            Text::make('Delegue Number')->nullable(),
+            Text::make('Choice Bank')->nullable(),
+            Text::make('Picture Front Identity Document Manager')->nullable()->hideFromIndex(),
+            Text::make('Picture Back Identity Document Manager')->nullable()->hideFromIndex(),
+            Text::make('Portrait Photo Manager')->nullable()->hideFromIndex(),
+            Text::make('Delegue Lastname')->nullable()->hideFromIndex(),
+            Text::make('Delegue Firstname')->nullable()->hideFromIndex(),
+            Text::make('Delegue Contact')->nullable()->hideFromIndex(),
+            Text::make('Delegue Email')->nullable()->hideFromIndex(),
+            Text::make('Delegue City')->nullable()->hideFromIndex(),
+            Text::make('Delegue Birthdate')->nullable()->hideFromIndex(),
+            Text::make('Delegue Birthplace')->nullable()->hideFromIndex(),
+            Text::make('Picture Front Identity Document Focal Point')->nullable()->hideFromIndex(),
+            Text::make('Picture Back Identity Document Focal Point')->nullable()->hideFromIndex(),
+            Text::make('Sections Number')->nullable(),
+            Text::make('Producers Number')->nullable(),
+            Text::make('Producers File')->nullable(),
+            Text::make('Sous Prefecture')->nullable(),
+            Text::make('Type Piece Gerant')->nullable(),
+            Text::make('Type Piece Delegue')->nullable(),
+            Text::make('Name PCA')->nullable(),
+            Text::make('Firstname PCA')->nullable(),
+            Text::make('Email PCA')->nullable(),
+            Text::make('Phone PCA')->nullable(),
+            Text::make('Certification ID')->nullable()->hideFromIndex(),
+            Text::make('Picture Front Identity Document PCA')->nullable()->hideFromIndex(),
+            Text::make('Picture Back Identity Document PCA')->nullable()->hideFromIndex(),
+        ];
+    }
+
+    /**
+     * Get the cards available for the request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function cards(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the filters available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function filters(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the lenses available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function lenses(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the actions available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function actions(Request $request)
+    {
+        return [];
+    }
+}

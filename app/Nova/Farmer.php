@@ -1,0 +1,126 @@
+<?php
+
+namespace App\Nova;
+
+use Illuminate\Http\Request;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\HasMany;
+
+use Laravel\Nova\Fields\Text;
+
+use Laravel\Nova\Http\Requests\NovaRequest;
+
+class Farmer extends Resource
+{
+    /**
+     * The model the resource corresponds to.
+     *
+     * @var string
+     */
+    public static $model = \App\Models\Farmer::class;
+
+    /**
+     * The single value that should be used to represent the resource when being displayed.
+     *
+     * @var string
+     */
+    public static $title = 'phone';
+
+    /**
+     * The columns that should be searched.
+     *
+     * @var array
+     */
+    public static $search = [
+        'identifier','firstname','lastname','phone',
+    ];
+
+    /**
+     * Get the fields displayed by the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function fields(Request $request)
+    {
+        return [
+            ID::make(__('ID'), 'id')->sortable(),
+            Text::make('Identifier')->sortable(),
+
+            Text::make('Matricule Fixed')->nullable(),
+    
+            Text::make('Lastname')->sortable(),
+    
+            Text::make('Firstname')->sortable(),
+    
+            Text::make('Civility')->nullable(),
+    
+            Text::make('Phone')->sortable(),
+    
+            Text::make('Other Phone')->sortable()->nullable(),
+    
+            Text::make('Older Phone')->sortable()->nullable(),
+    
+            Text::make('Sub Prefecture')->sortable()->nullable(),
+    
+            Text::make('Birthday')->sortable()->nullable(),
+    
+            Text::make('Birth Place')->sortable()->nullable(),
+    
+            Text::make('Residence')->sortable()->nullable(),
+    
+            Text::make('Delegation')->sortable()->nullable(),
+    
+            Text::make('Departement')->sortable()->nullable(),
+            
+            Text::make('Created At')->sortable(),
+    
+            Text::make('Updated At')->sortable(),
+            HasMany::make('Purchase')
+        ];
+    }
+
+    /**
+     * Get the cards available for the request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function cards(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the filters available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function filters(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the lenses available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function lenses(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the actions available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function actions(Request $request)
+    {
+        return [];
+    }
+}

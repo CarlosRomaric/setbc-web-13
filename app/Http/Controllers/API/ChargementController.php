@@ -57,14 +57,18 @@ class ChargementController extends Controller
             ], 404);
         }
         
-        $data = $storage->chargements()
-        ->with([
-            'speculation',
-            'storages',
-            'chargementItems.sealed'
-        ])
-        ->orderByDesc('created_at')
-        ->paginate($perPage);
+
+$data = $storage->chargements()
+    ->with([
+        'speculation',
+        'storages',
+        'chargementItems' => function ($query) {
+            $query->with('sealed')->take(10);
+        }
+    ])
+    ->orderByDesc('created_at')
+    ->paginate($perPage);
+
         
         return response()->json([
             'success' => true,

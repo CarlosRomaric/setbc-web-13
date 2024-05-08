@@ -44,7 +44,6 @@ class RetryDelegueSave extends Command
         $delegue = DelegueSave::where('phone',$this->option('phone'))->get()->first();
         $user = User::where('username','panelys')->get()->first();
         $token = $user->token();
-	dd($delegue->agribusiness_id);
         $agribusiness = Agribusiness::where('id',$delegue->agribusiness_id)->get()->first();
 
         DelegueSave::post($token,$delegue,$agribusiness->pos_id);

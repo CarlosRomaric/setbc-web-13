@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Models;
+use Log;
 
 class DelegueSave extends Model
 {
@@ -31,12 +32,13 @@ class DelegueSave extends Model
             "email": "'.$delegue_save->email.'",
             "posId": "'.$pos_id.'"
         }';
+        Log::info($data);
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
 
         //for debug only!
         curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
         curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
+        Log::info(json_encode($resp));
         $resp = curl_exec($curl);
         curl_close($curl);
 

@@ -42,7 +42,7 @@ class PurchaseSmsController extends Controller
 
     	$user = User::where('id', '=', $data['ID_Del_pist'])->first();
     	$amount = (int) $data['Mt_a_payer'];
-    	$quantity = $data['Qte_achete'];
+    	$quantity = (int)$data['Qte_achete'];
     	$posId = $user->agribusiness->pos_id;
     	$senderNumber = $user->username_panelys;
 

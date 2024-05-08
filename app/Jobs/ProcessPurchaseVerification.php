@@ -39,114 +39,84 @@ class ProcessPurchaseVerification implements ShouldQueue
     public function handle()
     {
         $request = $this->request;
-        $verifiedPurchase = null;
         $data = collect();
-
-        $itemsCollection = collect($this->request['items']);
-        $sortedItems = $itemsCollection->sortBy('code');
-        $firstFiveItems = $sortedItems->take(5);
-        $concatenatedCodes = $firstFiveItems->pluck('code')->join('');
-        Redis::set('items_' . $concatenatedCodes, json_encode($this->request['items']));
-
-        foreach ($request['items'] as $item) {
+        $verifiedPurchase = null;
         
-
-            try {
-                
-
-                $item = (object) $item;
-
-                $sealed = Sealed::where('code',$item->code)->first();
+        $items = $request['items'];
     
-                if(!is_null($sealed))
-                {
-                    $chargement_item = ChargementItem::where('sealed_id',$sealed->id)->first();
-                    if(is_null($chargement_item))
-                    {
+        // Gather all codes from items
+        $codes = collect($items)->pluck('code')->unique()->toArray();
+        Log::info("number of received codes");
+        Log::info(count($codes));
+
+        // Fetch all sealed items
+        $sealedItems = Sealed::whereIn('code', $codes)->get()->keyBy('code');
+        Log::info("Get All Sealeds");
+        Log::info(count($sealedItems));
+        // Fetch all purchase items
+        $purchaseItems = PurchaseItem::whereIn('code', $codes)->get()->keyBy('code');
+        Log::info("purchase items");
+        Log::info(count($purchaseItems))
+        ;
+        foreach ($items as $item) {
+            try {
+                $item = (object) $item;
+                
+                $sealed = $sealedItems->get($item->code);
+                if (!is_null($sealed)) {
+                    $chargementItem = ChargementItem::where('sealed_id', $sealed->id)->first();
+                    if (is_null($chargementItem)) {
                         $sealed->status = 'CORRECT';
                     }
                 }
     
-                if(isset($item->purchase_id))
-                {
-                    //if purchase id is null retrieve purchase id @todo quick fix for mobile app version 1.0.15
-                    if(is_null($item->purchase_id))
-                    {
-                        $purchaseItem = PurchaseItem::where('code',$item->code)->first();
-                        if(!is_null($purchaseItem))
-                        {
-                            $item->purchase_id = $purchaseItem->purchase_id;
-                        }else{
-                            Log::info("issue with ". $item->code);
-                        }
-    
-                    }
-                }else{
-                    $purchaseItem = PurchaseItem::where('code',$item->code)->first();
-                    if(!is_null($purchaseItem))
-                    {
+                if (!isset($item->purchase_id) || is_null($item->purchase_id)) {
+                    $purchaseItem = $purchaseItems->get($item->code);
+                    if (!is_null($purchaseItem)) {
                         $item->purchase_id = $purchaseItem->purchase_id;
-                    }else{
-                        Log::info("ISSUE with ". $item->code);
+                    } else {
+                        Log::info("ISSUE with " . $item->code);
                     }
                 }
     
-    
-                if(isset($item->status))
-                {
-                    if(is_null($item->status))
-                    {
-                        $item->status = 'CORRECT';
-                    }
-                }else{
+                if (!isset($item->status) || is_null($item->status)) {
                     $item->status = 'CORRECT';
-    
                 }
     
-                //if status is null set default status to Correct @todo quick fix for mobile app version 1.0.15
-    
-                if(!is_null($item->purchase_id))
-                {
-                        $verifiedPurchase = VerifiedPurchase::query()
-                        ->firstOrCreate(['purchase_id' => $item->purchase_id], [
+                if (!is_null($item->purchase_id)) {
+                    $verifiedPurchase = VerifiedPurchase::updateOrCreate(
+                        ['purchase_id' => $item->purchase_id],
+                        [
                             'reference' => $this->purchaseReceiptReference(),
                             'storage_id' => $item->storage_id,
-                            'purchase_id' => $item->purchase_id,
                             'user_id' => $request['user_id'],
-                            'latitude' => isset($item->latitude) ? $item->latitude : 0,
-                            'longitude' => isset($item->longitude) ? $item->longitude: 0,
-                        ]);
-        
-                    VerifiedPurchaseItem::updateOrCreate(['verified_purchase_id' => $verifiedPurchase->id, 'code' => $item->code], [
-                        'status' => $item->status,
-                        'purchase_item_id' => PurchaseItem::query()
-                            ->where('purchase_id', '=', $item->purchase_id)
-                            ->where('code', '=', $item->code)
-                            ->first()
-                            ->id
-                    ]);
-        
-                    $verifiedPurchaseReceipt = VerifiedPurchase::with(['items' => function($query) use($item) {
-                            $query->where('code', $item->code);
-                        }, 'purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'user', 'storage'])
+                            'latitude' => $item->latitude ?? 0,
+                            'longitude' => $item->longitude ?? 0,
+                        ]
+                    );
+    
+                    VerifiedPurchaseItem::updateOrCreate(
+                        ['verified_purchase_id' => $verifiedPurchase->id, 'code' => $item->code],
+                        [
+                            'status' => $item->status,
+                            'purchase_item_id' => $purchaseItems->get($item->code)->id
+                        ]
+                    );
+    
+                    $verifiedPurchaseReceipt = VerifiedPurchase::with(['items' => function ($query) use ($item) {
+                        $query->where('code', $item->code);
+                    }, 'purchase.farmer', 'purchase.purchaseItems', 'purchase.user', 'purchase.year.speculation', 'user', 'storage'])
                         ->where('id', '=', $verifiedPurchase->id)
                         ->first();
-        
+    
                     $data->push($verifiedPurchaseReceipt);
                 }
-
-
-
-
             } catch (\Throwable $th) {
-                //throw $th;
+                Log::error("Error processing item: " . $th->getMessage());
             }
-
-
-
-
         }
     }
+    
 
     private function generatePurchaseReceiptRef()
     {
