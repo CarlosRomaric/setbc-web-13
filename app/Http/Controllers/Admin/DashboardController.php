@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Clients\PushClient;
 use App\Models\Year;
+use Panelys\Sms\Sms;
 use App\Models\Storage;
 use App\Models\Purchase;
 use App\Models\YearStat;
@@ -47,7 +48,6 @@ class DashboardController extends Controller
 
     	$this->year = (new GetSelectedYear())->run();
         $this->year_id = $this->year->id;
-
         return view('backend.dashboard.index', [
             'data' => $this->formatData()
         ]);
@@ -99,6 +99,7 @@ class DashboardController extends Controller
                 //'balance_sms'=>$this->balance_sms()
 
             ];
+           
         }
 
 
@@ -815,11 +816,11 @@ class DashboardController extends Controller
     	return redirect()->back();
     }
 
-    // public function balance_sms(){
-    //     $sms = new Sms();
-    //     $balance_sms = json_decode($sms->balance());
-    //     return $balance_sms->balance;
-    // }
+    public function balance_sms(){
+        $sms = new Sms();
+        $balance_sms = json_decode($sms->balance());
+        return $balance_sms->balance;
+    }
 
     private function total_stock_storage()
     {
