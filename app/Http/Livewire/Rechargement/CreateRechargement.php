@@ -161,10 +161,11 @@ class CreateRechargement extends ModalComponent
     	$senderNumber = $this->user->username_panelys;
     	$refpartner = $this->rechargement->reference;
     	//$uridocument = $uri = $S3Aws['@metadata']['effectiveUri'];
-    	$uridocument = $uri = env('APP_URL').$this->rechargement->pj;
+    	//$uridocument  = env('APP_URL').$this->rechargement->pj;
+        $uridocument = $this->rechargement->pj;
     	
     	$comment = $this->rechargement->title;
-    	// $amount = $this->rechargement->amount;
+    	
     	$amount = str_replace(' ','',$this->amount);
 
         $data = <<<DATA
