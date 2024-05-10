@@ -164,7 +164,7 @@ class CreateRechargement extends ModalComponent
     	$uridocument = $this->rechargement->pj;
 
     	$comment = $this->rechargement->title;
-    	// $amount = $this->rechargement->amount;
+    	
     	$amount = str_replace(' ','',$this->amount);
 
         $data = <<<DATA
