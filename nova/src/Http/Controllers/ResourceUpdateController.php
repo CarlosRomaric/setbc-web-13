@@ -69,6 +69,7 @@ class ResourceUpdateController extends Controller
      */
     protected function modelHasBeenUpdatedSinceRetrieval(UpdateResourceRequest $request, $model)
     {
+        return false;
         $resource = $request->newResource();
 
         // Check to see whether Traffic Cop is enabled for this resource...
