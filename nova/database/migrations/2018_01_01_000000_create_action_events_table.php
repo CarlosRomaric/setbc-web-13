@@ -15,15 +15,15 @@ class CreateActionEventsTable extends Migration
     {
         Schema::create('action_events', function (Blueprint $table) {
             $table->id();
-            $table->char('batch_id', 36);
-            $table->unsignedBigInteger('user_id')->index();
+            $table->string('batch_id');
+            $table->string('user_id')->index();
             $table->string('name');
             $table->string('actionable_type');
-            $table->unsignedBigInteger('actionable_id');
+            $table->string('actionable_id');
             $table->string('target_type');
-            $table->unsignedBigInteger('target_id');
+            $table->string('target_id');
             $table->string('model_type');
-            $table->unsignedBigInteger('model_id')->nullable();
+            $table->string('model_id')->nullable();
             $table->text('fields');
             $table->string('status', 25)->default('running');
             $table->text('exception');
