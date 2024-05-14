@@ -65,3 +65,4 @@ class ResendCooperativeEmail extends Command
         return 0;
     }
 }
+

@@ -36,18 +36,18 @@ class PurchaseItem extends Model
     {
         $chargementItems = ChargementItem::with('sealed')->get();
         $codeChargement = $chargementItems->pluck('sealed.code')->toArray();
-
+    
         if (in_array($this->code, $codeChargement)) {
-            return "chargé";
+            if ($this->search === 'chargé') {
+                return "chargé";
+            }
+            return "chargé"; // Return "chargé" if the search is not specified or if it's "chargé"
         } else {
-            return "non chargé";
-        }
-
-        // Ajoutez une condition ici pour prendre en compte la recherche sur le statut
-        if ($this->search === 'chargé') {
-            return "chargé";
-        } elseif ($this->search === 'non chargé') {
-            return "non chargé";
+            if ($this->search === 'non chargé') {
+                return "non chargé";
+            }
+            return "non chargé"; // Return "non chargé" if the search is not specified or if it's "non chargé"
         }
     }
+    
 }

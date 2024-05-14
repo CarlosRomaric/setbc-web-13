@@ -177,7 +177,6 @@ class TransactionHistoryController extends Controller
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
-            if (1==1) {
 
                 $purchase_items = [];
 
@@ -234,7 +233,7 @@ class TransactionHistoryController extends Controller
                     $json_response[] = $datas;
                 }
 
-            }
+            
         }
 
 
@@ -286,7 +285,7 @@ class TransactionHistoryController extends Controller
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
-            if (1==1) {
+            
 
                 $purchase_items = [];
 
@@ -342,7 +341,7 @@ class TransactionHistoryController extends Controller
                     $json_response[] = $datas;
                 }
 
-            }
+            
         }
         
         return response()->json([
@@ -391,7 +390,7 @@ class TransactionHistoryController extends Controller
 
             $data->verifiedPurchase = $data->verifiedPurchase->first();
 
-            if (1==1) {
+            
 
                 $purchase_items = [];
 
@@ -417,7 +416,7 @@ class TransactionHistoryController extends Controller
                     return $total + $item->weight;
                 }, 0);
 
-            }
+            
         }
 
         return response()->json([

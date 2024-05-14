@@ -17,7 +17,7 @@
 				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SETBC</b></span> <span class="tx-normal"></span>
                 <br>
                 <p>
-                    {{ $date('d/m/Y')}}
+                    {{ date('d/m/Y')}}
                     </br></br>
                     Bonjour,<br><br>
                     prière nous recharger le montant de: {{$data['amount']}} FCFA sur notre compte Push. <br>
@@ -32,7 +32,7 @@
                 </p>
             </div><br>
         </div><!-- login-wrapper --><br>
-        <center style="color:#fff">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a> </center>
+        <div style="text-align: center; color:#fff;">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a></div>
     </div><!-- d-flex -->
 
 </body>

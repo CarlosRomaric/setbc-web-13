@@ -1,11 +1,11 @@
 <?php
 return [
-    'Production' => [
+    'production' => [
         'm.bogui@panelys.com',
         'i.fleifel@panelys.com',
         'j.ehui@panelys.com',
         'agbozia@panelys.com',
-        'a.nadou@panelys.com',
+	'a.nadou@panelys.com',
         'e.botcheme@panelys.com',
         'm.koffi@panelys.com',
         'al.diabate@panelys.com'

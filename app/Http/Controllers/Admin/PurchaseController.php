@@ -55,8 +55,6 @@ class PurchaseController extends Controller
     public function show(Purchase $purchase, $code=null)
     {
         $this->authorize('ACHAT DETAIL');
-        $code = $code;
-
         return view('backend.purchase.show', compact('purchase','code'));
     }
 
@@ -73,6 +71,24 @@ class PurchaseController extends Controller
     	$path = $year->name.' / '.date('Y',strtotime($year->year)).' / ';
     
         return view('backend.purchase.purchase-user', compact('user','user_name','user_type','path'));
+    }
+
+    public function calculatePurchaseWeight($month, $year)
+    {
+        $weight = Purchase::statPurchaseWeightByMonth($month, $year);
+        return response()->json(['weight' => $weight]);
+    }
+
+    public function calculatePurchaseAmount($month, $year)
+    {
+        $amount = Purchase::statPurchaseAmountByMonth($month, $year);
+        return response()->json(['amount' => $amount]);
+    }
+
+    public function calculatePurchaseWeightByDelegation()
+    {
+        $data = Purchase::statPurchaseWeightByDelegation();
+        return response()->json(['data' => $data]);
     }
 
 }

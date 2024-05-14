@@ -40,7 +40,7 @@ class AdgTable extends DataTableComponent
     public function getDataForExcel(){
         $data = [];
         foreach ($this->query()->get() as $row) {
-            if (isset($row->sender) || isset($row->sender)) {
+            if (isset($row->sender)) {
                 $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
                 
                 // Extraire les 3 premiers chiffres

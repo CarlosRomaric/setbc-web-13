@@ -22,3 +22,6 @@ yarn-error.log
 /awstatsicons
 /public/mymy/*
 /public/csv/*
+/public/storage_backup/*
+/sonar/*
+.scannerwork/*

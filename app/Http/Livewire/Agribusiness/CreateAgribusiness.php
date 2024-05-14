@@ -32,7 +32,7 @@ class CreateAgribusiness extends ModalComponent
 
     public function mount()
     {
-        $this->agribusiness = $agribusiness ?? new Agribusiness();
+        $this->agribusiness = new Agribusiness();
         $this->delegation = Delegation::find(session()->get('delegation_id'));
     	if (session()->has('delegation_id')) {
         	$this->getDepartmentByDelegationId(session()->get('delegation_id'));

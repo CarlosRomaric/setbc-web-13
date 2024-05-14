@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ config('app.name') }} - Enregistrement Coopérative</title>
-    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" />
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" alt="banner" />
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css?family=Nunito:200,600" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
@@ -255,7 +255,7 @@
 <div id="app" class="">
     <div class="row">
         <div class="col-md-6 offset-md-3" >
-			<img src="{{ asset('assets/images/banner-hm-2.png') }}" style="width:100%" >
+			<img src="{{ asset('assets/images/banner-hm-2.png') }}" alt="banner"" style="width:100%" >
         </div>
     </div>
 

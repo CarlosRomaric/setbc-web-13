@@ -68,6 +68,17 @@
       'Horizon' => 'Laravel\\Horizon\\Horizon',
     ),
   ),
+  'laravel/nova' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'Laravel\\Nova\\NovaCoreServiceProvider',
+    ),
+    'aliases' => 
+    array (
+      'Nova' => 'Laravel\\Nova\\Nova',
+    ),
+  ),
   'laravel/passport' => 
   array (
     'providers' => 
@@ -103,6 +114,13 @@
       0 => 'Laravel\\Tinker\\TinkerServiceProvider',
     ),
   ),
+  'laravel/ui' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'Laravel\\Ui\\UiServiceProvider',
+    ),
+  ),
   'livewire/livewire' => 
   array (
     'providers' => 
@@ -123,13 +141,6 @@
     'aliases' => 
     array (
       'Excel' => 'Maatwebsite\\Excel\\Facades\\Excel',
-    ),
-  ),
-  'mateusjunges/laravel-kafka' => 
-  array (
-    'providers' => 
-    array (
-      0 => 'Junges\\Kafka\\Providers\\LaravelKafkaServiceProvider',
     ),
   ),
   'nesbot/carbon' => 

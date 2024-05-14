@@ -42,12 +42,12 @@ class PurchaseController extends Controller
     public function index(Request $request)
     {
         $data = Purchase::query()
-            ->latest('created_at')
             ->with('farmer', 'purchaseItems', 'user', 'year.speculation','depotventes')
             ->where('user_id', $request->user()->id)
             ->filter($request->only('search'))
             ->fromYear($request->only('year_id'))
-            ->take(100)
+            ->orderByDesc('created_at')
+            ->take(50)
             ->get();
 
         return response()->json($data, 200);

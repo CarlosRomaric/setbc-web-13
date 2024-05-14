@@ -34,7 +34,7 @@ class Create extends ModalComponent
 
     public function mount()
     {
-        $this->farmer = $farmer ?? new Farmer();
+        $this->farmer = new Farmer();
     }
 
     public function save()

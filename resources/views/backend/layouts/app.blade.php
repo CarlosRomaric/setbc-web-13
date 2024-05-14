@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ config('app.name') }}@yield('title')</title>
 
-    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" />
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/images/favicon.png') }}" alt="banner" />
     <meta name="csrf_token" content="{{ csrf_token() }}" id="csrf_token" data-turbolinks-permanent>
 
     <link href="{{ asset('css/app.css').'?asset_version='.config('app.asset_version') }}" rel="stylesheet">
@@ -152,16 +152,16 @@
 <div class="flex relative" x-data="{navOpen: false}">
 <?php
  use Panelys\Sms\Sms;
-if (auth()->user()->isDeveloper() || auth()->user()->isAdmin() || auth()->user()->isPanelysAgent()) {
-    try {
-        $sms = new Sms();
-        $balance_sms = json_decode($sms->balance());
-    } catch (\Exception $e){
+// if (auth()->user()->isDeveloper() || auth()->user()->isAdmin() || auth()->user()->isPanelysAgent()) {
+//     try {
+//         $sms = new Sms();
+//         $balance_sms = json_decode($sms->balance());
+//     } catch (\Exception $e){
     
-        //echo 'Une erreur est survenue lors de la récupération du solde SMS : ' . $e->getMessage();
-        $balance_sms = 'service insponible';
-    }
-}
+//         //echo 'Une erreur est survenue lors de la récupération du solde SMS : ' . $e->getMessage();
+//         $balance_sms = 'service insponible';
+//     }
+// }
 
 
 
@@ -176,7 +176,7 @@ if (auth()->user()->isDeveloper() || auth()->user()->isAdmin() || auth()->user()
         <div class="md:hidden justify-between items-center bg-black text-white flex">
             <h1 class="text-2xl font-bold px-4">SETBC</h1>
             <button @click="navOpen = !navOpen" class="btn p-4 focus:outline-none hover:bg-gray-800">
-                <!-- <img src="{{ asset('assets/images/embleme_civ.png') }}" width="24" height="24" alt="Emblème Côte d'Ivoire"> -->
+                <!-- <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="24" height="24" alt="Emblème Côte d'Ivoire"> -->
                 <svg class="w-6 h-6 fill-current" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
             </button>
         </div>
@@ -199,7 +199,7 @@ if (auth()->user()->isDeveloper() || auth()->user()->isAdmin() || auth()->user()
                         <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
                     @endif
                     @if (auth()->user()->isAdmin())
-                        <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" ></h1> <div><img style="width:200px; transform: scaleX(1.5);" class="pr-5" src="{{asset('assets/images/banner-hm-3.png')}}"></div>
+                        <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" ></h1> <div><img style="width:200px; transform: scaleX(1.5);" class="pr-5" src="{{asset('assets/images/banner-hm-3.png')}}" alt="banner"></div>
                     @endif
                     @if (auth()->user()->isPanelysAgent())
                         <h1 class="text-base font-semibold pt-2 pb-6">PANELYS</h1>

@@ -19,7 +19,7 @@ class CreateRole extends ModalComponent
 
     public function mount()
     {
-        $this->role = $role ?? new Role();
+        $this->role = new Role();
     }
 
     public function save()

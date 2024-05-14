@@ -28,7 +28,7 @@ class CreatePlot extends ModalComponent
 
     public function mount(Farmer $farmer)
     {
-        $this->plot = $plot ?? new Plot();
+        $this->plot = new Plot();
         $this->farmer = $farmer ?? new Farmer();
     }
 

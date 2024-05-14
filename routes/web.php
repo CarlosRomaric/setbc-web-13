@@ -56,6 +56,9 @@ use App\Http\Controllers\Tools\AuthentificationLogController;
 Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
 Route::post('signup-step-2', [LoginController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
 
+Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
+Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class,'calculatePurchaseAmount']);
+Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation']);
 
 Route::name('backend.')->group(function () {
 
@@ -95,6 +98,7 @@ Route::name('backend.')->group(function () {
         Route::get('/cooperative/rejet',[LoginController::class,'reject']);
         Route::get('fix-chargement',[ChargementController::class,'fix']);
         Route::get('zip-farmer',[FarmerController::class,'zip']);
+        Route::get('/delegue/retry/{id}',[DelegueSaveController::class,'retry']);
 
 
         Route::prefix('profile')->group(function() {
@@ -166,9 +170,9 @@ Route::name('backend.')->group(function () {
             Route::get('/{user}/user', [PurchaseController::class, 'purchaseUser'])->name('purchases.user');
         });
 
-        Route::prefix('conflits')->group(function() {
-            Route::get('/', [PurchaseContentiouseController::class, 'index'])->name('purchase-contentiouses.index');
-        });
+        // Route::prefix('conflits')->group(function() {
+        //     Route::get('/', [PurchaseContentiouseController::class, 'index'])->name('purchase-contentiouses.index');
+        // });
 
         Route::prefix('generer-scelles')->group(function() {
             Route::get('/', [LotController::class, 'index'])->name('lots.index');

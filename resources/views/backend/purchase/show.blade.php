@@ -124,7 +124,8 @@
                                     <div class="text-md font-bold">Montant Espèce (FCFA)</div>
                                 </td>
                                 <td class="border-t w-full px-6 py-4">
-                                    {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)-$purchase->amount_push) }}
+                                {{ ($totalAmount = $purchase->purchaseItems->reduce(function ($total, $item) { return $total + $item->amount; }, 0) - $purchase->amount_push) < 0 ? "Les données seront mises à jour une fois la synchronisation du terminal effectuée." : format_amount($totalAmount) }}
+
                                 </td>
                             </tr>
                             <tr class="bg-white">
@@ -150,34 +151,37 @@
                             <hr>
                         </div>
                         <div class="flex flex-col bg-white p-2 mt-2">
-                            <table class="w-full whitespace-nowrap">
-                                <thead>
-                                <tr class="text-left font-bold">
-                                    <th class="px-6 pt-5 pb-4">Scellé(s)</th>
-                                    <th class="px-6 pt-5 pb-4">Poids (Kg)</th>
-                                    <th class="px-6 pt-5 pb-4">Montant (FCFA)</th>
-                                    <!-- <th class="px-6 pt-5 pb-4">Statut</th> -->
-                                </tr>
-                                </thead>
-                                <tbody>
-                                   
-                                    @foreach($purchase->purchaseItems as $item)
-                                        <tr class="hover:bg-gray-100 focus-within:bg-gray-100">
-                                            @if(isset($code) && $item->code==$code)
-                                                <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ $item->code }}</td>
-                                                <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ $item->weight }}</td>
-                                                <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ format_amount($item->amount) }}</td>
-                                            @else
-                                                <td class="border-t w-full px-6 py-4 ">{{ $item->code }}</td>
-                                                <td class="border-t w-full px-6 py-4">{{ $item->weight }}</td>
-                                                <td class="border-t w-full px-6 py-4">{{ format_amount($item->amount) }}</td>
-                                            @endif
-                                            
-                                            <!-- <td class="border-t w-full px-6 py-4">{{ count($item->verifiedPurchaseItem()->get())==1 ? 'RECEPTIONNÉ' : 'NON RECEPTIONNÉ' }}</td> -->
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
+                            @if($purchase->purchaseItems->count() > 0)
+                                <table class="w-full whitespace-nowrap">
+                                    <thead>
+                                    <tr class="text-left font-bold">
+                                        <th class="px-6 pt-5 pb-4">Scellé(s)</th>
+                                        <th class="px-6 pt-5 pb-4">Poids (Kg)</th>
+                                        <th class="px-6 pt-5 pb-4">Montant (FCFA)</th>
+                                        <!-- <th class="px-6 pt-5 pb-4">Statut</th> -->
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($purchase->purchaseItems as $item)
+                                            <tr class="hover:bg-gray-100 focus-within:bg-gray-100">
+                                                @if(isset($code) && $item->code==$code)
+                                                    <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ $item->code }}</td>
+                                                    <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ $item->weight }}</td>
+                                                    <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ format_amount($item->amount) }}</td>
+                                                @else
+                                                    <td class="border-t w-full px-6 py-4 ">{{ $item->code }}</td>
+                                                    <td class="border-t w-full px-6 py-4">{{ $item->weight }}</td>
+                                                    <td class="border-t w-full px-6 py-4">{{ format_amount($item->amount) }}</td>
+                                                @endif
+                                                
+                                                <!-- <td class="border-t w-full px-6 py-4">{{ count($item->verifiedPurchaseItem()->get())==1 ? 'RECEPTIONNÉ' : 'NON RECEPTIONNÉ' }}</td> -->
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            @else
+                                Les données seront mises à jour une fois la synchronisation du terminal effectuée.
+                            @endif
                         </div>
                     </div>
                     <label>Lieu de la transaction</label>

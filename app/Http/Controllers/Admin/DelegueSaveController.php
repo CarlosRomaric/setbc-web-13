@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\Artisan;
 
 class DelegueSaveController extends Controller
 {
@@ -25,6 +26,30 @@ class DelegueSaveController extends Controller
         $this->authorize('DELEGUE DEMANDE CREATION LISTE');
 
         return view('backend.delegue-save.index');
+    }
+
+    public function retry($phone)
+    {
+
+        $delegue = DelegueSave::where('phone',$phone)->get()->first();
+        if(!is_null($delegue))
+        {
+            Artisan::call("delegue:save", [
+                "--phone" => $phone
+            ]);
+    
+            return response()->json([
+                'status'=>true,
+                'message'=>"Delegue Save Retry done!"
+            ]);
+        }else{
+            return response()->json([
+                'status'=>false,
+                'message'=>"Delegue Save does exists!"
+            ]);
+        }
+
+
     }
 
     

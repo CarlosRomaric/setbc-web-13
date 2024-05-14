@@ -56,7 +56,7 @@ class AnalystController extends Controller
                     $montant_push = $this->getMontantPush($agri);
                     $montant_recharge_pos = $this->getRechargementPos($agri->pos_id);
                     $montant_total = $this->getMontantTotal($agri);
-                    $cooperative_solde = $this->getSoldePush($agri);
+                    $this->getSoldePush($agri);
                     $data = [
                         'id'=>$agri->id,
                         'sigle'=>$agri->sigle,
@@ -277,7 +277,7 @@ public function getRechargementPos($pos_id)
 
     public function getSoldePush($agri)
     {
-        return $this->agribusinessSolde($agri);
+        $this->agribusinessSolde($agri);
     }
 
 
@@ -329,8 +329,8 @@ public function getRechargementPos($pos_id)
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
 
         //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
 
         $resp = curl_exec($curl);
         curl_close($curl);
@@ -372,8 +372,8 @@ public function getRechargementPos($pos_id)
         curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
 
         //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
 
         $resp = curl_exec($curl);
         curl_close($curl);

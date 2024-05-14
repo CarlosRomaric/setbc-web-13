@@ -279,8 +279,8 @@ class LoginController extends Controller
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
 
         //for debug only!
-        // curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, false);
-        // curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, false);
+        // curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        // curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
 
          $resp = curl_exec($curl);
          curl_close($curl);
@@ -843,7 +843,7 @@ class LoginController extends Controller
         	AgribusinessSign::post($user->token(),$agribusiness_sign);
 
         	Mail::send('backend.user.createCooperative',[ 'data' => $agribusiness_sign->toArray()], function($message) {
-    			$message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com','c.nguetta@panelys.com'])->subject('Demande Création de compte admin coopérative');
+    			$message->to(['a.nadou@panelys.com','e.botcheme@panelys.com','i.fleifel@panelys.com','c.nguetta@panelys.com'])->subject('Demande Création de compte admin coopérative');
 			});
 
             Log::info("after Agribusiness sign");
@@ -873,7 +873,6 @@ class LoginController extends Controller
                 'status' => 'error',
                 'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
             ]);
-            return redirect()->route('backend.auth.forget');
         }
 
         $passwordReset = PasswordReset::updateOrCreate($request->only('email'), [
@@ -902,7 +901,6 @@ class LoginController extends Controller
                 'status' => 'error',
                 'message' => 'Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule et un chiffre.'
                 ]);
-        	exit();
         }
                                 
     	if(request('password')!=request('password_confirmation')){

@@ -50,12 +50,15 @@ class StoreChargementJob implements ShouldQueue
         $firstFiveItems = $sortedItems->take(5);
         $concatenatedCodes = $firstFiveItems->pluck('code')->join('');
         $redis_items = Redis::get('items_'.$concatenatedCodes);
-        if(!is_null($redis_items))
+        if(1==1)
         {
             $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
+            Log::info("total weight");
+            Log::info($totalWeight);
+
             $chargement = Chargement::find($items[0]['chargement_id']);
             
-            //check if the number of items sent are equal to the number of items scanned
+            // check if the number of items sent are equal to the number of items scanned
             $charged_items_count = count($items);
             $scanned_items_count = Redis::zcard('mag:'.$request['user_id']);
             if($charged_items_count >= $scanned_items_count - ($scanned_items_count*0.25))
@@ -104,43 +107,102 @@ class StoreChargementJob implements ShouldQueue
     
             $success = 0;
     
-            foreach ($items as $item) {
 
-    
-                $item = (object) $item;
-    
-                $code = $item->code;
-    
-                $sealed = Sealed::query()
-                    ->where('code', '=', $item->code)
-                    ->first();
-    
-                $verifiedPurchase = VerifiedPurchase::with('items')
-                    ->whereHas('items', function (Builder $builder) use ($code) {
-                        $builder->where('code', '=', $code);
-                    })
-                    ->first();
+            // Extract all the codes from $items
+            $itemCodes = collect($items)->pluck('code')->toArray();
+            Log::info("chargement iteCodes");
+            Log::info(count($itemCodes));
+
+            // Retrieve all sealed items with codes in $itemCodes
+            $sealedItems = Sealed::whereIn('code', $itemCodes)->get()->keyBy('code');
+            Log::info("chargement sealeds");
+            Log::info(count($sealedItems));
+
+            // Retrieve all verified purchases with items having codes in $itemCodes
+            $verifiedPurchases = VerifiedPurchase::with('items')
+                ->whereHas('items', function (Builder $builder) use ($itemCodes) {
+                    $builder->whereIn('code', $itemCodes);
+                })
+                ->get()
+                ->keyBy(function ($purchase) use($itemCodes) {
+                    return $purchase->items->pluck('code')->intersect($itemCodes)->first();
+                });
+            Log::info("check verified Purchases");
+            Log::info(count($verifiedPurchases));
+
+
+
+
+            foreach($items as $item)
+            {
+
+                Log::info("item");
+                Log::info(json_encode($item));
+                $sealed = $sealedItems[$item['code']];
+
+                $item = (object)$item;
+                $data = [
+                    'chargement_id' => $item->chargement_id,
+                    'storage_id' => $item->storage_id,
+                    'sealed_id' => $sealed->id,
+                    'user_id' => $request['user_id'],
+                    'weight' => $item->weight,
+                ];
+
+                ChargementItem::updateOrCreate(
+                    [
+                        'chargement_id' => $data['chargement_id'],
+                        'storage_id' => $data['storage_id'],
+                        'sealed_id' => $data['sealed_id']
+                    ],
+                    [
+                        'user_id' => $data['user_id'],
+                        'weight' => $data['weight']
+                    ]
+                );
                 
-
-    
-                if (!is_null($verifiedPurchase) && !empty($verifiedPurchase)) {
-
-                    if ($verifiedPurchase->storage_id == $item->storage_id) {
-                        $isCreated = ChargementItem::updateOrCreate([
-                            'chargement_id' => $item->chargement_id,
-                            'storage_id' => $item->storage_id,
-                            'sealed_id' => $sealed->id,
-                        ], [
-                            'user_id' => $request['user_id'],
-                            'weight' => $item->weight,
-                        ]);
-    
-                        if ($isCreated) {
-                            $success++;
-                        }
-                    }
-                }
             }
+
+
+
+
+            // Filter $items based on conditions and process them
+            // $success = collect($items)->filter(function ($item) use ($sealedItems, $verifiedPurchases, $request) {
+            //     $item = (object)$item;
+            //     $code = $item->code;
+                
+            //     $sealed = $sealedItems[$code] ?? null;
+            //     $verifiedPurchase = $verifiedPurchases[$code] ?? null;
+
+            //     return !is_null($verifiedPurchase) && 
+            //         !empty($verifiedPurchase) && 
+            //         $verifiedPurchase->storage_id == $item->storage_id &&
+            //         !is_null($sealed);
+            // })
+            // ->map(function ($item) use ($sealedItems, $request) {
+            //     $item = (object)$item;
+            //     $sealed = $sealedItems[$item->code];
+                
+            //     return [
+            //         'chargement_id' => $item->chargement_id,
+            //         'storage_id' => $item->storage_id,
+            //         'sealed_id' => $sealed->id,
+            //         'user_id' => $request['user_id'],
+            //         'weight' => $item->weight,
+            //     ];
+            // })
+            // ->each(function ($data) {
+            //     Log::info("data");
+            //     Log::info(json_encode($data));
+            //     ChargementItem::updateOrCreate(
+            //         ['chargement_id' => $data['chargement_id'], 'storage_id' => $data['storage_id'], 'sealed_id' => $data['sealed_id']],
+            //         ['user_id' => $data['user_id'], 'weight' => $data['weight']]
+            //     );
+            // })
+            // ->count();
+
+
+
             Redis::del('items_'.$concatenatedCodes);
         }else{
             // StoreChargementJob::dispatch($this->request)->onQueue('chargement');

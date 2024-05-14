@@ -42,7 +42,7 @@
                                 <div class="col-md-6 w-full">
                                     <h1 class="text-base font-semibold g-title-s" id="loading-message-total-weight">Chargement en Cours...</h1>
                                     <h1 class="text-base font-semibold g-title-s" id="result-container-total-weight"></h1>
-                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
+                                   
                                 </div> 
                             </div>
                         </div>
@@ -51,7 +51,7 @@
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <div class="fa-icon ">
-                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
+                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee-bag"></div>
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs  uppercase g">Nombre de sacs: </p>
@@ -223,7 +223,7 @@
                                 <h1 class="text-xl font-semibold">{{ $data['agribusiness'] }}</h1>
                             </div>
                         </div>
-                        <img class="fa-icon " src="{{ asset('assets/images/cooperation.png') }}" alt="">
+                        <img class="fa-icon " src="{{ asset('assets/images/cooperation.png') }}" alt="banner" alt="">
                     </div>
                 @endif
                 <h4 class="h4-prime"><b>PRODUCTEUR</b></h4>
@@ -234,7 +234,7 @@
                             <h1 class="text-xl font-semibold">{{ $data['farmers'] }}</h1>
                         </div>
                     </div>
-                    <img class="fa-icon " src="{{ asset('assets/images/famer.png') }}" alt="">
+                    <img class="fa-icon " src="{{ asset('assets/images/famer.png') }}" alt="banner" alt="">
                 </div>
                 <h4 class="h4"><b>DELEGUE</b></h4>
                 <div class="bg bg-1 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
@@ -244,7 +244,7 @@
                             <h1 class="text-xl font-semibold">{{ $data['total_delegue'] }}</h1>
                         </div>
                     </div>
-                    <img class="fa-icon " src="{{ asset('assets/images/administrator.png') }}" alt="">
+                    <img class="fa-icon " src="{{ asset('assets/images/administrator.png') }}" alt="banner" alt="">
                 </div>
                 <h4 class="h4"><b>MAGASIN</b></h4>
                 <div class="bg bg-7 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
@@ -254,7 +254,7 @@
                             <h1 class="text-xl font-semibold">{{ $data['total_storage'] }}</h1>
                         </div>
                     </div>
-                    <img class="fa-icon " src="{{ asset('assets/images/store.png') }}" alt="">
+                    <img class="fa-icon " src="{{ asset('assets/images/store.png') }}" alt="banner" alt="">
                 </div>
                 @if(auth()->user()->type!='CONSEIL')
                     <h4 class="h4"><b>MAGASINIER</b></h4>
@@ -265,13 +265,13 @@
                                 <h1 class="text-xl font-semibold">{{ $data['total_magasinier'] }}</h1>
                             </div>
                         </div>
-                        <img class="fa-icon " src="{{ asset('assets/images/cleaning-staff.png') }}" alt="">
+                        <img class="fa-icon " src="{{ asset('assets/images/cleaning-staff.png') }}" alt="banner" alt="">
                     </div>
                 @endif
             </div> --}}
         </div>
 
-        {{-- <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/push.png')}}"></div> --}}
+        {{-- <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/push.png')}}" alt="push"></div> --}}
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6">
             <div>
@@ -323,7 +323,7 @@
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
-                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
+                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs  uppercase g">Stock réel </p>
@@ -445,7 +445,7 @@
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
-                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
+                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs  uppercase g-s">Nombre de sacs </p>
@@ -716,7 +716,7 @@
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
-                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
+                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs  uppercase g">Stock réel </p>
@@ -838,7 +838,7 @@
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
-                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}"></div>
+                            <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
                             <p class="text-xs  uppercase g-s">Nombre de sacs </p>
@@ -1009,8 +1009,8 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
     
-    <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script>
-
+    <!-- <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script> -->
+    <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
     <script>
 
 
@@ -1151,7 +1151,7 @@
     
     <!-- Ajoutez ceci dans votre vue Blade ou un fichier JS séparé -->
 
-<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+
 
 <script>
 $(document).ready(function() {

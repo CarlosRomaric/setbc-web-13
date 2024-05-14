@@ -85,42 +85,6 @@ class SignupStepTwoRequest extends FormRequest
             'portrait_photo_manager' => 'image|max:2048',
             'picture_front_identity_document_manager' => 'required|image|max:2048',
             'picture_back_identity_document_manager' => 'image|max:2048',
-            // 'deleguelastname' => 'required_if:managerAndFocalPoint,off',
-            // 'deleguefirstname' => 'required_if:managerAndFocalPoint,off',
-            // 'delegueemail' => 'required_if:managerAndFocalPoint,off|email|unique:users,email',
-            // 'deleguecontact' => [
-            //     'required_if:managerAndFocalPoint,off',
-            //     function ($attribute, $value, $fail) {
-            //         $value = str_replace(' ','',$value);
-            //         if($value != '')
-            //         {
-            //             $result = checkCustomerExistsPush($value);
-            //             if ($result) {
-            //                 $fail('Le numéro de Point Focal ('.$value.') est déjà utilisé dans Push.');
-            //             }
-            //         }
-
-            //     },
-            // ],  
-            // 'picture_front_identity_document_focal_point' => 'image|required_if:managerAndFocalPoint,off|max:2048',
-            // 'picture_back_identity_document_focal_point' => 'image|max:2048',
-            // 'g-recaptcha-response' => function ($attribute, $value, $fail){
-            //     //qa
-            //    $secretKey = '6LciKSolAAAAAJl2LI2RMlHKR1U3ETXhRpKOWNUf';
-            //    //local 
-            //    //$secretKey = "6LfbLTclAAAAAB3moj_rMzHWwnsItXS3IgERmSWN";
-            //    $response = $value;
-            //    $userIP = $_SERVER['REMOTE_ADDR'];
-            //    $url ="https://www.google.com/recaptcha/api/siteverify?secret=$secretKey&response=$response&remoteip=$userIP";
-            //    $response = \file_get_contents($url);
-            //    $response = json_decode($response);
-            //    //dd($response);
-            //     if(!$response->success){
-            //         Session::flash('g-recaptcha-response', 'S\'il vous plait cocher votre captcha');
-            //         Session::flash('alert-class', 'alert-danger mt-3');
-            //         $fail($attribute.' Cochez le reCaptcha');
-            //     }
-            //  },
         ];
 
         if ($this->input('managerAndFocalPoint')=='on') {

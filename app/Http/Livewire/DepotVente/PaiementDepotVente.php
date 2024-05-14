@@ -40,7 +40,9 @@ class PaiementDepotVente extends ModalComponent
 
     public function denied(){
            
-                $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier);
+                $purchase=Purchase::find($this->depotvente->purchase_id);
+
+                $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier,$purchase->reference);
               
 
                 Log::info(json_encode($this->result));

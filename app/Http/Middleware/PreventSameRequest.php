@@ -21,9 +21,13 @@ class PreventSameRequest
     public function handle(Request $request, Closure $next)
     {
 
-        $key = $request->input('sms.senderNumber');
+        $key = $request->input('sms.senderNumber').':'.$request->input('sms.body.reference');
+        
+        $ref = $this->generateRef($request);
+        $request['id'] = $ref;
+
         $maxRequests = 1; // Adjust as needed
-        $expirationSeconds = 3600; // Adjust as needed
+        $expirationSeconds = 43200; // Adjust as needed
 
         $obj = json_encode([
             'Contact_prod'=>$request->input('sms.body.Contact_prod'),
@@ -46,6 +50,20 @@ class PreventSameRequest
         }
 
         return $next($request);
+    }
+
+    public function generateRef(Request $request)
+    {
+        return $request['sms.body.reference'];
+        $obj = [
+            'farmer_id'=>$request['sms.body.Contact_prod'],
+            'user_id'=>$request['sms.body.ID_Del_pist'],
+            'amount_push'=>$request['sms.body.Mt_a_payer'],
+            'weights'=>$request['sms.body.Qte_achete']
+        ];
+        $payment_json_string = json_encode($obj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $ref = hash("sha256", $payment_json_string);
+        return $ref;
     }
 
 

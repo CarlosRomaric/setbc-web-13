@@ -48,7 +48,7 @@
             $generatorPNG = new Picqer\Barcode\BarcodeGeneratorPNG();
         @endphp
 
-        <img src="data:image/png;base64,{{ base64_encode($generatorPNG->getBarcode($sealed->code, $generatorPNG::TYPE_CODE_128)) }}">
+        <img src="data:image/png;base64,{{ base64_encode($generatorPNG->getBarcode($sealed->code, $generatorPNG::TYPE_CODE_128)) }}" alt="qr-code">
         <div class="div" style="font-size:14px">{{$sealed->code}}</div>
 
         @php

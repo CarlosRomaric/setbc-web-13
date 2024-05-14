@@ -22,35 +22,36 @@ class PreventSameRequestSync
      */
     public function handle(Request $request, Closure $next)
     {
+    $ref = $this->generateRef($request);
+    $request['id'] = $ref;
 	Log::info("Received at: ". Carbon::now());
 	$randomNumber = mt_rand(1, 99) / 100;
 	usleep($randomNumber*100000);
-        $key = $request->input('farmer_id');
-        $maxRequests = 1; // Adjust as needed
-        $expirationSeconds = 3600; // Adjust as needed
+    $key = $request->input('farmer_id').':'.$request->input('id');
+    $maxRequests = 1; // Adjust as needed
+    $expirationSeconds = 43200; // Adjust as needed
 
-        $obj = json_encode([
-            'farmer_id'=>$request->input('farmer_id'),
-            'amount_push'=>$request->input('amount_push'),
-            'speculation_name'=>$request->input('speculation_name'),
-            'weights'=>$request->input('weights'),
-        ]);
+    $obj = json_encode([
+        'farmer_id'=>$request->input('farmer_id'),
+        'amount_push'=>$request->input('amount_push'),
+        'speculation_name'=>$request->input('speculation_name'),
+        'weights'=>$request->input('weights'),
+    ]);
         
-
-        if (Redis::exists($key)) {
-            $stored_key = Redis::get($key);
-            if($obj == $stored_key)
-            {
-                $this->sendEmail($request);
-                return response()->json(['error' => 'Too Many Requests'], 429);
-            }else{
-                Redis::set($key, $obj, 'EX', $expirationSeconds);
-            }
-        } else {
+    if (Redis::exists($key)) {
+        $stored_key = Redis::get($key);
+        if($obj == $stored_key)
+        {
+            $this->sendEmail($request);
+            return response()->json(['error' => 'Too Many Requests'], 429);
+        }else{
             Redis::set($key, $obj, 'EX', $expirationSeconds);
         }
+    } else {
+        Redis::set($key, $obj, 'EX', $expirationSeconds);
+    }
 
-        return $next($request);
+    return $next($request);
 
     }
 
@@ -92,5 +93,19 @@ class PreventSameRequestSync
 
                 ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });
+    }
+
+    public function generateRef(Request $request)
+    {
+        return $request['id'];
+        $obj = [
+            'farmer_id'=>$request['farmer_id'],
+            'user_id'=>$request['user_id'],
+            'amount_push'=>$request['amount_push'],
+            'weights'=>$request['weights']
+        ];
+        $payment_json_string = json_encode($obj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $ref = hash("sha256", $payment_json_string);
+        return $ref;
     }
 }

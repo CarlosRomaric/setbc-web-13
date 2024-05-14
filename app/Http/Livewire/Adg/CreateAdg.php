@@ -67,7 +67,7 @@ class CreateAdg extends ModalComponent
 
     public function mount()
     {
-        $this->user = $user ?? new User();
+        $this->user = new User();
     }
 
     public function save()
@@ -76,8 +76,6 @@ class CreateAdg extends ModalComponent
         $this->validate();
         $this->loading = true;
         $this->password = $this->user->phone;
-        $this->user->email = $this->user->email;
-        //$this->user->email = $this->user->phone.'@setbc.ci';
         $this->user->username = $this->user->phone;
         $this->user->password = bcrypt($this->password);
         $this->user->type = "ADG";

@@ -54,4 +54,4 @@ class CreateFarmersZipByDepartment extends Command
         $this->info("Farmers of $delegationName zipped file was created successfully.");
     }
     
-}
+} 

@@ -34,7 +34,7 @@ class CreateBuyer extends ModalComponent
 
     public function mount()
     {
-        $this->buyer = $buyer ?? new Buyer();
+        $this->buyer = new Buyer();
     	$this->buyer->created_year = date('Y');
     }
 

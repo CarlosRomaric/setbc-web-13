@@ -1,0 +1,133 @@
+<?php
+
+namespace App\Nova;
+
+use Illuminate\Http\Request;
+use Laravel\Nova\Fields\Gravatar;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\Password;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Boolean;
+use Laravel\Nova\Fields\DateTime;
+use Laravel\Nova\Fields\HasMany;
+
+use Laravel\Nova\Fields\BelongsTo;
+
+class User extends Resource
+{
+    /**
+     * The model the resource corresponds to.
+     *
+     * @var string
+     */
+    public static $model = \App\Models\User::class;
+
+    /**
+     * The single value that should be used to represent the resource when being displayed.
+     *
+     * @var string
+     */
+    public static $title = 'username';
+
+    /**
+     * The columns that should be searched.
+     *
+     * @var array
+     */
+    public static $search = [
+        'id', 'firstname','lastname','reference', 'email',
+    ];
+
+    /**
+     * Get the fields displayed by the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function fields(Request $request)
+    {
+        return [
+            ID::make()->sortable(),
+
+            Text::make('Reference')->sortable()->nullable(),
+
+            Text::make('Lastname')->sortable(),
+    
+            Text::make('Firstname')->sortable(),
+    
+            Text::make('Username')->sortable()->nullable(),
+    
+            Text::make('Username Panelys')->sortable()->nullable(),
+    
+            Text::make('Phone')->sortable(),
+    
+            Text::make('Other Phone')->sortable()->nullable(),
+    
+            Text::make('Email')->sortable()->nullable(),
+        
+            Password::make('Password')->onlyOnForms(),
+    
+            Text::make('Type')->sortable(),
+    
+            Text::make('Remember Token')->hideFromIndex()->nullable(),
+    
+            BelongsTo::make('Agribusiness', 'agribusiness', 'App\Nova\Agribusiness')->nullable(),
+    
+            Text::make('Departement')->sortable()->nullable(),
+    
+            Text::make("Delegation"),
+            
+            Boolean::make('Is Active'),
+    
+            Boolean::make('First Activation')->sortable(),
+            
+            Text::make('created_at'),
+            Text::make('update_at'),
+            HasMany::make('purchases')
+        ];
+    }
+
+    /**
+     * Get the cards available for the request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function cards(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the filters available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function filters(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the lenses available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function lenses(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the actions available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function actions(Request $request)
+    {
+        return [];
+    }
+}

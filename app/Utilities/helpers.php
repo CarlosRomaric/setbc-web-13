@@ -18,7 +18,7 @@ if (!function_exists('date_format_fr')) {
         if (is_null($date)) {
             return null;
         }
-        return Carbon::createFromFormat('Y-m-d H:i:s', $date)->format('d/m/Y H:i:s');
+        return Carbon::createFromFormat('Ymd H:i:s', $date)->format('d/m/Y H:i:s');
     }
 }
 
@@ -100,7 +100,6 @@ if (!function_exists('checkCustomerExistsPush')) {
             $errorMessage = $response->body(); // Get the error message
             // Handle the error appropriately
             return false;
-            return response()->json(['error' => $errorMessage], $errorCode);
         }
 
 

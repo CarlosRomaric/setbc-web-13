@@ -33,7 +33,7 @@ class CreateDelegue extends ModalComponent
 
     public function mount()
     {
-        $this->user = $user ?? new User();
+        $this->user = new User();
     }
 
     public function save()
@@ -67,7 +67,7 @@ class CreateDelegue extends ModalComponent
    		
     	$data = ['user' => $this->user,'password'=>$this->password];
 
-        Mail::send('backend.user.createDelegue', ['data' => $delegue_save->toArray()], function($message) {
+        Mail::send('backend.user.createDelegue', ['data' => $this->user->toArray()], function($message) {
             $message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('CCC - Demande de validation de compte delegue');
         });
     

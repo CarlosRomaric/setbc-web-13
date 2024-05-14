@@ -112,16 +112,12 @@ class SignUpRequest extends FormRequest
             'picture_front_identity_document_focal_point' => 'image',
             'picture_back_identity_document_focal_point' => 'image',
             'g-recaptcha-response' => function ($attribute, $value, $fail){
-                //qa
-               $secretKey = '6LciKSolAAAAAJl2LI2RMlHKR1U3ETXhRpKOWNUf';
-               //local 
-               //$secretKey = "6LfbLTclAAAAAB3moj_rMzHWwnsItXS3IgERmSWN";
+               $secretKey = env('CAPTCHA_KEY');
                $response = $value;
                $userIP = $_SERVER['REMOTE_ADDR'];
                $url ="https://www.google.com/recaptcha/api/siteverify?secret=$secretKey&response=$response&remoteip=$userIP";
                $response = \file_get_contents($url);
                $response = json_decode($response);
-               //dd($response);
                 if(!$response->success){
                     Session::flash('g-recaptcha-response', 'S\'il vous plait cocher votre captcha');
                     Session::flash('alert-class', 'alert-danger mt-3');
