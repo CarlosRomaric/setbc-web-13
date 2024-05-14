@@ -1,6 +1,6 @@
 <?php
 return [
-    'Production' => [
+    'production' => [
         'm.bogui@panelys.com',
         'i.fleifel@panelys.com',
         'j.ehui@panelys.com',

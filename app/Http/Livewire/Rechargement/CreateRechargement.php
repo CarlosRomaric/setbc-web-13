@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Exception;
+use Log;
 class CreateRechargement extends ModalComponent
 {
     use LivewireAlert, WithFileUploads;
@@ -161,7 +162,7 @@ class CreateRechargement extends ModalComponent
     	$senderNumber = $this->user->username_panelys;
     	$refpartner = $this->rechargement->reference;
     	//$uridocument = $uri = $S3Aws['@metadata']['effectiveUri'];
-    	$uridocument = $uri = env('APP_URL').$this->rechargement->pj;
+    	$uridocument = $this->rechargement->pj;
     	
     	$comment = $this->rechargement->title;
     	// $amount = $this->rechargement->amount;
