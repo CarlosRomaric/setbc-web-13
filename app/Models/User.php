@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Enums\RedisKey;
+use App\Traits\RedisTrait;
+use App\Traits\TokenTreatment;
+use Illuminate\Support\Facades\Redis;
 use Log;
 use DateTimeInterface;
 use Illuminate\Support\Str;
@@ -16,7 +20,7 @@ use Carbon\Carbon;
 
 class User extends Authenticatable
 {
-    use HasApiTokens, HasFactory, Notifiable, UserRoleTrait, RetrievingByTypeTrait;
+    use HasApiTokens, HasFactory, Notifiable, UserRoleTrait, RetrievingByTypeTrait, RedisTrait, TokenTreatment;
 
     /**
      * The attributes that are mass assignable.
@@ -64,7 +68,7 @@ class User extends Authenticatable
 
     public function setLastPasswordChangeDateAttribute($date)
     {
-        
+
         if(config('database.default') == 'mysql')
         {
             $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
@@ -127,15 +131,15 @@ class User extends Authenticatable
 
 
 
-    public function getIsActiveAttribute($field) 
-    { 
+    public function getIsActiveAttribute($field)
+    {
         return (int) $field;
     }
 
     protected function serializeDate(DateTimeInterface $date)
     {
         if(config('database.default') == 'mysql')
-        {   
+        {
             return $date->format('Y-m-d H:i:s');
         }else{
             return $date->format('Ymd H:i:s');
@@ -252,6 +256,12 @@ class User extends Authenticatable
 
     public function getToken()
     {
+        $redisData = $this->getDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+
+        if ($redisData != null) {
+            return $redisData;
+        }
+
         $username = '';
         $password = '';
 
@@ -294,11 +304,17 @@ class User extends Authenticatable
         Log::info($resp);
         curl_close($curl);
 
-        return json_decode($resp)->access_token ?? false;
+        return $this->treatBearerToken($resp);
     }
 
     public function token()
     {
+        $redisData = $this->getDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+
+        if ($redisData != null) {
+            return $redisData;
+        }
+
        $username = config('panelys-push.username');
        $password = config('panelys-push.password');
 
@@ -333,7 +349,7 @@ class User extends Authenticatable
         $resp = curl_exec($curl);
         curl_close($curl);
 
-        return json_decode($resp)->access_token ?? false;
+        return $this->treatBearerToken($resp);
     }
 
 

@@ -27,7 +27,8 @@
         "rappasoft/laravel-livewire-tables": "^1.21",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "torann/geoip": "^3.0",
-        "wire-elements/modal": "^1.0"
+        "wire-elements/modal": "^1.0",
+        "ext-curl": "*"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^2.0",
