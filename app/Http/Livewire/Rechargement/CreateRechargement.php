@@ -24,6 +24,7 @@ class CreateRechargement extends ModalComponent
     public $delegation;
     public $locality;
 	public $token;
+    public $bank, $bankAppro;
     public $loading = false;
 
 
@@ -36,6 +37,7 @@ class CreateRechargement extends ModalComponent
         'rechargement.amount' => 'required|numeric',
         'rechargement.date' => 'required|date',
         'rechargement.locality'=>'required',
+        'rechargement.bank'=>'required',
         'pj'=>'required',
         'delegation'=>'required'
     ];
@@ -49,6 +51,7 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->date = date('Y-m-d H:i:s');
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
         $this->delegation = auth()->user()->agribusiness->delegation->delegation_name;
+        $this->bank = $this->listOfBank($this->token);
     }
 
 	public function fee()
@@ -83,6 +86,15 @@ class CreateRechargement extends ModalComponent
     	$this->fee();
     }
 
+    public function listOfBank($token)
+    {
+       
+       
+        if(!is_null($this->token) && !is_null($this->user->getListOfBank($token))){
+            return json_encode($this->user->getListOfBank($this->token));
+        }
+    }
+
     public function save()
     {
 
@@ -93,6 +105,7 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->status = 'PENDING';
         $this->rechargement->visible = 1;
     	$this->rechargement->type = 'BANQUE';
+       
        
         $this->validate();
 
@@ -167,14 +180,14 @@ class CreateRechargement extends ModalComponent
     	$comment = $this->rechargement->title;
     	
     	$amount = str_replace(' ','',$this->amount);
-
+        $bankAppro = $this->rechargement->bank;
         $data = <<<DATA
          {"posId":"$posId",
          "senderNumber":"$senderNumber",
          "refpartner":"$refpartner",
          "uridocument":"$uridocument",
          "channel":"PROVISIONNING_CHANNEL_BANK",
-         "channelOption":"setbc",
+         "channelOption":"$bankAppro",
          "libelle":"setbc",
          "comment":"$comment",
          "amount":"$amount"}

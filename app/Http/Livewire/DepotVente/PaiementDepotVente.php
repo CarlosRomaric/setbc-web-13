@@ -14,21 +14,81 @@ class PaiementDepotVente extends ModalComponent
     use LivewireAlert;
     public $depotvente;
     public $amount_carte;
+
+    public $soldeAgribusiness;
+    public $amountTotal, $cashAmount, $cardAmount, $percentMinCash, $amountMinCard, $amountMaxCard;
+    //public $modePayment;
     public $year;
     public $user;
     public $posId;
     public $result;
+    public $visibleAmountToEnter = 0;
     public $errorReason;
-    public $loading = false;
+    //public $loading = false;
+    public $step = 1;
+
+    public function rules(){
+        $rules = [
+            "cashAmount"=>"required",
+            "cardAmount"=>["required"],
+        ];
+       
+        return $rules;
+    }
+
+    public function messages(){
+        
+        $messages = [
+        
+          'cashAmount.required'=>'le montant à régler en espèce est obligatoire',
+          'cardAmount.required'=>'le montant à régler sur la carte du producteur est obligatoire',
+   
+        ];
+
+        return $messages;
+    }
 
     public function mount(Depotvente $depotvente){
         $this->depotvente = $depotvente;
 
         $this->amount_carte = $depotvente->purchase->purchaseItems->reduce(function ($total , $item){
             return  $total + $item->amount;
-         }); 
+         });
+        $this->cardAmount = $this->amount_carte;
+        $this->cashAmount = 0;
+        $this->amountMinCard = $this->amount_carte - ($this->amount_carte * 0.1);
+        $this->amountMaxCard = $this->amount_carte + 1;
         $this->posId = auth()->user()->agribusiness->pos_id;
-      
+       
+    }
+    public function updatedCardAmount($value){
+
+        $value = trim($value);
+       $this->amount_carte = trim($this->amount_carte);
+
+        if(($value==='' || $value==0)){
+            
+
+            $this->cashAmount = (int)$this->amount_carte;
+            $this->cashAmount = format_amount($this->cashAmount);
+
+        }elseif($value > 0 && $value < $this->amountMinCard){
+
+            
+            //dd($value);
+            $this->cardAmount = (int)$value;
+           // dd($this->cardAmount);
+            $this->cashAmount =  $this->amount_carte - $this->cardAmount;
+            $this->cashAmount =  format_amount($this->cashAmount);
+
+        }else{
+
+            $this->cardAmount = format_amount((int)$this->amount_carte);
+            $this->cashAmount = 0;
+            $this->cashAmount = format_amount($this->cashAmount);
+        }
+        
+       
     }
     public function getListeners()
     {
@@ -37,6 +97,38 @@ class PaiementDepotVente extends ModalComponent
     	  	'dismissed',
     	];
 	}
+    
+
+    public function agribusinessSolde()
+    {
+        $users = auth()->user();
+    	$token = $users->getToken();
+        
+    	if ($token == false) {
+        	return 'Solde indisponible';
+        }
+
+        $object_solde = $users->getSolde($token);
+
+    	if (!is_null($object_solde) && is_array($object_solde->object)) {
+        	foreach ($object_solde->object as $data) {
+        		if ($data->isManager) {
+            		return format_amount($data->balance);
+            	}
+        	}
+        }
+
+    	return 0;
+    }
+    
+    // public function updatedModePayment($value){
+    //    $this->visibleAmountToEnter = false;
+    //    if($value == 'mixte'){
+    //      $this->visibleAmountToEnter = true;
+    //    }else{
+    //     $this->visibleAmountToEnter = false;
+    //    }
+    // }
 
     public function denied(){
            
@@ -71,6 +163,16 @@ class PaiementDepotVente extends ModalComponent
     {
         
     }
+
+    public function nextStep()
+    {
+        $this->step++;
+    }
+
+    public function prevStep()
+    {
+        $this->step--;
+    }
     
     public function save(){
         
@@ -79,7 +181,8 @@ class PaiementDepotVente extends ModalComponent
         //     }catch(Exception $e) {
         //         $this->errorReason = $e->getMessage();
         //     }
-        $this->loading = true;
+        $this->validate();
+        //$this->loading = true;
         $this->alert('warning', 'Confirmer le paiement', [
            'showDenyButton' => true,
            'denyButtonText' => 'Confirmer',
@@ -91,12 +194,20 @@ class PaiementDepotVente extends ModalComponent
        ]);
 
        sleep(1);
-       $this->loading = false;
+       //$this->loading = false;
        $this->emit('refreshList');
     }
    
     public function render()
     {
-        return view('livewire.depot-vente.paiement-depot-vente');
+        $this->amountTotal =  $this->depotvente->purchase->purchaseItems->reduce(function ($total , $item){
+            return  $total + $item->amount;
+         });
+        $this->soldeAgribusiness = $this->agribusinessSolde();
+        $data = [
+            'soldeAgribusiness'=> $this->soldeAgribusiness,
+            'amountTotal'=>$this->amountTotal
+        ];
+        return view('livewire.depot-vente.paiement-depot-vente', $data);
     }
 }

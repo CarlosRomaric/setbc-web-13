@@ -1,10 +1,5 @@
-<?php
-        use Panelys\Sms\Sms;
-        $sms = new Sms();
-        $balance_sms = json_decode($sms->balance());
-        $balance_sms->balance;
-     
-?>
+
+
 
 <!-- NAV -->
 <nav class="absolute md:relative w-64 transform -translate-x-full md:translate-x-0 h-screen overflow-y-scroll bg-customPrimary-normal transition-all duration-300" :class="{'-translate-x-full': !navOpen}">
@@ -440,7 +435,15 @@
                 @endcanany
             </div>
         </div>
-        @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
+        @if( auth()->check() && auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
+        <?php
+                // use Panelys\Sms\Sms;
+                // $sms = new Sms();
+                // $balance_sms = $sms->balance();
+               
+        
+        ?>
+        
         @canany(['NOMBRE SMS RESTANTS'])
            
        
@@ -467,22 +470,7 @@
                             <h1>
                             Sms restants<br>
 
-                               @php
-                                   try{
-
-                                  
-                               @endphp
-                                    @if(isset($balance_sms) && !empty($balance_sms))
-                                        {{ $balance_sms->balance }}
-                                        @else
-                                        service sms indisponible
-                                    @endif
-
-                               @php
-                                   } catch(\Exception $e){
-                                        echo 'Service indisponible';
-                                   }
-                               @endphp
+                              @livewire('sms.sms-component')
                            
                             </h1>
                         </p>
