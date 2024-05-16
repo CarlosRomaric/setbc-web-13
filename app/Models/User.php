@@ -254,9 +254,9 @@ class User extends Authenticatable
         return $this->is_active;
     }
 
-    public function getToken()
+    public function getToken(): object|bool|array|string
     {
-        $redisData = $this->getDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+        $redisData = $this->getEncryptDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
 
         if ($redisData != null) {
             return $redisData;
@@ -309,7 +309,7 @@ class User extends Authenticatable
 
     public function token()
     {
-        $redisData = $this->getDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+        $redisData = $this->getEncryptDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
 
         if ($redisData != null) {
             return $redisData;

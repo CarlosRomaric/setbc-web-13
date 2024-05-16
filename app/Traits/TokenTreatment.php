@@ -17,7 +17,7 @@ trait TokenTreatment
             return false;
         }
 
-        $this->storeDataInRedisIfDoesNotExist(
+        $this->storeEncryptDataInRedisIfDoesNotExist(
             RedisKey::PANELYS_ACCESS_TOKEN->value,
             $access_token,
             (int) json_decode($token)->expires_in - self::BEARER_TOKEN_MALUS
