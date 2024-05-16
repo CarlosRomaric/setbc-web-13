@@ -63,7 +63,8 @@
                         x-ref="amount"
                         name="amount" 
                         id="solde" 
-                        type="text" 
+                        type="text"
+                        maxlength="7"
                         placeholder="Montant"  
                         oninput="this.value = this.value.replace(/[^0-9]/g, '');"
                        
