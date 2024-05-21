@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Clients\PushClient;
 use App\Models\Year;
 use App\Models\Storage;
 use App\Models\Purchase;
@@ -34,14 +35,19 @@ class DashboardController extends Controller
 
 	public $year;
 	public $year_id;
+    private PushClient $pushClient;
 
+    public function __construct(PushClient $pushClient)
+    {
+        $this->pushClient = $pushClient;
+    }
     public function __invoke()
     {
         $this->authorize('TABLEAU DE BORD');
 
     	$this->year = (new GetSelectedYear())->run();
         $this->year_id = $this->year->id;
-       
+
         return view('backend.dashboard.index', [
             'data' => $this->formatData()
         ]);
@@ -90,7 +96,7 @@ class DashboardController extends Controller
                 'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
                 'actual_stock'=>number_format(abs($this->actual_stock()/1000),3),
                 //'balance_sms'=>$this->balance_sms()
-    
+
             ];
         }
 
@@ -117,14 +123,14 @@ class DashboardController extends Controller
                 ->whereHas('purchase', function($query){
                  $query->where('year_id','=',$this->year_id);
             })->get();
-            
+
             return $depotventes->reduce(function($total, $depotventesItem){
                 return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0);
             }, 0);
         }
-       
+
     }
 
     private function total_purchase_weight_excluding_sale_deposit(){
@@ -141,7 +147,7 @@ class DashboardController extends Controller
                                     // })
                                     ->get();
                                     //dump($depotventes);
-        
+
             return format_amount($depotventes->reduce(function($total, $depotventesItem){
                 return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
@@ -153,14 +159,14 @@ class DashboardController extends Controller
             ->whereHas('purchase', function($query){
                 $query->where('year_id','=',$this->year_id);
             })->get();
-        
+
             return format_amount($depotventes->reduce(function($total, $depotventesItem){
                 return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0);
             }, 0));
         }
-        
+
     }
 
     private function total_quantity_store()
@@ -187,7 +193,7 @@ class DashboardController extends Controller
                     }
                 }, 0);
             }, 0);
-            
+
 
         } else {
 
@@ -205,15 +211,13 @@ class DashboardController extends Controller
     private function agribusinessSolde()
     {
         $users = auth()->user();
-    	$token = $users->getToken();
-        
-    	if ($token == false) {
-        	return 'Solde indisponible';
+        $object_solde = $users->getSolde();
+
+        if (!$object_solde) {
+            return "Solde indisponible";
         }
 
-        $object_solde = $users->getSolde($token);
-
-    	if (!is_null($object_solde) && is_array($object_solde->object)) {
+    	if (is_array($object_solde->object)) {
         	foreach ($object_solde->object as $data) {
         		if ($data->isManager) {
             		return format_amount($data->balance);
@@ -227,12 +231,11 @@ class DashboardController extends Controller
     private function soldeDelegue()
     {
         $users = auth()->user();
-    	$token = $users->getToken();
-    	if ($token == false) {
-        	return 0;
-        }
+        $object_solde = $users->getSolde();
 
-    	$object_solde = $users->getSolde($token);
+        if (!$object_solde) {
+            return 0;
+        }
 
     	$solde_delegue = 0;
 
@@ -368,14 +371,14 @@ class DashboardController extends Controller
         // }
 
         if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
-            $total_bags = 
+            $total_bags =
             //Purchase::where('year_id', $this->year_id)
             Purchase::with('user','year')
                 ->whereHas('user', function ($query) {
                     $query->where('agribusiness_id', auth()->user()->agribusiness->id);
                 })
                 ->whereHas('year', function ($query) {
-                    
+
                     $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
                     $query->where('speculation_id',$speculationId);
                 })
@@ -383,8 +386,8 @@ class DashboardController extends Controller
                 ->select('purchase_items.code')
                 ->distinct()
                 ->get();
-           
-            
+
+
             $total_chargements = Chargement::with('user','chargementItems', 'year')
                                                 ->where('status','Terminé')
                                                 ->whereHas('year', function ($query) {
@@ -398,22 +401,22 @@ class DashboardController extends Controller
             $total_bags_chargements = $total_chargements->reduce(function($total, $chargement){
                 return $total + $chargement->chargementItems->count();
             });
-            //$speculation = 
+            //$speculation =
             //dump($total_bags, $total_chargements, session()->get('speculation_id'), Speculation::first()->speculation_name);
             //dd($total_bags_chargements);
 
             return $total_bags->count() - $total_bags_chargements;
-            
+
         } else {
             $total_bags = Purchase::where('year_id', $this->year_id,)
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
                 ->distinct()
                 ->get();
-            
+
             return $total_bags->count();
         }
-       
+
     }
 
     private function total_purchase_weight($without_year=null)
@@ -425,13 +428,13 @@ class DashboardController extends Controller
     };
 
     if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-       
+
         $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                 return $t + $item->weight;
             }, 0));
         }, 0);
-        
+
         return  $total_purchases_weight;
     } elseif(auth()->user()->type == 'DELEGATION') {
         return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
@@ -448,15 +451,15 @@ class DashboardController extends Controller
         $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
         return ($result[0]->TotalWeight);
     }
-        
-      
+
+
     }
 
 
 
- 
 
-   
+
+
 
     public function actual_stock(){
 
@@ -603,7 +606,7 @@ class DashboardController extends Controller
                     }, 0);
                 }, 0);
             }, 0);
-            
+
         } else {
 
             return auth()->user()->agribusiness->users->reduce(function ($total, $users) {
@@ -633,7 +636,7 @@ class DashboardController extends Controller
                                          ->whereHas('user', function ($query){
                                             $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
                                         })->get();
-                
+
                 // $purchaseCarte = Purchase::with('user')
                 //     ->whereHas('user', function ($query){
                 //         $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
@@ -650,8 +653,8 @@ class DashboardController extends Controller
                 return $purchaseCarte->reduce(function ($total, $purchase){
                     return $total + $purchase->amount_push;
                 });
-            }   
-           
+            }
+
         //}
     }
 
@@ -676,7 +679,7 @@ class DashboardController extends Controller
     }
 
     public function total_paiement_failed_weight(){
-      
+
         $paiementFailed = PaiementFailed::all();
         //dump($paiementFailed);
         $referencePaiementFailed = [];
@@ -701,13 +704,13 @@ class DashboardController extends Controller
         // }
         // dump($weightPurchaseFailed);
         return $purchasesFailed->reduce(function($total, $purchase){
-          
+
                  return $total + $purchase->purchaseItems->reduce( function( $t , $purchaseItems){
                         return $t + $purchaseItems->weight;
              });
 
         });
-     
+
     }
 
     public function total_stock_loading(){
@@ -718,7 +721,7 @@ class DashboardController extends Controller
                                     $query->where('agribusiness_id','=',$agribusinessId);
                                  })
                                  ->get();
-         
+
 
         $value= $chargemments->reduce(function($total, $chargement){
             return $total + $chargement->chargementItems->reduce(function($t,$chargementItem){
@@ -731,7 +734,7 @@ class DashboardController extends Controller
 
 
 
-       
+
     }
 
 	private function no_sync_purcharse()
@@ -835,11 +838,11 @@ class DashboardController extends Controller
                                 if($Verified_purchase_item->status=='CORRECT' && $year->id==$this->year->id)
                                     return $t + $Verified_purchase_item->purchaseItem->weight;
                                 }
-                                
+
                             ,0));
 
                         }, 0);
-                
+
                 },0);
 
             }, 0);
@@ -847,7 +850,7 @@ class DashboardController extends Controller
         } else {
 
             return auth()->user()->agribusiness->storages->reduce(function ($total, $storage){
-                
+
                 return $total + $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) {
 
                         return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
@@ -858,14 +861,14 @@ class DashboardController extends Controller
                                     if($Verified_purchase_item->status=='CORRECT' && $year->id==$this->year->id)
                                         return $t + $Verified_purchase_item->purchaseItem->weight;
                                 }
-                            
+
 
                             }
-                            
+
                         ,0));
 
                     }, 0);
-            
+
             },0);
         }
     }

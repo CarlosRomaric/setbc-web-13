@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RedisKey;
+use App\Http\Clients\PushClient;
 use App\Traits\RedisTrait;
 use App\Traits\TokenTreatment;
 use Illuminate\Support\Facades\Redis;
@@ -21,6 +22,12 @@ use Carbon\Carbon;
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, UserRoleTrait, RetrievingByTypeTrait, RedisTrait, TokenTreatment;
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+    }
+
 
     /**
      * The attributes that are mass assignable.
@@ -353,33 +360,15 @@ class User extends Authenticatable
     }
 
 
-    public function getSolde($token)
+    public function getSolde()
     {
-    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+        $pushClient = new PushClient();
+        $data = [
+            "posId" => (string) $this->agribusiness->pos_id,
+            "username" => ""
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"posId":'.$this->agribusiness->pos_id.',"username":""}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->getSoldOfVirtualAccount($data);
     }
 
     public function RechargementS3AwsPanelys($data)
@@ -485,40 +474,21 @@ class User extends Authenticatable
       return json_decode($resp);
     }
 
-    public function getSoldeByUser($token)
+    public function getSoldeByUser(): ?object
     {
-    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+        $pushClient = new PushClient();
+        $data = [
+            "username" => $this->username_panelys
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"username":'.$this->username_panelys.'}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->getSoldOfVirtualAccount($data);
     }
 
     public function rechargementUser($token, $users, $amount)
     {
     	$receiverNumber = $users->username_panelys;
 
-        $object_solde = $this->getSolde($token);
+        $object_solde = $this->getSolde();
 
         if (isset($object_solde->object) && count($object_solde->object) > 0) {
             foreach($object_solde->object as $data) {
@@ -562,7 +532,7 @@ class User extends Authenticatable
     {
     	$senderNumber = $users->username_panelys;
 
-        $object_solde = $this->getSolde($token);
+        $object_solde = $this->getSolde();
 
         if (isset($object_solde->object) && count($object_solde->object) > 0) {
             foreach($object_solde->object as $data) {

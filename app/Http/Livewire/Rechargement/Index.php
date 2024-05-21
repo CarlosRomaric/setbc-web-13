@@ -14,26 +14,22 @@ class Index extends Component
     private function agribusinessSolde()
     {
         $users = auth()->user();
-    	$token = $users->getToken();
-    	//var_dump($token);
-    	if($token==false)
-    		return 0;
-    
-        $object_solde = $users->getSolde($token);
-    
-    
+
+        $object_solde = $users->getSolde();
+
+
     	if(!is_null($object_solde) && is_array($object_solde->object)){
-    		
+
         	foreach($object_solde->object as $data){
-        	
+
         		if($data->isManager){
-            	
+
             		return $data->balance;
             	}
-        
+
         	}
         }
-    
+
     	return 0;
     }
 }

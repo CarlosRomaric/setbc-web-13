@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\API;
 
+use App\Http\Clients\PushClient;
 use App\Http\Controllers\Controller;
 
 use Illuminate\Http\JsonResponse;
@@ -36,7 +37,7 @@ class AnalystController extends Controller
     public function index(Request $request)
     {
         $excludes =  config('testAccounts.agribusinesses');
-        
+
         $offset = [
             '39ab536c-5793-407c-8c7a-f740d51a23cd'=>76077,
             '40977f08-d058-48f9-920a-2d5a093720ed'=>16850,
@@ -72,35 +73,35 @@ class AnalystController extends Controller
                         'solde_delegue'=>$this->solde_delegue,
                         'volume'=>$this->getVolume($agri),
                         'paiement_en_attentes'=>$this->getPaiementEnAttent($agri),
-                        'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,                  
+                        'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0,
                     ];
                     $data['difference'] = (int)$data['montant_recharge_bank'] + $data['montant_recharge_pos'] - ((int)$data['solde_cooperative'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
                     array_push($arrayData,$data);
             }
-    
+
 
 
             $csvContent = '';
             if (!empty($arrayData)) {
                 // Write CSV header
                 $csvContent .= implode(',', array_keys($arrayData[0])) . "\n";
-            
+
                 // Write each row
                 foreach ($arrayData as $row) {
                     $csvContent .= implode(',', $row) . "\n";
                 }
             }
-            
+
             // Generate a unique filename
             $filename = 'data_' . time() . '.csv';
-            
+
             // Store the CSV content in a temporary file
             $filePath = 'temp/' . $filename;
             Storage::put($filePath, $csvContent);
-            
+
             // Get the full path of the stored file
             $fullPath = Storage::path($filePath);
-            
+
             // Download the CSV file
             return Response::download($fullPath, $filename, ['Content-Type' => 'text/csv']);
 
@@ -123,13 +124,13 @@ public function getRechargementPos($pos_id)
 {
     try {
         // Create a comma-separated list of placeholders for the IN clause
-        
+
         // SQL query to get the sum of amount from t_va_transaction with sens='c' for multiple POS IDs
         $query = "
             SELECT pos_id, SUM(amount) as total_amount
-            FROM 
+            FROM
             t_va_transaction
-            left join t_virtual_account on t_va_transaction.account_va = t_virtual_account.`number`                
+            left join t_virtual_account on t_va_transaction.account_va = t_virtual_account.`number`
             WHERE pos_id = $pos_id
             and t_va_transaction.sens='C'
             and t_va_transaction.transaction_type = 8
@@ -285,16 +286,10 @@ public function getRechargementPos($pos_id)
 
     private function agribusinessSolde($agri)
     {
-        if($this->token=='')
-        {
-            $token = $this->getToken();
-        }else{
-            $token = $this->token;
-        }
 
         $this->solde_delegue = 0;
 
-        $object_solde = $this->getSolde($token,$agri);
+        $object_solde = $this->getSolde($agri);
 
     	if (!is_null($object_solde) && is_array($object_solde->object)) {
         	foreach ($object_solde->object as $data) {
@@ -309,33 +304,15 @@ public function getRechargementPos($pos_id)
     }
 
 
-    public function getSolde($token,$agri)
+    public function getSolde($agri): ?object
     {
-    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+        $pushClient = new PushClient();
+        $data = [
+            "posId" => (string) $agri->pos_id,
+            "username" => ""
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"posId":'.$agri->pos_id.',"username":""}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->getSoldOfVirtualAccount($data);
     }
 
 
@@ -380,7 +357,7 @@ public function getRechargementPos($pos_id)
 
         $this->token = json_decode($resp)->access_token ?? '';
         return $this->token;
-        
+
     }
 
 }

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Clients\PushClient;
 use Illuminate\Console\Command;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -82,7 +83,7 @@ class EmailReport extends Command
                 $montant_push = $this->getMontantPush($agri);
                 $montant_total = $this->getMontantTotal($agri);
                 $this->getSoldePush($agri);
-                
+
                 $data = [
                     'id'=>$agri->id,
                     'sigle'=>$agri->sigle,
@@ -96,11 +97,11 @@ class EmailReport extends Command
                     'solde_cooperative'=>str_replace(" ",'',$this->cooperative_solde),
                     'solde_delegue'=>$this->solde_delegue,
                     'volume'=>$this->getVolume($agri),
-                    'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0                  
+                    'offset'=> array_key_exists($agri->id,$offset) ? $offset[$agri->id] : 0
                 ];
                 $data['difference'] = (int)$data['montant_recharge'] - ((int)$data['solde_cooperative'] + (int)$data['solde_delegue'] + (int)$data['montant_push'] - (int)$data['offset']);
 
-    
+
                 array_push($arrayData,$data);
             }else{
                 $montant_push = $this->getMontantPush($agri);
@@ -119,11 +120,11 @@ class EmailReport extends Command
                     'solde_cooperative'=>$this->cooperative_solde,
                     'solde_delegue'=>$this->solde_delegue,
                     'volume'=>$this->getVolume($agri),
-                    'offset'=>0                  
+                    'offset'=>0
                 ];
                 $data['difference'] = 'NAN';
 
-    
+
                 array_push($arrayData,$data);
             }
 
@@ -133,20 +134,20 @@ class EmailReport extends Command
         if (!empty($arrayData)) {
             // Write CSV header
             $csvContent .= implode(',', array_keys($arrayData[0])) . "\n";
-        
+
             // Write each row
             foreach ($arrayData as $row) {
                 $csvContent .= implode(',', $row) . "\n";
             }
         }
-        
+
         // Generate a unique filename
         $filename = 'data_' . time() . '.csv';
-        
+
         // Store the CSV content in a temporary file
         $filePath = 'temp/' . $filename;
         Storage::put($filePath, $csvContent);
-        
+
         // Get the full path of the stored file
         $this->fullPath = Storage::path($filePath);
         return $this->sendEmail();
@@ -154,7 +155,7 @@ class EmailReport extends Command
 
 
 
-        
+
 
 
     }
@@ -248,16 +249,9 @@ class EmailReport extends Command
 
     private function agribusinessSolde($agri)
     {
-        if($this->token=='')
-        {
-            $token = $this->getToken();
-        }else{
-            $token = $this->token;
-        }
-
         $this->solde_delegue = 0;
 
-        $object_solde = $this->getSolde($token,$agri);
+        $object_solde = $this->getSolde($agri);
 
     	if (!is_null($object_solde) && is_array($object_solde->object)) {
         	foreach ($object_solde->object as $data) {
@@ -272,33 +266,15 @@ class EmailReport extends Command
     }
 
 
-    public function getSolde($token,$agri)
+    public function getSolde($agri): ?object
     {
-    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+        $pushClient = new PushClient();
+        $data = [
+            "posId" => (string) $agri->pos_id,
+            "username" => ""
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"posId":'.$agri->pos_id.',"username":""}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->getSoldOfVirtualAccount($data);
     }
 
 
@@ -343,7 +319,7 @@ class EmailReport extends Command
 
         $this->token = json_decode($resp)->access_token ?? '';
         return $this->token;
-        
+
     }
 
     public function sendEmail()
