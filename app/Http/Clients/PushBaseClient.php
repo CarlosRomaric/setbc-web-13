@@ -49,7 +49,7 @@ class PushBaseClient
 
             $response = $this->client->post('/api/users/signin', [
                 "username" => "$username",
-                "passwor" => "$password"
+                "password" => "$password"
             ]);
 
             if ($response->object()?->error != null) {
