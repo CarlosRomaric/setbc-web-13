@@ -8,6 +8,7 @@ use App\Constants\RedisConstant;
 trait TokenTreatment
 {
     use RedisTrait;
+//    const BEARER_TOKEN_MALUS = 300;
 
     private function treatBearerToken($token): bool | string
     {
@@ -20,7 +21,7 @@ trait TokenTreatment
         $this->storeEncryptDataInRedisIfDoesNotExist(
             RedisConstant::PUSH_ACCESS_TOKEN_KEY,
             $access_token,
-            (int) json_decode($token)->expires_in - RedisConstant::BEARER_TOKEN_MALUS
+            (int) json_decode($token)->expires_in -  300
         );
 
         return $access_token;
