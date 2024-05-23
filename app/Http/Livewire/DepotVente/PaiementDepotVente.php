@@ -30,7 +30,22 @@ class PaiementDepotVente extends ModalComponent
     public function rules(){
         $rules = [
             "cashAmount"=>"required",
-            "cardAmount"=>["required"],
+            "cardAmount"=>[
+                "required", 
+                function($attribute, $value, $fail){
+                    $value = str_replace(' ','',$value);
+                    
+                    if($value < ($this->amountMinCard) ){
+                       
+                        return $fail('Le montant minimum à régler sur la carte doit être  de '.format_amount($this->amountMinCard).' FCFA');
+                    }
+
+                    if($value > ($this->amountMaxCard) ){
+                        
+                        return $fail('Le montant saisit est supérieur au montant à régler');
+                    }
+                }
+            ],
         ];
        
         return $rules;
@@ -41,7 +56,7 @@ class PaiementDepotVente extends ModalComponent
         $messages = [
         
           'cashAmount.required'=>'le montant à régler en espèce est obligatoire',
-          'cardAmount.required'=>'le montant à régler sur la carte du producteur est obligatoire',
+          'cardAmount.required'=>'Veuillez saisir le montant à régler sur la carte du producteur',
    
         ];
 
@@ -61,35 +76,43 @@ class PaiementDepotVente extends ModalComponent
         $this->posId = auth()->user()->agribusiness->pos_id;
        
     }
-    public function updatedCardAmount($value){
+    // public function updatedCardAmount($value){
 
-        $value = trim($value);
-       $this->amount_carte = trim($this->amount_carte);
+    //     $value = str_replace(' ','',$value);
+    //     $this->amount_carte = str_replace(' ','',$this->amount_carte);
 
-        if(($value==='' || $value==0)){
-            
+    //     if(($value==='' || $value==0)){
+    
+    //         $this->cashAmount = $this->amount_carte;
+    //         $this->cashAmount = format_amount($this->cashAmount);
 
-            $this->cashAmount = (int)$this->amount_carte;
-            $this->cashAmount = format_amount($this->cashAmount);
+    //     }
+       
 
-        }elseif($value > 0 && $value < $this->amountMinCard){
+    //     if($value > 0 && $value < $this->amountMinCard){
 
-            
-            //dd($value);
-            $this->cardAmount = (int)$value;
-           // dd($this->cardAmount);
-            $this->cashAmount =  $this->amount_carte - $this->cardAmount;
-            $this->cashAmount =  format_amount($this->cashAmount);
+    //         $this->cardAmount = str_replace(' ','',$value);
+    //         $this->cashAmount = 0;
+    //         $this->cashAmount = $this->amount_carte - $this->cardAmount;
+    //         $this->cashAmount = format_amount($this->cashAmount);
 
-        }else{
+    //     }elseif($value == $this->amount_carte){
+    //         $this->cashAmount = 0;
+    //     }elseif($this->amount_carte > 2000000){
 
-            $this->cardAmount = format_amount((int)$this->amount_carte);
-            $this->cashAmount = 0;
-            $this->cashAmount = format_amount($this->cashAmount);
-        }
+    //         $this->cardAmount = 2000000;
+    //         $this->cashAmount = $this->amount_carte - 2000000;
+    //         $this->cardAmount = format_amount($this->cardAmount);
+    //         $this->cashAmount = format_amount($this->cashAmount);
+
+    //     }else{
+    //         $this->cashAmount = 0;
+    //     }
+       
         
        
-    }
+    // }
+
     public function getListeners()
     {
     	return [
@@ -131,7 +154,7 @@ class PaiementDepotVente extends ModalComponent
     // }
 
     public function denied(){
-           
+        if($this->soldeAgribusiness >0){
                 $purchase=Purchase::find($this->depotvente->purchase_id);
 
                 $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier,$purchase->reference);
@@ -141,22 +164,30 @@ class PaiementDepotVente extends ModalComponent
                 if(isset($this->result['success'])){
                     if($this->result['success']==true)
                     {
-                        
-                        $this->depotvente->status = 1;
-                        $this->depotvente->save();
-                        $purchase=Purchase::find($this->depotvente->purchase_id);
-                        $purchase->amount_push = $this->amount_carte;
-                        $purchase->save();
-                        $this->alert('success', 'Rechargement effectué avec succès');
-                        $this->closeModal();
-                        $this->emit('refreshList');
+                       
+                            $this->depotvente->status = 1;
+                            $this->depotvente->save();
+                            $purchase=Purchase::find($this->depotvente->purchase_id);
+                            $purchase->amount_push = $this->cardAmount;
+                            $purchase->cash_amount = $this->cashAmount;
+                            $purchase->status = "PAYE";
+                          
+                            $purchase->save();
+                            $this->alert('success', 'Rechargement effectué avec succès');
+                            $this->closeModal();
+                            $this->emit('refreshList');
+                       
+                       
                     }else{
-                        $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
+                        $this->alert('warning', "Une erreur c'est produite : $this->result['data']['msg'] merci de contacter le support technique ");
                     }
                 }else{
                     $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
                 }
                 
+            }else{
+                $this->alert('warning', "Le solde de votre coopérative est à 0 veuillez recharger votre compte");
+            }
     }
 
     public function cancelled() 
@@ -182,6 +213,7 @@ class PaiementDepotVente extends ModalComponent
         //         $this->errorReason = $e->getMessage();
         //     }
         $this->validate();
+        //dd($this->cardAmount);
         //$this->loading = true;
         $this->alert('warning', 'Confirmer le paiement', [
            'showDenyButton' => true,
