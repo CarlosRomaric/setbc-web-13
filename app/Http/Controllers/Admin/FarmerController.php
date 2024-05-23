@@ -32,7 +32,7 @@ class FarmerController extends Controller
     public function show(Farmer $farmer)
     {
         $this->authorize('PRODUCTEUR DETAIL');
-
+        //dd($farmer);
         return view('backend.farmer.show', compact('farmer'));
     }
 

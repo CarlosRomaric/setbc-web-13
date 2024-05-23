@@ -28,10 +28,11 @@ class DepotventeController extends Controller
         session()->put('yearId', $this->year_id);
 
         $depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)
-        ->with('purchase')
-        ->whereHas('purchase', function($query){
-            $query->where('year_id','=',$this->year_id);
-        })->get();
+                        ->where('status','=',0)
+                        ->with('purchase')
+                        ->whereHas('purchase', function($query){
+                            $query->where('year_id','=',$this->year_id);
+                        })->get();
 
         //$depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)->get();
 

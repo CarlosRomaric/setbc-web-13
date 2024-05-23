@@ -57,8 +57,8 @@
                             <p class="text-xs  uppercase g">Nombre de sacs: </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
-                                    <h1 class="text-base font-semibold g-title-s" id="loading-message-bags">Chargement en cours...</h1>
-                                    <h1 class="text-base font-semibold g-title-s" id="result-bags-container"></h1>
+                                    <h1 class="text-base font-semibold g-title-s loading-message-bags">Chargement en cours...</h1>
+                                    <h1 class="text-base font-semibold g-title-s result-bags-container"></h1>
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1> -->
                                 </div> 
                             </div>
@@ -168,8 +168,8 @@
                                 <p class="text-xs text-gray-400 uppercase g-l">Nombre de transactions</p>
                                 <div class="flex items-center space-x-2">
                                     <!-- <h1 class="text-xl font-semibold g-title-s" >{{ $data['total_purchase'] }}</h1> -->
-                                    <h1 class="text-xl font-semibold g-title-s" id="loading-messages-total-purchases">Chargement en cours...</h1>
-                                    <h1 class="text-xl font-semibold g-title-s" id="result-container-total-purchases" ></h1>
+                                    <h1 class="text-xl font-semibold g-title-s loading-messages-total-purchases">Chargement en cours...</h1>
+                                    <h1 class="text-xl font-semibold g-title-s result-container-total-purchases" ></h1>
                                 </div>
                             </div>
 
@@ -315,7 +315,9 @@
                             <p class="text-xs  uppercase g">Stock total </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
-                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1>
+                                    <!-- <h1 class="text-base font-semibold g-title-s" id="loading-messages-total-stock">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
+                                    <h1 class="text-base font-semibold g-title-s loading-messages-total-stock">Chargement en cours ... <small>T</small></h1>
+                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"><small>T</small></h1>
                                 </div> 
                             </div>
                         </div>
@@ -329,7 +331,9 @@
                             <p class="text-xs  uppercase g">Stock réel </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
-                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['actual_stock']) }} T</h1>
+                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['actual_stock']) }} T</h1> -->
+                                    <h1 class="text-base font-semibold g-title-s loading-messages-actual-stock">Chargement en cours ... <small>T</small></h1>
+                                    <h1 class="text-base font-semibold g-title-s result-container-actual-stock"><small>T</small></h1>
                                 </div> 
                             </div>
                         </div>
@@ -357,7 +361,9 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock dépôt vente</p>
                             <div class="flex items-center space-x-1">
-                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight_sale_deposit'] }} <small>T</small></h1>
+                                <!-- <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight_sale_deposit'] }} <small>T</small></h1> -->
+                                <h1 class="text-xs font-semibold g-title-s loading-messages-stock-depot-vente">Chargement en cours ...<small>T</small></h1>
+                                <h1 class="text-xs font-semibold g-title-s result-container-stock-depot-vente"><small>T</small></h1>
                             </div>
                         </div>
                     </div>
@@ -382,7 +388,9 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock Paiements en attente</p>
                             <div class="flex items-center space-x-2">
-                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1>
+                                <!-- <h1 class="text-xs font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
+                                <h1 class="text-xs font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
+                                <h1 class="text-xs font-semibold g-title-s result-container-stock-paiement-failed"></h1>
                             </div>
                         </div>
                     </div>
@@ -438,7 +446,9 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Nombre de transactions </p>
                             <div class="flex items-center space-x-2">
-                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase'] }} <small>&nbsp;</small></h1>
+                                <!-- <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase'] }} <small>&nbsp;</small></h1> -->
+                                <h1 class="text-xl font-semibold g-title-s loading-messages-total-purchases">Chargement en cours...</h1>
+                                <h1 class="text-xl font-semibold g-title-s result-container-total-purchases" ></h1>
                             </div>
                         </div>
                     </div>
@@ -451,7 +461,9 @@
                             <p class="text-xs  uppercase g-s">Nombre de sacs </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
-                                    <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1>
+                                    <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1> -->
+                                    <h1 class="text-base font-semibold g-title-s loading-message-bags">Chargement en cours...</h1>
+                                    <h1 class="text-base font-semibold g-title-s result-bags-container"></h1>
                                 </div> 
                             </div>
                         </div>
@@ -554,7 +566,9 @@
                                     <div class="space-y-2">
                                         <p class="text-xs text-gray-400 uppercase g-s">Paiements en attente</p>
                                         <div class="flex items-center space-x-1">
-                                            <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small class="text-xs">FCFA</small></h1>
+                                            <!-- <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small class="text-xs">FCFA</small></h1> -->
+                                            <h1 class="text-xs font-semibold g-title-s loading-messages-amount-paiement-failed">Chargement en cours ...</h1>
+                                            <h1 class="text-xs font-semibold g-title-s result-container-amount-paiement-failed"></h1>
                                         </div>
                                     </div>
                                 </a>
@@ -576,7 +590,9 @@
                                     <div class="space-y-2">
                                         <p class="text-xs text-gray-100  g-xs">Montant à régler dépôt vente  </p>
                                         <div class="flex items-center space-x-1">
-                                            <h1 class="text-xs font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1>
+                                            <!-- <h1 class="text-xs font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1> -->
+                                            <h1 class="text-xs font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...<small class="text-xs">FCFA</small></h1>
+                                            <h1 class="text-xs font-semibold g-title-s result-container-amount-depot-vente"></h1>
                                         </div>
                                     </div>
                                 </a>
@@ -613,7 +629,9 @@
                                 <p class="text-xs text-gray-400 uppercase g-s">Montant réglé sur carte</p>
                                 <div class="flex items-center space-x-2">
                                     <!-- <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue']) }} <small class="text-xs">FCFA</small></h1> -->
-                                    <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_carte']) }} <small class="text-xs">FCFA</small></h1>
+                                    <!-- <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_carte']) }} <small class="text-xs">FCFA</small></h1> -->
+                                    <h1 class="text-xs font-semibold g-title-s loading-messages-amount-paid-card">Chargment en cours ...</small></h1>
+                                    <h1 class="text-xs font-semibold g-title-s result-container-amount-paid-card"></h1>
                                 </div>
                             </div>
                         </div>
@@ -645,8 +663,9 @@
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-s">Montant réglé en espèce</p>
                                 <div class="flex items-center space-x-2">
-                                    <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_espece']) }} <small class="text-xs">FCFA</small></h1>
-                                    
+                                    <!-- <h1 class="text-xs font-semibold g-title-s">{{ format_amount($data['total_purchase_delegue_espece']) }} <small class="text-xs">FCFA</small></h1> -->
+                                    <h1 class="text-xs font-semibold g-title-s loading-messages-amount-paid-cash">Chargement en cours ...</h1>
+                                    <h1 class="text-xs font-semibold g-title-s result-container-amount-paid-cash"></h1>
                                 </div>
                             </div>
 
@@ -750,7 +769,9 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock dépôt vente</p>
                             <div class="flex items-center space-x-1">
-                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight_sale_deposit'] }} <small>T</small></h1>
+                              
+                                <h1 class="text-xs font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...</h1>
+                                <h1 class="text-xs font-semibold g-title-s result-container-amount-depot-vente"></h1>
                             </div>
                         </div>
                     </div>
@@ -1185,17 +1206,17 @@ $(document).ready(function() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-bags-container').html(data.result);
+            $('.result-bags-container').html(data.result);
 
             // Masquer le message de chargement
-            $('#loading-message-bags').hide();
+            $('.loading-message-bags').hide();
         },
         error: function(error) {
             console.error('Erreur :', error);
         }
     });
 
-    $('#loading-messages-total-purchases').html('Chargement en cours...');
+    $('.loading-messages-total-purchases').html('Chargement en cours...');
 
     // Faire la requête AJAX
 
@@ -1205,10 +1226,10 @@ $(document).ready(function() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-total-purchases').html(data.result);
+            $('.result-container-total-purchases').html(data.result);
 
             // Masquer le message de chargement
-            $('#loading-messages-total-purchases').hide();
+            $('.loading-messages-total-purchases').hide();
         },
         error: function(error) {
             console.error('Erreur :', error);
@@ -1268,7 +1289,94 @@ $(document).ready(function() {
             console.error('Erreur :', error);
         }
     });
-    
+
+    $('.loading-messages-total-stock').html('Chargement en Cours ...')
+    $.ajax({
+        url:'/calculate-total-purchase-weight',
+        method: 'GET',
+        dataType:'json',
+        success: function(data){
+            $('.result-container-total-stock').html(data.result + '<small>&nbsp; T</small>');
+            $('.loading-messages-total-stock').hide();
+        }
+    });
+
+    $('.loading-messages-actual-stock').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-actual-stock',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-actual-stock').html(data.result + '<small>&nbsp; T</small>');
+                $('.loading-messages-actual-stock').hide();
+            }
+    });
+
+    $('.loading-messages-stock-paiement-failed').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-stock-paiement-failed',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-stock-paiement-failed').html(data.result + '<small>&nbsp; T</small>');
+                $('.loading-messages-stock-paiement-failed').hide();
+            }
+    });
+
+    $('.loading-messages-amount-paiement-failed').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-amount-paiement-failed',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-amount-paiement-failed').html(data.result + '<small>&nbsp; FCFA</small>');
+                $('.loading-messages-amount-paiement-failed').hide();
+            }
+    });
+
+    $('.loading-messages-stock-depot-vente').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-stock-depot-vente',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-stock-depot-vente').html(data.result + '<small>&nbsp; T</small>');
+                $('.loading-messages-stock-depot-vente').hide();
+            }
+    });
+
+    $('.loading-messages-amount-depot-vente').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-amount-depot-vente',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-amount-depot-vente').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.loading-messages-amount-depot-vente').hide();
+            }
+    });
+
+    $('.loading-messages-amount-paid-card').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-amount-paid-card',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-amount-paid-card').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.loading-messages-amount-paid-card').hide();
+            }
+    });
+
+    $('.loading-messages-amount-paid-cash').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-amount-paid-cash',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.loading-messages-amount-paid-cash').hide();
+            }
+    });
 
 });
 </script>

@@ -150,6 +150,7 @@ class DepotventeTable extends DataTableComponent
     // }
 
     public function query():Builder{
+        
         return Depotvente::query()
                 ->latest('created_at')
                 ->where('status',0)
@@ -169,8 +170,6 @@ class DepotventeTable extends DataTableComponent
                     });
                 }); 
                 
-    
-
     }
                 
    
