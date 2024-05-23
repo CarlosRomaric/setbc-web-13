@@ -19018,6 +19018,11 @@ select {
   background-color: rgba(6, 56, 68, var(--tw-bg-opacity));
 }
 
+.bg-customPrimary-disabled {
+  --tw-bg-opacity: 0.8;
+  background-color: rgba(6, 56, 68, var(--tw-bg-opacity));
+}
+
 .bg-customPrimary-dark {
   --tw-bg-opacity: 1;
   background-color: rgba(6, 56, 68, var(--tw-bg-opacity));

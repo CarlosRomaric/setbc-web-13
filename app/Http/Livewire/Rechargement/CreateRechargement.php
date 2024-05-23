@@ -181,6 +181,7 @@ class CreateRechargement extends ModalComponent
     	
     	$amount = str_replace(' ','',$this->amount);
         $bankAppro = $this->rechargement->bank;
+        dd($senderNumber);
         $data = <<<DATA
          {"posId":"$posId",
          "senderNumber":"$senderNumber",

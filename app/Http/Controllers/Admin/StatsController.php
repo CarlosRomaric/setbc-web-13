@@ -427,12 +427,14 @@ class StatsController extends Controller
 
     public function calaulateTotalDepositSaleAmount(){
         if(isset(auth()->user()->agribusiness->id)){
+           
             $depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)
+                                     ->where('status','=',0)
                                     //  ->with('purchase')
                                     //  ->whereHas('purchase', function($query){
                                     //     $query->where('year_id','=',$this->year_id);
                                     // })
-                                    ->get();
+                                     ->get();
                                     //dump($depotventes);
         
             $totalAmountDepotVente = format_amount($depotventes->reduce(function($total, $depotventesItem){
@@ -440,9 +442,10 @@ class StatsController extends Controller
                     return $total + $item->amount;
                 }, 0);
             }, 0));
-
+            //dd($totalAmountDepotVente);
         }else{
             $depotventes =Depotvente::orderBy('created_at','DESC')
+            ->where('status','=',0)
             ->with('purchase')
             ->whereHas('purchase', function($query){
                 $query->where('year_id','=',$this->year_id);
@@ -462,18 +465,22 @@ class StatsController extends Controller
     public function calculateTotalPurchaseWeightSaleDeposit(){
         if(isset(auth()->user()->agribusiness->id)){
             $depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)
+                                        ->where('status','=',0)
                                         ->with('purchase')
                                         ->whereHas('purchase', function($query){
                                         $query->where('year_id','=',$this->year_id);
                                     })->get();
+
             $totalStockDepotVente =  $depotventes->reduce(function($total, $depotventesItem){
                 return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0);
             }, 0);
+            
         }else{
             $depotventes = Depotvente::orderBy('created_at','DESC')
                 ->with('purchase')
+                ->where('status','=',0)
                 ->whereHas('purchase', function($query){
                  $query->where('year_id','=',$this->year_id);
             })->get();
@@ -580,9 +587,22 @@ class StatsController extends Controller
         //}
     }
 
+    
+
 
     public function calculateAmountPaidInCash(){
-        $amountPaidInCash = $this->total_purchase_delegue()-$this->total_purchase_delegue_carte();
+        $totalAmountCash =  Purchase::where('year_id','=',$this->year_id)
+            ->with('user')
+            ->whereHas('user', function ($query){
+            $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
+        })->get();
+
+        $amountPaidInCash = $totalAmountCash->reduce(function($total, $purchase){
+            return $total + $purchase->cash_amount;
+        });
+
+        //$amountPaidInCash = $this->total_purchase_delegue()-$this->total_purchase_delegue_carte();
+        
         return  response()->json(['result' => format_amount($amountPaidInCash)]);
     }
 

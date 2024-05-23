@@ -769,7 +769,7 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock dépôt vente</p>
                             <div class="flex items-center space-x-1">
-                                <h1 class="text-xs font-semibold g-title-s">{{ $data['total_purchase_weight_sale_deposit'] }} <small>T</small></h1>
+                              
                                 <h1 class="text-xs font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...</h1>
                                 <h1 class="text-xs font-semibold g-title-s result-container-amount-depot-vente"></h1>
                             </div>
