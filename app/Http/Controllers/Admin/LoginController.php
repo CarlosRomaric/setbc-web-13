@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Traits\RedisTrait;
 use Log;
 use Carbon\Carbon;
 use App\Models\User;
@@ -34,7 +35,7 @@ use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
-    use CredentialsTrait, ThrottlesLogins;
+    use CredentialsTrait, ThrottlesLogins, RedisTrait;
 
     public $maxAttempts = 500;
 
@@ -56,27 +57,27 @@ class LoginController extends Controller
 
     public function showSignUpForm()
     {
-       
+
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
         {
             $test = true;
         }
-        
+
         $csvFile = 'public/cooperatives.csv';
         $csvFilePath = storage_path('app/'.$csvFile);
-        
+
         //$csvData = array_map('str_getcsv', file($csvFilePath));
         $csvDataAll = file($csvFilePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         $csvData = array_slice($csvDataAll, 1);
-        
+
         $objetsDonnees = [];
-       
-        
+
+
         foreach ($csvData as $key => $ligne) {
-              
+
                 $cellules = explode(';', $ligne);
-                
+
                 $objetDonnee[] = new AgribusinessCSV([
                     'matricule' => $cellules[0], // Assurez-vous que les indices correspondent aux colonnes
                     'sigle' => $cellules[1],
@@ -86,14 +87,14 @@ class LoginController extends Controller
                 ]);
             $objetsDonnees[$key]=$objetDonnee[$key]->toArray();
         }
-      
+
         //$objetsDonnees=$objetDonnee[0]->toArray();
         //dump($objetsDonnees);
         //dump(json_encode($objetsDonnees));
         session()->put('csvData',$objetsDonnees);
-        
+
         //dump(session()->get('csvData'));
-       
+
         // return view('backend.auth.sign-up',['area'=>$this->area(),'cities'=>$this->cities(),'delegations'=>Delegation::all(),'departements'=>Departement::all()]);
         return view('backend.auth.sign-up',['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }
@@ -104,28 +105,28 @@ class LoginController extends Controller
             $redisKey = 'formCoop:' . session()->get('keyMatricule')[0];
             return redirect("/inscription_");
         }
-              
+
 
         $test = false;
         if(env('env')=='qa' && isset(request()->test))
         {
             $test = true;
         }
-        
+
         $csvFile = 'public/cooperatives.csv';
         $csvFilePath = storage_path('app/'.$csvFile);
-        
+
         //$csvData = array_map('str_getcsv', file($csvFilePath));
         $csvDataAll = file($csvFilePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
         $csvData = array_slice($csvDataAll, 1);
-        
+
         $objetsDonnees = [];
-    
-        
+
+
         foreach ($csvData as $key => $ligne) {
-              
+
                 $cellules = explode(';', $ligne);
-                
+
                 $objetDonnee[] = new AgribusinessCSV([
                     'matricule' => $cellules[0], // Assurez-vous que les indices correspondent aux colonnes
                     'sigle' => $cellules[1],
@@ -135,10 +136,10 @@ class LoginController extends Controller
                 ]);
             $objetsDonnees[$key]=$objetDonnee[$key]->toArray();
         }
-      
+
         session()->put('csvData',$objetsDonnees);
         //session()->forget('infoCoop');
-      
+
         return view('backend.auth.signup-step-1', ['delegations'=>Delegation::all(), 'certifications'=>Certification::all()]);
     }
 
@@ -159,14 +160,14 @@ class LoginController extends Controller
     //                 }
     //             }
     //     }else{
-            
+
     //         $redisKey = session()->get('keyMatricule')[0];
     //         $myRequest = json_decode(Redis::get($redisKey), true);
     //         return view('backend.auth.signup-step-2', ['delegations'=>Delegation::all(), 'certifications'=>Certification::all(),'myRequest'=>$myRequest]);
     //         if(empty($myRequest)){
     //             return redirect()->to('/inscription');
     //         }
-    //     } 
+    //     }
     // }
 
 
@@ -183,30 +184,30 @@ class LoginController extends Controller
         }
         // Define the Redis key
         $redisKey = $matricule;
-    
+
         // Check if the Redis key exists and get the request data
         if (Redis::exists($redisKey)) {
 
             session()->push('keyMatricule', $redisKey, 86400);
 
             $myRequest = json_decode(Redis::get($redisKey), true);
-    
+
             // Redirect if the request data is empty
             if (empty($myRequest)) {
                 return redirect()->to($redirectUrl);
             }
-    
+
             // Fetch delegations and certifications only once
             $delegations = Delegation::all();
             $certifications = Certification::all();
-    
+
             return view('backend.auth.signup-step-2', [
                 'delegations' => $delegations,
                 'certifications' => $certifications,
                 'myRequest' => $myRequest
             ]);
         }
-    
+
         // Redirect if the Redis key does not exist
         return redirect()->to($redirectUrl);
     }
@@ -256,20 +257,20 @@ class LoginController extends Controller
         }else{
             return response()->json(['errors' => "Cooperative not found with phone: $phone"], 400);
         }
-        
+
 
 
 
 
     }
-    
+
 
 
 
 	public function cities(){
-    	
+
         $url = url('/js/ci.json');
-        
+
         //dd($url);
 
         $curl = curl_init($url);
@@ -284,7 +285,7 @@ class LoginController extends Controller
 
          $resp = curl_exec($curl);
          curl_close($curl);
-    
+
         return json_decode($resp);
 
     }
@@ -301,11 +302,11 @@ class LoginController extends Controller
 
             return $this->sendLockoutResponse($request);
         }
-    
+
         if (auth()->attempt($this->credentials($request), $request->has('remember_me'))) {
-        
+
     		if (isset(auth()->user()->agribusiness) && auth()->user()->agribusiness->status == 0){
-                
+
        			$this->accessDenied($request);
             	return back()->withInput($request->input())->with([
             		'status' => 'error',
@@ -313,11 +314,11 @@ class LoginController extends Controller
             		'message' => 'Votre compte a été désactivé, merci de vous renseigner auprès de votre coopérative.'
         		]);
 	        }
-        
+
     		if (auth()->user()->is_active == 0) {
-        
-       			$this->accessDenied($request); 	
-            
+
+       			$this->accessDenied($request);
+
             	return back()->withInput($request->input())->with([
             		'status' => 'error',
             		//'message' => 'Votre compte a été désactivé,  merci de vous renseigner auprès de votre délégation régionale.'
@@ -328,12 +329,12 @@ class LoginController extends Controller
             if (auth()->user()->isDelegue() || auth()->user()->isPisteur() || auth()->user()->isPartner()) {
                 $this->accessDenied($request);
             }
-        
+
         	$this->clearLoginAttempts($request);
-        
+
             return redirect()->route('backend.dashboard');
         }
-    
+
     	// If the login attempt was unsuccessful we will increment the number of attempts
         // to login and redirect the user back to the login form. Of course, when this
         // user surpasses their maximum number of attempts they will get locked out.
@@ -353,11 +354,11 @@ class LoginController extends Controller
             return response()->json(['message' => 'renseigner a nouveau le formulaire.']);
     }
 
-	
+
     public function sign_up(SignUpRequest $request)
     {
 
-       
+
         //dd($request->all());
         $request->phone = str_replace(' ','',$request->phone);
         $request->phone_pca = str_replace(' ','',$request->phone_pca);
@@ -371,8 +372,8 @@ class LoginController extends Controller
         Log::info($request->deleguecontact);
 
         $delegation = Delegation::where('identifier','=',$request->delegation_id)->first();
-    
-    
+
+
         $agribusiness_sign = new AgribusinessSign;
         $agribusiness_sign->matricule = $request->matricule;
         $agribusiness_sign->name = $request->name;
@@ -404,7 +405,7 @@ class LoginController extends Controller
         $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
         $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
         $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager))?$request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public'):'';
-        
+
 
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
         $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
@@ -465,13 +466,13 @@ class LoginController extends Controller
     		// return redirect('/sign-up')->with([
             // 	'message' => "Une erreur c'est produite veuillez réessayer",
             // 	'status' => 'error'
-        	// ]);  
+        	// ]);
             return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
     }
 
     public function signup(SignUpRequest $request)
-    {       
+    {
         //dd($request->all());
         $request->phone = str_replace(' ','',$request->phone);
         $request->phone_pca = str_replace(' ','',$request->phone_pca);
@@ -485,8 +486,8 @@ class LoginController extends Controller
         Log::info($request->deleguecontact);
 
         $delegation = Delegation::where('identifier','=',$request->delegation_id)->first();
-    
-    
+
+
         $agribusiness_sign = new AgribusinessSign;
         $agribusiness_sign->matricule = $request->matricule;
         $agribusiness_sign->name = $request->name;
@@ -518,7 +519,7 @@ class LoginController extends Controller
         $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
         $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
         $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager))?$request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public'):'';
-        
+
 
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
         $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
@@ -561,7 +562,7 @@ class LoginController extends Controller
     	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
 
         }
-      
+
         //dd($agribusiness_sign);
     	if($agribusiness_sign->save()){
             $user = new User;
@@ -580,14 +581,14 @@ class LoginController extends Controller
     		// return redirect('/sign-up')->with([
             // 	'message' => "Une erreur c'est produite veuillez réessayer",
             // 	'status' => 'error'
-        	// ]);  
+        	// ]);
             return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
     }
 
     public function signUpFormCoopStepOne(SignupStepOneRequest $request)
     {
-    
+
         //dd($request);
         /**AJOUT DES DONNEES DANS UN TABLEAU DE SESSION */
             $data['matricule'] = $request->matricule;
@@ -624,11 +625,11 @@ class LoginController extends Controller
                 $data['producers_file'] = 'fichier-producteurs/'.$fichier->hashName();
             }
             $data['step-1'] = 'ok';
-            
+
             $redisKey = 'formCoop:' . $request->matricule;
             session()->push('keyMatricule', $redisKey, 86400);
             //session()->push('infoCoop', $data, 120);
-           
+
             Redis::setex($redisKey, 86400, json_encode($data));
             //dd(Redis::get($redisKey));
             //dd(session()->get('infoCoop')[0]);
@@ -673,7 +674,7 @@ class LoginController extends Controller
         $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
         $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
         $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager))?$request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public'):'';
-        
+
 
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
         $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
@@ -734,16 +735,16 @@ class LoginController extends Controller
     		// return redirect('/sign-up')->with([
             // 	'message' => "Une erreur c'est produite veuillez réessayer",
             // 	'status' => 'error'
-        	// ]);  
+        	// ]);
             return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }*/
 
-        
+
     }
 
     public function signUpFormCoopStepTwo(SignupStepTwoRequest $request)
     {
-       
+
         Log::info("inn");
         /**------------- */
         //$myRequest = session()->get('infoCoop')[0];
@@ -793,7 +794,7 @@ class LoginController extends Controller
         $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
         $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager','public');
         $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager))?$request->picture_back_identity_document_manager->store('piece-verso-identite-manager','public'):'';
-        
+
         /**Point Focal */
         /*
         $agribusiness_sign->deleguelastname = $request->deleguelastname;
@@ -804,10 +805,10 @@ class LoginController extends Controller
         $agribusiness_sign->deleguebirthdate = $request->deleguebirthdate;
         $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
         $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
-        
+
 
         $agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
-       
+
    		$agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
    		$agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
 
@@ -836,7 +837,7 @@ class LoginController extends Controller
 
         }*/
         //dd($agribusiness_sign);
-       
+
     	if($agribusiness_sign->save()){
             Log::info("inside save");
         	$user = new User;
@@ -857,10 +858,10 @@ class LoginController extends Controller
     		// return redirect('/sign-up')->with([
             // 	'message' => "Une erreur c'est produite veuillez réessayer",
             // 	'status' => 'error'
-        	// ]);  
+        	// ]);
             return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
-        
+
     }
 
 
@@ -881,17 +882,17 @@ class LoginController extends Controller
         ]);
 
         $user->notify(new PasswordForgotNotification($user, $passwordReset));
-    
+
     	return redirect('/')->with([
             'status' => 'success',
             'message' => "Un email a été envoyé à {$request->get('email')}, veuillez suivre les instructions
             pour la réinitialisation de votre mot de passe."
-        ]);  
+        ]);
     }
 
 
     public function restore()
-    {	
+    {
     	$uppercase = preg_match('@[A-Z]@', request('password'));
         $lowercase = preg_match('@[a-z]@', request('password'));
         $number    = preg_match('@[0-9]@', request('password'));
@@ -902,15 +903,15 @@ class LoginController extends Controller
                 'message' => 'Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule et un chiffre.'
                 ]);
         }
-                                
+
     	if(request('password')!=request('password_confirmation')){
-        
+
             return back()->with([
                 'status' => 'error',
                 'message' => 'Les mot de passe sont differents.'
                 ]);
         }
-    
+
         $passwordReset = PasswordReset::where("token", request('token'))->firstOrFail();
         if (Carbon::now()->diffInHours(Carbon::parse($passwordReset->created_at)) > 24) {
             return back()->with([
@@ -918,7 +919,7 @@ class LoginController extends Controller
                 'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
                 ]);
         }
-    
+
 
         $user = User::where('email', $passwordReset->email)->firstOrFail();
         $user->update(['password' => bcrypt(request('password'))]);
@@ -930,7 +931,7 @@ class LoginController extends Controller
     	return redirect('/')->with([
             'message' => 'Votre mot de passe a été réinitialisé avec succès.',
             'status' => 'success'
-            ]);  
+            ]);
     }
 
     private function accessDenied(Request $request)
@@ -948,7 +949,7 @@ class LoginController extends Controller
         $departements = Departement::where('delegation_id','=',$delegation_id)->get();
         return response()->json($departements);
     }
-    
+
 
 
 }

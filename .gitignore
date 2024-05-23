@@ -2,6 +2,7 @@
 /public/hot
 /public/storage
 /public/storage-backup
+/storage
 /storage/*.key
 /vendor
 .env
