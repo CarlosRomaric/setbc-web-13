@@ -7,6 +7,7 @@ use App\Jobs\SendOfflineSoldJob;
 use App\Jobs\SendSmsJob;
 use App\Models\Farmer;
 use App\Models\Purchase;
+use App\Models\PaiementFailed;
 use App\Models\PurchaseSms;
 use App\Models\User;
 use Carbon\Carbon;
@@ -26,7 +27,7 @@ class PurchaseSmsController extends Controller
      */
     public function __construct()
     {
-        //$this->middleware('auth:api');
+        // $this->middleware('auth:api');
     }
 
     /**
@@ -46,9 +47,11 @@ class PurchaseSmsController extends Controller
     	$posId = $user->agribusiness->pos_id;
     	$senderNumber = $user->username_panelys;
 
-    	$farmer = Farmer::where('phone', '=', $data['Contact_prod'])->first();
-    	$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();
-    	if ($purchaseSms && $purchaseSms->status == 'PAYE' && !is_null($purchaseSms->reference_panelys)) {
+    	$farmer = Farmer::where('phone', '=', $data['Contact_prod'])->first();//get the farmer
+    	
+		$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();//get purchase sms object
+    	
+		if ($purchaseSms && $purchaseSms->status == 'PAYE' && !is_null($purchaseSms->reference_panelys)) {
        		return response()->json([
             	'success' => false,
             	'message' => 'The purchase has already been paid.'
@@ -67,6 +70,8 @@ class PurchaseSmsController extends Controller
         	'year_id' => $year->id,
         ]);
 
+		$reference = $data['reference'];
+
     	try {
           	$result = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier,$data['reference']);
         } catch(Exception $e) {
@@ -84,11 +89,20 @@ class PurchaseSmsController extends Controller
             	'status' => 'PAYE'
             ]);
 
-        	if ($purchaseSms->purchase) {
-            	Purchase::where('reference', '=', $purchaseSms->reference_panelys)
-                	->orWhere('reference_synchro', '=', $purchaseSms->reference)
-                	->update(['reference' => $reference, 'status' => 'PAYE']);
-            }
+			Purchase::updateOrCreate(
+				[
+					'reference' => $purchaseSms->reference_panelys, 
+					'reference_synchro' => $purchaseSms->reference
+				],
+				[
+					'reference' => $reference, 
+					'status' => 'PAYE',
+					'amount_push'=>$amount,
+					'farmer_id'=>$farmer->id,
+					'user_id'=>$user->id,
+					'year_id'=>$year->id
+				]
+			);
 
         	$this->sendPurchaseReceiptSms($farmer->phone, $amount, $quantity, $reference, $user, $purchaseSms);
 
@@ -97,7 +111,34 @@ class PurchaseSmsController extends Controller
             	'message' => 'Purchase sms has been successfully completed.',
             	'data' => $result['data']
         	], 200);
-        }
+        }else{
+			$purchase = Purchase::updateOrCreate(
+				[
+					'reference' => $purchaseSms->reference_panelys, 
+					'reference_synchro' => $purchaseSms->reference
+				],
+				[
+					'reference' => $reference, 
+					'status' => 'IMPAYE',
+					'amount_push'=>$amount,
+					'farmer_id'=>$farmer->id,
+					'user_id'=>$user->id,
+					'year_id'=>$year->id
+				]
+			);
+
+			$failed_payment = new PaiementFailed();
+			$failed_payment->pos_id=$purchase->user->agribusiness->pos_id;
+			$failed_payment->sender=$purchase->user->username_panelys;
+			$failed_payment->receiver=$purchase->farmer->phone;
+			$failed_payment->amount=$amount;
+			$failed_payment->type="OFFLINE";
+			$failed_payment->reference = $purchase->reference;
+			$failed_payment->reason="";
+			$failed_payment->user_id=$purchase->user_id;
+			$failed_payment->status = "IMPAYE";
+			$failed_payment->save();
+		}
 
     	$this->sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $user->phone, $purchaseSms,$result);
 

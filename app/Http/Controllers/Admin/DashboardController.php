@@ -89,8 +89,7 @@ class DashboardController extends Controller
                 'total_purchase_delegue_espece'=> $this->total_purchase_delegue_espece(),
                 'number_bags'=>$this->number_bags(),
                 'total_paiement_failed_weight'=>$this->total_paiement_failed_weight()/1000,
-                'actual_stock'=>$this->actual_stock(),
-                //'actual_stock'=>abs(round($this->actual_stock()/1000)),
+                'actual_stock'=>number_format(abs($this->actual_stock()/1000),3),
                 //'balance_sms'=>$this->balance_sms()
     
             ];

@@ -81,8 +81,8 @@ class User extends Resource
     
             Boolean::make('First Activation')->sortable(),
             
-            Text::make('created_at'),
-            Text::make('update_at'),
+            // Text::make('created_at'),
+            // Text::make('update_at'),
             HasMany::make('purchases')
         ];
     }

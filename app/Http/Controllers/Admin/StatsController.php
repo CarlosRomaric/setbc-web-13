@@ -191,7 +191,7 @@ class StatsController extends Controller
             }, 0);
         }
         //dd($total_purchases_weight_day);
-        return response()->json(['result' => $total_purchases_weight_day/1000]);
+        return response()->json(['result' => (int) $total_purchases_weight_day/1000]);
        
     }
 
