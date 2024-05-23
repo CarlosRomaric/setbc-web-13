@@ -36,28 +36,44 @@ class PreventSameRequestSync
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
 
         if ($dbms === 'mysql') {
-            // MySQL query
-            $exists = DB::table('purchases as p')
-                ->join('purchase_items as pi', 'p.id', '=', 'pi.purchase_id')
-                ->select('p.id')
-                ->where('p.user_id', $userId)
-                ->where('p.farmer_id', $farmerId)
-                ->groupBy('p.id')
-                ->havingRaw('GROUP_CONCAT(pi.code ORDER BY pi.code) = ?', [$codesStr])
-                ->exists();
+            // MySQL raw query
+            $exists = DB::select(DB::raw("
+                SELECT p.id AS purchase_id
+                FROM purchases p
+                JOIN purchase_items pi ON p.id = pi.purchase_id
+                WHERE p.user_id = :userId
+                AND p.farmer_id = :farmerId
+                GROUP BY p.id
+                HAVING GROUP_CONCAT(pi.code ORDER BY pi.code) = :codesStr
+                LIMIT 1
+            "), [
+                'userId' => $userId,
+                'farmerId' => $farmerId,
+                'codesStr' => $codesStr
+            ]);
         } else {
-            // SQL Server query
-            $exists = DB::table('purchases as p')
-                ->join('purchase_items as pi', 'p.id', '=', 'pi.purchase_id')
-                ->select('p.id')
-                ->where('p.user_id', $userId)
-                ->where('p.farmer_id', $farmerId)
-                ->groupBy('p.id')
-                ->havingRaw('STRING_AGG(pi.code, \',\') WITHIN GROUP (ORDER BY pi.code) = ?', [$codesStr])
-                ->exists();
+            // SQL Server raw query
+            $exists = DB::select(DB::raw("
+                WITH AggregatedPurchases AS (
+                    SELECT p.id AS purchase_id,
+                           STRING_AGG(pi.code, ',') WITHIN GROUP (ORDER BY pi.code) AS items_codes
+                    FROM purchases p
+                    JOIN purchase_items pi ON p.id = pi.purchase_id
+                    WHERE p.user_id = :userId
+                    AND p.farmer_id = :farmerId
+                    GROUP BY p.id
+                )
+                SELECT purchase_id
+                FROM AggregatedPurchases
+                WHERE items_codes = :codesStr
+            "), [
+                'userId' => $userId,
+                'farmerId' => $farmerId,
+                'codesStr' => $codesStr
+            ]);
         }
 
-        if ($exists) {
+        if (!empty($exists)) {
             $this->sendEmail($request);
             return response()->json(['error' => 'Too Many Requests'], 429);
         }
