@@ -7,7 +7,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Queue\SerializesModels;
 
-class HttpCallFailedEmail extends Mailable
+class HttpCallFailedEmail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
     public $exception;
