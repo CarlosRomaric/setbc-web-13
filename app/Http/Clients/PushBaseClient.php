@@ -29,19 +29,17 @@ class PushBaseClient
 
     /**
      * @throws Exception
+     * @throws \Throwable
      */
     private function checkError(object $response): void
     {
-        if (empty($response)) {
-            throw new Exception("response is null");
-        }
+        throw_if(empty($response), Exception::class, "response is null");
+
         if ($response->object && is_array($response->object) && array_key_exists('error', $response->object) != null && $response->object['error'] != null) {
             throw new Exception($response->object['error']);
         }
 
-        if (property_exists($response, 'status') && !$response->status) {
-            throw new Exception($response->response);
-        }
+        throw_if(property_exists($response, 'status') && !$response->status, Exception::class, $response->response);
     }
 
     private function initiateClient(): void
