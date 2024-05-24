@@ -2,11 +2,13 @@
 
 namespace App\Http\Clients;
 
+use App\Constants\PushApiConstant;
 use App\Constants\RedisConstant;
 use App\Mail\HttpCallFailedEmail;
 use App\Traits\RedisTrait;
 use App\Traits\TokenTreatment;
 use Exception;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -25,9 +27,29 @@ class PushBaseClient
         $this->generateAccessToken();
     }
 
+    /**
+     * @throws Exception
+     */
+    private function checkError(object $response): void
+    {
+        if (empty($response)) {
+            throw new Exception("response is null");
+        }
+        if ($response->object && is_array($response->object) && array_key_exists('error', $response->object) != null && $response->object['error'] != null) {
+            throw new Exception($response->object['error']);
+        }
+
+        if (property_exists($response, 'status') && !$response->status) {
+            throw new Exception($response->response);
+        }
+    }
+
     private function initiateClient(): void
     {
-        $this->client = $this->http::baseUrl(config('panelys-push.host'))->retry(1)->acceptJson();
+        $this->client = $this
+            ->http::baseUrl(config('panelys-push.host'))
+            ->retry(PushApiConstant::HTTP_RETRY_NUMBER)
+            ->acceptJson();
     }
 
     private function generateAccessToken(): void
@@ -59,7 +81,12 @@ class PushBaseClient
             $response->throw();
 
             $accessToken = $this->treatBearerToken($response->body());
-        }catch (Exception $exception) {
+        } catch (ConnectException $connectException) {
+            $message = "PushBaseClient::generateAccessToken : ".$connectException->getMessage();
+            Log::error($message);
+            $this->sendMail($message, true);
+            $accessToken = "false";
+        } catch (Exception $exception) {
             $message = "PushBaseClient::generateAccessToken : ".$exception->getMessage();
             Log::error($message);
             $this->sendMail($message, true);
@@ -78,5 +105,26 @@ class PushBaseClient
         if ($send) {
             Mail::to(config('emails.alert-emails'))->queue(new HttpCallFailedEmail($exception));
         }
+    }
+
+    public function postClient(string $uri, array $data, bool $sendErrorMail=false): ?object
+    {
+        $object = null;
+
+        try {
+            $response = $this->client->post($uri, $data);
+            $object = $response->object();
+            $this->checkError($object);
+        }  catch (ConnectException $connectException) {
+            $message = "PushClient::uri - $uri | payload ".json_encode($data)." : ".$connectException->getMessage();
+            Log::error($message);
+            $this->sendMail($message, true);
+        } catch (Exception $exception) {
+            $message = "PushClient::uri - $uri | payload ".json_encode($data)." : ".$exception->getMessage();
+            Log::error($message);
+            $this->sendMail($message, $sendErrorMail);
+        }
+
+        return $object;
     }
 }
