@@ -54,7 +54,7 @@ class CreateRechargement extends ModalComponent
 	public function fee()
     {
     	$amount = str_replace(' ','',$this->rechargement->amount);
-    	$fee = $this->user->fee($this->token, $amount, $this->number);
+    	$fee = $this->user->fee($amount, $this->number);
 
     	if (isset($fee->object)) {
         	$this->fee = format_amount($fee->object->fees);
@@ -65,7 +65,7 @@ class CreateRechargement extends ModalComponent
 	public function feeInverse()
     {
     	$amount = str_replace(' ','',$this->amount);
-    	$fee = $this->user->feeInverse($this->token, $amount, $this->number);
+    	$fee = $this->user->feeInverse($amount, $this->number);
 
     	if (isset($fee->object)) {
         	$this->fee = format_amount($fee->object->fees);

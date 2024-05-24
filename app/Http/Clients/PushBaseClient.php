@@ -2,7 +2,7 @@
 
 namespace App\Http\Clients;
 
-use App\Enums\RedisKey;
+use App\Constants\RedisConstant;
 use App\Mail\HttpCallFailedEmail;
 use App\Traits\RedisTrait;
 use App\Traits\TokenTreatment;
@@ -35,11 +35,11 @@ class PushBaseClient
         try {
             $this->initiateClient();
 
-            $accessToken = $this->getEncryptDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+            $accessToken = $this->getEncryptDataInRedis(RedisConstant::PUSH_ACCESS_TOKEN_KEY);
 
             if ($accessToken != null) {
                 $this->client = $this->client->withHeaders([
-                    'Authorization' => $accessToken
+                    'Authorization' => "Bearer ".$accessToken
                 ]);
                 return;
             }
@@ -62,19 +62,21 @@ class PushBaseClient
         }catch (Exception $exception) {
             $message = "PushBaseClient::generateAccessToken : ".$exception->getMessage();
             Log::error($message);
-            $this->sendMail($message);
-            $accessToken = "Bearer false";
+            $this->sendMail($message, true);
+            $accessToken = "false";
         }
 
         if ($accessToken) {
             $this->client = $this->client->withHeaders([
-                'Authorization' => $accessToken
+                'Authorization' => "Bearer ".$accessToken
             ]);
         }
     }
 
-    public function sendMail(string $exception): void
+    public function sendMail(string $exception, bool $send): void
     {
-        Mail::to(config('emails.alert-emails'))->queue(new HttpCallFailedEmail($exception));
+        if ($send) {
+            Mail::to(config('emails.alert-emails'))->queue(new HttpCallFailedEmail($exception));
+        }
     }
 }

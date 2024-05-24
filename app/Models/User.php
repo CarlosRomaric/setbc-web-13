@@ -360,7 +360,7 @@ class User extends Authenticatable
     }
 
 
-    public function getSolde()
+    public function getSolde(): ?object
     {
         $pushClient = new PushClient();
         $data = [
@@ -371,124 +371,61 @@ class User extends Authenticatable
         return $pushClient->getSoldOfVirtualAccount($data);
     }
 
-    public function RechargementS3AwsPanelys($data)
-    {
-    	$url = config('panelys-push.host')."/api/partner/doCoopProvision";
-
-    	$token = $this->getToken();
-
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer ".$token,
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-        Log::info(json_encode($data));
-        $resp = curl_exec($curl);
-        Log::info(json_encode($resp));
-        curl_close($curl);
-
-        return json_decode($resp);
-    }
-
-    public function fee($token, $amount, $number)
-    {
-      $url = config('panelys-push.host')."/api/calculateFeesByAccount";
-
-      $curl = curl_init($url);
-      curl_setopt($curl, CURLOPT_URL, $url);
-      curl_setopt($curl, CURLOPT_POST, true);
-      curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-      $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-      );
-      curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-      $data = <<<DATA
-      {
-        "channelCode": "C03",
-        "accountNumber": "$number",
-        "serviceCode": "S0040",
-        "transactionAmount": $amount
-      }
-      DATA;
-
-      curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-      //for debug only!
-      curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-      curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-      $resp = curl_exec($curl);
-      Log::info($resp);
-      curl_close($curl);
-
-      return json_decode($resp);
-    }
-
-    public function feeInverse($token, $amount, $number)
-    {
-      $url = config('panelys-push.host')."/api/calculateFeesByAccount";
-
-      $curl = curl_init($url);
-      curl_setopt($curl, CURLOPT_URL, $url);
-      curl_setopt($curl, CURLOPT_POST, true);
-      curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-      $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-      );
-      curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-      $data = <<<DATA
-      {
-        "channelCode": "C03",
-        "accountNumber": "$number",
-        "serviceCode": "S0040",
-        "transactionAmount": $amount
-      }
-      DATA;
-
-      curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-      //for debug only!
-      curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-      curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-      $resp = curl_exec($curl);
-      Log::info($resp);
-      curl_close($curl);
-
-      return json_decode($resp);
-    }
-
-    public function getSoldeByUser(): ?object
+    public function RechargementS3AwsPanelys($data): ?object
     {
         $pushClient = new PushClient();
+        $data = [
+            "posId" => (string) $this->agribusiness->pos_id,
+            "username" => ""
+        ];
+        return $pushClient->doCorporateProvision($data, true);
+    }
+
+    public function fee($amount, $number): ?object
+    {
+        $data = [
+            "channelCode" => "C03",
+            "accountNumber" => "$number",
+            "serviceCode" => "S0040",
+            "transactionAmount" => $amount
+        ];
+        $pushClient = new PushClient();
+        return $pushClient->calculateFeesByAccount($data);
+    }
+
+    public function feeInverse($amount, $number): ?object
+    {
+        $data = [
+            "channelCode" => "C03",
+            "accountNumber" => "$number",
+            "serviceCode" => "S0040",
+            "transactionAmount" => $amount
+        ];
+        $pushClient = new PushClient();
+        return $pushClient->calculateFeesInverseByAccount($data);
+    }
+
+    public function getSoldeByUser($sendErrorEmail = false): ?object
+    {
+        $pushClient = new PushClient();
+
         $data = [
             "username" => $this->username_panelys
         ];
 
-        return $pushClient->getSoldOfVirtualAccount($data);
+        return $pushClient->getSoldOfVirtualAccount($data, $sendErrorEmail);
     }
 
-    public function rechargementUser($token, $users, $amount)
+    public function rechargementUser($users, $amount): ?object
     {
+        $pushClient = new PushClient();
+
     	$receiverNumber = $users->username_panelys;
 
         $object_solde = $this->getSolde();
+
+        $posId = "";
+        $senderNumber = "";
 
         if (isset($object_solde->object) && count($object_solde->object) > 0) {
             foreach($object_solde->object as $data) {
@@ -500,39 +437,27 @@ class User extends Authenticatable
             }
         }
 
-    	$url = config('panelys-push.host')."/api/partner/virtualAccountTransferSupervisorToAgent";
+        $data = [
+            "amount" => $amount,
+            "posId" => $posId,
+            "receiverNumber" => $receiverNumber,
+            "senderNumber" => $senderNumber
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"amount":'.$amount.',"posId":'.$posId.',"receiverNumber":'.$receiverNumber.',"senderNumber":'.$senderNumber.'}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->virtualAccountTransferSupervisorToAgent($data, true);
     }
 
 
-    public function DebitUser($token, $users, $amount)
+    public function DebitUser($token, $users, $amount): ?object
     {
+        $pushClient = new PushClient();
+
     	$senderNumber = $users->username_panelys;
 
         $object_solde = $this->getSolde();
+
+        $posId = "";
+        $receiverNumber = "";
 
         if (isset($object_solde->object) && count($object_solde->object) > 0) {
             foreach($object_solde->object as $data) {
@@ -544,31 +469,14 @@ class User extends Authenticatable
             }
         }
 
-    	$url = config('panelys-push.host')."/api/partner/virtualAccountTransferBetweenAgents";
+        $data = [
+            "amount" => $amount,
+            "posId" => $posId,
+            "receiverNumber" => $receiverNumber,
+            "senderNumber" => $senderNumber
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"amount":'.$amount.',"posId":'.$posId.',"receiverNumber":'.$receiverNumber.',"senderNumber":'.$senderNumber.'}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->virtualAccountTransferBetweenAgents($data, true);
     }
 
     public static function UserLimitWithCoopAdminProfile($username_panelys)

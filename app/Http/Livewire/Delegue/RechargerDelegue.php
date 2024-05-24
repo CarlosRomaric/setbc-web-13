@@ -44,7 +44,7 @@ class RechargerDelegue extends ModalComponent
 
         $this->recharge_request = $recharge_request ?? new RechargeRequest();
 
-        $object_solde = $this->user->getSoldeByUser();
+        $object_solde = $this->user->getSoldeByUser(true);
 
         if(isset($object_solde->object) && count($object_solde->object)>0)
             $this->solde = format_amount($object_solde->object[0]->balance);
@@ -67,7 +67,7 @@ class RechargerDelegue extends ModalComponent
     public function denied()
     {
     	$this->amount = str_replace(' ','',$this->amount);
-       	$true = $this->user->RechargementUser($this->token,$this->user,$this->amount);
+       	$true = $this->user->RechargementUser($this->user,$this->amount);
 
     	if($true==false){
 	           $this->alert('warning', 'Api temporairement indisponible');
