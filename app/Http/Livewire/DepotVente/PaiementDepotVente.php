@@ -168,8 +168,8 @@ class PaiementDepotVente extends ModalComponent
                             $this->depotvente->status = 1;
                             $this->depotvente->save();
                             $purchase=Purchase::find($this->depotvente->purchase_id);
-                            $purchase->amount_push = $this->cardAmount;
-                            $purchase->cash_amount = $this->cashAmount;
+                            $purchase->amount_push = str_replace(' ','',$this->cardAmount);
+                            $purchase->cash_amount = str_replace(' ','',$this->cashAmount);
                             $purchase->status = "PAYE";
                           
                             $purchase->save();
@@ -235,6 +235,7 @@ class PaiementDepotVente extends ModalComponent
         $this->amountTotal =  $this->depotvente->purchase->purchaseItems->reduce(function ($total , $item){
             return  $total + $item->amount;
          });
+         
         $this->soldeAgribusiness = $this->agribusinessSolde();
         $data = [
             'soldeAgribusiness'=> $this->soldeAgribusiness,
