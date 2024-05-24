@@ -10,8 +10,8 @@ use Illuminate\Queue\SerializesModels;
 class HttpCallFailedEmail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
-    public $exception;
 
+    public string $exception;
 
     /**
      * Create a new message instance.
