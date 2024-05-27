@@ -354,7 +354,9 @@ class PurchaseController extends Controller
             'origin' => 'OFFLINE',
         	'type' => $request->get('type'),
         	'year_id' => $year->id,
-        	'certifications' => $request->get('certifications')
+        	'certifications' => $request->get('certifications'),
+            'created_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('created_at')),
+            'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at'))
         ]);
 
         $quantity = 0;

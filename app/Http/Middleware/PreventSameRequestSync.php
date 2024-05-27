@@ -27,10 +27,23 @@ class PreventSameRequestSync
         usleep($randomNumber * 100000);
 
         $userId = $request->input('user_id');
+        Log::info("user id is::::");
+        Log::info($userId);
+        if(is_null($userId))
+        {
+            $userId=auth()->user()->id;
+        }
         $farmerId = $request->input('farmer_id');
-        $codes = array_column($request->input('weights'), 'code');
+        $weight = $request->input('weights');
+        if(is_string($weight))
+        {
+            $weight = json_decode($weight,true);
+        }
+        $codes = array_column($weight, 'code');
         sort($codes); // Sort codes to ensure consistency
         $codesStr = implode(',', $codes);
+        Log::info("codesStr");
+        Log::info($codesStr);
 
         // Determine the DBMS and adjust the query accordingly
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
@@ -73,6 +86,9 @@ class PreventSameRequestSync
             ]);
         }
 
+        Log::info("exists");
+        Log::info(json_encode($exists));
+
         if (!empty($exists)) {
             $this->sendEmail($request);
             return response()->json(['error' => 'Too Many Requests'], 429);
@@ -84,12 +100,22 @@ class PreventSameRequestSync
     public function sendEmail(Request $request)
     {
         $user = User::find($request->user_id);
+        if(is_null($user))
+        {
+            $user = auth()->user();
+        }
         $farmer = Farmer::find($request->farmer_id);
         $cooperative = $user->agribusiness;
 
         $sealeds = '';
 
-        foreach ($request->weights as $weight) {
+        $weights = $request->weights;
+        if(is_string($weights))
+        {
+            $weights = json_decode($weights,true);
+        }
+
+        foreach ($weights as $weight) {
             $sealeds = $sealeds . ' ' . $weight['code'];
         }
 
