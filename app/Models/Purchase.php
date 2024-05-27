@@ -15,6 +15,11 @@ class Purchase extends Model
         return $this->belongsTo(Farmer::class);
     }
 
+    public function paiementFaileds()
+    {
+        return $this->hasMany(PaiementFailed::class,'reference');
+    }
+
     public function getPurchaseTypeAttribute()
     {
         if($this->depotventes()->exists())

@@ -37,4 +37,9 @@ class PaiementFailed extends Model
    		return $builder;
     }
 
+    public function purchase()
+    {
+        return $this->belongsTo(Purchase::class,'reference');
+    }
+
 }
