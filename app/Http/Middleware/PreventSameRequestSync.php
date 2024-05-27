@@ -91,7 +91,7 @@ class PreventSameRequestSync
 
         if (!empty($exists)) {
             $this->sendEmail($request);
-            return response()->json(['error' => 'Too Many Requests'], 429);
+            return response()->json(['error' => 'Too Many Requests'], 200);
         }
 
         return $next($request);
