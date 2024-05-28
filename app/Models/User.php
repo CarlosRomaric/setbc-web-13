@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Constants\RedisConstant;
 use App\Enums\RedisKey;
 use App\Http\Clients\PushClient;
 use App\Traits\RedisTrait;
@@ -263,7 +264,7 @@ class User extends Authenticatable
 
     public function getToken(): object|bool|array|string
     {
-        $redisData = $this->getEncryptDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+        $redisData = $this->getEncryptDataInRedis(RedisConstant::PUSH_ACCESS_TOKEN_KEY);
 
         if ($redisData != null) {
             return $redisData;
@@ -316,7 +317,7 @@ class User extends Authenticatable
 
     public function token()
     {
-        $redisData = $this->getEncryptDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+        $redisData = $this->getEncryptDataInRedis(RedisConstant::PUSH_ACCESS_TOKEN_KEY);
 
         if ($redisData != null) {
             return $redisData;
@@ -513,7 +514,7 @@ class User extends Authenticatable
     curl_close($curl);
 
     return json_decode($resp);
-    
+
     }
 
 }
