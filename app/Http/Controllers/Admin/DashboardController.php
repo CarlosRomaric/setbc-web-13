@@ -441,6 +441,7 @@ class DashboardController extends Controller
         return  $total_purchases_weight;
     } elseif(auth()->user()->type == 'DELEGATION') {
         return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
+
             return $total + $agribusiness->users->reduce(function ($total, $users) {
                 return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
@@ -449,6 +450,8 @@ class DashboardController extends Controller
                 }, 0);
             }, 0);
 
+        });
+    
     } else {
         $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
         return ($result[0]->TotalWeight);

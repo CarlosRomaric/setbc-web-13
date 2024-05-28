@@ -47,6 +47,7 @@ class CreateRechargement extends ModalComponent
     {
         $this->rechargement = new Rechargement();
         $this->user = auth()->user();
+        $this->token = $this->user->getToken();
         $this->number = $this->user->getSolde()->object[0]->number ?? '';
     	$this->rechargement->date = date('Y-m-d H:i:s');
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
@@ -88,10 +89,13 @@ class CreateRechargement extends ModalComponent
 
     public function listOfBank($token)
     {
-       
-       
+       Log::info('insiddeee');
+       Log::info("tokneee");
+       Log::info($this->token);
         if(!is_null($this->token) && !is_null($this->user->getListOfBank($token))){
-            return json_encode($this->user->getListOfBank($this->token));
+            $result =  json_encode($this->user->getListOfBank($this->token));
+            Log::info(json_encode($result));
+            return $result;
         }
     }
 
