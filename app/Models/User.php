@@ -380,34 +380,6 @@ class User extends Authenticatable
             "username" => ""
         ];
         return $pushClient->doCorporateProvision($data, true);
-    public function RechargementS3AwsPanelys($data)
-    {
-    	//$url = config('panelys-push.host')."/api/partner/doCoopProvision";
-    	$url = "https://partnerapi.panelyscash.com/api/partner/doCoopProvision";
-
-    	$token = $this->getToken();
-
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer ".$token,
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-        Log::info(json_encode($data));
-        $resp = curl_exec($curl);
-        Log::info(json_encode($resp));
-        curl_close($curl);
-
-        return json_decode($resp);
     }
 
     public function fee($amount, $number): ?object
@@ -543,66 +515,6 @@ class User extends Authenticatable
 
     return json_decode($resp);
 
-    }
-
-    public static function getListOfBank($token)
-    {
-    $url = config('panelys-push.host') . "/api/param-noms/accounts/picture-type/big";
-    $curl = curl_init();
-
-    curl_setopt($curl, CURLOPT_URL, $url);
-    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "GET"); // Définir la méthode HTTP sur GET
-
-    $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-    );
-    curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-    // Supprimer les options liées à la méthode POST
-    // curl_setopt($curl, CURLOPT_POST, true);
-    // curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-    //for debug only!
-    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-    $resp = curl_exec($curl);
-    curl_close($curl);
-
-    return json_decode($resp);
-    
-    }
-
-    public static function getListOfBank($token)
-    {
-    $url = config('panelys-push.host') . "/api/param-noms/accounts/picture-type/big";
-    $curl = curl_init();
-
-    curl_setopt($curl, CURLOPT_URL, $url);
-    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "GET"); // Définir la méthode HTTP sur GET
-
-    $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-    );
-    curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-    // Supprimer les options liées à la méthode POST
-    // curl_setopt($curl, CURLOPT_POST, true);
-    // curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-    //for debug only!
-    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-    $resp = curl_exec($curl);
-    curl_close($curl);
-
-    return json_decode($resp);
-    
     }
 
 }
