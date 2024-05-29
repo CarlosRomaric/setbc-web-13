@@ -40,7 +40,7 @@ class CreateRechargement extends ModalComponent
         'rechargement.amount' => 'required|numeric',
         'rechargement.date' => 'required|date',
         'rechargement.locality'=>'required',
-        'banque'=>'required',
+        'rechargement.bank'=>'required',
         'pj'=>'required',
         'delegation'=>'required'
     ];
@@ -54,10 +54,7 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->date = date('Y-m-d H:i:s');
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
         $this->delegation = auth()->user()->agribusiness->delegation->delegation_name;
-        $this->banks = $this->listOfBank();
-
         
-        $this->banque = " ";
         //dd($this->bank, 'test');
     }
 
@@ -93,11 +90,7 @@ class CreateRechargement extends ModalComponent
     	$this->fee();
     }
 
-    public function updatedBanque($value)
-    {
-        $this->banks = $this->listOfBank();
-    	$this->banque = $value;
-    }
+   
 
 
     public function listOfBank()
@@ -126,7 +119,7 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->type = 'BANQUE';
        
         $this->validate();
-        $this->rechargement->bank = $this->banque;
+        
     	$path = storage_path('app/public/');
 
         if (!is_null($this->pj) && $this->pj->getSize() > 20000000){
@@ -278,8 +271,10 @@ class CreateRechargement extends ModalComponent
     public function render()
     {
         $delegations = Delegation::all();
+        $this->banks = $this->listOfBank();
         $data = [
-            'delegations'=>$delegations
+            'delegations'=>$delegations,
+            'banks'=>$this->banks
         ];
         return view('livewire.rechargement.create-rechargement')->with($data);
     }
