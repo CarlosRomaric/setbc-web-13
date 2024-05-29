@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Rechargement;
 
+use App\Http\Clients\PushClient;
 use App\Models\Delegation;
 use App\Models\Rechargement;
 use Livewire\WithFileUploads;
@@ -25,7 +26,7 @@ class CreateRechargement extends ModalComponent
     public $delegation;
     public $locality;
 	public $token;
-    public $bank, $bankAppro;
+    public $banks;
     public $loading = false;
 
 
@@ -47,12 +48,13 @@ class CreateRechargement extends ModalComponent
     {
         $this->rechargement = new Rechargement();
         $this->user = auth()->user();
-        $this->token = $this->user->getToken();
+       
         $this->number = $this->user->getSolde()->object[0]->number ?? '';
     	$this->rechargement->date = date('Y-m-d H:i:s');
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
         $this->delegation = auth()->user()->agribusiness->delegation->delegation_name;
-        $this->bank = $this->listOfBank($this->token);
+        $this->banks = $this->listOfBank();
+        //dd($this->bank, 'test');
     }
 
 	public function fee()
@@ -87,16 +89,17 @@ class CreateRechargement extends ModalComponent
     	$this->fee();
     }
 
-    public function listOfBank($token)
+    public function listOfBank()
     {
-       Log::info('insiddeee');
-       Log::info("tokneee");
-       Log::info($this->token);
-        if(!is_null($this->token) && !is_null($this->user->getListOfBank($token))){
-            $result =  json_encode($this->user->getListOfBank($this->token));
-            Log::info(json_encode($result));
-            return $result;
+        $pushClient = new PushClient();
+     
+        $listOfBanks = $pushClient->listOfBanks();
+
+        if(!is_null($listOfBanks) && $listOfBanks->object != null){
+            return (object) $listOfBanks->object;   
         }
+
+        return [];
     }
 
     public function save()

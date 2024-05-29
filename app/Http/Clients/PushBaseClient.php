@@ -125,4 +125,25 @@ class PushBaseClient
 
         return $object;
     }
+
+    public function getClient(string $uri, bool $sendErrorMail=false): ?object
+    {
+        $object = null;
+
+        try {
+            $response = $this->client->get($uri);
+            $object = $response->object();
+            $this->checkError($object);
+        }  catch (ConnectException $connectException) {
+            $message = "PushClient::uri - $uri : ".$connectException->getMessage();
+            Log::error($message);
+            $this->sendMail($message, true);
+        } catch (Exception $exception) {
+            $message = "PushClient::uri - $uri: ".$exception->getMessage();
+            Log::error($message);
+            $this->sendMail($message, $sendErrorMail);
+        }
+
+        return $object;
+    }
 }

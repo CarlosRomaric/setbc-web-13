@@ -126,15 +126,17 @@
                    
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                        <?php $banques = json_decode($bank); ?>
+                       
                     <select name="" id="" wire:model="rechargement.bank" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('rechargement.bank') ? ' border-red-500' : '' }}">
                         <option value="">Choississez la banque</option>
-                        @if(is_object($banques) && property_exists($banques, 'object'))
-                            @foreach ($banques->object as $banque)
-                                <option value="{{ $banque->name }}">{{ $banque->name }}</option>
-                            @endforeach
-                        @endif
+                       
+                       
+                            @foreach ($banks as $bank)
+                                <option value="{{ $bank->name }}">{{ $bank->name }}</option>
+                             @endforeach
+                            
+                       
                     </select>
                     
                     

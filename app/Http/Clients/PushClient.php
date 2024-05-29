@@ -51,4 +51,9 @@ class PushClient extends PushBaseClient
     {
         return $this->postClient('/api/partner/virtualAccountTransferBetweenAgents', $data, $sendErrorMail);
     }
+
+    public function listOfbanks(bool $sendErrorMail = false): ?object
+    {
+        return $this->getClient('/api/param-noms/accounts/picture-type/big', $sendErrorMail);
+    }
 }
