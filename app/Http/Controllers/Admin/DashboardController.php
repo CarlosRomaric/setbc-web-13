@@ -423,8 +423,7 @@ class DashboardController extends Controller
 
     private function total_purchase_weight($without_year=null)
     {
-        $query = function ($query) use ($without_year) {
-    {
+    
         $query = function ($query) use ($without_year) {
         if ($without_year) {
             $query->where('year_id', $this->year->id);
