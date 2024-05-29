@@ -27,6 +27,7 @@ class CreateRechargement extends ModalComponent
     public $locality;
 	public $token;
     public $banks;
+    public $banque;
     public $loading = false;
 
 
@@ -39,7 +40,7 @@ class CreateRechargement extends ModalComponent
         'rechargement.amount' => 'required|numeric',
         'rechargement.date' => 'required|date',
         'rechargement.locality'=>'required',
-        'rechargement.bank'=>'required',
+        'banque'=>'required',
         'pj'=>'required',
         'delegation'=>'required'
     ];
@@ -54,6 +55,9 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
         $this->delegation = auth()->user()->agribusiness->delegation->delegation_name;
         $this->banks = $this->listOfBank();
+
+        
+        $this->banque = " ";
         //dd($this->bank, 'test');
     }
 
@@ -89,6 +93,13 @@ class CreateRechargement extends ModalComponent
     	$this->fee();
     }
 
+    public function updatedBanque($value)
+    {
+        $this->banks = $this->listOfBank();
+    	$this->banque = $value;
+    }
+
+
     public function listOfBank()
     {
         $pushClient = new PushClient();
@@ -102,9 +113,10 @@ class CreateRechargement extends ModalComponent
         return [];
     }
 
+   
+
     public function save()
     {
-
         $this->loading = true;
     	$this->rechargement->amount = str_replace(' ','',$this->rechargement->amount);
     	$this->rechargement->supply_amount = str_replace(' ','',$this->amount);
@@ -112,9 +124,9 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->status = 'PENDING';
         $this->rechargement->visible = 1;
     	$this->rechargement->type = 'BANQUE';
-
+       
         $this->validate();
-
+        $this->rechargement->bank = $this->banque;
     	$path = storage_path('app/public/');
 
         if (!is_null($this->pj) && $this->pj->getSize() > 20000000){
@@ -185,7 +197,7 @@ class CreateRechargement extends ModalComponent
     	$comment = $this->rechargement->title;
     	
     	$amount = str_replace(' ','',$this->amount);
-        $bankAppro = $this->rechargement->bank;
+        $bankAppro = $this->banque;
         $data = <<<DATA
          {"posId":"$posId",
          "senderNumber":"$senderNumber",
