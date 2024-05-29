@@ -127,15 +127,18 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                        
-                    <select name="" id="" wire:model="rechargement.bank" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('rechargement.bank') ? ' border-red-500' : '' }}">
-                        <option value="">Choississez la banque</option>
-                       
-                       
+                    <select name="banque" id="" wire:model="banque" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
+                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('banque') ? ' border-red-500' : '' }}">
+                        <option value=" ">Choississez la banque</option>
+                        {{-- 
+                        <option value="SGBCI">SGBCI</option>
+                        <option value="BNI">BNI</option>
+                        <option value="BACI">BACI</option>
+                        --}}
+                        
                             @foreach ($banks as $bank)
                                 <option value="{{ $bank->name }}">{{ $bank->name }}</option>
-                             @endforeach
-                            
+                            @endforeach  
                        
                     </select>
                     
