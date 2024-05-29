@@ -48,7 +48,7 @@ class CreateRechargement extends ModalComponent
         $this->rechargement = new Rechargement();
         $this->user = auth()->user();
         $this->token = $this->user->getToken();
-        $this->number = $this->user->getSolde($this->token)->object[0]->number ?? '';
+        $this->number = $this->user->getSolde()->object[0]->number ?? '';
     	$this->rechargement->date = date('Y-m-d H:i:s');
     	$this->rechargement->autor = auth()->user()->firstname.' '.auth()->user()->lastname;
         $this->delegation = auth()->user()->agribusiness->delegation->delegation_name;
@@ -58,7 +58,7 @@ class CreateRechargement extends ModalComponent
 	public function fee()
     {
     	$amount = str_replace(' ','',$this->rechargement->amount);
-    	$fee = $this->user->fee($this->token, $amount, $this->number);
+    	$fee = $this->user->fee($amount, $this->number);
 
     	if (isset($fee->object)) {
         	$this->fee = format_amount($fee->object->fees);
@@ -69,7 +69,7 @@ class CreateRechargement extends ModalComponent
 	public function feeInverse()
     {
     	$amount = str_replace(' ','',$this->amount);
-    	$fee = $this->user->feeInverse($this->token, $amount, $this->number);
+    	$fee = $this->user->feeInverse($amount, $this->number);
 
     	if (isset($fee->object)) {
         	$this->fee = format_amount($fee->object->fees);
@@ -89,10 +89,13 @@ class CreateRechargement extends ModalComponent
 
     public function listOfBank($token)
     {
-       
-       
+       Log::info('insiddeee');
+       Log::info("tokneee");
+       Log::info($this->token);
         if(!is_null($this->token) && !is_null($this->user->getListOfBank($token))){
-            return json_encode($this->user->getListOfBank($this->token));
+            $result =  json_encode($this->user->getListOfBank($this->token));
+            Log::info(json_encode($result));
+            return $result;
         }
     }
 
@@ -106,8 +109,7 @@ class CreateRechargement extends ModalComponent
     	$this->rechargement->status = 'PENDING';
         $this->rechargement->visible = 1;
     	$this->rechargement->type = 'BANQUE';
-       
-       
+
         $this->validate();
 
     	$path = storage_path('app/public/');
@@ -156,14 +158,14 @@ class CreateRechargement extends ModalComponent
         			// "file" => env('APP_URL').$this->rechargement->pj
                     "delegation"=>$this->delegation,
                     "locality"=>$this->rechargement->locality,
-                    
+
         ];
 
-    	
+
 
         $env = env('APP_ENV','Production');
         $emails = config('emails')[$env];
-        
+
         Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data,$emails) {
     		$message->to($emails,'')->subject($data["objet"]);
         	$message->attach(public_path()."/storage/".$this->rechargement->pj);
@@ -176,12 +178,11 @@ class CreateRechargement extends ModalComponent
     	$refpartner = $this->rechargement->reference;
     	//$uridocument = $uri = $S3Aws['@metadata']['effectiveUri'];
     	$uridocument = $this->rechargement->pj;
-    	
+
     	$comment = $this->rechargement->title;
     	
     	$amount = str_replace(' ','',$this->amount);
         $bankAppro = $this->rechargement->bank;
-        dd($senderNumber);
         $data = <<<DATA
          {"posId":"$posId",
          "senderNumber":"$senderNumber",

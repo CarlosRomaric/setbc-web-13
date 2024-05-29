@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Http\Clients\PushClient;
+
 class Agribusiness extends Model
 {
 
@@ -30,13 +32,13 @@ class Agribusiness extends Model
     }
 
 
-    public function getStatusAttribute($status) 
-    { 
+    public function getStatusAttribute($status)
+    {
         return (int) $status;
     }
 
-    public function getSmsAmountAttribute($field) 
-    { 
+    public function getSmsAmountAttribute($field)
+    {
         return (int) $field;
     }
 
@@ -77,33 +79,15 @@ class Agribusiness extends Model
         return json_decode($resp)->access_token ?? false;
     }
 
-    public function getSolde($token)
+    public function getSolde(): ?object
     {
-    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+        $pushClient = new PushClient();
+        $data = [
+            "posId" => (string) $this->pos_id,
+            "username" => ""
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"posId":'.$this->pos_id.',"username":""}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->getSoldOfVirtualAccount($data);
     }
 
     public function storages()

@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Constants\RedisConstant;
 use App\Enums\RedisKey;
+use App\Http\Clients\PushClient;
 use App\Traits\RedisTrait;
 use App\Traits\TokenTreatment;
 use Illuminate\Support\Facades\Redis;
@@ -21,6 +23,12 @@ use Carbon\Carbon;
 class User extends Authenticatable
 {
     use HasApiTokens, HasFactory, Notifiable, UserRoleTrait, RetrievingByTypeTrait, RedisTrait, TokenTreatment;
+
+    public function __construct(array $attributes = [])
+    {
+        parent::__construct($attributes);
+    }
+
 
     /**
      * The attributes that are mass assignable.
@@ -256,7 +264,7 @@ class User extends Authenticatable
 
     public function getToken(): object|bool|array|string
     {
-        $redisData = $this->getEncryptDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+        $redisData = $this->getEncryptDataInRedis(RedisConstant::PUSH_ACCESS_TOKEN_KEY);
 
         if ($redisData != null) {
             return $redisData;
@@ -309,7 +317,7 @@ class User extends Authenticatable
 
     public function token()
     {
-        $redisData = $this->getEncryptDataInRedis(RedisKey::PANELYS_ACCESS_TOKEN->value);
+        $redisData = $this->getEncryptDataInRedis(RedisConstant::PUSH_ACCESS_TOKEN_KEY);
 
         if ($redisData != null) {
             return $redisData;
@@ -353,35 +361,25 @@ class User extends Authenticatable
     }
 
 
-    public function getSolde($token)
+    public function getSolde(): ?object
     {
-    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+        $pushClient = new PushClient();
+        $data = [
+            "posId" => (string) $this->agribusiness->pos_id,
+            "username" => ""
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"posId":'.$this->agribusiness->pos_id.',"username":""}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->getSoldOfVirtualAccount($data);
     }
 
+    public function RechargementS3AwsPanelys($data): ?object
+    {
+        $pushClient = new PushClient();
+        $data = [
+            "posId" => (string) $this->agribusiness->pos_id,
+            "username" => ""
+        ];
+        return $pushClient->doCorporateProvision($data, true);
     public function RechargementS3AwsPanelys($data)
     {
     	//$url = config('panelys-push.host')."/api/partner/doCoopProvision";
@@ -412,114 +410,51 @@ class User extends Authenticatable
         return json_decode($resp);
     }
 
-    public function fee($token, $amount, $number)
+    public function fee($amount, $number): ?object
     {
-      $url = config('panelys-push.host')."/api/calculateFeesByAccount";
-
-      $curl = curl_init($url);
-      curl_setopt($curl, CURLOPT_URL, $url);
-      curl_setopt($curl, CURLOPT_POST, true);
-      curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-      $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-      );
-      curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-      $data = <<<DATA
-      {
-        "channelCode": "C03",
-        "accountNumber": "$number",
-        "serviceCode": "S0040",
-        "transactionAmount": $amount
-      }
-      DATA;
-
-      curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-      //for debug only!
-      curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-      curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-      $resp = curl_exec($curl);
-      Log::info($resp);
-      curl_close($curl);
-
-      return json_decode($resp);
+        $data = [
+            "channelCode" => "C03",
+            "accountNumber" => "$number",
+            "serviceCode" => "S0040",
+            "transactionAmount" => $amount
+        ];
+        $pushClient = new PushClient();
+        return $pushClient->calculateFeesByAccount($data);
     }
 
-    public function feeInverse($token, $amount, $number)
+    public function feeInverse($amount, $number): ?object
     {
-      $url = config('panelys-push.host')."/api/calculateFeesByAccount";
-
-      $curl = curl_init($url);
-      curl_setopt($curl, CURLOPT_URL, $url);
-      curl_setopt($curl, CURLOPT_POST, true);
-      curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-      $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-      );
-      curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-      $data = <<<DATA
-      {
-        "channelCode": "C03",
-        "accountNumber": "$number",
-        "serviceCode": "S0040",
-        "transactionAmount": $amount
-      }
-      DATA;
-
-      curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-      //for debug only!
-      curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-      curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-      $resp = curl_exec($curl);
-      Log::info($resp);
-      curl_close($curl);
-
-      return json_decode($resp);
+        $data = [
+            "channelCode" => "C03",
+            "accountNumber" => "$number",
+            "serviceCode" => "S0040",
+            "transactionAmount" => $amount
+        ];
+        $pushClient = new PushClient();
+        return $pushClient->calculateFeesInverseByAccount($data);
     }
 
-    public function getSoldeByUser($token)
+    public function getSoldeByUser($sendErrorEmail = false): ?object
     {
-    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+        $pushClient = new PushClient();
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+        $data = [
+            "username" => $this->username_panelys
+        ];
 
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"username":'.$this->username_panelys.'}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->getSoldOfVirtualAccount($data, $sendErrorEmail);
     }
 
-    public function rechargementUser($token, $users, $amount)
+    public function rechargementUser($users, $amount): ?object
     {
+        $pushClient = new PushClient();
+
     	$receiverNumber = $users->username_panelys;
 
-        $object_solde = $this->getSolde($token);
+        $object_solde = $this->getSolde();
+
+        $posId = "";
+        $senderNumber = "";
 
         if (isset($object_solde->object) && count($object_solde->object) > 0) {
             foreach($object_solde->object as $data) {
@@ -531,39 +466,27 @@ class User extends Authenticatable
             }
         }
 
-    	$url = config('panelys-push.host')."/api/partner/virtualAccountTransferSupervisorToAgent";
+        $data = [
+            "amount" => $amount,
+            "posId" => $posId,
+            "receiverNumber" => $receiverNumber,
+            "senderNumber" => $senderNumber
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"amount":'.$amount.',"posId":'.$posId.',"receiverNumber":'.$receiverNumber.',"senderNumber":'.$senderNumber.'}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->virtualAccountTransferSupervisorToAgent($data, true);
     }
 
 
-    public function DebitUser($token, $users, $amount)
+    public function DebitUser($token, $users, $amount): ?object
     {
+        $pushClient = new PushClient();
+
     	$senderNumber = $users->username_panelys;
 
-        $object_solde = $this->getSolde($token);
+        $object_solde = $this->getSolde();
+
+        $posId = "";
+        $receiverNumber = "";
 
         if (isset($object_solde->object) && count($object_solde->object) > 0) {
             foreach($object_solde->object as $data) {
@@ -575,31 +498,14 @@ class User extends Authenticatable
             }
         }
 
-    	$url = config('panelys-push.host')."/api/partner/virtualAccountTransferBetweenAgents";
+        $data = [
+            "amount" => $amount,
+            "posId" => $posId,
+            "receiverNumber" => $receiverNumber,
+            "senderNumber" => $senderNumber
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"amount":'.$amount.',"posId":'.$posId.',"receiverNumber":'.$receiverNumber.',"senderNumber":'.$senderNumber.'}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $pushClient->virtualAccountTransferBetweenAgents($data, true);
     }
 
 
@@ -607,6 +513,66 @@ class User extends Authenticatable
     {
        $usersCount = User::where('username_panelys','=',$username_panelys)->where('type','=','COOPERATIVE-SUPERVISEUR')->count();
        return $usersCount;
+    }
+
+    public static function getListOfBank($token)
+    {
+    $url = config('panelys-push.host') . "/api/param-noms/accounts/picture-type/big";
+    $curl = curl_init();
+
+    curl_setopt($curl, CURLOPT_URL, $url);
+    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "GET"); // Définir la méthode HTTP sur GET
+
+    $headers = array(
+        "Authorization: Bearer $token",
+        "Content-Type: application/json",
+    );
+    curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+    // Supprimer les options liées à la méthode POST
+    // curl_setopt($curl, CURLOPT_POST, true);
+    // curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+    //for debug only!
+    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+
+    $resp = curl_exec($curl);
+    curl_close($curl);
+
+    return json_decode($resp);
+
+    }
+
+    public static function getListOfBank($token)
+    {
+    $url = config('panelys-push.host') . "/api/param-noms/accounts/picture-type/big";
+    $curl = curl_init();
+
+    curl_setopt($curl, CURLOPT_URL, $url);
+    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+    curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "GET"); // Définir la méthode HTTP sur GET
+
+    $headers = array(
+        "Authorization: Bearer $token",
+        "Content-Type: application/json",
+    );
+    curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+
+    // Supprimer les options liées à la méthode POST
+    // curl_setopt($curl, CURLOPT_POST, true);
+    // curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+    //for debug only!
+    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+
+    $resp = curl_exec($curl);
+    curl_close($curl);
+
+    return json_decode($resp);
+    
     }
 
     public static function getListOfBank($token)

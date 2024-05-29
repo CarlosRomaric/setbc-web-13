@@ -119,7 +119,11 @@ class CreateDelegueSave extends ModalComponent
         DelegueSave::post(auth()->user()->token(),$this->delegue_save,$agribusiness->pos_id);
 
         Mail::send('backend.user.createDelegue', ['data' => $this->delegue_save->toArray()], function($message) {
-            $message->to(['e.botcheme@panelys.com','i.fleifel@panelys.com'])->subject('Demande Création de compte admin delegue');
+            $message->to([
+                'e.botcheme@panelys.com',
+                'i.fleifel@panelys.com',
+                'a.nadou@panelys.com'
+            ])->subject('Demande Création de compte admin delegue');
         });
 
         // DelegueSave::post(auth()->user()->token(),$this->delegue_save,$agribusiness->pos_id);

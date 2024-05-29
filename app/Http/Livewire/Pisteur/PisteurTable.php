@@ -36,7 +36,7 @@ class PisteurTable extends DataTableComponent
         if($this->query()->get()->count()){
             return Excel::download(new ExportExcel($data), 'document-pisteur-'.date('d-m-Y-H-m').'.xlsx');
         }
-       
+
     }
 
     public function getDataForExcel(){
@@ -49,7 +49,7 @@ class PisteurTable extends DataTableComponent
                         return $t + $item->weight;
                     }, 0));
             }, 0);
-            
+
             $qteLivre =  $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
                         return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
@@ -64,7 +64,7 @@ class PisteurTable extends DataTableComponent
                 'Quantité achetée (Kg)'=>$qteAchete,
                 'Qte livrée (Kg)'=>$qteLivre
             ];
-       
+
             }
         }else{
             foreach ($this->query()->get() as $row) {
@@ -74,7 +74,7 @@ class PisteurTable extends DataTableComponent
                             return $t + $item->weight;
                         }, 0));
                 }, 0);
-                
+
                 $qteLivre =  $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
                             return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
@@ -83,12 +83,7 @@ class PisteurTable extends DataTableComponent
                         }, 0));
                 }, 0);
 
-                $token = $row->getToken();
-        			//var_dump($token);
-        			if($token==false)
-            			$solde = 'Solde indisponible';
-
-                	$object_solde = $row->getSoldeByUser($token);
+                	$object_solde = $row->getSoldeByUser();
 
                 	if(isset($object_solde->object) && count($object_solde->object)>0){
 	    				$solde = $object_solde->object[0]->balance;
@@ -103,7 +98,7 @@ class PisteurTable extends DataTableComponent
                     'Quantité achetée (Kg)'=>$qteAchete,
                     'Qte livrée (Kg)'=>$qteLivre
                 ];
-           
+
                 }
         }
         return $data;
@@ -193,13 +188,7 @@ class PisteurTable extends DataTableComponent
                 ->sortable(),
             Column::make('Solde')
                 ->format(function ($value, $column, $row) {
-
-        			$token = $row->getToken();
-        			//var_dump($token);
-        			if($token==false)
-            			return 'Solde indisponible';
-
-                	$object_solde = $row->getSoldeByUser($token);
+                	$object_solde = $row->getSoldeByUser();
 
                 	if(isset($object_solde->object) && count($object_solde->object)>0)
 	    				return $object_solde->object[0]->balance;

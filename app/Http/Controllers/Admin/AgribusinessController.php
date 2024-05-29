@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Clients\PushClient;
 use Log;
 use App\Models\Purchase;
 use App\Models\Chargement;
@@ -28,6 +29,12 @@ class AgribusinessController extends Controller
     private $agribusiness;
     public $year;
     public $year_id;
+    private PushClient $pushClient;
+
+    public function __construct(PushClient $pushClient)
+    {
+        $this->pushClient = $pushClient;
+    }
 
     public function index(Delegation $delegation)
     {
@@ -94,7 +101,7 @@ class AgribusinessController extends Controller
         	return 0;
         }
 
-    	$object_solde = $this->getSolde($token);
+    	$object_solde = $this->getSolde();
 
     	$solde_delegue = 0;
 
@@ -119,12 +126,12 @@ class AgribusinessController extends Controller
 
         Log::info("token log");
         Log::info(json_encode($token));
-        
+
     	if ($token == false) {
         	return 'Solde indisponible';
         }
 
-        $object_solde = $this->getSolde($token);
+        $object_solde = $this->getSolde();
 
     	if (!is_null($object_solde) && is_array($object_solde->object)) {
         	foreach ($object_solde->object as $data) {
@@ -138,33 +145,14 @@ class AgribusinessController extends Controller
     }
 
 
-    public function getSolde($token)
+    public function getSolde(): ?object
     {
-    	$url = config('panelys-push.host')."/api/partner/getVirtualAccountSold";
+        $data = [
+            "posId" => (string) $this->agribusiness->pos_id,
+            "username" => ""
+        ];
 
-        $curl = curl_init($url);
-        curl_setopt($curl, CURLOPT_URL, $url);
-        curl_setopt($curl, CURLOPT_POST, true);
-        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-
-        $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-        );
-        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
-
-        $data = '{"posId":'.$this->agribusiness->pos_id.',"username":""}';
-
-        curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-
-        //for debug only!
-        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
-
-        $resp = curl_exec($curl);
-        curl_close($curl);
-
-        return json_decode($resp);
+        return $this->pushClient->getSoldOfVirtualAccount($data);
     }
 
 
@@ -197,7 +185,7 @@ class AgribusinessController extends Controller
     public function year()
     {
     	return $this->year;
-        
+
     }
 
     public function total_purchase()
@@ -323,7 +311,7 @@ class AgribusinessController extends Controller
 
     private function number_bags()
     {
-        
+
                 // $total_bags = Purchase::where('year_id', $this->year->id)
                 // ->whereHas('user', function ($query) {
                 //     $query->where('agribusiness_id', $this->agribusiness->id);
@@ -333,7 +321,7 @@ class AgribusinessController extends Controller
                 // ->distinct()
                 // ->get();
                 // return $total_bags->count();
-       
+
             // $total_bags = Purchase::where('year_id','=',$this->year->id)
             //                 ->with('user')
             //                 ->whereHas('user', function ($query){
@@ -342,7 +330,7 @@ class AgribusinessController extends Controller
             // return $total_bags->reduce(function($total, $purchase){
             //     return $total + $purchase->purchaseItems->count();
             // });
-       
+
             $total_bags = Purchase::where('year_id', $this->year_id,)
             ->whereHas('user', function ($query) {
                     $query->where('agribusiness_id', $this->agribusiness->id);
@@ -351,11 +339,11 @@ class AgribusinessController extends Controller
             ->select('purchase_items.code')
             ->distinct()
             ->get();
-        
+
         return $total_bags->count();
-            
-      
-       
+
+
+
     }
 
     public function total_stock_loading(){
@@ -366,11 +354,11 @@ class AgribusinessController extends Controller
         //                             $query->where('agribusiness_id','=',$agribusinessId);
         //                          })
         //                          ->get();
-         
+
         // return $chargemments->reduce(function($total, $chargement){
         //     return $total + $chargement->load_quantity;
         // });
-        
+
         $chargemments= Chargement::with('user')
                 ->whereHas('user',function($query) use ($agribusinessId){
                 $query->where('agribusiness_id','=',$agribusinessId);
@@ -385,7 +373,7 @@ class AgribusinessController extends Controller
          });
 
 
-       
+
     }
 
     public function actual_stock(){
@@ -410,22 +398,22 @@ class AgribusinessController extends Controller
                 ->whereHas('purchase', function($query){
                  $query->where('year_id','=',$this->year->id);
             })->get();
-            
+
             return $depotventes->reduce(function($total, $depotventesItem){
                 return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0);
             }, 0);
         }
-       
+
     }
 
 
-    
+
     public function total_paiement_failed_weight(){
-      
+
         $paiementFailed = PaiementFailed::all();
-        
+
         $referencePaiementFailed = [];
         $referencePaiementFailed = array_reduce($paiementFailed->toArray(), function($reference, $item){
             $reference[]= $item['reference'];
@@ -439,21 +427,21 @@ class AgribusinessController extends Controller
                             })
                             ->whereIn('reference', $referencePaiementFailed)
                             ->get();
-      
+
         return $purchasesFailed->reduce(function($total, $purchase){
-          
+
                  return $total + $purchase->purchaseItems->reduce( function( $t , $purchaseItems){
                         return $t + $purchaseItems->weight;
              });
 
         });
-     
+
     }
 
     private function total_purchase_delegue_carte(){
         //if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()){
             //dd(auth()->user()->type);
-           
+
                 $purchaseCarte = Purchase::where('year_id','=',$this->year->id)
                                          ->with('user')
                                          ->whereHas('user', function ($query){
@@ -463,11 +451,11 @@ class AgribusinessController extends Controller
                 return $purchaseCarte->reduce(function ($total, $purchase){
                     return $total + $purchase->amount_push;
                 });
-          
-           
+
+
         //}
     }
-    
+
 
     private function total_purchase_delegue_espece(){
         return $this->total_purchase_delegue()-$this->total_purchase_delegue_carte();

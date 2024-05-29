@@ -2,7 +2,8 @@
 
 namespace App\Traits;
 
-use App\Enums\RedisKey;
+
+use App\Constants\RedisConstant;
 
 trait TokenTreatment
 {
@@ -18,7 +19,7 @@ trait TokenTreatment
         }
 
         $this->storeEncryptDataInRedisIfDoesNotExist(
-            RedisKey::PANELYS_ACCESS_TOKEN->value,
+            RedisConstant::PUSH_ACCESS_TOKEN_KEY,
             $access_token,
             (int) json_decode($token)->expires_in -  300
         );

@@ -31,14 +31,7 @@ class DebiterDelegue extends ModalComponent
 
     public function mount(User $user,RechargeRequest $recharge_request=null)
     {
-        $this->user = $user;
-
-        $this->token = $this->user->getToken();
-
-        if($this->token==false)
-            $this->solde = 0;
-
-        $object_solde = $this->user->getSoldeByUser($this->token);
+        $object_solde = $this->user->getSoldeByUser(true);
 
         if(isset($object_solde->object) && count($object_solde->object)>0)
             $this->solde = format_amount($object_solde->object[0]->balance);
@@ -68,7 +61,7 @@ class DebiterDelegue extends ModalComponent
         	if ($result->status) {
 
                 /**
-                 * ajout dans la table des operations 
+                 * ajout dans la table des operations
                  */
 
                 $operations = new OperationsDelegate();
@@ -98,12 +91,12 @@ class DebiterDelegue extends ModalComponent
     }
 
     public function save()
-    {   
+    {
         $this->validate();
     	$this->solde = str_replace(' ','',$this->solde);
     	$this->amount = str_replace(' ','',$this->amount);
         $this->loading = true;
-       
+
         $this->amount = format_amount($this->amount);
         $this->loading = true;
 

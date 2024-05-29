@@ -4,30 +4,20 @@
 namespace Panelys\Push;
 
 
-use Illuminate\Support\Facades\Http;
+use App\Http\Clients\PushClient;
 use Exception;
 
 class Push
 {
-
-    public $token;
-
-    /**
-     * Push constructor.
-     */
-    public function __construct()
+    public function balanceByUsername($username): array
     {
-        $this->token = (new Token())->get();
-    }
-
-    public function balanceByUsername($username)
-    {
-        $response = Http::acceptJson()
-            ->withToken($this->token)
-            ->post(config('panelys-push.host')."/api/partner/getVirtualAccountSold", [
-                'posId' => '',
-                'username' => $username,
-            ])->json();
+        $pushClient = new PushClient();
+        $data = [
+            'posId' => '',
+            'username' => $username
+        ];
+        $response = $pushClient->getSoldOfVirtualAccount($data);
+        $response = !is_null($response) ? (array) $response : null;
 
         if (is_array($response) && array_key_exists('code', $response) && $response['code'] === '00') {
             $data = $response['object'][0];
@@ -45,28 +35,29 @@ class Push
         ];
     }
 
-    public function balanceByPosId($posId)
+    public function balanceByPosId($posId): ?array
     {
-        return Http::acceptJson()
-            ->withToken($this->token)
-            ->post(config('panelys-push.host')."/api/partner/getVirtualAccountSold", [
-                'posId' => $posId,
-                'username' => '',
-            ])->json();
+        $pushClient = new PushClient();
+        $data = [
+            'posId' => $posId,
+            'username' => ''
+        ];
+        $response = $pushClient->getSoldOfVirtualAccount($data);
+        return !is_null($response) ? (array) $response : null;
     }
 
-    public function transfer($amount, $posId, $senderNumber, $receiverNumber)
+    public function transfer($amount, $posId, $senderNumber, $receiverNumber): array
     {
     	try {
-        	$response = Http::acceptJson()
-            ->withToken($this->token)
-            ->post(config('panelys-push.host')."/api/partner/deposit", [
+            $pushClient = new PushClient();
+            $data = [
                 'amount' => $amount,
                 'posId' => $posId,
                 'senderNumber' => $senderNumber,
                 'receiverNumber' => $receiverNumber,
-            ])->json();
-
+            ];
+        	$response = $pushClient->transfer($data, true);
+            $response  = !is_null($response) ? (array) $response : null;
        		if (is_array($response) && array_key_exists('code', $response) && $response['code'] === '00') {
             	return [
                 	'success' => true,
@@ -90,20 +81,20 @@ class Push
         }
     }
 
-	public function transferByMatricule($amount, $posId, $senderNumber, $matricule,$reference)
+	public function transferByMatricule($amount, $posId, $senderNumber, $matricule, $reference): array
     {
         try {
 
-            $response = Http::acceptJson()
-                ->withToken($this->token)
-                ->post(config('panelys-push.host')."/api/partner/depositbyMatricule", [
-                    'amount' => $amount,
-                    'posId' => $posId,
-                    'senderNumber' => $senderNumber,
-                    'matricule' => $matricule,
-                    'reference'=>$reference
-                ])->json();
-
+            $pushClient = new PushClient();
+            $data = [
+                'amount' => $amount,
+                'posId' => $posId,
+                'senderNumber' => $senderNumber,
+                'matricule' => $matricule,
+                'reference'=>$reference
+            ];
+            $response = $pushClient->transferByMatricule($data, true);
+            $response  = !is_null($response) ? (array) $response : null;
             if (is_array($response) && array_key_exists('code', $response) && $response['code'] === '00') {
                 return [
                     'success' => true,
