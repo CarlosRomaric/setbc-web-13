@@ -96,7 +96,7 @@ class CreateRechargement extends ModalComponent
         $listOfBanks = $pushClient->listOfBanks();
 
         if(!is_null($listOfBanks) && $listOfBanks->object != null){
-            return (object) $listOfBanks->object;   
+            return $listOfBanks->object;   
         }
 
         return [];
