@@ -43,16 +43,18 @@ class addAmountCashPurchaseDepositSale extends Command
        foreach ($purchases as $purchase) {
             $totalAmount = $purchase->purchaseItems->reduce(function ($total, $item) { return $total + $item->amount; }, 0);
             if(($purchase->depotventes->first()!==null) && $purchase->depotventes->first()->status==1){
+
                 $purchase->status = 'PAYE';
                 $purchase->amount_push = $totalAmount;
                 $purchase->cash_amount = 0;
                 $purchase->save();
+
             }elseif($purchase->depotventes()->first()){
+
                 if($purchase->depotventes->first()){
                     $purchase->cash_amount = $totalAmount - $purchase->amount_push;
                     $purchase->save();
                 }
-                
                
             }
        }

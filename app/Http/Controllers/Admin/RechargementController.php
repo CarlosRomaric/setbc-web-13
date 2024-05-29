@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
-use App\Models\Rechargement;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Contracts\Foundation\Application;
-use Illuminate\Contracts\View\Factory;
-use Illuminate\Contracts\View\View;
 use App\Utilities\OSms;
+use App\Models\Rechargement;
+use App\Http\Clients\PushClient;
+use Illuminate\Contracts\View\View;
+use App\Http\Controllers\Controller;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Auth\Access\AuthorizationException;
 
 
 class RechargementController extends Controller
@@ -20,7 +21,8 @@ class RechargementController extends Controller
      */
     public function index()
     {
-        $this->authorize('RECHARGEMENT AJOUT');
+        $this->authorize('RECHARGEMENT AJOUT'); 
+       
         return view('backend.rechargement.index');
     }
 
@@ -33,6 +35,7 @@ class RechargementController extends Controller
     public function show()
     {
         $this->authorize('RECHARGEMENT LISTE');
+       
         return view('backend.rechargement.show');
     }
 

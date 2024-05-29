@@ -187,7 +187,7 @@ class PaiementDepotVente extends ModalComponent
                 
             }else{
                 $this->alert('warning', "Le solde de votre coopérative est à 0 veuillez recharger votre compte");
-            }
+        }
     }
 
     public function cancelled() 
