@@ -375,11 +375,7 @@ class User extends Authenticatable
     public function RechargementS3AwsPanelys($data): ?object
     {
         $pushClient = new PushClient();
-        $data = [
-            "posId" => (string) $this->agribusiness->pos_id,
-            "username" => ""
-        ];
-        return $pushClient->doCorporateProvision($data, true);
+        return $pushClient->doCorporateProvision(get_object_vars(json_decode($data)), true);
     }
 
     public function fee($amount, $number): ?object
