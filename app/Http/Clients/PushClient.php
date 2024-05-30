@@ -34,12 +34,12 @@ class PushClient extends PushBaseClient
 
     public function calculateFeesByAccount(array $data, bool $sendErrorMail = false): ?object
     {
-        return $this->postClient('/api/partner/calculateFeesByAccount', $data, $sendErrorMail);
+        return $this->postClient('/api/calculateFeesByAccount', $data, $sendErrorMail);
     }
 
     public function calculateFeesInverseByAccount(array $data, bool $sendErrorMail = false): ?object
     {
-        return $this->postClient('/api/partner/calculateFeesByAccount', $data, $sendErrorMail);
+        return $this->postClient('/api/calculateFeesByAccount', $data, $sendErrorMail);
     }
 
     public function virtualAccountTransferSupervisorToAgent(array $data, bool $sendErrorMail = false): ?object
