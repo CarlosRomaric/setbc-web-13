@@ -42,6 +42,7 @@
                         
                     </div>
                   </div>
+
                     <div 
                         x-data="{ 
                             cardAmountRaw: '{{ $amountTotal ?? 0 }}',
@@ -80,9 +81,10 @@
                                 this.cashAmount = this.totalAmount - cardAmount;
                                 this.cashAmount = Math.max(this.cashAmount, 0);
                                 this.cashAmount = this.formatNumber(this.cashAmount);
+                                
+                                // Inform Livewire about the updated cashAmount
+                                $wire.set('cashAmount', this.parseNumber(this.cashAmount));
                             }
-
-                            
                         }" 
                         x-init="
                             cardAmountRaw = formatNumber(parseNumber(cardAmountRaw));
@@ -120,13 +122,13 @@
                                 </div>
                                 <div class="w-full px-3 mb-6 md:mb-0">
                                     <input
-                                        x-bind:value="cashAmount"
                                         type="text"
                                         maxlength="11"
-                                        wire:model.lazy="cashAmount"
-                                        x-model="cashAmount"
+                                        x-bind:value="cashAmount"
+                                        wire:model="cashAmount"
                                         placeholder="Rentrez le montant en espèce" 
                                         class="form-control bg-gray-200 border{{ $errors->has('cashAmount') ? ' border-red-500' : '' }} rounded w-full"
+                                        oninput="this.value = this.value.replace(/[^0-9\s]/g, '');"
                                         disabled
                                     >
                                     @if($errors->has('cashAmount'))
@@ -137,6 +139,7 @@
                         </div>
                     </div>
 
+                 
 
              
                              
@@ -170,10 +173,11 @@
                 {{--    <button class="btn-primary bg-green-500"  wire:loading.attr="disabled" wire:click="save"   type="button">
                         <span wire:loading wire:target="save" class="custom-loader"> Chargement en cours ...</span>
                         <span wire:loading.remove>{{ __('Valider') }}</span>
-                    </button> --}}
+                    </button>  --}}
                     <button class="{{ ( $soldeAgribusiness <= 0 ) ? 'bg-customPrimary-disabled px-3 rounded-md text-white' : 'btn-primary' }}"  wire:click="save"  type="button" {{ ( $soldeAgribusiness <= 0 ) ? 'disabled' : '' }}>
                         <span >{{ __('Valider') }}</span>
                     </button>
+                    
                 </span>
             @endif
             

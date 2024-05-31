@@ -70,7 +70,7 @@ class PaiementDepotVente extends ModalComponent
             return  $total + $item->amount;
          });
         $this->cardAmount = $this->amount_carte;
-        $this->cashAmount = 0;
+        //$this->cashAmount = 0;
         $this->amountMinCard = $this->amount_carte - ($this->amount_carte * 0.1);
         $this->amountMaxCard = $this->amount_carte + 1;
         $this->posId = auth()->user()->agribusiness->pos_id;
@@ -153,8 +153,11 @@ class PaiementDepotVente extends ModalComponent
     //    }
     // }
 
+   
+
     public function denied(){
-        if($this->soldeAgribusiness >0){
+        
+            if($this->soldeAgribusiness >0){
                 $purchase=Purchase::find($this->depotvente->purchase_id);
 
                 $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier,$purchase->reference);
@@ -176,10 +179,9 @@ class PaiementDepotVente extends ModalComponent
                             $this->alert('success', 'Rechargement effectué avec succès');
                             $this->closeModal();
                             $this->emit('refreshList');
-                       
-                       
+                
                     }else{
-                        $this->alert('warning', "Une erreur c'est produite : $this->result['data']['msg'] merci de contacter le support technique ");
+                        $this->alert('warning', "Une erreur c'est produite  merci de contacter le support technique ");
                     }
                 }else{
                     $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
@@ -187,7 +189,7 @@ class PaiementDepotVente extends ModalComponent
                 
             }else{
                 $this->alert('warning', "Le solde de votre coopérative est à 0 veuillez recharger votre compte");
-        }
+            }
     }
 
     public function cancelled() 
