@@ -2,12 +2,13 @@
 
 namespace App\Http\Requests\Auth;
 
+use Log;
+use Session;
+use App\Models\User;
+use App\Models\Farmer;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessSign;
-use Session;
-use App\Models\Farmer;
 use Illuminate\Foundation\Http\FormRequest;
-use Log;
 
 class SignupStepTwoRequest extends FormRequest
 {
@@ -44,7 +45,18 @@ class SignupStepTwoRequest extends FormRequest
         $rules = [
             'name_pca'=>'required',
             'firstname_pca'=>'required',
-            'email_pca'=>'required|email',
+            'email_pca'=>[
+                        'required',
+                        'email',
+                        function ($attribute, $value, $fail){
+                           $agribusinesses = AgribusinessSign::where('email_pca',$value)->get();
+                           $user = User::where('email','=',$value)->get();
+                           if(!empty($agribusinesses) || !empty($user))
+                           {
+                            $fail('L\'email saisit ('.$value.') existe déjà dans notre système.');
+                           }
+                        }
+                    ],
             'phone_pca' => [
                 'required',
                 'string',
@@ -64,7 +76,19 @@ class SignupStepTwoRequest extends FormRequest
             'picture_back_identity_document_pca'=>'image|max:2048',
             'managerfistname'=>'required|string|max:100',
             'managerlastname' => 'required|string|max:50',
-            'email' => 'required|email|max:50',
+            'email' => [
+                        'required',
+                        'email',
+                        function ($attribute, $value, $fail){
+                           $agribusinesses = AgribusinessSign::where('email',$value)->get();
+                           $user = User::where('email','=',$value)->get();
+                           if(!empty($agribusinesses) || !empty($user))
+                           {
+                            $fail('L\'email saisit ('.$value.') existe déjà dans notre système.');
+                           }
+                        },
+                        'max:50'
+                        ],
             'phone' => [
                 'required',
                 'string',
