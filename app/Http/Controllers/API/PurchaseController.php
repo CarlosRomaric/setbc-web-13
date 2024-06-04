@@ -179,8 +179,10 @@ class PurchaseController extends Controller
 
         $quantity = 0;
         $amount = 0;
+        $total = 0;
 
         foreach (json_decode($request->get('weights')) as $item) {
+            $total += $year->price * ($item->weight);
             $purchaseItem = PurchaseItem::create([
                 'purchase_id' => $purchase->id,
                 'code' => $item->code,
@@ -193,6 +195,10 @@ class PurchaseController extends Controller
             $quantity += $item->weight;
             $amount += $year->price * ($item->weight);
         }
+
+        $cash_amount = $total - $amountPush;
+        $purchase->cash_amount = $cash_amount;
+        $purchase->save();
 
     	$posId = $user->agribusiness->pos_id;
     	$senderNumber = $user->username_panelys;
