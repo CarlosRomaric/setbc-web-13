@@ -31,6 +31,7 @@ class DebiterDelegue extends ModalComponent
 
     public function mount(User $user,RechargeRequest $recharge_request=null)
     {
+        $this->user = $user;
         $object_solde = $this->user->getSoldeByUser(true);
 
         if(isset($object_solde->object) && count($object_solde->object)>0)
