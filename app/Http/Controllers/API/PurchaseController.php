@@ -392,7 +392,7 @@ class PurchaseController extends Controller
     	$posId = $user->agribusiness->pos_id;
     	$senderNumber = $user->username_panelys;
 
-        $this->createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, 'OFFLINE');
+        $this->createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, 'OFFLINE',$reference);
 
         if (!$purchase) {
             return response()->json([
@@ -409,11 +409,11 @@ class PurchaseController extends Controller
         ], 200);
     }
 
-    private function createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, $type)
+    private function createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, $type,$reference)
     {
     	$errorReason = null;
         $result = null;
-    	$reference = $request->get('id');
+    	$reference = $reference;
         $amountPush = (int) $request->get('amount_push');
 
     	$purchaseSms = PurchaseSms::where('reference', '=', $reference)->first();
