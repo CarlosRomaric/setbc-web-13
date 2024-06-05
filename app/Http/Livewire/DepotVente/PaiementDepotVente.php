@@ -214,6 +214,10 @@ class PaiementDepotVente extends ModalComponent
         //     }catch(Exception $e) {
         //         $this->errorReason = $e->getMessage();
         //     }
+
+        if(is_null($this->cashAmount)){
+            $this->cashAmount = 0;
+        }
         $this->validate();
         //dd($this->cardAmount);
         //$this->loading = true;
