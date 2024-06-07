@@ -38,8 +38,8 @@ class PushBaseClient
         if (property_exists($response, 'object') && is_array($response->object) && array_key_exists('error', $response->object) != null && $response->object['error'] != null) {
             throw new Exception($response?->object['error']);
         }
-
-        throw_if(property_exists($response, 'status') && !$response->status, Exception::class, $response->response);
+        
+        // throw_if(property_exists($response, 'status') && !$response->status, Exception::class, $response->response);
     }
 
     private function initiateClient(): void
