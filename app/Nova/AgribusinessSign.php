@@ -23,6 +23,9 @@ class AgribusinessSign extends Resource
      */
     public static $title = 'matricule';
 
+
+    public static $group = 'Demande Creation';
+
     /**
      * The columns that should be searched.
      *

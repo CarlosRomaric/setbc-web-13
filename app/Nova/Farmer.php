@@ -24,7 +24,7 @@ class Farmer extends Resource
      *
      * @var string
      */
-    public static $title = 'phone';
+    public static $title = 'fullName';
 
     /**
      * The columns that should be searched.
@@ -41,6 +41,11 @@ class Farmer extends Resource
      * @param  \Illuminate\Http\Request  $request
      * @return array
      */
+
+     public function title()
+     {
+         return $this->firstname . ' '.$this->lastname;
+     }
     public function fields(Request $request)
     {
         return [

@@ -35,6 +35,9 @@ class PurchaseItem extends Resource
         'code',
     ];
 
+    public static $group = 'Achats';
+
+
     /**
      * Get the fields displayed by the resource.
      *

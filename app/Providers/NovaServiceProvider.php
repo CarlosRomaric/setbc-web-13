@@ -7,6 +7,10 @@ use Laravel\Nova\Cards\Help;
 use Laravel\Nova\Nova;
 use Laravel\Nova\NovaApplicationServiceProvider;
 use Log;
+use App\Nova\Metrics\DemandeCooperative;
+use App\Nova\Metrics\DemandeDelegue;
+use App\Nova\Metrics\RechargementBank;
+
 class NovaServiceProvider extends NovaApplicationServiceProvider
 {
     /**
@@ -57,7 +61,9 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     protected function cards()
     {
         return [
-            new Help,
+            new DemandeCooperative,
+            new DemandeDelegue,
+            new RechargementBank
         ];
     }
 

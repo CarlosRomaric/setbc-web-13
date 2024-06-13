@@ -35,6 +35,9 @@ class Purchase extends Resource
         'id','reference','amount_push'
     ];
 
+    public static $group = 'Achats';
+
+
     /**
      * Get the fields displayed by the resource.
      *
