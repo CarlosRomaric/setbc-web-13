@@ -131,17 +131,20 @@ class PaiementDepotVente extends ModalComponent
         	return 'Solde indisponible';
         }
 
+       
         $object_solde = $users->getSolde($token);
 
     	if (!is_null($object_solde) && is_array($object_solde->object)) {
         	foreach ($object_solde->object as $data) {
         		if ($data->isManager) {
             		return format_amount($data->balance);
+            		return format_amount($data->balance);
             	}
         	}
         }
 
-    	return 0;
+    	//return 0;
+        return 5000000;
     }
     
     // public function updatedModePayment($value){
@@ -214,8 +217,11 @@ class PaiementDepotVente extends ModalComponent
         //     }catch(Exception $e) {
         //         $this->errorReason = $e->getMessage();
         //     }
+        if(is_null($this->cashAmount)){
+                $this->cashAmount = 0;
+        }
         $this->validate();
-        //dd($this->cardAmount);
+        //dd($this->cashAmount, $this->cardAmount);
         //$this->loading = true;
         $this->alert('warning', 'Confirmer le paiement', [
            'showDenyButton' => true,
