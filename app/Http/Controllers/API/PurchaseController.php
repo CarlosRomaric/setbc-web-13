@@ -179,8 +179,10 @@ class PurchaseController extends Controller
 
         $quantity = 0;
         $amount = 0;
+        $total = 0;
 
         foreach (json_decode($request->get('weights')) as $item) {
+            $total += $year->price * ($item->weight);
             $purchaseItem = PurchaseItem::create([
                 'purchase_id' => $purchase->id,
                 'code' => $item->code,
@@ -193,6 +195,10 @@ class PurchaseController extends Controller
             $quantity += $item->weight;
             $amount += $year->price * ($item->weight);
         }
+
+        $cash_amount = $total - $amountPush;
+        $purchase->cash_amount = $cash_amount;
+        $purchase->save();
 
     	$posId = $user->agribusiness->pos_id;
     	$senderNumber = $user->username_panelys;
@@ -361,8 +367,11 @@ class PurchaseController extends Controller
 
         $quantity = 0;
         $amount = 0;
-
+        $total = 0;
         foreach ($request->get('weights') as $item) {
+
+            $total += $year->price * ($item['weight']);
+
             $purchaseItem = PurchaseItem::create([
                 'purchase_id' => $purchase->id,
                 'code' => $item['code'],
@@ -376,10 +385,14 @@ class PurchaseController extends Controller
             $amount += $year->price * ($item['weight']);
         }
 
+        $cash_amount = $total - $amountPush;
+        $purchase->cash_amount = $cash_amount;
+        $purchase->save();
+
     	$posId = $user->agribusiness->pos_id;
     	$senderNumber = $user->username_panelys;
 
-        $this->createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, 'OFFLINE');
+        $this->createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, 'OFFLINE',$reference);
 
         if (!$purchase) {
             return response()->json([
@@ -396,11 +409,11 @@ class PurchaseController extends Controller
         ], 200);
     }
 
-    private function createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, $type)
+    private function createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, $type,$reference)
     {
     	$errorReason = null;
         $result = null;
-    	$reference = $request->get('id');
+    	$reference = $reference;
         $amountPush = (int) $request->get('amount_push');
 
     	$purchaseSms = PurchaseSms::where('reference', '=', $reference)->first();

@@ -1,0 +1,166 @@
+<?php
+
+namespace App\Nova;
+
+use Illuminate\Http\Request;
+use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Number;
+use Laravel\Nova\Fields\Date;
+use Laravel\Nova\Fields\Select;
+use Laravel\Nova\Fields\BelongsTo;
+
+class Chargement extends Resource
+{
+    /**
+     * The model the resource corresponds to.
+     *
+     * @var string
+     */
+    public static $model = \App\Models\Chargement::class;
+
+    /**
+     * The single value that should be used to represent the resource when being displayed.
+     *
+     * @var string
+     */
+    public static $title = 'reference';
+
+    public static $group = 'Chargements';
+
+
+    /**
+     * The columns that should be searched.
+     *
+     * @var array
+     */
+    public static $search = [
+        'id','reference'
+    ];
+
+    /**
+     * Get the fields displayed by the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+
+    
+    public function fields(Request $request)
+    {
+        return [
+            ID::make('ID', 'id')->sortable(),
+    
+            Text::make('Reference', 'reference')
+                ->sortable()
+                ->nullable()
+                ->rules('max:255', 'nullable', 'string'),
+    
+            // Text::make('User ID', 'user_id')
+            //     ->sortable()
+            //     ->nullable()
+            //     ->rules('max:36', 'nullable', 'string'),
+
+            BelongsTo::make('User'),
+    
+            Text::make('Speculation ID', 'speculation_id')
+                ->sortable()
+                ->rules('required', 'max:36', 'string'),
+    
+            Text::make('Year ID', 'year_id')
+                ->sortable()
+                ->rules('required', 'max:36', 'string'),
+    
+            Text::make('Quantity', 'quantity')
+                ->sortable()
+                ->rules('required', 'numeric'),
+    
+            Text::make('Load Quantity', 'load_quantity')
+                ->sortable()
+                ->nullable()
+                ->rules('nullable', 'numeric'),
+    
+            Text::make('Date', 'date')
+                ->sortable()
+                ->nullable()
+                ->rules('nullable', 'date'),
+    
+            Select::make('Status', 'status')
+                ->sortable()
+                ->options([
+                    'En attente' => 'En attente',
+                    // Add other possible status values here
+                ])
+                ->default('En attente')
+                ->rules('required', 'max:50', 'string'),
+    
+            Text::make('Created At', 'created_at')
+                ->onlyOnDetail()
+                ->sortable()
+                ->nullable(),
+    
+            Text::make('Updated At', 'updated_at')
+                ->onlyOnDetail()
+                ->sortable()
+                ->nullable(),
+    
+            Text::make('Type Produit', 'type_produit')
+                ->sortable()
+                ->nullable()
+                ->rules('max:255', 'nullable', 'string'),
+    
+            Text::make('Certification ID', 'certification_id')
+                ->sortable()
+                ->rules('required', 'max:36', 'string'),
+    
+            Text::make('End Chargement', 'end_chargement')
+                ->sortable()
+                ->nullable(),
+        ];
+    }
+
+    /**
+     * Get the cards available for the request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function cards(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the filters available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function filters(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the lenses available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function lenses(Request $request)
+    {
+        return [];
+    }
+
+    /**
+     * Get the actions available for the resource.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function actions(Request $request)
+    {
+        return [];
+    }
+}

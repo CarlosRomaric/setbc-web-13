@@ -296,6 +296,12 @@ $data = $storage->chargements()
                     }
                     $sealeds = [];
                     // Afficher les données
+
+                    if(empty($dataChrg))
+                    {
+                        $dataChrg = $chargement->chargementItems->pluck('code');
+                    }
+
                     foreach ($dataChrg as $element) {
                         
                         $purchase_item = PurchaseItem::with('purchase')

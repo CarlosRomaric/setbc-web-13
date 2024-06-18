@@ -49,9 +49,9 @@ class SignupStepTwoRequest extends FormRequest
                         'required',
                         'email',
                         function ($attribute, $value, $fail){
-                           $agribusinesses = AgribusinessSign::where('email_pca',$value)->get();
-                           $user = User::where('email','=',$value)->get();
-                           if(!empty($agribusinesses) || !empty($user))
+                           $agribusinesses = AgribusinessSign::where('email_pca',$value)->get()->first();
+                           $user = User::where('email','=',$value)->get()->first();
+                           if(!is_null($agribusinesses) || !is_null($user))
                            {
                             $fail('L\'email saisit ('.$value.') existe déjà dans notre système.');
                            }
@@ -80,9 +80,9 @@ class SignupStepTwoRequest extends FormRequest
                         'required',
                         'email',
                         function ($attribute, $value, $fail){
-                           $agribusinesses = AgribusinessSign::where('email',$value)->get();
-                           $user = User::where('email','=',$value)->get();
-                           if(!empty($agribusinesses) || !empty($user))
+                           $agribusinesses = AgribusinessSign::where('email',$value)->get()->first();
+                           $user = User::where('email','=',$value)->get()->first();
+                           if(!is_null($agribusinesses) || !is_null($user))
                            {
                             $fail('L\'email saisit ('.$value.') existe déjà dans notre système.');
                            }

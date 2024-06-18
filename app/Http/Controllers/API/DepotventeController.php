@@ -36,7 +36,7 @@ class DepotventeController extends Controller
     {
         $user = auth()->user();
         $agribusiness = $user->agribusiness;
-        $depotventes =$agribusiness->depotventes->map(function($dp){
+        $depotventes =$agribusiness->depotventes()->where('status',0)->get()->map(function($dp){
             return $dp->purchase->purchaseItems->sum('weight');
         });
         

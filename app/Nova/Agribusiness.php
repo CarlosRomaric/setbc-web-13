@@ -38,7 +38,7 @@ class Agribusiness extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'name', 'reference', 'email',
+        'id', 'name', 'reference', 'email','phone'
     ];
 
     /**

@@ -171,7 +171,7 @@ class CreateRechargement extends ModalComponent
 
 
 
-        $env = env('APP_ENV','Local');
+        $env = env('APP_ENV','production');
         $emails = config('emails')[$env];
 
         Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data,$emails) {

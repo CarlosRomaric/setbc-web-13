@@ -91,10 +91,12 @@ class Push
                 'posId' => $posId,
                 'senderNumber' => $senderNumber,
                 'matricule' => $matricule,
-                'reference'=>$reference
+                'partnerReference'=>$reference
             ];
             $response = $pushClient->transferByMatricule($data, true);
+
             $response  = !is_null($response) ? (array) $response : null;
+
             if (is_array($response) && array_key_exists('code', $response) && $response['code'] === '00') {
                 return [
                     'success' => true,

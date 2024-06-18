@@ -39,7 +39,7 @@ class PushBaseClient
             throw new Exception($response?->object['error']);
         }
         
-        throw_if(property_exists($response, 'status') && !$response->status, Exception::class, $response->response);
+        // throw_if(property_exists($response, 'status') && !$response->status, Exception::class, $response->response);
     }
 
     private function initiateClient(): void
@@ -110,7 +110,10 @@ class PushBaseClient
         $object = null;
 
         try {
+            Log::info($uri);
+            Log::info($data);
             $response = $this->client->post($uri, $data);
+            Log::info($response);
             $object = $response->object();
             $this->checkError($object);
         }  catch (ConnectException $connectException) {

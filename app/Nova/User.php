@@ -10,6 +10,7 @@ use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\HasMany;
+use App\Nova\Filters\UserType;
 
 use Laravel\Nova\Fields\BelongsTo;
 
@@ -37,6 +38,11 @@ class User extends Resource
     public static $search = [
         'id', 'firstname','lastname','reference', 'email',
     ];
+
+    public function title()
+    {
+        return $this->firstname . ' '.$this->lastname;
+    }
 
     /**
      * Get the fields displayed by the resource.
@@ -74,9 +80,7 @@ class User extends Resource
             BelongsTo::make('Agribusiness', 'agribusiness', 'App\Nova\Agribusiness')->nullable(),
     
             Text::make('Departement')->sortable()->nullable(),
-    
-            Text::make("Delegation"),
-            
+                
             Boolean::make('Is Active'),
     
             Boolean::make('First Activation')->sortable(),
@@ -106,7 +110,9 @@ class User extends Resource
      */
     public function filters(Request $request)
     {
-        return [];
+        return [
+            new UserType,
+        ];
     }
 
     /**
@@ -128,6 +134,7 @@ class User extends Resource
      */
     public function actions(Request $request)
     {
-        return [];
+        return [
+        ];
     }
 }
