@@ -42,9 +42,12 @@ class StatsController extends Controller
                     $query->where('agribusiness_id', auth()->user()->agribusiness->id);
                 })
                 ->whereHas('year', function ($query) {
+                    if(session()->get('speculation_id')!='tout')
+                    {
+                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
+                        $query->where('speculation_id',$speculationId);
+                    }
                     
-                    $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
-                    $query->where('speculation_id',$speculationId);
                 })
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
@@ -55,8 +58,10 @@ class StatsController extends Controller
             $total_chargements = Chargement::with('user','chargementItems', 'year')
                                                 ->where('status','Terminé')
                                                 ->whereHas('year', function ($query) {
-                                                    $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
-                                                    $query->where('speculation_id', $speculationId);
+                                                    if(session()->get('speculation_id')!='tout'){
+                                                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
+                                                        $query->where('speculation_id', $speculationId);
+                                                    }
                                                 })
                                                 ->whereHas('user', function($query){
                                                     $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
@@ -89,6 +94,7 @@ class StatsController extends Controller
     public function calculateTotalPurchaseWeight()
     {
         $this->year = (new GetSelectedYear())->run();
+       
       
         // $result = $this->total_purchase_weight($this->year);
         $total_purchases_weight='';

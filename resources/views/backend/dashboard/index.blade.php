@@ -8,8 +8,6 @@
             <small>Le mot de passe actuel est celui par défaut, merci de le modifier <b><a href="{{route('backend.users.password')}}" >ici</a></b></small>
         </div>
     @endif
-
-   
     
 
     @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isAgribusinessAdg() && !auth()->user()->isAgribusinessAdminSupervieur())
@@ -912,6 +910,7 @@
         </div>
 
     </div>  
+    
     @endif
     <style>
         .green-dark{
@@ -1197,7 +1196,7 @@ $(document).ready(function() {
     });
 
     // Afficher le message de chargement
-    $('#loading-message-bags').html('Chargement en cours...');
+    $('#loading-message-bags').html('<button class="class="custom-loader""></button>Chargement en cours...');
 
     // Faire la requête AJAX
     $.ajax({

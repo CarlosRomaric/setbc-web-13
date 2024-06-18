@@ -65,13 +65,20 @@
                                         HORS LIGNE
                                     @endif
                                 </h1>
+                               
                                 @if($purchase->status == 'PAYE')
     								<div class="uppercase text-green-600 font-bold">
         								PAIEMENT EFFECTUÉ
     								</div>
-    							@else
+    							@elseif(!empty($purchase->depotventes->toArray()))
+
     								<div class="uppercase text-red-600 font-bold">
-        								PAIEMENT EN ATTENTE
+                                        DEPOT VENTE
+    								</div>
+
+                                @else
+                                    <div class="uppercase text-red-600 font-bold">
+                                        PAIEMENT EN ATTENTE
     								</div>
    								@endif
                             </div>
