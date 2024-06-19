@@ -48,6 +48,7 @@ class DashboardController extends Controller
 
     	$this->year = (new GetSelectedYear())->run();
         $this->year_id = $this->year->id;
+        sleep(1);
         return view('backend.dashboard.index', [
             'data' => $this->formatData()
         ]);
