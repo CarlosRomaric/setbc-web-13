@@ -1033,101 +1033,126 @@
     <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
 
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const currentYear = new Date().getFullYear();
-            const lastYear = currentYear - 1;
-            const months = ['Jan', 'Fev', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Aôut', 'Sep', 'Oct', 'Nov', 'Dec'];
+    document.addEventListener('DOMContentLoaded', function () {
+        const currentYear = new Date().getFullYear();
+        const lastYear = currentYear - 1;
+        const months = ['Jan', 'Fev', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Aôut', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-            function fetchData(year, callback) {
-                fetch(`/purchase-stats/${year}`)
-                    .then(response => response.json())
-                    .then(data => {
-                        callback(data);
-                    })
-                    .catch(error => console.error('Error fetching data:', error));
-            }
+        function fetchData(year, callback) {
+            fetch(`/purchase-stats/${year}`)
+                .then(response => response.json())
+                .then(data => {
+                    callback(data);
+                })
+                .catch(error => console.error('Error fetching data:', error));
+        }
 
-            function formatData(data, year) {
-                let formattedData = Array(12).fill(0); // Initialize an array with 12 zeros
+        function fetchDelegationData(callback) {
+            fetch(`/calculate-purchase-weight-by-delegation`)
+                .then(response => response.json())
+                .then(data => {
+                    callback(data.data);
+                })
+                .catch(error => console.error('Error fetching data:', error));
+        }
 
-                Object.keys(data).forEach(month => {
-                    formattedData[month - 1] = data[month]; // Subtract 1 from month to align with 0-based index
-                });
+        function formatData(data, year) {
+            let formattedData = Array(12).fill(0); // Initialize an array with 12 zeros
 
-                return [year, ...formattedData];
-            }
+            Object.keys(data).forEach(month => {
+                formattedData[month - 1] = data[month]; // Subtract 1 from month to align with 0-based index
+            });
 
-            function generateCharts(currentYearData, lastYearData) {
-                let chart = c3.generate({
-                    bindto: '#chart',
-                    data: {
-                        types: {
-                            [currentYear]: 'bar',
-                            [lastYear]: 'bar',
-                        },
-                        colors: {
-                            [currentYear]: '#678635',
-                            [lastYear]: '#1f77b4',
-                        },
-                        columns: [
-                            formatData(currentYearData.amounts, currentYear),
-                            formatData(lastYearData.amounts, lastYear)
-                        ]
+            return [year, ...formattedData];
+        }
+
+        function generateCharts(currentYearData, lastYearData) {
+            let chart = c3.generate({
+                bindto: '#chart',
+                data: {
+                    types: {
+                        [currentYear]: 'bar',
+                        [lastYear]: 'bar',
                     },
-                    axis: {
-                        x: {
-                            type: 'category',
-                            categories: months
-                        },
-                        y: {
-                            tick: {
-                                format: function (d) {
-                                    return d.toLocaleString() + ' FCFA';
-                                }
+                    colors: {
+                        [currentYear]: '#678635',
+                        [lastYear]: '#1f77b4',
+                    },
+                    columns: [
+                        formatData(currentYearData.amounts, currentYear),
+                        formatData(lastYearData.amounts, lastYear)
+                    ]
+                },
+                axis: {
+                    x: {
+                        type: 'category',
+                        categories: months
+                    },
+                    y: {
+                        tick: {
+                            format: function (d) {
+                                return d.toLocaleString() + ' FCFA';
                             }
                         }
                     }
-                });
+                }
+            });
 
-                let chart1 = c3.generate({
-                    bindto: '#chart-1',
-                    data: {
-                        types: {
-                            [currentYear]: 'bar',
-                            [lastYear]: 'bar',
-                        },
-                        colors: {
-                            [currentYear]: '#063844',
-                            [lastYear]: '#1f77b4',
-                        },
-                        columns: [
-                            formatData(currentYearData.weights, currentYear),
-                            formatData(lastYearData.weights, lastYear)
-                        ]
+            let chart1 = c3.generate({
+                bindto: '#chart-1',
+                data: {
+                    types: {
+                        [currentYear]: 'bar',
+                        [lastYear]: 'bar',
                     },
-                    axis: {
-                        x: {
-                            type: 'category',
-                            categories: months
-                        },
-                        y: {
-                            tick: {
-                                format: function (d) {
-                                    return d + ' T';
-                                }
+                    colors: {
+                        [currentYear]: '#063844',
+                        [lastYear]: '#1f77b4',
+                    },
+                    columns: [
+                        formatData(currentYearData.weights, currentYear),
+                        formatData(lastYearData.weights, lastYear)
+                    ]
+                },
+                axis: {
+                    x: {
+                        type: 'category',
+                        categories: months
+                    },
+                    y: {
+                        tick: {
+                            format: function (d) {
+                                return d + ' T';
                             }
                         }
                     }
-                });
-            }
+                }
+            });
+        }
 
-            fetchData(currentYear, function (currentYearData) {
-                fetchData(lastYear, function (lastYearData) {
-                    generateCharts(currentYearData, lastYearData);
-                });
+        function generatePieChart(data) {
+            let columns = data.map(item => [`${item.delegation_name}: ${item.total_weight} t`, item.total_weight]);
+
+            let chart3 = c3.generate({
+                bindto: '#chart-3',
+                data: {
+                    columns: columns,
+                    type: 'pie'
+                }
+            });
+        }
+
+        fetchData(currentYear, function (currentYearData) {
+            fetchData(lastYear, function (lastYearData) {
+                generateCharts(currentYearData, lastYearData);
             });
         });
-    </script>
+
+        fetchDelegationData(function (data) {
+            generatePieChart(data);
+        });
+    });
+</script>
     
     <!-- Ajoutez ceci dans votre vue Blade ou un fichier JS séparé -->
 
