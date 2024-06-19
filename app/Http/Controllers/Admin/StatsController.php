@@ -89,46 +89,51 @@ class StatsController extends Controller
         return response()->json(['result' =>  $total_bags->count()]);
     }
 
-    
-
     public function calculateTotalPurchaseWeight()
     {
         $this->year = (new GetSelectedYear())->run();
-       
-      
-        // $result = $this->total_purchase_weight($this->year);
-        $total_purchases_weight='';
+        
+        $total_purchases_weight = 0; // Initialize as 0
+    
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-           
-            $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0));
-            }, 0);
-            $this->total_purchases_weight = $total_purchases_weight;
-
-        }elseif(auth()->user()->type == 'DELEGATION') {
-            $total_purchases_weight = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-                }, 0);
-            }, 0);
-            $this->total_purchases_weight = $total_purchases_weight;
-
-        }else{
-            $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
-            $total_purchases_weight = ($result[0]->TotalWeight); 
-            $this->total_purchases_weight = $total_purchases_weight;
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                WHERE purchases.year_id = ?
+            ", [$this->year->id]);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+            
+        } elseif(auth()->user()->type == 'DELEGATION') {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                JOIN delegations ON agribusinesses.delegation_id = delegations.id
+                WHERE users.type = 'delegue'
+                AND purchases.year_id = ?
+                AND delegations.id = ?
+            ", [$this->year->id, auth()->user()->delegation->id]);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+            
+        } else {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                WHERE users.agribusiness_id = ?
+                AND users.type = 'delegue'
+                AND purchases.year_id = ?
+            ", [auth()->user()->agribusiness->id, $this->year->id]);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
         }
         
-        //$this->total_purchases_weight = $total_purchases_weight;
-        
-        
-        return response()->json(['result' => number_format($total_purchases_weight/1000, 3)]);
+        $this->total_purchases_weight = $total_purchases_weight;
+    
+        return response()->json(['result' => number_format($total_purchases_weight / 1000, 3)]);
     }
 
     public function calculateTotalPurchase()
@@ -201,38 +206,57 @@ class StatsController extends Controller
        
     }
 
-    public function calculateTotalPurchaseWeightMonth(){
-
+    public function calculateTotalPurchaseWeightMonth()
+    {
         $this->year = (new GetSelectedYear())->run();
-
+    
+        $yearId = $this->year->id;
+        $currentYear = date('Y');
+        $currentMonth = date('m');
+        $total_purchases_weight_month = 0; // Initialize as 0
+    
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            $total_purchases_weight_month = $this->year->purchases()->whereYear('created_at',date('Y'))->whereMonth('created_at',date('m'))->get()->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0));
-            }, 0)/1000;
-        } elseif(auth()->user()->type == 'DELEGATION') {
-
-            $total_purchases_weight_month = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases()->where('year_id',$this->year->id)->whereYear('created_at',date('Y'))->whereMonth('created_at',date('m'))->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-                }, 0);
-            }, 0)/1000;
-
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                WHERE purchases.year_id = ?
+                AND YEAR(purchases.created_at) = ?
+                AND MONTH(purchases.created_at) = ?
+            ", [$yearId, $currentYear, $currentMonth]);
+            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
+    
+        } elseif (auth()->user()->type == 'DELEGATION') {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                JOIN delegations ON agribusinesses.delegation_id = delegations.id
+                WHERE users.type = 'delegue'
+                AND purchases.year_id = ?
+                AND YEAR(purchases.created_at) = ?
+                AND MONTH(purchases.created_at) = ?
+                AND delegations.id = ?
+            ", [$yearId, $currentYear, $currentMonth, auth()->user()->delegation->id]);
+            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
+    
         } else {
-            $total_purchases_weight_month = auth()->user()->agribusiness->users->reduce(function ($total, $users) {
-                return $total + $users->purchases()->where('year_id',$this->year->id)->whereYear('created_at',date('Y'))->whereMonth('created_at',date('m'))->get()->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
-                }, 0);
-            }, 0)/1000;
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                WHERE users.agribusiness_id = ?
+                AND users.type = 'delegue'
+                AND purchases.year_id = ?
+                AND YEAR(purchases.created_at) = ?
+                AND MONTH(purchases.created_at) = ?
+            ", [auth()->user()->agribusiness->id, $yearId, $currentYear, $currentMonth]);
+            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
         }
-
+    
         return response()->json(['result' => $total_purchases_weight_month]);
     }
 
@@ -241,126 +265,170 @@ class StatsController extends Controller
     {
         $attendue = 0;
         $achat = 0;
-
-    	if(session()->get('year_id') === 0)
-        	$year = new Year;
-
-    	if(is_null(session()->get('year_id')))
-        	$year = Year::where('state','=',1)->get()->first();
-
-    	if(!is_null(session()->get('year_id')))
-        	$year = $this->year;
-
-
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
-            foreach($year->quotaFarmers()->get() as $quota_farmer) {
-              $attendue += $quota_farmer->quota;
+    
+        if (session()->get('year_id') === 0) {
+            $year = new Year;
+        }
+    
+        if (is_null(session()->get('year_id'))) {
+            $year = Year::where('state', '=', 1)->first();
+        }
+    
+        if (!is_null(session()->get('year_id'))) {
+            $year = $this->year;
+        }
+    
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            $quotas = DB::select("
+                SELECT SUM(quota) as TotalQuota
+                FROM quota_farmers
+                WHERE year_id = ?
+            ", [$year->id]);
+    
+            $attendue = $quotas[0]->TotalQuota ?? 0;
+    
+        } elseif (auth()->user()->type == "DELEGATION") {
+            $quotas = DB::select("
+                SELECT SUM(quota_farmers.quota) as TotalQuota
+                FROM quota_farmers
+                JOIN farmers ON quota_farmers.farmer_id = farmers.id
+                JOIN agribusinesses ON farmers.agribusiness_id = agribusinesses.id
+                WHERE agribusinesses.delegation_id = ?
+                AND quota_farmers.year_id = ?
+            ", [auth()->user()->delegation_id, $year->id]);
+    
+            $attendue = $quotas[0]->TotalQuota ?? 0;
+    
+        } else {
+            if (!is_null(auth()->user()->agribusiness)) {
+                $quotas = DB::select("
+                    SELECT SUM(quota_farmers.quota) as TotalQuota
+                    FROM quota_farmers
+                    JOIN farmers ON quota_farmers.farmer_id = farmers.id
+                    WHERE farmers.agribusiness_id = ?
+                    AND quota_farmers.year_id = ?
+                ", [auth()->user()->agribusiness->id, $year->id]);
+    
+                $attendue = $quotas[0]->TotalQuota ?? 0;
             }
-    	 elseif(auth()->user()->type == "DELEGATION"):
-
-    		foreach(Agribusiness::where('delegation_id','=',auth()->user()->delegation_id)->get() as $agribusiness){
-
-	             foreach($agribusiness->farmers()->get() as $farmer){
-                	$attendue += $farmer->QuotaFarmers->where('year_id', $year->id)->first()->quota ?? 0;
-             	}
-             }
-         else:
-
-    		if(!is_null(auth()->user()->agribusiness)){
-
-	             foreach(auth()->user()->agribusiness->farmers()->get() as $farmer){
-                	$attendue += $farmer->QuotaFarmers->where('year_id', $year->id)->first()->quota ?? 0;
-             	}
-             }
-
-         endif;
-
-    	if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-
-            $achat = $year->purchases->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
-            }, 0);
-
-      	}
-    	elseif (auth()->user()->type == "DELEGATION") {
-
-            $achat = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0));
-                    }, 0);
-                }, 0);
-            }, 0);
-    	}
-
-            $attendue == 0 ? 0 : ($achat / $attendue) * 100;
-            $achat_attendue = $attendue;
-            return response()->json(['result' => $achat_attendue]);
+        }
+    
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            $purchases = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                WHERE purchases.year_id = ?
+            ", [$year->id]);
+    
+            $achat = $purchases[0]->TotalWeight ?? 0;
+    
+        } elseif (auth()->user()->type == "DELEGATION") {
+            $purchases = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                WHERE agribusinesses.delegation_id = ?
+                AND purchases.year_id = ?
+            ", [auth()->user()->delegation_id, $year->id]);
+    
+            $achat = $purchases[0]->TotalWeight ?? 0;
+    
+        } else {
+            if (!is_null(auth()->user()->agribusiness)) {
+                $purchases = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    WHERE users.agribusiness_id = ?
+                    AND purchases.year_id = ?
+                ", [auth()->user()->agribusiness->id, $year->id]);
+    
+                $achat = $purchases[0]->TotalWeight ?? 0;
+            }
+        }
+    
+        $achat_attendue = $attendue == 0 ? 0 : ($achat / $attendue) * 100;
+        return response()->json(['result' => $achat_attendue]);
     }
 
-    public function calculateTotalPurchaseWeightAgribusiness($without_year=null)
+    public function calculateTotalPurchaseWeightAgribusiness($without_year = null)
     {
         $this->year = (new GetSelectedYear())->run();
-        $query = function ($query) use ($without_year) {
-        if ($without_year) {
-            $query->where('year_id', $this->year->id);
-        }
-            return $query->get();
-        };
-        $total_purchases_weight = 0;
-        if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
         
-            $total_purchases_weight = $this->year->purchases->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0));
-            }, 0);
+        $total_purchases_weight = 0;
+    
+        if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            $yearCondition = $without_year ? '' : 'AND purchases.year_id = ?';
+            $params = $without_year ? [] : [$this->year->id];
+    
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                WHERE 1 = 1
+                $yearCondition
+            ", $params);
+    
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
             
-        //return  $total_purchases_weight;
-        } elseif(auth()->user()->type == 'DELEGATION') {
-            $total_purchases_weight = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-                }, 0);
-            }, 0);
-
+        } elseif (auth()->user()->type == 'DELEGATION') {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                WHERE agribusinesses.delegation_id = ?
+                AND users.type = 'delegue'
+                AND purchases.year_id = ?
+            ", [auth()->user()->delegation->id, $this->year->id]);
+    
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+            
         } else {
-            //dd($this->year->speculation->id);
-            $result = DB::select("select sum(weight) as TotalWeight from purchase_items where purchase_id in (select id from purchases where user_id in (select id from users where agribusiness_id='".auth()->user()->agribusiness->id."' and type='delegue') and year_id in (select id from years where speculation_id='".$this->year->speculation->id."'));");
-            $total_purchases_weight = number_format(($result[0]->TotalWeight)/1000, 3);
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                WHERE users.agribusiness_id = ?
+                AND users.type = 'delegue'
+                AND purchases.year_id IN (
+                    SELECT id FROM years WHERE speculation_id = ?
+                )
+            ", [auth()->user()->agribusiness->id, $this->year->speculation->id]);
+    
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
         }
+        
+        $total_purchases_weight = number_format($total_purchases_weight / 1000, 3);
+    
         return response()->json(['result' => $total_purchases_weight]);
-      
     }
 
-    public function total_stock_loading(){
-
+    public function total_stock_loading()
+    {
         $agribusinessId = auth()->user()->agribusiness_id;
-        $chargemments= Chargement::with('user')
-                                 ->where('speculation_id','=',$this->year->speculation_id)
-                                 ->whereHas('user',function($query) use ($agribusinessId){
-                                    $query->where('agribusiness_id','=',$agribusinessId);
-                                 })
-                                 ->get();
-         
-
-        $value= $chargemments->reduce(function($total, $chargement){
-            return $total + $chargement->chargementItems->reduce(function($t,$chargementItem){
-                return $t + $chargementItem->weight;
-            });
-        });
-
-
-	return ceil($value);
-
+    
+        // Query to get the total weight of chargement items
+        $result = DB::select("
+            SELECT SUM(chargement_items.weight) as TotalWeight
+            FROM chargement_items
+            JOIN chargements ON chargement_items.chargement_id = chargements.id
+            JOIN users ON chargements.user_id = users.id
+            WHERE chargements.speculation_id = ?
+            AND users.agribusiness_id = ?
+        ", [$this->year->speculation_id, $agribusinessId]);
+    
+        // Get the total weight from the result
+        $totalWeight = $result[0]->TotalWeight ?? 0;
+    
+        // Round up the total weight and return it
+        return ceil($totalWeight);
     }
 
     public function calculateActualStock(){
@@ -374,41 +442,34 @@ class StatsController extends Controller
 
 
 
-    public function calculateTotalPaiementFailedWeight(){
-      
+    public function calculateTotalPaiementFailedWeight()
+    {
+        $this->year_id = (new GetSelectedYear())->run()->id; // Assuming the year ID is retrieved similarly to previous methods
+    
+        // Get all failed payment references
         $paiementFailed = PaiementFailed::all();
-        //dump($paiementFailed);
-        $referencePaiementFailed = [];
-        $referencePaiementFailed = array_reduce($paiementFailed->toArray(), function($reference, $item){
-            $reference[]= $item['reference'];
-            return $reference;
-        }, $referencePaiementFailed);
-
-        $purchasesFailed = Purchase::where('year_id','=',$this->year_id)
-                            ->with('user')
-                            ->whereHas('user', function($query){
-                                $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
-                            })
-                            ->whereIn('reference', $referencePaiementFailed)
-                            ->get();
-        //dump($purchasesFailed);
-        //$weightPurchaseFailed = 0;
-        // foreach ($purchasesFailed as $purchases) {
-        //    foreach ($purchases->purchaseItems as  $purchaseItems) {
-        //         $weightPurchaseFailed += $purchaseItems->weight;
-        //    }
-        // }
-        // dump($weightPurchaseFailed);
-        $paiementFailedWeight = $purchasesFailed->reduce(function($total, $purchase){
-          
-                 return $total + $purchase->purchaseItems->reduce( function( $t , $purchaseItems){
-                        return $t + $purchaseItems->weight;
-             });
-
-        });
-
-        return  response()->json(['result' => number_format($paiementFailedWeight/1000, 3)]);
-        
+        $referencePaiementFailed = $paiementFailed->pluck('reference')->toArray();
+    
+        if (empty($referencePaiementFailed)) {
+            return response()->json(['result' => number_format(0, 3)]);
+        }
+    
+        // Query to get the total weight of failed payments
+        $result = DB::select("
+            SELECT SUM(purchase_items.weight) as TotalWeight
+            FROM purchase_items
+            JOIN purchases ON purchase_items.purchase_id = purchases.id
+            JOIN users ON purchases.user_id = users.id
+            WHERE purchases.year_id = ?
+            AND users.agribusiness_id = ?
+            AND purchases.reference IN (" . implode(',', array_fill(0, count($referencePaiementFailed), '?')) . ")
+        ", array_merge([$this->year_id, auth()->user()->agribusiness_id], $referencePaiementFailed));
+    
+        // Get the total weight from the result
+        $paiementFailedWeight = $result[0]->TotalWeight ?? 0;
+    
+        // Return the result formatted in kilograms
+        return response()->json(['result' => number_format($paiementFailedWeight / 1000, 3)]);
     }
 
     public function paiementFailedTotalAmount()
@@ -431,185 +492,180 @@ class StatsController extends Controller
     }
 
 
-    public function calaulateTotalDepositSaleAmount(){
-        if(isset(auth()->user()->agribusiness->id)){
-           
-            $depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)
-                                     ->where('status','=',0)
-                                    //  ->with('purchase')
-                                    //  ->whereHas('purchase', function($query){
-                                    //     $query->where('year_id','=',$this->year_id);
-                                    // })
-                                     ->get();
-                                    //dump($depotventes);
-        
-            $totalAmountDepotVente = format_amount($depotventes->reduce(function($total, $depotventesItem){
-                return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0);
-            }, 0));
-            //dd($totalAmountDepotVente);
-        }else{
-            $depotventes =Depotvente::orderBy('created_at','DESC')
-            ->where('status','=',0)
-            ->with('purchase')
-            ->whereHas('purchase', function($query){
-                $query->where('year_id','=',$this->year_id);
-            })->get();
-        
-            $totalAmountDepotVente = format_amount($depotventes->reduce(function($total, $depotventesItem){
-                return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0);
-            }, 0));
+    public function calaulateTotalDepositSaleAmount()
+    {
+        if (isset(auth()->user()->agribusiness->id)) {
+            $result = DB::select("
+                SELECT SUM(purchase_items.amount) as TotalAmount
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN depotventes ON purchases.id = depotventes.purchase_id
+                WHERE depotventes.agribusiness_id = ?
+                AND depotventes.status = 0
+            ", [auth()->user()->agribusiness->id]);
+    
+            $totalAmountDepotVente = format_amount($result[0]->TotalAmount ?? 0);
+    
+        } else {
+            $result = DB::select("
+                SELECT SUM(purchase_items.amount) as TotalAmount
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN depotventes ON purchases.id = depotventes.purchase_id
+                WHERE depotventes.status = 0
+                AND purchases.year_id = ?
+            ", [$this->year_id]);
+    
+            $totalAmountDepotVente = format_amount($result[0]->TotalAmount ?? 0);
         }
-
-        return  response()->json(['result' => $totalAmountDepotVente]);
+    
+        return response()->json(['result' => $totalAmountDepotVente]);
     }
 
 
-    public function calculateTotalPurchaseWeightSaleDeposit(){
-        if(isset(auth()->user()->agribusiness->id)){
-            $depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)
-                                        ->where('status','=',0)
-                                        ->with('purchase')
-                                        ->whereHas('purchase', function($query){
-                                        $query->where('year_id','=',$this->year_id);
-                                    })->get();
-
-            $totalStockDepotVente =  $depotventes->reduce(function($total, $depotventesItem){
-                return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0);
-            }, 0);
-            
-        }else{
-            $depotventes = Depotvente::orderBy('created_at','DESC')
-                ->with('purchase')
-                ->where('status','=',0)
-                ->whereHas('purchase', function($query){
-                 $query->where('year_id','=',$this->year_id);
-            })->get();
-            
-            $totalStockDepotVente = $depotventes->reduce(function($total, $depotventesItem){
-                return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0);
-            }, 0);
+    public function calculateTotalPurchaseWeightSaleDeposit()
+    {
+        if (isset(auth()->user()->agribusiness->id)) {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN depotventes ON purchases.id = depotventes.purchase_id
+                WHERE depotventes.agribusiness_id = ?
+                AND depotventes.status = 0
+                AND purchases.year_id = ?
+            ", [auth()->user()->agribusiness->id, $this->year_id]);
+    
+            $totalStockDepotVente = $result[0]->TotalWeight ?? 0;
+    
+        } else {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN depotventes ON purchases.id = depotventes.purchase_id
+                WHERE depotventes.status = 0
+                AND purchases.year_id = ?
+            ", [$this->year_id]);
+    
+            $totalStockDepotVente = $result[0]->TotalWeight ?? 0;
         }
-
-        return  response()->json(['result' => $totalStockDepotVente/1000]);
-       
+    
+        return response()->json(['result' => $totalStockDepotVente / 1000]);
     }
 
 
 
-    public function calculateTotalPurchaseDelegateCard(){
-        
-            if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
-                $purchaseCarte = Purchase::where('year_id','=',$this->year_id)
-                                         ->with('user')
-                                         ->whereHas('user', function ($query){
-                                            $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
-                                        })->get();
-                
-
-
-                $amountPaidOnCard = $purchaseCarte->reduce(function ($total, $purchase){
-                    return $total + $purchase->amount_push;
-                });
-            }else{
-                $purchaseCarte = Purchase::where('year_id','=',$this->year_id)
-                                        ->get();
-
-                $amountPaidOnCard = $purchaseCarte->reduce(function ($total, $purchase){
-                    return $total + $purchase->amount_push;
-                });
-            }   
-           
-            return  response()->json(['result' => format_amount($amountPaidOnCard)]);
+    public function calculateTotalPurchaseDelegateCard()
+    {
+        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()) {
+            $result = DB::select("
+                SELECT SUM(amount_push) as TotalAmount
+                FROM purchases
+                JOIN users ON purchases.user_id = users.id
+                WHERE purchases.year_id = ?
+                AND users.agribusiness_id = ?
+            ", [$this->year_id, auth()->user()->agribusiness->id]);
+    
+            $amountPaidOnCard = $result[0]->TotalAmount ?? 0;
+    
+        } else {
+            $result = DB::select("
+                SELECT SUM(amount_push) as TotalAmount
+                FROM purchases
+                WHERE year_id = ?
+            ", [$this->year_id]);
+    
+            $amountPaidOnCard = $result[0]->TotalAmount ?? 0;
+        }
+    
+        return response()->json(['result' => format_amount($amountPaidOnCard)]);
     }
 
     private function total_purchase_delegue()
     {
-
+        $totalPurchaseDelegate = 0;
+    
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-
-            $totalPurchaseDelegate = $this->year->purchases->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->amount;
-                }, 0));
-            }, 0);
-
-        } elseif(auth()->user()->type == 'DELEGATION') {
-
-            $totalPurchaseDelegate = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->amount;
-                        }, 0));
-                    }, 0);
-                }, 0);
-            }, 0);
+            $result = DB::select("
+                SELECT SUM(purchase_items.amount) as TotalAmount
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                WHERE purchases.year_id = ?
+            ", [$this->year->id]);
+    
+            $totalPurchaseDelegate = $result[0]->TotalAmount ?? 0;
+    
+        } elseif (auth()->user()->type == 'DELEGATION') {
+            $result = DB::select("
+                SELECT SUM(purchase_items.amount) as TotalAmount
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                WHERE agribusinesses.delegation_id = ?
+                AND purchases.year_id = ?
+            ", [auth()->user()->delegation->id, $this->year->id]);
+    
+            $totalPurchaseDelegate = $result[0]->TotalAmount ?? 0;
             
         } else {
-
-            $totalPurchaseDelegate= auth()->user()->agribusiness->users->reduce(function ($total, $users) {
-                return $total + $users->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->amount;
-                    }, 0));
-                }, 0);
-            }, 0);
-
-           
-        }
-        return $totalPurchaseDelegate;
-        //return  response()->json(['result' => format_amount($totalPurchaseDelegate)]);
-    }
-
-    public function total_purchase_delegue_carte(){
-           
-            if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
-                $purchaseCarte = Purchase::where('year_id','=',$this->year_id)
-                                         ->with('user')
-                                         ->whereHas('user', function ($query){
-                                            $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
-                                        })->get();
-
-                return $purchaseCarte->reduce(function ($total, $purchase){
-                    return $total + $purchase->amount_push;
-                });
-            }else{
-                $purchaseCarte = Purchase::where('year_id','=',$this->year_id)
-                                        ->get();
-
-                return $purchaseCarte->reduce(function ($total, $purchase){
-                    return $total + $purchase->amount_push;
-                });
-            }   
-           
-        //}
-    }
-
+            $result = DB::select("
+                SELECT SUM(purchase_items.amount) as TotalAmount
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                WHERE users.agribusiness_id = ?
+                AND purchases.year_id = ?
+            ", [auth()->user()->agribusiness->id, $this->year->id]);
     
+            $totalPurchaseDelegate = $result[0]->TotalAmount ?? 0;
+        }
+    
+        return $totalPurchaseDelegate;
+    }
 
+    public function total_purchase_delegue_carte()
+    {
+        $totalAmountPush = 0;
+    
+        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()) {
+            $result = DB::select("
+                SELECT SUM(amount_push) as TotalAmount
+                FROM purchases
+                JOIN users ON purchases.user_id = users.id
+                WHERE purchases.year_id = ?
+                AND users.agribusiness_id = ?
+            ", [$this->year_id, auth()->user()->agribusiness->id]);
+    
+            $totalAmountPush = $result[0]->TotalAmount ?? 0;
+    
+        } else {
+            $result = DB::select("
+                SELECT SUM(amount_push) as TotalAmount
+                FROM purchases
+                WHERE year_id = ?
+            ", [$this->year_id]);
+    
+            $totalAmountPush = $result[0]->TotalAmount ?? 0;
+        }
+    
+        return $totalAmountPush;
+    }
 
-    public function calculateAmountPaidInCash(){
-        $totalAmountCash =  Purchase::where('year_id','=',$this->year_id)
-            ->with('user')
-            ->whereHas('user', function ($query){
-            $query->where('agribusiness_id','=',auth()->user()->agribusiness->id);
-        })->get();
-
-        $amountPaidInCash = $totalAmountCash->reduce(function($total, $purchase){
-            return $total + $purchase->cash_amount;
-        });
-
-        //$amountPaidInCash = $this->total_purchase_delegue()-$this->total_purchase_delegue_carte();
-        
-        return  response()->json(['result' => format_amount($amountPaidInCash)]);
+    public function calculateAmountPaidInCash()
+    {
+        $result = DB::select("
+            SELECT SUM(cash_amount) as TotalCashAmount
+            FROM purchases
+            JOIN users ON purchases.user_id = users.id
+            WHERE purchases.year_id = ?
+            AND users.agribusiness_id = ?
+        ", [$this->year_id, auth()->user()->agribusiness->id]);
+    
+        $amountPaidInCash = $result[0]->TotalCashAmount ?? 0;
+    
+        return response()->json(['result' => format_amount($amountPaidInCash)]);
     }
 
 

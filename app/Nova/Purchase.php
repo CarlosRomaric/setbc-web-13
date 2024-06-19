@@ -7,7 +7,7 @@ use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\HasMany;
-
+use App\Nova\Filters\PurchaseDate;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 class Purchase extends Resource
@@ -99,7 +99,9 @@ class Purchase extends Resource
      */
     public function filters(Request $request)
     {
-        return [];
+        return [
+            new PurchaseDate
+        ];
     }
 
     /**
