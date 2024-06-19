@@ -191,4 +191,64 @@ class Purchase extends Model
         return $this->hasMany(Depotvente::class);
     }
 
+    public static function statPurchaseAmountByYear($year, $agribusiness_id = null, $delegation_id = null)
+    {
+        $selectYear = (new GetSelectedYear())->run();
+        $query = DB::table('purchases')
+            ->select(DB::raw('MONTH(purchases.created_at) as month, SUM(purchase_items.amount) as total'))
+            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->whereYear('purchases.created_at', $year)
+            ->where('purchases.year_id', $selectYear->id)
+            ->groupBy(DB::raw('MONTH(purchases.created_at)'));
+    
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            // No additional where clauses needed for admin, developer, or panelys agent
+        } elseif (auth()->user()->type == 'DELEGATION') {
+            $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
+                $query->select('users.id')
+                    ->from('users')
+                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                    ->where('agribusinesses.id', $agribusiness_id);
+            });
+        } else {
+            $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
+                $query->select('users.id')
+                    ->from('users')
+                    ->where('users.agribusiness_id', $agribusiness_id);
+            });
+        }
+    
+        return $query->pluck('total', 'month')->toArray();
+    }
+
+    public static function statPurchaseWeightByYear($year, $agribusiness_id = null, $delegation_id = null)
+    {
+        $selectYear = (new GetSelectedYear())->run();
+        $query = DB::table('purchases')
+            ->select(DB::raw('MONTH(purchases.created_at) as month, SUM(purchase_items.weight) / 1000 as total'))
+            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->whereYear('purchases.created_at', $year)
+            ->where('purchases.year_id', $selectYear->id)
+            ->groupBy(DB::raw('MONTH(purchases.created_at)'));
+    
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            // No additional where clauses needed for admin, developer, or panelys agent
+        } elseif (auth()->user()->type == 'DELEGATION') {
+            $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
+                $query->select('users.id')
+                    ->from('users')
+                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                    ->where('agribusinesses.id', $agribusiness_id);
+            });
+        } else {
+            $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
+                $query->select('users.id')
+                    ->from('users')
+                    ->where('users.agribusiness_id', $agribusiness_id);
+            });
+        }
+    
+        return $query->pluck('total', 'month')->toArray();
+    }
+
 }

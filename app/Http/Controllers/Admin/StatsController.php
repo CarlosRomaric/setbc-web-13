@@ -668,5 +668,20 @@ class StatsController extends Controller
         return response()->json(['result' => format_amount($amountPaidInCash)]);
     }
 
+    public function getPurchaseStats($year)
+    {
+        $agribusiness_id = auth()->user()->agribusiness_id;
+        $delegation_id = auth()->user()->delegation_id;
+
+        $amounts = Purchase::statPurchaseAmountByYear($year, $agribusiness_id, $delegation_id);
+        $weights = Purchase::statPurchaseWeightByYear($year, $agribusiness_id, $delegation_id);
+
+        return response()->json([
+            'amounts' => $amounts,
+            'weights' => $weights,
+        ]);
+    }
+
+
 
 }
