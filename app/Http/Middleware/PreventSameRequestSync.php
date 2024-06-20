@@ -47,7 +47,7 @@ class PreventSameRequestSync
 
         // Determine the DBMS and adjust the query accordingly
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
-
+        $dbms = 'sqlserver';
         if ($dbms === 'mysql') {
             // MySQL raw query
             $exists = DB::select(DB::raw("
