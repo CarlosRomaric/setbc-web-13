@@ -39,7 +39,7 @@ class PaiementFailed extends Model
 
     public function purchase()
     {
-        return $this->belongsTo(Purchase::class,'reference');
+        return $this->belongsTo(Purchase::class, 'reference', 'reference');
     }
 
 }
