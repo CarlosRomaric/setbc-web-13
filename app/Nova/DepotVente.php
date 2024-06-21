@@ -13,7 +13,7 @@ class DepotVente extends Resource
      *
      * @var string
      */
-    public static $model = \App\Models\DepotVente::class;
+    public static $model = \App\Models\Depotvente::class;
 
     /**
      * The single value that should be used to represent the resource when being displayed.
