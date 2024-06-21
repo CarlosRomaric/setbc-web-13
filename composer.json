@@ -6,6 +6,8 @@
     "license": "MIT",
     "require": {
         "php": "^7.3|^8.0",
+        "ext-curl": "*",
+        "arkaitzgarro/elastic-apm-laravel": "^5.0",
         "aws/aws-sdk-php": "^3.241",
         "barryvdh/laravel-dompdf": "^1.0",
         "fruitcake/laravel-cors": "^2.0",
@@ -13,8 +15,8 @@
         "jantinnerezo/livewire-alert": "^2.2",
         "jenssegers/agent": "^2.6",
         "laravel/framework": "^8.65",
-        "laravel/nova": "~3.0",
         "laravel/horizon": "^5.9",
+        "laravel/nova": "~3.0",
         "laravel/passport": "^10.3",
         "laravel/sanctum": "^2.11",
         "laravel/telescope": "^4.9",
@@ -27,8 +29,7 @@
         "rappasoft/laravel-livewire-tables": "^1.21",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "torann/geoip": "^3.0",
-        "wire-elements/modal": "^1.0",
-        "ext-curl": "*"
+        "wire-elements/modal": "^1.0"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^2.0",
