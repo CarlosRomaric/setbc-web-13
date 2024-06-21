@@ -92,6 +92,7 @@ class StatsController extends Controller
 
     public function calculateTotalPurchaseWeight()
     {
+        /*
         $this->year = (new GetSelectedYear())->run();
         
         $total_purchases_weight = 0; // Initialize as 0
@@ -135,6 +136,72 @@ class StatsController extends Controller
         $this->total_purchases_weight = $total_purchases_weight;
     
         return response()->json(['result' => number_format($total_purchases_weight / 1000, 3)]);
+        */
+        // Récupération de speculation_id de la session
+            $speculation_id = session()->get('speculation_id', 'tout');
+
+            // Initialisation de la variable $total_purchases_weight à 0
+            $total_purchases_weight = 0;
+
+            // Construction de la condition pour le filtrage par speculation_id
+            $speculationCondition = '';
+            $params = [];
+
+            if ($speculation_id !== 'tout') {
+                $speculationCondition = 'AND years.speculation_id = ?';
+                $params[] = $speculation_id;
+            }
+
+            // Si l'utilisateur est un administrateur, développeur ou agent Panelys
+            if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE 1=1
+                    $speculationCondition
+                ", $params);
+                $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+
+            // Si l'utilisateur a un type 'DELEGATION'
+            } elseif(auth()->user()->type == 'DELEGATION') {
+                $params[] = auth()->user()->delegation->id;
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    JOIN delegations ON agribusinesses.delegation_id = delegations.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE users.type = 'delegue'
+                    AND delegations.id = ?
+                    $speculationCondition
+                ", $params);
+                $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+
+            // Pour tous les autres types d'utilisateurs
+            } else {
+                $params = array_merge([auth()->user()->agribusiness->id], $params);
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE users.agribusiness_id = ?
+                    AND users.type = 'delegue'
+                    $speculationCondition
+                ", $params);
+                $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+            }
+
+            // Stockage du poids total des achats calculé
+            $this->total_purchases_weight = $total_purchases_weight;
+
+            // Retourne une réponse JSON contenant le poids total des achats en kilogrammes, formaté avec 3 décimales
+            return response()->json(['result' => number_format($total_purchases_weight / 1000, 3)]);
     }
 
     public function calculateTotalPurchase()
@@ -413,6 +480,7 @@ class StatsController extends Controller
 
     public function total_stock_loading()
     {
+        /*
         $agribusinessId = auth()->user()->agribusiness_id;
     
         // Query to get the total weight of chargement items
@@ -424,6 +492,37 @@ class StatsController extends Controller
             WHERE chargements.speculation_id = ?
             AND users.agribusiness_id = ?
         ", [$this->year->speculation_id, $agribusinessId]);
+    
+        // Get the total weight from the result
+        $totalWeight = $result[0]->TotalWeight ?? 0;
+    
+        // Round up the total weight and return it
+        return ceil($totalWeight);
+        */
+
+        $agribusinessId = auth()->user()->agribusiness_id;
+    
+        // Récupération de speculation_id de la session
+        $speculation_id = session()->get('speculation_id', 'tout');
+    
+        // Construction de la condition pour le filtrage par speculation_id
+        $speculationCondition = '';
+        $params = [$agribusinessId];
+    
+        if ($speculation_id !== 'tout') {
+            $speculationCondition = 'AND chargements.speculation_id = ?';
+            $params[] = $speculation_id;
+        }
+    
+        // Query to get the total weight of chargement items
+        $result = DB::select("
+            SELECT SUM(chargement_items.weight) as TotalWeight
+            FROM chargement_items
+            JOIN chargements ON chargement_items.chargement_id = chargements.id
+            JOIN users ON chargements.user_id = users.id
+            WHERE users.agribusiness_id = ?
+            $speculationCondition
+        ", $params);
     
         // Get the total weight from the result
         $totalWeight = $result[0]->TotalWeight ?? 0;
