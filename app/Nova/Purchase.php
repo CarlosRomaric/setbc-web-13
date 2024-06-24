@@ -63,6 +63,12 @@ class Purchase extends Resource
                 return number_format($value,2,"."," ");
             })
             ->sortable(),
+
+            Text::make('Cash Amount','cash_amount')
+            ->displayUsing(function($value){
+                return number_format($value,2,"."," ");
+            })
+            ->sortable(),
     
             Text::make('Latitude')->nullable()->hideFromIndex(),
     
