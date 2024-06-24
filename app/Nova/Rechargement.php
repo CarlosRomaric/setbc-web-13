@@ -54,7 +54,7 @@ class Rechargement extends Resource
             Text::make('Autor', 'autor')
                 ->sortable(),
     
-            Date::make('Date', 'date')
+            Text::make('Date', 'date')
                 ->sortable(),
     
             Text::make('Title', 'title')
