@@ -56,14 +56,14 @@ class PaiementFailed extends Resource
                 ->nullable()
                 ->rules('max:20', 'nullable', 'string'),
             
-            BelongsTo::make('user'),
+            BelongsTo::make('user')->searchable(),
 
     
             // Text::make('Sender', 'sender')
             //     ->sortable()
             //     ->rules('required', 'max:15', 'string'),
             
-            BelongsTo::make('farmer'),
+            BelongsTo::make('farmer')->searchable(),
     
             // Text::make('Receiver', 'receiver')
             //     ->sortable()
