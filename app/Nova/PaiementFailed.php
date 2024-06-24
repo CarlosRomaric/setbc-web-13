@@ -55,6 +55,9 @@ class PaiementFailed extends Resource
                 ->sortable()
                 ->nullable()
                 ->rules('max:20', 'nullable', 'string'),
+            
+            BelongsTo::make('user'),
+
     
             // Text::make('Sender', 'sender')
             //     ->sortable()
@@ -86,7 +89,6 @@ class PaiementFailed extends Resource
                 ->rules('nullable', 'string')
                 ->hideFromIndex(),
     
-            BelongsTo::make('user'),
     
             Select::make('Status', 'status')
                 ->sortable()
@@ -99,7 +101,6 @@ class PaiementFailed extends Resource
                 ->rules('required', 'max:30', 'string'),
     
             Text::make('Created At', 'created_at')
-                ->onlyOnDetail()
                 ->sortable(),
     
             Text::make('Updated At', 'updated_at')
