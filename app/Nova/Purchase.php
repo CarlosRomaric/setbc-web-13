@@ -11,6 +11,7 @@ use App\Nova\Filters\PurchaseDate;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Carbon\Carbon;
 use App\Nova\Metrics\NewPurchases;
+use App\Nova\Metrics\PurchaseSum;
 
 class Purchase extends Resource
 {
@@ -99,7 +100,9 @@ class Purchase extends Resource
     public function cards(Request $request)
     {
         return [
-            new NewPurchases()
+            new NewPurchases(),
+            new PurchaseSum()
+
         ];
     }
 
