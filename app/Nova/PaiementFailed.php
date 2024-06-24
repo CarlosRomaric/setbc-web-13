@@ -59,10 +59,12 @@ class PaiementFailed extends Resource
             Text::make('Sender', 'sender')
                 ->sortable()
                 ->rules('required', 'max:15', 'string'),
+            
+            BelongsTo::make('farmer'),
     
-            Text::make('Receiver', 'receiver')
-                ->sortable()
-                ->rules('required', 'max:15', 'string'),
+            // Text::make('Receiver', 'receiver')
+            //     ->sortable()
+            //     ->rules('required', 'max:15', 'string'),
     
             Text::make('Amount', 'amount')
                 ->sortable()
