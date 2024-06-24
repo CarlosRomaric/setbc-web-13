@@ -9,7 +9,7 @@ use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\BelongsTo;
-
+use Carbon\Carbon;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 class PaiementFailed extends Resource
@@ -101,7 +101,11 @@ class PaiementFailed extends Resource
                 ->rules('required', 'max:30', 'string'),
     
             Text::make('Created At', 'created_at')
-                ->sortable(),
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
+                
     
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()
