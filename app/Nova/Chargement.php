@@ -95,10 +95,11 @@ class Chargement extends Resource
                 ->default('En attente')
                 ->rules('required', 'max:50', 'string'),
     
-            Text::make('Created At', 'created_at')
-                ->onlyOnDetail()
+                Text::make('Created At', 'created_at')
                 ->sortable()
-                ->nullable(),
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
     
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()

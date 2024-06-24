@@ -56,9 +56,10 @@ class DepotVente extends Resource
                 ->rules('required', 'date'),
     
             Text::make('Created At', 'created_at')
-                ->onlyOnDetail()
-                ->sortable()
-                ->nullable(),
+            ->sortable()
+            ->displayUsing(function ($createdAt) {
+                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
     
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()

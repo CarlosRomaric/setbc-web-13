@@ -77,8 +77,12 @@ class Year extends Resource
 
             Text::make('Code CCC')->nullable(),
 
-            Text::make('Created At')->sortable(),
-
+            Text::make('Created At', 'created_at')
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
+            
             Text::make('Updated At')->sortable(),
 
             Number::make('Tolerance Min Chargement')->sortable(),

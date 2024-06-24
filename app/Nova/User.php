@@ -85,6 +85,12 @@ class User extends Resource
     
             Boolean::make('First Activation')->sortable(),
             
+            Text::make('Created At', 'created_at')
+            ->sortable()
+            ->displayUsing(function ($createdAt) {
+                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
+
             // Text::make('created_at'),
             // Text::make('update_at'),
             HasMany::make('purchases')

@@ -57,8 +57,12 @@ class PurchaseItem extends Resource
     
             Number::make('Amount')->sortable()->step('0.01'),
     
-            Text::make('Created At')->sortable(),
-    
+            Text::make('Created At', 'created_at')
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
+            
             Text::make('Updated At')->sortable(),
         ];
     }

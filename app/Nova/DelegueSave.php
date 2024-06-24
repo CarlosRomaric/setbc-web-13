@@ -74,7 +74,12 @@ class DelegueSave extends Resource
             Boolean::make('Status'),
 
             // Timestamp fields
-            Text::make('Created At')->exceptOnForms(),
+            Text::make('Created At', 'created_at')
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
+            
             Text::make('Updated At')->exceptOnForms(),
         ];
     }
