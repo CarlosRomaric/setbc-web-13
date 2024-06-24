@@ -37,6 +37,11 @@ class PaiementFailed extends Model
    		return $builder;
     }
 
+    public function farmer()
+    {
+        return $this->belongsTo(Farmer::class,'receiver','phone');
+    }
+
     public function purchase()
     {
         return $this->belongsTo(Purchase::class, 'reference', 'reference');
