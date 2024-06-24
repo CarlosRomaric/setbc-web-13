@@ -8,6 +8,8 @@ use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\BelongsTo;
 use App\Nova\Filters\RechargementByType;
+use App\Nova\Metrics\NewRechargement;
+use App\Nova\Metrics\SumRechargement;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Carbon\Carbon;
@@ -134,7 +136,10 @@ class Rechargement extends Resource
      */
     public function cards(Request $request)
     {
-        return [];
+        return [
+            new Rechargement(),
+            new SumRechargement()
+        ];
     }
 
     /**
