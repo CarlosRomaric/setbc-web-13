@@ -95,7 +95,7 @@ class Year extends Resource
             Number::make('Tolerance Max Chargement')->sortable(),
 
             Text::make('CCC Id')->nullable(),
-            HasMany::make("Purchase")
+            HasMany::make("Purchases")
         ];
     }
 
