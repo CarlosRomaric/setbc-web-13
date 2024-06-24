@@ -125,8 +125,13 @@
   'user.user-table' => 'App\\Http\\Livewire\\User\\UserTable',
   'year.confirm-year' => 'App\\Http\\Livewire\\Year\\ConfirmYear',
   'year.create-year' => 'App\\Http\\Livewire\\Year\\CreateYear',
+  'year.dashboard' => 'App\\Http\\Livewire\\Year\\Dashboard',
+  'year.depot-vente-table' => 'App\\Http\\Livewire\\Year\\DepotVenteTable',
   'year.edit-year' => 'App\\Http\\Livewire\\Year\\EditYear',
   'year.index' => 'App\\Http\\Livewire\\Year\\Index',
+  'year.old-year' => 'App\\Http\\Livewire\\Year\\OldYear',
+  'year.purchase-table' => 'App\\Http\\Livewire\\Year\\PurchaseTable',
+  'year.purchases-index' => 'App\\Http\\Livewire\\Year\\PurchasesIndex',
   'year.show-year' => 'App\\Http\\Livewire\\Year\\ShowYear',
   'year.year-table' => 'App\\Http\\Livewire\\Year\\YearTable',
 );

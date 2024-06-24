@@ -168,9 +168,11 @@
 
    
 ?>
-
-    @include('backend.partials.sidebar')
-
+    @if(isset($campagne))
+        @include('backend.partials.campagne')
+    @else
+         @include('backend.partials.sidebar')
+    @endif
     <!-- PAGE CONTENT -->
     <main class="flex-1 h-screen overflow-y-scroll overflow-x-hidden">
         <div class="md:hidden justify-between items-center bg-black text-white flex">

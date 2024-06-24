@@ -137,7 +137,7 @@ class YearTable extends DataTableComponent
 
     public function columns(): array
     {
-        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "ADG") {
+        if (auth()->user()->type == "COOPERATIVE"|| auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
             return [
                 Column::make('Produit')
                     ->format(function($value, $column, $row) {
@@ -246,6 +246,17 @@ class YearTable extends DataTableComponent
                         $data = '<b>'.format_double($row->price).'</b>';
                         return view('backend.actions.html', compact('data'));
                     }),
+
+                Column::make('Action')
+                ->format(function($value, $column, $row) {
+                    $linkTwo = route('backend.years.show', [$row->id]);
+                    
+                    $data = [
+                        'linkTwo'=>$linkTwo,
+                        'nameTwo'=>'Consulter'
+                    ];
+                    return view('backend.actions.buttons', $data);
+                }),
             ];
         }else{
             return [

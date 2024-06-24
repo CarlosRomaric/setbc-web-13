@@ -175,3 +175,16 @@ body {
     @apply text-left shadow-none py-2 px-4
     border-l-4 border-white bg-green-500 bg-green-500 opacity-75;
 }
+
+
+.tabs-custom {
+    @apply block w-full text-left rounded my-2 px-7 py-3 text-xs font-medium uppercase leading-tight transition duration-300 ease-in-out;
+}
+
+.tabs-custom:hover {
+    @apply bg-green-600 text-white;
+}
+
+.tabs-custom:focus {
+    @apply outline-none ring-2 ring-green-500;
+}

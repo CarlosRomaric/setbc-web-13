@@ -251,6 +251,9 @@ Route::name('backend.')->group(function () {
             Route::get('/{year}/edit', [YearController::class, 'edit'])->name('years.edit');
             Route::post('/{year}/update', [YearController::class, 'update'])->name('years.update');
             Route::delete('/{year}', [YearController::class, 'destroy'])->name('years.delete');
+            
+            Route::get('/{year}/purchase/index', [YearController::class, 'purchaseIndex'])->name('years.purchases.index');
+            Route::get('/{year}/depotventes', [YearController::class, 'depotventes'])->name('years.depotventes');
         });
 
         Route::prefix('cooperatives')->group(function() {
