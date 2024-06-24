@@ -35,6 +35,9 @@ class Year extends Resource
         'id',
     ];
 
+    public static $group = 'Compagne';
+
+
     /**
      * Get the fields displayed by the resource.
      *
