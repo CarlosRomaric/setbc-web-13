@@ -54,7 +54,12 @@ class Year extends Resource
 
             Text::make('Name')->nullable(),
 
-            Number::make('Price')->sortable()->step('0.01'),
+            Number::make('Price')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable()
+                ->step('0.01'),
 
             Number::make('Tare')->sortable(),
 
