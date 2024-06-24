@@ -61,7 +61,11 @@ class Farmer extends Resource
     
             Text::make('Civility')->nullable(),
     
-            Text::make('Phone')->sortable(),
+            Text::make('Phone')
+            ->displayUsing(function($value){
+                return formatPhoneNumber($value);
+            })
+            ->sortable(),
     
             Text::make('Other Phone')->sortable()->nullable(),
     
