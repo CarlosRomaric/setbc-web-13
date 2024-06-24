@@ -17,7 +17,7 @@ class Purchase extends Model
 
     public function paiementFaileds()
     {
-        return $this->hasMany(PaiementFailed::class,'reference');
+        return $this->hasMany(PaiementFailed::class,'reference','reference');
     }
 
     public function getPurchaseTypeAttribute()

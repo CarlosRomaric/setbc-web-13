@@ -71,6 +71,8 @@ class PaiementFailed extends Resource
             Text::make('Type', 'type')
                 ->sortable()
                 ->rules('required', 'max:25', 'string'),
+
+            BelongsTo::make('Purchase','purchase'),
                 
             Text::make('Reference', 'reference')
                 ->sortable()
