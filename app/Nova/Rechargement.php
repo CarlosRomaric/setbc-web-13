@@ -81,9 +81,9 @@ class Rechargement extends Resource
                 ->sortable(),
     
                 Text::make('PJ', 'pj')
-                ->displayUsing(function ($value) {
-                    return "<span><a href='/storage/{$value}' target='_blank'>
-                                <img src='/storage/{$value}' width='100' height='100' alt='PJ'>
+                ->displayUsing(function ($pj) {
+                    return "<span><a href='/storage/{$pj}' target='_blank'>
+                                <img src='/storage/{$pj}' width='100' height='100' alt='PJ'>
                             </a></span>";
                 })->asHtml(),
     
