@@ -53,7 +53,7 @@ class Purchase extends Resource
 
             BelongsTo::make('Farmer', 'farmer', 'App\Nova\Farmer')->searchable()->sortable(),
     
-            BelongsTo::make('User', 'user', 'App\Nova\User')->sortable(),
+            BelongsTo::make('User', 'user', 'App\Nova\User')->searchable()->sortable(),
     
             Text::make('Amount Push')->sortable(),
     
