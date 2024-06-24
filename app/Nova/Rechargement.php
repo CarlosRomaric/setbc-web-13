@@ -7,6 +7,7 @@ use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\BelongsTo;
+use App\Nova\Filters\RechargementByType;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 
@@ -127,7 +128,9 @@ class Rechargement extends Resource
      */
     public function filters(Request $request)
     {
-        return [];
+        return [
+            new RechargementByType()
+        ];
     }
 
     /**
