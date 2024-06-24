@@ -24,7 +24,7 @@ class RechargementByType extends Filter
      */
     public function apply(Request $request, $query, $value)
     {
-        return $query->where('type',$value);
+        return $query->where('type',$value)->orderByDesc('created_at');
     }
 
     /**
