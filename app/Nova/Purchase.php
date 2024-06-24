@@ -9,6 +9,7 @@ use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\HasMany;
 use App\Nova\Filters\PurchaseDate;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Carbon\Carbon;
 
 class Purchase extends Resource
 {

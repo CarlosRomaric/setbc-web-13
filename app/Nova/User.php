@@ -13,6 +13,7 @@ use Laravel\Nova\Fields\HasMany;
 use App\Nova\Filters\UserType;
 
 use Laravel\Nova\Fields\BelongsTo;
+use Carbon\Carbon;
 
 class User extends Resource
 {

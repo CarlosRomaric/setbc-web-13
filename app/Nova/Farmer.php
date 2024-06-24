@@ -7,6 +7,7 @@ use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\HasMany;
 
 use Laravel\Nova\Fields\Text;
+use Carbon\Carbon;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 

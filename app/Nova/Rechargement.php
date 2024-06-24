@@ -10,6 +10,7 @@ use Laravel\Nova\Fields\BelongsTo;
 use App\Nova\Filters\RechargementByType;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Carbon\Carbon;
 
 class Rechargement extends Resource
 {
@@ -79,9 +80,11 @@ class Rechargement extends Resource
                 ->nullable()
                 ->sortable(),
     
-            Text::make('Created At', 'created_at')
-                ->nullable()
-                ->sortable(),
+                Text::make('Created At', 'created_at')
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
     
             Text::make('Updated At', 'updated_at')
                 ->nullable()
