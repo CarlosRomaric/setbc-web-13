@@ -62,10 +62,11 @@ class Farmer extends Resource
             Text::make('Civility')->nullable(),
     
             Text::make('Phone')
-            ->displayUsing(function($value){
-                return formatPhoneNumber($value);
-            })
-            ->sortable(),
+            ->displayUsing(function ($phoneNumber) {
+                // Check if the phone number starts with "99"
+                $color = (strpos($phoneNumber, '99') === 0) ? 'grey' : 'black';
+                return "<span style='color: {$color};'>{$phoneNumber}</span>";
+            })->asHtml(),
     
             Text::make('Other Phone')->sortable()->nullable(),
     
@@ -73,7 +74,11 @@ class Farmer extends Resource
     
             Text::make('Sub Prefecture')->sortable()->nullable(),
     
-            Text::make('Birthday')->sortable()->nullable(),
+            Text::make('Birthday')
+            ->displayUsing(function ($createdAt) {
+                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            })
+            ->sortable()->nullable(),
     
             Text::make('Birth Place')->sortable()->nullable(),
     
