@@ -80,8 +80,12 @@ class Rechargement extends Resource
                 ->nullable()
                 ->sortable(),
     
-            Text::make('PJ', 'pj')
-                ->sortable(),
+                Text::make('PJ', 'pj')
+                ->displayUsing(function ($value) {
+                    return "<span><a href='/storage/{$value}' target='_blank'>
+                                <img src='/storage/{$value}' width='100' height='100' alt='PJ'>
+                            </a></span>";
+                })->asHtml(),
     
             Text::make('Status', 'status')
                 // ->options([
