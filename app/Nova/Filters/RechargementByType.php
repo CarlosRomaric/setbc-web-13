@@ -37,7 +37,7 @@ class RechargementByType extends Filter
     {
         return [
             'BANQUE'=>'BANQUE',
-            'POA'=>'POS'
+            'POS'=>'POS'
         ];
     }
 }
