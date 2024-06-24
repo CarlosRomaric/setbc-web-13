@@ -61,7 +61,8 @@ class Year extends Resource
                 ->sortable()
                 ->step('0.01'),
 
-            Number::make('Tare')->sortable(),
+            Number::make('Tare')
+                ->sortable(),
 
             Number::make('Push Percent')->nullable(),
 
@@ -75,9 +76,19 @@ class Year extends Resource
 
             Text::make('Year End At')->sortable(),
 
-            Number::make('Yield')->sortable()->step('0.01'),
+            Number::make('Yield')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable()
+                ->step('0.01'),
 
-            Number::make('Min Weight')->sortable()->step('0.01'),
+            Number::make('Min Weight')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable()
+                ->step('0.01'),
 
             Number::make('Max Weight')->sortable()->step('0.01'),
 
@@ -95,9 +106,17 @@ class Year extends Resource
             
             Text::make('Updated At')->sortable(),
 
-            Number::make('Tolerance Min Chargement')->sortable(),
+            Number::make('Tolerance Min Chargement')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable(),
 
-            Number::make('Tolerance Max Chargement')->sortable(),
+            Number::make('Tolerance Max Chargement')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable(),
 
             Text::make('CCC Id')->nullable(),
             HasMany::make("Purchases")

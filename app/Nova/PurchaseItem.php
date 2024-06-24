@@ -54,9 +54,17 @@ class PurchaseItem extends Resource
     
             Text::make('Code')->sortable(),
     
-            Number::make('Weight')->sortable()->step('0.01'),
+            Number::make('Weight')
+            ->displayUsing(function($value){
+                return number_format($value,2,"."," ");
+            })
+            ->sortable()->step('0.01'),
     
-            Number::make('Amount')->sortable()->step('0.01'),
+            Number::make('Amount')
+            ->displayUsing(function($value){
+                return number_format($value,2,"."," ");
+            })
+            ->sortable()->step('0.01'),
     
             Text::make('Created At', 'created_at')
                 ->sortable()

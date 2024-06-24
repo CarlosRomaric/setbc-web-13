@@ -68,9 +68,15 @@ class Rechargement extends Resource
                 ->sortable(),
     
             Number::make('Amount', 'amount')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
                 ->sortable(),
     
             Number::make('Supply Amount', 'supply_amount')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
                 ->nullable()
                 ->sortable(),
     

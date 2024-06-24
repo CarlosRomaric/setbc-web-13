@@ -56,7 +56,11 @@ class Purchase extends Resource
     
             BelongsTo::make('User', 'user', 'App\Nova\User')->searchable()->sortable(),
     
-            Text::make('Amount Push')->sortable(),
+            Text::make('Amount Push')
+            ->displayUsing(function($value){
+                return number_format($value,2,"."," ");
+            })
+            ->sortable(),
     
             Text::make('Latitude')->nullable()->hideFromIndex(),
     

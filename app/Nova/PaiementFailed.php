@@ -70,6 +70,9 @@ class PaiementFailed extends Resource
             //     ->rules('required', 'max:15', 'string'),
     
             Text::make('Amount', 'amount')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
                 ->sortable()
                 ->rules('required', 'max:25', 'string'),
     
