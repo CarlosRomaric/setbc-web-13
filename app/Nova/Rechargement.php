@@ -137,7 +137,7 @@ class Rechargement extends Resource
     public function cards(Request $request)
     {
         return [
-            new Rechargement(),
+            new NewRechargement(),
             new SumRechargement()
         ];
     }
