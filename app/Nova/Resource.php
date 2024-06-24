@@ -17,7 +17,7 @@ abstract class Resource extends NovaResource
      */
     public static function indexQuery(NovaRequest $request, $query)
     {
-        return $query->orderByDesc('created_at');
+        return $query;
     }
 
     /**
