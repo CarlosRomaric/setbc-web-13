@@ -10,6 +10,7 @@ use Laravel\Nova\Fields\HasMany;
 use App\Nova\Filters\PurchaseDate;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Carbon\Carbon;
+use App\Nova\Metrics\NewPurchases;
 
 class Purchase extends Resource
 {
@@ -97,7 +98,9 @@ class Purchase extends Resource
      */
     public function cards(Request $request)
     {
-        return [];
+        return [
+            new Purchases()
+        ];
     }
 
     /**

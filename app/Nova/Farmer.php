@@ -76,7 +76,7 @@ class Farmer extends Resource
     
             Text::make('Birthday')
             ->displayUsing(function ($createdAt) {
-                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                return Carbon::parse($createdAt)->format('d/m/Y');
             })
             ->sortable()->nullable(),
     
@@ -94,7 +94,9 @@ class Farmer extends Resource
                 return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
             }),
     
-            Text::make('Updated At')->sortable(),
+            Text::make('Updated At')
+            ->hideFromIndex()
+            ->sortable(),
             HasMany::make('Purchase')
         ];
     }
