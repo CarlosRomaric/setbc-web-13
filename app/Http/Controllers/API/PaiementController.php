@@ -33,7 +33,7 @@ class PaiementController extends Controller
      */
     public function failed(Request $request)
     {
-        $data = PaiementFailed::where('user_id', '=', $request->user()->id)
+        $data = PaiementFailed::with('purchase.purchaseItems')->where('user_id', '=', $request->user()->id)
     		->isUnPaid()
     		->orderBy('created_at')
             ->get();

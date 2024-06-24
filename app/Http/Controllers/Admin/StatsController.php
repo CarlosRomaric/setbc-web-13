@@ -14,7 +14,7 @@ use App\Models\PaiementFailed;
 use App\Actions\GetSelectedYear;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
-
+use Log;
 
 class StatsController extends Controller
 {
@@ -526,9 +526,9 @@ class StatsController extends Controller
     
         // Get the total weight from the result
         $totalWeight = $result[0]->TotalWeight ?? 0;
-    
+        Log::info("total weight: ". $totalWeight);
         // Round up the total weight and return it
-        return ceil($totalWeight);
+        return $totalWeight;
     }
 
     public function calculateActualStock(){

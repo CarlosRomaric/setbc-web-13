@@ -1,4 +1,11 @@
 <?php return array (
+  'arkaitzgarro/elastic-apm-laravel' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'AG\\ElasticApmLaravel\\ServiceProvider',
+    ),
+  ),
   'barryvdh/laravel-dompdf' => 
   array (
     'providers' => 

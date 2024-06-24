@@ -64,7 +64,7 @@
                         name="amount" 
                         id="solde" 
                         type="text"
-                        maxlength="8"
+                        maxlength="9"
                         placeholder="Montant"  
                         oninput="this.value = this.value.replace(/[^0-9]/g, '');"
                        
