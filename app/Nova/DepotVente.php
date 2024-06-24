@@ -40,7 +40,31 @@ class DepotVente extends Resource
     public function fields(Request $request)
     {
         return [
-            ID::make(__('ID'), 'id')->sortable(),
+            ID::make('ID', 'id')->sortable(),
+            
+            BelongsTo::make('Agribusiness'),
+
+            BelongsTo::make('farmer'),
+    
+            BelongsTo::make('purchase'),
+    
+            Text::make('Due Date', 'due_date')
+                ->sortable()
+                ->rules('required', 'date'),
+    
+            Text::make('Created At', 'created_at')
+                ->onlyOnDetail()
+                ->sortable()
+                ->nullable(),
+    
+            Text::make('Updated At', 'updated_at')
+                ->onlyOnDetail()
+                ->sortable()
+                ->nullable(),
+    
+            Text::make('Status', 'status')
+                ->sortable()
+                ->nullable(),
         ];
     }
 
