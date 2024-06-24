@@ -34,7 +34,7 @@ class PaiementFailed extends Resource
      * @var array
      */
     public static $search = [
-        'id',
+        'id','refence','sender','receiver'
     ];
 
     public static $group = 'Achats';
