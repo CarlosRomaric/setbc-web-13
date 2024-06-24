@@ -86,7 +86,9 @@ class Agribusiness extends Resource
                 ->displayUsing(function ($createdAt) {
                     return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
                 }),
-            Text::make('Updated At')->sortable(),
+            Text::make('Updated At')
+                ->hideFromIndex()
+                ->sortable(),
             HasMany::make('Users')
         ];
     }
