@@ -58,7 +58,11 @@ class Rechargement extends Resource
                 ->sortable(),
     
             Text::make('Date', 'date')
-                ->sortable(),
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
+                
     
             Text::make('Title', 'title')
                 ->sortable(),
