@@ -60,7 +60,7 @@ class Rechargement extends Resource
             Text::make('Date', 'date')
                 ->sortable()
                 ->displayUsing(function ($createdAt) {
-                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                    return Carbon::parse($createdAt)->format('d/m/Y');
                 }),
                 
     
