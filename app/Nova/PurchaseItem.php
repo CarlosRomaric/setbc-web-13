@@ -72,7 +72,9 @@ class PurchaseItem extends Resource
                     return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
             }),
             
-            Text::make('Updated At')->sortable(),
+            Text::make('Updated At')
+            ->hideFromIndex()
+            ->sortable(),
         ];
     }
 
