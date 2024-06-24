@@ -81,7 +81,8 @@ class PaiementFailed extends Resource
     
             Text::make('Reason', 'reason')
                 ->nullable()
-                ->rules('nullable', 'string'),
+                ->rules('nullable', 'string')
+                ->hideFromIndex(),
     
             BelongsTo::make('user'),
     
