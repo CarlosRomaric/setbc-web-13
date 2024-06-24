@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Number;
+use Laravel\Nova\Fields\BelongsTo;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 
@@ -48,9 +49,8 @@ class Rechargement extends Resource
             Text::make('Reference', 'reference')
                 ->nullable()
                 ->sortable(),
-    
-            Text::make('User ID', 'user_id')
-                ->sortable(),
+
+            BelongsTo::make('User'),
     
             Text::make('Autor', 'autor')
                 ->sortable(),
