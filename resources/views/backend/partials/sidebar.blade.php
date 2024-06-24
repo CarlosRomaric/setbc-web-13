@@ -1,6 +1,5 @@
 
 
-
 <!-- NAV -->
 <nav class="absolute md:relative w-64 transform -translate-x-full md:translate-x-0 h-screen overflow-y-scroll bg-customPrimary-normal transition-all duration-300" :class="{'-translate-x-full': !navOpen}">
     <div class="flex flex-col justify-between h-full">
@@ -21,9 +20,6 @@
             @endcanany
             @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())
                
-           
-            
-          
 				<div class="block" x-data="{open: false}">
                     <div @click="open = !open" class="flex items-center justify-between hover:bg-customPrimary-light text-white hover:text-white {{ (request()->is('alertes*')) ? ' bg-customPrimary-light text-white' : '' }} cursor-pointer py-2.5 px-2 rounded">
                         <div class="flex items-center space-x-2">

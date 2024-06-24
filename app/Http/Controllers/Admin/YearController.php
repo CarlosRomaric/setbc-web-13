@@ -51,4 +51,35 @@ class YearController extends Controller
         return back();
     }
 
+
+    public function show($id)
+    {
+        $year = Year::find($id);
+            view()->share('campagne', $year);
+        $data = [
+            'year'=>$year
+        ];
+        return view('backend.year.show', $data);
+    }
+
+    public function purchaseIndex($id)
+    {
+        $year = Year::find($id);
+        view()->share('campagne', $year);
+        $data = [
+            'year'=>$year
+        ];
+        return view('backend.year.purchases.index', $data);   
+    }
+
+    public function depotventes($id)
+    {
+        $year = Year::find($id);
+        view()->share('campagne', $year);
+        $data = [
+            'year'=>$year
+        ];
+        return view('backend.year.depotventes.depotVentesTable', $data);   
+    }
+
 }

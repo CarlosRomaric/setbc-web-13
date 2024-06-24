@@ -230872,3 +230872,14 @@ body {
   }
 }
 
+.tabs-custom {
+    @apply block w-full text-left rounded my-2 px-7 py-3 text-xs font-medium uppercase leading-tight transition duration-300 ease-in-out;
+}
+
+.tabs-custom:hover {
+    @apply bg-customPrimary-light text-white;
+}
+
+.tabs-custom:focus {
+    @apply outline-none ring-2 ring-green-500;
+}
