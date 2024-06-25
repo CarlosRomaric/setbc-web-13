@@ -11,6 +11,7 @@ use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\BelongsTo;
 use Carbon\Carbon;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use App\Nova\Metrics\PaiementFailed as PFM;
 
 class PaiementFailed extends Resource
 {
@@ -124,7 +125,9 @@ class PaiementFailed extends Resource
      */
     public function cards(Request $request)
     {
-        return [];
+        return [
+            new PFM
+        ];
     }
 
     /**
