@@ -10,6 +10,8 @@ use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\Date;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\BelongsTo;
+use Laravel\Nova\Fields\HasMany;
+
 use Carbon\Carbon;
 
 class Chargement extends Resource
@@ -128,6 +130,8 @@ class Chargement extends Resource
                 })
                 ->sortable()
                 ->nullable(),
+            
+            HasMany::make('ChargementItems')
         ];
     }
 
