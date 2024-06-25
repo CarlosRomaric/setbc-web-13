@@ -35,6 +35,9 @@ class DepotVente extends Resource
         'id',
     ];
 
+    public static $group = 'Achats';
+
+
     /**
      * Get the fields displayed by the resource.
      *
