@@ -166,48 +166,51 @@ class AgribusinessTable extends DataTableComponent
 
     public function query(): Builder
     {
-        
         $this->delegation_id = session()->get('delegation_id');
+        $this->delegation_id = is_null($this->delegation_id) ? auth()->user()->delegation_id : $this->delegation_id;
     
-    	$this->delegation_id = is_null($this->delegation_id)==true ? auth()->user()->delegation_id : $this->delegation_id ;
+        $isAdminOrSpecialRole = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent();
+        $isDelegationIdEmpty = is_null($this->delegation_id) || $this->delegation_id == "";
     
-        if((auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) && is_null($this->delegation_id) || $this->delegation_id==""):
-			
-            return Agribusiness::query()
-                ->orderByDesc('created_at')
-                ->with('delegation','users')
+        $query = Agribusiness::query()
+            ->orderByDesc('created_at')
+            ->with(['delegation', 'users']);
+    
+        if ($isAdminOrSpecialRole && $isDelegationIdEmpty) {
+            $query->when($this->getFilter('search'), function ($query, $search) {
+                $query->where(function($query) use ($search) {
+                    $query->where('reference', 'like', $search.'%')
+                        ->orWhere('phone', 'like', $search.'%')
+                        ->orWhere('name', 'like', $search.'%')
+                        ->orWhere('sigle', 'like', $search.'%')
+                        ->orWhere('city', 'like', $search.'%')
+                        ->orWhere('departement', 'like', $search.'%')
+                        ->orWhere('address', 'like', $search.'%')
+                        ->orWhere('sms_amount', 'like', $search.'%')
+                        ->orWhereHas('delegation', function ($q) use ($search) {
+                            $q->where('delegation_name', 'like', $search.'%');
+                        });
+                });
+            });
+        } else {
+            $query->where('delegation_id', '=', $this->delegation_id)
                 ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('reference', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('name', 'like', '%'.$search.'%');
-                    $query->orWhere('sigle', 'like', '%'.$search.'%');
-                    $query->orWhere('city', 'like', '%'.$search.'%');
-                    $query->orWhere('departement', 'like', '%'.$search.'%');
-                    $query->orWhere('address', 'like', '%'.$search.'%');
-                    $query->orWhere('sms_amount', 'like', '%'.$search.'%');
-                    $query->orWhereHas('delegation',function ($q) use ($search) {
-                        $q->where('delegation_name', 'like', '%'.$search.'%');
+                    $query->where(function($query) use ($search) {
+                        $query->where('reference', 'like', $search.'%')
+                            ->orWhere('phone', 'like', $search.'%')
+                            ->orWhere('name', 'like', $search.'%')
+                            ->orWhere('sigle', 'like', $search.'%')
+                            ->orWhere('city', 'like', $search.'%')
+                            ->orWhere('departement', 'like', $search.'%')
+                            ->orWhere('address', 'like', $search.'%')
+                            ->orWhere('sms_amount', 'like', $search.'%')
+                            ->orWhereHas('delegation', function ($q) use ($search) {
+                                $q->where('delegation_name', 'like', $search.'%');
+                            });
                     });
                 });
-        else:
-            
-            return Agribusiness::query()
-                ->orderByDesc('created_at')
-                ->with('delegation')
-                ->where('delegation_id', '=', $this->delegation_id)
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('reference', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('name', 'like', '%'.$search.'%');
-                    $query->orWhere('sigle', 'like', '%'.$search.'%');
-                    $query->orWhere('city', 'like', '%'.$search.'%');
-                    $query->orWhere('departement', 'like', '%'.$search.'%');
-                    $query->orWhere('address', 'like', '%'.$search.'%');
-                    $query->orWhere('sms_amount', 'like', '%'.$search.'%');
-                    $query->orWhereHas('delegation',function ($q) use ($search) {
-                        $q->where('delegation_name', 'like', '%'.$search.'%');
-                    });
-                });
-        endif;
+        }
+    
+        return $query;
     }
 }
