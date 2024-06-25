@@ -2,6 +2,7 @@
 
 namespace App\Models;
 use Log;
+use App\Http\Clients\PushClient;
 
 class DelegueSave extends Model
 {
@@ -43,6 +44,19 @@ class DelegueSave extends Model
         curl_close($curl);
 
         return json_decode($resp);
+    }
+
+    public static function retry($data)
+    {
+        $push_client = new PushClient();
+        $result = $push_client->delegueSave($data);
+        return $result;
+    }
+
+
+    public function agribusienss()
+    {
+        return $this->belongsTo(Agribusiness::class);
     }
 
 }
