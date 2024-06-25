@@ -169,8 +169,6 @@ class AgribusinessTable extends DataTableComponent
     public function query(): Builder
     {
         $this->delegation_id = session()->get('delegation_id');
-        
-    	//$this->delegation_id = is_null($this->delegation_id)==true ? '' : $this->delegation_id ;
     
         $isAdminOrSpecialRole = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent();
         $isDelegationIdEmpty = is_null($this->delegation_id) || $this->delegation_id == "";

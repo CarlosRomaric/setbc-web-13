@@ -58,10 +58,12 @@ class AgribusinessController extends Controller
 
         $this->agribusiness = $agribusiness;
         $this->year = (new GetSelectedYear)->run();
-        $this->year_id = $this->year->id;
+        $this->year_id = $this->year->id;   
 
         session()->put('agribusiness_id', $agribusiness->id);
 
+       
+        //dd($this->agribusiness->id, session()->get('agribusiness_id'));
         return view('backend.agribusiness.show', [
             'data' => $this->formatData()
         ]);

@@ -1,0 +1,204 @@
+$(document).ready(function() {
+    // Afficher le message de chargement
+    $('#loading-message-total-weight').html('Chargement en cours...');
+
+    // Faire la requête AJAX
+    $.ajax({
+        url: '/calculate-total-purchase-weight',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-total-weight').html(data.result + ' T');
+
+            // Masquer le message de chargement
+            $('#loading-message-total-weight').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    // Afficher le message de chargement
+    $('#loading-message-bags').html('<button class="class="custom-loader""></button>Chargement en cours...');
+
+    // Faire la requête AJAX
+    $.ajax({
+        url: '/calculate-number-bags',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('.result-bags-container').html(data.result);
+
+            // Masquer le message de chargement
+            $('.loading-message-bags').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('.loading-messages-total-purchases').html('Chargement en cours...');
+
+    // Faire la requête AJAX
+
+    $.ajax({
+        url: '/calculate-total-purchases',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('.result-container-total-purchases').html(data.result);
+
+            // Masquer le message de chargement
+            $('.loading-messages-total-purchases').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('#loading-total-purchases-day-weight').html('Chargement en cours ....');
+
+    $.ajax({
+        url: '/calculate-total-purchases-day',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-total-purchases-day-weight').html(data.result + ' T');
+
+            // Masquer le message de chargement
+            $('#loading-messages-total-purchases-day-weight').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('#loading-total-purchases-month-weight').html('Chargement en cours ....');
+
+    $.ajax({
+        url: '/calculate-total-purchases-month',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-total-purchases-month-weight').html(data.result + ' T');
+
+            // Masquer le message de chargement
+            $('#loading-messages-total-purchases-month-weight').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('#loading-messages-achat-attentude').html('Chargement en cours ...');
+   
+    $.ajax({
+        url: '/calculate-achat-attendue',
+        method: 'GET',
+        dataType: 'json',
+        success: function(data) {
+            // Mettre à jour le conteneur du résultat avec les données reçues
+            $('#result-container-achat-attendue').html(data.result + ' <sup><small>%</small></sup><small>&nbsp;</small>');
+
+            // Masquer le message de chargement
+            $('#loading-messages-achat-attentude').hide();
+        },
+        error: function(error) {
+            console.error('Erreur :', error);
+        }
+    });
+
+    $('.loading-messages-total-stock').html('Chargement en Cours ...')
+    $.ajax({
+        url:'/calculate-total-purchase-weight',
+        method: 'GET',
+        dataType:'json',
+        success: function(data){
+            $('.result-container-total-stock').html(data.result + '<small>&nbsp; T</small>');
+            $('.loading-messages-total-stock').hide();
+        }
+    });
+
+    $('.loading-messages-actual-stock').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-actual-stock',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-actual-stock').html(data.result + '<small>&nbsp; T</small>');
+                $('.loading-messages-actual-stock').hide();
+            }
+    });
+
+    $('.loading-messages-stock-paiement-failed').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-stock-paiement-failed',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-stock-paiement-failed').html(data.result + '<small>&nbsp; T</small>');
+                $('.loading-messages-stock-paiement-failed').hide();
+            }
+    });
+
+    $('.loading-messages-amount-paiement-failed').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-amount-paiement-failed',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-amount-paiement-failed').html(data.result + '<small>&nbsp; FCFA</small>');
+                $('.loading-messages-amount-paiement-failed').hide();
+            }
+    });
+
+    $('.loading-messages-stock-depot-vente').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-stock-depot-vente',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-stock-depot-vente').html(data.result + '<small>&nbsp; T</small>');
+                $('.loading-messages-stock-depot-vente').hide();
+            }
+    });
+
+    $('.loading-messages-amount-depot-vente').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-amount-depot-vente',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-amount-depot-vente').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.loading-messages-amount-depot-vente').hide();
+            }
+    });
+
+    $('.loading-messages-amount-paid-card').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-amount-paid-card',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-amount-paid-card').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.loading-messages-amount-paid-card').hide();
+            }
+    });
+
+    $('.loading-messages-amount-paid-cash').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-amount-paid-cash',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs">  FCFA</small>');
+                $('.loading-messages-amount-paid-cash').hide();
+            }
+    });
+
+});
