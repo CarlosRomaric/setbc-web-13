@@ -26,7 +26,6 @@ class RechargementBank extends Value
     public function ranges()
     {
         return [
-            30 => __('30 Days'),
             'TODAY' => __('Today'),
             30 => __('30 Days'),
             60 => __('60 Days'),
