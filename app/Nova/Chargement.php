@@ -131,7 +131,7 @@ class Chargement extends Resource
                 ->sortable()
                 ->nullable(),
             
-            HasMany::make('ChargementItems')
+            HasMany::make('ChargementItems','ChargementItems')
         ];
     }
 
