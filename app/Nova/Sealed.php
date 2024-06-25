@@ -34,6 +34,9 @@ class Sealed extends Resource
         'code'
     ];
 
+    public static $group = 'Compagne';
+
+
     /**
      * Get the fields displayed by the resource.
      *

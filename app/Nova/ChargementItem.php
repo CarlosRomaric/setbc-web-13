@@ -52,11 +52,9 @@ class ChargementItem extends Resource
             ID::make('ID', 'id')->sortable(),
             
             BelongsTo::make('chargements'),
+
+            BelongsTo::make('Storage'),
     
-            Text::make('Storage ID', 'storage_id')
-                ->sortable()
-                ->rules('required', 'max:36', 'string'),
-            
             BelongsTo::make('user'),
             
             BelongsTo::make('Sealed')->searchable(),
