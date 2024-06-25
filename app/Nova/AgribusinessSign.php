@@ -7,6 +7,7 @@ use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Carbon\Carbon;
+use App\Nova\Actions\ReplayCreationCooperative;
 
 class AgribusinessSign extends Resource
 {
@@ -140,6 +141,8 @@ class AgribusinessSign extends Resource
      */
     public function actions(Request $request)
     {
-        return [];
+        return [
+            new ReplayCreationCooperative
+        ];
     }
 }
