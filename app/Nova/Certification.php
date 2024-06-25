@@ -62,7 +62,7 @@ class Certification extends Resource
                     return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
                 }),
 
-            DateTime::make('Updated At', 'updated_at')
+            Text::make('Updated At', 'updated_at')
                 ->sortable()
                 ->nullable()
                 ->hideFromIndex()
