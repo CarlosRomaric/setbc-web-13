@@ -11,7 +11,7 @@ use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\BelongsTo;
 use Carbon\Carbon;
 
-class ChargementItems extends Resource
+class ChargementItem extends Resource
 {
     /**
      * The model the resource corresponds to.
