@@ -5,7 +5,8 @@ namespace App\Nova;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
-
+use Laravel\Nova\Fields\BelongsTo;
+use Carbon\Carbon;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 class Certification extends Resource
@@ -58,7 +59,7 @@ class Certification extends Resource
                 ->sortable()
                 ->rules('required')
                 ->displayUsing(function ($createdAt) {
-                    return \Carbon\Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
                 }),
 
             DateTime::make('Updated At', 'updated_at')
@@ -66,7 +67,7 @@ class Certification extends Resource
                 ->nullable()
                 ->hideFromIndex()
                 ->displayUsing(function ($updatedAt) {
-                    return $updatedAt ? \Carbon\Carbon::parse($updatedAt)->format('d/m/Y H:i:s') : '';
+                    return $updatedAt ? Carbon::parse($updatedAt)->format('d/m/Y H:i:s') : '';
                 }),
         ];
     }
