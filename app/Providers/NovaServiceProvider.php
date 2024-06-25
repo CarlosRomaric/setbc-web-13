@@ -9,7 +9,12 @@ use Laravel\Nova\NovaApplicationServiceProvider;
 use Log;
 use App\Nova\Metrics\DemandeCooperative;
 use App\Nova\Metrics\DemandeDelegue;
+use App\Nova\Metrics\NewRechargement;
+use App\Nova\Metrics\NewPurchases;
+use App\Nova\Metrics\PurchaseSum;
+use App\Nova\Metrics\SumRechargement;
 use App\Nova\Metrics\RechargementBank;
+
 
 class NovaServiceProvider extends NovaApplicationServiceProvider
 {
@@ -63,7 +68,11 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
         return [
             new DemandeCooperative,
             new DemandeDelegue,
-            new RechargementBank
+            new RechargementBank,
+            new NewPurchases,
+            new PurchaseSum,
+            new RechargementBank,
+            new SumRechargement
         ];
     }
 
