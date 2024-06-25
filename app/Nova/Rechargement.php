@@ -10,7 +10,7 @@ use Laravel\Nova\Fields\BelongsTo;
 use App\Nova\Filters\RechargementByType;
 use App\Nova\Metrics\NewRechargement;
 use App\Nova\Metrics\SumRechargement;
-
+use App\Nova\Actions\ReplayRechargement;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Carbon\Carbon;
 
@@ -103,6 +103,7 @@ class Rechargement extends Resource
                 }),
     
             Text::make('Updated At', 'updated_at')
+                ->hideFromIndex()
                 ->nullable()
                 ->sortable(),
     
@@ -174,6 +175,8 @@ class Rechargement extends Resource
      */
     public function actions(Request $request)
     {
-        return [];
+        return [
+            new ReplayRechargement
+        ];
     }
 }

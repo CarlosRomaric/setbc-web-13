@@ -4,28 +4,26 @@ namespace App\Nova;
 
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
-use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Fields\Text;
-use Laravel\Nova\Fields\Number;
-use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\BelongsTo;
-use Carbon\Carbon;
 
-class ChargementItems extends Resource
+use Laravel\Nova\Http\Requests\NovaRequest;
+
+class Storage extends Resource
 {
     /**
      * The model the resource corresponds to.
      *
      * @var string
      */
-    public static $model = \App\Models\ChargementItem::class;
+    public static $model = \App\Models\Storage::class;
 
     /**
      * The single value that should be used to represent the resource when being displayed.
      *
      * @var string
      */
-    public static $title = 'id';
+    public static $title = 'name';
 
     /**
      * The columns that should be searched.
@@ -34,6 +32,8 @@ class ChargementItems extends Resource
      */
     public static $search = [
         'id',
+        'name',
+        'town'
     ];
 
     /**
@@ -42,41 +42,43 @@ class ChargementItems extends Resource
      * @param  \Illuminate\Http\Request  $request
      * @return array
      */
-
-     public static $group = 'Chargements';
-
-    
     public function fields(Request $request)
     {
         return [
-            ID::make('ID', 'id')->sortable(),
-            
-            BelongsTo::make('chargements'),
-    
-            Text::make('Storage ID', 'storage_id')
+            ID::make(__('ID'), 'id')->sortable(),
+
+            BelongsTo::make('Agribusiness', 'agribusiness', \App\Nova\Agribusiness::class)
                 ->sortable()
-                ->rules('required', 'max:36', 'string'),
-            
-            BelongsTo::make('user'),
-    
-            Text::make('Sealed ID', 'sealed_id')
+                ->nullable()
+                ->rules('nullable'),
+
+            Text::make('Name', 'name')
                 ->sortable()
-                ->rules('required', 'max:36', 'string'),
-    
-            Number::make('Weight', 'weight')
+                ->rules('required', 'max:255'),
+
+            Text::make('Description', 'description')
                 ->sortable()
-                ->rules('required', 'numeric'),
-    
-                Text::make('Created At', 'created_at')
+                ->nullable()
+                ->rules('nullable'),
+
+            Text::make('Town', 'town')
                 ->sortable()
+                ->rules('required', 'max:255'),
+
+            Text::make('Created At', 'created_at')
+                ->sortable()
+                ->nullable()
                 ->displayUsing(function ($createdAt) {
-                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                    return $createdAt ? \Carbon\Carbon::parse($createdAt)->format('d/m/Y H:i:s') : '';
                 }),
-    
+
             Text::make('Updated At', 'updated_at')
-                ->onlyOnDetail()
                 ->sortable()
-                ->nullable(),
+                ->nullable()
+                ->hideFromIndex()
+                ->displayUsing(function ($updatedAt) {
+                    return $updatedAt ? \Carbon\Carbon::parse($updatedAt)->format('d/m/Y H:i:s') : '';
+                }),
         ];
     }
 

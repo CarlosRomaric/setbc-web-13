@@ -10,6 +10,8 @@ use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\Date;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\BelongsTo;
+use Laravel\Nova\Fields\HasMany;
+
 use Carbon\Carbon;
 
 class Chargement extends Resource
@@ -64,14 +66,8 @@ class Chargement extends Resource
             //     ->rules('max:36', 'nullable', 'string'),
 
             BelongsTo::make('User'),
-    
-            Text::make('Speculation ID', 'speculation_id')
-                ->sortable()
-                ->rules('required', 'max:36', 'string'),
-    
-            Text::make('Year ID', 'year_id')
-                ->sortable()
-                ->rules('required', 'max:36', 'string'),
+            Belongsto::make('Speculation'),
+            BelongsTo::make('Year'),
     
             Text::make('Quantity', 'quantity')
                 ->displayUsing(function($value){
@@ -117,10 +113,8 @@ class Chargement extends Resource
                 ->sortable()
                 ->nullable()
                 ->rules('max:255', 'nullable', 'string'),
-    
-            Text::make('Certification ID', 'certification_id')
-                ->sortable()
-                ->rules('required', 'max:36', 'string'),
+
+            BelongsTo::make('certification'),
     
             Text::make('End Chargement', 'end_chargement')
                 ->displayUsing(function ($value) {
@@ -128,6 +122,8 @@ class Chargement extends Resource
                 })
                 ->sortable()
                 ->nullable(),
+            
+            HasMany::make('ChargementItems')
         ];
     }
 
