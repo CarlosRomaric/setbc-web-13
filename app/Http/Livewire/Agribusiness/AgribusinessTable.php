@@ -181,7 +181,7 @@ class AgribusinessTable extends DataTableComponent
             $query->when($this->getFilter('search'), function ($query, $search) {
                 $query->where(function($query) use ($search) {
                     $query->where('reference', 'like', $search.'%')
-                        ->orWhere('phone', 'like', $search.'%')
+                        ->orWhere('phone', 'like', str_replace(' ','',$search).'%')
                         ->orWhere('name', 'like', $search.'%')
                         ->orWhere('sigle', 'like', $search.'%')
                         ->orWhere('city', 'like', $search.'%')
@@ -198,7 +198,7 @@ class AgribusinessTable extends DataTableComponent
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function($query) use ($search) {
                         $query->where('reference', 'like', $search.'%')
-                            ->orWhere('phone', 'like', $search.'%')
+                            ->orWhere('phone', 'like', str_replace(' ','',$search).'%')
                             ->orWhere('name', 'like', $search.'%')
                             ->orWhere('sigle', 'like', $search.'%')
                             ->orWhere('city', 'like', $search.'%')
