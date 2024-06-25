@@ -34,6 +34,8 @@ class Certification extends Resource
         'name','code'
     ];
 
+    public static $group = 'Compagne';
+
     /**
      * Get the fields displayed by the resource.
      *
