@@ -67,11 +67,7 @@ class Chargement extends Resource
 
             BelongsTo::make('User'),
             Belongsto::make('Speculation'),
-
-    
-            Text::make('Year ID', 'year_id')
-                ->sortable()
-                ->rules('required', 'max:36', 'string'),
+            BelongsTo::make('Year'),
     
             Text::make('Quantity', 'quantity')
                 ->displayUsing(function($value){
