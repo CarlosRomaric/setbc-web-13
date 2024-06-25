@@ -113,10 +113,8 @@ class Chargement extends Resource
                 ->sortable()
                 ->nullable()
                 ->rules('max:255', 'nullable', 'string'),
-    
-            Text::make('Certification ID', 'certification_id')
-                ->sortable()
-                ->rules('required', 'max:36', 'string'),
+
+            BelongsTo::make('certification'),
     
             Text::make('End Chargement', 'end_chargement')
                 ->displayUsing(function ($value) {
