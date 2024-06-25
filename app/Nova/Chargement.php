@@ -66,10 +66,8 @@ class Chargement extends Resource
             //     ->rules('max:36', 'nullable', 'string'),
 
             BelongsTo::make('User'),
-    
-            Text::make('Speculation ID', 'speculation_id')
-                ->sortable()
-                ->rules('required', 'max:36', 'string'),
+            Belongsto::make('Speculation'),
+
     
             Text::make('Year ID', 'year_id')
                 ->sortable()
