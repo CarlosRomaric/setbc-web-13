@@ -19,6 +19,8 @@ class AgribusinessTable extends DataTableComponent
 {
     use LivewireAlert;
 
+    public $delegation_id;
+
     protected $listeners = ['refreshList' => 'query'];
 
     public array $sortNames = [
@@ -168,8 +170,8 @@ class AgribusinessTable extends DataTableComponent
     {
         
         $this->delegation_id = session()->get('delegation_id');
-    
-    	$this->delegation_id = is_null($this->delegation_id)==true ? auth()->user()->delegation_id : $this->delegation_id ;
+        
+    	//$this->delegation_id = is_null($this->delegation_id)==true ? '' : $this->delegation_id ;
     
         if((auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) && is_null($this->delegation_id) || $this->delegation_id==""):
 			

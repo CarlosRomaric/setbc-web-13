@@ -112,4 +112,9 @@ return [
 
     'password_timeout' => 10800,
 
+    'keys' => [
+        'public' => env('OAUTH_PUBLIC_KEY', storage_path('oauth-public.key')),
+        'private' => env('OAUTH_PRIVATE_KEY', storage_path('oauth-private.key')),
+    ],
+
 ];
