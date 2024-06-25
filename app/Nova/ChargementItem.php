@@ -58,7 +58,9 @@ class ChargementItem extends Resource
                 ->rules('required', 'max:36', 'string'),
             
             BelongsTo::make('user'),
-    
+            
+            BelongsTo::make('speculation'),
+            
             Text::make('Sealed ID', 'sealed_id')
                 ->sortable()
                 ->rules('required', 'max:36', 'string'),
