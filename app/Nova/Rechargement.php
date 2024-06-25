@@ -8,8 +8,11 @@ use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\BelongsTo;
 use App\Nova\Filters\RechargementByType;
+use App\Nova\Metrics\NewRechargement;
+use App\Nova\Metrics\SumRechargement;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Carbon\Carbon;
 
 class Rechargement extends Resource
 {
@@ -57,20 +60,34 @@ class Rechargement extends Resource
                 ->sortable(),
     
             Text::make('Date', 'date')
-                ->sortable(),
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y');
+                }),
+                
     
             Text::make('Title', 'title')
                 ->sortable(),
     
             Number::make('Amount', 'amount')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
                 ->sortable(),
     
             Number::make('Supply Amount', 'supply_amount')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
                 ->nullable()
                 ->sortable(),
     
-            Text::make('PJ', 'pj')
-                ->sortable(),
+                Text::make('PJ', 'pj')
+                ->displayUsing(function ($pj) {
+                    return "<span><a href='/storage/{$pj}' target='_blank'>
+                                <img src='/storage/{$pj}' width='100' height='100' alt='PJ'>
+                            </a></span>";
+                })->asHtml(),
     
             Text::make('Status', 'status')
                 // ->options([
@@ -79,9 +96,11 @@ class Rechargement extends Resource
                 ->nullable()
                 ->sortable(),
     
-            Text::make('Created At', 'created_at')
-                ->nullable()
-                ->sortable(),
+                Text::make('Created At', 'created_at')
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
     
             Text::make('Updated At', 'updated_at')
                 ->nullable()
@@ -117,7 +136,10 @@ class Rechargement extends Resource
      */
     public function cards(Request $request)
     {
-        return [];
+        return [
+            new NewRechargement(),
+            new SumRechargement()
+        ];
     }
 
     /**

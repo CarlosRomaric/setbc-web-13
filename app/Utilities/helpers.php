@@ -233,3 +233,34 @@ if (!function_exists('storeBase64ToImage')) {
         return $imagePath;
     }
 }
+
+if(!function_exists('formatPhoneNumber')){
+    function formatPhoneNumber($phoneNumber) {
+        // Remove any non-numeric characters
+        $cleaned = preg_replace('/[^0-9]/', '', $phoneNumber);
+    
+        // Remove country code if present
+        if (strpos($cleaned, '00225') === 0) {
+            $cleaned = substr($cleaned, 5);
+        } elseif (strpos($cleaned, '225') === 0) {
+            $cleaned = substr($cleaned, 3);
+        } elseif (strpos($cleaned, '225') === 0) {
+            $cleaned = substr($cleaned, 3);
+        } elseif (strpos($cleaned, '00225') === 0) {
+            $cleaned = substr($cleaned, 5);
+        }
+    
+        // Ensure the remaining number is exactly 10 digits
+        if (strlen($cleaned) == 10) {
+            return sprintf("%s %s %s %s %s",
+                substr($cleaned, 0, 2),
+                substr($cleaned, 2, 2),
+                substr($cleaned, 4, 2),
+                substr($cleaned, 6, 2),
+                substr($cleaned, 8, 2)
+            );
+        }
+    
+        return $phoneNumber; // Return the original number if it doesn't have 10 digits
+    }
+}

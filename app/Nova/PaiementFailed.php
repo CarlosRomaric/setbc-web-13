@@ -9,8 +9,9 @@ use Laravel\Nova\Fields\Textarea;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\BelongsTo;
-
+use Carbon\Carbon;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use App\Nova\Metrics\PaiementFailed as PFM;
 
 class PaiementFailed extends Resource
 {
@@ -34,7 +35,7 @@ class PaiementFailed extends Resource
      * @var array
      */
     public static $search = [
-        'id',
+        'id','reference','sender','receiver'
     ];
 
     public static $group = 'Achats';
@@ -55,22 +56,32 @@ class PaiementFailed extends Resource
                 ->sortable()
                 ->nullable()
                 ->rules('max:20', 'nullable', 'string'),
+            
+            BelongsTo::make('user')->searchable(),
+
     
-            Text::make('Sender', 'sender')
-                ->sortable()
-                ->rules('required', 'max:15', 'string'),
+            // Text::make('Sender', 'sender')
+            //     ->sortable()
+            //     ->rules('required', 'max:15', 'string'),
+            
+            BelongsTo::make('farmer')->searchable(),
     
-            Text::make('Receiver', 'receiver')
-                ->sortable()
-                ->rules('required', 'max:15', 'string'),
+            // Text::make('Receiver', 'receiver')
+            //     ->sortable()
+            //     ->rules('required', 'max:15', 'string'),
     
             Text::make('Amount', 'amount')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
                 ->sortable()
                 ->rules('required', 'max:25', 'string'),
     
             Text::make('Type', 'type')
                 ->sortable()
                 ->rules('required', 'max:25', 'string'),
+
+            BelongsTo::make('Purchase','purchase'),
                 
             Text::make('Reference', 'reference')
                 ->sortable()
@@ -79,9 +90,9 @@ class PaiementFailed extends Resource
     
             Text::make('Reason', 'reason')
                 ->nullable()
-                ->rules('nullable', 'string'),
+                ->rules('nullable', 'string')
+                ->hideFromIndex(),
     
-            BelongsTo::make('user'),
     
             Select::make('Status', 'status')
                 ->sortable()
@@ -94,8 +105,11 @@ class PaiementFailed extends Resource
                 ->rules('required', 'max:30', 'string'),
     
             Text::make('Created At', 'created_at')
-                ->onlyOnDetail()
-                ->sortable(),
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
+                
     
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()
@@ -111,7 +125,9 @@ class PaiementFailed extends Resource
      */
     public function cards(Request $request)
     {
-        return [];
+        return [
+            new PFM
+        ];
     }
 
     /**

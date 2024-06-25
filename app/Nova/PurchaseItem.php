@@ -9,6 +9,7 @@ use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\BelongsTo;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Carbon\Carbon;
 
 class PurchaseItem extends Resource
 {
@@ -53,13 +54,27 @@ class PurchaseItem extends Resource
     
             Text::make('Code')->sortable(),
     
-            Number::make('Weight')->sortable()->step('0.01'),
+            Number::make('Weight')
+            ->displayUsing(function($value){
+                return number_format($value,2,"."," ");
+            })
+            ->sortable()->step('0.01'),
     
-            Number::make('Amount')->sortable()->step('0.01'),
+            Number::make('Amount')
+            ->displayUsing(function($value){
+                return number_format($value,2,"."," ");
+            })
+            ->sortable()->step('0.01'),
     
-            Text::make('Created At')->sortable(),
-    
-            Text::make('Updated At')->sortable(),
+            Text::make('Created At', 'created_at')
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
+            
+            Text::make('Updated At')
+            ->hideFromIndex()
+            ->sortable(),
         ];
     }
 

@@ -4,6 +4,10 @@ namespace App\Nova;
 
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
+use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\BelongsTo;
+use Carbon\Carbon;
+
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 class DepotVente extends Resource
@@ -40,7 +44,32 @@ class DepotVente extends Resource
     public function fields(Request $request)
     {
         return [
-            ID::make(__('ID'), 'id')->sortable(),
+            ID::make('ID', 'id')->sortable(),
+            
+            BelongsTo::make('Agribusiness'),
+
+            BelongsTo::make('farmer'),
+    
+            BelongsTo::make('purchase'),
+    
+            Text::make('Due Date', 'due_date')
+                ->sortable()
+                ->rules('required', 'date'),
+    
+            Text::make('Created At', 'created_at')
+            ->sortable()
+            ->displayUsing(function ($createdAt) {
+                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
+    
+            Text::make('Updated At', 'updated_at')
+                ->onlyOnDetail()
+                ->sortable()
+                ->nullable(),
+    
+            Text::make('Status', 'status')
+                ->sortable()
+                ->nullable(),
         ];
     }
 

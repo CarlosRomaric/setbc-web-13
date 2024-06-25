@@ -9,6 +9,9 @@ use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\HasMany;
 use App\Nova\Filters\PurchaseDate;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Carbon\Carbon;
+use App\Nova\Metrics\NewPurchases;
+use App\Nova\Metrics\PurchaseSum;
 
 class Purchase extends Resource
 {
@@ -51,11 +54,21 @@ class Purchase extends Resource
 
             Text::make('Reference')->sortable(),
 
-            BelongsTo::make('Farmer', 'farmer', 'App\Nova\Farmer')->sortable(),
+            BelongsTo::make('Farmer', 'farmer', 'App\Nova\Farmer')->searchable()->sortable(),
     
-            BelongsTo::make('User', 'user', 'App\Nova\User')->sortable(),
+            BelongsTo::make('User', 'user', 'App\Nova\User')->searchable()->sortable(),
     
-            Text::make('Amount Push')->sortable(),
+            Text::make('Amount Push')
+            ->displayUsing(function($value){
+                return number_format($value,2,"."," ");
+            })
+            ->sortable(),
+
+            Text::make('Cash Amount','cash_amount')
+            ->displayUsing(function($value){
+                return number_format($value,2,"."," ");
+            })
+            ->sortable(),
     
             Text::make('Latitude')->nullable()->hideFromIndex(),
     
@@ -73,8 +86,12 @@ class Purchase extends Resource
     
             Text::make('Certifications')->nullable(),
     
-            Text::make('Created At')->sortable(),
-    
+            Text::make('Created At', 'created_at')
+            ->sortable()
+            ->displayUsing(function ($createdAt) {
+                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
+                
             Text::make('Updated At')->sortable()->hideFromIndex(),
             HasMany::make('PurchaseItems')
         ];
@@ -88,7 +105,11 @@ class Purchase extends Resource
      */
     public function cards(Request $request)
     {
-        return [];
+        return [
+            new NewPurchases(),
+            new PurchaseSum()
+
+        ];
     }
 
     /**

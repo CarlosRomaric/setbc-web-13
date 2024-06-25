@@ -6,8 +6,10 @@ use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Number;
+use Laravel\Nova\Fields\HasMany;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Carbon\Carbon;
 
 class Year extends Resource
 {
@@ -34,6 +36,9 @@ class Year extends Resource
         'id',
     ];
 
+    public static $group = 'Compagne';
+
+
     /**
      * Get the fields displayed by the resource.
      *
@@ -49,9 +54,15 @@ class Year extends Resource
 
             Text::make('Name')->nullable(),
 
-            Number::make('Price')->sortable()->step('0.01'),
+            Number::make('Price')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable()
+                ->step('0.01'),
 
-            Number::make('Tare')->sortable(),
+            Number::make('Tare')
+                ->sortable(),
 
             Number::make('Push Percent')->nullable(),
 
@@ -65,9 +76,19 @@ class Year extends Resource
 
             Text::make('Year End At')->sortable(),
 
-            Number::make('Yield')->sortable()->step('0.01'),
+            Number::make('Yield')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable()
+                ->step('0.01'),
 
-            Number::make('Min Weight')->sortable()->step('0.01'),
+            Number::make('Min Weight')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable()
+                ->step('0.01'),
 
             Number::make('Max Weight')->sortable()->step('0.01'),
 
@@ -77,15 +98,28 @@ class Year extends Resource
 
             Text::make('Code CCC')->nullable(),
 
-            Text::make('Created At')->sortable(),
-
+            Text::make('Created At', 'created_at')
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
+            
             Text::make('Updated At')->sortable(),
 
-            Number::make('Tolerance Min Chargement')->sortable(),
+            Number::make('Tolerance Min Chargement')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable(),
 
-            Number::make('Tolerance Max Chargement')->sortable(),
+            Number::make('Tolerance Max Chargement')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
+                ->sortable(),
 
             Text::make('CCC Id')->nullable(),
+            HasMany::make("Purchases")
         ];
     }
 

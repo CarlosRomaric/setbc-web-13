@@ -26,3 +26,11 @@ yarn-error.log
 /public/storage_backup/*
 /sonar/*
 .scannerwork/*
+bootstrap/cache/services.php
+bootstrap/cache/packages.php
+bootstrap/cache/livewire-components.php
+composer.lock
+composer.lock
+bootstrap/cache/livewire-components.php
+bootstrap/cache/packages.php
+bootstrap/cache/services.php

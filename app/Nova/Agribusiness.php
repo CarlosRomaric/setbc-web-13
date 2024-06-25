@@ -10,6 +10,7 @@ use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Carbon\Carbon;
 
 class Agribusiness extends Resource
 {
@@ -80,9 +81,14 @@ class Agribusiness extends Resource
 
             Number::make('Status')->sortable(),
 
-            Text::make('Created At')->sortable(),
-
-            Text::make('Updated At')->sortable(),
+            Text::make('Created At', 'created_at')
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
+            Text::make('Updated At')
+                ->hideFromIndex()
+                ->sortable(),
             HasMany::make('Users')
         ];
     }

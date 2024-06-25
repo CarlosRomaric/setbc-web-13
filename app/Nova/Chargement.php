@@ -10,6 +10,7 @@ use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\Date;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\BelongsTo;
+use Carbon\Carbon;
 
 class Chargement extends Resource
 {
@@ -73,10 +74,16 @@ class Chargement extends Resource
                 ->rules('required', 'max:36', 'string'),
     
             Text::make('Quantity', 'quantity')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
                 ->sortable()
                 ->rules('required', 'numeric'),
     
             Text::make('Load Quantity', 'load_quantity')
+                ->displayUsing(function($value){
+                    return number_format($value,2,"."," ");
+                })
                 ->sortable()
                 ->nullable()
                 ->rules('nullable', 'numeric'),
@@ -95,10 +102,11 @@ class Chargement extends Resource
                 ->default('En attente')
                 ->rules('required', 'max:50', 'string'),
     
-            Text::make('Created At', 'created_at')
-                ->onlyOnDetail()
+                Text::make('Created At', 'created_at')
                 ->sortable()
-                ->nullable(),
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
     
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()
@@ -115,6 +123,9 @@ class Chargement extends Resource
                 ->rules('required', 'max:36', 'string'),
     
             Text::make('End Chargement', 'end_chargement')
+                ->displayUsing(function ($value) {
+                    return Carbon::parse($value)->format('d/m/Y H:i:s');
+                })
                 ->sortable()
                 ->nullable(),
         ];

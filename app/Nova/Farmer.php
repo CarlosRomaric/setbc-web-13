@@ -7,6 +7,7 @@ use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\HasMany;
 
 use Laravel\Nova\Fields\Text;
+use Carbon\Carbon;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 
@@ -60,7 +61,12 @@ class Farmer extends Resource
     
             Text::make('Civility')->nullable(),
     
-            Text::make('Phone')->sortable(),
+            Text::make('Phone')
+            ->displayUsing(function ($phoneNumber) {
+                // Check if the phone number starts with "99"
+                $color = (strpos($phoneNumber, '99') === 0) ? 'grey' : 'black';
+                return "<span style='color: {$color};'>{$phoneNumber}</span>";
+            })->asHtml(),
     
             Text::make('Other Phone')->sortable()->nullable(),
     
@@ -68,7 +74,11 @@ class Farmer extends Resource
     
             Text::make('Sub Prefecture')->sortable()->nullable(),
     
-            Text::make('Birthday')->sortable()->nullable(),
+            Text::make('Birthday')
+            ->displayUsing(function ($createdAt) {
+                return Carbon::parse($createdAt)->format('d/m/Y');
+            })
+            ->sortable()->nullable(),
     
             Text::make('Birth Place')->sortable()->nullable(),
     
@@ -78,9 +88,15 @@ class Farmer extends Resource
     
             Text::make('Departement')->sortable()->nullable(),
             
-            Text::make('Created At')->sortable(),
+            Text::make('Created At', 'created_at')
+            ->sortable()
+            ->displayUsing(function ($createdAt) {
+                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
     
-            Text::make('Updated At')->sortable(),
+            Text::make('Updated At')
+            ->hideFromIndex()
+            ->sortable(),
             HasMany::make('Purchase')
         ];
     }

@@ -13,6 +13,7 @@ use Laravel\Nova\Fields\HasMany;
 use App\Nova\Filters\UserType;
 
 use Laravel\Nova\Fields\BelongsTo;
+use Carbon\Carbon;
 
 class User extends Resource
 {
@@ -85,6 +86,12 @@ class User extends Resource
     
             Boolean::make('First Activation')->sortable(),
             
+            Text::make('Created At', 'created_at')
+            ->sortable()
+            ->displayUsing(function ($createdAt) {
+                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+            }),
+
             // Text::make('created_at'),
             // Text::make('update_at'),
             HasMany::make('purchases')
