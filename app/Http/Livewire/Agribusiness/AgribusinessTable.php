@@ -172,7 +172,7 @@ class AgribusinessTable extends DataTableComponent
         $isAdminOrSpecialRole = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent();
         $isDelegationIdEmpty = is_null($this->delegation_id) || $this->delegation_id == "";
     
-        $query = Agribusiness::query()
+        $query = Agribusiness::query()->limit(10)
             ->orderByDesc('created_at')
             ->with(['delegation', 'users']);
     
