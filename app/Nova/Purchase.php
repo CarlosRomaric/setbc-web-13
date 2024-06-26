@@ -12,6 +12,8 @@ use Laravel\Nova\Http\Requests\NovaRequest;
 use Carbon\Carbon;
 use App\Nova\Metrics\NewPurchases;
 use App\Nova\Metrics\PurchaseSum;
+use App\Nova\Filters\UnpaidPurchases;
+use App\Nova\Actions\FailedPendingPaiement;
 
 class Purchase extends Resource
 {
@@ -93,7 +95,8 @@ class Purchase extends Resource
             }),
                 
             Text::make('Updated At')->sortable()->hideFromIndex(),
-            HasMany::make('PurchaseItems')
+            HasMany::make('PurchaseItems'),
+            HasMany::make('PaiementFaileds')
         ];
     }
 
@@ -121,7 +124,8 @@ class Purchase extends Resource
     public function filters(Request $request)
     {
         return [
-            new PurchaseDate
+            new PurchaseDate,
+            new UnpaidPurchases
         ];
     }
 
@@ -144,6 +148,8 @@ class Purchase extends Resource
      */
     public function actions(Request $request)
     {
-        return [];
+        return [
+            new FailedPendingPaiement
+        ];
     }
 }
