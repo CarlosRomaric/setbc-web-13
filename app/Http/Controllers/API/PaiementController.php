@@ -50,11 +50,15 @@ class PaiementController extends Controller
     	$errorReason = null;
         $data = null;
 
+        //purchase_type = "mixte" ou "total"
+        //amount_push
+        //amount_espece;
     	$paiementFailed = PaiementFailed::where('id', '=', $request->get('id'))->first();
 
-    	$amount = $paiementFailed->amount;
+    	$amount = $request->amount_push;
     	$posId = $paiementFailed->pos_id;
     	$senderNumber = $paiementFailed->sender;
+        $cash = $request->amount_espece;
 
     	try {
             $farmer = Farmer::where('phone', '=', $paiementFailed->receiver)->first();
@@ -70,7 +74,8 @@ class PaiementController extends Controller
 
         	$purchase = Purchase::with('farmer', 'purchaseItems')->where($paiementFailed->type == 'OFFLINE' ? 'reference_synchro' : 'reference', '=', $paiementFailed->reference)->first();
         	if ($purchase) {
-            	Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE']);
+
+            	Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE','amount_push'=>$amount,'cash_amount'=>$request->amount_espece]);
 
         		if ($paiementFailed->type == 'OFFLINE') {
             		PurchaseSms::where('reference', '=', $purchase->reference_synchro)->update([
