@@ -45,82 +45,88 @@ class PaiementController extends Controller
         ], 200);
     }
 
-	public function retry(Request $request)
+    public function retry(Request $request)
     {
-    	$errorReason = null;
+        $errorReason = null;
         $data = null;
-
-        //purchase_type = "mixte" ou "total"
-        //amount_push
-        //amount_espece;
-    	$paiementFailed = PaiementFailed::where('id', '=', $request->get('id'))->first();
-
-    	$amount = $request->amount_push;
-    	$posId = $paiementFailed->pos_id;
-    	$senderNumber = $paiementFailed->sender;
-        $cash = $request->amount_espece;
-
-    	try {
+    
+        // Retrieve the failed payment record
+        $paiementFailed = PaiementFailed::where('id', '=', $request->get('id'))->first();
+    
+        // Extract amount and POS details from request and failed payment record
+        $amount = $request->get('amount_push',$paiementFailed->amount);
+        $posId = $paiementFailed->pos_id;
+        $senderNumber = $paiementFailed->sender;
+        $cash = $request->get('amount_espece',0);
+    
+        try {
+            // Retrieve the farmer's identifier using the receiver's phone number
             $farmer = Farmer::where('phone', '=', $paiementFailed->receiver)->first();
-        	$data = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier,$paiementFailed->reference);
-
-        } catch(Exception $e) {
-        	$errorReason = $e->getMessage();
+            $data = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier, $paiementFailed->reference);
+    
+        } catch (Exception $e) {
+            $errorReason = $e->getMessage();
         }
-
-    	if (is_array($data) && $data['success']) {
-
-        	$reference = $data['data']['transactionId'];
-
-        	$purchase = Purchase::with('farmer', 'purchaseItems')->where($paiementFailed->type == 'OFFLINE' ? 'reference_synchro' : 'reference', '=', $paiementFailed->reference)->first();
-        	if ($purchase) {
-
-            	Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE','amount_push'=>$amount,'cash_amount'=>$request->amount_espece]);
-
-        		if ($paiementFailed->type == 'OFFLINE') {
-            		PurchaseSms::where('reference', '=', $purchase->reference_synchro)->update([
-            			'reference_panelys' => $reference,
-            			'status' => 'PAYE'
-            		]);
-            	}
+    
+        if (is_array($data) && $data['success']) {
+            $reference = $data['data']['transactionId'];
+    
+            // Retrieve the purchase associated with the failed payment reference
+            $purchase = Purchase::with('farmer', 'purchaseItems')
+                ->where($paiementFailed->type == 'OFFLINE' ? 'reference_synchro' : 'reference', '=', $paiementFailed->reference)
+                ->first();
+    
+            if ($purchase) {
+                // Update the purchase record with the new reference and status
+                $purchase->update([
+                    'reference' => $reference,
+                    'status' => 'PAYE',
+                    'amount_push' => $amount,
+                    'cash_amount' => $cash
+                ]);
+    
+                // Update the associated PurchaseSms record if the payment type is OFFLINE
+                if ($paiementFailed->type == 'OFFLINE') {
+                    PurchaseSms::where('reference', '=', $purchase->reference_synchro)->update([
+                        'reference_panelys' => $reference,
+                        'status' => 'PAYE'
+                    ]);
+                }
             }
-
-        	PaiementFailed::find($paiementFailed->id)->update(['status' => 'PAYE']);
-        	$paiementFailed->delete();
-
+    
+            // Update the failed payment record status and delete it
+            $paiementFailed->update(['status' => 'PAYE']);
+            $paiementFailed->delete();
+    
+            // Send a confirmation SMS to the farmer
             try {
-
                 $date = Carbon::now()->format('d/m/Y H:i');
-                $quantity = $purchase->purchaseItems->reduce(function($total, $item) {
-                    return $total + $item->weight;
-                }, 0);
-
-                $amount = $purchase->purchaseItems->reduce(function($total, $item) {
-                    return $total + $item->amount;
-                }, 0);
-
-                $addresses = [$purchase->farmer->phone, '0709851750','0502227585'];
-                $content = "Recu d'achat {$purchase->year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$purchase->user->lastname} {$purchase->user->firstname}";
-                //Sms::send($addresses, $content);
-            	SendSmsJob::dispatch($addresses, $content);
-
+                $quantity = $purchase->purchaseItems->sum('weight');
+                $totalAmount = $purchase->purchaseItems->sum('amount');
+    
+                $addresses = [$purchase->farmer->phone, '0709851750', '0502227585'];
+                $content = "Recu d'achat {$purchase->year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $totalAmount XOF\n Ref: $reference\n Date: $date\n Agent: {$purchase->user->lastname} {$purchase->user->firstname}";
+    
+                SendSmsJob::dispatch($addresses, $content);
+    
             } catch (Exception $e) {
                 Log::error($e->getMessage());
             }
-
-        	return response()->json([
-            	'success' => true,
-            	'message' => 'The transfer of UV to the farmer has been successfully completed.',
-            	'data' => $data['data']
-        	], 200);
+    
+            return response()->json([
+                'success' => true,
+                'message' => 'The transfer of UV to the farmer has been successfully completed.',
+                'data' => $data['data']
+            ], 200);
         }
-
-    	$paiementFailed->update(['reason' => (is_array($data) && is_array($data['data'])) ? (array_key_exists('msg', $data['data']) ? $data['data']['msg'] : $errorReason) : $errorReason]);
-
+    
+        // Update the failed payment record with the error reason
+        $paiementFailed->update(['reason' => is_array($data) && isset($data['data']['msg']) ? $data['data']['msg'] : $errorReason]);
+    
         return response()->json([
             'success' => false,
-            'message' => (is_array($data) && is_array($data['data'])) ? (array_key_exists('msg', $data['data']) ? $data['data']['msg'] : $errorReason) : $errorReason,
-    		'data' => (is_array($data) && is_array($data['data'])) ? $data : $errorReason,
+            'message' => is_array($data) && isset($data['data']['msg']) ? $data['data']['msg'] : $errorReason,
+            'data' => $data ?? $errorReason,
         ], 400);
     }
 
