@@ -37,6 +37,11 @@ class PushClient extends PushBaseClient
         return $this->postClient('/api/initDelgCreation',$data, $sendErrorMail);
     }
 
+    public function coopSave(array $data, bool $sendErrorMail = false): ?object
+    {
+        return $this->postClient('/api/initCoopCreation',$data,$sendErrorMail);
+    }
+
     public function calculateFeesByAccount(array $data, bool $sendErrorMail = false): ?object
     {
         return $this->postClient('/api/calculateFeesByAccount', $data, $sendErrorMail);

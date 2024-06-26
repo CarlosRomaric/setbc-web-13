@@ -2,6 +2,8 @@
 
 namespace App\Models;
 use Log;
+use App\Http\Clients\PushClient;
+
 class AgribusinessSign extends Model
 {
 
@@ -69,6 +71,12 @@ class AgribusinessSign extends Model
         return json_decode($resp);
     }
 
-    
+
+    public static function retry($data)
+    {
+        $push_client = new PushClient();
+        $result = $push_client->coopSave($data);
+        return $result;
+    }
 
 }
