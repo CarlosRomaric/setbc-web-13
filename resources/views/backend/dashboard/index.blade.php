@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('section-title') <b class="uppercase">Tableau de bord campagne / {{ $data['year_name'] }} / {{ $data['year'] }}</b> @endsection
+@section('section-title') <b class="uppercase">Tableau de bord / {{ $data['year_name'] }} / {{ $data['year'] }}</b> @endsection
 @section('content')
    <!-- STATISTICS -->
 
@@ -727,7 +727,7 @@
                                 <div class="col-md-6 w-full">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
                                     <h1 class="text-base font-semibold g-title-s loading-messages-total-stock">Chargement en cours ... <small>T</small></h1>
-                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"><small>T</small></h1>
+                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"><small>T</small></h1>    
                                 </div> 
                             </div>
                         </div>
