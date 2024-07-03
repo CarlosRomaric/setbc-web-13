@@ -86,7 +86,23 @@ class Analytics extends Model
 
     public function getDifferenceAttribute()
     {
-        return ((int)$this->rechargement_bank + (int)$this->rechargement_pos) - ((int)$this->cooperative_solde + (int)$this->solde_delegue + (int)$this->montant_push - (int)$this->offset);
+        // Debugging: Output values before calculation
+        $rechargement_bank = (int)$this->rechargement_bank;
+        $rechargement_pos = (int)$this->rechargement_pos;
+        $cooperative_solde = (int)$this->cooperative_solde;
+        $solde_delegue = (int)$this->solde_delegue;
+        $montant_push = (int)$this->montant_push;
+        $offset = (int)$this->offset;
+    
+        // Log or output the values for debugging
+        \Log::info("Rechargement Bank: $rechargement_bank");
+        \Log::info("Rechargement POS: $rechargement_pos");
+        \Log::info("Cooperative Solde: $cooperative_solde");
+        \Log::info("Solde Delegue: $solde_delegue");
+        \Log::info("Montant Push: $montant_push");
+        \Log::info("Offset: $offset");
+    
+        return ($rechargement_bank + $rechargement_pos) - ($cooperative_solde + $solde_delegue + $montant_push - $offset);
     }
 
     public function getOffsetAttribute()
