@@ -47,6 +47,8 @@ class Analytics extends Resource
 
             Text::make('reference')->sortable(),
 
+            Text::make('POS ID','pos_id'),
+
             Text::make('Name')->sortable(),
 
             Text::make('Sigle')->sortable(),
