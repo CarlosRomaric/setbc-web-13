@@ -36,6 +36,7 @@ class AnalystController extends Controller
      */
     public function index(Request $request)
     {
+
         $excludes =  config('testAccounts.agribusinesses');
 
         $offset = [
@@ -54,10 +55,15 @@ class AnalystController extends Controller
             foreach($agribusiness as $agri)
             {
                     $montant_recharge_bank = $this->getMontantRechargeParBank($agri->pos_id);
-                    $montant_push = $this->getMontantPush($agri);
                     $montant_recharge_pos = $this->getRechargementPos($agri->pos_id);
+
+                    var_dump($montant_recharge_bank);
+                    var_dump($montant_recharge_pos);
+                    $montant_push = $this->getMontantPush($agri);
                     $montant_total = $this->getMontantTotal($agri);
                     $this->getSoldePush($agri);
+                    dd($this->cooperative_solde);
+                    
                     $data = [
                         'id'=>$agri->id,
                         'sigle'=>$agri->sigle,
@@ -120,36 +126,38 @@ class AnalystController extends Controller
 
 
 
-public function getRechargementPos($pos_id)
-{
-    try {
-        // Create a comma-separated list of placeholders for the IN clause
-
-        // SQL query to get the sum of amount from t_va_transaction with sens='c' for multiple POS IDs
-        $query = "
-            SELECT pos_id, SUM(amount) as total_amount
-            FROM
-            t_va_transaction
-            left join t_virtual_account on t_va_transaction.account_va = t_virtual_account.`number`
-            WHERE pos_id = $pos_id
-            and t_va_transaction.sens='C'
-            and t_va_transaction.transaction_type = 8
-            group by pos_id;
-        ";
-
-        // Use Laravel's DB facade to execute the query with bindings
-        $results = DB::connection('mysql_push')->select($query);
-
-        if (!empty($results)) {
-            return $results[0]->total_amount;
-        } else {
-            Log::info("No records found for the specified POS IDs with sens='C'");
+    public function getRechargementPos($pos_id=null)
+    {
+        try {
+            // Import CSV and collect data
+            $data = collect($this->importCsv('app/pos.csv'));
+    
+            // Check if data is empty
+            if ($data->isEmpty()) {
+                throw new Exception("CSV data is empty.");
+            }
+    
+            // Filter data by pos_id
+            $result = $data->where('pos_id', $pos_id)->first();
+    
+            // Check if result is found
+            if (!$result) {
+                throw new Exception("No record found for pos_id: $pos_id");
+            }
+    
+            // Check if total_amount key exists
+            if (!isset($result['total_amount'])) {
+                throw new Exception("Key 'total_amount' not found in the result.");
+            }
+    
+            // Return the total_amount
+            return $result['total_amount'];
+        } catch (\Exception $e) {
+            // Log the exception message (you can log it to a file or any logging system)
+            // For simplicity, we are just returning the error message here
+            return 'Error: ' . $e->getMessage();
         }
-    } catch (\Exception $e) {
-        // Handle exceptions and return an error response
-        Log::info(json_encode($e));
     }
-}
 
 
 
@@ -163,36 +171,38 @@ public function getRechargementPos($pos_id)
     		->sum('amount');
     }
 
-    public function getMontantRechargeParBank($pos_id)
+    public function getMontantRechargeParBank($pos_id=null)
     {
         try {
-            // Create a comma-separated list of placeholders for the IN clause
-
-            // SQL query to get the sum of amount from t_va_transaction with sens='c' for multiple POS IDs
-            $query = "
-                SELECT p.id AS pos_id, SUM(vt.amount) AS total_amount
-                FROM t_pos AS p
-                JOIN t_pos_employee AS pe ON p.id = pe.pos_id
-                JOIN t_virtual_account AS va ON pe.virtual_account_id = va.id
-                JOIN t_va_transaction AS vt ON va.`number` = vt.account_va
-                WHERE p.id = $pos_id
-                AND vt.sens = 'C'
-                AND vt.creation_date >='2023-06-12 00:00:00'
-                AND vt.transaction_type = 12
-                GROUP BY p.id
-            ";
-
-            // Use Laravel's DB facade to execute the query
-            $results = DB::connection('mysql_push')->select($query, $pos_ids);
-
-            if ($results) {
-                return $results[0]->total_amount;
-            } else {
-                Log::info("No records found for the specified POS IDs with sens=\'c\'");
+            // Import CSV and collect data
+            $data = collect($this->importCsv('app/bank.csv'));
+    
+            // Check if data is empty
+            if ($data->isEmpty()) {
+                throw new Exception("CSV data is empty.");
             }
+    
+            // Filter data by pos_id
+            $result = $data->where('pos_id', $pos_id)->first();
+    
+            // Check if result is found
+            if (!$result) {
+                throw new Exception("No record found for pos_id: $pos_id");
+            }
+    
+            // Check if total_amount key exists
+            if (!isset($result['total_amount'])) {
+                throw new Exception("Key 'total_amount' not found in the result.");
+            }
+    
+            // Get the total_amount
+            $total_amount = $result['total_amount'];
+    
+            return $total_amount;
         } catch (\Exception $e) {
-            // Handle exceptions and return an error response
-            Log::info(json_encode($e));
+            // Log the exception message (you can log it to a file or any logging system)
+            // For simplicity, we are just returning the error message here
+            dd('Error: ' . $e->getMessage());
         }
     }
 
@@ -200,37 +210,29 @@ public function getRechargementPos($pos_id)
 
 
 
-    public function importCsv()
+    public function importCsv($path)
     {
-
+        $result = [];
+    
         // Open the CSV file for reading
-        $csvFile = fopen(storage_path('app/rechargements.csv'), 'r');
-
+        $csvFile = fopen(storage_path($path), 'r');
+    
         if ($csvFile !== false) {
+            // Get the header line
+            $header = fgetcsv($csvFile, 0, ';');
+    
             // Read each line of the CSV file
             while (($row = fgetcsv($csvFile, 0, ';')) !== false) {
-                // Extract the 'id' and 'amount' from the current row
-                $id = str_replace('.0','',trim($row[15]));
-
-                $amount = floatval(str_replace(array(',', ' '), '', $row[5])); // Remove commas and spaces, and convert to float
-
-                // Check if the 'id' is already in the associative array, and update the total amount
-                if (array_key_exists($id, $this->total_rechargement)) {
-                    $this->total_rechargement[$id] += $amount;
-                } else {
-                    // If 'id' is not in the associative array, create a new entry with the 'amount'
-                    $this->total_rechargement[$id] = $amount;
-                }
+                $result[] = array_combine($header, $row);
             }
-
+    
             // Close the CSV file
             fclose($csvFile);
-
         } else {
             echo "Failed to open CSV file.";
         }
-
-
+    
+        return $result;
     }
 
     public function getTransactions($agri)
