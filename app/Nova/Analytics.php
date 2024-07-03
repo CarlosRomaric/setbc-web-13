@@ -51,13 +51,13 @@ class Analytics extends Resource
 
             Text::make('Sigle')->sortable(),
 
-            Text::make('Solde Cooperative')->hideFromIndex(),
-
-            Text::make('Solde Delegue')->hideFromIndex(),
-
             Text::make('Rechargement Bank')->hideFromIndex(),
 
             Text::make('Rechargement Pos')->hideFromIndex(),
+
+            Text::make('Solde Cooperative')->hideFromIndex(),
+
+            Text::make('Solde Delegue')->hideFromIndex(),
 
             Text::make('Montant Push')->hideFromIndex(),
 
