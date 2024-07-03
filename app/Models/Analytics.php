@@ -86,7 +86,7 @@ class Analytics extends Model
 
     public function getDifferenceAttribute()
     {
-        return  ( (int)$this->rechargement_bank + $this->rechargement_pos ) - ( (int)$this->cooperative_solde + (int)$this->solde_delegue + (int)$this->montant_push - $this->offset );
+        return ((int)$this->rechargement_bank + (int)$this->rechargement_pos) - ((int)$this->cooperative_solde + (int)$this->solde_delegue + (int)$this->montant_push - (int)$this->offset);
     }
 
     public function getOffsetAttribute()
