@@ -125,7 +125,7 @@ class Analytics extends Model
     	if (!is_null($object_solde) && is_array($object_solde->object)) {
         	foreach ($object_solde->object as $data) {
         		if ($data->isManager) {
-            		$this->cooperative_solde = format_amount($data->balance);
+            		$this->cooperative_solde = $data->balance;
             	}else{
                     $this->solde_delegue += $data->balance;
                 }
