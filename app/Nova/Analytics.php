@@ -45,10 +45,6 @@ class Analytics extends Resource
         return [
             ID::make('id'),
 
-            Boolean::make('status'),
-
-            Text::make('difference'),
-
             Text::make('reference')->sortable(),
 
             Text::make('Name')->sortable(),
@@ -72,6 +68,10 @@ class Analytics extends Resource
             Text::make('Paiement En Attente')->hideFromIndex(),
 
             Text::make('Offset')->hideFromIndex(),
+
+            Boolean::make('status'),
+
+            Text::make('difference'),
 
 
 
