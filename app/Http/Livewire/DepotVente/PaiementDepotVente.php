@@ -160,9 +160,7 @@ class PaiementDepotVente extends ModalComponent
         
             if($this->soldeAgribusiness >0){
                 $purchase=Purchase::find($this->depotvente->purchase_id);
-
                 $this->amount_carte = str_replace(' ','',$this->cardAmount);
-                dd($this->amount_carte);
                 $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier,$purchase->reference);
               
 
