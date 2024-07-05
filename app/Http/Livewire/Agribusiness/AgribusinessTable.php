@@ -194,6 +194,12 @@ class AgribusinessTable extends DataTableComponent
                 });
             });
         } else {
+
+            if(is_null($this->delegation_id))
+            {
+                $this->delegation_id = auth()->user()->delegation->id;
+            }
+
             $query->where('delegation_id', '=', $this->delegation_id)
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function($query) use ($search) {
