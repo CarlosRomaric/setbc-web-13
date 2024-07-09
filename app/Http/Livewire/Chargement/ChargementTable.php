@@ -203,9 +203,13 @@ class ChargementTable extends DataTableComponent
                     //$linkFour =  route('backend.chargements.destroy', $row->id);
                 }
 
-           		if(Gate::check('CHARGEMENT EDITION') &&  $row->status=='En attente') {
+           		if(Gate::check('CHARGEMENT EDITION') &&  ($row->status=='En attente' || $row->status =='En pause')) {
            			$nameOne = "Modifier";
         		}
+
+                // if(Gate::check('CHARGEMENT EDITION') ) {
+                //     $nameOne = "Modifier";
+                // }
                 
                 //$linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));

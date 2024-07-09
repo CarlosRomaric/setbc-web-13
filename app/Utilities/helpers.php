@@ -72,13 +72,14 @@ if (!function_exists('checkCustomerExistsPush')) {
         $headers = [
         "Content-Type"=>"application/json",
         ];
+
         $data = [
             "username"=>"$username",
             "password"=>"$password"
         ];
 
         $resp = Http::withHeaders($headers)->post($url, $data);
-
+        //dd($resp);
         $token = json_decode($resp)->access_token;
 
 

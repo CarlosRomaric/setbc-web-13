@@ -87,6 +87,7 @@ Route::name('backend.')->group(function () {
         Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
         Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
 
+        
         Route::get('/calculate-total-purchase-weight', [StatsController::class,'calculateTotalPurchaseWeight']);
         Route::get('/calculate-amount-depot-vente', [StatsController::class,'calaulateTotalDepositSaleAmount']);
         Route::get('/calculate-stock-depot-vente', [StatsController::class,'calculateTotalPurchaseWeightSaleDeposit']);
@@ -102,6 +103,23 @@ Route::name('backend.')->group(function () {
         Route::get('/calculate-amount-paid-card', [StatsController::class,'calculateTotalPurchaseDelegateCard']);
         Route::get('/calculate-amount-paid-cash', [StatsController::class,'calculateAmountPaidInCash']);
         Route::get('/purchase-stats/{year}',[StatsController::class,'getPurchaseStats']);
+
+        
+        Route::get('/calculate-total-purchase-weight-year/{year}', [YearController::class,'calculateTotalPurchaseWeight']);
+        Route::get('/calculate-amount-depot-vente-year/{year}', [YearController::class,'calculateTotalDepositSaleAmount']);
+        Route::get('/calculate-stock-depot-vente-year/{year}', [YearController::class,'calculateTotalPurchaseWeightSaleDeposit']);
+        Route::get('/calculate-actual-stock-year/{year}', [YearController::class,'calculateActualStock']);
+        Route::get('/calculate-amount-paiement-failed-year/{year}', [YearController::class,'paiementFailedTotalAmount']);
+        Route::get('/calculate-stock-paiement-failed-year/{year}', [YearController::class,'calculateTotalPaiementFailedWeight']);
+        Route::get('/calculate-number-bags-year/{year}', [YearController::class,'calculateTotalnumberBags']);
+        Route::get('/calculate-total-purchases-year/{year}', [YearController::class,'calculateTotalPurchase']);
+        Route::get('/calculate-total-purchases-day-year/{year}', [YearController::class,'calculateTotalPurchaseWeightDay']);
+        Route::get('/calculate-total-purchases-month-year/{year}', [YearController::class,'calculateTotalPurchaseWeightMonth']);
+        Route::get('/calculate-achat-attendue-year/{year}', [YearController::class,'calculateTotalPurchaseWeightMonth']);
+        Route::get('/calculate-achat-attendue-year/{year}', [YearController::class,'calculateTotalPurchaseWeightMonth']);
+        Route::get('/calculate-amount-paid-card-year/{year}', [YearController::class,'calculateTotalPurchaseDelegateCard']);
+        Route::get('/calculate-amount-paid-cash-year/{year}', [YearController::class,'calculateAmountPaidInCash']);
+        Route::get('/total_stock_loading/{year}', [YearController::class, 'total_stock_loading']);
 
         Route::get('analyst',[AnalystController::class,'index']);
         Route::get('/cooperative/rejet',[LoginController::class,'reject']);
@@ -247,13 +265,20 @@ Route::name('backend.')->group(function () {
             Route::get('/{year}/activer', [YearController::class, 'enable'])->name('years.activer');
             Route::get('/create', [YearController::class, 'create'])->name('years.create');
             Route::post('/store', [YearController::class, 'store'])->name('years.store');
-            Route::get('/{year}/show', [YearController::class, 'show'])->name('years.show');
+            Route::get('/{campagne}/show', [YearController::class, 'show'])->name('years.show');
             Route::get('/{year}/edit', [YearController::class, 'edit'])->name('years.edit');
             Route::post('/{year}/update', [YearController::class, 'update'])->name('years.update');
             Route::delete('/{year}', [YearController::class, 'destroy'])->name('years.delete');
+            Route::get('/chargement-year/{year}', [YearController::class, 'chargement']);
+            Route::get('/{campagne}/purchase/index', [YearController::class, 'purchaseIndex'])->name('years.purchases.index');
+            Route::get('/{campagne}/paiementFailed', [YearController::class, 'paiement_failed'])->name('years.paiement_failed');
+            Route::get('/{campagne}/operation', [YearController::class,'operation'])->name('years.delegue.operation');
+            Route::get('/{campagne}/chargement', [YearController::class, 'chargement'])->name('years.chargement');
+            Route::get('/{campagne}/rechargement', [YearController::class, 'rechargement'])->name('years.rechargement');
+            Route::get('/{campagne}/rechargementPos', [YearController::class, 'rechargement_pos'])->name('years.rechargement_pos');
             
-            Route::get('/{year}/purchase/index', [YearController::class, 'purchaseIndex'])->name('years.purchases.index');
-            Route::get('/{year}/depotventes', [YearController::class, 'depotventes'])->name('years.depotventes');
+            Route::get('/{campagne}/depotventes', [YearController::class, 'depotventes'])->name('years.depotventes');
+            
         });
 
         Route::prefix('cooperatives')->group(function() {

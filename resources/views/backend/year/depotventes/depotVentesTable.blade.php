@@ -6,6 +6,9 @@
 @section('content')
 
 <div class="my-5">
+    <p class="my-5">
+        <b class="uppercase text-2xl">Liste des achats en dépôt vente</b>
+    </p>
     @livewire('year.depot-vente-table', ['year'=>$year])
 </div>
 
