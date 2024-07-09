@@ -78,14 +78,14 @@ class DepotVenteTable extends  DataTableComponent
         ];
    }
 
-
+   /*
    public function query(): Builder
    {
         return Depotvente::query()
         ->latest('created_at')
         ->where('status', 0)
         ->with('farmer', 'agribusiness', 'purchase')
-        ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+        ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
         ->whereHas('purchase', function($query) {
             // Filtrer par year_id dans la relation purchase
             $query->where('year_id', $this->year->id);
@@ -102,4 +102,34 @@ class DepotVenteTable extends  DataTableComponent
             });
         });
    }
+    */
+
+    public function query(): Builder
+{
+    return Depotvente::query()
+        ->latest('created_at')
+        ->where('status', 0)
+        ->with('farmer', 'agribusiness', 'purchase')
+        ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+        ->whereHas('purchase', function($query) {
+            // Filtrer par year_id dans la relation purchase
+            $query->where('year_id', $this->year->id);
+        })
+        ->whereHas('purchase.year', function($query) {
+            // Filtrer par speculation_id dans la relation year de purchase
+            $query->where('speculation_id', $this->year->speculation_id);
+        })
+        ->when($this->getFilter('search'), function($query, $search) {
+            $query->whereHas('farmer', function($query) use ($search) {
+                $query->where('lastname', 'like', '%'.$search.'%')
+                    ->orWhere('firstname', 'like', '%'.$search.'%')
+                    ->orWhere('phone', 'like', '%'.$search.'%')
+                    ->orWhere('civility', 'like', '%'.$search.'%');
+            });
+            $query->orWhereHas('purchase', function($query) use ($search) {
+                $query->where('reference', 'like', '%'.$search.'%');
+            });
+        });
+}
+
 }

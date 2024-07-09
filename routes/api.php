@@ -89,6 +89,7 @@ Route::prefix('v1/')->group(function () {
 	Route::get('farmers-archive', [FarmerArchiveController::class, 'index']);
 	Route::get('farmers-hash', [FarmerHashController::class, 'index']);
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
+    //Route::post('update-phone-farmer', [FarmerController::class, 'updatePhoneFarmer']);
 
     Route::get('purchases', [PurchaseController::class, 'index']);
     Route::middleware('custom_rate_limiter_sync')->post('purchase/store', [PurchaseController::class, 'store']);//TOMIGRATE

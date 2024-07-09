@@ -258,13 +258,13 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhere('amount','like','%'.$search.'%');
                        
                     })
-                    ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
-                        // Filtrer par plage de dates
-                        $query->whereBetween('created_at', [
-                            Carbon::parse($startDate)->startOfDay(),
-                            Carbon::parse($endDate)->endOfDay(),
-                        ]);
-                    })
+                    // ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
+                    //     // Filtrer par plage de dates
+                    //     $query->whereBetween('created_at', [
+                    //         Carbon::parse($startDate)->startOfDay(),
+                    //         Carbon::parse($endDate)->endOfDay(),
+                    //     ]);
+                    // })
                     ->fromAgribusinessAndBuyer();
  
                     if($this->selectedPayementMethod !=='tout'){
