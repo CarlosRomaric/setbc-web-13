@@ -665,8 +665,10 @@ class YearController extends Controller
     public function calculateActualStock($campagneId)
     {
         $totalPurchasesWeight = $this->calculateTotalPurchaseWeight($campagneId);
+        
         $totalStockLoading = $this->total_stock_loading($campagneId);
-        $actualStock = ($totalPurchasesWeight->original['result'] - $totalStockLoading) / 1000;
+       // dd($totalPurchasesWeight->original['result'] - $this->total_stock_loading($campagneId));
+        $actualStock = ($totalPurchasesWeight->original['result'] - $totalStockLoading);
         
         return response()->json(['result' => number_format($actualStock, 3)]);
     }
