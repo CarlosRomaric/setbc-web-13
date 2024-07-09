@@ -203,8 +203,10 @@ class PurchaseController extends Controller
     	$posId = $user->agribusiness->pos_id;
     	$senderNumber = $user->username_panelys;
 
+        $metadata = json_encode($purchase);
+
     	try {
-        	$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier,$reference);
+        	$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier,$reference,$metadata);
             Log::info(json_encode($result));
         } catch(Exception $e) {
         	$errorReason = $e->getMessage();

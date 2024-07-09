@@ -81,7 +81,7 @@ class Push
         }
     }
 
-	public function transferByMatricule($amount, $posId, $senderNumber, $matricule, $reference): array
+	public function transferByMatricule($amount, $posId, $senderNumber, $matricule, $reference,$metadata=null): array
     {
         try {
 
@@ -91,7 +91,8 @@ class Push
                 'posId' => $posId,
                 'senderNumber' => $senderNumber,
                 'matricule' => $matricule,
-                'partnerReference'=>$reference
+                'partnerReference'=>$reference,
+                'metadata'=>$metadata
             ];
             $response = $pushClient->transferByMatricule($data, true);
 
