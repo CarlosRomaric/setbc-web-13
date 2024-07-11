@@ -366,9 +366,9 @@ class YearTable extends DataTableComponent
                     }),
                 Column::make('Action(s)', 'id')
                     ->format(function($value, $column, $row) {
-
+                       /*
                         if (Gate::check('CAMPAGNE EDITION')) {
-
+                            $linkOne = "";
                             $nameTwo = "";
                             $linkTwo = "";
                             $nameOne = "";
@@ -386,9 +386,18 @@ class YearTable extends DataTableComponent
                                 $nameOne = "Modifier";
                             endif;
 
-                            return view('backend.year.actions', compact('nameOne','linkTwo','nameTwo','linkThree','nameThree', 'row'));
+                            //return view('backend.year.actions', compact('linkOne','nameOne','linkTwo','nameTwo','linkThree','nameThree', 'row'));
+                            
                         }
                         return null;
+                        */
+                        $linkTwo = route('backend.years.show', [$row->id]);
+                    
+                        $data = [
+                            'linkTwo'=>$linkTwo,
+                            'nameTwo'=>'Consulter'
+                        ];
+                        return view('backend.actions.buttons', $data);
                     })
             ];
         }

@@ -195,7 +195,7 @@ class YearController extends Controller
             $result = $total_bags->count() - $total_bags_chargements;
             return response()->json(['result' =>  $result]);
         }
-        elseif(!is_null(session()->get('agribusiness_id')) &&  auth()->user()->type=="CONSEIL")
+        elseif(auth()->user()->type=="CONSEIL")
         {
             $total_bags = 
             //Purchase::where('year_id', $year_id)
@@ -217,7 +217,7 @@ class YearController extends Controller
                 ->get();
            
             
-            $total_chargements = Chargement::with('user','chargementItems', 'year')
+             $total_chargements = Chargement::with('user','chargementItems', 'year')
                                                 ->where('status','Terminé')
                                                 ->whereHas('year', function ($query) use ($speculation_id) {
                                                     if($speculation_id!='tout'){
