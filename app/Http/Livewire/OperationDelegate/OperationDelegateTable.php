@@ -5,12 +5,50 @@ namespace App\Http\Livewire\OperationDelegate;
 use Livewire\Component;
 use App\Models\OperationsDelegate;
 use Illuminate\Database\Eloquent\Builder;
+use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class OperationDelegateTable extends DataTableComponent
 {
     protected string $tableName = 'operations_delegates';
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+    ];
+
+    public function exportSelected()
+    {
+        $data = $this->getDataForExcel();
+       
+        return Excel::download(new ExportExcel($data), 'document-operation-débit-crédit-'.date('d-m-Y-H-i-s').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        
+        if($this->query()->get()->count()>0){
+            foreach ($this->query()->get() as $row) {
+                $data[]= [
+                    'Libellé'=>$row->libelle,
+                    'Initiateur'=>$row->initiator->lastname.' '.$row->initiator->firstname,
+                    'Délégué'=>$row->delegue->firstname.'  '.$row->delegue->lastname,
+                    'Montant (FCFA)'=>$row->amount,
+                    'Date du rechargement'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+                  ];
+               }
+        }else{
+            $data[]= [
+                'Libellé'=>'',
+                'Initiateur'=>'',
+                'Délégué'=>'',
+                'Montant (FCFA)'=>'',
+                'Date du rechargement'=>'',
+              ];
+        }
+        return $data;
+    }
 
     public function columns(): array
     {
