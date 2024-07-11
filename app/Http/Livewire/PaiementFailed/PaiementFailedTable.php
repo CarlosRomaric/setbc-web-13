@@ -81,8 +81,10 @@ class PaiementFailedTable extends DataTableComponent
             }else{
                 $status = 'PAYE';
             }
+
             $data[] = [
-                'Date' => date_format_fr($row->created_at),  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                //'Date' => date_format_fr($row->created_at),  
+                'Date' => date('d-m-Y H:i:s', strtotime($row->created_at)),  
                 'Reference' => $row->reference,
                 'Mode de paiement' => $row->type.' '.$status,
                 'Expéditeur' => $numeroTelephoneFormate,
