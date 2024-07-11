@@ -192,10 +192,21 @@ class StatsController extends Controller
             $speculationCondition = '';
             $params = [];
 
+
             if ($speculation_id !== 'tout') {
-                $speculationCondition = 'AND years.speculation_id = ?';
+                $year = Year::where('speculation_id', $speculation_id)->where('state', 1)->first()->id;
+                $speculationCondition = 'AND years.speculation_id = ? AND year_id = ?';
                 $params[] = $speculation_id;
+                $params[] = $year;
+            } else {
+                $years = Year::where('state', 1)->get()->pluck('id')->toArray();
+                $years = array_map(function($year) {
+                    return '"' . $year . '"';
+                }, $years);
+                $year = implode(',', $years);
+                $speculationCondition = 'AND year_id in (' . $year . ')';
             }
+
 
             // Si l'utilisateur est un administrateur, développeur ou agent Panelys
             if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
@@ -251,7 +262,6 @@ class StatsController extends Controller
                     FROM purchase_items
                     JOIN purchases ON purchase_items.purchase_id = purchases.id
                     JOIN users ON purchases.user_id = users.id
-                    JOIN years ON purchases.year_id = years.id
                     WHERE users.agribusiness_id = ?
                     AND users.type = 'delegue'
                     $speculationCondition
