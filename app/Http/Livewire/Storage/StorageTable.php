@@ -34,7 +34,7 @@ class StorageTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-liste-magasins'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){
