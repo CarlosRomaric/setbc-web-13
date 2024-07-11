@@ -194,10 +194,10 @@ class StatsController extends Controller
 
 
             if ($speculation_id !== 'tout') {
-                $year = Year::where('speculation_id', $speculation_id)->where('state', 1)->first()->id;
+                
                 $speculationCondition = 'AND years.speculation_id = ? AND year_id = ?';
                 $params[] = $speculation_id;
-                $params[] = $year;
+                $params[] = $this->year_id;
             } else {
                 $years = Year::where('state', 1)->get()->pluck('id')->toArray();
                 $years = array_map(function($year) {
@@ -646,8 +646,9 @@ class StatsController extends Controller
     }
 
     public function calculateActualStock(){
-        $this->calculateTotalPurchaseWeight();
-        //dd($this->total_stock_loading());
+
+       
+        
         $actual_stock = ($this->total_purchases_weight - $this->total_stock_loading())/1000;
         
         return response()->json(['result' => number_format($actual_stock, 3)]);

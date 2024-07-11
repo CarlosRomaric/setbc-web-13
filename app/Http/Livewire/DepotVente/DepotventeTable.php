@@ -39,14 +39,21 @@ class DepotventeTable extends DataTableComponent
     public function getDataForExport()
     {
         $data = [];
-        
+        $statusPaiement ='';
         foreach ($this->query()->get() as $row) {
+            if($row->status =="1"){
+                $statusPaiement = "Paiement effectué";
+            }else{
+                $statusPaiement = "Paiement non effectué";
+            }
+
             $data[] = [
                 'Réference'=>$row->purchase->reference,
                 'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
                 'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0)).'  FCFA',
+                'Statut de paiement'=>$statusPaiement,
                 'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
