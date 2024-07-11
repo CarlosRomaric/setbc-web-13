@@ -40,7 +40,7 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock réel </p>
+                            <p class="text-xs  uppercase g">Stock Chargé </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
                                 
