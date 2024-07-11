@@ -9,6 +9,8 @@ use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Number;
 use Carbon\Carbon;
 use App\Nova\Actions\ReplayCreationDelegue;
+use App\Nova\Actions\ValidateDelegue;
+
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 class DelegueSave extends Resource
@@ -127,7 +129,8 @@ class DelegueSave extends Resource
     public function actions(Request $request)
     {
         return [
-            new ReplayCreationDelegue
+            new ReplayCreationDelegue,
+            new ValidateDelegue
         ];
     }
 }
