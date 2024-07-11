@@ -199,7 +199,7 @@ class StatsController extends Controller
             }else{
                 $years = Year::where('state',1)->get()->pluck('id')->toArray();
                 $years = array_map(function($year){
-                    return '"'.$year.'"';
+                    return "'".$year."'";
                 },$years);
                 $year = implode(',',$years);
                 $speculationCondition = ' And year_id in ('.$year.')';
