@@ -664,13 +664,13 @@ class StatsController extends Controller
             FROM purchase_items
             JOIN purchases ON purchase_items.purchase_id = purchases.id
             JOIN users ON purchases.user_id = users.id
+            JOIN years ON years.id = purchases.year_id 
             WHERE users.agribusiness_id = ?
             AND users.type = 'delegue'
             $speculationCondition
         ", $params);
+
         $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-
-
 
         $actual_stock = ($total_purchases_weight - $this->total_stock_loading())/1000;
         
