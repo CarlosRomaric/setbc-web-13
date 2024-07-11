@@ -193,8 +193,16 @@ class StatsController extends Controller
             $params = [];
 
             if ($speculation_id !== 'tout') {
-                $speculationCondition = 'AND years.speculation_id = ?';
+                $speculationCondition = 'AND years.speculation_id = ? and year_id = ?';
                 $params[] = $speculation_id;
+                $params[] = $this->year_id;
+            }else{
+                $years = Year::where('state',1)->get()->pluck('id')->toArray();
+                $years = array_map(function($year){
+                    return '"'.$year.'"';
+                },$years);
+                $year = implode(',',$years);
+                $speculationCondition = ' And year_id in ('.$year.')';
             }
 
             // Si l'utilisateur est un administrateur, développeur ou agent Panelys
@@ -207,7 +215,6 @@ class StatsController extends Controller
                         FROM purchase_items
                         JOIN purchases ON purchase_items.purchase_id = purchases.id
                         JOIN users ON purchases.user_id = users.id
-                        JOIN years ON purchases.year_id = years.id
                         WHERE users.agribusiness_id = ?
                         AND users.type = 'delegue'
                         $speculationCondition
@@ -636,9 +643,36 @@ class StatsController extends Controller
     }
 
     public function calculateActualStock(){
-        $this->calculateTotalPurchaseWeight();
-        //dd($this->total_stock_loading());
-        $actual_stock = ($this->total_purchases_weight - $this->total_stock_loading())/1000;
+
+        $speculation_id = session()->get('speculation_id', 'tout');
+
+        // Initialisation de la variable $total_purchases_weight à 0
+        $total_purchases_weight = 0;
+
+        // Construction de la condition pour le filtrage par speculation_id
+        $speculationCondition = '';
+        $params = [];
+
+        if ($speculation_id !== 'tout') {
+            $speculationCondition = 'AND years.speculation_id = ?';
+            $params[] = $speculation_id;
+        }
+
+        $params = array_merge([auth()->user()->agribusiness->id], $params);
+        $result = DB::select("
+            SELECT SUM(purchase_items.weight) as TotalWeight
+            FROM purchase_items
+            JOIN purchases ON purchase_items.purchase_id = purchases.id
+            JOIN users ON purchases.user_id = users.id
+            WHERE users.agribusiness_id = ?
+            AND users.type = 'delegue'
+            $speculationCondition
+        ", $params);
+        $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+
+
+
+        $actual_stock = ($total_purchases_weight - $this->total_stock_loading())/1000;
         
         return response()->json(['result' => number_format($actual_stock, 3)]);
 
