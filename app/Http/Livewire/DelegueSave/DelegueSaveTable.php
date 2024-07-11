@@ -51,7 +51,6 @@ class DelegueSaveTable extends DataTableComponent
             $data[]=[
                 'Matricule'=>''.$row->reference.'',
                 'Nom et Prénoms'=>$row->lastname.' '.$row->firstname,
-                'Email'=>$row->email,
                 'Contact'=>$row->phone,
                 'statut'=>$status,
                 'Date de creation'=>date('Y-m-d', strtotime($row->created_at)),
