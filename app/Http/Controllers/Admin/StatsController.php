@@ -1037,6 +1037,7 @@ class StatsController extends Controller
                 JOIN years ON purchases.year_id = years.id
                 WHERE purchases.year_id = ?
                 AND users.agribusiness_id = ?
+                AND status = 'PAYE'
                 $speculationCondition
             ", $params);
 
@@ -1058,6 +1059,8 @@ class StatsController extends Controller
                     JOIN years ON purchases.year_id = years.id
                     WHERE purchases.year_id = ?
                     AND users.agribusiness_id = ?
+                    AND status = 'PAYE'
+
                     $speculationCondition
                 ", $params);
 
@@ -1075,6 +1078,8 @@ class StatsController extends Controller
                     FROM purchases
                     JOIN years ON purchases.year_id = years.id
                     WHERE purchases.year_id = ?
+                    AND status = 'PAYE'
+
                     $speculationCondition
                 ", $params);
             }
