@@ -387,16 +387,17 @@ class PurchaseTable extends DataTableComponent
     private function applySelectedTypePurchaseFilter($query)
     {
         if ($this->selectedTypePurchase !== 'TOUT') {
+
             if ($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ') {
                 $query->where('status', 'PAYE')
                     ->with('depotventes')
-                    ->orWhereHas('depotventes', function ($query) {
+                    ->whereHas('depotventes', function ($query) {
                         $query->where('depotventes.status', 1);
                     });
             }
             if ($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE') {
                 $query->where('status', 'IMPAYE')
-                    ->orWhereNull('status');
+                    ->WhereNull('status');
             }
             if ($this->selectedTypePurchase == 'DEPOT VENTE') {
                 $query->with('depotventes')
