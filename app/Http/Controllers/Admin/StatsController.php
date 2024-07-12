@@ -1298,7 +1298,7 @@ class StatsController extends Controller
 
         $params = [$agribusinessId, $type, $origin];
 
-        $results = DB::select($query, $params);
+        $result = DB::select($query, $params);
 
         // Get the total weight from the result
         $paiementOfflineWeight = $result[0]->total_weight ?? 0;
