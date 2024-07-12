@@ -1276,6 +1276,20 @@ class StatsController extends Controller
 
     public function calculateWeightOfflinePurchases()
     {
+        $speculation_id = session()->get('speculation_id', 'tout');
+
+        if ($speculation_id !== 'tout') {
+            $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+            $speculationCondition = " And year_id = '".$this->year_id . "'";
+        }else{
+            $years = Year::where('state',1)->get()->pluck('id')->toArray();
+            $years = array_map(function($year){
+                return "'".$year."'";
+            },$years);
+            $year = implode(',',$years);
+            $speculationCondition = ' And year_id in ('.$year.')';
+        }
+
         $agribusinessId = auth()->user()->agribusiness->id;
         $type = 'delegue';
         $origin = 'OFFLINE';
@@ -1289,7 +1303,7 @@ class StatsController extends Controller
             purchases_with_user_ids AS (
                 SELECT id
                 FROM purchases
-                WHERE user_id IN (SELECT id FROM user_ids) AND origin = ?
+                WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? $speculationCondition
             )
             SELECT SUM(pi.weight) AS total_weight
             FROM purchase_items pi
@@ -1299,6 +1313,7 @@ class StatsController extends Controller
         $params = [$agribusinessId, $type, $origin];
 
         $result = DB::select($query, $params);
+
 
         // Get the total weight from the result
         $paiementOfflineWeight = $result[0]->total_weight ?? 0;
