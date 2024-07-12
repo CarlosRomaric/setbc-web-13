@@ -24,7 +24,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock total </p>
+                            <p class="text-xs  uppercase g">Stock Compagne </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
                                 
