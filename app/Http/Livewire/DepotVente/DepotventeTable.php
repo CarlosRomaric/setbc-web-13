@@ -30,6 +30,11 @@ class DepotventeTable extends DataTableComponent
         'exportSelected' => 'Export en excel',
     ];
 
+    public function mount()
+    {
+        $this->year = (new GetSelectedYear())->run();
+    }
+
     public function exportSelected()
     {
         $data = $this->getDataForExport();
@@ -150,26 +155,62 @@ class DepotventeTable extends DataTableComponent
     // }
 
     public function query():Builder{
+
+        $speculation_id = session()->get('speculation_id');
+
+        if ($speculation_id !== 'tout') {
+            $year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+
+            return Depotvente::query()
+            ->latest('created_at')
+            ->where('status',0)
+            ->with('farmer','agribusiness','purchase')
+            ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+            ->whereHas('purchase', function($query)use($year_id){
+                $query->where('year_id',$year_id);
+            })
+            ->when($this->getFilter('search'), function($query, $search){
+                $query->whereHas('farmer', function($query) use ($search){
+                    $query->where('lastname', 'like', '%'.$search.'%');
+                    $query->orWhere('firstname', 'like', '%'.$search.'%');
+                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                    $query->orWhere('civility', 'like', '%'.$search.'%');
+                });
+                $query->orWhereHas('purchase',function($query) use ($search){
+                    $query->where('reference','like', '%'.$search.'%');
+                });
+            }); 
+            
+
+
+
+
+        }else{
+            $years = Year::where('state',1)->get()->pluck('id')->toArray();
+
+            return Depotvente::query()
+            ->latest('created_at')
+            ->where('status',0)
+            ->with('farmer','agribusiness','purchase')
+            ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+            ->whereHas('purchase', function($query)use($years){
+                $query->whereIn('year_id',$years);
+            })
+            ->when($this->getFilter('search'), function($query, $search){
+                $query->whereHas('farmer', function($query) use ($search){
+                    $query->where('lastname', 'like', '%'.$search.'%');
+                    $query->orWhere('firstname', 'like', '%'.$search.'%');
+                    $query->orWhere('phone', 'like', '%'.$search.'%');
+                    $query->orWhere('civility', 'like', '%'.$search.'%');
+                });
+                $query->orWhereHas('purchase',function($query) use ($search){
+                    $query->where('reference','like', '%'.$search.'%');
+                });
+            }); 
         
-        return Depotvente::query()
-                ->latest('created_at')
-                ->where('status',0)
-                ->with('farmer','agribusiness','purchase')
-                ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
-                ->whereHas('purchase', function($query){
-                })
-                ->when($this->getFilter('search'), function($query, $search){
-                    $query->whereHas('farmer', function($query) use ($search){
-                        $query->where('lastname', 'like', '%'.$search.'%');
-                        $query->orWhere('firstname', 'like', '%'.$search.'%');
-                        $query->orWhere('phone', 'like', '%'.$search.'%');
-                        $query->orWhere('civility', 'like', '%'.$search.'%');
-                    });
-                    $query->orWhereHas('purchase',function($query) use ($search){
-                        $query->where('reference','like', '%'.$search.'%');
-                    });
-                }); 
-                
+        }
+            
+
     }
                 
    
