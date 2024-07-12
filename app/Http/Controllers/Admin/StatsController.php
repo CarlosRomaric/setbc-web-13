@@ -1201,19 +1201,38 @@ class StatsController extends Controller
             $speculationCondition = '';
 
             if ($speculation_id !== 'tout') {
-                $speculationCondition = 'AND years.speculation_id = ?';
-                $params[] = $speculation_id;
+                $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+                $speculationCondition = " And year_id = '".$this->year_id . "'";
+            }else{
+                $years = Year::where('state',1)->get()->pluck('id')->toArray();
+                $years = array_map(function($year){
+                    return "'".$year."'";
+                },$years);
+                $year = implode(',',$years);
+                $speculationCondition = ' And year_id in ('.$year.')';
             }
 
-            $result = DB::select("
-                SELECT SUM(purchases.cash_amount) as TotalCashAmount
-                FROM purchases
-                JOIN users ON purchases.user_id = users.id
-                JOIN years ON purchases.year_id = years.id
-                WHERE purchases.year_id = ?
-                AND users.agribusiness_id = ?
+            $agribusinessId = $user->agribusiness->id;
+            $type = 'delegue';
+            
+            $query = "
+                SELECT SUM(p.cash_amount) AS TotalCashAmount
+                FROM purchases p
+                WHERE p.user_id IN (
+                    SELECT u.id
+                    FROM users u
+                    WHERE u.agribusiness_id = ? AND u.type = ?
+                )
+
                 $speculationCondition
-            ", $params);
+
+            ";
+            
+            $params = [$agribusinessId, $type];
+            
+            $results = DB::select($query, $params);
+            
+
 
         } else {
             if($user->type=="CONSEIL" && !is_null(session()->get('agribusiness_id'))){
