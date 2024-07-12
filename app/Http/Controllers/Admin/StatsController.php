@@ -94,34 +94,15 @@ class StatsController extends Controller
                         $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
                         $query->where('speculation_id',$speculationId);
                     }
-                    
                 })
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
                 ->distinct()
                 ->get();
            
-            
-            $total_chargements = Chargement::with('user','chargementItems', 'year')
-                                                ->where('status','Terminé')
-                                                ->whereHas('year', function ($query) {
-                                                    if(session()->get('speculation_id')!='tout'){
-                                                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
-                                                        $query->where('speculation_id', $speculationId);
-                                                    }
-                                                })
-                                                ->whereHas('user', function($query){
-                                                    $query->where('agribusiness_id','=',session()->get('agribusiness_id'));
-                                                })->get();
+        
 
-            $total_bags_chargements = $total_chargements->reduce(function($total, $chargement){
-                return $total + $chargement->chargementItems->count();
-            });
-            //$speculation = 
-            //dump($total_bags, $total_chargements, session()->get('speculation_id'), Speculation::first()->speculation_name);
-            //dd($total_bags_chargements);
-
-            $result = $total_bags->count() - $total_bags_chargements;
+            $result = $total_bags->count();
             return response()->json(['result' =>  $result]);
 
         }else{
