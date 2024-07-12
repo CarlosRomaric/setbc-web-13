@@ -33,7 +33,7 @@ class MagasinierTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExport();
-        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-liste-des-magasiniers'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExport()
@@ -68,20 +68,26 @@ class MagasinierTable extends DataTableComponent
 
             
             }
+
             if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
+
                 $data[]=[
                     'Matricule'=>$row->reference,
                     'Nom et prénoms'=>$nomPrenoms,
                     'Coopérative'=>$row->agribusiness->sigle,
                     'Contact'=>$row->phone
                 ];
+
             }else{
+
                 $data[]=[
                     'Matricule'=>$row->reference,
                     'Nom et prénoms'=>$nomPrenoms,
                     'Contact'=>$row->phone
                 ];
+
             }
+
            
         }
 
