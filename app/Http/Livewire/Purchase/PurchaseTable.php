@@ -389,12 +389,9 @@ class PurchaseTable extends DataTableComponent
         if ($this->selectedTypePurchase !== 'TOUT') {
 
             if ($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ') {
-                $query->where('status', 'PAYE')
-                    ->with('depotventes')
-                    ->whereHas('depotventes', function ($query) {
-                        $query->where('depotventes.status', 1);
-                    });
+                $query->where('status', 'PAYE');
             }
+            
             if ($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE') {
                 $query->where('status', 'IMPAYE')
                     ->WhereNull('status');
