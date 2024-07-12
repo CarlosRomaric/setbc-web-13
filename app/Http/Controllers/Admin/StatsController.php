@@ -962,22 +962,38 @@ class StatsController extends Controller
         //dd($speculation_id);
         try {
             if (isset(auth()->user()->agribusiness->id)) {
+
+                $speculationCondition = '';
+                $params = [];
+    
+                if ($speculation_id !== 'tout') {
+                    $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+                    $speculationCondition = 'AND years.speculation_id = ? and year_id = ?';
+                    $params[] = $speculation_id;
+                    $params[] = $this->year_id;
+                }else{
+                    $years = Year::where('state',1)->get()->pluck('id')->toArray();
+                    $years = array_map(function($year){
+                        return "'".$year."'";
+                    },$years);
+                    $year = implode(',',$years);
+                    $speculationCondition = ' And year_id in ('.$year.')';
+                }
+                
+
                 $sql = "
                     SELECT SUM(purchase_items.weight) as TotalWeight
                     FROM purchase_items
                     JOIN purchases ON purchase_items.purchase_id = purchases.id
                     JOIN depotventes ON purchases.id = depotventes.purchase_id
                     JOIN years ON purchases.year_id = years.id
-                    WHERE depotventes.agribusiness_id = ?
+                    WHERE depotventes.agribusiness_id = '".auth()->user()->agribusiness->id."'
                     AND depotventes.status = 0
+                    $speculationCondition
                 ";
     
-                $params = [auth()->user()->agribusiness->id];
     
-                if ($speculation_id !== 'tout') {
-                    $sql .= " AND years.speculation_id = ?";
-                    $params[] = $speculation_id;
-                }
+
     
                 $result = DB::select($sql, $params);
             } elseif(!is_null(session()->get('agribusiness_id')) &&  auth()->user()->type=="CONSEIL"){
