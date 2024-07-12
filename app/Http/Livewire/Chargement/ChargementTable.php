@@ -78,7 +78,7 @@ class ChargementTable extends DataTableComponent
                 'Quantité chargée (Kg)'=>$row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
                 }, 0),
-                'Spéculation'=> $row->speculation->speculation_name,
+                'Produit'=> $row->speculation->speculation_name,
                 'statut'=>$row->status,
                 'Date'=>date("d-m-Y",strtotime($row->date)),
             ];
