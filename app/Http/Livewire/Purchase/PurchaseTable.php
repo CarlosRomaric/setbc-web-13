@@ -177,6 +177,13 @@ class PurchaseTable extends DataTableComponent
         $agribusiness_id = session()->get('agribusiness_id');
         $year_id = session()->get('year_id');
         $year_purchase_id = session()->get('year_purchase_id');
+        $speculation_id =session()->get('speculation_id');
+        if ($speculation_id !== 'tout') {
+            $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+        }else{
+            $years = Year::where('state',1)->get()->pluck('id')->toArray();
+            $this->year_id = $years;
+        }
     
         if (auth()->user()->type == "DELEGATION") {
             return $this->handleDelegationType($year_purchase_id);
@@ -199,6 +206,7 @@ class PurchaseTable extends DataTableComponent
         }
     
         if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
+            //access cooperative
             return $this->handleUserWithYearPurchase($year_purchase_id);
         }
     
@@ -299,15 +307,24 @@ class PurchaseTable extends DataTableComponent
     
     private function handleUserWithYearPurchase($year_purchase_id): Builder
     {
-        $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+        if(is_array($this->year_id))
+        {
+            $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
+            ->whereIn('year_id',$this->year_id)
             ->latest('created_at')
-            ->whereHas('year', function ($query) use ($year_purchase_id) {
-                $query->where('id', '=', $year_purchase_id);
-            })
             ->whereHas('user.agribusiness', function ($query) {
                 $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
             });
+        }else{
+            $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
+            ->where('year_id',$this->year_id)
+            ->latest('created_at')
+            ->whereHas('user.agribusiness', function ($query) {
+                $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+            });
+        }
+
+
     
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
