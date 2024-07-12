@@ -336,11 +336,43 @@ class StatsController extends Controller
                                     ->where('purchases.year_id', $this->year->id)
                                     ->count();    
             } else {
-                $total_purchases = DB::table('purchases')
-                                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                                    ->where('users.agribusiness_id', $user->agribusiness->id)
-                                    ->where('purchases.year_id', $this->year->id)
-                                    ->count();
+
+
+                $speculation_id = session()->get('speculation_id', 'tout');
+
+                if ($speculation_id !== 'tout') {
+                    $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+                    $speculationCondition = " And year_id = '".$this->year_id . "'";
+                }else{
+                    $years = Year::where('state',1)->get()->pluck('id')->toArray();
+                    $years = array_map(function($year){
+                        return "'".$year."'";
+                    },$years);
+                    $year = implode(',',$years);
+                    $speculationCondition = ' And year_id in ('.$year.')';
+                }
+
+                $agribusinessId = auth()->user()->agribusiness->id;
+                $type = 'delegue';
+
+                $query = "
+                    SELECT COUNT(*) AS total_count
+                    FROM purchases p
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    $speculationCondition
+                ";
+
+                $params = [$agribusinessId, $type];
+
+                $result = DB::select($query, $params);
+
+                $total_purchases = $result[0]->total_count ?? 0;
+
+
             }
        
         return response()->json(['result' => $total_purchases]);
