@@ -179,7 +179,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s">{{ $data['no_sync'] }} T</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-messages-amount-offline">Chargement en cours...</h1>
                         </div>
                     </div>
                 </div>
@@ -1075,6 +1075,15 @@
             success: function(data){
                 $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs">  FCFA</small>');
                 $('.loading-messages-amount-paid-cash').hide();
+            }
+    });
+
+    $.ajax({
+            url:'/calculate-weight-offline/{{ $campagne->id }}',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.loading-messages-amount-offline').html(data.result + '<small>  T</small>');
             }
     });
 

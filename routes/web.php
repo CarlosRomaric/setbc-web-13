@@ -122,6 +122,7 @@ Route::name('backend.')->group(function () {
         Route::get('/calculate-amount-paid-card-year/{year}', [YearController::class,'calculateTotalPurchaseDelegateCard']);
         Route::get('/calculate-amount-paid-cash-year/{year}', [YearController::class,'calculateAmountPaidInCash']);
         Route::get('/total_stock_loading/{year}', [YearController::class, 'total_stock_loading']);
+        Route::get('/calculate-weight-offline/{year}', [YearController::class,'calculateWeightOfflinePurchases']);
 
         Route::get('analyst',[AnalystController::class,'index']);
         Route::get('/cooperative/rejet',[LoginController::class,'reject']);
