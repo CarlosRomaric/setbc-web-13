@@ -44,7 +44,7 @@ class LotTable extends DataTableComponent
 
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
-        'showSealedDeletingConfirmDialog' => 'Suppression',
+        //'showSealedDeletingConfirmDialog' => 'Suppression',
     ];
 
     public function __construct()
@@ -83,10 +83,12 @@ class LotTable extends DataTableComponent
 
     public function getDataForExcel(){
         $data = [];
+      
         if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
-            foreach ($this->query()->get() as $row) {
+            //foreach ($this->query()->get() as $row) {
+            $this->query()->chunk(100, function ($rows) use (&$data) {
+                foreach ($rows as $row) {
                 $departement = Departement::where('id','=',$row->departement_id)->first();
-
                 $used =  DB::table('sealeds')
                 ->where('lot_id', '=', $row->id)
                 ->where('statut', '=', 'USED')
@@ -100,28 +102,30 @@ class LotTable extends DataTableComponent
                     'Restant/total'=> ($row->number - $used).'/'.$row->number
                 ];
             }
-       }
-       if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
+        });
+
+        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
+
             foreach ($this->query()->get() as $row) {
+                
                 $dateChargement='';
                 if($row->status=='chargé'){
                     $dateChargement = date('d-m-Y H:i:s',strtotime($row->sealed->chargementItem->created_at));
-                    
-
                 }else{
                     $dateChargement = '';
                 }
             
             $data[]=[
-                'Code du scellé'=>$row->code,
-                'Délégué'=>$row->purchase->user->lastname.' '.$row->purchase->user->firstname,
-                'Date d\'utilisation'=> date('d-m-Y H:i:s', strtotime($row->created_at)),
-                'Date de chargement'=>$dateChargement,
-                'statut'=>$row->status
-            ];
+                    'Code du scellé'=>$row->code,
+                    'Délégué'=>$row->purchase->user->lastname.' '.$row->purchase->user->firstname,
+                    'Date d\'utilisation'=> date('d-m-Y H:i:s', strtotime($row->created_at)),
+                    'Date de chargement'=>$dateChargement,
+                    'statut'=>$row->status
+                ];
             }
        }
        return $data;
+        }
     }
 
     public function showSealedDeletingConfirmDialog()

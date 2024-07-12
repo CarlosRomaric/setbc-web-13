@@ -27,7 +27,7 @@ class UserTable extends DataTableComponent
 
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
-        'destroySelected' => 'Suppression',
+        //'destroySelected' => 'Suppression',
     ];
 
     protected string $tableName = 'users';
@@ -41,6 +41,7 @@ class UserTable extends DataTableComponent
     public function getDataForExcel(){
         $data = [];
         foreach ($this->query()->get() as $row) {
+            
             $numeroTelephone =  $row->phone; // Numéro de téléphone sans formatage
 
             // Diviser la chaîne de caractères en groupes de deux chiffres
@@ -69,7 +70,7 @@ class UserTable extends DataTableComponent
                'Nom & Prénoms'=> $name,
                'Email'=>$row->email,
                'Role'=>$role,
-               'Crée le '=>date_format_fr($row->created_at),
+               'Crée le '=>date('d-m-Y',strtotime($row->created_at)),
 
            ];
         }

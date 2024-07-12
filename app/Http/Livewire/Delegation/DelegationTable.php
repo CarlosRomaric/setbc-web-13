@@ -36,7 +36,31 @@ class DelegationTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+        return Excel::download(new ExportExcel($data), 'document-liste-delegations'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+
+        $data = [];
+        foreach ($this->query()->get() as  $row) {
+            $numeroTelephone =  $row->manager_phone;
+            // Diviser la chaîne de caractères en groupes de deux chiffres
+            $groupes = str_split($numeroTelephone, 2);
+           
+             // Joindre les groupes avec des espaces
+            $numeroTelephoneFormate = implode(' ', $groupes);
+            //$data = "<b>$numeroTelephoneFormate</b>";
+             $data[] = [
+                'Délégation'=>$row->delegation_name,
+                'Nom responsable'=>$row->manager_lastname,
+                'Prenom(s) responsable'=>$row->manager_firstname,
+                'Contact du responsable'=>$numeroTelephoneFormate,
+               ];
+        }
+
+        return $data;
+        
     }
     
     public function mount()
