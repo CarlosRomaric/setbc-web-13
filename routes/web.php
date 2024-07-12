@@ -102,6 +102,8 @@ Route::name('backend.')->group(function () {
         Route::get('/calculate-achat-attendue', [StatsController::class,'calculateTotalPurchaseWeightMonth']);
         Route::get('/calculate-amount-paid-card', [StatsController::class,'calculateTotalPurchaseDelegateCard']);
         Route::get('/calculate-amount-paid-cash', [StatsController::class,'calculateAmountPaidInCash']);
+        Route::get('/calculate-weight-offline', [StatsController::class,'calculateWeightOfflinePurchases']);
+
         Route::get('/purchase-stats/{year}',[StatsController::class,'getPurchaseStats']);
 
         

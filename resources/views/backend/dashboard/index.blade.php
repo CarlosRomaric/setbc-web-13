@@ -485,7 +485,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s">{{ $data['no_sync'] }} T</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-message-offline">Chargement en cours...</h1>
                         </div>
                     </div>
                 </div>

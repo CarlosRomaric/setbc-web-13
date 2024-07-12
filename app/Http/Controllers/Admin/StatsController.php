@@ -1274,5 +1274,39 @@ class StatsController extends Controller
     }
 
 
+    public function calculateWeightOfflinePurchases()
+    {
+        $agribusinessId = auth()->user()->agribusiness->id;
+        $type = 'delegue';
+        $origin = 'OFFLINE';
+
+        $query = "
+            WITH user_ids AS (
+                SELECT id
+                FROM users
+                WHERE agribusiness_id = ? AND type = ?
+            ),
+            purchases_with_user_ids AS (
+                SELECT id
+                FROM purchases
+                WHERE user_id IN (SELECT id FROM user_ids) AND origin = ?
+            )
+            SELECT SUM(pi.weight) AS total_weight
+            FROM purchase_items pi
+            JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
+        ";
+
+        $params = [$agribusinessId, $type, $origin];
+
+        $results = DB::select($query, $params);
+
+        // Get the total weight from the result
+        $paiementOfflineWeight = $result[0]->total_weight ?? 0;
+
+        // Return the result formatted in kilograms
+        return response()->json(['result' => number_format($paiementOfflineWeight / 1000, 3)]);
+    }
+
+
 
 }

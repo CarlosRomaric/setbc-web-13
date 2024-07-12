@@ -201,4 +201,15 @@ $(document).ready(function() {
             }
     });
 
+
+    $('.loading-messages-amount-paid-cash').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-weight-offline',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.loading-message-offline').html(data.result + '<small>  T</small>');
+            }
+    });
+
 });
