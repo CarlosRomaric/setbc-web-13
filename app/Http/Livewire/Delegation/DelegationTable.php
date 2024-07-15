@@ -21,6 +21,7 @@ class DelegationTable extends DataTableComponent
     use LivewireAlert;
 
     protected $listeners = ['refreshList' => 'query'];
+
     public $lot;
 
     public array $sortNames = [
@@ -37,7 +38,8 @@ class DelegationTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-delegations'.date('d-m-Y-H-m').'.xlsx');
+       
+        return Excel::download(new ExportExcel($data), 'document-liste-delegations-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){
@@ -58,6 +60,7 @@ class DelegationTable extends DataTableComponent
                 'Contact du responsable'=>$numeroTelephoneFormate,
                ];
         }
+        
 
         return $data;
         
@@ -154,7 +157,7 @@ class DelegationTable extends DataTableComponent
     public function query(): Builder
     {
         
-    return Delegation::query()
+       return Delegation::query()
         ->orderByDesc('delegation_name')
         ->when($this->getFilter('search'), function ($query, $search) {
             $query->where('delegation_name', 'like', '%'.$search.'%');

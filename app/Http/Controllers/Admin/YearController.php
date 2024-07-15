@@ -194,51 +194,6 @@ class YearController extends Controller
 
             $result = $total_bags->count() - $total_bags_chargements;
             return response()->json(['result' =>  $result]);
-        }
-        elseif(auth()->user()->type=="CONSEIL")
-        {
-            $total_bags = 
-            //Purchase::where('year_id', $year_id)
-            Purchase::with('user','year')
-                ->whereHas('user', function ($query) {
-                    $query->where('agribusiness_id', session()->get('agribusiness_id'));
-                })
-                ->whereHas('year', function ($query) use ($speculation_id) {
-                    if($speculation_id!='tout')
-                    {
-                        $speculationId = ($speculation_id === null) ? Speculation::first()->id :$speculation_id;
-                        $query->where('speculation_id',$speculationId);
-                    }
-                    
-                })
-                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-                ->select('purchase_items.code')
-                ->distinct()
-                ->get();
-           
-            
-             $total_chargements = Chargement::with('user','chargementItems', 'year')
-                                                ->where('status','Terminé')
-                                                ->whereHas('year', function ($query) use ($speculation_id) {
-                                                    if($speculation_id!='tout'){
-                                                        $speculationId = ($speculation_id === null) ? Speculation::first()->id :$speculation_id;
-                                                        $query->where('speculation_id', $speculationId);
-                                                    }
-                                                })
-                                                ->whereHas('user', function($query){
-                                                    $query->where('agribusiness_id','=',session()->get('agribusiness_id'));
-                                                })->get();
-
-            $total_bags_chargements = $total_chargements->reduce(function($total, $chargement){
-                return $total + $chargement->chargementItems->count();
-            });
-            //$speculation = 
-            //dump($total_bags, $total_chargements, $speculation_id, Speculation::first()->speculation_name);
-            //dd($total_bags_chargements);
-
-            $result = $total_bags->count() - $total_bags_chargements;
-            return response()->json(['result' =>  $result]);
-
         }else{
             $total_bags = Purchase::where('year_id', $year->id,)
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')

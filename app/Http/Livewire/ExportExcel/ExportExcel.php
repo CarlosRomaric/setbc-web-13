@@ -20,6 +20,7 @@ class ExportExcel implements FromCollection, WithHeadings, WithStyles
 
     public function collection()
     {
+        
         return collect($this->data);
     }
 
@@ -30,6 +31,8 @@ class ExportExcel implements FromCollection, WithHeadings, WithStyles
         foreach ($this->data[0] as $key => $value) {
           $header[]= $key;
         }
+
+       
         // Remplacez les valeurs par les en-têtes correspondants à vos colonnes
         return $header;
     }

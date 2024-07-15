@@ -65,6 +65,11 @@ class DepotventeTable extends DataTableComponent
         return $data;
     }
 
+    public function mout()
+    {
+        $this->year = (new GetSelectedYear())->run();
+    }
+
 
     public function columns(): array{
         return [
