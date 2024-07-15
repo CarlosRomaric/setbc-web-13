@@ -108,13 +108,32 @@ class StatsController extends Controller
             return response()->json(['result' =>  $result]);
 
         }else{
+
+            $speculation_id = session()->get('speculation_id');
             $delegationId = auth()->user()->delegation_id;
-            $purchases = Purchase::where('year_id', $this->year_id)
-            ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
-                $query->where('delegation_id', $delegationId);
-            })
-            ->pluck('id')
-            ->toArray();
+
+            if($speculation_id!='tout')
+            {
+                $purchases = Purchase::where('year_id', $this->year_id)
+                ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                    $query->where('delegation_id', $delegationId);
+                })
+                ->pluck('id')
+                ->toArray();
+            }else{
+
+                $years = Year::where('state',1)->pluck('id')->toArray();
+
+                $purchases = Purchase::whereIn('year_id', $years)
+                ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                    $query->where('delegation_id', $delegationId);
+                })
+                ->pluck('id')
+                ->toArray();
+            }
+
+
+
         
         // Calculate the total bags
         $total_bags = PurchaseItem::whereIn('purchase_id', $purchases);
