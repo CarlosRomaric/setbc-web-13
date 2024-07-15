@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use Log;
 use App\Models\Year;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
+
 use App\Models\Chargement;
 use App\Models\Depotvente;
 use App\Models\Speculation;
@@ -106,11 +108,17 @@ class StatsController extends Controller
             return response()->json(['result' =>  $result]);
 
         }else{
-            $total_bags = Purchase::where('year_id', $this->year_id,)
-            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->select('purchase_items.code')
-            ->distinct()
-            ->get();
+            $delegationId = auth()->user()->delegation_id;
+            $purchases = Purchase::where('year_id', $this->year_id)
+            ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                $query->where('delegation_id', $delegationId);
+            })
+            ->pluck('id')
+            ->toArray();
+        
+        // Calculate the total bags
+        $total_bags = PurchaseItem::whereIn('purchase_id', $purchases);
+
 
         }
 
