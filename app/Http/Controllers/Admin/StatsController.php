@@ -200,6 +200,7 @@ class StatsController extends Controller
                         FROM purchase_items
                         JOIN purchases ON purchase_items.purchase_id = purchases.id
                         JOIN users ON purchases.user_id = users.id
+                        JOIN years ON purchases.year_id = years.id
                         WHERE users.agribusiness_id = ?
                         AND users.type = 'delegue'
                         $speculationCondition
@@ -675,7 +676,15 @@ class StatsController extends Controller
             $params[] = $speculation_id;
         }
 
-        $params = array_merge([auth()->user()->agribusiness->id], $params);
+        $user_type= auth()->user()->type;
+        if(!in_array($user_type,['DELEGATION','CONSEIL']))
+        {
+            $agribusiness_id = auth()->user()->agribusiness->id;
+        }else{
+            $agribusiness_id = session()->get('agribusiness_id');
+        }
+
+        $params = array_merge([$agribusiness_id], $params);
         $result = DB::select("
             SELECT SUM(purchase_items.weight) as TotalWeight
             FROM purchase_items
@@ -1330,13 +1339,14 @@ class StatsController extends Controller
         return response()->json(['result' => $amountPaidInCash]);
     }
 
-    public function getPurchaseStats($year)
+    public function getPurchaseStats(Request $request, $year)
     {
+        $compagne_id = $request->compagne_id;
         $agribusiness_id = auth()->user()->agribusiness_id;
         $delegation_id = auth()->user()->delegation_id;
 
-        $amounts = Purchase::statPurchaseAmountByYear($year, $agribusiness_id, $delegation_id);
-        $weights = Purchase::statPurchaseWeightByYear($year, $agribusiness_id, $delegation_id);
+        $amounts = Purchase::statPurchaseAmountByYear($year,$compagne_id, $agribusiness_id, $delegation_id);
+        $weights = Purchase::statPurchaseWeightByYear($year,$compagne_id, $agribusiness_id, $delegation_id);
 
         return response()->json([
             'amounts' => $amounts,
@@ -1361,7 +1371,15 @@ class StatsController extends Controller
             $speculationCondition = ' And year_id in ('.$year.')';
         }
 
-        $agribusinessId = auth()->user()->agribusiness->id;
+        $user_type= auth()->user()->type;
+        if(!in_array($user_type,['DELEGATION','CONSEIL']))
+        {
+            $agribusinessId = auth()->user()->agribusiness->id;
+
+        }else{
+            $agribusinessId = session()->get('agribusiness_id');
+
+        }
         $type = 'delegue';
         $origin = 'OFFLINE';
 

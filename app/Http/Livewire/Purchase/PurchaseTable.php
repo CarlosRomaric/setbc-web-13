@@ -175,10 +175,14 @@ class PurchaseTable extends DataTableComponent
 
     public function query(): Builder
     {
-        if(auth()->user()->type!="DELEGATION")
+        $user_type = auth()->user()->type;
+        if(!in_array($user_type,['DELEGATION','CONSEIL']))
         {
             $agribusiness_id = auth()->user()->agribusiness->id;
+        }else{
+            $agribusiness_id = session()->get('agribusiness_id');
         }
+
         $speculation_id =session()->get('speculation_id');
         $year_purchase_id = session()->get('year_purchase_id');
         if ($speculation_id !== 'tout') {
@@ -188,13 +192,12 @@ class PurchaseTable extends DataTableComponent
             $this->year_id = $years;
         }
         $year_id = $this->year_id;
-    
         if (auth()->user()->type == "DELEGATION") {
             return $this->handleDelegationType($year_purchase_id);
         }
     
-        if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin() && !isset($agribusiness_id)) {
-            return $this->handleAdminWithYearPurchase($year_purchase_id);
+        if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
+            return $this->handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id);
         }
     
         if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
@@ -244,12 +247,14 @@ class PurchaseTable extends DataTableComponent
         return $purchases;
     }
     
-    private function handleAdminWithYearPurchase($year_purchase_id): Builder
+    private function handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id): Builder
     {
+        $users = User::where('agribusiness_id',$agribusiness_id)->pluck('id')->toArray();
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->latest('created_at')
-            ->where('year_id', '=', $year_purchase_id);
+            ->where('year_id', '=', $year_purchase_id)
+            ->WhereIn('user_id',$users);
     
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);

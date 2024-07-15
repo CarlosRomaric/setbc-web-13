@@ -191,9 +191,15 @@ class Purchase extends Model
         return $this->hasMany(Depotvente::class);
     }
 
-    public static function statPurchaseAmountByYear($year, $agribusiness_id = null, $delegation_id = null)
-    {
-        $selectYear = (new GetSelectedYear())->run();
+    public static function statPurchaseAmountByYear($year, $compagne_id, $agribusiness_id = null, $delegation_id = null)
+    {   
+        if(is_null($compagne_id))
+        {
+            $selectYear = (new GetSelectedYear())->run();
+        }else{
+            $selectYear = Year::find($compagne_id);
+        }
+
         $query = DB::table('purchases')
             ->select(DB::raw('MONTH(purchases.created_at) as month, SUM(purchase_items.amount) as total'))
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
@@ -222,9 +228,15 @@ class Purchase extends Model
         return $query->pluck('total', 'month')->toArray();
     }
 
-    public static function statPurchaseWeightByYear($year, $agribusiness_id = null, $delegation_id = null)
+    public static function statPurchaseWeightByYear($year,$compagne_id, $agribusiness_id = null, $delegation_id = null)
     {
-        $selectYear = (new GetSelectedYear())->run();
+        if(is_null($compagne_id))
+        {
+            $selectYear = (new GetSelectedYear())->run();
+        }else{
+            $selectYear = Year::find($compagne_id);
+        }
+        
         $query = DB::table('purchases')
             ->select(DB::raw('MONTH(purchases.created_at) as month, SUM(purchase_items.weight) / 1000 as total'))
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')

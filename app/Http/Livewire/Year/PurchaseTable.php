@@ -601,7 +601,8 @@ class PurchaseTable extends DataTableComponent
         return $purchases;
         */  
 
-        if(auth()->user()->type="COOPERATIVE" || auth()->user()->type="COOPERATIVE-SUPERVISUER")
+
+        if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISUER")
         {
             $purchases = Purchase::query()
                          ->orderBy('created_at','DESC')
@@ -613,6 +614,16 @@ class PurchaseTable extends DataTableComponent
                             });
                             
                         });
+        }else{
+
+            $purchases = Purchase::where('year_id',$year_id)
+                ->with('user', 'farmer', 'purchaseItems','year')
+                ->orderBy('created_at','Desc')
+                ->whereHas('user', function ($query) {
+                    $query->whereHas('agribusiness', function ($query) {
+                           $query->where('delegation_id', '=', auth()->user()->delegation->id);
+                    });
+                });
         }
         return $purchases;
     }

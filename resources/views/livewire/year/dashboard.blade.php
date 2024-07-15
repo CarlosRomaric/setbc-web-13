@@ -755,7 +755,7 @@
         const months = ['Jan', 'Fev', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Aôut', 'Sep', 'Oct', 'Nov', 'Dec'];
 
         function fetchData(year, callback) {
-            fetch(`/purchase-stats/${year}`)
+            fetch(`/purchase-stats/${year}?compagne_id={{ $campagne->id }}`)
                 .then(response => response.json())
                 .then(data => {
                     callback(data);
