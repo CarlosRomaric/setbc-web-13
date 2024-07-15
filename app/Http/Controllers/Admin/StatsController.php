@@ -336,13 +336,32 @@ class StatsController extends Controller
                 }                  
 
             } elseif ($user->type == 'DELEGATION') {
-                $total_purchases = DB::table('purchases')
-                                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                                    ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
-                                    ->where('delegations.id', $user->delegation->id)
-                                    ->where('purchases.year_id', $this->year->id)
-                                    ->count();    
+
+                $speculation_id = session()->get('speculation_id');
+
+                if($speculation_id!='tout')
+                {
+
+                    $total_purchases = DB::table('purchases')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                    ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+                    ->where('delegations.id', $user->delegation->id)
+                    ->where('purchases.year_id', $this->year->id)
+                    ->count();
+                }else{
+                    $years = Year::where('state',1)->pluck('id')->toArray();
+                    $total_purchases = DB::table('purchases')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                    ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+                    ->where('delegations.id', $user->delegation->id)
+                    ->whereIn('purchases.year_id', $years)
+                    ->count();
+                }
+
+
+
             } else {
 
 
