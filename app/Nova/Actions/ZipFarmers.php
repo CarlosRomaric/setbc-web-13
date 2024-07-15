@@ -10,7 +10,7 @@ use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Fields\ActionFields;
 use Illuminate\Support\Facades\Artisan;
 
-class ZipFarmers extends Action
+class ZipFarmers extends Action implements ShouldQueue
 {
     use InteractsWithQueue, Queueable;
 

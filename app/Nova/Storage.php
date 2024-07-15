@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\BelongsTo;
+use Laravel\Nova\Fields\HasMany;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 
@@ -79,6 +80,7 @@ class Storage extends Resource
                 ->displayUsing(function ($updatedAt) {
                     return $updatedAt ? \Carbon\Carbon::parse($updatedAt)->format('d/m/Y H:i:s') : '';
                 }),
+            HasMany::make('Chargements')
         ];
     }
 

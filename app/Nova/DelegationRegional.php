@@ -5,6 +5,8 @@ namespace App\Nova;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\HasMany;
+
 use App\Nova\Actions\ZipFarmers;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
@@ -84,6 +86,7 @@ class DelegationRegional extends Resource
             Text::make(__('Manager Phone'), 'manager_phone')
                 ->sortable()
                 ->rules('required', 'max:255'),
+            HasMany::make('Users')
         ];
     }
 

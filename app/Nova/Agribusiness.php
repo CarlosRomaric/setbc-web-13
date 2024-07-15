@@ -39,7 +39,7 @@ class Agribusiness extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'name', 'reference', 'email','phone'
+        'id', 'name', 'sigle', 'reference', 'email','phone'
     ];
 
     /**
@@ -89,7 +89,8 @@ class Agribusiness extends Resource
             Text::make('Updated At')
                 ->hideFromIndex()
                 ->sortable(),
-            HasMany::make('Users')
+            HasMany::make('Users'),
+            HasMany::make('Storages')
         ];
     }
 
