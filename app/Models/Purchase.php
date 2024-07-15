@@ -204,12 +204,13 @@ class Purchase extends Model
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             // No additional where clauses needed for admin, developer, or panelys agent
         } elseif (auth()->user()->type == 'DELEGATION') {
-            $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
+            $query->whereIn('purchases.user_id', function($query) use ($delegation_id) {
                 $query->select('users.id')
                     ->from('users')
                     ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                    ->where('agribusinesses.id', $agribusiness_id);
+                    ->where('agribusinesses.delegation_id', $delegation_id);
             });
+
         } else {
             $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
                 $query->select('users.id')
@@ -234,11 +235,11 @@ class Purchase extends Model
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             // No additional where clauses needed for admin, developer, or panelys agent
         } elseif (auth()->user()->type == 'DELEGATION') {
-            $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
+            $query->whereIn('purchases.user_id', function($query) use ($delegation_id) {
                 $query->select('users.id')
                     ->from('users')
                     ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                    ->where('agribusinesses.id', $agribusiness_id);
+                    ->where('agribusinesses.delegation_id', $delegation_id);
             });
         } else {
             $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {

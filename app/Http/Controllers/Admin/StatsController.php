@@ -220,7 +220,6 @@ class StatsController extends Controller
 
             // Si l'utilisateur a un type 'DELEGATION'
             } elseif(auth()->user()->type == 'DELEGATION') {
-                $params[] = auth()->user()->delegation->id;
                 $result = DB::select("
                     SELECT SUM(purchase_items.weight) as TotalWeight
                     FROM purchase_items
@@ -230,7 +229,7 @@ class StatsController extends Controller
                     JOIN delegations ON agribusinesses.delegation_id = delegations.id
                     JOIN years ON purchases.year_id = years.id
                     WHERE users.type = 'delegue'
-                    AND delegations.id = ?
+                    AND delegations.id = '".auth()->user()->delegation->id."'
                     $speculationCondition
                 ", $params);
                 $total_purchases_weight = $result[0]->TotalWeight ?? 0;
