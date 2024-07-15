@@ -30,4 +30,9 @@ class Delegation extends Model
     {
         return $this->hasMany(Simbox::class);
     }
+
+    public function users()
+    {
+        return $this->hasMany(User::class);
+    }
 }
