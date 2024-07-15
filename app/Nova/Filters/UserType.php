@@ -40,7 +40,10 @@ class UserType extends Filter
             'COOPERATIVE'=>'Cooperative',
             'ADG'=>'Adg',
             'MAGASINIER'=>'Magasinier',
-            'COOPERATIVE-SUPERVISEUR'=>'COOPERATIVE-SUPERVISEUR'
+            'COOPERATIVE-SUPERVISEUR'=>'COOPERATIVE-SUPERVISEUR',
+            'DELEGATION'=>'DELEGATION',
+            'CONSEIL'=>'CONSEIL'
+
         ];
     }
 }
