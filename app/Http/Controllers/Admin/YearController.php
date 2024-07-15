@@ -220,7 +220,7 @@ class YearController extends Controller
             $params = [];
 
             if ($speculation_id !== 'tout') {
-                $speculationCondition = 'AND years.speculation_id = ?';
+                $speculationCondition = "AND years.speculation_id = ? AND years.id = '$year->id'";
                 $params[] = $speculation_id;
             }
 
@@ -255,7 +255,6 @@ class YearController extends Controller
 
             // Si l'utilisateur a un type 'DELEGATION'
             } elseif(auth()->user()->type == 'DELEGATION') {
-                $params[] = auth()->user()->delegation->id;
                 $result = DB::select("
                     SELECT SUM(purchase_items.weight) as TotalWeight
                     FROM purchase_items
@@ -265,7 +264,7 @@ class YearController extends Controller
                     JOIN delegations ON agribusinesses.delegation_id = delegations.id
                     JOIN years ON purchases.year_id = years.id
                     WHERE users.type = 'delegue'
-                    AND delegations.id = ?
+                    AND delegations.id ='".auth()->user()->delegation->id."'
                     $speculationCondition
                 ", $params);
                 $total_purchases_weight = $result[0]->TotalWeight ?? 0;
@@ -618,12 +617,10 @@ class YearController extends Controller
     
 
     public function calculateActualStock($campagneId)
-    {
-        $totalPurchasesWeight = $this->calculateTotalPurchaseWeight($campagneId);
-        
+    {        
         $totalStockLoading = $this->total_stock_loading($campagneId);
        // dd($totalPurchasesWeight->original['result'] - $this->total_stock_loading($campagneId));
-        $actualStock = ($totalPurchasesWeight->original['result'] - $totalStockLoading);
+        $actualStock = $totalStockLoading;
         
         return response()->json(['result' => number_format($actualStock, 3)]);
     }
@@ -1105,7 +1102,7 @@ class YearController extends Controller
     }
     
 
-    public function getPurchaseStats($year)
+    public function getPurchaseStats(Request $request, $year)
     {
         $agribusiness_id = auth()->user()->agribusiness_id;
         $delegation_id = auth()->user()->delegation_id;
@@ -1119,6 +1116,44 @@ class YearController extends Controller
         ]);
     }
 
+    
+    public function calculateWeightOfflinePurchases($year_id)
+    {
+
+        $speculationCondition = " And year_id = '". $year_id . "'";
+        
+
+        $agribusinessId = auth()->user()->agribusiness->id;
+        $type = 'delegue';
+        $origin = 'OFFLINE';
+
+        $query = "
+            WITH user_ids AS (
+                SELECT id
+                FROM users
+                WHERE agribusiness_id = ? AND type = ?
+            ),
+            purchases_with_user_ids AS (
+                SELECT id
+                FROM purchases
+                WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? $speculationCondition
+            )
+            SELECT SUM(pi.weight) AS total_weight
+            FROM purchase_items pi
+            JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
+        ";
+
+        $params = [$agribusinessId, $type, $origin];
+
+        $result = DB::select($query, $params);
+
+
+        // Get the total weight from the result
+        $paiementOfflineWeight = $result[0]->total_weight ?? 0;
+
+        // Return the result formatted in kilograms
+        return response()->json(['result' => number_format($paiementOfflineWeight / 1000, 3)]);
+    }
    
 
 

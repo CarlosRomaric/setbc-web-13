@@ -24,7 +24,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock total </p>
+                            <p class="text-xs  uppercase g">Stock Compagne </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
                                 
@@ -40,7 +40,7 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock réel </p>
+                            <p class="text-xs  uppercase g">Stock Chargé </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
                                 
@@ -179,7 +179,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s">{{ $data['no_sync'] }} T</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-messages-amount-offline">Chargement en cours...</h1>
                         </div>
                     </div>
                 </div>
@@ -755,7 +755,7 @@
         const months = ['Jan', 'Fev', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Aôut', 'Sep', 'Oct', 'Nov', 'Dec'];
 
         function fetchData(year, callback) {
-            fetch(`/purchase-stats/${year}`)
+            fetch(`/purchase-stats/${year}?compagne_id={{ $campagne->id }}`)
                 .then(response => response.json())
                 .then(data => {
                     callback(data);
@@ -1075,6 +1075,15 @@
             success: function(data){
                 $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs">  FCFA</small>');
                 $('.loading-messages-amount-paid-cash').hide();
+            }
+    });
+
+    $.ajax({
+            url:'/calculate-weight-offline/{{ $campagne->id }}',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.loading-messages-amount-offline').html(data.result + '<small>  T</small>');
             }
     });
 

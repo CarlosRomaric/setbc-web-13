@@ -5,6 +5,8 @@ namespace App\Nova;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\Select;
+use App\Models\Speculation;
 use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\HasMany;
 
@@ -50,11 +52,19 @@ class Year extends Resource
         return [
             ID::make()->sortable(),
 
-            Text::make('Type')->sortable(),
+            Select::make('Type')
+                ->options([
+                    'Petite campagne'=>'Petite campagne',
+                    'Campagne principale'=>'Campagne principale'
+                ])
+                ->sortable(),
 
-            Text::make('Name')->nullable(),
+            Text::make('Name')
+                ->default('Campagne principale 2024 - 2025')
+                ->nullable(),
 
             Number::make('Price')
+                ->default(3000)
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
                 })
@@ -62,21 +72,35 @@ class Year extends Resource
                 ->step('0.01'),
 
             Number::make('Tare')
+                ->default(1)
                 ->sortable(),
 
-            Number::make('Push Percent')->nullable(),
+            Number::make('Push Percent')
+                ->default(10)
+                ->nullable(),
 
-            Text::make('Year')->sortable(),
+            Text::make('Year')
+                ->default(2024)
+                ->sortable(),
 
-            Text::make('Month Start At')->sortable(),
+            Text::make('Month Start At')
+                ->default(10)
+                ->sortable(),
 
-            Text::make('Year Start At')->sortable(),
+            Text::make('Year Start At')
+                ->default(2024)
+                ->sortable(),
 
-            Text::make('Month End At')->sortable(),
+            Text::make('Month End At')
+                ->default(3)
+                ->sortable(),
 
-            Text::make('Year End At')->sortable(),
+            Text::make('Year End At')
+                ->default(2025)
+                ->sortable(),
 
             Number::make('Yield')
+                ->default(999)
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
                 })
@@ -87,14 +111,22 @@ class Year extends Resource
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
                 })
+                ->default(1)
                 ->sortable()
                 ->step('0.01'),
 
-            Number::make('Max Weight')->sortable()->step('0.01'),
+            Number::make('Max Weight')
+                ->default(1000)
+                ->sortable()
+                ->step('0.01'),
 
-            Number::make('State')->sortable(),
+            Number::make('State')
+                ->default(1)
+                ->sortable(),
 
-            Text::make('Speculation Id')->sortable(),
+            Select::make('Speculation Id')
+                ->options(Speculation::all()->pluck("speculation_name","id")->toArray())
+                ->sortable(),
 
             Text::make('Code CCC')->nullable(),
 
@@ -107,12 +139,14 @@ class Year extends Resource
             Text::make('Updated At')->sortable(),
 
             Number::make('Tolerance Min Chargement')
+                ->default(0)
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
                 })
                 ->sortable(),
 
             Number::make('Tolerance Max Chargement')
+                ->default(0)
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
                 })
