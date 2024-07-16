@@ -274,10 +274,9 @@ class PurchaseTable extends DataTableComponent
             $purchases = Purchase::query()
                 ->with('user', 'farmer', 'purchaseItems', 'year')
                 ->latest('created_at')
-                ->whereIn('year_id', '=', $year_purchase_id)
+                ->whereIn('year_id', $year_purchase_id)
                 ->WhereIn('user_id',$users);
         }
-
 
     
         $this->applySearchFilters($purchases);
