@@ -37,130 +37,100 @@ class StatsController extends Controller
     {
         $this->year = (new GetSelectedYear())->run();
         $this->year_id = $this->year->id;
-
-
+    
         if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
-            $total_bags = 
-            //Purchase::where('year_id', $this->year_id)
-            Purchase::with('user','year')
+            $total_bags = Purchase::with('user', 'year')
                 ->whereHas('user', function ($query) {
                     $query->where('agribusiness_id', auth()->user()->agribusiness->id);
                 })
                 ->whereHas('year', function ($query) {
-                    if(session()->get('speculation_id')!='tout')
-                    {
-                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
-                        $query->where('speculation_id',$speculationId);
+                    if (session()->get('speculation_id') != 'tout') {
+                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id : session()->get('speculation_id');
+                        $query->where('speculation_id', $speculationId);
                     }
-                    
                 })
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
                 ->distinct()
                 ->get();
-           
-            
-            $total_chargements = Chargement::with('user','chargementItems', 'year')
-                                                ->where('status','Terminé')
-                                                ->whereHas('year', function ($query) {
-                                                    if(session()->get('speculation_id')!='tout'){
-                                                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
-                                                        $query->where('speculation_id', $speculationId);
-                                                    }
-                                                })
-                                                ->whereHas('user', function($query){
-                                                    $query->where('agribusiness_id','=',auth()->user()->agribusiness_id);
-                                                })->get();
-
-            $total_bags_chargements = $total_chargements->reduce(function($total, $chargement){
+    
+            $total_chargements = Chargement::with('user', 'chargementItems', 'year')
+                ->where('status', 'Terminé')
+                ->whereHas('year', function ($query) {
+                    if (session()->get('speculation_id') != 'tout') {
+                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id : session()->get('speculation_id');
+                        $query->where('speculation_id', $speculationId);
+                    }
+                })
+                ->whereHas('user', function ($query) {
+                    $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+                })->get();
+    
+            $total_bags_chargements = $total_chargements->reduce(function ($total, $chargement) {
                 return $total + $chargement->chargementItems->count();
             });
-            //$speculation = 
-            //dump($total_bags, $total_chargements, session()->get('speculation_id'), Speculation::first()->speculation_name);
-            //dd($total_bags_chargements);
-            
-            return response()->json(['result' =>  $result]);
-        }
-        elseif(!is_null(session()->get('agribusiness_id')) &&  auth()->user()->type=="CONSEIL")
-        {
-            $total_bags = 
-            //Purchase::where('year_id', $this->year_id)
-            Purchase::with('user','year')
+    
+            return response()->json(['result' => $total_bags->count() + $total_bags_chargements]);
+        } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
+            $total_bags = Purchase::with('user', 'year')
                 ->whereHas('user', function ($query) {
                     $query->where('agribusiness_id', session()->get('agribusiness_id'));
                 })
                 ->whereHas('year', function ($query) {
-                    if(session()->get('speculation_id')!='tout')
-                    {
-                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id :session()->get('speculation_id');
-                        $query->where('speculation_id',$speculationId);
+                    if (session()->get('speculation_id') != 'tout') {
+                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id : session()->get('speculation_id');
+                        $query->where('speculation_id', $speculationId);
                     }
                 })
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
                 ->distinct()
                 ->get();
-           
-        
-
-            $result = $total_bags->count();
-            return response()->json(['result' =>  $result]);
-
-        }else{
+    
+            return response()->json(['result' => $total_bags->count()]);
+        } else {
             $speculation_id = session()->get('speculation_id');
-            $delegationId = auth()->user()->delegation_id;
-            if($delegationId!="")
-            {
-                if($speculation_id!='tout')
-                {
+            $delegationId = trim(auth()->user()->delegation_id);
+    
+            if ($delegationId != "") {
+                if ($speculation_id != 'tout') {
                     $purchases = Purchase::where('year_id', $this->year_id)
-                    ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
-                        $query->where('delegation_id', $delegationId);
-                    })
-                    ->pluck('id')
-                    ->toArray();
-                }else{
-    
-                    $years = Year::where('state',1)->pluck('id')->toArray();
-    
+                        ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                            $query->where('delegation_id', $delegationId);
+                        })
+                        ->pluck('id')
+                        ->toArray();
+                } else {
+                    $years = Year::where('state', 1)->pluck('id')->toArray();
                     $purchases = Purchase::whereIn('year_id', $years)
-                    ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
-                        $query->where('delegation_id', $delegationId);
-                    })
-                    ->pluck('id')
-                    ->toArray();
+                        ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                            $query->where('delegation_id', $delegationId);
+                        })
+                        ->pluck('id')
+                        ->toArray();
                 }
-            }else{
-
-                if($speculation_id!='tout')
-                {
+            } else {
+                if ($speculation_id != 'tout') {
                     $purchases = Purchase::where('year_id', $this->year_id)
-                    ->pluck('id')
-                    ->toArray();
-                }else{
-    
-                    $years = Year::where('state',1)->pluck('id')->toArray();
-    
+                        ->pluck('id')
+                        ->toArray();
+                } else {
+                    $years = Year::where('state', 1)->pluck('id')->toArray();
                     $purchases = Purchase::whereIn('year_id', $years)
-                    ->pluck('id')
-                    ->toArray();
+                        ->pluck('id')
+                        ->toArray();
                 }
-
-
-
             }
-
-
-
-
-        
-        // Calculate the total bags
-        $total_bags = PurchaseItem::whereIn('purchase_id', $purchases);
-
-
+    
+            $total_bags = collect();
+            $chunks = array_chunk($purchases, 2000); // Adjust chunk size if needed
+    
+            foreach ($chunks as $chunk) {
+                $total_bags = $total_bags->merge(PurchaseItem::whereIn('purchase_id', $chunk)->get());
+            }
+    
+            return response()->json(['result' => $total_bags->count()]);
         }
-
-        return response()->json(['result' =>  $total_bags->count()]);
     }
 
     public function calculateTotalPurchaseWeight()
@@ -503,8 +473,9 @@ class StatsController extends Controller
             ", [auth()->user()->agribusiness->id, $yearId, $currentYear, $currentMonth]);
             $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
         }
+
     
-        return response()->json(['result' => $total_purchases_weight_month]);
+        return response()->json(['result' => round($total_purchases_weight_month,3)]);
     }
 
     private function achat_attendue()
@@ -760,47 +731,18 @@ class StatsController extends Controller
     public function calculateTotalPaiementFailedWeight()
     {
 
-        $speculation_id = session()->get('speculation_id', 'tout');
+        $user_type = auth()->user()->type;
+
+        if(!in_array($user_type,['CONSEIL','DELEGATION']))
+        {
+
+            $speculation_id = session()->get('speculation_id', 'tout');
     
     
-        if ($speculation_id !== 'tout') {
-            $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
-
-            $query = "
-            WITH user_ids AS (
-                SELECT id
-                FROM users
-                WHERE agribusiness_id = ? AND type = 'delegue'
-            ),
-            failed_references AS (
-                SELECT reference
-                FROM paiement_failed
-                WHERE user_id IN (SELECT id FROM user_ids)
-            ),
-            purchases_with_references AS (
-                SELECT id
-                FROM purchases
-                WHERE reference IN (SELECT reference FROM failed_references)
-                AND year_id = ?
-            )
-            SELECT SUM(pi.weight) AS total_weight
-            FROM purchase_items pi
-            JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
-        ";
-
-        $params = [
-            auth()->user()->agribusiness->id,
-            $this->year_id,
-        ];
-
-        $result = DB::select($query, $params);
-
-        }else{
-            $year_id = Year::where('state',1)->get()->pluck('id')->toArray();
-
-            $yearPlaceholders = implode(',', array_fill(0, count($year_id), '?'));
-
-            $query = "
+            if ($speculation_id !== 'tout') {
+                $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+    
+                $query = "
                 WITH user_ids AS (
                     SELECT id
                     FROM users
@@ -815,24 +757,140 @@ class StatsController extends Controller
                     SELECT id
                     FROM purchases
                     WHERE reference IN (SELECT reference FROM failed_references)
-                    AND year_id IN ($yearPlaceholders)
+                    AND year_id = ?
                 )
                 SELECT SUM(pi.weight) AS total_weight
                 FROM purchase_items pi
                 JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
             ";
-
+    
             $params = [
                 auth()->user()->agribusiness->id,
+                $this->year_id,
             ];
-
-            $params = array_merge($params,$year_id);
     
-        
             $result = DB::select($query, $params);
+    
+            }else{
+                $year_id = Year::where('state',1)->get()->pluck('id')->toArray();
+    
+                $yearPlaceholders = implode(',', array_fill(0, count($year_id), '?'));
+    
+                $query = "
+                    WITH user_ids AS (
+                        SELECT id
+                        FROM users
+                        WHERE agribusiness_id = ? AND type = 'delegue'
+                    ),
+                    failed_references AS (
+                        SELECT reference
+                        FROM paiement_failed
+                        WHERE user_id IN (SELECT id FROM user_ids)
+                    ),
+                    purchases_with_references AS (
+                        SELECT id
+                        FROM purchases
+                        WHERE reference IN (SELECT reference FROM failed_references)
+                        AND year_id IN ($yearPlaceholders)
+                    )
+                    SELECT SUM(pi.weight) AS total_weight
+                    FROM purchase_items pi
+                    JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+                ";
+    
+                $params = [
+                    auth()->user()->agribusiness->id,
+                ];
+    
+                $params = array_merge($params,$year_id);
+        
+            
+                $result = DB::select($query, $params);
+    
+    
+            }
+
+        } else{
+
+            $speculation_id = session()->get('speculation_id', 'tout');
+    
+    
+            if ($speculation_id !== 'tout') {
+                $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+    
+                $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE  type = 'delegue'
+                ),
+                failed_references AS (
+                    SELECT reference
+                    FROM paiement_failed
+                    WHERE user_id IN (SELECT id FROM user_ids)
+                ),
+                purchases_with_references AS (
+                    SELECT id
+                    FROM purchases
+                    WHERE reference IN (SELECT reference FROM failed_references)
+                    AND year_id = ?
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+            ";
+    
+            $params = [
+                auth()->user()->agribusiness->id,
+                $this->year_id,
+            ];
+    
+            $result = DB::select($query, $params);
+    
+            }else{
+                $year_id = Year::where('state',1)->get()->pluck('id')->toArray();
+    
+                $yearPlaceholders = implode(',', array_fill(0, count($year_id), '?'));
+    
+                $query = "
+                    WITH user_ids AS (
+                        SELECT id
+                        FROM users
+                        WHERE type = 'delegue'
+                    ),
+                    failed_references AS (
+                        SELECT reference
+                        FROM paiement_failed
+                        WHERE user_id IN (SELECT id FROM user_ids)
+                    ),
+                    purchases_with_references AS (
+                        SELECT id
+                        FROM purchases
+                        WHERE reference IN (SELECT reference FROM failed_references)
+                        AND year_id IN ($yearPlaceholders)
+                    )
+                    SELECT SUM(pi.weight) AS total_weight
+                    FROM purchase_items pi
+                    JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+                ";
+    
+                $params = [
+                ];
+    
+                $params = array_merge($params,$year_id);
+        
+            
+                $result = DB::select($query, $params);
+    
+    
+            }
+
 
 
         }
+
+
+
 
     
         // Get the total weight from the result
