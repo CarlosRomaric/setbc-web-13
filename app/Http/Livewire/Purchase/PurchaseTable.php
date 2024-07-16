@@ -196,8 +196,8 @@ class PurchaseTable extends DataTableComponent
         }else{
             $years = Year::where('state',1)->get()->pluck('id')->toArray();
             $this->year_id = $years;
-            $year_purchase_id = $years;
         }
+
         $year_id = $this->year_id;
         if (auth()->user()->type == "DELEGATION") {
             return $this->handleDelegationType($year_purchase_id);
@@ -256,6 +256,10 @@ class PurchaseTable extends DataTableComponent
     
     private function handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id): Builder
     {
+        if($year_purchase_id==0)
+        {
+            $year_purchase_id = Year::where('state',1)->pluck('id')->toArray();
+        }
 
         if(!is_array($year_purchase_id))
         {
