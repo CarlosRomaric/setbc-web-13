@@ -45,6 +45,7 @@
   'delegue.recharger-delegue' => 'App\\Http\\Livewire\\Delegue\\RechargerDelegue',
   'depot-vente.depotvente-table' => 'App\\Http\\Livewire\\DepotVente\\DepotventeTable',
   'depot-vente.paiement-depot-vente' => 'App\\Http\\Livewire\\DepotVente\\PaiementDepotVente',
+  'export-excel.export-excel-streaming' => 'App\\Http\\Livewire\\ExportExcel\\ExportExcelStreaming',
   'farmer-ko.create' => 'App\\Http\\Livewire\\FarmerKo\\Create',
   'farmer-ko.edit' => 'App\\Http\\Livewire\\FarmerKo\\Edit',
   'farmer-ko.index' => 'App\\Http\\Livewire\\FarmerKo\\Index',

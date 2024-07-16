@@ -14,6 +14,7 @@ use App\Models\Speculation;
 use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Http\Livewire\ExportExcel\ExportExcelStreaming;
 use Illuminate\Support\Facades\Config;
 use Log;
 
@@ -39,8 +40,11 @@ class DelegueTable extends DataTableComponent
 
     public function exportSelected()
     {
+        ini_set('memory_limit', '512M');
+        ini_set('max_execution_time', 600);
+
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcelStreaming($data), 'document-liste-des-délégués-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){
@@ -58,13 +62,6 @@ class DelegueTable extends DataTableComponent
                                                     return $t + $item->weight;
                                                 }, 0));
                                         }, 0),
-                    'Qte livrée (Kg)'=>$row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
-                                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
-                                                    return $total + $purchase_item->weight;
-                                                }, 0));
-                                            }, 0));
-                                    }, 0),
 
                    ];
             }else{
@@ -88,13 +85,6 @@ class DelegueTable extends DataTableComponent
                                                     return $t + $item->weight;
                                                 }, 0));
                                         }, 0),
-                    'Qte livrée (Kg)'=>$row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
-                                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
-                                                    return $total + $purchase_item->weight;
-                                                }, 0));
-                                            }, 0));
-                                    }, 0),
 
                    ];
             }
@@ -156,20 +146,6 @@ class DelegueTable extends DataTableComponent
 
             }),
 
-            // Column::make('Qte livrée (Kg)')
-            //     ->format(function ($value, $column, $row) {
-
-
-            //         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-            //             return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
-            //                     return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
-            //                         return $total + $purchase_item->weight;
-            //                     }, 0));
-            //                 }, 0));
-            //         }, 0);
-
-
-            //     }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     $nameOne = "";

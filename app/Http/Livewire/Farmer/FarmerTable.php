@@ -12,6 +12,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Http\Livewire\ExportExcel\ExportExcelStreaming;
 use Log;
 
 class FarmerTable extends DataTableComponent
@@ -35,8 +36,11 @@ class FarmerTable extends DataTableComponent
 
     public function exportSelected()
     {
+        ini_set('memory_limit', '512M');
+        ini_set('max_execution_time', 600);
+        
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs-'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcelStreaming($data), 'document-liste-des-producteurs-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){

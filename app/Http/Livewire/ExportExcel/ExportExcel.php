@@ -37,6 +37,11 @@ class ExportExcel implements FromCollection, WithHeadings, WithStyles
         return $header;
     }
 
+    public function chunkSize(): int
+    {
+        return 1000; // Taille des chunks
+    }
+
     public function styles(Worksheet $sheet)
     {
         // return [
