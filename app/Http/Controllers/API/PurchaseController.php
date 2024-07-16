@@ -199,6 +199,7 @@ class PurchaseController extends Controller
 
         $cash_amount = $total - $amountPush;
 
+        $id = $purchase->id;
         $sql = "UPDATE purchases 
         SET cash_amount = ?
         WHERE id = ?";
@@ -398,6 +399,7 @@ class PurchaseController extends Controller
 
         $cash_amount = $total - $amountPush;
 
+        $id = $purchase->id;
 
         $sql = "UPDATE purchases 
         SET cash_amount = ?
