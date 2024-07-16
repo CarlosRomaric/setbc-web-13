@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use Log;
 use App\Models\Year;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
+
 use App\Models\Chargement;
 use App\Models\Depotvente;
 use App\Models\Speculation;
@@ -76,8 +78,7 @@ class StatsController extends Controller
             //$speculation = 
             //dump($total_bags, $total_chargements, session()->get('speculation_id'), Speculation::first()->speculation_name);
             //dd($total_bags_chargements);
-
-            $result = $total_bags->count() - $total_bags_chargements;
+            
             return response()->json(['result' =>  $result]);
         }
         elseif(!is_null(session()->get('agribusiness_id')) &&  auth()->user()->type=="CONSEIL")
@@ -106,11 +107,56 @@ class StatsController extends Controller
             return response()->json(['result' =>  $result]);
 
         }else{
-            $total_bags = Purchase::where('year_id', $this->year_id,)
-            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->select('purchase_items.code')
-            ->distinct()
-            ->get();
+            $speculation_id = session()->get('speculation_id');
+            $delegationId = auth()->user()->delegation_id;
+            if($delegationId!="")
+            {
+                if($speculation_id!='tout')
+                {
+                    $purchases = Purchase::where('year_id', $this->year_id)
+                    ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                        $query->where('delegation_id', $delegationId);
+                    })
+                    ->pluck('id')
+                    ->toArray();
+                }else{
+    
+                    $years = Year::where('state',1)->pluck('id')->toArray();
+    
+                    $purchases = Purchase::whereIn('year_id', $years)
+                    ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                        $query->where('delegation_id', $delegationId);
+                    })
+                    ->pluck('id')
+                    ->toArray();
+                }
+            }else{
+
+                if($speculation_id!='tout')
+                {
+                    $purchases = Purchase::where('year_id', $this->year_id)
+                    ->pluck('id')
+                    ->toArray();
+                }else{
+    
+                    $years = Year::where('state',1)->pluck('id')->toArray();
+    
+                    $purchases = Purchase::whereIn('year_id', $years)
+                    ->pluck('id')
+                    ->toArray();
+                }
+
+
+
+            }
+
+
+
+
+        
+        // Calculate the total bags
+        $total_bags = PurchaseItem::whereIn('purchase_id', $purchases);
+
 
         }
 
@@ -255,40 +301,27 @@ class StatsController extends Controller
     public function calculateTotalPurchase()
     {
         $this->year = (new GetSelectedYear())->run();
-       
-        /*
-        $total_purchases = 0;
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-
-            $total_purchases = $this->year->purchases->count();
-
-        } elseif(auth()->user()->type == 'DELEGATION') {
-            $total_purchases = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->year_id == $this->year->id ? 1 : 0);
-                    }, 0);
-                }, 0);
-            }, 0);
-
-        } else {
-
-            $total_purchases = auth()->user()->agribusiness->users->reduce(function ($total, $users) {
-                return $total + $users->purchases->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->year_id == $this->year->id ? 1 : 0);
-                }, 0);
-            }, 0);
-        }
-        */
+    
 
             $total_purchases = 0;
             $user = auth()->user();
-           
+
+            $speculation_id = session()->get('speculation_id');
+            {
+                if($speculation_id=='tout')
+                {
+                    $years = Year::where('state',1)->pluck('id')->toArray();
+                }else{
+                    $years = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+                }
+            }
+
 
             if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
 
-                if($user->type=="CONSEIL" && session()->get('agribusiness_id')){    
 
+                if($user->type=="CONSEIL" && !is_null(session()->get('agribusiness_id'))){    
+                    
                     $total_purchases = DB::table('purchases')
                     ->join('users', 'purchases.user_id', '=', 'users.id')
                     ->where('users.agribusiness_id', session()->get('agribusiness_id'))
@@ -296,19 +329,48 @@ class StatsController extends Controller
                     ->count();
 
                 }else{
-                    $total_purchases = DB::table('purchases')
-                    ->where('year_id', $this->year->id)
-                    ->count();
+
+                    if(is_array($years))
+                    {
+                        $total_purchases = Purchase::
+                        whereIn('year_id', $years)
+                        ->count();
+                    }else{
+                        $total_purchases = Purchase::
+                        where('year_id', $years)
+                        ->count();
+                    }
+
+
                 }                  
 
             } elseif ($user->type == 'DELEGATION') {
-                $total_purchases = DB::table('purchases')
-                                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                                    ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
-                                    ->where('delegations.id', $user->delegation->id)
-                                    ->where('purchases.year_id', $this->year->id)
-                                    ->count();    
+
+                $speculation_id = session()->get('speculation_id');
+
+                if($speculation_id!='tout')
+                {
+
+                    $total_purchases = DB::table('purchases')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                    ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+                    ->where('delegations.id', $user->delegation->id)
+                    ->where('purchases.year_id', $this->year->id)
+                    ->count();
+                }else{
+                    $years = Year::where('state',1)->pluck('id')->toArray();
+                    $total_purchases = DB::table('purchases')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                    ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+                    ->where('delegations.id', $user->delegation->id)
+                    ->whereIn('purchases.year_id', $years)
+                    ->count();
+                }
+
+
+
             } else {
 
 
