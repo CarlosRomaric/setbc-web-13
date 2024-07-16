@@ -196,6 +196,7 @@ class PurchaseTable extends DataTableComponent
         }else{
             $years = Year::where('state',1)->get()->pluck('id')->toArray();
             $this->year_id = $years;
+            $year_purchase_id = $years;
         }
         $year_id = $this->year_id;
         if (auth()->user()->type == "DELEGATION") {
@@ -255,12 +256,25 @@ class PurchaseTable extends DataTableComponent
     
     private function handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id): Builder
     {
-        $users = User::where('agribusiness_id',$agribusiness_id)->pluck('id')->toArray();
-        $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year')
-            ->latest('created_at')
-            ->where('year_id', '=', $year_purchase_id)
-            ->WhereIn('user_id',$users);
+
+        if(!is_array($year_purchase_id))
+        {
+            $users = User::where('agribusiness_id',$agribusiness_id)->pluck('id')->toArray();
+            $purchases = Purchase::query()
+                ->with('user', 'farmer', 'purchaseItems', 'year')
+                ->latest('created_at')
+                ->where('year_id', '=', $year_purchase_id)
+                ->WhereIn('user_id',$users);
+        }else{
+            $users = User::where('agribusiness_id',$agribusiness_id)->pluck('id')->toArray();
+            $purchases = Purchase::query()
+                ->with('user', 'farmer', 'purchaseItems', 'year')
+                ->latest('created_at')
+                ->whereIn('year_id', '=', $year_purchase_id)
+                ->WhereIn('user_id',$users);
+        }
+
+
     
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
