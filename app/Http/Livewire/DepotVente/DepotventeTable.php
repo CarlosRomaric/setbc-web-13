@@ -157,6 +157,10 @@ class DepotventeTable extends DataTableComponent
     public function query():Builder{
 
         $speculation_id = session()->get('speculation_id');
+        if(is_null($speculation_id))
+        {
+            $speculation_id = Speculation::where('speculation_name','Cacao')->get()->first()->id;
+        }
 
         if ($speculation_id !== 'tout') {
             $year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
