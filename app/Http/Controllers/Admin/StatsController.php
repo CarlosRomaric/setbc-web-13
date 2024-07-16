@@ -277,6 +277,7 @@ class StatsController extends Controller
             $user = auth()->user();
 
             $speculation_id = session()->get('speculation_id');
+            if(!is_null($speculation_id))
             {
                 if($speculation_id=='tout')
                 {
@@ -284,6 +285,10 @@ class StatsController extends Controller
                 }else{
                     $years = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
                 }
+            }else{
+                $speculation_id = Speculation::where('speculation_name','Cacao')->get()->first()->id;
+                $years = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+
             }
 
 
