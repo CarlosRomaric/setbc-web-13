@@ -27,6 +27,7 @@ use Illuminate\Support\Facades\Log;
 use Panelys\Sms\Facades\Sms;
 use App\Jobs\ProcessPurchaseVerification;
 use Illuminate\Support\Facades\Redis;
+use DB;
 class PurchaseController extends Controller
 {
 
@@ -388,8 +389,16 @@ class PurchaseController extends Controller
         }
 
         $cash_amount = $total - $amountPush;
-        $purchase->cash_amount = $cash_amount;
-        $purchase->save();
+
+
+        $sql = "UPDATE purchases 
+        SET cash_amount = ?
+        WHERE id = ?";
+
+        DB::statement($sql, [$cash_amount, $id]);
+
+        // $purchase->cash_amount = $cash_amount;
+        // $purchase->save();
 
     	$posId = $user->agribusiness->pos_id;
     	$senderNumber = $user->username_panelys;
