@@ -270,8 +270,11 @@ class PurchaseTable extends DataTableComponent
     
     private function handleAdminWithYear($year_id): Builder
     {
+        $users = User::where('agribusiness_id',session()->get('agribusiness_id'))->where('type','delegue')->pluck('id')->toArray();
+
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->whereIn('user_id',$users)
             ->latest('created_at')
             ->where('year_id', '=', $year_id);
     
