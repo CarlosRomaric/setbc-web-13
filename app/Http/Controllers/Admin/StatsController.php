@@ -78,8 +78,7 @@ class StatsController extends Controller
             //$speculation = 
             //dump($total_bags, $total_chargements, session()->get('speculation_id'), Speculation::first()->speculation_name);
             //dd($total_bags_chargements);
-
-            $result = $total_bags->count() - $total_bags_chargements;
+            
             return response()->json(['result' =>  $result]);
         }
         elseif(!is_null(session()->get('agribusiness_id')) &&  auth()->user()->type=="CONSEIL")
@@ -108,29 +107,49 @@ class StatsController extends Controller
             return response()->json(['result' =>  $result]);
 
         }else{
-
             $speculation_id = session()->get('speculation_id');
             $delegationId = auth()->user()->delegation_id;
-
-            if($speculation_id!='tout')
+            if($delegationId!="")
             {
-                $purchases = Purchase::where('year_id', $this->year_id)
-                ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
-                    $query->where('delegation_id', $delegationId);
-                })
-                ->pluck('id')
-                ->toArray();
+                if($speculation_id!='tout')
+                {
+                    $purchases = Purchase::where('year_id', $this->year_id)
+                    ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                        $query->where('delegation_id', $delegationId);
+                    })
+                    ->pluck('id')
+                    ->toArray();
+                }else{
+    
+                    $years = Year::where('state',1)->pluck('id')->toArray();
+    
+                    $purchases = Purchase::whereIn('year_id', $years)
+                    ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                        $query->where('delegation_id', $delegationId);
+                    })
+                    ->pluck('id')
+                    ->toArray();
+                }
             }else{
 
-                $years = Year::where('state',1)->pluck('id')->toArray();
+                if($speculation_id!='tout')
+                {
+                    $purchases = Purchase::where('year_id', $this->year_id)
+                    ->pluck('id')
+                    ->toArray();
+                }else{
+    
+                    $years = Year::where('state',1)->pluck('id')->toArray();
+    
+                    $purchases = Purchase::whereIn('year_id', $years)
+                    ->pluck('id')
+                    ->toArray();
+                }
 
-                $purchases = Purchase::whereIn('year_id', $years)
-                ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
-                    $query->where('delegation_id', $delegationId);
-                })
-                ->pluck('id')
-                ->toArray();
+
+
             }
+
 
 
 
