@@ -272,7 +272,7 @@ class StatsController extends Controller
             $this->total_purchases_weight = $total_purchases_weight;
 
             // Retourne une réponse JSON contenant le poids total des achats en kilogrammes, formaté avec 3 décimales
-            return response()->json(['result' => number_format($total_purchases_weight / 1000, 3)]);
+            return response()->json(['result' => round($total_purchases_weight / 1000, 3)]);
     }
 
     public function calculateTotalPurchase()
