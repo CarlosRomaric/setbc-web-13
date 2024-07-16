@@ -740,47 +740,18 @@ class StatsController extends Controller
     public function calculateTotalPaiementFailedWeight()
     {
 
-        $speculation_id = session()->get('speculation_id', 'tout');
+        $user_type = auth()->user()->type;
+
+        if(!in_array($user_type,['CONSEIL','DELEGATION']))
+        {
+
+            $speculation_id = session()->get('speculation_id', 'tout');
     
     
-        if ($speculation_id !== 'tout') {
-            $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
-
-            $query = "
-            WITH user_ids AS (
-                SELECT id
-                FROM users
-                WHERE agribusiness_id = ? AND type = 'delegue'
-            ),
-            failed_references AS (
-                SELECT reference
-                FROM paiement_failed
-                WHERE user_id IN (SELECT id FROM user_ids)
-            ),
-            purchases_with_references AS (
-                SELECT id
-                FROM purchases
-                WHERE reference IN (SELECT reference FROM failed_references)
-                AND year_id = ?
-            )
-            SELECT SUM(pi.weight) AS total_weight
-            FROM purchase_items pi
-            JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
-        ";
-
-        $params = [
-            auth()->user()->agribusiness->id,
-            $this->year_id,
-        ];
-
-        $result = DB::select($query, $params);
-
-        }else{
-            $year_id = Year::where('state',1)->get()->pluck('id')->toArray();
-
-            $yearPlaceholders = implode(',', array_fill(0, count($year_id), '?'));
-
-            $query = "
+            if ($speculation_id !== 'tout') {
+                $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+    
+                $query = "
                 WITH user_ids AS (
                     SELECT id
                     FROM users
@@ -795,24 +766,140 @@ class StatsController extends Controller
                     SELECT id
                     FROM purchases
                     WHERE reference IN (SELECT reference FROM failed_references)
-                    AND year_id IN ($yearPlaceholders)
+                    AND year_id = ?
                 )
                 SELECT SUM(pi.weight) AS total_weight
                 FROM purchase_items pi
                 JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
             ";
-
+    
             $params = [
                 auth()->user()->agribusiness->id,
+                $this->year_id,
             ];
-
-            $params = array_merge($params,$year_id);
     
-        
             $result = DB::select($query, $params);
+    
+            }else{
+                $year_id = Year::where('state',1)->get()->pluck('id')->toArray();
+    
+                $yearPlaceholders = implode(',', array_fill(0, count($year_id), '?'));
+    
+                $query = "
+                    WITH user_ids AS (
+                        SELECT id
+                        FROM users
+                        WHERE agribusiness_id = ? AND type = 'delegue'
+                    ),
+                    failed_references AS (
+                        SELECT reference
+                        FROM paiement_failed
+                        WHERE user_id IN (SELECT id FROM user_ids)
+                    ),
+                    purchases_with_references AS (
+                        SELECT id
+                        FROM purchases
+                        WHERE reference IN (SELECT reference FROM failed_references)
+                        AND year_id IN ($yearPlaceholders)
+                    )
+                    SELECT SUM(pi.weight) AS total_weight
+                    FROM purchase_items pi
+                    JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+                ";
+    
+                $params = [
+                    auth()->user()->agribusiness->id,
+                ];
+    
+                $params = array_merge($params,$year_id);
+        
+            
+                $result = DB::select($query, $params);
+    
+    
+            }
+
+        } else{
+
+            $speculation_id = session()->get('speculation_id', 'tout');
+    
+    
+            if ($speculation_id !== 'tout') {
+                $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+    
+                $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE  type = 'delegue'
+                ),
+                failed_references AS (
+                    SELECT reference
+                    FROM paiement_failed
+                    WHERE user_id IN (SELECT id FROM user_ids)
+                ),
+                purchases_with_references AS (
+                    SELECT id
+                    FROM purchases
+                    WHERE reference IN (SELECT reference FROM failed_references)
+                    AND year_id = ?
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+            ";
+    
+            $params = [
+                auth()->user()->agribusiness->id,
+                $this->year_id,
+            ];
+    
+            $result = DB::select($query, $params);
+    
+            }else{
+                $year_id = Year::where('state',1)->get()->pluck('id')->toArray();
+    
+                $yearPlaceholders = implode(',', array_fill(0, count($year_id), '?'));
+    
+                $query = "
+                    WITH user_ids AS (
+                        SELECT id
+                        FROM users
+                        WHERE type = 'delegue'
+                    ),
+                    failed_references AS (
+                        SELECT reference
+                        FROM paiement_failed
+                        WHERE user_id IN (SELECT id FROM user_ids)
+                    ),
+                    purchases_with_references AS (
+                        SELECT id
+                        FROM purchases
+                        WHERE reference IN (SELECT reference FROM failed_references)
+                        AND year_id IN ($yearPlaceholders)
+                    )
+                    SELECT SUM(pi.weight) AS total_weight
+                    FROM purchase_items pi
+                    JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+                ";
+    
+                $params = [
+                ];
+    
+                $params = array_merge($params,$year_id);
+        
+            
+                $result = DB::select($query, $params);
+    
+    
+            }
+
 
 
         }
+
+
+
 
     
         // Get the total weight from the result
