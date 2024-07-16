@@ -184,6 +184,10 @@ class PurchaseTable extends DataTableComponent
         }
 
         $speculation_id =session()->get('speculation_id');
+        if(is_null($speculation_id))
+        {
+            $speculation_id = Speculation::first()->id;
+        }
         $year_purchase_id = session()->get('year_purchase_id');
         if ($speculation_id !== 'tout') {
             $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
