@@ -6,6 +6,8 @@ use App\Models\Purchase;
 use App\Models\Year;
 use App\Models\User;
 use App\Models\Agribusiness;
+use App\Models\Speculation;
+
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
