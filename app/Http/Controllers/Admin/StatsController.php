@@ -510,8 +510,9 @@ class StatsController extends Controller
             ", [auth()->user()->agribusiness->id, $yearId, $currentYear, $currentMonth]);
             $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
         }
+
     
-        return response()->json(['result' => $total_purchases_weight_month]);
+        return response()->json(['result' => round($total_purchases_weight_month,3)]);
     }
 
     private function achat_attendue()
