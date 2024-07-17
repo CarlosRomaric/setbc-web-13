@@ -38,6 +38,8 @@ use App\Http\Controllers\Admin\ResetPasswordController;
 use App\Http\Controllers\Admin\ChargementItemController;
 use App\Http\Controllers\Admin\PaiementFailedController;
 use App\Http\Controllers\Admin\RechargeRequestController;
+use App\Http\Controllers\OpenAIController;
+
 use App\Http\Controllers\Tools\AuthentificationLogController;
 
 /*
@@ -51,7 +53,8 @@ use App\Http\Controllers\Tools\AuthentificationLogController;
 |
 */
 
-
+// routes/web.php
+Route::post('/api/openai', [OpenAIController::class, 'getResponse']);
 
 // Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
 //Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');

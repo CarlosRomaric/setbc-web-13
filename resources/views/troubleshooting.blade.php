@@ -14,15 +14,36 @@
             margin: 10px 0;
             box-sizing: border-box;
         }
+        .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
     </style>
 </head>
 <body>
     <div id="app" class="container">
-        <h1 class="my-4">Guide de Dépannage</h1>
-        <input v-model="query" placeholder="Type your question" @input="searchSolution" />
+        <h1 class="my-4">FAQ de Dépannage</h1>
+        <input v-model="query" placeholder="Type your question" @input="debouncedSearch" />
 
-        <div class="accordion" id="accordionExample">
-            <div class="card" v-for="(item, index) in filteredKnowledge" :key="index">
+        <div v-if="loading" class="mt-4 text-center">
+            <h3>Loading...</h3>
+            <div class="spinner-border" role="status">
+                <span class="sr-only">Loading...</span>
+            </div>
+        </div>
+
+        <div v-if="gptResponse && !loading" class="mt-4">
+            <h3>Reponse Trouvée:</h3>
+            <p v-html="formattedResponse"></p>
+        </div>
+
+        <div v-if="!loading && !filteredKnowledge.length && !gptResponse && query" class="mt-4">
+            <h3>Aucune réponse trouvée.</h3>
+            <p>Veuillez vérifier votre question ou reformuler.</p>
+        </div>
+
+        <div v-if="!query || filteredKnowledge.length" class="accordion" id="accordionExample">
+            <div class="card" v-for="(item, index) in (filteredKnowledge.length ? filteredKnowledge : knowledge)" :key="index">
                 <div class="card-header" :id="'heading' + index">
                     <h2 class="mb-0">
                         <button class="btn btn-link" type="button" data-toggle="collapse" :data-target="'#collapse' + index" aria-expanded="true" :aria-controls="'collapse' + index">
@@ -52,6 +73,9 @@
             data: {
                 query: '',
                 knowledge: knowledge,
+                gptResponse: '',
+                loading: false,
+                timeout: null
             },
             computed: {
                 filteredKnowledge() {
@@ -60,12 +84,56 @@
                             item.question.toLowerCase().includes(this.query.toLowerCase())
                         );
                     }
-                    return this.knowledge;
+                    return [];
+                },
+                formattedResponse() {
+                    return this.gptResponse.replace(/\n/g, '<br>');
                 }
             },
             methods: {
+                debouncedSearch() {
+                    clearTimeout(this.timeout);
+                    this.timeout = setTimeout(() => {
+                        this.searchSolution();
+                    }, 1500);
+                },
                 searchSolution() {
-                    // This method is left intentionally empty to trigger the computed property
+                    if (this.query && this.filteredKnowledge.length === 0) {
+                        this.askOpenAI();
+                    } else {
+                        this.gptResponse = '';
+                    }
+                },
+                askOpenAI() {
+                    this.loading = true;
+                    const knowledgeText = this.knowledge.map(item => `Question: ${item.question}\nSolution: ${item.solution}`).join('\n\n');
+                    const data = {
+                        question: this.query,
+                        knowledge: knowledgeText
+                    };
+
+                    fetch('/api/openai', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.choices && data.choices.length > 0) {
+                            this.gptResponse = data.choices[0].message.content;
+                        } else {
+                            this.gptResponse = 'Aucune réponse trouvée par GPT.';
+                        }
+                        this.loading = false;
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        this.gptResponse = 'Erreur lors de la communication avec GPT.';
+                        this.loading = false;
+                    });
                 }
             }
         });
