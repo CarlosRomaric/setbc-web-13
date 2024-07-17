@@ -301,14 +301,25 @@ class StatsController extends Controller
 
             if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
 
-
                 if($user->type=="CONSEIL" && !is_null(session()->get('agribusiness_id'))){    
                     
-                    $total_purchases = DB::table('purchases')
-                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->where('users.agribusiness_id', session()->get('agribusiness_id'))
-                    ->where('purchases.year_id', $this->year->id)
-                    ->count();
+                    if(is_array($years))
+                    {
+                        $total_purchases = DB::table('purchases')
+                        ->join('users', 'purchases.user_id', '=', 'users.id')
+                        ->where('users.agribusiness_id', session()->get('agribusiness_id'))
+                        ->whereIn('purchases.year_id', $years)
+                        ->count();
+
+                    }else{
+                        $total_purchases = DB::table('purchases')
+                        ->join('users', 'purchases.user_id', '=', 'users.id')
+                        ->where('users.agribusiness_id', session()->get('agribusiness_id'))
+                        ->where('purchases.year_id', $years)
+                        ->count();
+                    }
+
+
 
                 }else{
 
