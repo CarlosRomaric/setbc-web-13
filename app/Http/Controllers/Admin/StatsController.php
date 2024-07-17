@@ -726,7 +726,7 @@ class StatsController extends Controller
         }
 
         $user_type= auth()->user()->type;
-        if(!in_array($user_type,['DELEGATION','CONSEIL']))
+        if(!in_array($user_type,['DELEGATION','CONSEIL','AUTRES']))
         {
             $agribusiness_id = auth()->user()->agribusiness->id;
         }else{
@@ -758,7 +758,7 @@ class StatsController extends Controller
 
         $user_type = auth()->user()->type;
 
-        if(!in_array($user_type,['CONSEIL','DELEGATION']))
+        if(!in_array($user_type,['CONSEIL','DELEGATION','AUTRES']))
         {
 
             $speculation_id = session()->get('speculation_id', 'tout');
@@ -1508,7 +1508,7 @@ class StatsController extends Controller
         }
 
         $user_type= auth()->user()->type;
-        if(!in_array($user_type,['DELEGATION','CONSEIL']))
+        if(!in_array($user_type,['DELEGATION','CONSEIL','AUTRES']))
         {
             $agribusinessId = auth()->user()->agribusiness->id;
 
