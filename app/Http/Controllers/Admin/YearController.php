@@ -1179,39 +1179,47 @@ class YearController extends Controller
     public function calculateWeightOfflinePurchases($year_id)
     {
 
-        $speculationCondition = " And year_id = '". $year_id . "'";
+        $user_type=auth()->user()->type;
+        if(!in_array($user_type,['DELEGATION','CONSEIL','AUTRES']))
+        {
+            $speculationCondition = " And year_id = '". $year_id . "'";
         
 
-        $agribusinessId = auth()->user()->agribusiness->id;
-        $type = 'delegue';
-        $origin = 'OFFLINE';
+            $agribusinessId = auth()->user()->agribusiness->id;
+            $type = 'delegue';
+            $origin = 'OFFLINE';
+    
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE agribusiness_id = ? AND type = ?
+                ),
+                purchases_with_user_ids AS (
+                    SELECT id
+                    FROM purchases
+                    WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? $speculationCondition
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
+            ";
+    
+            $params = [$agribusinessId, $type, $origin];
+    
+            $result = DB::select($query, $params);
+    
+    
+            // Get the total weight from the result
+            $paiementOfflineWeight = $result[0]->total_weight ?? 0;
+    
+            // Return the result formatted in kilograms
+            return response()->json(['result' => number_format($paiementOfflineWeight / 1000, 3)]);
+        }else{
+            return response()->json(['result'=>0]);
+        }
 
-        $query = "
-            WITH user_ids AS (
-                SELECT id
-                FROM users
-                WHERE agribusiness_id = ? AND type = ?
-            ),
-            purchases_with_user_ids AS (
-                SELECT id
-                FROM purchases
-                WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? $speculationCondition
-            )
-            SELECT SUM(pi.weight) AS total_weight
-            FROM purchase_items pi
-            JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
-        ";
 
-        $params = [$agribusinessId, $type, $origin];
-
-        $result = DB::select($query, $params);
-
-
-        // Get the total weight from the result
-        $paiementOfflineWeight = $result[0]->total_weight ?? 0;
-
-        // Return the result formatted in kilograms
-        return response()->json(['result' => number_format($paiementOfflineWeight / 1000, 3)]);
     }
    
 
