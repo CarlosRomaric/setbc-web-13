@@ -51,6 +51,8 @@ use App\Http\Controllers\Tools\AuthentificationLogController;
 |
 */
 
+
+
 // Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
 //Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
 Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
@@ -80,6 +82,10 @@ Route::name('backend.')->group(function () {
     });
 
     Route::group(['middleware' => 'auth'], function() {
+
+        Route::get('/support',function(){
+            return view('troubleshooting');
+        });
 
         Route::get('/logout', LogoutController::class)->name('auth.logout');
 
