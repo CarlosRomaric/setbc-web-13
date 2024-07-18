@@ -1,4 +1,3 @@
-<!-- resources/views/troubleshooting.blade.php -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,43 +7,83 @@
     <!-- Include Bootstrap CSS -->
     <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
     <style>
+        body {
+            background-color: #f8f9fa;
+        }
+        .container {
+            background: #ffffff;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #343a40;
+        }
         input {
             width: 100%;
             padding: 10px;
-            margin: 10px 0;
-            box-sizing: border-box;
+            margin: 20px 0;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
         }
         .spinner-border {
             width: 3rem;
             height: 3rem;
+            color: #007bff;
+        }
+        .card-header button {
+            font-size: 1.1rem;
+            color: #007bff;
+        }
+        .card-header button:hover {
+            text-decoration: none;
+        }
+        .card {
+            margin-bottom: 1rem;
+        }
+        .card-body {
+            background-color: #f8f9fa;
+        }
+        .loading-text {
+            color: #007bff;
+        }
+        .delete-button {
+            background: transparent;
+            border: none;
+            color: red;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .delete-button:hover {
+            text-decoration: underline;
         }
     </style>
 </head>
 <body>
     <div id="app" class="container">
         <h1 class="my-4">FAQ de Dépannage</h1>
-        <input v-model="query" placeholder="Type your question" @input="debouncedSearch" />
+        <input v-model="query" placeholder="Tapez votre question ici..." @input="debouncedSearch" @keyup.enter="searchSolution" />
 
         <div v-if="loading" class="mt-4 text-center">
-            <h3>Loading...</h3>
+            <h3 class="loading-text">Chargement...</h3>
             <div class="spinner-border" role="status">
-                <span class="sr-only">Loading...</span>
+                <span class="sr-only">Chargement...</span>
             </div>
         </div>
 
         <div v-if="gptResponse && !loading" class="mt-4">
-            <h3>Reponse Trouvée:</h3>
+            <h3>Réponse Trouvée :</h3>
             <p v-html="formattedResponse"></p>
         </div>
 
         <div v-if="!loading && !filteredKnowledge.length && !gptResponse && query" class="mt-4">
-            <h3>Aucune réponse trouvée.</h3>
-            <p>Veuillez vérifier votre question ou reformuler.</p>
+            <h3>Nous approfondissons notre recherche...</h3>
+            <p>Veuillez patienter pendant que nous trouvons une réponse plus précise à votre question.</p>
         </div>
 
         <div v-if="!query || filteredKnowledge.length" class="accordion" id="accordionExample">
             <div class="card" v-for="(item, index) in (filteredKnowledge.length ? filteredKnowledge : knowledge)" :key="index">
-                <div class="card-header" :id="'heading' + index">
+                <div class="card-header d-flex justify-content-between" :id="'heading' + index">
                     <h2 class="mb-0">
                         <button class="btn btn-link" type="button" data-toggle="collapse" :data-target="'#collapse' + index" aria-expanded="true" :aria-controls="'collapse' + index">
                             @{{ item.question }}
@@ -77,6 +116,9 @@
                 loading: false,
                 timeout: null
             },
+            created() {
+                this.fetchKnowledgeBase();
+            },
             computed: {
                 filteredKnowledge() {
                     if (this.query) {
@@ -91,6 +133,16 @@
                 }
             },
             methods: {
+                fetchKnowledgeBase() {
+                    fetch('/api/knowledge-base')
+                        .then(response => response.json())
+                        .then(data => {
+                            this.knowledge = data;
+                        })
+                        .catch(error => {
+                            console.error('Error fetching knowledge base:', error);
+                        });
+                },
                 debouncedSearch() {
                     clearTimeout(this.timeout);
                     this.timeout = setTimeout(() => {
@@ -124,6 +176,7 @@
                     .then(data => {
                         if (data.choices && data.choices.length > 0) {
                             this.gptResponse = data.choices[0].message.content;
+                            this.saveToKnowledgeBase(this.query, this.gptResponse); // Save response to knowledge base
                         } else {
                             this.gptResponse = 'Aucune réponse trouvée par GPT.';
                         }
@@ -134,9 +187,30 @@
                         this.gptResponse = 'Erreur lors de la communication avec GPT.';
                         this.loading = false;
                     });
+                },
+                saveToKnowledgeBase(question, solution) {
+                    const data = {
+                        question: question,
+                        solution: solution
+                    };
+
+                    fetch('/api/knowledge-base', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(data)
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        console.log('Knowledge base entry saved:', data);
+                        this.fetchKnowledgeBase(); // Refresh the local knowledge base
+                    })
+                    .catch(error => {
+                        console.error('Error saving to knowledge base:', error);
+                    });
                 }
             }
         });
     </script>
-</body>
-</html>
