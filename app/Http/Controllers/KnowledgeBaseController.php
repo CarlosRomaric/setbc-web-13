@@ -18,10 +18,9 @@ class KnowledgeBaseController extends Controller
     
         // Create a new knowledge entry
         $knowledge = new Knowledge();
-        $ai_response = json_decode($data['solution'],true);
 
-        $knowledge->question = $ai_response['question'];
-        $knowledge->solution = $ai_response['solution'];
+        $knowledge->question = $data['question'];
+        $knowledge->solution = $data['solution'];
         $knowledge->save();
     
         return response()->json(['message' => 'Knowledge base entry saved successfully'], 201);
