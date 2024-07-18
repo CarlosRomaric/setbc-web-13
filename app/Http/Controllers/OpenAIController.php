@@ -14,7 +14,7 @@ class OpenAIController extends Controller
         $question = $request->input('question');
         $knowledge = $request->input('knowledge');
 
-        $prompt = "always reply in french, Question: \"$question\"\nKnowledge base:\n$knowledge\nResponse: Always only return a JSON object with keys \"question\" and \"solution\". Example: {\"question\": \"Votre question en français\", \"solution\": \"Votre réponse en français\"}";
+        $prompt = "return json only. always reply in french, Question: \"$question\"\nKnowledge base:\n$knowledge\nResponse: Always only return a JSON object with keys \"question\" and \"solution\".";
         
         $response = $client->post('https://api.openai.com/v1/chat/completions', [
             'headers' => [
