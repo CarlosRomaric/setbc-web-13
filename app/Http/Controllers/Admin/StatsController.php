@@ -265,7 +265,7 @@ class StatsController extends Controller
             $this->total_purchases_weight = $total_purchases_weight;
 
             // Retourne une réponse JSON contenant le poids total des achats en kilogrammes, formaté avec 3 décimales
-            return response()->json(['result' => number_format($total_purchases_weight / 1000, 3)]);
+            return response()->json(['result' => round($total_purchases_weight / 1000, 3)]);
     }
 
     public function calculateTotalPurchase()
@@ -294,14 +294,25 @@ class StatsController extends Controller
 
             if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
 
-
                 if($user->type=="CONSEIL" && !is_null(session()->get('agribusiness_id'))){    
                     
-                    $total_purchases = DB::table('purchases')
-                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->where('users.agribusiness_id', session()->get('agribusiness_id'))
-                    ->where('purchases.year_id', $this->year->id)
-                    ->count();
+                    if(is_array($years))
+                    {
+                        $total_purchases = DB::table('purchases')
+                        ->join('users', 'purchases.user_id', '=', 'users.id')
+                        ->where('users.agribusiness_id', session()->get('agribusiness_id'))
+                        ->whereIn('purchases.year_id', $years)
+                        ->count();
+
+                    }else{
+                        $total_purchases = DB::table('purchases')
+                        ->join('users', 'purchases.user_id', '=', 'users.id')
+                        ->where('users.agribusiness_id', session()->get('agribusiness_id'))
+                        ->where('purchases.year_id', $years)
+                        ->count();
+                    }
+
+
 
                 }else{
 
@@ -692,25 +703,27 @@ class StatsController extends Controller
     }
 
     public function calculateActualStock(){
-        $this->calculateTotalPurchaseWeight();
-        //dd($this->total_stock_loading());
-        $actual_stock = ($this->total_purchases_weight - $this->total_stock_loading())/1000;
-        
-        return response()->json(['result' => number_format($actual_stock, 3)]);
 
-    }
+        $speculation_id = session()->get('speculation_id', 'tout');
 
-    public function calculateTotalPaiementFailedWeight()
-    {
-        /*
-        $this->year_id = (new GetSelectedYear())->run()->id; // Assuming the year ID is retrieved similarly to previous methods
-    
-        // Get all failed payment references
-        $paiementFailed = PaiementFailed::all();
-        $referencePaiementFailed = $paiementFailed->pluck('reference')->toArray();
-    
-        if (empty($referencePaiementFailed)) {
-            return response()->json(['result' => number_format(0, 3)]);
+        // Initialisation de la variable $total_purchases_weight à 0
+        $total_purchases_weight = 0;
+
+        // Construction de la condition pour le filtrage par speculation_id
+        $speculationCondition = '';
+        $params = [];
+
+        if ($speculation_id !== 'tout') {
+            $speculationCondition = 'AND years.speculation_id = ?';
+            $params[] = $speculation_id;
+        }
+
+        $user_type= auth()->user()->type;
+        if(!in_array($user_type,['DELEGATION','CONSEIL','AUTRES']))
+        {
+            $agribusiness_id = auth()->user()->agribusiness->id;
+        }else{
+            $agribusiness_id = session()->get('agribusiness_id');
         }
 
         $params = array_merge([$agribusiness_id], $params);
@@ -738,7 +751,7 @@ class StatsController extends Controller
 
         $user_type = auth()->user()->type;
 
-        if(!in_array($user_type,['CONSEIL','DELEGATION']))
+        if(!in_array($user_type,['CONSEIL','DELEGATION','AUTRES']))
         {
 
             $speculation_id = session()->get('speculation_id', 'tout');
@@ -1488,7 +1501,7 @@ class StatsController extends Controller
         }
 
         $user_type= auth()->user()->type;
-        if(!in_array($user_type,['DELEGATION','CONSEIL']))
+        if(!in_array($user_type,['DELEGATION','CONSEIL','AUTRES']))
         {
             $agribusinessId = auth()->user()->agribusiness->id;
 

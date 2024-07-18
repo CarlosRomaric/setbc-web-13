@@ -17,7 +17,8 @@ class VerifyCsrfToken extends Middleware
         'inscription',
         'inscription_',
         'signup-step-1',
-        'signup-step-2'
+        'signup-step-2',
+        '/api/openai'
 
     ];
 }

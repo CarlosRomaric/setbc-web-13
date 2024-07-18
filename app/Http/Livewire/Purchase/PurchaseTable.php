@@ -178,7 +178,7 @@ class PurchaseTable extends DataTableComponent
     public function query(): Builder
     {
         $user_type = auth()->user()->type;
-        if(!in_array($user_type,['DELEGATION','CONSEIL']))
+        if(!in_array($user_type,['DELEGATION','CONSEIL','AUTRES']))
         {
             $agribusiness_id = auth()->user()->agribusiness->id;
         }else{

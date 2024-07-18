@@ -194,8 +194,67 @@ class YearController extends Controller
 
             $result = $total_bags->count() - $total_bags_chargements;
             return response()->json(['result' =>  $result]);
+        }
+        elseif(auth()->user()->type=="CONSEIL")
+        {
+            $agribusiness_id = session()->get('agribusiness_id');
+            if(!is_null($agribusiness_id))
+            {
+                $total_bags = 
+                //Purchase::where('year_id', $year_id)
+                Purchase::with('user','year')
+                    ->whereHas('user', function ($query) {
+                        $query->where('agribusiness_id', session()->get('agribusiness_id'));
+                    })
+                    ->whereHas('year', function ($query) use ($speculation_id) {
+                        if($speculation_id!='tout')
+                        {
+                            $speculationId = ($speculation_id === null) ? Speculation::first()->id :$speculation_id;
+                            $query->where('speculation_id',$speculationId);
+                        }
+                        
+                    })
+                    ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+                    ->select('purchase_items.code')
+                    ->distinct()
+                    ->get();
+               
+                
+                 $total_chargements = Chargement::with('user','chargementItems', 'year')
+                                                    ->where('status','Terminé')
+                                                    ->whereHas('year', function ($query) use ($speculation_id) {
+                                                        if($speculation_id!='tout'){
+                                                            $speculationId = ($speculation_id === null) ? Speculation::first()->id :$speculation_id;
+                                                            $query->where('speculation_id', $speculationId);
+                                                        }
+                                                    })
+                                                    ->whereHas('user', function($query){
+                                                        $query->where('agribusiness_id','=',session()->get('agribusiness_id'));
+                                                    })->get();
+    
+                $total_bags_chargements = $total_chargements->reduce(function($total, $chargement){
+                    return $total + $chargement->chargementItems->count();
+                });
+                //$speculation = 
+                //dump($total_bags, $total_chargements, $speculation_id, Speculation::first()->speculation_name);
+                //dd($total_bags_chargements);
+    
+                $result = $total_bags->count() - $total_bags_chargements;
+                return response()->json(['result' =>  $result]);
+
+            }else{
+
+                $total_bags = Purchase::where('year_id',$year->id)
+                    ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+                    ->select('purchase_items.code')
+                    ->distinct()
+                    ->get();
+
+            }
+
+
         }else{
-            $total_bags = Purchase::where('year_id', $year->id,)
+            $total_bags = Purchase::where('year_id', $year->id)
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->select('purchase_items.code')
             ->distinct()
@@ -1120,39 +1179,47 @@ class YearController extends Controller
     public function calculateWeightOfflinePurchases($year_id)
     {
 
-        $speculationCondition = " And year_id = '". $year_id . "'";
+        $user_type=auth()->user()->type;
+        if(!in_array($user_type,['DELEGATION','CONSEIL','AUTRES']))
+        {
+            $speculationCondition = " And year_id = '". $year_id . "'";
         
 
-        $agribusinessId = auth()->user()->agribusiness->id;
-        $type = 'delegue';
-        $origin = 'OFFLINE';
+            $agribusinessId = auth()->user()->agribusiness->id;
+            $type = 'delegue';
+            $origin = 'OFFLINE';
+    
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE agribusiness_id = ? AND type = ?
+                ),
+                purchases_with_user_ids AS (
+                    SELECT id
+                    FROM purchases
+                    WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? $speculationCondition
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
+            ";
+    
+            $params = [$agribusinessId, $type, $origin];
+    
+            $result = DB::select($query, $params);
+    
+    
+            // Get the total weight from the result
+            $paiementOfflineWeight = $result[0]->total_weight ?? 0;
+    
+            // Return the result formatted in kilograms
+            return response()->json(['result' => number_format($paiementOfflineWeight / 1000, 3)]);
+        }else{
+            return response()->json(['result'=>0]);
+        }
 
-        $query = "
-            WITH user_ids AS (
-                SELECT id
-                FROM users
-                WHERE agribusiness_id = ? AND type = ?
-            ),
-            purchases_with_user_ids AS (
-                SELECT id
-                FROM purchases
-                WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? $speculationCondition
-            )
-            SELECT SUM(pi.weight) AS total_weight
-            FROM purchase_items pi
-            JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
-        ";
 
-        $params = [$agribusinessId, $type, $origin];
-
-        $result = DB::select($query, $params);
-
-
-        // Get the total weight from the result
-        $paiementOfflineWeight = $result[0]->total_weight ?? 0;
-
-        // Return the result formatted in kilograms
-        return response()->json(['result' => number_format($paiementOfflineWeight / 1000, 3)]);
     }
    
 
