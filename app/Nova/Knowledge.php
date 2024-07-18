@@ -26,6 +26,10 @@ class Knowledge extends Resource
      */
     public static $title = 'question';
 
+
+    public static $group = 'AI Knowledge';
+
+
     /**
      * The columns that should be searched.
      *
