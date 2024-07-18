@@ -105,13 +105,12 @@
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
     <!-- Include the knowledge base -->
     <script type="module">
-        import { knowledge } from '/js/knowledge.js';
 
         new Vue({
             el: '#app',
             data: {
                 query: '',
-                knowledge: knowledge,
+                knowledge: [],
                 gptResponse: '',
                 loading: false,
                 timeout: null
