@@ -70,7 +70,7 @@ class StatsController extends Controller
                 return $total + $chargement->chargementItems->count();
             });
     
-            return response()->json(['result' => $total_bags->count() + $total_bags_chargements]);
+            return response()->json(['result' => $total_bags->count() - $total_bags_chargements]);
         } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
             $total_bags = Purchase::with('user', 'year')
                 ->whereHas('user', function ($query) {
