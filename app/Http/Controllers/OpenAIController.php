@@ -14,8 +14,8 @@ class OpenAIController extends Controller
         $question = $request->input('question');
         $knowledge = $request->input('knowledge');
 
-        $prompt = "always reply in french, Question: $question\nKnowledge base:\n$knowledge\nResponse:";
-
+        $prompt = "return json only. always reply in french, Question: \"$question\"\nKnowledge base:\n$knowledge\nResponse: Always only return a JSON object with keys \"question\" and \"solution\".";
+        
         $response = $client->post('https://api.openai.com/v1/chat/completions', [
             'headers' => [
                 'Authorization' => 'Bearer ' . '',
@@ -36,5 +36,20 @@ class OpenAIController extends Controller
         $responseBody = json_decode($body, true);
 
         return response()->json($responseBody);
+    }
+
+    public function destroy($id)
+    {
+        $knowledgeBase = json_decode(Storage::get($this->knowledgeBasePath), true);
+
+        // Remove the entry with the specified ID
+        $knowledgeBase = array_filter($knowledgeBase, function ($item) use ($id) {
+            return $item['id'] != $id;
+        });
+
+        // Save the updated knowledge base
+        Storage::put($this->knowledgeBasePath, json_encode(array_values($knowledgeBase), JSON_PRETTY_PRINT));
+
+        return response()->json(['message' => 'Knowledge base entry deleted successfully'], 200);
     }
 }

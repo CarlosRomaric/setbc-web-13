@@ -44,7 +44,10 @@ use Illuminate\Support\Facades\Route;
 */
 use Illuminate\Support\Facades\Redis;
 
+use App\Http\Controllers\KnowledgeBaseController;
 
+Route::get('/knowledge-base', [KnowledgeBaseController::class, 'index']);
+Route::post('/knowledge-base', [KnowledgeBaseController::class, 'store']);
 
 Route::get("checkSession/{matricule}",function($matricule){
 
