@@ -197,16 +197,21 @@ class PurchaseTable extends DataTableComponent
             $years = Year::where('state',1)->get()->pluck('id')->toArray();
             $this->year_id = $years;
         }
+        
 
         $year_id = $this->year_id;
         if (auth()->user()->type == "DELEGATION") {
             return $this->handleDelegationType($year_purchase_id);
         }
+
+        if(auth()->user()->type == "CONSEIL"){
+            return $this->handleConseilType();
+        }
     
         if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
             return $this->handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id);
         }
-    
+        
         if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
             return $this->handleAdminWithYear($year_id);
         }
@@ -253,7 +258,25 @@ class PurchaseTable extends DataTableComponent
     
         return $purchases;
     }
-    
+
+    private function handleConseilType(): Builder
+    {
+        $purchases = Purchase::query()
+        ->with('user', 'farmer', 'purchaseItems', 'year')
+        ->latest('created_at');
+
+        if(is_array($this->year_id))
+        {
+            $purchases->whereIn('year_id',$this->year_id);
+        }else{
+            $purchases->where('year_id',$this->year_id);
+        }
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }    
     private function handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id): Builder
     {
         if($year_purchase_id==0)
@@ -288,7 +311,6 @@ class PurchaseTable extends DataTableComponent
     private function handleAdminWithYear($year_id): Builder
     {
         $users = User::where('agribusiness_id',session()->get('agribusiness_id'))->where('type','delegue')->pluck('id')->toArray();
-
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->whereIn('user_id',$users)
