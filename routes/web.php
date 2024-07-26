@@ -100,10 +100,12 @@ Route::name('backend.')->group(function () {
         Route::get('/calculate-total-purchase-weight', [StatsController::class,'calculateTotalPurchaseWeight']);
         Route::get('/calculate-amount-depot-vente', [StatsController::class,'calaulateTotalDepositSaleAmount']);
         Route::get('/calculate-stock-depot-vente', [StatsController::class,'calculateTotalPurchaseWeightSaleDeposit']);
+        Route::get('/calculate-number-depot-vente', [StatsController::class,'calculateTotalPurchaseSaleDeposit']);
         Route::get('/calculate-actual-stock', [StatsController::class,'calculateActualStock']);
         Route::get('/calculate-amount-paiement-failed', [StatsController::class,'paiementFailedTotalAmount']);
         Route::get('/calculate-stock-paiement-failed', [StatsController::class,'calculateTotalPaiementFailedWeight']);
         Route::get('/calculate-number-bags', [StatsController::class,'calculateTotalnumberBags']);
+        Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class,'calculateTotalnumberBagsYearActive']);
         Route::get('/calculate-total-purchases', [StatsController::class,'calculateTotalPurchase']);
         Route::get('/calculate-total-purchases-day', [StatsController::class,'calculateTotalPurchaseWeightDay']);
         Route::get('/calculate-total-purchases-month', [StatsController::class,'calculateTotalPurchaseWeightMonth']);

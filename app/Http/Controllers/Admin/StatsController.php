@@ -133,6 +133,90 @@ class StatsController extends Controller
         }
     }
 
+    public function calculateTotalnumberBagsYearActive(Request $request)
+    {
+        $this->year = (new GetSelectedYear())->run();
+        $this->year_id = $this->year->id;
+    
+        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
+            $total_bags = Purchase::with('user', 'year')
+                ->whereHas('user', function ($query) {
+                    $query->where('agribusiness_id', auth()->user()->agribusiness->id);
+                })
+                ->whereHas('year', function ($query) {
+                    if (session()->get('speculation_id') != 'tout') {
+                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id : session()->get('speculation_id');
+                        $query->where('speculation_id', $speculationId);
+                    }
+                })
+                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+                ->select('purchase_items.code')
+                ->distinct()
+                ->get();
+    
+            return response()->json(['result' => $total_bags->count()]);
+        } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
+            $total_bags = Purchase::with('user', 'year')
+                ->whereHas('user', function ($query) {
+                    $query->where('agribusiness_id', session()->get('agribusiness_id'));
+                })
+                ->whereHas('year', function ($query) {
+                    if (session()->get('speculation_id') != 'tout') {
+                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id : session()->get('speculation_id');
+                        $query->where('speculation_id', $speculationId);
+                    }
+                })
+                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+                ->select('purchase_items.code')
+                ->distinct()
+                ->get();
+    
+            return response()->json(['result' => $total_bags->count()]);
+        } else {
+            $speculation_id = session()->get('speculation_id');
+            $delegationId = trim(auth()->user()->delegation_id);
+    
+            if ($delegationId != "") {
+                if ($speculation_id != 'tout') {
+                    $purchases = Purchase::where('year_id', $this->year_id)
+                        ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                            $query->where('delegation_id', $delegationId);
+                        })
+                        ->pluck('id')
+                        ->toArray();
+                } else {
+                    $years = Year::where('state', 1)->pluck('id')->toArray();
+                    $purchases = Purchase::whereIn('year_id', $years)
+                        ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
+                            $query->where('delegation_id', $delegationId);
+                        })
+                        ->pluck('id')
+                        ->toArray();
+                }
+            } else {
+                if ($speculation_id != 'tout') {
+                    $purchases = Purchase::where('year_id', $this->year_id)
+                        ->pluck('id')
+                        ->toArray();
+                } else {
+                    $years = Year::where('state', 1)->pluck('id')->toArray();
+                    $purchases = Purchase::whereIn('year_id', $years)
+                        ->pluck('id')
+                        ->toArray();
+                }
+            }
+    
+            $total_bags = collect();
+            $chunks = array_chunk($purchases, 2000); // Adjust chunk size if needed
+    
+            foreach ($chunks as $chunk) {
+                $total_bags = $total_bags->merge(PurchaseItem::whereIn('purchase_id', $chunk)->get());
+            }
+    
+            return response()->json(['result' => $total_bags->count()]);
+        }
+    }
+
     public function calculateTotalPurchaseWeight()
     {
         /*
@@ -399,6 +483,8 @@ class StatsController extends Controller
        
         return response()->json(['result' => $total_purchases]);
     }
+
+    
 
     public function calculateTotalPurchaseWeightDay(){
 

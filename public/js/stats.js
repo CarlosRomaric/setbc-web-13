@@ -39,6 +39,26 @@ $(document).ready(function() {
         }
     });
 
+     // 
+     $('.loading-message-bags-purchase-year-active').html('<button class="class="custom-loader""></button>Chargement en cours...');
+
+     // Faire la requête AJAX
+     $.ajax({
+         url: '/calculate-number-bags-purchase-year-active',
+         method: 'GET',
+         dataType: 'json',
+         success: function(data) {
+             // Mettre à jour le conteneur du résultat avec les données reçues
+             $('.result-bags-container-purchase-year-active').html(data.result);
+ 
+             // Masquer le message de chargement
+             $('.loading-message-bags-purchase-year-active').hide();
+         },
+         error: function(error) {
+             console.error('Erreur :', error);
+         }
+     });
+
     $('.loading-messages-total-purchases').html('Chargement en cours...');
 
     // Faire la requête AJAX
