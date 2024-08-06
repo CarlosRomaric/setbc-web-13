@@ -5,6 +5,7 @@ namespace App\Nova;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Resource as NovaResource;
 use Log;
+use App\Policies\ResourcePolicy;
 
 abstract class Resource extends NovaResource
 {
@@ -56,5 +57,10 @@ abstract class Resource extends NovaResource
     public static function relatableQuery(NovaRequest $request, $query)
     {
         return parent::relatableQuery($request, $query);
+    }
+
+    public static function policy()
+    {
+        return ResourcePolicy::class;
     }
 }

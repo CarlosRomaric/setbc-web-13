@@ -9,5 +9,10 @@ class Departement extends Model
     {
         return $this->hasMany(Farmer::class, 'departement', 'name');
     }
+
+    public function delegation()
+    {
+        return $this->belongsTo(Delegation::class,'delegation_id','identifier');
+    }
 }
 

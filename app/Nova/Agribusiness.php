@@ -81,6 +81,8 @@ class Agribusiness extends Resource
 
             Number::make('Status')->sortable(),
 
+            BelongsTo::make('DelegationRegional','delegation'),
+
             Text::make('Created At', 'created_at')
                 ->sortable()
                 ->displayUsing(function ($createdAt) {
@@ -90,7 +92,8 @@ class Agribusiness extends Resource
                 ->hideFromIndex()
                 ->sortable(),
             HasMany::make('Users'),
-            HasMany::make('Storages')
+            HasMany::make('Storages'),
+
         ];
     }
 

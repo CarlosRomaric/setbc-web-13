@@ -5,7 +5,7 @@ namespace App\Nova;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\HasMany;
-
+use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Text;
 use Carbon\Carbon;
 
@@ -84,9 +84,9 @@ class Farmer extends Resource
     
             Text::make('Residence')->sortable()->nullable(),
     
-            Text::make('Delegation')->sortable()->nullable(),
+            BelongsTo::make('DelegationRegional','delegationRegional')->sortable()->nullable(),
     
-            Text::make('Departement')->sortable()->nullable(),
+            BelongsTo::make('Departement','department'),
             
             Text::make('Created At', 'created_at')
             ->sortable()
