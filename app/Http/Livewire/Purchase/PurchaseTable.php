@@ -265,6 +265,13 @@ class PurchaseTable extends DataTableComponent
         ->with('user', 'farmer', 'purchaseItems', 'year')
         ->latest('created_at');
 
+        if(!is_null(session()->get('agribusiness_id')))
+        {
+            $purchases->whereHas('user',function($q){
+                $q->where('agribusiness_id',session()->get('agribusiness_id'));
+            });
+        }
+
         if(is_array($this->year_id))
         {
             $purchases->whereIn('year_id',$this->year_id);
