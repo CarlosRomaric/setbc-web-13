@@ -8,8 +8,8 @@ use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Text;
 use Carbon\Carbon;
-
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Setbc\QrCode\QrCode;
 
 class Farmer extends Resource
 {
@@ -52,9 +52,9 @@ class Farmer extends Resource
         return [
             ID::make(__('ID'), 'id')->sortable(),
             Text::make('Identifier')->sortable(),
+            QrCode::make('QR')->value($this->identifier),
 
             Text::make('Matricule Fixed')->nullable(),
-    
             Text::make('Lastname')->sortable(),
     
             Text::make('Firstname')->sortable(),
