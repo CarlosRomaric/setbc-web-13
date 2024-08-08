@@ -198,7 +198,7 @@ class DepotventeTable extends DataTableComponent
             ->with('farmer','agribusiness','purchase')
             ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
             ->whereHas('purchase', function($query)use($years){
-                $query->whereIn('year_id',$years);
+                //$query->whereIn('year_id',$years);
             })
             ->when($this->getFilter('search'), function($query, $search){
                 $query->whereHas('farmer', function($query) use ($search){
@@ -208,7 +208,7 @@ class DepotventeTable extends DataTableComponent
                     $query->orWhere('civility', 'like', '%'.$search.'%');
                 });
                 $query->orWhereHas('purchase',function($query) use ($search){
-                    $query->where('reference','like', '%'.$search.'%');
+                    //$query->where('reference','like', '%'.$search.'%');
                 });
             }); 
         
