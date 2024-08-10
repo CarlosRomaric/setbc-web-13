@@ -6,7 +6,7 @@ use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Boolean;
-
+use Setbc\Ai\Ai;
 use Laravel\Nova\Http\Requests\NovaRequest;
 
 class Analytics extends Resource
@@ -69,11 +69,15 @@ class Analytics extends Resource
 
             Text::make('Paiement En Attente')->hideFromIndex(),
 
+            Text::make('Transactions')->hideFromIndex(),
+
             Text::make('Offset')->hideFromIndex(),
 
             Boolean::make('status'),
 
             Text::make('difference'),
+
+            Ai::make("AI")
 
 
 

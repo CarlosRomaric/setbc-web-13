@@ -124,6 +124,14 @@ class Analytics extends Model
     }
 
 
+    public function getTransactionsAttribute()
+    {
+        $users = Agribusiness::find($this->id)->users->pluck('id');
+        $purchases = Purchase::whereIn('user_id',$users)->count();
+        return $purchases;
+    }
+
+
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

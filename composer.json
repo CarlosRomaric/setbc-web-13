@@ -32,7 +32,8 @@
         "simplesoftwareio/simple-qrcode": "^4.2",
         "torann/geoip": "^3.0",
         "wire-elements/modal": "^1.0",
-        "setbc/qr-code": "*"
+        "setbc/qr-code": "*",
+        "setbc/ai": "*"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^2.0",
@@ -98,6 +99,10 @@
         "0": {
             "type": "path",
             "url": "./nova-components/QrCode"
+        },
+        "1": {
+            "type": "path",
+            "url": "./nova-components/Ai"
         }
     }
 }
