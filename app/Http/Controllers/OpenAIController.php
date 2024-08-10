@@ -123,9 +123,9 @@ class OpenAIController extends Controller
             You are tasked with analyzing financial data to determine if the values are aligned based on the provided formula and identifying any duplicate purchases. Follow these steps:
 
             1. **Alignment Check:** Use the formula below to check if the data is aligned:
-            \[
-            \text{alignment\_check} = \text{data['montant\_recharge\_bank']} + \text{data['montant\_recharge\_pos']} - (\text{data['solde\_cooperative']} + \text{data['solde\_delegue']} + \text{data['montant\_push']} - \text{data['offset']})
-            \]
+        
+            alignment\_check = (data['montant_recharge_bank'] + data['montant_recharge_pos']) - ( data['solde_cooperative'] + data['solde_delegue'] + data['montant_push'] - data['cash_amount'] - \text{data['offset']})
+            
 
             2. **Duplicate Purchase Check:** Examine the purchase items to identify any duplicates based on their purchase codes, do not return details.
 
