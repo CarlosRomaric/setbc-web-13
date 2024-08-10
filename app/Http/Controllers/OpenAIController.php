@@ -11,6 +11,8 @@ use App\Models\User;
 use Log;
 class OpenAIController extends Controller
 {
+    protected $token = '';
+
     public function getResponse(Request $request)
     {
         $client = new Client();
@@ -21,7 +23,7 @@ class OpenAIController extends Controller
         
         $response = $client->post('https://api.openai.com/v1/chat/completions', [
             'headers' => [
-                'Authorization' => 'Bearer ' . '',
+                'Authorization' => 'Bearer ' . $this->token,
                 'Content-Type' => 'application/json',
             ],
             'json' => [
@@ -70,21 +72,82 @@ class OpenAIController extends Controller
         $data['amount_cash'] = $analytics->montantEspece;
         
         $users = User::where('agribusiness_id',$analytics->id)->where('type','delegue')->pluck('id')->toArray();
-        $purchases = Purchase::with('purchaseItems')->whereIn('user_id',$users)->get()->toArray();
+        $purchases = Purchase::with('purchaseItems')->whereIn('user_id',$users)->get();
   
+
+
+
+
+
+        $formatted_purchases = [];
+        
+        foreach($purchases as $purchase)
+        {
+            $obj = [];
+            $obj['reference']=$purchase->reference;
+            $obj['farmer_id']=$purchase->farmer_id;
+            $obj['user_id']=$purchase->user_id;
+            $obj['amount_push']=$purchase->amount_push;
+            $obj['status']=$purchase->status;
+            $obj['cash_amount']=$purchase->cash_amount;
+
+            $items = [];
+
+            if(isset($purchas->purchase_items))
+            {
+                foreach($purchase->purchase_items as $pitem)
+                {
+                    $item_obj = [];
+                    $item_obj['code'] = $pitem->code;
+                    $item_obj['weight'] = $pitem->weight;
+                    $item_obj['amount'] = $pitem->amount;
+                    array_push($items,$item_obj);
+                }
+    
+            }
+
+            $obj['purchase_items'] = $items;
+
+
+            array_push($formatted_purchases, $obj);
+            
+        }
 
 
         $client = new Client();
 
-        $prompt = "analyse the following data to find if they are aligned or not ". json_encode($data) . " and here's the detailed transactions: ". json_encode($purchases) ."just return the final result do not show a detailed response";
+        $data_json = json_encode($data, JSON_PRETTY_PRINT);
+        $formatted_purchases_json = json_encode($formatted_purchases, JSON_PRETTY_PRINT);
+
+       $prompt = <<<EOD
+            You are tasked with analyzing financial data to determine if the values are aligned based on the provided formula and identifying any duplicate purchases. Follow these steps:
+
+            1. **Alignment Check:** Use the formula below to check if the data is aligned:
+            \[
+            \text{alignment\_check} = \text{data['montant\_recharge\_bank']} + \text{data['montant\_recharge\_pos']} - (\text{data['solde\_cooperative']} + \text{data['solde\_delegue']} + \text{data['montant\_push']} - \text{data['offset']})
+            \]
+
+            2. **Duplicate Purchase Check:** Examine the purchase items to identify any duplicates based on their purchase codes, do not return details.
+
+            3. **Summary:** Provide a concise overall analysis of the data alignment and any duplicate purchases found. Do not include detailed transactions in the analysis. The summary should be presented clearly and accurately.
+
+            4. **Response Format:** The response must be in French and should include the overall analysis in a structured format, without displaying the detailed transactions.
+
+            Here is the data for analysis:
+            - **Data Set:** {$data_json}
+            - **Detailed Transactions:** {$formatted_purchases_json}
+
+            Please proceed with the analysis and provide the summary in French.
+            EOD;
         
+
         $response = $client->post('https://api.openai.com/v1/chat/completions', [
             'headers' => [
-                'Authorization' => 'Bearer ' . '',
+                'Authorization' => 'Bearer ' . $this->token,
                 'Content-Type' => 'application/json',
             ],
             'json' => [
-                'model' => 'gpt-3.5-turbo',
+                'model' => 'gpt-4o',
                 'messages' => [
                     ['role' => 'system', 'content' => 'You are a helpful assistant.'],
                     ['role' => 'user', 'content' => $prompt],

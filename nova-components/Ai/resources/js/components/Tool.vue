@@ -2,10 +2,13 @@
   <card class="custom-panel">
     <div class="custom-panel-content">
       <div v-if="!responseReceived" class="button-container">
-        <button class="consult-ai-button" @click="consultAI">Consult AI</button>
+        <button class="consult-ai-button" @click="consultAI" :disabled="loading">Consult AI</button>
+      </div>
+      <div v-if="loading" class="loader-container">
+        <div class="loader"></div>
       </div>
       <div v-if="responseReceived" class="response-container">
-        <p v-html="animatedResponse"></p>
+        <vue-markdown-render :source="animatedResponse" :latex="true"></vue-markdown-render>
       </div>
     </div>
   </card>
@@ -13,11 +16,17 @@
 
 <script>
 import axios from 'axios';
+import VueMarkdownRender from 'vue-markdown-render';
+import 'katex/dist/katex.min.css'; // Import KaTeX CSS
 
 export default {
+  components: {
+    VueMarkdownRender,
+  },
   props: ['resourceName', 'resourceId', 'panel'],
   data() {
     return {
+      loading: false,
       responseReceived: false,
       aiResponse: '',
       animatedResponse: '',
@@ -25,6 +34,7 @@ export default {
   },
   methods: {
     consultAI() {
+      this.loading = true; // Start loading
       // Prepare the data to be sent in the POST request
       const requestData = {
         resourceName: this.resourceName,
@@ -35,14 +45,16 @@ export default {
       // Send POST request to /askai
       axios.post('/askai', requestData)
         .then(response => {
-          // Handle the response here
-          this.aiResponse = response.data; // Store the response data
+          // Store the response data as Markdown with LaTeX
+          this.aiResponse = response.data;
+          this.loading = false; // Stop loading
           this.responseReceived = true; // Set flag to true to show the response and hide the button
           this.animateText(); // Start animating the text
         })
         .catch(error => {
           // Handle any errors here
           console.error('Error consulting AI:', error);
+          this.loading = false; // Stop loading in case of error
         });
     },
     animateText() {
@@ -89,8 +101,34 @@ export default {
   cursor: pointer;
 }
 
-.consult-ai-button:hover {
+.consult-ai-button:disabled {
+  background-color: #b0c4de;
+  cursor: not-allowed;
+}
+
+.consult-ai-button:hover:not(:disabled) {
   background-color: #2779bd;
+}
+
+.loader-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+}
+
+.loader {
+  border: 4px solid #f3f3f3; /* Light grey */
+  border-top: 4px solid #3490dc; /* Blue */
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 .response-container {
