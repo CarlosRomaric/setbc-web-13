@@ -135,7 +135,7 @@ class OpenAIController extends Controller
             - **Data Set:** {$data_json}
             - **Detailed Transactions:** {$formatted_purchases_json}
 
-            Please proceed with the analysis and provide the summary in French.
+            Please proceed with the analysis and provide the summary in French, currency is in FCFA.
             EOD;
         
 
