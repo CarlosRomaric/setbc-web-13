@@ -69,10 +69,9 @@ class OpenAIController extends Controller
         $data['solde_cooperative'] = $analytics->soldeCooperative;
         $data['solde_delegue'] = $analytics->soldeDelegues;
         $data['amount_push'] = $analytics->montantPush;
-        $data['amount_cash'] = $analytics->montantEspece;
         
         $users = User::where('agribusiness_id',$analytics->id)->where('type','delegue')->pluck('id')->toArray();
-        $purchases = Purchase::with('purchaseItems')->whereIn('user_id',$users)->get();
+        $purchases = Purchase::where('created_at','>=','2023-06-12 00:00:00')->with('purchaseItems')->whereIn('user_id',$users)->get();
   
 
 
@@ -89,7 +88,6 @@ class OpenAIController extends Controller
             $obj['user_id']=$purchase->user_id;
             $obj['amount_push']=$purchase->amount_push;
             $obj['status']=$purchase->status;
-            $obj['cash_amount']=$purchase->cash_amount;
 
             $items = [];
 
@@ -124,7 +122,7 @@ class OpenAIController extends Controller
 
             1. **Alignment Check:** Use the formula below to check if the data is aligned:
         
-            alignment\_check = (data['montant_recharge_bank'] + data['montant_recharge_pos']) - ( data['solde_cooperative'] + data['solde_delegue'] + data['montant_push'] - data['cash_amount'] - \text{data['offset']})
+            alignment\_check = (data['montant_recharge_bank'] + data['montant_recharge_pos']) - ( data['solde_cooperative'] + data['solde_delegue'] + data['montant_push'] - \text{data['offset']})
             
 
             2. **Duplicate Purchase Check:** Examine the purchase items to identify any duplicates based on their purchase codes, do not return details.
