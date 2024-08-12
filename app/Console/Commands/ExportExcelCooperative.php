@@ -8,7 +8,7 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Chargement;
 use App\Models\User;
-
+use Mail;
 class ExportExcelCooperative extends Command
 {
     /**
@@ -42,10 +42,12 @@ class ExportExcelCooperative extends Command
      */
     public function handle()
     {
+        $starting_date = "2023-06-01 00:00:00";
+
         $agribusinesses = Agribusiness::all();
 
         // Define the CSV file path
-        $csvFilePath = public_path('cooperatives.csv');
+        $csvFilePath = storage_path('cooperatives.csv');
 
         // Open the file for writing
         $file = fopen($csvFilePath, 'w');
@@ -73,7 +75,7 @@ class ExportExcelCooperative extends Command
                 ->where('type', 'delegue')
                 ->pluck('id')
                 ->toArray();
-            $purchases = Purchase::whereIn('user_id', $users)
+            $purchases = Purchase::where('created_at','>=',$starting_date)->whereIn('user_id', $users)
                 ->pluck('id')
                 ->toArray();
             $purchaseItems = PurchaseItem::whereIn('purchase_id', $purchases)
@@ -104,6 +106,13 @@ class ExportExcelCooperative extends Command
         $bar->finish();
 
         $this->info("\nCooperative data has been exported to " . $csvFilePath);
+
+        Mail::send('emails.others.dailyReport', ['data' => []], function($message) use($csvFilePath) {
+            $message->to([
+                'i.fleifel@panelys.com',
+                ])->subject('SETBC | Rapport Cooperative');
+            $message->attach($csvFilePath);
+        });
 
         return 0;
     }

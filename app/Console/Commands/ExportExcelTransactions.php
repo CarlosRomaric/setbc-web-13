@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\Purchase;
+use Mail;
 
 class ExportExcelTransactions extends Command
 {
@@ -38,13 +39,13 @@ class ExportExcelTransactions extends Command
      */
     public function handle()
     {
-        $starting_date = "2023-10-01 00:00:00";
+        $starting_date = "2023-06-01 00:00:00";
         $purchases = Purchase::with('farmer', 'purchaseItems', 'user', 'user.agribusiness')
             ->where('created_at', '>=', $starting_date)
             ->get();
 
         // Define the CSV file path
-        $csvFilePath = public_path('transactions.csv');
+        $csvFilePath = storage_path('transactions.csv');
 
         // Open the file for writing
         $file = fopen($csvFilePath, 'w');
@@ -101,6 +102,13 @@ class ExportExcelTransactions extends Command
         $bar->finish();
 
         $this->info("\nTransactions have been exported to " . $csvFilePath);
+
+        Mail::send('emails.others.dailyReport', ['data' => []], function($message) use($csvFilePath) {
+            $message->to([
+                'i.fleifel@panelys.com',
+                ])->subject('SETBC | Rapport Transactions');
+            $message->attach($csvFilePath);
+        });
 
         return 0;
     }
