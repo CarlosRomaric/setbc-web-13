@@ -110,6 +110,7 @@ class ExportExcelCooperative extends Command
         Mail::send('emails.others.dailyReport', ['data' => []], function($message) use($csvFilePath) {
             $message->to([
                 'i.fleifel@panelys.com',
+                'e.botcheme@panelys.com'
                 ])->subject('SETBC | Rapport Cooperative');
             $message->attach($csvFilePath);
         });
