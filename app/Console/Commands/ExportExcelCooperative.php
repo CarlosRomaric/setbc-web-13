@@ -8,7 +8,8 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Chargement;
 use App\Models\User;
-use Mail;
+use Illuminate\Support\Facades\Mail;
+
 class ExportExcelCooperative extends Command
 {
     /**
@@ -65,32 +66,48 @@ class ExportExcelCooperative extends Command
         $bar = $this->output->createProgressBar($agribusinesses->count());
         $bar->start();
 
-        foreach($agribusinesses as $agribusiness) {
+        foreach ($agribusinesses as $agribusiness) {
             $obj = [];
             $obj['code'] = $agribusiness->reference;
             $obj['denomination'] = $agribusiness->name;
 
             // Calculate quantity of purchases
-            $users = User::where('agribusiness_id', $agribusiness->id)
+            $delegueUsers = User::where('agribusiness_id', $agribusiness->id)
                 ->where('type', 'delegue')
-                ->pluck('id')
-                ->toArray();
-            $purchases = Purchase::where('created_at','>=',$starting_date)->whereIn('user_id', $users)
-                ->pluck('id')
-                ->toArray();
-            $purchaseItems = PurchaseItem::whereIn('purchase_id', $purchases)
-                ->sum('weight');
-            $obj['quantity'] = $purchaseItems;
+                ->pluck('id');
+
+            $totalPurchaseItemsWeight = 0;
+
+            Purchase::where('created_at', '>=', $starting_date)
+                ->whereIn('user_id', $delegueUsers)
+                ->chunk(1000, function ($purchases) use (&$totalPurchaseItemsWeight) {
+                    $purchaseIds = $purchases->pluck('id');
+
+                    PurchaseItem::whereIn('purchase_id', $purchaseIds)
+                        ->chunk(1000, function ($purchaseItems) use (&$totalPurchaseItemsWeight) {
+                            $totalPurchaseItemsWeight += $purchaseItems->sum('weight');
+                        });
+                });
+
+            $obj['quantity'] = $totalPurchaseItemsWeight;
 
             // Calculate number and volume of chargements
-            $users = User::where('agribusiness_id', $agribusiness->id)
+            $adgUsers = User::where('agribusiness_id', $agribusiness->id)
                 ->where('type', 'ADG')
-                ->pluck('id')
-                ->toArray();
-            $chargements = Chargement::whereIn('user_id', $users)
-                ->where('status', 'Terminé');
-            $obj['chargements'] = $chargements->count();
-            $obj['volume_chargements'] = $chargements->sum('load_quantity');
+                ->pluck('id');
+
+            $chargementCount = 0;
+            $chargementVolume = 0;
+
+            Chargement::whereIn('user_id', $adgUsers)
+                ->where('status', 'Terminé')
+                ->chunk(1000, function ($chargements) use (&$chargementCount, &$chargementVolume) {
+                    $chargementCount += $chargements->count();
+                    $chargementVolume += $chargements->sum('load_quantity');
+                });
+
+            $obj['chargements'] = $chargementCount;
+            $obj['volume_chargements'] = $chargementVolume;
 
             // Write the data row to the CSV file
             fputcsv($file, $obj);
@@ -107,12 +124,12 @@ class ExportExcelCooperative extends Command
 
         $this->info("\nCooperative data has been exported to " . $csvFilePath);
 
-        Mail::send('emails.others.dailyReport', ['data' => []], function($message) use($csvFilePath) {
+        Mail::send([], [], function ($message) use ($csvFilePath) {
             $message->to([
                 'i.fleifel@panelys.com',
                 'e.botcheme@panelys.com'
-                ])->subject('SETBC | Rapport Cooperative');
-            $message->attach($csvFilePath);
+            ])->subject('SETBC | Rapport Cooperative')
+              ->attach($csvFilePath);
         });
 
         return 0;
