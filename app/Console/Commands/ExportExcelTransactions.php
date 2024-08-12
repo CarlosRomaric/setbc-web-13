@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use App\Models\Purchase;
 use Illuminate\Support\Facades\Mail;
+use Carbon\Carbon;
 
 class ExportExcelTransactions extends Command
 {
@@ -77,8 +78,7 @@ class ExportExcelTransactions extends Command
                     $obj = [];
                     $obj['code'] = $purchase->farmer->identifier;
                     $obj['farmer'] = $purchase->farmer->firstname . ' ' . $purchase->farmer->lastname;
-                    $obj['created_at'] = $purchase->created_at;
-                    $obj['quantity'] = $purchase->purchaseItems->sum('weight');
+                    $obj['created_at'] = Carbon::parse($purchase->created_at)->format('d/m/Y H:i:s');                    $obj['quantity'] = $purchase->purchaseItems->sum('weight');
                     $obj['type'] = $purchase->type . ' / ' . $purchase->origin;
                     $obj['total'] = $purchase->purchaseItems->sum('amount');
                     $obj['push'] = $purchase->amount_push;
