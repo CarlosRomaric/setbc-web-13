@@ -10,3 +10,4 @@ mix
       Vue: 'vue',
     },
   })
+  .sourceMaps(); // Enable source maps

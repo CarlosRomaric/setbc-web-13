@@ -8,7 +8,7 @@
         <div class="loader"></div>
       </div>
       <div v-if="responseReceived" class="response-container">
-        <vue-markdown-render :source="animatedResponse" :latex="true"></vue-markdown-render>
+        <vue-markdown-render :source="animatedResponse" :latex="true" :options="markdownOptions"></vue-markdown-render>
       </div>
     </div>
   </card>
@@ -17,6 +17,7 @@
 <script>
 import axios from 'axios';
 import VueMarkdownRender from 'vue-markdown-render';
+import katex from 'katex';
 import 'katex/dist/katex.min.css'; // Import KaTeX CSS
 
 export default {
@@ -70,6 +71,28 @@ export default {
           clearInterval(interval);
         }
       }, 20); // Faster typing speed (20ms intervals)
+    }
+  },
+  computed: {
+    markdownOptions() {
+      return {
+        html: true,
+        breaks: true,
+        typographer: true,
+        linkify: true,
+        katex: katex, // Enable KaTeX processing
+        plugins: [
+          // Add other plugins if necessary
+        ],
+        highlight: function (str, lang) {
+          if (lang && hljs.getLanguage(lang)) {
+            try {
+              return hljs.highlight(lang, str).value;
+            } catch (__) {}
+          }
+          return ''; // use external default escaping
+        },
+      };
     }
   }
 }
