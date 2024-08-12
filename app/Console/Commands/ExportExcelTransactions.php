@@ -4,7 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\Purchase;
-use Mail;
+use Illuminate\Support\Facades\Mail;
 
 class ExportExcelTransactions extends Command
 {
@@ -40,9 +40,6 @@ class ExportExcelTransactions extends Command
     public function handle()
     {
         $starting_date = "2023-06-01 00:00:00";
-        $purchases = Purchase::with('farmer', 'purchaseItems', 'user', 'user.agribusiness')
-            ->where('created_at', '>=', $starting_date)
-            ->get();
 
         // Define the CSV file path
         $csvFilePath = storage_path('transactions.csv');
@@ -67,33 +64,38 @@ class ExportExcelTransactions extends Command
             'Contact société coopérative'
         ]);
 
-        // Start the progress bar
-        $bar = $this->output->createProgressBar($purchases->count());
+        // Count total purchases for the progress bar
+        $totalPurchases = Purchase::where('created_at', '>=', $starting_date)->count();
+        $bar = $this->output->createProgressBar($totalPurchases);
         $bar->start();
 
-        // Process each purchase and write directly to the CSV file
-        foreach ($purchases as $purchase) {
-            $obj = [];
-            $obj['code'] = $purchase->farmer->identifier;
-            $obj['farmer'] = $purchase->farmer->firstname . ' ' . $purchase->farmer->lastname;
-            $obj['created_at'] = $purchase->created_at;
-            $obj['quantity'] = $purchase->purchaseItems->sum('weight');
-            $obj['type'] = $purchase->type . ' / ' . $purchase->origin;
-            $obj['total'] = $purchase->purchaseItems->sum('amount');
-            $obj['push'] = $purchase->amount_push;
-            $obj['cash'] = $obj['total'] - $obj['push'];
-            $obj['code_delegue'] = $purchase->user->reference;
-            $obj['delegue'] = $purchase->user->firstname . ' ' . $purchase->user->lastname;
-            $obj['code_cooperative'] = $purchase->user->agribusiness->reference;
-            $obj['name_cooperative'] = $purchase->user->agribusiness->name;
-            $obj['contact_cooperative'] = $purchase->user->agribusiness->phone;
+        // Process purchases in chunks
+        Purchase::with('farmer', 'purchaseItems', 'user', 'user.agribusiness')
+            ->where('created_at', '>=', $starting_date)
+            ->chunk(1000, function($purchases) use ($file, $bar) {
+                foreach ($purchases as $purchase) {
+                    $obj = [];
+                    $obj['code'] = $purchase->farmer->identifier;
+                    $obj['farmer'] = $purchase->farmer->firstname . ' ' . $purchase->farmer->lastname;
+                    $obj['created_at'] = $purchase->created_at;
+                    $obj['quantity'] = $purchase->purchaseItems->sum('weight');
+                    $obj['type'] = $purchase->type . ' / ' . $purchase->origin;
+                    $obj['total'] = $purchase->purchaseItems->sum('amount');
+                    $obj['push'] = $purchase->amount_push;
+                    $obj['cash'] = $obj['total'] - $obj['push'];
+                    $obj['code_delegue'] = $purchase->user->reference;
+                    $obj['delegue'] = $purchase->user->firstname . ' ' . $purchase->user->lastname;
+                    $obj['code_cooperative'] = $purchase->user->agribusiness->reference;
+                    $obj['name_cooperative'] = $purchase->user->agribusiness->name;
+                    $obj['contact_cooperative'] = $purchase->user->agribusiness->phone;
 
-            // Write the data row to the CSV file
-            fputcsv($file, $obj);
+                    // Write the data row to the CSV file
+                    fputcsv($file, $obj);
 
-            // Advance the progress bar
-            $bar->advance();
-        }
+                    // Advance the progress bar
+                    $bar->advance();
+                }
+            });
 
         // Close the file
         fclose($file);
@@ -103,12 +105,13 @@ class ExportExcelTransactions extends Command
 
         $this->info("\nTransactions have been exported to " . $csvFilePath);
 
-        Mail::send('emails.others.dailyReport', ['data' => []], function($message) use($csvFilePath) {
+        // Send the email with the CSV file attached
+        Mail::send([], [], function($message) use($csvFilePath) {
             $message->to([
                 'i.fleifel@panelys.com',
                 'e.botcheme@panelys.com'
-                ])->subject('SETBC | Rapport Transactions');
-            $message->attach($csvFilePath);
+            ])->subject('SETBC | Rapport Transactions')
+              ->attach($csvFilePath);
         });
 
         return 0;
