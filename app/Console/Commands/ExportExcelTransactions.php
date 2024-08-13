@@ -62,7 +62,8 @@ class ExportExcelTransactions extends Command
             'Délégué',
             'Code société coopérative',
             'Denomination',
-            'Contact société coopérative'
+            'Contact société coopérative',
+            'DR'
         ]);
 
         // Count total purchases for the progress bar
@@ -88,6 +89,7 @@ class ExportExcelTransactions extends Command
                     $obj['code_cooperative'] = $purchase->user->agribusiness->reference;
                     $obj['name_cooperative'] = $purchase->user->agribusiness->name;
                     $obj['contact_cooperative'] = $purchase->user->agribusiness->phone;
+                    $obj['dr']=$purchase->user->agribusiness->delegation->delegation_name;
 
                     // Write the data row to the CSV file
                     fputcsv($file, $obj);

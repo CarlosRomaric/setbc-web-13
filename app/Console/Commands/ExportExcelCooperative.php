@@ -59,7 +59,9 @@ class ExportExcelCooperative extends Command
             'Denomination',
             'Qté achetée (Kg)',
             'Nombre de chargements constitués',
-            'Volume chargements constitués (Kg)'
+            'Volume chargements constitués (Kg)',
+            'DR',
+            'Producteurs unique'
         ]);
 
         // Start the progress bar
@@ -108,7 +110,19 @@ class ExportExcelCooperative extends Command
 
             $obj['chargements'] = $chargementCount;
             $obj['volume_chargements'] = $chargementVolume;
+            $obj['dr'] = $agribusiness->delegation->delegation_name;
 
+            $totalUniqueFarmers = 0;
+
+            Purchase::where('created_at', '>=', $starting_date)
+                ->whereIn('user_id', $delegueUsers)
+                ->chunk(1000, function ($purchases) use (&$totalUniqueFarmers) {
+                    $uniqueFarmers = $purchases->pluck('farmer_id')->unique();
+                    $totalUniqueFarmers += $uniqueFarmers->count();
+                });
+                
+            $obj['producteurs_unique'] = $totalUniqueFarmers;
+            
             // Write the data row to the CSV file
             fputcsv($file, $obj);
 
