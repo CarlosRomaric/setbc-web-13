@@ -5,6 +5,8 @@ namespace App\Nova;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\Text;
+use Laravel\Nova\Fields\BelongsTo;
+
 use Laravel\Nova\Fields\Boolean;
 use Setbc\Ai\Ai;
 use Laravel\Nova\Http\Requests\NovaRequest;
@@ -46,7 +48,7 @@ class Analytics extends Resource
             ID::make('id'),
 
             Text::make('reference')->sortable(),
-
+            BelongsTo::make('Agribusiness','cooperative'),
             Text::make('POS ID','pos_id'),
 
             Text::make('Name')->sortable(),

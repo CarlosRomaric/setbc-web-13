@@ -26,6 +26,13 @@ class Analytics extends Model
 
     protected $table = 'agribusinesses';
 
+
+    public function cooperative()
+    {
+        return $this->belongsTo(Agribusiness::class,'reference','reference');
+    }
+
+
     public function getSoldeCooperativeAttribute()
     {
         $this->agribusinessSolde();
