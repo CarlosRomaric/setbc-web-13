@@ -39,6 +39,11 @@ class Farmer extends Model
         return $this->belongsTo(Departement::class,'departement','name');
     }
 
+    public function departement()
+    {
+        return $this->belongsTo(Departement::class,'departement','name');
+    }
+
     public function buyer()
     {
         return $this->belongsTo(Buyer::class);
