@@ -137,6 +137,18 @@ class User extends Authenticatable
         }
     }
 
+    public function disable()
+    {
+        $this->is_active = 0;
+        $this->save();
+    }
+
+    public function enable()
+    {
+        $this->is_active = 1;
+        $this->save();
+    }
+
 
 
     public function getIsActiveAttribute($field)
