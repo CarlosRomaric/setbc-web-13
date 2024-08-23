@@ -175,7 +175,7 @@ class DepotventeTable extends DataTableComponent
         }
 
         if ($speculation_id !== 'tout') {
-            $year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;
+            $year_id = Year::where('speculation_id',$speculation_id)->get()->pluck('id')->toArray();
 
             return Depotvente::query()
             ->latest('created_at')
@@ -183,7 +183,7 @@ class DepotventeTable extends DataTableComponent
             ->with('farmer','agribusiness','purchase')
             ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
             ->whereHas('purchase', function($query)use($year_id){
-                $query->where('year_id',$year_id);
+                $query->whereIn('year_id',$year_id);
             })
             ->when($this->getFilter('search'), function($query, $search){
                 $query->whereHas('farmer', function($query) use ($search){
@@ -210,7 +210,7 @@ class DepotventeTable extends DataTableComponent
             ->with('farmer','agribusiness','purchase')
             ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
             ->whereHas('purchase', function($query)use($years){
-                $query->whereIn('year_id',$years);
+                //$query->whereIn('year_id',$years);
             })
             ->when($this->getFilter('search'), function($query, $search){
                 $query->whereHas('farmer', function($query) use ($search){

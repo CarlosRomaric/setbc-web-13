@@ -26,6 +26,13 @@ class Analytics extends Model
 
     protected $table = 'agribusinesses';
 
+
+    public function cooperative()
+    {
+        return $this->belongsTo(Agribusiness::class,'reference','reference');
+    }
+
+
     public function getSoldeCooperativeAttribute()
     {
         $this->agribusinessSolde();
@@ -52,7 +59,7 @@ class Analytics extends Model
     public function getMontantPushAttribute()
     {
         $users = Agribusiness::find($this->id)->users->pluck('id');
-        $purchases = Purchase::where('created_at','>=','2023-06-12 00:00:00')->whereIn('user_id',$users)->sum('amount_push');
+        $purchases = Purchase::whereIn('user_id',$users)->sum('amount_push');
         $this->montant_push = $purchases;
         return $purchases;
     }
@@ -66,7 +73,7 @@ class Analytics extends Model
     public function getMontantTotalAttribute()
     {
         $users = Agribusiness::find($this->id)->users->pluck('id');
-        $purchases = Purchase::where('created_at','>=','2023-06-12 00:00:00')->whereIn('user_id',$users)->get();
+        $purchases = Purchase::whereIn('user_id',$users)->get();
         $total = 0;
         foreach ($purchases as $purchase) {
             $total = $total + $purchase->purchaseItems->sum('amount');
@@ -87,12 +94,12 @@ class Analytics extends Model
     public function getDifferenceAttribute()
     {
         // Debugging: Output values before calculation
-        $rechargement_bank = (int)$this->rechargement_bank;
-        $rechargement_pos = (int)$this->rechargement_pos;
-        $cooperative_solde = (int)$this->cooperative_solde;
-        $solde_delegue = (int)$this->solde_delegue;
-        $montant_push = (int)$this->montant_push;
-        $offset = (int)$this->offset;
+        $rechargement_bank = isset($this->rechargement_bank) ? (int)$this->rechargement_bank : 0;
+        $rechargement_pos = isset($this->rechargement_pos) ? (int)$this->rechargement_pos : 0;
+        $cooperative_solde = isset($this->cooperative_solde) ? (int)$this->cooperative_solde : 0;
+        $solde_delegue = isset($this->solde_delegue) ? (int)$this->solde_delegue : 0;
+        $montant_push = isset($this->montant_push) ? (int)$this->montant_push : 0;
+        $offset = isset($this->offset) ? (int)$this->offset : 0;
     
         // Log or output the values for debugging
         \Log::info("Rechargement Bank: $rechargement_bank");
@@ -121,6 +128,14 @@ class Analytics extends Model
         }else{
             return false;
         }
+    }
+
+
+    public function getTransactionsAttribute()
+    {
+        $users = Agribusiness::find($this->id)->users->pluck('id');
+        $purchases = Purchase::whereIn('user_id',$users)->count();
+        return $purchases;
     }
 
 
@@ -219,7 +234,8 @@ class Analytics extends Model
         } catch (\Exception $e) {
             // Log the exception message (you can log it to a file or any logging system)
             // For simplicity, we are just returning the error message here
-            dd('Error: ' . $e->getMessage());
+            // dd('Error: ' . $e->getMessage());
+            return 0;
         }
     }
 

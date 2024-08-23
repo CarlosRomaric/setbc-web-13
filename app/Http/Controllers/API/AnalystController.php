@@ -62,7 +62,6 @@ class AnalystController extends Controller
                     $montant_push = $this->getMontantPush($agri);
                     $montant_total = $this->getMontantTotal($agri);
                     $this->getSoldePush($agri);
-                    dd($this->cooperative_solde);
                     
                     $data = [
                         'id'=>$agri->id,

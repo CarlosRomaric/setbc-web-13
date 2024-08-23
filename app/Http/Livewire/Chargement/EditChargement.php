@@ -6,6 +6,9 @@ use Log;
 use App\Models\Chargement;
 use App\Models\Speculation;
 use App\Models\Certification;
+use App\Models\User;
+use App\Jobs\SendSmsJob;
+
 use Illuminate\Support\Facades\DB;
 use LivewireUI\Modal\ModalComponent;
 use Illuminate\Support\Facades\Session;
@@ -91,6 +94,14 @@ class EditChargement extends ModalComponent
         //dd($this->chargement);
         $this->chargement->update();
         $create = $this->chargement->storages()->sync($this->storage_id);
+
+
+        $phones = User::where('agribusiness_id',auth()->user()->agribusiness_id)->where('type','MAGASINIER')->pluck('phone')->toArray();
+        $obj = Chargement::where('reference',$this->chargement->reference)->first();
+        $weight = $obj->quantity;
+        $user = auth()->user()->firstname . ' '. auth()->user()->lastname;
+        $store = $obj->storages->first()->name;
+        $this->sendSms($phones,$obj->reference,$weight);
         
         $this->reset();
         $this->closeModal();
@@ -120,6 +131,23 @@ class EditChargement extends ModalComponent
          }
          
            
+    }
+
+
+    public function sendSms($phones,$reference,$weight)
+    {
+        try {
+
+            $addresses = $phones;
+            array_push($addresses,'0710245525');
+            
+            $content = "Alerte, le poids du chargement $reference a été modifié. Le nouveau poids à charger est $weight kg";
+            //Sms::send($addresses, $content);
+            SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
+
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+        }
     }
 
     

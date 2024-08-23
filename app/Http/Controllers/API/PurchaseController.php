@@ -28,6 +28,7 @@ use Panelys\Sms\Facades\Sms;
 use App\Jobs\ProcessPurchaseVerification;
 use Illuminate\Support\Facades\Redis;
 use DB;
+
 class PurchaseController extends Controller
 {
 
@@ -177,7 +178,9 @@ class PurchaseController extends Controller
         	'year_id' => $year->id,
         	'certifications' => $request->get('certifications')
         ]);
-
+        $redis_key = 'achats:' . $purchase->id;
+        Redis::set($redis_key, json_encode($request->all()));
+        
         $quantity = 0;
         $amount = 0;
         $total = 0;

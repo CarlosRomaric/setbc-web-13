@@ -14,6 +14,7 @@ use App\Nova\Metrics\NewPurchases;
 use App\Nova\Metrics\PurchaseSum;
 use App\Nova\Filters\UnpaidPurchases;
 use App\Nova\Actions\FailedPendingPaiement;
+use Illuminate\Support\Facades\Redis;
 
 class Purchase extends Resource
 {
@@ -37,11 +38,10 @@ class Purchase extends Resource
      * @var array
      */
     public static $search = [
-        'id','reference','amount_push'
+        'id', 'reference', 'amount_push'
     ];
 
     public static $group = 'Achats';
-
 
     /**
      * Get the fields displayed by the resource.
@@ -54,50 +54,82 @@ class Purchase extends Resource
         return [
             ID::make(__('ID'), 'id')->sortable(),
 
+            Text::make('Request Data', function () {
+                // Retrieve the JSON object from Redis
+                $redisKey = 'achats:' . $this->id;
+                $redis = app('redis');
+                $jsonData = $redis->get($redisKey);
+
+                // Decode JSON to an array (if you need to manipulate it)
+                $data = json_decode($jsonData, true);
+
+                // Format the JSON data as pretty-printed
+                $formattedJson = json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+
+                return $formattedJson;
+            })->displayUsing(function ($value) {
+                // Call jsonPrettyPrint using $this reference
+                $formattedValue = '<pre style="background-color: #f6f8fa; padding: 10px; border-radius: 5px; font-family: monospace; color: #333;">' . 
+                                  $this->jsonPrettyPrint($value) . 
+                                  '</pre>';
+                return $formattedValue;
+            })->onlyOnDetail()->asHtml(),
+
             Text::make('Reference')->sortable(),
 
             BelongsTo::make('Farmer', 'farmer', 'App\Nova\Farmer')->searchable()->sortable(),
-    
-            BelongsTo::make('User', 'user', 'App\Nova\User')->searchable()->sortable(),
-    
-            Text::make('Amount Push')
-            ->displayUsing(function($value){
-                return number_format($value,2,"."," ");
-            })
-            ->sortable(),
 
-            Text::make('Cash Amount','cash_amount')
-            ->displayUsing(function($value){
-                return number_format($value,2,"."," ");
-            })
-            ->sortable(),
-    
+            BelongsTo::make('User', 'user', 'App\Nova\User')->searchable()->sortable(),
+
+            Text::make('Amount Push')
+                ->displayUsing(function ($value) {
+                    return number_format($value, 2, ".", " ");
+                })
+                ->sortable(),
+
+            Text::make('Cash Amount', 'cash_amount')
+                ->displayUsing(function ($value) {
+                    return number_format($value, 2, ".", " ");
+                })
+                ->sortable(),
+
             Text::make('Latitude')->nullable()->hideFromIndex(),
-    
+
             Text::make('Longitude')->nullable()->hideFromIndex(),
-    
+
             Text::make('Origin')->sortable()->default('ONLINE'),
-    
+
             Text::make('Type')->nullable(),
-    
+
             BelongsTo::make('Year', 'year', 'App\Nova\Year')->sortable()->nullable(),
-    
+
             Text::make('Reference Synchro')->nullable()->hideFromIndex(),
-    
+
             Text::make('Status')->nullable(),
-    
+
             Text::make('Certifications')->nullable(),
-    
+
             Text::make('Created At', 'created_at')
-            ->sortable()
-            ->displayUsing(function ($createdAt) {
-                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
-            }),
-                
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
+
             Text::make('Updated At')->sortable()->hideFromIndex(),
             HasMany::make('PurchaseItems'),
             HasMany::make('PaiementFaileds')
         ];
+    }
+
+    public function jsonPrettyPrint($json)
+    {
+        $json = json_encode(json_decode($json), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES);
+
+        $json = preg_replace('/([{}\[\],])/m', '<span style="color: #e67e22;">$1</span>', $json);
+        $json = preg_replace('/"([^"]+)"\s*:\s*/', '<span style="color: #3498db;">"$1"</span>: ', $json);
+        $json = preg_replace('/:\s*("(?:[^"\\\\]|\\\\.)*")/', ': <span style="color: #e74c3c;">$1</span>', $json);
+
+        return $json;
     }
 
     /**
@@ -111,7 +143,6 @@ class Purchase extends Resource
         return [
             new NewPurchases(),
             new PurchaseSum()
-
         ];
     }
 
@@ -140,16 +171,16 @@ class Purchase extends Resource
         return [];
     }
 
-    /**
-     * Get the actions available for the resource.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return array
-     */
-    public function actions(Request $request)
-    {
-        return [
-            new FailedPendingPaiement
-        ];
-    }
-}
+        /*
+        * Get the actions available for the resource.
+        *
+        * @param  \Illuminate\Http\Request  $request
+        * @return array
+        */
+       public function actions(Request $request)
+       {
+           return [
+               new FailedPendingPaiement
+           ];
+       }
+   }

@@ -10,6 +10,7 @@ use Laravel\Nova\Fields\BelongsTo;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Carbon\Carbon;
+use Setbc\QrCode\QrCode;
 
 class PurchaseItem extends Resource
 {
@@ -53,7 +54,7 @@ class PurchaseItem extends Resource
             BelongsTo::make('Purchase', 'purchase', 'App\Nova\Purchase')->sortable(),
     
             Text::make('Code')->sortable(),
-    
+            QrCode::make('QR')->value($this->code),
             Number::make('Weight')
             ->displayUsing(function($value){
                 return number_format($value,2,"."," ");

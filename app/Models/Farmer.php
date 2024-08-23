@@ -13,6 +13,11 @@ class Farmer extends Model
         return $this->belongsTo(Agribusiness::class);
     }
 
+    public function delegationRegional()
+    {
+        return $this->belongsTo(Delegation::class,'delegation','delegation_name');
+    }
+
     public function quotaFarmers()
     {
         return $this->hasMany(QuotaFarmer::class);
@@ -27,6 +32,11 @@ class Farmer extends Model
             ->get();
 
         return isset($data[0]) ? $data[0]->quota+0 : 0;
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Departement::class,'departement','name');
     }
 
     public function departement()

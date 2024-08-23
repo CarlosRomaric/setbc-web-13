@@ -17,6 +17,9 @@ class Sealed extends Resource
      */
     public static $model = \App\Models\Sealed::class;
 
+
+    public static $globallySearchable = false;
+
     /**
      * The single value that should be used to represent the resource when being displayed.
      *

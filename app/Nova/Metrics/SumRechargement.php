@@ -29,6 +29,7 @@ class SumRechargement extends Value
         return [
             
             'TODAY' => __('Today'),
+            1 => __('Yesterday'),
             30 => __('30 Days'),
             60 => __('60 Days'),
             365 => __('365 Days'),

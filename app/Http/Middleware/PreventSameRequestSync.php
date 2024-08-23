@@ -89,7 +89,8 @@ class PreventSameRequestSync
         Log::info("exists");
         Log::info(json_encode($exists));
 
-        if (!empty($exists)) {
+
+        if (!empty($exists) && sizeof($weight)>1) {
             $this->sendEmail($request);
             return response()->json(['error' => 'Too Many Requests'], 200);
         }

@@ -2,7 +2,10 @@
     "name": "laravel/laravel",
     "type": "project",
     "description": "The Laravel Framework.",
-    "keywords": ["framework", "laravel"],
+    "keywords": [
+        "framework",
+        "laravel"
+    ],
     "license": "MIT",
     "require": {
         "php": "^7.3|^8.0",
@@ -28,7 +31,9 @@
         "rappasoft/laravel-livewire-tables": "^1.21",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "torann/geoip": "^3.0",
-        "wire-elements/modal": "^1.0"
+        "wire-elements/modal": "^1.0",
+        "setbc/qr-code": "*",
+        "setbc/ai": "*"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^2.0",
@@ -45,7 +50,7 @@
         ],
         "psr-4": {
             "App\\": "app/",
-        	"Panelys\\": "app/Panelys",
+            "Panelys\\": "app/Panelys",
             "Database\\Factories\\": "database/factories/",
             "Database\\Seeders\\": "database/seeders/"
         }
@@ -90,6 +95,14 @@
         "nova": {
             "type": "path",
             "url": "./nova"
+        },
+        "0": {
+            "type": "path",
+            "url": "./nova-components/QrCode"
+        },
+        "1": {
+            "type": "path",
+            "url": "./nova-components/Ai"
         }
     }
 }

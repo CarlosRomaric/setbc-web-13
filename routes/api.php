@@ -29,6 +29,8 @@ use App\Http\Controllers\API\DepotventeController;
 use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\SimboxController;
 use App\Http\Controllers\API\StatsController;
+use App\Http\Controllers\API\WebhookController;
+
 use App\Models\AgribusinessSign;
 use Illuminate\Support\Facades\Route;
 
@@ -93,6 +95,7 @@ Route::prefix('v1/')->group(function () {
 	Route::get('farmers-hash', [FarmerHashController::class, 'index']);
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
     //Route::post('update-phone-farmer', [FarmerController::class, 'updatePhoneFarmer']);
+    Route::post('/webhook',[WebhookController::class,'index']);
 
     Route::get('purchases', [PurchaseController::class, 'index']);
     Route::middleware('custom_rate_limiter_sync')->post('purchase/store', [PurchaseController::class, 'store']);//TOMIGRATE

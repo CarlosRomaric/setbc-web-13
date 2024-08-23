@@ -25,7 +25,7 @@ class DelegationRegional extends Resource
      *
      * @var string
      */
-    public static $title = 'id';
+    public static $title = 'delegation_name';
 
     /**
      * The columns that should be searched.
@@ -33,7 +33,7 @@ class DelegationRegional extends Resource
      * @var array
      */
     public static $search = [
-        'id',
+        'id','delegation_name'
     ];
 
     /**
@@ -86,7 +86,12 @@ class DelegationRegional extends Resource
             Text::make(__('Manager Phone'), 'manager_phone')
                 ->sortable()
                 ->rules('required', 'max:255'),
-            HasMany::make('Users')
+            HasMany::make('Agribusiness'),
+            HasMany::make('Users'),
+            HasMany::make('Departements'),
+            HasMany::make('Farmers')
+
+
         ];
     }
 
