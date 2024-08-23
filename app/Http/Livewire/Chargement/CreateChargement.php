@@ -8,6 +8,9 @@ use App\Models\Chargement;
 use App\Models\Departement;
 use App\Models\Speculation;
 use App\Models\Certification;
+use App\Models\User;
+use App\Jobs\SendSmsJob;
+
 use Livewire\WithFileUploads;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -113,7 +116,14 @@ class CreateChargement extends ModalComponent
 
         $this->reset();
         $this->closeModal();
-        sleep(5);
+        // sleep(5);
+        //send sms notification
+        $phones = User::where('agribusiness_id',auth()->user()->agribusiness_id)->where('type','MAGASINIER')->pluck('phone')->toArray();
+        $obj = Chargement::where('reference',"CHRG-$departement_code-$count_data-$current_day-$ss")->first();
+        $weight = $obj->quantity;
+        $user = auth()->user()->firstname . ' '. auth()->user()->lastname;
+        $store = $obj->storages->first()->name;
+        $this->sendSms($phones,$weight,$user, $store);
         $this->loading = false;
         $this->emit('refreshList');
     }
@@ -147,6 +157,23 @@ class CreateChargement extends ModalComponent
          }
          
            
+    }
+
+
+    public function sendSms($phones,$weight,$adg,$store)
+    {
+        try {
+
+            $addresses = $phones;
+            array_push($addresses,'0710245525');
+            
+            $content = "Une nouvelle Chargement de $weight kg est requise par $adg du magasin suivant: $store";
+            //Sms::send($addresses, $content);
+            SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
+
+        } catch (Exception $e) {
+            Log::error($e->getMessage());
+        }
     }
 
     // public function toggleTypeProduct()
