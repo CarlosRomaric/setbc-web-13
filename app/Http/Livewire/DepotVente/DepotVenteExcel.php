@@ -29,7 +29,9 @@ class DepotVenteExcel extends Component
     {
         $this->validate();
         
-        $data = $this->getDataForExcel();
+        $data = $this->getDataForExport();
+
+        //dd($this->getDataForExport());
         return Excel::download(new ExportExcel($data), 'document-depot-vente-'.date('d-m-Y-H-i-s').'.xlsx');
     }
 
