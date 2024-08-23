@@ -29,6 +29,7 @@ class PurchaseController extends Controller
         if(!is_null(session()->get('agribusiness_id'))){
         	$agribusiness = Agribusiness::find(session()->get('agribusiness_id'));
 	        $agribusiness_name = $agribusiness->name;
+            $agribusiness_id = $agribusiness->id;
         }
     
     	$year = Year::where('state','=',1)->first();
@@ -43,8 +44,10 @@ class PurchaseController extends Controller
         }
     
 
-        return view('backend.purchase.index',compact('agribusiness_name','path'));
+        return view('backend.purchase.index',compact('agribusiness_name','path', 'agribusiness_id'));
     }
+
+    
 
 
     /**

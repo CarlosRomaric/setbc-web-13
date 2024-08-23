@@ -22,6 +22,7 @@ class PurchaseTable extends DataTableComponent
 {
     use LivewireAlert;
     public $selectedTypePurchase;
+    public $agribusiness_id;
 
     protected $listeners = [
         'refreshList' => 'query',

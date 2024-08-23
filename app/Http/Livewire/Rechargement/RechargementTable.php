@@ -187,7 +187,7 @@ class RechargementTable extends DataTableComponent
 
     public function query(): Builder
     {
-        $agribusiness_id = Auth::user()->agribusiness_id;
+            $agribusiness_id = Auth::user()->agribusiness_id;
         
             $query = Rechargement::query()
                         ->orderBy('created_at','DESC')
