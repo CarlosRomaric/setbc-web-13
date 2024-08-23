@@ -18,6 +18,8 @@ use Panelys\Push\Facades\Push as PanelysPush;
 use Illuminate\Support\Facades\Log;
 use App\Models\Speculation;
 use App\Models\Year;
+use App\Models\Depotvente;
+use Illuminate\Support\Facades\Redis;
 
 class PurchaseSmsController extends Controller
 {
@@ -41,111 +43,178 @@ class PurchaseSmsController extends Controller
 
     	$data = $request->all()['sms']['body'];
 
-    	$user = User::where('id', '=', $data['ID_Del_pist'])->first();
-    	$amount = (int) $data['Mt_a_payer'];
-    	$quantity = (int)$data['Qte_achete'];
-    	$posId = $user->agribusiness->pos_id;
-    	$senderNumber = $user->username_panelys;
+		if($data['reference']!="DVT")
+		{
+			$user = User::where('id', '=', $data['ID_Del_pist'])->first();
+			$amount = (int) $data['Mt_a_payer'];
+			$quantity = (int)$data['Qte_achete'];
+			$posId = $user->agribusiness->pos_id;
+			$senderNumber = $user->username_panelys;
+	
+			$farmer = Farmer::where('phone', '=', $data['Contact_prod'])->first();//get the farmer
+			
+			$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();//get purchase sms object
+			
+			if ($purchaseSms && $purchaseSms->status == 'PAYE' && !is_null($purchaseSms->reference_panelys)) {
+				   return response()->json([
+					'success' => false,
+					'message' => 'The purchase has already been paid.'
+				], 400);
+			}
+	
+			$speculation = Speculation::where('speculation_name',$data['year_id'])->first(); //send specualation_name instead of year_id from mobile
+			$year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
+	
+			$purchaseSms = PurchaseSms::firstOrCreate(['reference' => $data['reference']], [
+				'purchase_id' => null,
+				'status' => 'EN ATTENTE',
+				'amount_push' => $amount,
+				'quantity' => $quantity,
+				'user_id' => $user->id,
+				'year_id' => $year->id,
+			]);
+	
+			$reference = $data['reference'];
+	
+			try {
+				  $result = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier,$data['reference']);
+			} catch(Exception $e) {
+				$errorReason = $e->getMessage();
+				Log::debug($errorReason);
+			}
+	
+			if (is_array($result) && $result['success']) {
+	
+				$reference = $result['data']['transactionId'];
+	
+				$purchaseSms = PurchaseSms::with('year.speculation')->where('reference', '=', $data['reference'])->first();
+				PurchaseSms::find($purchaseSms->id)->update([
+					'reference_panelys' => $reference,
+					'status' => 'PAYE'
+				]);
+	
+				Purchase::updateOrCreate(
+					[
+						'reference' => $purchaseSms->reference_panelys, 
+						'reference_synchro' => $purchaseSms->reference
+					],
+					[
+						'reference' => $reference, 
+						'status' => 'PAYE',
+						'amount_push'=>$amount,
+						'farmer_id'=>$farmer->id,
+						'user_id'=>$user->id,
+						'year_id'=>$year->id
+					]
+				);
+	
+				$this->sendPurchaseReceiptSms($farmer->phone, $amount, $quantity, $reference, $user, $purchaseSms);
+	
+				return response()->json([
+					'success' => true,
+					'message' => 'Purchase sms has been successfully completed.',
+					'data' => $result['data']
+				], 200);
+			}else{
+				$purchase = Purchase::updateOrCreate(
+					[
+						'reference' => $purchaseSms->reference_panelys, 
+						'reference_synchro' => $purchaseSms->reference
+					],
+					[
+						'reference' => $reference, 
+						'status' => 'IMPAYE',
+						'amount_push'=>$amount,
+						'farmer_id'=>$farmer->id,
+						'user_id'=>$user->id,
+						'year_id'=>$year->id
+					]
+				);
+	
+				$failed_payment = new PaiementFailed();
+				$failed_payment->pos_id=$purchase->user->agribusiness->pos_id;
+				$failed_payment->sender=$purchase->user->username_panelys;
+				$failed_payment->receiver=$purchase->farmer->phone;
+				$failed_payment->amount=$amount;
+				$failed_payment->type="OFFLINE";
+				$failed_payment->reference = $purchase->reference;
+				$failed_payment->reason="";
+				$failed_payment->user_id=$purchase->user_id;
+				$failed_payment->status = "IMPAYE";
+				$failed_payment->save();
+			}
+	
+			$this->sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $user->phone, $purchaseSms,$result);
+	
+			return response()->json([
+				'success' => false,
+				'message' => 'Purchase sms failed.'
+			], 400);
 
-    	$farmer = Farmer::where('phone', '=', $data['Contact_prod'])->first();//get the farmer
-    	
-		$purchaseSms = PurchaseSms::where('reference', '=', $data['reference'])->first();//get purchase sms object
-    	
-		if ($purchaseSms && $purchaseSms->status == 'PAYE' && !is_null($purchaseSms->reference_panelys)) {
-       		return response()->json([
-            	'success' => false,
-            	'message' => 'The purchase has already been paid.'
-        	], 400);
-        }
+		}else{
 
-        $speculation = Speculation::where('speculation_name',$data['year_id'])->first(); //send specualation_name instead of year_id from mobile
-        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
+            $reference = $this->generateRef($request);
 
-    	$purchaseSms = PurchaseSms::firstOrCreate(['reference' => $data['reference']], [
-        	'purchase_id' => null,
-        	'status' => 'EN ATTENTE',
-        	'amount_push' => $amount,
-        	'quantity' => $quantity,
-        	'user_id' => $user->id,
-        	'year_id' => $year->id,
-        ]);
+			$user = User::find($request->input('sms.body.year_id'));
+			$farmer = Farmer::where('phone', '=', $request->input('sms.body.Mt_a_payer'))->first();
+			$speculation = Speculation::where('speculation_name',$request->input('sms.body.date'))->first(); //send specualation_name instead of year_id from mobile
+			$year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
+			if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+				return response()->json([
+					'success' => true,
+					'message' => 'Le paiement de la pesée a bien été effectué.',
+					'meta' => []
+				], 200);
+			}
+			$quantity = $request->input('sms.body.ID_Del_pist');
 
-		$reference = $data['reference'];
+			$amountPush = $request->input('sms.body.Qte_achete');
+			$redisKey = $reference . ':amount';
+			Redis::set($redisKey,$amountPush);
 
-    	try {
-          	$result = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier,$data['reference']);
-        } catch(Exception $e) {
-        	$errorReason = $e->getMessage();
-            Log::debug($errorReason);
-        }
+			$redisKey = $reference. ':quantity';
+			Redis::set($redisKey,$quantity);
+	
+			$purchase = Purchase::firstOrCreate(['reference_synchro' => $request->input('sms.body.Contact_prod')], [
+				'reference' => $reference,
+				'farmer_id' => $farmer->id,
+				'user_id' => $user->id,
+				'amount_push' => 0,
+				'latitude' => 0,
+				'longitude' => 0,
+				'origin' => 'OFFLINE',
+				'type' => null,
+				'year_id' => $year->id,
+				'certifications' => null
+			]);
+	
+			$quantity = 0;
+			$amount = 0;
+	
 
-    	if (is_array($result) && $result['success']) {
+	
+			$depotvente = Depotvente::create([
+				'agribusiness_id'=> $user->agribusiness->id,
+				'farmer_id'=>$farmer->id,
+				'purchase_id'=>$purchase->id,
+				'due_date'=>Carbon::now()->addDays(30),
+			]);
+	
+			if (!$purchase) {
+				return response()->json([
+					'success' => false,
+					'message' => 'Une erreur s\'est produite.',
+					'meta' => []
+				], 400);
+			}
+	
+			return response()->json([
+				'success' => true,
+				'message' => 'Purchase successfully created.',
+				'meta' => []
+			], 200);
 
-        	$reference = $result['data']['transactionId'];
-
-        	$purchaseSms = PurchaseSms::with('year.speculation')->where('reference', '=', $data['reference'])->first();
-            PurchaseSms::find($purchaseSms->id)->update([
-            	'reference_panelys' => $reference,
-            	'status' => 'PAYE'
-            ]);
-
-			Purchase::updateOrCreate(
-				[
-					'reference' => $purchaseSms->reference_panelys, 
-					'reference_synchro' => $purchaseSms->reference
-				],
-				[
-					'reference' => $reference, 
-					'status' => 'PAYE',
-					'amount_push'=>$amount,
-					'farmer_id'=>$farmer->id,
-					'user_id'=>$user->id,
-					'year_id'=>$year->id
-				]
-			);
-
-        	$this->sendPurchaseReceiptSms($farmer->phone, $amount, $quantity, $reference, $user, $purchaseSms);
-
-        	return response()->json([
-            	'success' => true,
-            	'message' => 'Purchase sms has been successfully completed.',
-            	'data' => $result['data']
-        	], 200);
-        }else{
-			$purchase = Purchase::updateOrCreate(
-				[
-					'reference' => $purchaseSms->reference_panelys, 
-					'reference_synchro' => $purchaseSms->reference
-				],
-				[
-					'reference' => $reference, 
-					'status' => 'IMPAYE',
-					'amount_push'=>$amount,
-					'farmer_id'=>$farmer->id,
-					'user_id'=>$user->id,
-					'year_id'=>$year->id
-				]
-			);
-
-			$failed_payment = new PaiementFailed();
-			$failed_payment->pos_id=$purchase->user->agribusiness->pos_id;
-			$failed_payment->sender=$purchase->user->username_panelys;
-			$failed_payment->receiver=$purchase->farmer->phone;
-			$failed_payment->amount=$amount;
-			$failed_payment->type="OFFLINE";
-			$failed_payment->reference = $purchase->reference;
-			$failed_payment->reason="";
-			$failed_payment->user_id=$purchase->user_id;
-			$failed_payment->status = "IMPAYE";
-			$failed_payment->save();
 		}
-
-    	$this->sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $user->phone, $purchaseSms,$result);
-
-        return response()->json([
-            'success' => false,
-            'message' => 'Purchase sms failed.'
-        ], 400);
 
     }
 
@@ -182,6 +251,23 @@ class PurchaseSmsController extends Controller
         } catch (Exception $e) {
 			Log::error($e->getMessage());
         }
+    }
+
+	private function generateRef()
+    {
+        $code = $this->code();
+        if (Purchase::query()->where('reference', '=', $code)->exists()) {
+            $this->generateRef();
+        }
+        return $code;
+    }
+
+	private function code()
+    {
+        $firstPrefix = random_int(100, 999);
+        $secondPrefix = random_int(100, 999);
+
+        return "DV-{$firstPrefix}-{$secondPrefix}";
     }
 
 }

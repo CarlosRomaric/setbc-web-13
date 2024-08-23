@@ -17,6 +17,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Redis;
 
 class PurchaseTable extends DataTableComponent
 {
@@ -130,16 +131,32 @@ class PurchaseTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.quantity', compact('row'));
                 })->addClass('text-center'),
+                
             Column::make("Type d'achat/statut", 'origin')
         		->format(function ($value, $column, $row) {
                     return view('backend.purchase.origin', compact('row'));
                 }),
-            Column::make('Montant (FCFA)', 'id')
-                ->format(function ($value, $column, $row) {
-                    return format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0));
-                }),
+
+                Column::make('Montant (FCFA)', 'id')
+                    ->format(function ($value, $column, $row) {
+                        if ($row->purchaseItems->isEmpty()) {
+                            // Get the Redis instance
+                            $redis = app('redis');
+                            
+                            // Check if the Redis key exists
+                            $redisKey = $row->reference . ':amount';
+                            if ($redis->exists($redisKey)) {
+                                return format_amount($redis->get($redisKey));
+                            } else {
+                                return format_amount(0);
+                            }
+                        } else {
+                            return format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                                return $total + $item->amount;
+                            }, 0));
+                        }
+                    }),
+
             Column::make('Montant réglé : carte / espèce (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
