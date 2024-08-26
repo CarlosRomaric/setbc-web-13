@@ -21,6 +21,7 @@
   'certification.create-certification' => 'App\\Http\\Livewire\\Certification\\CreateCertification',
   'certification.edit-certification' => 'App\\Http\\Livewire\\Certification\\EditCertification',
   'certification.index' => 'App\\Http\\Livewire\\Certification\\Index',
+  'chargement-item.chargement-item-excel' => 'App\\Http\\Livewire\\ChargementItem\\ChargementItemExcel',
   'chargement-item.chargement-item-table' => 'App\\Http\\Livewire\\ChargementItem\\ChargementItemTable',
   'chargement-item.create-chargement-item' => 'App\\Http\\Livewire\\ChargementItem\\CreateChargementItem',
   'chargement-item.index' => 'App\\Http\\Livewire\\ChargementItem\\Index',
