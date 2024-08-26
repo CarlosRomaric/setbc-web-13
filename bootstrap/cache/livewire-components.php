@@ -123,6 +123,7 @@
   'storage.create-storage' => 'App\\Http\\Livewire\\Storage\\CreateStorage',
   'storage.edit-storage' => 'App\\Http\\Livewire\\Storage\\EditStorage',
   'storage.index' => 'App\\Http\\Livewire\\Storage\\Index',
+  'storage.storage-excel' => 'App\\Http\\Livewire\\Storage\\StorageExcel',
   'storage.storage-table' => 'App\\Http\\Livewire\\Storage\\StorageTable',
   'storage.verified-purchase-item-table' => 'App\\Http\\Livewire\\Storage\\verifiedPurchaseItemTable',
   'user.create-user' => 'App\\Http\\Livewire\\User\\CreateUser',
