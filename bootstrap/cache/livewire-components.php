@@ -68,6 +68,7 @@
   'magasinier.create-magasinier' => 'App\\Http\\Livewire\\Magasinier\\CreateMagasinier',
   'magasinier.edit-magasinier' => 'App\\Http\\Livewire\\Magasinier\\EditMagasinier',
   'magasinier.index' => 'App\\Http\\Livewire\\Magasinier\\Index',
+  'magasinier.magasinier-excel' => 'App\\Http\\Livewire\\Magasinier\\MagasinierExcel',
   'magasinier.magasinier-table' => 'App\\Http\\Livewire\\Magasinier\\MagasinierTable',
   'operation-delegate.operation-delegate-excel' => 'App\\Http\\Livewire\\OperationDelegate\\OperationDelegateExcel',
   'operation-delegate.operation-delegate-table' => 'App\\Http\\Livewire\\OperationDelegate\\OperationDelegateTable',

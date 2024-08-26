@@ -1,5 +1,5 @@
 <div>
-<div>
+
     <div class="grid gap-4 sm:grid-cols-3 sm:gap-6 my-5">
         <div class="w-full px-3 mb-6 md:mb-0" >
             <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="date_debut">
@@ -31,6 +31,6 @@
             <button class="btn btn-primary mt-7" wire:click="exportSelected">Exporter</button>
         </div>
     </div>
-</div>
+
 
 </div>
