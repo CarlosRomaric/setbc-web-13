@@ -1,4 +1,5 @@
 <?php return array (
+  'adg.adg-excel' => 'App\\Http\\Livewire\\Adg\\AdgExcel',
   'adg.adg-table' => 'App\\Http\\Livewire\\Adg\\AdgTable',
   'adg.create-adg' => 'App\\Http\\Livewire\\Adg\\CreateAdg',
   'adg.edit-adg' => 'App\\Http\\Livewire\\Adg\\EditAdg',
