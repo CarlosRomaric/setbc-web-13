@@ -12,7 +12,7 @@
 @section('content')
 
     @if(empty($recharge_request))
-   
+        @livewire('delegue.delegue-excel')
         @livewire('delegue.index')
     @else
         
