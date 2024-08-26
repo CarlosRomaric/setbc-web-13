@@ -24,6 +24,7 @@
   'chargement-item.chargement-item-table' => 'App\\Http\\Livewire\\ChargementItem\\ChargementItemTable',
   'chargement-item.create-chargement-item' => 'App\\Http\\Livewire\\ChargementItem\\CreateChargementItem',
   'chargement-item.index' => 'App\\Http\\Livewire\\ChargementItem\\Index',
+  'chargement.chargement-excel' => 'App\\Http\\Livewire\\Chargement\\ChargementExcel',
   'chargement.chargement-table' => 'App\\Http\\Livewire\\Chargement\\ChargementTable',
   'chargement.create-chargement' => 'App\\Http\\Livewire\\Chargement\\CreateChargement',
   'chargement.delete-chargement' => 'App\\Http\\Livewire\\Chargement\\DeleteChargement',
