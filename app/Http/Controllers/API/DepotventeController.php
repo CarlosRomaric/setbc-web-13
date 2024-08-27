@@ -59,13 +59,13 @@ class DepotventeController extends Controller
         $speculation = Speculation::where('speculation_name',$request->get('year_id'))->first(); //send specualation_name instead of year_id from mobile
         $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
 
-    	// if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
-        // 	return response()->json([
-        //         'success' => true,
-        //         'message' => 'Le paiement de la pesée a bien été effectué.',
-        //         'meta' => []
-        //     ], 200);
-        // }
+    	if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+        	return response()->json([
+                'success' => true,
+                'message' => 'Le paiement de la pesée a bien été effectué.',
+                'meta' => []
+            ], 200);
+        }
 
     	$amountPush = (int) $request->get('amount_push');
 
@@ -143,13 +143,13 @@ class DepotventeController extends Controller
         $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();    	
         $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
-        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
-        	return response()->json([
-                'success' => false,
-                'message' => 'Le paiement de la pesée a bien été effectué.',
-                'meta' => []
-            ], 400);
-        }
+        // if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+        // 	return response()->json([
+        //         'success' => false,
+        //         'message' => 'Le paiement de la pesée a bien été effectué.',
+        //         'meta' => []
+        //     ], 400);
+        // }
 
         $amountPush = (int) $request->get('amount_push');
 
