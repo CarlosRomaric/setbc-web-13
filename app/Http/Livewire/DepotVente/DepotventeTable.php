@@ -38,6 +38,7 @@ class DepotventeTable extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExport();
+        
         return Excel::download(new ExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
     }
 

@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Jobs\ExportExcelJob;
+
 
 class DelegueSaveExcel extends Component
 {
@@ -29,7 +31,11 @@ class DelegueSaveExcel extends Component
     {
         $this->validate();
         $data = $this->getForDataExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-en-attente-'.date('d-m-Y-H-i-s').'.xlsx');
+        ExportExcelJob::dispatch($data, 'c.nguetta@panelys.com', 'document-liste-des-délégués-en-attente-'.date('d-m-Y-H-m'));
+        $this->date_debut = '';
+        $this->date_fin = '';
+        session()->flash('message', 'Votre exportation est en cours. Vous recevrez un email une fois le fichier prêt.');
+        //return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-en-attente-'.date('d-m-Y-H-i-s').'.xlsx');
     }
 
     public function getForDataExcel(){

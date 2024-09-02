@@ -302,8 +302,19 @@ class LoginController extends Controller
 
             return $this->sendLockoutResponse($request);
         }
+        
 
         if (auth()->attempt($this->credentials($request), $request->has('remember_me'))) {
+
+            $password = auth()->user()->password;
+           
+            //dd($hashedPassword, auth()->user()->password);
+            if( Hash::check(auth()->user()->phone, $password)){
+                
+               return redirect()->route('backend.auth.changePassword');
+            }else{
+
+           
 
     		if (isset(auth()->user()->agribusiness) && auth()->user()->agribusiness->status == 0){
 
@@ -319,20 +330,27 @@ class LoginController extends Controller
 
        			$this->accessDenied($request);
 
+
+
             	return back()->withInput($request->input())->with([
             		'status' => 'error',
             		//'message' => 'Votre compte a été désactivé,  merci de vous renseigner auprès de votre délégation régionale.'
             		'message' => 'Votre compte a été désactivé,  merci de vous renseigner auprès de votre coopérative'
         		]);
 	        }
+           
+            
 
             if (auth()->user()->isDelegue() || auth()->user()->isPisteur() || auth()->user()->isPartner()) {
                 $this->accessDenied($request);
             }
 
         	$this->clearLoginAttempts($request);
+           
+           
 
             return redirect()->route('backend.dashboard');
+          }
         }
 
     	// If the login attempt was unsuccessful we will increment the number of attempts
@@ -346,6 +364,40 @@ class LoginController extends Controller
             'status' => 'error',
             'message' => "Echec de connexion, ".($countLoginAttempts > 0 ? "il vous reste ".($countLoginAttempts === 1 ? "une tentative" : "$countLoginAttempts tentatives")."" : "votre dernière tentative ").", veuillez vérifier vos informations puis réessayer."
         ]);
+    }
+
+    public function showChangePassword(){
+        return view('backend.auth.changePassword');
+    }
+
+    public function changePassword(Request $request)
+    {
+       
+        $rules = [
+                'oldPassword'=>'required',
+                'password'=>'required|min:8|confirmed',
+                
+            ];
+
+        // Valider les entrées
+        $request->validate($rules);
+
+
+        $user = User::find(auth()->user()->id);
+
+
+       // Vérifier si l'ancien mot de passe est correct
+        if (Hash::check($request->oldPassword, $user->password)) {
+            // Hacher le nouveau mot de passe et le mettre à jour
+            $user->password = Hash::make($request->password);
+            $user->save();
+
+            // Rediriger avec un message de succès
+            return redirect()->route('backend.dashboard')->with('success', 'Le mot de passe a été changé avec succès.');
+        } else {
+            // Si l'ancien mot de passe est incorrect, rediriger avec une erreur
+            return redirect()->back()->withErrors(['oldPassword' => 'L\'ancien mot de passe est incorrect.']);
+        }
     }
 
     public function checkMatricule(Request $request){

@@ -2,10 +2,11 @@
 
 namespace App\Http\Livewire\Farmer;
 
-use Livewire\Component;
-
-use App\Actions\GetSelectedYear;
 use App\Models\Farmer;
+
+use Livewire\Component;
+use App\Jobs\ExportExcelJob;
+use App\Actions\GetSelectedYear;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use App\Http\Livewire\ExportExcel\ExportExcel;
@@ -28,7 +29,11 @@ class FarmerExcel extends Component
     {
         $this->validate();
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-producteurs-'.date('d-m-Y-H-m').'.xlsx');
+        ExportExcelJob::dispatch($data, 'c.nguetta@panelys.com', 'document-liste-des-producteurs-'.date('d-m-Y-H-m'));
+        $this->date_debut = '';
+        $this->date_fin = '';
+        session()->flash('message', 'Votre exportation est en cours. Vous recevrez un email une fois le fichier prêt.');
+        //return Excel::download(new ExportExcel($data), 'document-producteurs-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){

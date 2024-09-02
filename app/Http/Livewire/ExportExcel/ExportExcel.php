@@ -15,18 +15,17 @@ class ExportExcel implements FromCollection, WithHeadings, WithStyles
     public function __construct($data){
         
         $this->data = $data;
-       
+        
     }
 
     public function collection()
     {
-        
         return collect($this->data);
     }
 
     public function headings(): array
     {
-       // dd($this->data);
+       //dd($this->data);
 
         $header = [];
         

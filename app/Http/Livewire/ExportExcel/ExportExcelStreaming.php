@@ -3,7 +3,6 @@
 namespace App\Http\Livewire\ExportExcel;
 
 
-
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -13,23 +12,31 @@ use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use Maatwebsite\Excel\Concerns\FromQuery;
 
-class ExportExcelStreaming implements FromCollection, WithHeadings,  WithChunkReading, WithStyles, ShouldAutoSize
+
+class ExportExcelStreaming implements FromQuery, WithHeadings,  WithChunkReading, WithStyles, ShouldAutoSize
 {
     use Exportable;
 
     public $data;
+    public $header;
+    public $row;
 
-    public function __construct($data)
+    public function __construct($data, $header, $rowFar)
     {
 
         $this->data = $data;
+        $this->header = $header;
+        $this->row = $row;
     }
 
-    public function collection()
+    public function query()
     {
-        return new Collection($this->data);
+        return $this->data;
     }
+
+
 
     public function chunkSize(): int
     {

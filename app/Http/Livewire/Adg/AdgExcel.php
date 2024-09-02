@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Adg;
 
 use App\Models\User;
 use Livewire\Component;
+use App\Jobs\ExportExcelJob;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use App\Http\Livewire\ExportExcel\ExportExcel;
@@ -25,7 +26,11 @@ class AdgExcel extends Component
     {
         $this->validate();
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m').'.xlsx');
+        ExportExcelJob::dispatch($data, 'c.nguetta@panelys.com', 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m'));
+        $this->date_debut = '';
+        $this->date_fin = '';
+        session()->flash('message', 'Votre exportation est en cours. Vous recevrez un email une fois le fichier prêt.');
+        //return Excel::download(new ExportExcel($data), 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){

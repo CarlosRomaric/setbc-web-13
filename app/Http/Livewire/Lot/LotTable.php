@@ -125,7 +125,7 @@ class LotTable extends DataTableComponent
             }
        }
        return $data;
-        }
+      }
     }
 
     public function showSealedDeletingConfirmDialog()

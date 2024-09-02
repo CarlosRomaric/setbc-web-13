@@ -71,8 +71,10 @@ Route::name('backend.')->group(function () {
 
     Route::group(['middleware' => 'guest'], function() {
         Route::get('/', [LoginController::class, 'showLoginForm'])->name('auth.showLoginForm');
+       
         Route::get('/login', [LoginController::class, 'showLoginForm']);
         Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
+        
         // Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
         //Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
         Route::get('/inscription', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
@@ -91,6 +93,9 @@ Route::name('backend.')->group(function () {
         Route::get('/support',function(){
             return view('troubleshooting');
         });
+
+        Route::get('/changePassword', [LoginController::class, 'showChangePassword'])->name('auth.changePassword');
+        Route::Post('/changePassword', [LoginController::class, 'changePassword'])->name('changePassword');
 
         Route::get('/logout', LogoutController::class)->name('auth.logout');
 
