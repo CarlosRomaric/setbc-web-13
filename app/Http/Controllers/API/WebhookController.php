@@ -51,8 +51,8 @@ class WebhookController extends Controller
 
     public function coopLock(Request $request)
     {
-        $pos_id = $request['object']['posId'];
-        $agribusienss = Agribusiness::where('pos_id',$pos_id)->get()->first();
+        $pos_id = $request['object']['contact'];
+        $agribusienss = Agribusiness::where('phone',$pos_id)->get()->first();
         if(!is_null($agribusienss))
         {
             $users = $agribusienss->users;
@@ -76,8 +76,8 @@ class WebhookController extends Controller
 
     public function coopUnlock(Request $request)
     {
-        $pos_id = $request['object']['posId'];
-        $agribusienss = Agribusiness::where('pos_id',$pos_id)->get()->first();
+        $pos_id = $request['object']['contact'];
+        $agribusienss = Agribusiness::where('phone',$pos_id)->get()->first();
         if(!is_null($agribusienss))
         {
             $users = $agribusienss->users;
