@@ -256,9 +256,14 @@ class DepotventeController extends Controller
     private function generateRef()
     {
         $code = $this->code();
-        if (Purchase::query()->where('reference', '=', $code)->exists()) {
-            $this->generateRef();
+
+        // Check if the code exists in either the 'reference' or 'setbc_reference' column
+        if (Purchase::query()->where('reference', '=', $code)
+            ->orWhere('setbc_reference', '=', $code)
+            ->exists()) {
+            return $this->generateRef(); // Recursive call if the code exists
         }
+    
         return $code;
     }
 }

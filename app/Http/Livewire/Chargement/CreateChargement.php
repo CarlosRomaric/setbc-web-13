@@ -168,7 +168,7 @@ class CreateChargement extends ModalComponent
             array_push($addresses,'0710245525');
             
             // $content = "Une nouvelle Chargement de $weight kg est requise par $adg du magasin suivant: $store";
-            $content = "Alerte. Nouveau chargement. Pour commencer le chargement, allez dans le menu 'démarrer un chargement'.";
+            $content = "SETBC | Alerte. Nouveau chargement. Pour commencer le chargement, allez dans le menu 'démarrer un chargement'.";
             //Sms::send($addresses, $content);
             SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 
