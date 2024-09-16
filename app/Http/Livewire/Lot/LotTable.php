@@ -4,19 +4,20 @@ namespace App\Http\Livewire\Lot;
 
 use App\Models\Lot;
 use App\Models\Sealed;
+use App\Models\Purchase;
+use App\Models\Chargement;
 use App\Models\Delegation;
 use App\Models\Departement;
+use App\Models\PurchaseItem;
+use App\Models\ChargementItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use App\Models\Chargement;
-use App\Models\ChargementItem;
-use App\Models\Purchase;
-use App\Models\PurchaseItem;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class LotTable extends DataTableComponent
@@ -52,6 +53,20 @@ class LotTable extends DataTableComponent
         parent::__construct();
         $this->tableName = $this->table_name();
         $this->selectedStatus = 'tout';
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function table_name(){
@@ -310,6 +325,11 @@ class LotTable extends DataTableComponent
                     
                 $query->when($search, function($query) use ($search){
                     $query->where('code', 'like', '%' . $search);
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
                 
                 // Obtenez $codeChargement ici
@@ -336,6 +356,11 @@ class LotTable extends DataTableComponent
                     $query->whereHas('delegation', function ($query) use ($search) {
                         $query->where('delegation_name', 'like', '%'.$search.'%');
                     });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
              }
                
@@ -353,6 +378,11 @@ class LotTable extends DataTableComponent
                         $query->whereHas('delegation', function ($query) use ($search) {
                             $query->where('delegation_name', 'like', '%'.$search.'%');
                         });
+                    })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                        $query->whereDate('created_at', '>=', $startDate);
+                    })
+                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                        $query->whereDate('created_at', '<=', $endDate);
                     });
             else:
                 return Lot::query()
@@ -365,6 +395,11 @@ class LotTable extends DataTableComponent
                         $query->whereHas('delegation', function ($query) use ($search) {
                             $query->where('delegation_name', 'like', '%'.$search.'%');
                         });
+                    })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                        $query->whereDate('created_at', '>=', $startDate);
+                    })
+                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                        $query->whereDate('created_at', '<=', $endDate);
                     });
             endif;
         endif;

@@ -30,6 +30,20 @@ class UserTable extends DataTableComponent
         //'destroySelected' => 'Suppression',
     ];
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
     protected string $tableName = 'users';
 
     public function exportSelected()
@@ -167,6 +181,11 @@ class UserTable extends DataTableComponent
                     });
                 });
                
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         }
         //dd(auth()->user()->role_user->id);
@@ -187,6 +206,11 @@ class UserTable extends DataTableComponent
                 $query->orWhereHas('roles',function ($q) use ($search) {
                     $q->where('name', 'like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         }
         
@@ -205,6 +229,11 @@ class UserTable extends DataTableComponent
                 $query->orWhereHas('roles',function ($q) use ($search) {
                     $q->where('name', 'like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
        
 

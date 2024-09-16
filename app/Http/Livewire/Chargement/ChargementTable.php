@@ -3,20 +3,21 @@
 namespace App\Http\Livewire\Chargement;
 
 use App\Models\Lot;
-use App\Models\Year;
-use App\Models\Chargement;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\ExportExcel;
-use App\Models\Storage;
 use App\Models\User;
+use App\Models\Year;
+use App\Models\Storage;
+use App\Models\Chargement;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Notifications\ChannelManager;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class ChargementTable extends DataTableComponent
 {
@@ -50,13 +51,29 @@ class ChargementTable extends DataTableComponent
         //dd($this->selectedStatus);
     }
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
     protected string $tableName = 'lots';
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
+        $queryChargement = $this->query()->get();
+        $this->emit('openModal', 'chargement.chargement-excel',['queryChargement'=>$queryChargement]);
+       // $data = $this->getDataForExcel();
         //dd($data);
-        return Excel::download(new ExportExcel($data), 'document-liste-des-chargemeents-'.date('d-m-Y-H-m').'.xlsx');
+        //return Excel::download(new ExportExcel($data), 'document-liste-des-chargemeents-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){
@@ -243,7 +260,13 @@ class ChargementTable extends DataTableComponent
                                               ->orWhereHas('storages',function($subquery) use ($search){
                                                 $subquery->where('name','like','%'.$search.'%');
                                              });
-                                    })->whereIn('user_id', $userCoopId);
+                                    })->whereIn('user_id', $userCoopId)
+                                    ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                                        $query->whereDate('created_at', '>=', $startDate);
+                                    })
+                                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                                        $query->whereDate('created_at', '<=', $endDate);
+                                    });
 
                                     if($this->selectedStatus !=='tout'){
                                         if($this->selectedStatus == 'en attente'){
@@ -297,6 +320,11 @@ class ChargementTable extends DataTableComponent
             ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
                  $query->where('delegation_name', 'like', '%'.$search.'%');
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
     }
 

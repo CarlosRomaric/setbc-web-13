@@ -12,6 +12,7 @@
 
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
     <link href="{{ asset('css/custom.css') }}" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.3.0/css/all.min.css" integrity="sha512-SzlrxWUlpfuzQ+pcUCosxcglQRNAq/DZjVsC0lE40xsADsfeQoEypE+enwcOiGjk/bSuGGKHEyjSoQ1zVisanQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
     
 </head>
@@ -33,6 +34,7 @@
     }
 	::placeholder {
   		color: #768801 !important;
+          font-size: 17px;
 	}
 
 	.btn-primary{
@@ -63,7 +65,21 @@
 	}
 
 	.pd-top{
-    	margin-top:150px
+    	margin-top:50px
+    }
+    .btn-eyes{
+        width: 58px;
+        height: 57px;
+        right: 5%;
+        text-align: center;
+        background:#768801;
+        border-radius: 0px 5px 5px 0px;
+        color:#fff;
+    }
+    .full{
+        height: 57px;
+        padding: 17px;
+        width: 58px;
     }
     
 </style>
@@ -78,45 +94,61 @@
 			<img src="{{ asset('assets/images/Cacao.png') }}" alt="banner" alt="cacao" style="width:100%" >
         </div>
         <div class="col-md-4">
-		<div class="justify-center flex">
-                <img src="{{ asset('assets/images/banner-hm-3.png') }}" alt="banner"" style="width:45%; transform: scaleX(1.5);" >
+
+		    <div class="justify-center flex">
+                <img src="{{ asset('assets/images/banner-hm-3.png') }}" alt="banner" style="width:45%; transform: scaleX(1.5);" >
             </div>
 
-            <div class="w-full  flex-col justify-center align-items-start min-h-screen px-24 pd-top" style="min-height: 80vh;">
-                @if(session()->has('message') && session()->get('status'))
-                    <div class="{{ session()->get('status') === 'error' ? 'bg-red-400 border border-red-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl' : 'bg-green-400 border border-green-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl' }}" role="alert" >
-                        <span class="block sm:inline">{{ session()->get('message') }}</span>
-{{--                        <span class="absolute top-0 bottom-0 right-0 px-4 py-3">--}}
-{{--                            <svg class="fill-current h-6 w-6 text-gray-600" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">--}}
-{{--                                <title>Close</title>--}}
-{{--                                <path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z" />--}}
-{{--                            </svg>--}}
-{{--                        </span>--}}
-                    </div>
-                @endif
+           
+
+            <div class="w-full  flex-col justify-center align-items-start min-h-screen px-24 pd-top" style="min-height: 60vh;">
+            <div class="text-center mt-3">
+                <a href="{{ route('backend.auth.logout') }}" class="btn-primary font-bold" style="text-decoration:none;">Se connecter</a>
+            </div>
                 <form method="post" action="{{ route('backend.changePassword') }}" class="pt-6 pb-8 m-2 ">
                     @csrf
                     <h4 class="font-bold title">Modifier son mot de passe </h4>
-                        <input class="form-control"
-                               id="oldPassword"  name="oldPassword" value="{{ old('oldPassword') }}" placeholder="Mot de passe actuel">
+                        <div style="display:flex">
+                            <input class="form-control"
+                            id="oldPassword"  name="oldPassword" value="{{ old('oldPassword') }}" placeholder="Mot de passe actuel" type="password">
+                            <div class="btn-eyes">
+                                    <button type="button" class="showOldPassword full"><i class="fa fa-eye"></i></button>
+                                    <button type="button" class="hideOldPassword full hidden"><i class="fa fa-eye-slash"></i></button>
+                            </div>
+                        </div>  
                         @if($errors->has('oldPassword'))
                             <p class="text-red-500 text-sm">{{ $errors->first('oldPassword') }}</p>
                         @endif
-                    
-                        <input class="form-control"
-                               id="password" name="password"  value="{{ old('password') }}" placeholder="Nouveau mot de passe">
+
+                        <div style="display:flex">
+                            <input class="form-control"
+                            id="password" name="password" type="password" value="{{ old('password') }}" placeholder="Nouveau mot de passe">
+                            <div class="btn-eyes">
+                                    <button type="button" class="show full"><i class="fa fa-eye"></i></button>
+                                    <button type="button" class="hide full hidden"><i class="fa fa-eye-slash"></i></button>
+                            </div>
+                        </div>
+
+                       
                         @if($errors->has('password'))
                             <p class="text-red-500 text-sm">{{ $errors->first('password') }}</p>
                         @endif
-
-						<input class="form-control"
-                               id="password_confirmation" name="password_confirmation"  value="{{ old('password_confirmation') }}" placeholder="Confirmer le mot de passe">
+                        <div style="display:flex">
+                        <input class="form-control"
+                            id="passwordConfirm" type="password" name="password_confirmation"  value="{{ old('password_confirmation') }}" placeholder="Confirmer le mot de passe">
+                            <div class="btn-eyes">
+                                    <button type="button" class="showPasswordConfirm full"><i class="fa fa-eye"></i></button>
+                                    <button type="button" class="hidePasswordConfirm full hidden"><i class="fa fa-eye-slash"></i></button>
+                            </div>
+                        </div>
+						
                         @if($errors->has('password_confirmation'))
                             <p class="text-red-500 text-sm">{{ $errors->first('password_confirmation') }}</p>
                         @endif
                     <div class="flex items-center justify-between" style="width:100%">
                         <button class="btn-primary focus:outline-none" type="submit">Valider</button>
                     </div>
+                   
                 </form>
             </div>
         </div>
@@ -126,24 +158,44 @@
 
 <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script>
 <script>
+
+
+	$('.showOldPassword').on('click',()=> {
+        $('.showOldPassword').addClass('hidden');
+        $('.hideOldPassword').removeClass('hidden');
+        $('#oldPassword').attr('type','text');
+    });
+
+    $('.hideOldPassword').on('click',() => {
+        $('.hideOldPassword').addClass('hidden');
+        $('.showOldPassword').removeClass('hidden');
+        $('#oldPassword').attr('type','password');
+    });
+
     $('.show').on('click',()=> {
         $('.show').addClass('hidden');
         $('.hide').removeClass('hidden');
         $('#password').attr('type','text');
     });
 
-	$('.showOldPassword').on('click',()=> {
-        $('.show').addClass('hidden');
-        $('.hide').removeClass('hidden');
-        $('#oldPassword').attr('type','text');
-    });
-
-	
     $('.hide').on('click',() => {
         $('.hide').addClass('hidden');
         $('.show').removeClass('hidden');
         $('#password').attr('type','password');
     });
+
+    $('.showPasswordConfirm').on('click',()=> {
+        $('.showPasswordConfirm').addClass('hidden');
+        $('.hidePasswordConfirm').removeClass('hidden');
+        $('#passwordConfirm').attr('type','text');
+    });
+
+    $('.hidePasswordConfirm').on('click',() => {
+        $('.hidePasswordConfirm').addClass('hidden');
+        $('.showPasswordConfirm').removeClass('hidden');
+        $('#passwordConfirm').attr('type','password');
+    });
+
 </script>
 
 </body>

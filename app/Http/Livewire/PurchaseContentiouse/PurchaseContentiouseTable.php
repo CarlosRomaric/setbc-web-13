@@ -2,19 +2,20 @@
 
 namespace App\Http\Livewire\PurchaseContentiouse;
 
-use App\Models\Purchase;
 use App\Models\Year;
-use App\Models\PurchaseContentious;
+use App\Models\Purchase;
 use App\Models\PurchaseItem;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Models\PurchaseContentious;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class PurchaseContentiouseTable extends DataTableComponent
 {
@@ -56,6 +57,20 @@ class PurchaseContentiouseTable extends DataTableComponent
         }
 
         $this->resetAll();
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function columns(): array
@@ -106,6 +121,11 @@ class PurchaseContentiouseTable extends DataTableComponent
             ->with('user')
             ->when($this->getFilter('search'), function ($query, $search) {
                  $query->where('code', 'like', '%'.$search.'%');
+            }) ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         }
 
@@ -118,6 +138,11 @@ class PurchaseContentiouseTable extends DataTableComponent
             })
             ->when($this->getFilter('search'), function ($query, $search) {
                  $query->where('code', 'like', '%'.$search.'%');
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
     }
 }

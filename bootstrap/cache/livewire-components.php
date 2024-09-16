@@ -11,6 +11,7 @@
   'agribusiness.edit-agribusiness' => 'App\\Http\\Livewire\\Agribusiness\\EditAgribusiness',
   'agribusiness.index' => 'App\\Http\\Livewire\\Agribusiness\\Index',
   'alert.alert-activation' => 'App\\Http\\Livewire\\Alert\\AlertActivation',
+  'alert.alert-excel' => 'App\\Http\\Livewire\\Alert\\AlertExcel',
   'alert.alert-table' => 'App\\Http\\Livewire\\Alert\\AlertTable',
   'alert.index' => 'App\\Http\\Livewire\\Alert\\Index',
   'buyer.buyer-table' => 'App\\Http\\Livewire\\Buyer\\BuyerTable',
@@ -154,6 +155,7 @@
   'year.rechargement-pos-table' => 'App\\Http\\Livewire\\Year\\RechargementPosTable',
   'year.rechargement-table' => 'App\\Http\\Livewire\\Year\\RechargementTable',
   'year.show-year' => 'App\\Http\\Livewire\\Year\\ShowYear',
+  'year.year-excel' => 'App\\Http\\Livewire\\Year\\YearExcel',
   'year.year-exporter' => 'App\\Http\\Livewire\\Year\\YearExporter',
   'year.year-table' => 'App\\Http\\Livewire\\Year\\YearTable',
 );

@@ -14,11 +14,16 @@
 		
 	</div>
     @livewire('purchase.dropdown-type-purchase')
-	if(!empty($agribusiness_id))
+	
+	@if(!empty($agribusiness_id))
+
 		@livewire('purchase.index', ['agribusiness_id'=>$agribusiness_id])
 	@else
+
 		@livewire('purchase.index')
+
 	@endif
+
 	@push('scripts')
 		<script src="{{ asset('js/stats.js') }}"></script>
 	@endpush

@@ -2,16 +2,17 @@
 
 namespace App\Http\Livewire\Storage;
 
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Year;
+use App\Models\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\Storage;
-use App\Models\Year;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class StorageTable extends DataTableComponent
 {
@@ -30,6 +31,21 @@ class StorageTable extends DataTableComponent
     ];
 
     protected string $tableName = 'storages';
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
 
     public function exportSelected()
     {
@@ -243,7 +259,12 @@ class StorageTable extends DataTableComponent
                     	$query->orWhere('created_year', 'like', '%'.$search.'%');
                     	$query->orWhere('type', 'like', '%'.$search.'%');
                 	});
-            	});
+            	})->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });;
         }
 
         if(auth()->user()->type == "COOPERATIVE" || auth()->user()->type="COOPERATIVE-SUPERVISEUR"){
@@ -277,6 +298,11 @@ class StorageTable extends DataTableComponent
                
             });
            
+        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
         });
         }else{
             return Storage::query()
@@ -301,7 +327,12 @@ class StorageTable extends DataTableComponent
                     $query->orWhere('created_year', 'like', '%'.$search.'%');
                     $query->orWhere('type', 'like', '%'.$search.'%');
                 });
-            });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });;
         }
 
         

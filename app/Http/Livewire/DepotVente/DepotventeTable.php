@@ -2,19 +2,20 @@
 
 namespace App\Http\Livewire\DepotVente;
 
+use Carbon\Carbon;
 use App\Models\Year;
 use Livewire\Component;
 use App\Models\Depotvente;
 use App\Models\Speculation;
-use Carbon\Carbon;
+use App\Actions\GetSelectedYear;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use App\Actions\GetSelectedYear;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class DepotventeTable extends DataTableComponent
 {
@@ -40,6 +41,20 @@ class DepotventeTable extends DataTableComponent
         $data = $this->getDataForExport();
         
         return Excel::download(new ExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function getDataForExport()
@@ -196,6 +211,11 @@ class DepotventeTable extends DataTableComponent
                 $query->orWhereHas('purchase',function($query) use ($search){
                     $query->where('reference','like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             }); 
             
 
@@ -223,6 +243,11 @@ class DepotventeTable extends DataTableComponent
                 $query->orWhereHas('purchase',function($query) use ($search){
                     $query->where('reference','like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             }); 
         
         }

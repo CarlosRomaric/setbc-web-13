@@ -2,18 +2,19 @@
 
 namespace App\Http\Livewire\Agribusiness;
 
-use App\Models\Agribusiness;
-use App\Models\Permission;
+use App\Models\User;
 use App\Models\Stock;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Permission;
+use App\Models\Agribusiness;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class AgribusinessTable extends DataTableComponent
 {
@@ -40,6 +41,20 @@ class AgribusinessTable extends DataTableComponent
     {
         $data = $this->getDataForExcel();
         return Excel::download(new ExportExcel($data), 'document-liste-des-cooperatives-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function getDataForExcel(){
@@ -192,6 +207,10 @@ class AgribusinessTable extends DataTableComponent
                             $q->where('delegation_name', 'like', $search.'%');
                         });
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         } else {
 
@@ -215,6 +234,10 @@ class AgribusinessTable extends DataTableComponent
                                 $q->where('delegation_name', 'like', $search.'%');
                             });
                     });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
         }
     

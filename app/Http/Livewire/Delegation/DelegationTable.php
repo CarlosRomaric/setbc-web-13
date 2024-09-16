@@ -15,6 +15,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 
 class DelegationTable extends DataTableComponent
 {
@@ -91,6 +92,20 @@ class DelegationTable extends DataTableComponent
         $this->resetAll();
     }
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
     public function columns(): array
     {
         return [
@@ -164,6 +179,10 @@ class DelegationTable extends DataTableComponent
             $query->where('manager_firstname', 'like', '%'.$search.'%');
             $query->where('manager_lastname', 'like', '%'.$search.'%');
             $query->where('manager_phone', 'like', '%'.$search.'%');
+        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
         });
     }
 }

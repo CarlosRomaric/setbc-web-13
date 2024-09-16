@@ -2,22 +2,23 @@
 
 namespace App\Http\Livewire\Purchase;
 
-use App\Models\Purchase;
-use App\Models\Year;
+use Redis;
 use App\Models\User;
-use App\Models\Agribusiness;
+use App\Models\Year;
+use App\Models\Purchase;
 use App\Models\Speculation;
 
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
+use App\Models\Agribusiness;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use Redis;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class PurchaseTable extends DataTableComponent
 {
@@ -191,6 +192,21 @@ class PurchaseTable extends DataTableComponent
         ];
     }
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
+
     
 
     public function query(): Builder
@@ -219,36 +235,76 @@ class PurchaseTable extends DataTableComponent
 
         $year_id = $this->year_id;
         if (auth()->user()->type == "DELEGATION") {
-            return $this->handleDelegationType($year_purchase_id);
+            return $this->handleDelegationType($year_purchase_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
         }
 
         if(auth()->user()->type == "CONSEIL"){
-            return $this->handleConseilType();
+            return $this->handleConseilType()->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
         }
     
         if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
-            return $this->handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id);
+            return $this->handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
         }
         
         if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
-            return $this->handleAdminWithYear($year_id);
+            return $this->handleAdminWithYear($year_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
         }
     
         if (isset($agribusiness_id) && !is_null($agribusiness_id)) {
             //access cooperative
-            return $this->handleAgribusiness($agribusiness_id);
+            return $this->handleAgribusiness($agribusiness_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
         }
     
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            return $this->handleAdminDeveloperAgent();
+            return $this->handleAdminDeveloperAgent()->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
         }
     
         if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
             
-            return $this->handleUserWithYearPurchase($year_purchase_id);
+            return $this->handleUserWithYearPurchase($year_purchase_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
         }
     
-        return $this->defaultPurchaseQuery();
+        return $this->defaultPurchaseQuery()->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
     }
     
     private function handleDelegationType($year_purchase_id): Builder

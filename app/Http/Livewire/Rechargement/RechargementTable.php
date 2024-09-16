@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class RechargementTable extends DataTableComponent
@@ -63,6 +64,20 @@ class RechargementTable extends DataTableComponent
             }
         }, 0));
         
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
    
@@ -205,7 +220,13 @@ class RechargementTable extends DataTableComponent
                                       ->orWhereDate('created_at', '=', '%'.date('Y-m-d', strtotime($search)).'%');
                             });
 
-                        })->whereHas('user', function($query) use ($agribusiness_id){
+                        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                            $query->whereDate('created_at', '>=', $startDate);
+                        })
+                        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                            $query->whereDate('created_at', '<=', $endDate);
+                        })
+                        ->whereHas('user', function($query) use ($agribusiness_id){
                             $query->where('agribusiness_id','=',$agribusiness_id);
                         });
 

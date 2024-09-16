@@ -164,6 +164,20 @@
       0 => 'Rappasoft\\LaravelLivewireTables\\LaravelLivewireTablesServiceProvider',
     ),
   ),
+  'setbc/ai' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'Setbc\\Ai\\ToolServiceProvider',
+    ),
+  ),
+  'setbc/qr-code' => 
+  array (
+    'providers' => 
+    array (
+      0 => 'Setbc\\QrCode\\FieldServiceProvider',
+    ),
+  ),
   'simplesoftwareio/simple-qrcode' => 
   array (
     'providers' => 

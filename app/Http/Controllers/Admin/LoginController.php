@@ -379,6 +379,10 @@ class LoginController extends Controller
                 
             ];
 
+        $messages = [
+            'oldPassword.required'=>'Le mot de passe actuel est obligatoire'
+        ];
+
         // Valider les entrées
         $request->validate($rules);
 

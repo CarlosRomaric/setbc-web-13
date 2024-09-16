@@ -2,18 +2,19 @@
 
 namespace App\Http\Livewire\RechargeRequest;
 
-use App\Models\RechargeRequest;
 use App\Models\Year;
 use App\Models\Agribusiness;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
+use App\Models\RechargeRequest;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class RechargeRequestTable extends DataTableComponent
 {
@@ -42,6 +43,20 @@ class RechargeRequestTable extends DataTableComponent
     public function mount()
     {
         $this->recharge_request = new RechargeRequest();
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function destroySelected()
@@ -141,7 +156,12 @@ class RechargeRequestTable extends DataTableComponent
                     $query->orWhere('phone', 'like', '%'.$search.'%');
                     $query->orWhere('username', 'like', '%'.$search.'%');
                 });
-             }); 
+             })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            }); 
 
     	if(!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent()) {
         	$customQuery = $customQuery->whereHas('user', function ($query) {

@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class BuyerTable extends DataTableComponent
@@ -39,6 +40,20 @@ class BuyerTable extends DataTableComponent
     {
         $data = $this->getDataForExcel();
         return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function getDataForExcel(){
@@ -153,6 +168,11 @@ class BuyerTable extends DataTableComponent
                 $query->orWhere('address', 'like', '%'.$search.'%');
                 $query->orWhere('type', 'like', '%'.$search.'%');
                 $query->orWhere('created_year', 'like', '%'.$search.'%');
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
     }
 }
