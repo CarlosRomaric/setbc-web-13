@@ -13,12 +13,12 @@ class CreateKnowledgesTable extends Migration
      */
     public function up()
     {
-        Schema::connection('sqlite')->create('knowledges', function (Blueprint $table) {
-            $table->id();
-            $table->string('question');
-            $table->text('solution');
-            $table->timestamps();
-        });
+        // Schema::connection('sqlite')->create('knowledges', function (Blueprint $table) {
+        //     $table->id();
+        //     $table->string('question');
+        //     $table->text('solution');
+        //     $table->timestamps();
+        // });
     }
 
     /**
@@ -28,6 +28,6 @@ class CreateKnowledgesTable extends Migration
      */
     public function down()
     {
-        Schema::dropIfExists('knowledges');
+        // Schema::dropIfExists('knowledges');
     }
 }
