@@ -189,7 +189,8 @@ class PurchaseController extends Controller
             'origin' => 'ONLINE',
             'type' => $request->get('type'),
         	'year_id' => $year->id,
-        	'certifications' => $request->get('certifications')
+        	'certifications' => $request->get('certifications'),
+            'setbc_reference' => $reference
         ]);
         $redis_key = 'achats:' . $purchase->id;
         Redis::set($redis_key, json_encode($request->all()));
@@ -390,7 +391,8 @@ class PurchaseController extends Controller
         	'year_id' => $year->id,
         	'certifications' => $request->get('certifications'),
             'created_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('created_at')),
-            'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at'))
+            'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
+            'setbc_reference'=>$reference
         ]);
 
         $quantity = 0;

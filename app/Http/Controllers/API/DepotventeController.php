@@ -87,7 +87,8 @@ class DepotventeController extends Controller
             'origin' => 'OFFLINE',
         	'type' => $request->get('type'),
         	'year_id' => $year->id,
-        	'certifications' => $request->get('certifications')
+        	'certifications' => $request->get('certifications'),
+            'setbc_reference'=>$reference
         ]);
 
         $quantity = 0;
@@ -172,7 +173,8 @@ class DepotventeController extends Controller
             'origin' => 'ONLINE',
             'type' => $request->get('type'),
         	'year_id' => $year->id,
-        	'certifications' => $request->get('certifications')
+        	'certifications' => $request->get('certifications'),
+            'setbc_reference'=>$reference
         ]);
         $quantity = 0;
         $amount = 0;

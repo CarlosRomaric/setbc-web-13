@@ -185,7 +185,8 @@ class PurchaseSmsController extends Controller
 				'origin' => 'OFFLINE',
 				'type' => null,
 				'year_id' => $year->id,
-				'certifications' => null
+				'certifications' => null,
+				'setbc_reference'=>$reference
 			]);
 	
 			$quantity = 0;
