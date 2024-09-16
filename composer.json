@@ -33,8 +33,7 @@
         "torann/geoip": "^3.0",
         "wire-elements/modal": "^1.0",
         "setbc/qr-code": "*",
-        "setbc/ai": "*",
-        "arkaitzgarro/elastic-apm-laravel": "^5.0"
+        "setbc/ai": "*"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^2.0",
