@@ -141,7 +141,7 @@ class EditChargement extends ModalComponent
             $addresses = $phones;
             array_push($addresses,'0710245525');
             
-            $content = "Alerte, le poids du chargement $reference a été modifié. Le nouveau poids à charger est $weight kg";
+            $content = "SETBC | Alerte, le poids du chargement $reference a été modifié. Le nouveau poids à charger est $weight kg";
             //Sms::send($addresses, $content);
             SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 

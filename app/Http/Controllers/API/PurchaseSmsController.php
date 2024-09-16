@@ -255,10 +255,13 @@ class PurchaseSmsController extends Controller
 
 	private function generateRef()
     {
-        $code = $this->code();
-        if (Purchase::query()->where('reference', '=', $code)->exists()) {
-            $this->generateRef();
+        $code = $this->code();    
+        if (Purchase::query()->where('reference', '=', $code)
+            ->orWhere('setbc_reference', '=', $code)
+            ->exists()) {
+            return $this->generateRef(); // Recursive call if the code exists
         }
+    
         return $code;
     }
 
