@@ -65,7 +65,17 @@ class PurchaseController extends Controller
 
     private function generateRef()
     {
-        $code = $this->code();    
+        $code = $this->code();
+        
+        // Load the JSON data (assuming you have a method to load it)
+        $jsonPath = storage_path('app/references.json'); // Define the correct path to your JSON file
+        $refpartnerCodes = json_decode(file_get_contents($jsonPath), true);
+
+        // Check if the code exists in the JSON file
+        if (in_array($code, $refpartnerCodes)) {
+            return $this->generateRef(); // Recursive call if the code exists in the JSON file
+        }
+        
         if (Purchase::query()->where('reference', '=', $code)
             ->orWhere('setbc_reference', '=', $code)
             ->exists()) {
