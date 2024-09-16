@@ -7,7 +7,7 @@
             <!-- Logo -->
             <a class="flex items-center bg-customPrimary-light py-4 pl-2 rounded-lg text-white space-x-4" href="">
                 <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="30" height="30" alt="Emblème Côte d'Ivoire">
-                <span class="text-2xl font-bold">SETBC <span class="text-sm">V {{env('app_version',"1.19.1")}}<span></span>
+                <span class="text-2xl font-bold">SETBC <span class="text-sm">V {{env('app_version',"1.21")}}<span></span>
             </a>
             <!-- NAV LINKS -->
             <div class="py-4 text-gray-400 space-y-1 mt-4">
