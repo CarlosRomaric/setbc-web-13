@@ -158,6 +158,10 @@ class PurchaseController extends Controller
 
         $user = $request->user();
         $speculation = Speculation::where('speculation_name',$request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
+        if(is_null($speculation))
+        {
+            $speculation = Speculation::where('specualtion_name','Cacao')->get()->first();
+        }
         $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
     	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
         
