@@ -3,7 +3,7 @@
         @canany(['CAMPAGNE AJOUT'])
             <a onclick="popup_year()" class="btn-primary">Nouvelle Campagne <i class="fa fa-plus"> </i> </a>
         @endcanany
-       
+
     </div>
     @livewire('year.year-table')
 </div>

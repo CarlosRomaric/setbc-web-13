@@ -3,6 +3,6 @@
     <b class="uppercase">Liste des chargements</b> 
 @endsection
 @section('content')
-    
+   
     @livewire('chargement.index')
 @endsection

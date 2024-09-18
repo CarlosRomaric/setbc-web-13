@@ -310,7 +310,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock Compagne </p>
+                            <p class="text-xs  uppercase g">Stock Campagne </p>
                             <div class="flex items-center justify-between  space-x-2">
                                 <div class="col-md-6 w-full">
                                     <!-- <h1 class="text-base font-semibold g-title-s" id="loading-messages-total-stock">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
@@ -893,7 +893,7 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s">{{ $data['no_sync'] }} T</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-message-offline">Chargement en cours...</h1>
                         </div>
                     </div>
                 </div>

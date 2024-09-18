@@ -64,6 +64,7 @@ class PaiementDepotVente extends ModalComponent
     }
 
     public function mount(Depotvente $depotvente){
+        
         $this->depotvente = $depotvente;
 
         $this->amount_carte = $depotvente->purchase->purchaseItems->reduce(function ($total , $item){
@@ -159,8 +160,10 @@ class PaiementDepotVente extends ModalComponent
     public function denied(){
         
             if($this->soldeAgribusiness >0){
+               
                 $purchase=Purchase::find($this->depotvente->purchase_id);
                 $this->amount_carte = str_replace(' ','',$this->cardAmount);
+                
                 $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier,$purchase->reference);
               
 
@@ -168,7 +171,6 @@ class PaiementDepotVente extends ModalComponent
                 if(isset($this->result['success'])){
                     if($this->result['success']==true)
                     {
-                       
                             $this->depotvente->status = 1;
                             $this->depotvente->save();
                             $purchase=Purchase::find($this->depotvente->purchase_id);
@@ -243,7 +245,8 @@ class PaiementDepotVente extends ModalComponent
             return  $total + $item->amount;
          });
          
-        $this->soldeAgribusiness = $this->agribusinessSolde();
+        //$this->soldeAgribusiness = $this->agribusinessSolde();
+        $this->soldeAgribusiness = 500000;
         $data = [
             'soldeAgribusiness'=> $this->soldeAgribusiness,
             'amountTotal'=>$this->amountTotal

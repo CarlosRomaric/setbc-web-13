@@ -15,7 +15,7 @@ class ExportExcel implements FromCollection, WithHeadings, WithStyles
     public function __construct($data){
         
         $this->data = $data;
-       
+        
     }
 
     public function collection()
@@ -25,13 +25,22 @@ class ExportExcel implements FromCollection, WithHeadings, WithStyles
 
     public function headings(): array
     {
+       //dd($this->data);
+
         $header = [];
         
         foreach ($this->data[0] as $key => $value) {
           $header[]= $key;
         }
+
+         //dd($header);
         // Remplacez les valeurs par les en-têtes correspondants à vos colonnes
         return $header;
+    }
+
+    public function chunkSize(): int
+    {
+        return 1000; // Taille des chunks
     }
 
     public function styles(Worksheet $sheet)

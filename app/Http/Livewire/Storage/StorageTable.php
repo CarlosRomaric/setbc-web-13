@@ -2,16 +2,17 @@
 
 namespace App\Http\Livewire\Storage;
 
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Year;
+use App\Models\Storage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\Storage;
-use App\Models\Year;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class StorageTable extends DataTableComponent
 {
@@ -31,50 +32,69 @@ class StorageTable extends DataTableComponent
 
     protected string $tableName = 'storages';
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
+
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $queryStorage = $this->query()->get();
+
+        $this->emit('openModal', 'storage.storage-excel',['queryStorage'=>$queryStorage]);
+
+        //$data = $this->getDataForExcel();
+        //return Excel::download(new ExportExcel($data), 'document-liste-magasins'.date('d-m-Y-H-m').'.xlsx');
     }
 
-    public function getDataForExcel(){
-        $data = [];
-        foreach($this->query()->get() as $row) {
+    // public function getDataForExcel(){
+    //     $data = [];
+    //     foreach($this->query()->get() as $row) {
 
-            if($row->agribusiness_id){
-                $agribusiness = $row->agribusiness->delegation->delegation_name ?? ''.$row->agribusiness->city ?? '';
-            }
+    //         if($row->agribusiness_id){
+    //             $agribusiness = $row->agribusiness->delegation->delegation_name ?? ''.$row->agribusiness->city ?? '';
+    //         }
         
-          $buyer = ($row->buyer_id)?$row->buyer->address:'';
+    //       $buyer = ($row->buyer_id)?$row->buyer->address:'';
 
-          $data[]=[
-            'Magasin'=> $row->name.' '.$row->town,
-            'Cooperative/Acheteur'=>$row->agribusiness->sigle ?? $row->buyer->name  ?? $row->buyer->firstname.' '.$row->buyer->lastname.'-'.$buyer.'-'.$agribusiness,
-            'Qté Receptionée Café (Kg)' =>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
-                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+    //       $data[]=[
+    //         'Magasin'=> $row->name.' '.$row->town,
+    //         'Cooperative/Acheteur'=>$row->agribusiness->sigle ?? $row->buyer->name  ?? $row->buyer->firstname.' '.$row->buyer->lastname.'-'.$buyer.'-'.$agribusiness,
+    //         'Qté Receptionée Café (Kg)' =>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+    //             return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
-                        $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+    //                     $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
 
-                        if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
-                            return $t + $Verified_purchase_item->purchaseItem->weight;
-                    }, 0));
-            }, 0),
-            'Qté Receptionée Cacao (Kg)'=>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
-                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+    //                     if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
+    //                         return $t + $Verified_purchase_item->purchaseItem->weight;
+    //                 }, 0));
+    //         }, 0),
+    //         'Qté Receptionée Cacao (Kg)'=>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+    //             return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
-                        $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+    //                     $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
 
-                        if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
-                            return $t + $Verified_purchase_item->purchaseItem->weight;
-                    }, 0));
-            }, 0),
-            'Qté en stock Café (Kg)'=> $row->CafeStock,
-            'Qté en stock Cacao (Kg)'=> $row->CacaoStock
+    //                     if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
+    //                         return $t + $Verified_purchase_item->purchaseItem->weight;
+    //                 }, 0));
+    //         }, 0),
+    //         'Qté en stock Café (Kg)'=> $row->CafeStock,
+    //         'Qté en stock Cacao (Kg)'=> $row->CacaoStock
 
-          ];
-        }
-        return $data;
-    }
+    //       ];
+    //     }
+    //     return $data;
+    // }
 
     public function destroySelected()
     {
@@ -243,7 +263,12 @@ class StorageTable extends DataTableComponent
                     	$query->orWhere('created_year', 'like', '%'.$search.'%');
                     	$query->orWhere('type', 'like', '%'.$search.'%');
                 	});
-            	});
+            	})->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });;
         }
 
         if(auth()->user()->type == "COOPERATIVE" || auth()->user()->type="COOPERATIVE-SUPERVISEUR"){
@@ -277,6 +302,11 @@ class StorageTable extends DataTableComponent
                
             });
            
+        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
         });
         }else{
             return Storage::query()
@@ -301,7 +331,12 @@ class StorageTable extends DataTableComponent
                     $query->orWhere('created_year', 'like', '%'.$search.'%');
                     $query->orWhere('type', 'like', '%'.$search.'%');
                 });
-            });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });;
         }
 
         

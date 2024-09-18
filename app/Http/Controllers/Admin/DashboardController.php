@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Clients\PushClient;
 use App\Models\Year;
 use Panelys\Sms\Sms;
 use App\Models\Storage;
@@ -18,9 +17,11 @@ use Illuminate\Http\Request;
 use App\Models\ChargementItem;
 use App\Models\PaiementFailed;
 use App\Actions\GetSelectedYear;
+use App\Http\Clients\PushClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Contracts\View\View;
 use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -41,6 +42,7 @@ class DashboardController extends Controller
     public function __construct(PushClient $pushClient)
     {
         $this->pushClient = $pushClient;
+       
     }
     public function __invoke()
     {
@@ -53,7 +55,18 @@ class DashboardController extends Controller
             session()->forget('agribusiness_id');
         }
 
+        if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="SUPERVISEUR-COOPERATIVE")
+        {
+            session()->put('agribusiness_id',auth()->user()->agribusiness_id);
+        }
+
+
         sleep(1);
+
+        if( Hash::check(auth()->user()->phone, auth()->user()->password)){
+                
+            return redirect()->route('backend.auth.changePassword');
+         }
 
         return view('backend.dashboard.index', [
             'data' => $this->formatData()

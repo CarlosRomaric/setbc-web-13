@@ -3,5 +3,7 @@
    <b class="uppercase">Liste des producteurs </b> 
 @endsection
 @section('content')
+
     @livewire('farmer.index')
+
 @endsection

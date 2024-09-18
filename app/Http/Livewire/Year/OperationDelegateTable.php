@@ -7,12 +7,27 @@ use Livewire\Component;
 use App\Models\OperationsDelegate;
 use Illuminate\Database\Eloquent\Builder;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class OperationDelegateTable extends DataTableComponent
 {
     public $year;
     protected string $tableName = 'operations_delegates';
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
 
     public function columns(): array
     {
@@ -72,6 +87,11 @@ class OperationDelegateTable extends DataTableComponent
                                 ->orWhere('firstname', 'like', '%' . $search . '%');
                         });
                 });
+            })->when($this->getFilter('start_date'), function ($query, $start_Date) {
+                $query->whereDate('created_at', '>=', $start_Date);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $end_Date) {
+                $query->whereDate('created_at', '<=', $end_Date);
             });
     }
     

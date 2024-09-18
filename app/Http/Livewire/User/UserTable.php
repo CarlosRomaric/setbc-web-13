@@ -27,8 +27,22 @@ class UserTable extends DataTableComponent
 
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
-        'destroySelected' => 'Suppression',
+        //'destroySelected' => 'Suppression',
     ];
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
 
     protected string $tableName = 'users';
 
@@ -41,6 +55,7 @@ class UserTable extends DataTableComponent
     public function getDataForExcel(){
         $data = [];
         foreach ($this->query()->get() as $row) {
+            
             $numeroTelephone =  $row->phone; // Numéro de téléphone sans formatage
 
             // Diviser la chaîne de caractères en groupes de deux chiffres
@@ -69,7 +84,7 @@ class UserTable extends DataTableComponent
                'Nom & Prénoms'=> $name,
                'Email'=>$row->email,
                'Role'=>$role,
-               'Crée le '=>date_format_fr($row->created_at),
+               'Crée le '=>date('d-m-Y',strtotime($row->created_at)),
 
            ];
         }
@@ -166,6 +181,11 @@ class UserTable extends DataTableComponent
                     });
                 });
                
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         }
         //dd(auth()->user()->role_user->id);
@@ -186,6 +206,11 @@ class UserTable extends DataTableComponent
                 $query->orWhereHas('roles',function ($q) use ($search) {
                     $q->where('name', 'like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         }
         
@@ -204,6 +229,11 @@ class UserTable extends DataTableComponent
                 $query->orWhereHas('roles',function ($q) use ($search) {
                     $q->where('name', 'like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
        
 

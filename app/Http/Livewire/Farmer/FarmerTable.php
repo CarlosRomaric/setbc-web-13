@@ -2,17 +2,19 @@
 
 namespace App\Http\Livewire\Farmer;
 
-use App\Actions\GetSelectedYear;
+use Log;
 use App\Models\Farmer;
-use Illuminate\Database\Eloquent\Builder;
+use App\Actions\GetSelectedYear;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use Log;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use App\Http\Livewire\ExportExcel\ExportExcelStreaming;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class FarmerTable extends DataTableComponent
 {
@@ -35,8 +37,24 @@ class FarmerTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs-'.date('d-m-Y-H-m').'.xlsx');
+
+        $queryFarmer = $this->query()->get();
+        $this->emit('openModal', 'farmer.farmer-excel',['queryFarmer'=>$queryFarmer]);
+            
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function getDataForExcel(){
@@ -201,6 +219,11 @@ class FarmerTable extends DataTableComponent
                     });
 
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         
 
@@ -228,6 +251,11 @@ class FarmerTable extends DataTableComponent
                             ->orWhere('lastname', 'like', '%' . $search . '%');
                     });
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
 
         }

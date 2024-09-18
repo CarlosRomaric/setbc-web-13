@@ -3,14 +3,15 @@
 namespace App\Http\Livewire\Speculation;
 
 use App\Models\Speculation;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class Table extends DataTableComponent
 {
@@ -33,6 +34,21 @@ class Table extends DataTableComponent
     {
         return Excel::download(new ExportExcel($this->query()->get()), 'document-speculation'.date('d-m-Y-H-m').'.xlsx');
     }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
 
     public function destroySelected()
     {
@@ -79,6 +95,11 @@ class Table extends DataTableComponent
         return Speculation::query()->orderByDesc('name')
         ->when($this->getFilter('search'), function($query, $search){
             $query->where('name','like','%'.$search.'%');
+        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
         });
 
     }

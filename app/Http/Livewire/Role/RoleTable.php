@@ -60,7 +60,7 @@ class RoleTable extends DataTableComponent
                 ->sortable(),
             Column::make('Crée le', 'created_at')
                 ->format(function($value, $column, $row) {
-                    return date_format_fr($value);
+                    return date('d-m-Y',strtotime($value));
                 })
                 ->sortable(),
             Column::make('Actions', 'id')

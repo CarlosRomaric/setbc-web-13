@@ -4,19 +4,20 @@ namespace App\Http\Livewire\Lot;
 
 use App\Models\Lot;
 use App\Models\Sealed;
+use App\Models\Purchase;
+use App\Models\Chargement;
 use App\Models\Delegation;
 use App\Models\Departement;
+use App\Models\PurchaseItem;
+use App\Models\ChargementItem;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use App\Models\Chargement;
-use App\Models\ChargementItem;
-use App\Models\Purchase;
-use App\Models\PurchaseItem;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class LotTable extends DataTableComponent
@@ -44,7 +45,7 @@ class LotTable extends DataTableComponent
 
     public array $bulkActions = [
         'exportSelected' => 'Exporter en EXCEL',
-        'showSealedDeletingConfirmDialog' => 'Suppression',
+        //'showSealedDeletingConfirmDialog' => 'Suppression',
     ];
 
     public function __construct()
@@ -52,6 +53,20 @@ class LotTable extends DataTableComponent
         parent::__construct();
         $this->tableName = $this->table_name();
         $this->selectedStatus = 'tout';
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function table_name(){
@@ -83,10 +98,12 @@ class LotTable extends DataTableComponent
 
     public function getDataForExcel(){
         $data = [];
+      
         if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
-            foreach ($this->query()->get() as $row) {
+            //foreach ($this->query()->get() as $row) {
+            $this->query()->chunk(100, function ($rows) use (&$data) {
+                foreach ($rows as $row) {
                 $departement = Departement::where('id','=',$row->departement_id)->first();
-
                 $used =  DB::table('sealeds')
                 ->where('lot_id', '=', $row->id)
                 ->where('statut', '=', 'USED')
@@ -100,28 +117,30 @@ class LotTable extends DataTableComponent
                     'Restant/total'=> ($row->number - $used).'/'.$row->number
                 ];
             }
-       }
-       if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
+        });
+
+        if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()){
+
             foreach ($this->query()->get() as $row) {
+                
                 $dateChargement='';
                 if($row->status=='chargé'){
                     $dateChargement = date('d-m-Y H:i:s',strtotime($row->sealed->chargementItem->created_at));
-                    
-
                 }else{
                     $dateChargement = '';
                 }
             
             $data[]=[
-                'Code du scellé'=>$row->code,
-                'Délégué'=>$row->purchase->user->lastname.' '.$row->purchase->user->firstname,
-                'Date d\'utilisation'=> date('d-m-Y H:i:s', strtotime($row->created_at)),
-                'Date de chargement'=>$dateChargement,
-                'statut'=>$row->status
-            ];
+                    'Code du scellé'=>$row->code,
+                    'Délégué'=>$row->purchase->user->lastname.' '.$row->purchase->user->firstname,
+                    'Date d\'utilisation'=> date('d-m-Y H:i:s', strtotime($row->created_at)),
+                    'Date de chargement'=>$dateChargement,
+                    'statut'=>$row->status
+                ];
             }
        }
        return $data;
+      }
     }
 
     public function showSealedDeletingConfirmDialog()
@@ -306,6 +325,11 @@ class LotTable extends DataTableComponent
                     
                 $query->when($search, function($query) use ($search){
                     $query->where('code', 'like', '%' . $search);
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
                 
                 // Obtenez $codeChargement ici
@@ -332,6 +356,11 @@ class LotTable extends DataTableComponent
                     $query->whereHas('delegation', function ($query) use ($search) {
                         $query->where('delegation_name', 'like', '%'.$search.'%');
                     });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
              }
                
@@ -349,6 +378,11 @@ class LotTable extends DataTableComponent
                         $query->whereHas('delegation', function ($query) use ($search) {
                             $query->where('delegation_name', 'like', '%'.$search.'%');
                         });
+                    })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                        $query->whereDate('created_at', '>=', $startDate);
+                    })
+                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                        $query->whereDate('created_at', '<=', $endDate);
                     });
             else:
                 return Lot::query()
@@ -361,6 +395,11 @@ class LotTable extends DataTableComponent
                         $query->whereHas('delegation', function ($query) use ($search) {
                             $query->where('delegation_name', 'like', '%'.$search.'%');
                         });
+                    })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                        $query->whereDate('created_at', '>=', $startDate);
+                    })
+                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                        $query->whereDate('created_at', '<=', $endDate);
                     });
             endif;
         endif;

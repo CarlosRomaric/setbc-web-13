@@ -2,18 +2,19 @@
 
 namespace App\Http\Livewire\Agribusiness;
 
-use App\Models\Agribusiness;
-use App\Models\Permission;
+use App\Models\User;
 use App\Models\Stock;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Permission;
+use App\Models\Agribusiness;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class AgribusinessTable extends DataTableComponent
 {
@@ -38,44 +39,27 @@ class AgribusinessTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-cooperatives'.date('d-m-Y-H-m').'.xlsx');
+        $queryAgribusiness = $this->query()->get();
+
+        $this->emit('openModal', 'agribusiness.agribusiness-excel',['queryAgribusiness'=>$queryAgribusiness]);
+       
     }
 
-    public function getDataForExcel(){
-        $data = [];
-        foreach ($this->query()->get() as  $row) {
-            if (isset($row->sender)) {
-                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
-                
-                // Extraire les 3 premiers chiffres
-                $firstThreeDigits = substr($numeroTelephone, 0, 3);
-    
-                // Extraire les chiffres restants
-                $remainingDigits = substr($numeroTelephone, 3);
-    
-                // Diviser la chaîne de caractères en groupes de trois chiffres
-                $groupes = str_split($remainingDigits, 2);
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-           }else {
-                $numeroTelephone =  $row->phone;
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupes = str_split($numeroTelephone, 2);
-               
-                 // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = implode(' ', $groupes);
-           }
-          $data[] = [
-            'Identifiant'=>$row->reference,
-            'Raison sociale (DR-DD)'=>$row->sigle.'  '.$row->delegation->delegation_name.' - '.$row->departement,
-            'Contact'=>$numeroTelephoneFormate,
-            'Qté en stock (Kg)'=>''.format_amount(Stock::agribusinessVerifiedStockQuery($row->id)).'',
-            'Qté achetée (Kg)'=>''.format_amount(Agribusiness::agribusinessBuyQuery($row->id)).' ',
-           ];
-        }
-        return $data;
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
+
+    
 
     public function destroySelected()
     {
@@ -147,7 +131,7 @@ class AgribusinessTable extends DataTableComponent
                     $nameThree = "";
                     $linkThree = "";
                          
-                    if(auth()->user()->type=='CONSEIL'){
+                    if(auth()->user()->type=='CONSEIL' || auth()->user()->type=='DELEGATION'){
                         
                         $nameTwo = "Consulter le tableau de bord";
                         $linkTwo =  "/cooperatives/$value/show";
@@ -173,7 +157,7 @@ class AgribusinessTable extends DataTableComponent
         $isAdminOrSpecialRole = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent();
         $isDelegationIdEmpty = is_null($this->delegation_id) || $this->delegation_id == "";
     
-        $query = Agribusiness::query()->limit(10)
+        $query = Agribusiness::query()
             ->orderByDesc('created_at')
             ->with(['delegation', 'users']);
     
@@ -192,6 +176,10 @@ class AgribusinessTable extends DataTableComponent
                             $q->where('delegation_name', 'like', $search.'%');
                         });
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         } else {
 
@@ -215,6 +203,10 @@ class AgribusinessTable extends DataTableComponent
                                 $q->where('delegation_name', 'like', $search.'%');
                             });
                     });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
         }
     

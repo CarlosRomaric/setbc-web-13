@@ -6,13 +6,14 @@
          @if(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur())
          <b class="uppercase">Liste des scellés utilisés</b>
          @else
-        <b class="uppercase">Liste des lots de scellés utilisé lor de l'achat</b>
-        
+         
+         <b class="uppercase">Liste des lots de scellés utilisé lor de l'achat</b>
+
         @endif
     @endif
 @endsection
 @section('content')
    
-
+    @livewire('lot.lot-excel')
     @livewire('lot.index')
 @endsection

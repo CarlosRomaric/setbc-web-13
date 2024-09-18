@@ -2,18 +2,19 @@
 
 namespace App\Http\Livewire\Alert;
 
-use App\Models\Alert;
 use App\Models\Year;
+use App\Models\Alert;
 use App\Models\Agribusiness;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class AlertTable extends DataTableComponent
 {
@@ -35,9 +36,11 @@ class AlertTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
+        $queryAlert = $this->query()->get();
+        $this->emit('openModal', 'alert.alert-excel',['queryAlert'=>$queryAlert]);
+        //$data = $this->getDataForExcel();
         
-        return Excel::download(new ExportExcel($data), 'document-alertes-'.date('d-m-Y-H-m').'.xlsx');
+        //return Excel::download(new ExportExcel($data), 'document-alertes-'.date('d-m-Y-H-m').'.xlsx');
     }
     
     public function getDataForExcel(){
@@ -55,6 +58,21 @@ class AlertTable extends DataTableComponent
         }
         return $data;
     }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+    
 
     public function mount()
     {
@@ -133,6 +151,11 @@ class AlertTable extends DataTableComponent
                  $query->orWhereHas('order.user.agribusiness',function ($q) use ($search) {
                     $q->where('name', 'like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             })            
             ->orderByDesc('created_at');
 

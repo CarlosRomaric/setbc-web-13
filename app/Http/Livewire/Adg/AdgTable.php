@@ -2,16 +2,17 @@
 
 namespace App\Http\Livewire\Adg;
 
+use App\Models\User;
 use App\Models\Permission;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class AdgTable extends DataTableComponent
 {
@@ -33,13 +34,32 @@ class AdgTable extends DataTableComponent
 
     public function exportSelected()
     {
+        $queryAdg = $this->query()->get();
+        //dd($queryAdg);
+        $this->emit('openModal', 'adg.adg-excel',['queryAdg'=>$queryAdg]);
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m').'.xlsx');
+        
+        //return Excel::download(new ExportExcel($data), 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function getDataForExcel(){
         $data = [];
         foreach ($this->query()->get() as $row) {
+            
             if (isset($row->sender)) {
                 $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
                 
@@ -62,6 +82,7 @@ class AdgTable extends DataTableComponent
                 $numeroTelephoneFormate = implode(' ', $groupes);
            }
             $data[]=[
+                "Matricule"=>$row->reference,
                 'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
                 'Contact'=>$numeroTelephoneFormate
             ];
@@ -144,6 +165,11 @@ class AdgTable extends DataTableComponent
                     $subquery->orWhere('username', 'like', '%'.$search.'%');
                 });
                
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
         }
         return User::query()
@@ -158,6 +184,11 @@ class AdgTable extends DataTableComponent
                 $query->orWhere('email', 'like', '%'.$search.'%');
                 $query->orWhere('phone', 'like', '%'.$search.'%');
                 $query->orWhere('username', 'like', '%'.$search.'%');
-            });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });;
     }
 }

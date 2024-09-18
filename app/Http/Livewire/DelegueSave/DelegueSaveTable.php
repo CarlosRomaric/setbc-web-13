@@ -2,16 +2,17 @@
 
 namespace App\Http\Livewire\DelegueSave;
 
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use App\Models\User;
 use App\Models\DelegueSave;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class DelegueSaveTable extends DataTableComponent
 {
@@ -29,12 +30,26 @@ class DelegueSaveTable extends DataTableComponent
         //'destroySelected' => 'Suppression',
     ];
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
     protected string $tableName = 'users';
 
     public function exportSelected()
     {
-        $data = $this->getForDataExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-en-attente-'.date('d-m-Y-H-m').'.xlsx');
+        $queryDelegueSave = $this->query()->get();
+        $this->emit('openModal', 'delegue-save.delegue-save-excel',['queryDelegueSave'=>$queryDelegueSave]);
     }
 
     public function getForDataExcel(){
@@ -51,7 +66,6 @@ class DelegueSaveTable extends DataTableComponent
             $data[]=[
                 'Matricule'=>''.$row->reference.'',
                 'Nom et Prénoms'=>$row->lastname.' '.$row->firstname,
-                'Email'=>$row->email,
                 'Contact'=>$row->phone,
                 'statut'=>$status,
                 'Date de creation'=>date('Y-m-d', strtotime($row->created_at)),
@@ -205,6 +219,16 @@ class DelegueSaveTable extends DataTableComponent
                             ->orWhere('phone', 'like', '%' . $search . '%')
                             ->orWhere('created_at', 'like', '%' . $search . '%');
                     });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
         }else{
             return DelegueSave::query()
@@ -220,6 +244,16 @@ class DelegueSaveTable extends DataTableComponent
                             ->orWhere('phone', 'like', '%' . $search . '%')
                             ->orWhere('created_at', 'like', '%' . $search . '%');
                     });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
         }
 

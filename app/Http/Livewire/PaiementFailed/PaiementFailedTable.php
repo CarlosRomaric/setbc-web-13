@@ -11,6 +11,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use App\Http\Livewire\ExportExcel\PaiementFailedExcel;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Carbon\Carbon;
 
@@ -43,10 +44,9 @@ class PaiementFailedTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExport();
-
-        //return Excel::download(new PaiementFailedExcel($data), 'document-paiement-attente'.date('d-m-Y-H-m').'.xlsx');
-        return Excel::download(new ExportExcel($data), 'document-paiement-attente'.date('d-m-Y-H-m').'.xlsx');
+        $queryPaiementFailed= $this->query()->get();
+    
+        $this->emit('openModal', 'paiement-failed.paiement-failed-excel',['queryPaiementFailed'=>$queryPaiementFailed]);
     }
 
     public function getDataForExport()
@@ -81,8 +81,10 @@ class PaiementFailedTable extends DataTableComponent
             }else{
                 $status = 'PAYE';
             }
+
             $data[] = [
-                'Date' => date_format_fr($row->created_at),  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                //'Date' => date_format_fr($row->created_at),  
+                'Date' => date('d-m-Y H:i:s', strtotime($row->created_at)),  
                 'Reference' => $row->reference,
                 'Mode de paiement' => $row->type.' '.$status,
                 'Expéditeur' => $numeroTelephoneFormate,
@@ -94,6 +96,20 @@ class PaiementFailedTable extends DataTableComponent
         }
         
         return $data;
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function getStatus($value){
@@ -240,8 +256,7 @@ class PaiementFailedTable extends DataTableComponent
 
     public function query(): Builder
     {
-        $startDate = $this->getFilter('start_date'); // Récupérer la date de début depuis votre filtre
-        $endDate = $this->getFilter('end_date');
+        
         $searchType = $this->getFilter('type');
         $query = PaiementFailed::query()
                     ->where('status','IMPAYE')
@@ -257,6 +272,10 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhere('receiver','like','%'.$search.'%')
                         ->orWhere('amount','like','%'.$search.'%');
                        
+                    })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                        $query->whereDate('created_at', '>=', $startDate);
+                    })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                        $query->whereDate('created_at', '<=', $endDate);
                     })
                     // ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
                     //     // Filtrer par plage de dates

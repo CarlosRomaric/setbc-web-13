@@ -15,12 +15,14 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 
 class DelegationTable extends DataTableComponent
 {
     use LivewireAlert;
 
     protected $listeners = ['refreshList' => 'query'];
+
     public $lot;
 
     public array $sortNames = [
@@ -36,7 +38,33 @@ class DelegationTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $data = $this->getDataForExcel();
+       
+        return Excel::download(new ExportExcel($data), 'document-liste-delegations-'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+
+        $data = [];
+        foreach ($this->query()->get() as  $row) {
+            $numeroTelephone =  $row->manager_phone;
+            // Diviser la chaîne de caractères en groupes de deux chiffres
+            $groupes = str_split($numeroTelephone, 2);
+           
+             // Joindre les groupes avec des espaces
+            $numeroTelephoneFormate = implode(' ', $groupes);
+            //$data = "<b>$numeroTelephoneFormate</b>";
+             $data[] = [
+                'Délégation'=>$row->delegation_name,
+                'Nom responsable'=>$row->manager_lastname,
+                'Prenom(s) responsable'=>$row->manager_firstname,
+                'Contact du responsable'=>$numeroTelephoneFormate,
+               ];
+        }
+        
+
+        return $data;
+        
     }
     
     public function mount()
@@ -62,6 +90,20 @@ class DelegationTable extends DataTableComponent
         }
 
         $this->resetAll();
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function columns(): array
@@ -130,13 +172,17 @@ class DelegationTable extends DataTableComponent
     public function query(): Builder
     {
         
-    return Delegation::query()
+       return Delegation::query()
         ->orderByDesc('delegation_name')
         ->when($this->getFilter('search'), function ($query, $search) {
             $query->where('delegation_name', 'like', '%'.$search.'%');
             $query->where('manager_firstname', 'like', '%'.$search.'%');
             $query->where('manager_lastname', 'like', '%'.$search.'%');
             $query->where('manager_phone', 'like', '%'.$search.'%');
+        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
         });
     }
 }

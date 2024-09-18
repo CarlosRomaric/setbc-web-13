@@ -2,23 +2,25 @@
 
 namespace App\Http\Livewire\Delegue;
 
+use Log;
+use App\Models\User;
+use App\Models\Year;
 use App\Models\Permission;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\Speculation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\Year;
-use App\Models\Speculation;
-use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Illuminate\Support\Facades\Config;
-use Log;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use App\Http\Livewire\ExportExcel\ExportExcelStreaming;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class DelegueTable extends DataTableComponent
-{
+{   
     use LivewireAlert;
 
     protected $listeners = ['refreshList' => 'query'];
@@ -37,10 +39,29 @@ class DelegueTable extends DataTableComponent
 
     protected string $tableName = 'users';
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
+
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-'.date('d-m-Y-H-m').'.xlsx');
+        
+
+        $queryDelegue = $this->query()->get();
+        $this->emit('openModal', 'delegue.delegue-excel',['queryDelegue'=>$queryDelegue]);
+        
+       
     }
 
     public function getDataForExcel(){
@@ -58,13 +79,6 @@ class DelegueTable extends DataTableComponent
                                                     return $t + $item->weight;
                                                 }, 0));
                                         }, 0),
-                    'Qte livrée (Kg)'=>$row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
-                                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
-                                                    return $total + $purchase_item->weight;
-                                                }, 0));
-                                            }, 0));
-                                    }, 0),
 
                    ];
             }else{
@@ -88,13 +102,6 @@ class DelegueTable extends DataTableComponent
                                                     return $t + $item->weight;
                                                 }, 0));
                                         }, 0),
-                    'Qte livrée (Kg)'=>$row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                                        return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
-                                                return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
-                                                    return $total + $purchase_item->weight;
-                                                }, 0));
-                                            }, 0));
-                                    }, 0),
 
                    ];
             }
@@ -156,20 +163,6 @@ class DelegueTable extends DataTableComponent
 
             }),
 
-            // Column::make('Qte livrée (Kg)')
-            //     ->format(function ($value, $column, $row) {
-
-
-            //         return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-            //             return $total + ($purchase->purchaseItems->reduce(function ($total, $purchase_item) {
-            //                     return $total + ($purchase_item->verifiedPurchaseItem()->where('status','CORRECT')->get()->reduce(function ($total, $item) use ($purchase_item) {
-            //                         return $total + $purchase_item->weight;
-            //                     }, 0));
-            //                 }, 0));
-            //         }, 0);
-
-
-            //     }),
             Column::make('Actions', 'id')
                 ->format(function($value, $column, $row) {
                     $nameOne = "";
@@ -341,7 +334,12 @@ class DelegueTable extends DataTableComponent
                         $subquery->orWhere('phone', 'like', '%' . $search . '%');
                         $subquery->orWhere('username', 'like', '%' . $search . '%');
                     });
-            });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });;
 
         }
 
@@ -368,7 +366,12 @@ class DelegueTable extends DataTableComponent
                         ->orWhere('username', 'like', '%'.$search.'%');
                     });
 
-            	});
+            	})->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });;
         }
 
         Log::info("getting all deleguate");
@@ -388,7 +391,12 @@ class DelegueTable extends DataTableComponent
                 $query->orWhereHas('agribusiness', function($query) use ($search){
                     $query->where('sigle','like','%'.$search.'%');
                 });
-            });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });;
     }
 
     // public function filters(): array

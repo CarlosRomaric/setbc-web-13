@@ -3,14 +3,15 @@
 namespace App\Http\Livewire\Year;
 
 use App\Models\Year;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class YearTable extends DataTableComponent
 {
@@ -33,9 +34,25 @@ class YearTable extends DataTableComponent
 
     public function exportSelected()
     {
+        $queryYear= $this->query()->get();
+        $this->emit('openModal', 'year.year-excel',['queryYear'=>$queryYear]);
         $data = $this->getDataForExport();
         //dd($data);
-        return Excel::download(new ExportExcel($data), 'document-campagne'.date('d-m-Y-H-m').'.xlsx');
+        //return Excel::download(new ExportExcel($data), 'document-campagne'.date('d-m-Y-H-m').'.xlsx');
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function getDataForExport()
@@ -416,6 +433,12 @@ class YearTable extends DataTableComponent
                 $query->orWhereHas('speculation',function($query) use ($search){
                     $query->where('speculation_name','like','%'.$search.'%');
                 });
+            })
+            ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
     }
 }

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class Table extends DataTableComponent
@@ -34,6 +35,7 @@ class Table extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExcel();
+        
         return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs'.date('d-m-Y-H-m').'.xlsx');
     }
 
@@ -54,6 +56,20 @@ class Table extends DataTableComponent
                 ->delete();
             $this->resetAll();
         }
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
     
     public function getDataForExcel(){
@@ -145,6 +161,11 @@ class Table extends DataTableComponent
                 $query->orWhere('delegation', 'like', '%'.$search.'%');
                 $query->orWhere('departement', 'like', '%'.$search.'%');
                 $query->orWhere('sub_prefecture', 'like', '%'.$search.'%');
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
     }
 }

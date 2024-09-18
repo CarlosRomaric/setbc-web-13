@@ -2,19 +2,20 @@
 
 namespace App\Http\Livewire\DepotVente;
 
+use Carbon\Carbon;
 use App\Models\Year;
 use Livewire\Component;
 use App\Models\Depotvente;
 use App\Models\Speculation;
-use Carbon\Carbon;
+use App\Actions\GetSelectedYear;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use App\Actions\GetSelectedYear;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class DepotventeTable extends DataTableComponent
 {
@@ -37,21 +38,45 @@ class DepotventeTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExport();
-        return Excel::download(new ExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
+
+        $queryDepotVente = $this->query()->get();
+
+        $this->emit('openModal', 'depot-vente.depot-vente-excel',['queryDepotVente'=>$queryDepotVente]);
+        
+    }
+
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
     }
 
     public function getDataForExport()
     {
         $data = [];
-        
+        $statusPaiement ='';
         foreach ($this->query()->get() as $row) {
+            if($row->status =="1"){
+                $statusPaiement = "Paiement effectué";
+            }else{
+                $statusPaiement = "Paiement non effectué";
+            }
+
             $data[] = [
                 'Réference'=>$row->purchase->reference,
                 'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
                 'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0)).'  FCFA',
+                'Statut de paiement'=>$statusPaiement,
                 'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
@@ -61,6 +86,11 @@ class DepotventeTable extends DataTableComponent
         }
         
         return $data;
+    }
+
+    public function mout()
+    {
+        $this->year = (new GetSelectedYear())->run();
     }
 
 
@@ -183,6 +213,11 @@ class DepotventeTable extends DataTableComponent
                 $query->orWhereHas('purchase',function($query) use ($search){
                     $query->where('reference','like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             }); 
             
 
@@ -210,6 +245,11 @@ class DepotventeTable extends DataTableComponent
                 $query->orWhereHas('purchase',function($query) use ($search){
                     $query->where('reference','like', '%'.$search.'%');
                 });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             }); 
         
         }

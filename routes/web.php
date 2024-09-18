@@ -71,8 +71,10 @@ Route::name('backend.')->group(function () {
 
     Route::group(['middleware' => 'guest'], function() {
         Route::get('/', [LoginController::class, 'showLoginForm'])->name('auth.showLoginForm');
+       
         Route::get('/login', [LoginController::class, 'showLoginForm']);
         Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
+        
         // Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
         //Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
         Route::get('/inscription', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
@@ -92,6 +94,9 @@ Route::name('backend.')->group(function () {
             return view('troubleshooting');
         });
 
+        Route::get('/changePassword', [LoginController::class, 'showChangePassword'])->name('auth.changePassword');
+        Route::Post('/changePassword', [LoginController::class, 'changePassword'])->name('changePassword');
+
         Route::get('/logout', LogoutController::class)->name('auth.logout');
 
         Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
@@ -102,10 +107,12 @@ Route::name('backend.')->group(function () {
         Route::get('/calculate-total-purchase-weight', [StatsController::class,'calculateTotalPurchaseWeight']);
         Route::get('/calculate-amount-depot-vente', [StatsController::class,'calaulateTotalDepositSaleAmount']);
         Route::get('/calculate-stock-depot-vente', [StatsController::class,'calculateTotalPurchaseWeightSaleDeposit']);
+        Route::get('/calculate-number-depot-vente', [StatsController::class,'calculateTotalPurchaseSaleDeposit']);
         Route::get('/calculate-actual-stock', [StatsController::class,'calculateActualStock']);
         Route::get('/calculate-amount-paiement-failed', [StatsController::class,'paiementFailedTotalAmount']);
         Route::get('/calculate-stock-paiement-failed', [StatsController::class,'calculateTotalPaiementFailedWeight']);
         Route::get('/calculate-number-bags', [StatsController::class,'calculateTotalnumberBags']);
+        Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class,'calculateTotalnumberBagsYearActive']);
         Route::get('/calculate-total-purchases', [StatsController::class,'calculateTotalPurchase']);
         Route::get('/calculate-total-purchases-day', [StatsController::class,'calculateTotalPurchaseWeightDay']);
         Route::get('/calculate-total-purchases-month', [StatsController::class,'calculateTotalPurchaseWeightMonth']);

@@ -12,7 +12,6 @@
 @section('content')
 
     @if(empty($recharge_request))
-   
         @livewire('delegue.index')
     @else
         

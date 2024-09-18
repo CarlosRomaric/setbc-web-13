@@ -251,7 +251,7 @@
                         </svg>
                     <span>Historique débit - crédit délégués</span>
                 </a>
-           @endcanany
+            @endcanany
 
             @if(auth()->user()->type != "DELEGATION")
             	@canany(['ACHETEUR LISTE', 'ACHETEUR AJOUT', 'ACHETEUR EDITION', 'ACHETEUR SUPPRESSION'])

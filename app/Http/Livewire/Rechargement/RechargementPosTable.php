@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class RechargementPosTable extends DataTableComponent
@@ -19,7 +20,7 @@ class RechargementPosTable extends DataTableComponent
 
     use LivewireAlert;
 
-    public $visible="";
+    public $visible;
     public $selectedStatus;
 
     protected $listeners = [
@@ -46,6 +47,20 @@ class RechargementPosTable extends DataTableComponent
         $this->selectedStatus = 'tout';
     }
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
     public function getStatus($value){
         $this->selectedStatus = $value;
         //dd($this->selectedStatus);
@@ -67,8 +82,8 @@ class RechargementPosTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-rechargement'.date('d-m-Y-H-i-s').'.xlsx');
+        $queryRechargementPos = $this->query()->get(); 
+        $this->emit('openModal', 'rechargement.rechargement-pos-excel',['queryRechargementPos'=>$queryRechargementPos]);
     }
 
     public function getDataForExcel(){
@@ -79,29 +94,25 @@ class RechargementPosTable extends DataTableComponent
         if($this->query()->get()->count()>0){
 
         
-        foreach ($this->query()->get() as $row) {
-            // if($row->status=="PENDING"){
-            //     $status = 'EN ATTENTE';
-            // }else{
-            //     $status = 'TRAITE';
-            // }
-          $data[]= [
-            'Intitule'=>$row->title,
-            'PDV'=>$row->user->lastname.' '.$row->user->firstname,
-            'Montant (FCFA)'=>$row->amount,
-            //'Statut'=>$status,
-            'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
-          ];
+            foreach ($this->query()->get() as $row) {
+               
+                $data[]= [
+                    'Intitule'=>$row->title,
+                    'PDV'=>$row->user->lastname.' '.$row->user->firstname,
+                    'Montant (FCFA)'=>$row->amount,
+                    //'Statut'=>$status,
+                    'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+                ];
+            }
+        }else{
+            $data[]= [
+                'Intitule'=>'',
+                'PDV'=>'',
+                'Montant (FCFA)'=>'',
+                //'Statut'=>'',
+                'Date de la Demande'=>'',
+            ];
         }
-     }else{
-        $data[]= [
-            'Intitule'=>'',
-            'PDV'=>'',
-            'Montant (FCFA)'=>'',
-            //'Statut'=>'',
-            'Date de la Demande'=>'',
-          ];
-     }
 
         return $data;
         
@@ -186,6 +197,11 @@ class RechargementPosTable extends DataTableComponent
                 $query->orWhere('title', 'like', '%'.$search.'%');
                 $query->orWhere('amount', 'like', $search);
                 $query->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             })
             ->whereHas('user', function($query) use ($agribusiness_id){
                 $query->where('agribusiness_id','=',$agribusiness_id);

@@ -8,10 +8,12 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Route;
+use App\Jobs\ExportRechargementDataJob;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class RechargementTable extends DataTableComponent
@@ -65,11 +67,28 @@ class RechargementTable extends DataTableComponent
         
     }
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
    
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-rechargement'.date('d-m-Y-H-i-s').'.xlsx');
+      
+        $queryRechargement = $this->query()->get(); 
+        $this->emit('openModal', 'rechargement.rechargement-export-excel',['queryRechargement'=>$queryRechargement]);
+      
+       
     }
 
     public function getDataForExcel(){
@@ -187,7 +206,7 @@ class RechargementTable extends DataTableComponent
 
     public function query(): Builder
     {
-        $agribusiness_id = Auth::user()->agribusiness_id;
+            $agribusiness_id = Auth::user()->agribusiness_id;
         
             $query = Rechargement::query()
                         ->orderBy('created_at','DESC')
@@ -205,7 +224,13 @@ class RechargementTable extends DataTableComponent
                                       ->orWhereDate('created_at', '=', '%'.date('Y-m-d', strtotime($search)).'%');
                             });
 
-                        })->whereHas('user', function($query) use ($agribusiness_id){
+                        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                            $query->whereDate('created_at', '>=', $startDate);
+                        })
+                        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                            $query->whereDate('created_at', '<=', $endDate);
+                        })
+                        ->whereHas('user', function($query) use ($agribusiness_id){
                             $query->where('agribusiness_id','=',$agribusiness_id);
                         });
 

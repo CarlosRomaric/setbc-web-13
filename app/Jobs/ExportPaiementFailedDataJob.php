@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Models\PaiementFailed;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
+
+class ExportPaiementFailedDataJob implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    public $queryPaiementFailed;
+    public $email;
+    public $filename;
+
+    /**
+     * Create a new job instance.
+     *
+     * @return void
+     */
+    public function __construct($queryPaiementFailed, $email, $filename)
+    {
+      $this->queryPaiementFailed = $queryPaiementFailed;
+      $this->email = $email;
+      $this->filename = $filename;
+    }
+
+    /**
+     * Execute the job.
+     *
+     * @return void
+     */
+    public function handle()
+    {
+        $paiementFailedIds =  collect($this->queryPaiementFailed)->pluck('id');
+        $paiementFailed = PaiementFailed::whereIn('id', $paiementFailedIds)->get();
+
+        Log::info('Job started', ['data' => $paiementFailed]);
+        
+        if($paiementFailed->count()>0)
+        {
+            foreach ($paiementFailed as $row) {
+                if (isset($row->sender)) {
+                    $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
+                    
+                    // Extraire les 3 premiers chiffres
+                    $firstThreeDigits = substr($numeroTelephone, 0, 3);
+        
+                    // Extraire les chiffres restants
+                    $remainingDigits = substr($numeroTelephone, 3);
+        
+                    // Diviser la chaîne de caractères en groupes de trois chiffres
+                    $groupes = str_split($remainingDigits, 2);
+                    // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+                }else {
+                    $numeroTelephone =  $row->phone;
+                    // Diviser la chaîne de caractères en groupes de deux chiffres
+                    $groupes = str_split($numeroTelephone, 2);
+                
+                    // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+                }
+                
+                if($row->status == 'IMPAYE'){
+                    $status = 'EN COURS';
+                }else{
+                    $status = 'PAYE';
+                }
+
+                $data[] = [
+                    //'Date' => date_format_fr($row->created_at),  
+                    'Date' => date('d-m-Y H:i:s', strtotime($row->created_at)),  
+                    'Reference' => $row->reference,
+                    'Mode de paiement' => $row->type.' '.$status,
+                    'Expéditeur' => $numeroTelephoneFormate,
+                    'Destinataire'=>$numeroTelephoneFormate,
+                    'Montant (XOF)'=>format_amount($row->amount),
+                    'Effectué par'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                    // Ajoutez d'autres colonnes ici si nécessaire
+                ];
+            }
+       
+           
+        }else{
+            $data[] = [
+                'Date' => '',  
+                'Reference' => '',
+                'Mode de paiement' => '',
+                'Expéditeur' => '',
+                'Destinataire'=>'',
+                'Montant (XOF)'=>'',
+                'Effectué par'=>'',
+            ];
+
+           
+        }
+
+        $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
+
+        Mail::send([], [], function ($message) use ($filePath) {
+            $message->to([
+                    $this->email
+            ])->subject('SETBC | Extraction en excel')
+            ->attachData($filePath, $this->filename .'.xlsx', [
+                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        });
+    }
+}

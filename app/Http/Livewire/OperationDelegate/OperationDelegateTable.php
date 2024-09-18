@@ -4,13 +4,52 @@ namespace App\Http\Livewire\OperationDelegate;
 
 use Livewire\Component;
 use App\Models\OperationsDelegate;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
+use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class OperationDelegateTable extends DataTableComponent
 {
     protected string $tableName = 'operations_delegates';
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+    ];
+
+    public function exportSelected()
+    {
+        $data = $this->getDataForExcel();
+       
+        return Excel::download(new ExportExcel($data), 'document-operation-débit-crédit-'.date('d-m-Y-H-i-s').'.xlsx');
+    }
+
+    public function getDataForExcel(){
+        $data = [];
+        
+        if($this->query()->get()->count()>0){
+            foreach ($this->query()->get() as $row) {
+                $data[]= [
+                    'Libellé'=>$row->libelle,
+                    'Initiateur'=>$row->initiator->lastname.' '.$row->initiator->firstname,
+                    'Délégué'=>$row->delegue->firstname.'  '.$row->delegue->lastname,
+                    'Montant (FCFA)'=>$row->amount,
+                    'Date du rechargement'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+                  ];
+               }
+        }else{
+            $data[]= [
+                'Libellé'=>'',
+                'Initiateur'=>'',
+                'Délégué'=>'',
+                'Montant (FCFA)'=>'',
+                'Date du rechargement'=>'',
+              ];
+        }
+        return $data;
+    }
 
     public function columns(): array
     {
@@ -43,6 +82,20 @@ class OperationDelegateTable extends DataTableComponent
         ]; 
     }
 
+    public function filters():array 
+    {
+        return [
+            'start_date'=>Filter::make('Date de début')
+                                ->date([
+                                    
+                                ]),
+            'end_date'=>Filter::make('Date de fin')
+                              ->date([
+                                
+                            ])
+        ];
+    }
+
     public function query():Builder{
         return OperationsDelegate::query()
                 ->orderBy('created_at','DESC')
@@ -67,6 +120,11 @@ class OperationDelegateTable extends DataTableComponent
 
                     });
 
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
                                  
     }

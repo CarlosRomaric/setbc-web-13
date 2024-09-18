@@ -83,7 +83,7 @@ class RechargementController extends Controller
             ], 200);
 
         }else{
-
+            
             if(isset($request->pos_id))
             { 
                 $agribusiness = Agribusiness::where('pos_id',$request->pos_id)->get()->first();
@@ -136,6 +136,8 @@ class RechargementController extends Controller
                     'success' => true,
                     'message' => "Rechargement a été effectuée avec succès."
                 ], 200);
+
+                
 
             }else{
                 return response()->json([
