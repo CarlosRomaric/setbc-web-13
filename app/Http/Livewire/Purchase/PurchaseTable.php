@@ -25,6 +25,7 @@ class PurchaseTable extends DataTableComponent
     use LivewireAlert;
     public $selectedTypePurchase;
     public $agribusiness_id;
+    public $year_id;
 
     protected $listeners = [
         'refreshList' => 'query',
@@ -55,8 +56,10 @@ class PurchaseTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-des-achats-'.date('d-m-Y-H-m').'.xlsx');
+      
+        $queryPurchase = $this->query()->get(); 
+        
+        $this->emit('openModal', 'purchase.purchase-excel',['queryPurchase'=>$queryPurchase]);
     }
 
     public function getDataForExcel(){
@@ -75,14 +78,6 @@ class PurchaseTable extends DataTableComponent
                 $status = 'PAIEMENT EN ATTENTE';
             }
             
-            // $depotventes='';
-
-            // if(!empty($row->depotventes->toArray())){
-            //     $depotventes = 'DEPOT VENTE';
-            // }else{
-            //     $depotventes = '';
-            // }
-
             $data[]=[
                 'Ref/Date'=>$row->reference.' / '. date_format_fr($row->created_at),
                 'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {

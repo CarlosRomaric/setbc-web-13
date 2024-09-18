@@ -48,8 +48,8 @@ class DelegueSaveTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getForDataExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-en-attente-'.date('d-m-Y-H-m').'.xlsx');
+        $queryDelegueSave = $this->query()->get();
+        $this->emit('openModal', 'delegue-save.delegue-save-excel',['queryDelegueSave'=>$queryDelegueSave]);
     }
 
     public function getForDataExcel(){

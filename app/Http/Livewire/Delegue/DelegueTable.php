@@ -20,7 +20,7 @@ use App\Http\Livewire\ExportExcel\ExportExcelStreaming;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class DelegueTable extends DataTableComponent
-{
+{   
     use LivewireAlert;
 
     protected $listeners = ['refreshList' => 'query'];
@@ -56,12 +56,12 @@ class DelegueTable extends DataTableComponent
 
     public function exportSelected()
     {
-        ini_set('memory_limit', '512M');
-        ini_set('max_execution_time', 600);
-
-        $data = $this->getDataForExcel();
         
-        return Excel::download(new ExportExcel($data), 'document-liste-des-délégués-'.date('d-m-Y-H-m').'.xlsx');
+
+        $queryDelegue = $this->query()->get();
+        $this->emit('openModal', 'delegue.delegue-excel',['queryDelegue'=>$queryDelegue]);
+        
+       
     }
 
     public function getDataForExcel(){

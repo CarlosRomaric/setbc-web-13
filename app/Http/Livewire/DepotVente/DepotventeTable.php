@@ -38,9 +38,11 @@ class DepotventeTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExport();
+
+        $queryDepotVente = $this->query()->get();
+
+        $this->emit('openModal', 'depot-vente.depot-vente-excel',['queryDepotVente'=>$queryDepotVente]);
         
-        return Excel::download(new ExportExcel($data), 'document-depot-vente'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function filters():array 

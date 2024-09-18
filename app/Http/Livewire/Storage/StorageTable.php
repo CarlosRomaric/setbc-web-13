@@ -49,48 +49,52 @@ class StorageTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-magasins'.date('d-m-Y-H-m').'.xlsx');
+        $queryStorage = $this->query()->get();
+
+        $this->emit('openModal', 'storage.storage-excel',['queryStorage'=>$queryStorage]);
+
+        //$data = $this->getDataForExcel();
+        //return Excel::download(new ExportExcel($data), 'document-liste-magasins'.date('d-m-Y-H-m').'.xlsx');
     }
 
-    public function getDataForExcel(){
-        $data = [];
-        foreach($this->query()->get() as $row) {
+    // public function getDataForExcel(){
+    //     $data = [];
+    //     foreach($this->query()->get() as $row) {
 
-            if($row->agribusiness_id){
-                $agribusiness = $row->agribusiness->delegation->delegation_name ?? ''.$row->agribusiness->city ?? '';
-            }
+    //         if($row->agribusiness_id){
+    //             $agribusiness = $row->agribusiness->delegation->delegation_name ?? ''.$row->agribusiness->city ?? '';
+    //         }
         
-          $buyer = ($row->buyer_id)?$row->buyer->address:'';
+    //       $buyer = ($row->buyer_id)?$row->buyer->address:'';
 
-          $data[]=[
-            'Magasin'=> $row->name.' '.$row->town,
-            'Cooperative/Acheteur'=>$row->agribusiness->sigle ?? $row->buyer->name  ?? $row->buyer->firstname.' '.$row->buyer->lastname.'-'.$buyer.'-'.$agribusiness,
-            'Qté Receptionée Café (Kg)' =>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
-                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+    //       $data[]=[
+    //         'Magasin'=> $row->name.' '.$row->town,
+    //         'Cooperative/Acheteur'=>$row->agribusiness->sigle ?? $row->buyer->name  ?? $row->buyer->firstname.' '.$row->buyer->lastname.'-'.$buyer.'-'.$agribusiness,
+    //         'Qté Receptionée Café (Kg)' =>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+    //             return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
-                        $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+    //                     $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
 
-                        if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
-                            return $t + $Verified_purchase_item->purchaseItem->weight;
-                    }, 0));
-            }, 0),
-            'Qté Receptionée Cacao (Kg)'=>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
-                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
+    //                     if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Café' && $year->state==1)
+    //                         return $t + $Verified_purchase_item->purchaseItem->weight;
+    //                 }, 0));
+    //         }, 0),
+    //         'Qté Receptionée Cacao (Kg)'=>$row->verifiedPurchases->reduce(function ($total, $verified_purchase) {
+    //             return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) {
 
-                        $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
+    //                     $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
 
-                        if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
-                            return $t + $Verified_purchase_item->purchaseItem->weight;
-                    }, 0));
-            }, 0),
-            'Qté en stock Café (Kg)'=> $row->CafeStock,
-            'Qté en stock Cacao (Kg)'=> $row->CacaoStock
+    //                     if($Verified_purchase_item->status=='CORRECT' && $year->speculation->speculation_name=='Cacao' && $year->state==1)
+    //                         return $t + $Verified_purchase_item->purchaseItem->weight;
+    //                 }, 0));
+    //         }, 0),
+    //         'Qté en stock Café (Kg)'=> $row->CafeStock,
+    //         'Qté en stock Cacao (Kg)'=> $row->CacaoStock
 
-          ];
-        }
-        return $data;
-    }
+    //       ];
+    //     }
+    //     return $data;
+    // }
 
     public function destroySelected()
     {

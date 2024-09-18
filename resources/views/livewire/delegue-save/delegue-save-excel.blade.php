@@ -1,49 +1,62 @@
-<div>
-    
-    @if(session()->has('message'))
-        <div class="relative flex flex-col sm:flex-row sm:items-center bg-gray-200 dark:bg-green-700 shadow rounded-md py-5 pl-6 pr-8 sm:pr-6 mb-3 mt-3">
-            <div class="flex flex-row items-center border-b sm:border-b-0 w-full sm:w-auto pb-4 sm:pb-0">
-                <div class="text-green-500" dark:text-gray-500>
-                    <svg class="w-6 sm:w-5 h-6 sm:h-5" wire:click="close" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                </div>
-                <div class="text-sm font-medium ml-3">Success!.</div>
-            </div>
-            <div class="text-sm tracking-wide text-gray-500 dark:text-white mt-4 sm:mt-0 sm:ml-4"> {{ session('message') }}</div>
-            <div class="absolute sm:relative sm:top-auto sm:right-auto ml-auto right-4 top-4 text-gray-400 hover:text-gray-800 cursor-pointer">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-            </div>
+
+<div class ="w-full">
+    <x-custom-modal
+        formAction="false"
+        headerClasses="p-4 sm:px-6 sm:py-4 border-b border-secondary-100 dark:border-secondary-700 uppercase text-center font-semibold"
+        contentClasses="relative p-4 sm:px-6 sm:px-5"
+        footerClasses="px-4 py-3 sm:flex flex-row-reverse"
+    >
+    <x-slot name="title">
+        <span class="px-3 align-middle">
+            <h1 class="font-semibold"> Exporter la liste des demandes de créations de délégués</h1>
+        </span>
+    </x-slot>
+
+    <x-slot name="content">
+        <div class="w-full px-3 mb-6 md:mb-0">
+            <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
+                Email
+            </label>
+            <input
+                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('email') ? ' border-red-500' : '' }} rounded
+                        py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                wire:model.lazy="email"
+                name="lastname" id="email" type="email" placeholder="Entrez votre email">
+            @error('email')
+                <p class="text-red-500 text-sm">{{ $message }}</p>
+            @enderror
         </div>
-    @endif
-        <div class="grid gap-4 sm:grid-cols-3 sm:gap-6 my-5">
-            <div class="w-full px-3 mb-6 md:mb-0" >
-                <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="date_debut">
-                Date de début
-                </label>
-                <input 
-                    class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('date_debut') ? ' border-red-500' : '' }} rounded
-                            py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                    wire:model="date_debut"  
-                    type="date" placeholder="Entrez la date de debut" >
-                @error('date_debut')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
-                @enderror
-            </div>
-            <div class="w-full px-3 mb-6 md:mb-0" >
-                <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mt-3" for="date_debut">
-                Date de fin
-                </label>
-                <input 
-                    class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('date_fin') ? ' border-red-500' : '' }} rounded
-                            py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                    wire:model="date_fin"  
-                    type="date" placeholder="Entrez la date de fin" >
-                @error('date_fin')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
-                @enderror
-            </div>
-            <div class="w-full px-3 mb-6 md:mb-0">
-                <button class="btn btn-primary mt-7" wire:click="exportSelected">Exporter</button>
-            </div>
-        </div>
-    
+    </x-slot>
+    <x-slot name="buttons">
+       <div class="flex justify-between mt-4">
+           
+                
+                <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
+                    <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
+                    {{ __('Annuler') }}
+                    </button>
+                </span>
+                <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
+                <button class="btn-primary bg-green-500"  wire:loading.attr="disabled" wire:click="exportSelected"  type="button">
+                        <span wire:loading wire:target="exportSelected" class="custom-loader"> Chargement en cours ...</span>
+                        <span wire:loading.remove>{{ __('Valider') }}</span>
+                    </button>  
+                   
+                    
+                </span>
+           
+            
+       </div>
+       
+    </x-slot>
+
+    </x-custom-modal>
 </div>
+
+
+
+
+
+
+
+

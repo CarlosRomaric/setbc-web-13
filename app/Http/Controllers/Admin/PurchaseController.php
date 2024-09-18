@@ -45,8 +45,12 @@ class PurchaseController extends Controller
         }
         
     
-
-        return view('backend.purchase.index',compact('agribusiness_name','path', 'agribusiness_id'));
+        if(!is_null(session()->get('agribusiness_id'))){
+            return view('backend.purchase.index',compact('agribusiness_name','path', 'agribusiness_id'));
+        }else{
+            return view('backend.purchase.index');
+        }
+       
     }
 
     

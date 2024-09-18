@@ -10,7 +10,7 @@
 		</div><br><br>
 	
 		@livewire('rechargement.dropdown-status-component')
-		@livewire('rechargement.rechargement-export-excel') 
+		
     	@livewire('rechargement.rechargement-table')
 	</div>
 @endsection

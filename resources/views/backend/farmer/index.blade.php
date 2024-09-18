@@ -4,8 +4,6 @@
 @endsection
 @section('content')
 
-
-    @livewire('farmer.farmer-excel')
     @livewire('farmer.index')
 
 @endsection

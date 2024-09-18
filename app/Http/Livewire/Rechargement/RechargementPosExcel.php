@@ -4,15 +4,19 @@ namespace App\Http\Livewire\Rechargement;
 
 use Livewire\Component;
 use App\Jobs\ExportExcelJob;
+use App\Jobs\ExportRechargementPosDataJob;
+use LivewireUI\Modal\ModalComponent;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
-class RechargementPosExcel extends Component
+class RechargementPosExcel extends ModalComponent
 {
-    public $date_debut, $date_fin;
+    use LivewireAlert;
+    public $email, $queryRechargementPos;
+
     public function rules()
     {
         $rules = [
-            'date_debut' => 'required|date',
-            'date_fin' => 'required|after:date_debut'
+            'email' => 'required|email',
         ];
         
         return $rules;
@@ -21,12 +25,10 @@ class RechargementPosExcel extends Component
     public function exportSelected()
     {
         $this->validate();
-        $data = $this->getDataForExcel();
-        ExportExcelJob::dispatch($data, 'c.nguetta@panelys.com', 'document-liste-des-opérations-débit-crédit-'.date('d-m-Y-H-m'));
-        $this->date_debut = '';
-        $this->date_fin = '';
-        session()->flash('message', 'Votre exportation est en cours. Vous recevrez un email une fois le fichier prêt.');
-        //return Excel::download(new ExportExcel($data), 'document-liste-des-opérations-débit-crédit-'.date('d-m-Y-H-i-s').'.xlsx');
+       
+        ExportRechargementPosDataJob::dispatch($this->queryRechargementPos, $this->email, 'document-historique-des-rechargements-pos'.date('d-m-Y-H-m'));
+        $this->closeModal();
+        $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
     }
 
     public function render()

@@ -10,16 +10,20 @@ use App\Actions\GetSelectedYear;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Jobs\ExportFarmerDataJob;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use LivewireUI\Modal\ModalComponent;
 
-class FarmerExcel extends Component
+class FarmerExcel extends ModalComponent
 {
-    public $date_debut, $date_fin;
+    use LivewireAlert;
+
+    public $email, $queryFarmer;
 
     public function rules()
     {
         $rules = [
-            'date_debut' => 'required|date',
-            'date_fin' => 'required|after:date_debut'
+            'email' => 'required|email',
         ];
 
         return $rules;
@@ -28,12 +32,10 @@ class FarmerExcel extends Component
     public function exportSelected()
     {
         $this->validate();
-        $data = $this->getDataForExcel();
-        ExportExcelJob::dispatch($data, 'c.nguetta@panelys.com', 'document-liste-des-producteurs-'.date('d-m-Y-H-m'));
-        $this->date_debut = '';
-        $this->date_fin = '';
-        session()->flash('message', 'Votre exportation est en cours. Vous recevrez un email une fois le fichier prêt.');
-        //return Excel::download(new ExportExcel($data), 'document-producteurs-'.date('d-m-Y-H-m').'.xlsx');
+        
+        ExportFarmerDataJob::dispatch($this->queryFarmer, $this->email, 'document-liste-des-producteurs-'.date('d-m-Y-H-m'));
+        $this->closeModal();
+        $this->alert('success', 'Votre fichier est en cours, l vous sera envoyer par email une fois le fichier prêt.');
     }
 
     public function getDataForExcel(){
@@ -73,60 +75,6 @@ class FarmerExcel extends Component
         }
 
         return $data;
-    }
-
-    public function query(): Builder
-    {
-    	if (auth()->user()->type == "DELEGATION") {
-
-    		$farmer =  Farmer::query()
-            	->with('purchases')
-           		->whereHas('purchases', function ($query) {
-                	$query->whereHas('user', function ($query) {
-                        $query->whereHas('agribusiness', function ($query) {
-                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
-                        });
-                    });
-            	});
-        }
-
-
-        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper())
-        {
-
-           
-            $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
-            
-                $farmer = Farmer::Orderby('created_at');
-
-        }else{
-
-            $agribusinessId = auth()->user()->agribusiness()->first()->id;
-
-          
-            $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
-            
-            $farmer =  Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
-                $query->whereHas('user', function ($query) use ($agribusinessId) {
-                    $query->where('agribusiness_id', $agribusinessId);
-                });
-            });
-
-            
-
-        }
-
-        if ($this->date_debut && $this->date_fin) {
-            $farmer->whereBetween('created_at', [$this->date_debut, $this->date_fin]);
-        } elseif ($this->date_debut) {
-            $farmer->where('created_at', '>=', $this->date_debut);
-        } elseif ($this->date_fin) {
-            $farmer->where('created_at', '<=', $this->date_fin);
-        }
-
-        
-
-        return $farmer;
     }
 
     public function render()

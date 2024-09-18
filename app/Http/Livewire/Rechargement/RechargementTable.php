@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Route;
+use App\Jobs\ExportRechargementDataJob;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
@@ -83,8 +84,11 @@ class RechargementTable extends DataTableComponent
    
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-rechargement'.date('d-m-Y-H-i-s').'.xlsx');
+      
+        $queryRechargement = $this->query()->get(); 
+        $this->emit('openModal', 'rechargement.rechargement-export-excel',['queryRechargement'=>$queryRechargement]);
+      
+       
     }
 
     public function getDataForExcel(){

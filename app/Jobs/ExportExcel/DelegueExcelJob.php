@@ -15,36 +15,34 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+
 
 class DelegueExcelJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $query;
+    public $queryDelegue;
     public $email;
     public $filename;
-    public $date_debut, $date_fin;
+    public $userId;
+    public $yearId;
     public $year;
-    public $user;
-    public $sessionYear;
+
     
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($query, $date_debut, $date_fin, $year, $user, $sessionYear)
+    public function __construct($queryDelegue, $email, $userId, $filename, $yearId)
     {
-        $this->query = $query;
-        $this->date_debut = $date_debut;
-        $this->date_fin = $date_fin;
-        $this->year = $year;
-        $this->user = $user;
-        $this->sessionYear = $sessionYear;
+        $this->queryDelegue = $queryDelegue;
+        $this->email = $email;
+        $this->filename = $filename;
+        $this->userId = $userId;
+        $this->yearId = $yearId;
     }
-
-
-
 
     /**
      * Execute the job.
@@ -53,52 +51,87 @@ class DelegueExcelJob implements ShouldQueue
      */
     public function handle()
     {
+        $this->year = Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first();
         $data = [];
-        $this->query->chunk(100, function ($rows) use (&$data) {
-            foreach ($rows as $row) {
-                $commonData = [
-                    'Matricule' => $row->reference,
-                    'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
-                    'Contact' => $row->phone,
-                    'Coopérative' => $row->agribusiness->sigle,
-                ];
+        $delegueIds = collect($this->queryDelegue)->pluck('id');
 
-                if ($this->user->type == "CONSEIL" || $this->user->type == "DELEGATION" || $this->user->type == "DEVELOPER") {
-                    $data[] = array_merge($commonData, [
-                        'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
-                            return $total + $purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0);
-                        }, 0),
-                    ]);
-                } else {
-                    $object_solde = $row->getSoldeByUser();
-                    $solde = isset($object_solde->object) && count($object_solde->object) > 0 ? format_amount($object_solde->object[0]->balance) . ' FCFA' : '0';
+        $delegue = User::whereIn('id',$delegueIds)->get();
+        $user = User::find($this->userId);
+        if($delegue->count()>0){
+            foreach ($delegue as $row) {
 
-                    $data[] = array_merge($commonData, [
-                        'solde (FCFA)' => $solde,
-                        'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
-                            return $total + $purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0);
-                        }, 0),
-                    ]);
+                if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER" || $user->type=="AUTRES"){
+                    $data[]=[
+                        'Matricule'=>$row->reference,
+                        'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
+                        'Contact'=>$row->phone,
+                        'Coopérative'=>$row->agribusiness->sigle,
+                        'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                                        return $t + $item->weight;
+                                                    }, 0));
+                                            }, 0),
+
+                    ];
+                }else{
+                        $object_solde = $row->getSoldeByUser();
+
+                        if(isset($object_solde->object) && count($object_solde->object)>0){
+                            $solde=format_amount($object_solde->object[0]->balance).' FCFA';
+                        }else{
+                            $solde='0';
+                        }
+
+
+                    $data[]=[
+                        'Matricule'=>$row->reference,
+                        'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
+                        'Contact'=>$row->phone,
+                       
+                        'solde (FCFA)'=>$solde,
+                        'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                                                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                                        return $t + $item->weight;
+                                                    }, 0));
+                                            }, 0),
+
+                    ];
                 }
-            }
-        });
 
-        if (empty($data)) {
-            $data[] = [
-                'Matricule' => '',
-                'Nom & Prénoms' => '',
-                'Contact' => '',
-                'Coopérative' => '',
-                'solde (FCFA)' => '',
-                'Qte achetée (Kg)' => ''
-            ];
+            }
+        }else{
+            if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER" || $user->type=="AUTRES"){
+                $data[]=[
+                    'Matricule'=>'',
+                    'Nom & Prénoms'=>'',
+                    'Contact'=>'',
+                    'Coopérative'=>'',
+                    'Qte achetée (Kg)'=> '',
+
+                ];
+            }else{
+
+                $data[]=[
+                    'Matricule'=>'',
+                    'Nom & Prénoms'=>'',
+                    'Contact'=>'',
+                    'solde (FCFA)'=>'',
+                    'Qte achetée (Kg)'=> '',
+
+                ];
+            }
         }
 
-        return $data;
+        $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
+
+        Mail::send([], [], function ($message) use ($filePath) {
+            $message->to([
+                    $this->email
+            ])->subject('SETBC | Extraction en excel')
+            ->attachData($filePath, $this->filename .'.xlsx', [
+                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        });
     }
 
 }

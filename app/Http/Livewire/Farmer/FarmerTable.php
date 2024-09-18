@@ -37,11 +37,10 @@ class FarmerTable extends DataTableComponent
 
     public function exportSelected()
     {
-        ini_set('memory_limit', '512M');
-        ini_set('max_execution_time', 600);
-        
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-producteurs-'.date('d-m-Y-H-m').'.xlsx');
+
+        $queryFarmer = $this->query()->get();
+        $this->emit('openModal', 'farmer.farmer-excel',['queryFarmer'=>$queryFarmer]);
+            
     }
 
     public function filters():array 

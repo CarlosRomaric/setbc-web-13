@@ -10,7 +10,6 @@
     <h1 class="text-1xl text-gray-100 font-semibold  pb-2">Quantité total  dépôt vente : <b class="text-gray-100">{{ $quantiteTotal }} / 40 T</b></h1><br>
 </div>
 
-    @livewire('depot-vente.depot-vente-excel')
     @livewire('depot-vente.depotvente-table')
 @endsection
 

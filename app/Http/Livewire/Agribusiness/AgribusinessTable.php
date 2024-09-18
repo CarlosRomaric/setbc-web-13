@@ -39,8 +39,10 @@ class AgribusinessTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-cooperatives-'.date('d-m-Y-H-m').'.xlsx');
+        $queryAgribusiness = $this->query()->get();
+
+        $this->emit('openModal', 'agribusiness.agribusiness-excel',['queryAgribusiness'=>$queryAgribusiness]);
+       
     }
 
     public function filters():array 
@@ -57,40 +59,7 @@ class AgribusinessTable extends DataTableComponent
         ];
     }
 
-    public function getDataForExcel(){
-        $data = [];
-        foreach ($this->query()->get() as  $row) {
-            if (isset($row->sender)) {
-                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
-                
-                // Extraire les 3 premiers chiffres
-                $firstThreeDigits = substr($numeroTelephone, 0, 3);
     
-                // Extraire les chiffres restants
-                $remainingDigits = substr($numeroTelephone, 3);
-    
-                // Diviser la chaîne de caractères en groupes de trois chiffres
-                $groupes = str_split($remainingDigits, 2);
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-           }else {
-                $numeroTelephone =  $row->phone;
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupes = str_split($numeroTelephone, 2);
-               
-                 // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = implode(' ', $groupes);
-           }
-          $data[] = [
-            'Identifiant'=>$row->reference,
-            'Raison sociale (DR-DD)'=>$row->sigle.'  '.$row->delegation->delegation_name.' - '.$row->departement,
-            'Contact'=>$numeroTelephoneFormate,
-            'Qté en stock (Kg)'=>''.format_amount(Stock::agribusinessVerifiedStockQuery($row->id)).'',
-            'Qté achetée (Kg)'=>''.format_amount(Agribusiness::agribusinessBuyQuery($row->id)).' ',
-           ];
-        }
-        return $data;
-    }
 
     public function destroySelected()
     {
@@ -188,7 +157,7 @@ class AgribusinessTable extends DataTableComponent
         $isAdminOrSpecialRole = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent();
         $isDelegationIdEmpty = is_null($this->delegation_id) || $this->delegation_id == "";
     
-        $query = Agribusiness::query()->limit(10)
+        $query = Agribusiness::query()
             ->orderByDesc('created_at')
             ->with(['delegation', 'users']);
     
