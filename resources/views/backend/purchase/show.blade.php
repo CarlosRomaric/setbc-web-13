@@ -86,6 +86,10 @@
                                 <h1 class="text-md font-bold">Produit</h1>
                                 <h1 class="text-md">{{ $purchase->year->speculation->speculation_name }}</h1>
                             </div>
+                            <div class="flex flex-col bg-gray-100 p-2 mt-2">
+                                <h1 class="text-md font-bold">Certification</h1>
+                                <h1 class="text-md">{{ $purchase->certifications}}</h1>
+                            </div>
                         </div>
                     </div>
                 </div>
