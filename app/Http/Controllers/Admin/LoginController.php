@@ -309,7 +309,7 @@ class LoginController extends Controller
             $password = auth()->user()->password;
            
             //dd($hashedPassword, auth()->user()->password);
-            if( Hash::check(auth()->user()->phone, $password)){
+            if(auth()->user()->first_activation){
                 
                return redirect()->route('backend.auth.changePassword');
             }else{
@@ -394,6 +394,7 @@ class LoginController extends Controller
         if (Hash::check($request->oldPassword, $user->password)) {
             // Hacher le nouveau mot de passe et le mettre à jour
             $user->password = Hash::make($request->password);
+            $user->first_activation = false;
             $user->save();
 
             // Rediriger avec un message de succès
