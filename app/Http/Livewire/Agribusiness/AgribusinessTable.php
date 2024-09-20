@@ -92,7 +92,18 @@ class AgribusinessTable extends DataTableComponent
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-            Column::make('Raison sociale (DR-DD)')
+            Column::make('Sigle')
+                ->format(function ($value, $column, $row) {
+                	$data = '<div class="flex flex-row text-cent">
+                        <div class="flex flex-col px">
+                            <div class="text-md font-bolder"><b>'.$row->sigle.'</b></div>
+                            <div class="text-md font-bolder" style="font-size:12px"><b>'.$row->delegation->delegation_name.' - '.$row->departement.'</b></div>
+                        </div>
+                    </div>';
+                	return view('backend.actions.html', compact('data'));
+                })
+                ->sortable(),
+                Column::make('DR')
                 ->format(function ($value, $column, $row) {
                 	$data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
