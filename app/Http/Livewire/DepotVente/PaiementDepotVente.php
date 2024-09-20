@@ -157,12 +157,13 @@ class PaiementDepotVente extends ModalComponent
 
    
 
-    public function denied(){
-        
-            if($this->soldeAgribusiness >0){
+    public function denied()
+    {
+            $this->amount_carte = str_replace(' ','',$this->cardAmount);
+
+            if($this->soldeAgribusiness >0 && $this->soldeAgribusiness > $this->amount_carte ){
                
                 $purchase=Purchase::find($this->depotvente->purchase_id);
-                $this->amount_carte = str_replace(' ','',$this->cardAmount);
                 
                 $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225'.$this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier,$purchase->reference);
               
@@ -191,7 +192,7 @@ class PaiementDepotVente extends ModalComponent
                 }
                 
             }else{
-                $this->alert('warning', "Le solde de votre coopérative est à 0 veuillez recharger votre compte");
+                $this->alert('warning', "Le solde de votre coopérative est inférieur au montant demandé, veuillez recharger votre compte.");
             }
     }
 
