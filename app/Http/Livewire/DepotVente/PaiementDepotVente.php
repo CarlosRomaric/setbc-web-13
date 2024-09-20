@@ -160,6 +160,9 @@ class PaiementDepotVente extends ModalComponent
     public function denied()
     {
             $this->amount_carte = str_replace(' ','',$this->cardAmount);
+            
+            Log::info("amount_carte: " . $this->amount_carte);
+            Log::info("solde Cooperative: ". $this->soldeAgribusiness);
 
             if($this->soldeAgribusiness >0 && $this->soldeAgribusiness > $this->amount_carte ){
                
