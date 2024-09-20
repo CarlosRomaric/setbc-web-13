@@ -20,16 +20,18 @@ class ExportMagasinierJobData implements ShouldQueue
     public $queryMagasinier;
     public $email;
     public $filename;
+    public $userId;
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryMagasinier, $email, $filename)
+    public function __construct($queryMagasinier, $email, $filename, $userId)
     {
       $this->queryMagasinier = $queryMagasinier;
       $this->email = $email;
       $this->filename = $filename;
+      $this->userId = $userId;
     }
 
     /**
@@ -39,6 +41,7 @@ class ExportMagasinierJobData implements ShouldQueue
      */
     public function handle()
     {
+        $user = User::find($this->userId);
         $magasinierIds =  collect($this->queryMagasinier)->pluck('id');
         $magasinier = User::whereIn('id', $magasinierIds)->get();
 
@@ -74,7 +77,7 @@ class ExportMagasinierJobData implements ShouldQueue
                 
                 }
 
-                if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
+                if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER"){
 
                     $data[]=[
                         'Matricule'=>$row->reference,
@@ -96,7 +99,7 @@ class ExportMagasinierJobData implements ShouldQueue
            
             }
         }else{
-            if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
+            if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER"){
 
                 $data[]=[
                     'Matricule'=>'',

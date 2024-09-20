@@ -28,8 +28,8 @@ class MagasinierExcel extends ModalComponent
     public function exportSelected()
     {
         $this->validate();
-
-        ExportMagasinierJobData::dispatch($this->queryMagasinier, $this->email, 'document-liste-des-magasiniers-'.date('d-m-Y-H-m'));
+        $userId = auth()->user()->id;
+        ExportMagasinierJobData::dispatch($this->queryMagasinier, $this->email, 'document-liste-des-magasiniers-'.date('d-m-Y-H-m'), $userId);
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
     }
