@@ -97,7 +97,6 @@ class AgribusinessTable extends DataTableComponent
                 	$data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
                             <div class="text-md font-bolder"><b>'.$row->sigle.'</b></div>
-                            <div class="text-md font-bolder" style="font-size:12px"><b>'.$row->delegation->delegation_name.' - '.$row->departement.'</b></div>
                         </div>
                     </div>';
                 	return view('backend.actions.html', compact('data'));
@@ -107,8 +106,7 @@ class AgribusinessTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                 	$data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
-                            <div class="text-md font-bolder"><b>'.$row->sigle.'</b></div>
-                            <div class="text-md font-bolder" style="font-size:12px"><b>'.$row->delegation->delegation_name.' - '.$row->departement.'</b></div>
+                            <div class="text-md font-bolder"><b>'.$row->delegation->delegation_name.'</b></div>
                         </div>
                     </div>';
                 	return view('backend.actions.html', compact('data'));
