@@ -46,8 +46,13 @@
                                 Notification
                                 @php $data = App\Models\Alert::where('state','=',0)->get() @endphp
                                 @php $new_user = App\Models\User::where([['first_activation','=',0],['type','=','DELEGUE']])->get() @endphp
+                                {{--
                                 @if($data->count()+$new_user->count() > 0)
                                     <span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{$data->count() + $new_user->count()}}</span>
+                                @endif
+                                --}}
+                                @if($new_user->count() > 0)
+                                    <span class="inline-block bg-red-500 text-white text-xs font-semibold px-4 py-2 mx-1 rounded-full blink">{{ $new_user->count()}}</span>
                                 @endif
                             </span>
                         </div>
@@ -55,12 +60,12 @@
                         <svg x-show="!open" class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                     </div>
                     <div x-show="open" class="text-sm border-l-2 border-customPrimary-light ml-6 mr-2 pl-1 my-2.5 flex flex-col gap-y-1">
-                        <a href="{{ route('backend.alerts.index') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
+                        {{--<a href="{{ route('backend.alerts.index') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
                             Demande de scellé
                             @if($data->count() > 0)
                              	<span style="background: #f63a03;width: 19px;height: 19px;display: inline-block;border-radius: 50%;padding-left: 6px;font-size: 11px;"  class="blink">{{ $data->count() }}</span>
                             @endif
-                        </a>
+                        </a>--}}
                         <a href="{{ route('backend.alerts.activation') }}" class="block py-2 px-2 text-white hover:bg-customPrimary-light hover:text-white rounded">
                             Activation compte
                             @if($new_user->count() > 0)
