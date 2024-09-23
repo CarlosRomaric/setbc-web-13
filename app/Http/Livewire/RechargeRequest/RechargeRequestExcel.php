@@ -5,19 +5,22 @@ namespace App\Http\Livewire\RechargeRequest;
 use Livewire\Component;
 
 use App\Models\RechargeRequest;
+use LivewireUI\Modal\ModalComponent;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
+use App\Jobs\ExportRechargeRequestDataJob;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 
-class RechargeRequestExcel extends Component
+class RechargeRequestExcel extends ModalComponent
 {
-    public $date_debut, $date_fin;
+    use LivewireAlert;
+    public $email, $queryRechargeRequest;
 
     public function rules()
     {
         $rules = [
-            'date_debut' => 'required|date',
-            'date_fin' => 'required|after:date_debut'
+            'email' => 'required|email',
         ];
 
         return $rules;
@@ -26,36 +29,18 @@ class RechargeRequestExcel extends Component
     public function exportSelected()
     {
         $this->validate();
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-alertes-cooperatives'.date('d-m-Y-H-m').'.xlsx');
-
+      
+        ExportRechargeRequestDataJob::dispatch($this->queryRechargeRequest, $this->email, 'document-liste-des-cooperatives-'.date('d-m-Y-H-m'));
+        $this->closeModal();
+        $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
+       
     }
 
     public function getDataForExcel()
     {
         $data = [];
 
-        if($this->query()->count()>0)
-        {
-            
-
-            foreach ($this->query()->get() as $row) {
-                $date = date('d-m-Y', strtotime($row->created_at));
-                $heure =  date('H:i:s', strtotime($row->created_at));  
-
-                $data[]=[
-                    'Delegue/Pisteur'=>$row->user->firstname.' '.$row->user->lastname,
-                    'montant'=> format_amount($row->amount).' FCFA',
-                    'Date de la demande'=> $date.' '.$heure
-                ];
-            }
-        }else{
-            $data[]=[
-                'Delegue/Pisteur'=>'',
-                'montant'=>'',
-                'Date de la demande'=>''
-            ];
-        }
+       
        
         return $data;
     }

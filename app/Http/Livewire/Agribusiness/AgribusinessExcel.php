@@ -20,6 +20,7 @@ class AgribusinessExcel extends ModalComponent
 
         return $rules;
     }
+    
 
     public function exportSelected()
     {
