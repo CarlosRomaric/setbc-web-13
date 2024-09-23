@@ -12,6 +12,7 @@
   'agribusiness.edit-agribusiness' => 'App\\Http\\Livewire\\Agribusiness\\EditAgribusiness',
   'agribusiness.index' => 'App\\Http\\Livewire\\Agribusiness\\Index',
   'alert.alert-activation' => 'App\\Http\\Livewire\\Alert\\AlertActivation',
+  'alert.alert-activation-excel' => 'App\\Http\\Livewire\\Alert\\AlertActivationExcel',
   'alert.alert-excel' => 'App\\Http\\Livewire\\Alert\\AlertExcel',
   'alert.alert-table' => 'App\\Http\\Livewire\\Alert\\AlertTable',
   'alert.index' => 'App\\Http\\Livewire\\Alert\\Index',

@@ -37,8 +37,9 @@ class AlertActivation extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-activation-'.date('d-m-Y-H-m').'.xlsx');
+        $queryAlertActivation = $this->query()->get();
+        $this->emit('openModal', 'alert.alert-activation-excel',['queryAlertActivation'=>$queryAlertActivation]);
+        //return Excel::download(new ExportExcel($data), 'document-activation-'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function getDataForExcel(){
@@ -104,11 +105,12 @@ class AlertActivation extends DataTableComponent
                 ->sortable(),
             Column::make('Coopérative/Acheteur')
                 ->format(function ($value, $column, $row) {
-                    return $row->agribusiness->sigle;
+                    
+                    return $row->agribusiness->sigle ?? '';
                 })->sortable(),
             Column::make('Téléphone Coop.')
                 ->format(function ($value, $column, $row) {
-                    return $row->agribusiness->phone;
+                    return $row->agribusiness->phone ?? '';
                 })->sortable(),
             Column::make('Date demande')
                 ->format(function ($value, $column, $row) {
