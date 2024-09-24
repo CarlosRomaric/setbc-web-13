@@ -20,6 +20,7 @@
   'buyer.create-buyer' => 'App\\Http\\Livewire\\Buyer\\CreateBuyer',
   'buyer.edit-buyer' => 'App\\Http\\Livewire\\Buyer\\EditBuyer',
   'buyer.index' => 'App\\Http\\Livewire\\Buyer\\Index',
+  'certification.certification-excel' => 'App\\Http\\Livewire\\Certification\\CertificationExcel',
   'certification.certification-table' => 'App\\Http\\Livewire\\Certification\\CertificationTable',
   'certification.create-certification' => 'App\\Http\\Livewire\\Certification\\CreateCertification',
   'certification.edit-certification' => 'App\\Http\\Livewire\\Certification\\EditCertification',
