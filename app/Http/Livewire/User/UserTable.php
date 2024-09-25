@@ -2,16 +2,17 @@
 
 namespace App\Http\Livewire\User;
 
+use App\Models\User;
 use App\Models\Permission;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class UserTable extends DataTableComponent
 {
@@ -48,8 +49,9 @@ class UserTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-utilisateurs-'.date('d-m-Y-H-m').'.xlsx');
+        $queryUsers = $this->query()->get();
+        //return Excel::download(new ExportExcel($data), 'document-liste-des-utilisateurs-'.date('d-m-Y-H-m').'.xlsx');
+        $this->emit('openModal', 'user.user-excel',['queryUsers'=>$queryUsers]);
     }
 
     public function getDataForExcel(){

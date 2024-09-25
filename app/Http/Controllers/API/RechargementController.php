@@ -45,7 +45,8 @@ class RechargementController extends Controller
 
             $rechargement->update([
                 'status' => $request->get('status'),
-                'type'=>'BANQUE'
+                'type'=>'BANQUE',
+                'visible'=>1
             ]);
 
             $data = [

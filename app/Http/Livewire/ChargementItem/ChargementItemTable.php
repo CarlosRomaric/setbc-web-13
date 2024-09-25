@@ -20,7 +20,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 class ChargementItemTable extends DataTableComponent
 {
     use LivewireAlert;
-
+    public $referenceChargement;
     protected $listeners = ['refreshList' => 'query'];
     public $lot;
 
@@ -37,8 +37,9 @@ class ChargementItemTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-detail-chargement'.date('d-m-Y-H-m').'.xlsx');
+        $queryChargementItem = $this->query()->get();
+        $this->emit('openModal', 'chargement-item.chargement-item-excel',['queryChargementItem'=>$queryChargementItem, 'referenceChargement'=>$this->referenceChargement]);
+       
     }
 
     public function getDataForExcel(){
@@ -140,69 +141,7 @@ class ChargementItemTable extends DataTableComponent
 
     public function query(): Builder
     {
-        // if(auth()->user()->type=="ADG"){
-           // dd(session()->get('chargement_id'), auth()->user()->id);
-            // if(is_null(session()->get('chargement_id'))){
-            //     $chargementItem = ChargementItem::query()
-            //         ->orderByDesc('created_at')
-            //         //->where('user_id','=',auth()->user()->id)
-            //         ->when($this->getFilter('search'), function ($query, $search) {
-            //             // $query->where('delegation_name', 'like', '%'.$search.'%');
-            //         });
-               
-            //     return $chargementItem;
-            // }else{
-               
-                // $chargementItem =  ChargementItem::query()
-                //     ->with('sealed','user')
-                //     ->orderByDesc('created_at')
-                //     ->Where('chargement_id','=',session()->get('chargement_id'))
-                //     ->whereHas('user', function($q){
-                //         $q->where('agribusiness_id','=',auth()->user()->agribusiness_id);
-                //     })
-                //     ->when($this->getFilter('search'), function ($query, $search) {
-                //         $query->whereHas('sealed',function($q) use($search) {
-                //             $q->where('code','like',"%".$search."%");
-                //         });
-                //         $query->orWhereHas('user',function($q) use($search) {
-                //             $q->where('lastname','like','%'.$search.'%');
-                //             $q->orWhere('firstname','like','%'.$search.'%');
-                //         });
 
-                //         $query->orWhereHas('sealed.purchaseItem.purchase.farmer', function ($q) use ($search) {
-                //             $q->where('lastname', 'like', '%' . $search . '%')
-                //                 ->orWhere('firstname', 'like', '%' . $search . '%');
-                //         });
-
-                //         $query->orWhereHas('sealed.purchaseItem.purchase.user', function ($q) use ($search) {
-                //             $q->where('lastname', 'like', '%' . $search . '%')
-                //                 ->orWhere('firstname', 'like', '%' . $search . '%');
-                //         });
-
-                //         $query->orWhereHas('sealed',function($q) use($search) {
-                //             $q->whereHas('purchaseItem',function($q) use($search){
-                //                 $q->whereHas('purchase',function($q) use($search){
-                //                     $q->whereHas('farmer',function($q)use($search){
-                //                         $q->where('lastname','like','%'.$search.'%');
-                //                         $q->orWhere('firstname','like','%'.$search.'%');
-                //                     });
-                //                 });
-                //             });
-                //         });
-
-                //         $query->orWhereHas('sealed',function($q) use($search) {
-                //             $q->whereHas('purchaseItem',function($q) use($search){
-                //                 $q->whereHas('purchase',function($q) use($search){
-                //                     $q->whereHas('user',function($q)use($search){
-                //                         $q->where('lastname','like','%'.$search.'%');
-                //                         $q->orWhere('firstname','like','%'.$search.'%');
-                //                     });
-                //                 });
-                //             });
-                //         });
-
-
-                // });
 
                 $chargementItem = ChargementItem::query()
                 ->with('sealed', 'user')

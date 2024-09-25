@@ -16,6 +16,7 @@ class Rechargement extends Model
     {
         $nbreNewRequestBank = Rechargement::orderBy('created_at','DESC')
                                           ->where('type','<>','POS')
+                                          ->where('status','=','TOP UP DONE')
                                           ->where('visible','=',1)
                                           ->with('user')
                                           ->whereHas('user', function($query) use($agribusiness_id){

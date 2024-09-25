@@ -33,8 +33,9 @@ class MagasinierTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExport();
-        return Excel::download(new ExportExcel($data), 'document-liste-des-magasiniers'.date('d-m-Y-H-m').'.xlsx');
+        $queryMagasinier = $this->query()->get();
+
+        $this->emit('openModal', 'magasinier.magasinier-excel',['queryMagasinier'=>$queryMagasinier]);
     }
 
     public function filters():array 

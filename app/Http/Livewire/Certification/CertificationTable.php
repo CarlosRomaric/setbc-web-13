@@ -32,8 +32,8 @@ class CertificationTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $queryCertification = $this->query()->get();
+        $this->emit('openModal', 'certification.certification-excel',['queryCertification'=>$queryCertification]);
     }
 
     public function filters():array 

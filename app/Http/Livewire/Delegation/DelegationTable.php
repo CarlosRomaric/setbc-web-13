@@ -38,9 +38,9 @@ class DelegationTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
+        $queryDelegation = $this->query()->get();
        
-        return Excel::download(new ExportExcel($data), 'document-liste-delegations-'.date('d-m-Y-H-m').'.xlsx');
+        $this->emit('openModal', 'delegation.delegation-excel',['queryDelegation'=>$queryDelegation]);
     }
 
     public function getDataForExcel(){

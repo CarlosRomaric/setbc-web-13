@@ -196,7 +196,7 @@ class PaiementDepotVente extends ModalComponent
                 }
                 
             }else{
-                $this->alert('warning', "Le solde de votre coopérative est inférieur au montant demandé, veuillez recharger votre compte.");
+                $this->alert('warning', "Le solde de votre cooperative est inferieur au montant à reglé , veuillez recharger votre compte.");
             }
     }
 

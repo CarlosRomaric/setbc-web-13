@@ -615,7 +615,19 @@ class PurchaseTable extends DataTableComponent
                             });
                             
                         });
+        }elseif(auth()->user()->type=="DELEGATION"){
+            $purchases = Purchase::query()
+                         ->orderBy('created_at','DESC')
+                         ->with('user', 'farmer', 'purchaseItems','year')
+                         ->where('year_id',$year_id)
+                         ->whereHas('user', function ($query) {
+                            $query->whereHas('agribusiness', function ($query) {
+                                   $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+                            });
+                            
+                        });
         }
+            
         return $purchases;
     }
 }

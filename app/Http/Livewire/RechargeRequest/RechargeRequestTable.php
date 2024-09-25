@@ -37,7 +37,9 @@ class RechargeRequestTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        $queryRechargeRequest = $this->query()->get();
+
+        $this->emit('openModal', 'recharge-request.recharge-request-excel',['queryRechargeRequest'=>$queryRechargeRequest]);
     }
     
     public function mount()
