@@ -10,11 +10,13 @@ use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use App\Jobs\ExportOperationDelegateDataJob;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 
 class OperationDelegateExcel extends ModalComponent
 {
+    use LivewireAlert;
     public $email, $queryOperationDelegates;
-
+    
     public function rules()
     {
         $rules = [

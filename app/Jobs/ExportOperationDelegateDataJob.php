@@ -4,13 +4,14 @@ namespace App\Jobs;
 
 use Illuminate\Bus\Queueable;
 use App\Models\OperationsDelegate;
-use Illuminate\Support\Facades\Mail;
-use Maatwebsite\Excel\Facades\Excel;
+
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Illuminate\Support\Facades\Mail;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 class ExportOperationDelegateDataJob implements ShouldQueue
@@ -25,7 +26,7 @@ class ExportOperationDelegateDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($email, $filename, $queryOperationDelegates)
+    public function __construct($queryOperationDelegates,$email, $filename)
     {
         $this->queryOperationDelegates = $queryOperationDelegates;
         $this->email = $email;

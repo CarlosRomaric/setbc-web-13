@@ -22,6 +22,7 @@ class OperationDelegateTable extends DataTableComponent
     public function exportSelected()
     {
         $queryOperationDelegates = $this->query()->pluck('id');
+       
         $this->emit('openModal', 'operation-delegate.operation-delegate-excel',['queryOperationDelegates'=>$queryOperationDelegates]);
     }
 
