@@ -21,9 +21,9 @@ class OperationDelegateTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
+        $queryOperationDelegates = $this->query()->pluck('id');
        
-        return Excel::download(new ExportExcel($data), 'document-operation-débit-crédit-'.date('d-m-Y-H-i-s').'.xlsx');
+        $this->emit('openModal', 'operation-delegate.operation-delegate-excel',['queryOperationDelegates'=>$queryOperationDelegates]);
     }
 
     public function getDataForExcel(){

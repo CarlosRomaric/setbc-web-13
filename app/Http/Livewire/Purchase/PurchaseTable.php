@@ -56,9 +56,7 @@ class PurchaseTable extends DataTableComponent
 
     public function exportSelected()
     {
-      
         $queryPurchase = $this->query()->get(); 
-        
         $this->emit('openModal', 'purchase.purchase-excel',['queryPurchase'=>$queryPurchase]);
     }
 

@@ -65,6 +65,7 @@
   'farmer.create-farmer' => 'App\\Http\\Livewire\\Farmer\\CreateFarmer',
   'farmer.edit-farmer' => 'App\\Http\\Livewire\\Farmer\\EditFarmer',
   'farmer.farmer-excel' => 'App\\Http\\Livewire\\Farmer\\FarmerExcel',
+  'farmer.farmer-limit' => 'App\\Http\\Livewire\\Farmer\\FarmerLimit',
   'farmer.farmer-table' => 'App\\Http\\Livewire\\Farmer\\FarmerTable',
   'farmer.index' => 'App\\Http\\Livewire\\Farmer\\Index',
   'farmer.plot-table' => 'App\\Http\\Livewire\\Farmer\\PlotTable',
