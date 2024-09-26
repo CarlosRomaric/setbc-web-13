@@ -100,7 +100,7 @@ class DelegueSaveTable extends DataTableComponent
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
-                Column::make('Nom et prenoms')
+                Column::make('Nom et prénoms')
                     ->format(function ($value, $column, $row) {
                         //dump(auth()->user()->agribusiness_id);
                         return view('backend.user.fullname', compact('row'));
@@ -122,7 +122,7 @@ class DelegueSaveTable extends DataTableComponent
                         endif;
                         return view('backend.actions.html', compact('data'));
                     }),
-                Column::make('Date de creation')
+                Column::make('Date de création')
                     ->format(function ($value, $column, $row){
                         return date('Y-m-d',strtotime($row->created_at));
                     })
@@ -164,7 +164,7 @@ class DelegueSaveTable extends DataTableComponent
                         return view('backend.actions.html', compact('data'));
 
                     }),
-                Column::make('Date de creation')
+                Column::make('Date de création')
                 ->format(function ($value, $column, $row){
                     return date('Y-m-d',strtotime($row->created_at));
                 }),
