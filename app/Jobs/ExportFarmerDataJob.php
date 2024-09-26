@@ -40,7 +40,8 @@ class ExportFarmerDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $farmerIds = collect($this->queryFarmer)->pluck('id');
+        //$farmerIds = collect($this->queryFarmer)->pluck('id');
+        $farmerIds = $this->queryFarmer;
 
         $farmer = Farmer::whereIn('id',$farmerIds)->get();
         if($farmer->count()>0){

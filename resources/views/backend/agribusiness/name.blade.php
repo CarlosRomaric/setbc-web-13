@@ -59,9 +59,13 @@ $nouvellePhrase = $premiereChaine . '<br>' . $deuxiemeChaine . '<br>' . $troisie
 
 <div class="flex flex-row w-90 overflow-hidden">
 
-  <p class="overflow-ellipsis whitespace-no-wrap" style="overflow-wrap: break-word;">
-    <?php  echo $nouvellePhrase; ?>
-  </p>
-
+ {{-- <p class="overflow-ellipsis whitespace-no-wrap" style="overflow-wrap: break-word;">
+   
+  </p> --}}
+  <div class="flex flex-row text-cent">
+      <div class="flex flex-col px">
+          <div class="text-md font-bolder"><b> <?php  echo $nouvellePhrase; ?></b></div>
+      </div>
+  </div>
 </div>
 

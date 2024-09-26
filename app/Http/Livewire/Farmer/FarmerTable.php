@@ -38,7 +38,7 @@ class FarmerTable extends DataTableComponent
     public function exportSelected()
     {
 
-        $queryFarmer = $this->query()->get();
+        $queryFarmer = $this->query()->pluck('id');
         $this->emit('openModal', 'farmer.farmer-excel',['queryFarmer'=>$queryFarmer]);
             
     }
@@ -189,6 +189,11 @@ class FarmerTable extends DataTableComponent
                         $query->where('civility', 'like', '%' . $search . '%')
                             ->orWhere('firstname', 'like', '%' . $search . '%')
                             ->orWhere('lastname', 'like', '%' . $search . '%');
+                    })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                        $query->whereDate('created_at', '>=', $startDate);
+                    })
+                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                        $query->whereDate('created_at', '<=', $endDate);
                     });
 	                
                    
@@ -224,10 +229,9 @@ class FarmerTable extends DataTableComponent
             })
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
+                
             });
-        
-
-
+    
 
         }else{
 
