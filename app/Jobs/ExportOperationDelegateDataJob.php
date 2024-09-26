@@ -3,14 +3,15 @@
 namespace App\Jobs;
 
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use App\Models\OperationsDelegate;
+use Illuminate\Support\Facades\Mail;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use Maatwebsite\Excel\Facades\Excel;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 class ExportOperationDelegateDataJob implements ShouldQueue
 {
@@ -38,8 +39,12 @@ class ExportOperationDelegateDataJob implements ShouldQueue
      */
     public function handle()
     {
-        if($this->queryOperationDelegates->count()>0){
-            foreach ($this->queryOperationDelegates as $row) {
+        $operationDelegateIds = $this->queryOperationDelegates;
+
+        $operationDelegate = OperationsDelegate::whereIn('id',$operationDelegateIds)->get();
+
+        if($operationDelegate->count()>0){
+            foreach ($operationDelegate as $row) {
                 $data[]= [
                     'Libellé'=>$row->libelle,
                     'Initiateur'=>$row->initiator->lastname.' '.$row->initiator->firstname,

@@ -8,7 +8,7 @@
     >
     <x-slot name="title">
         <span class="px-3 align-middle">
-            <h1 class="font-semibold"> Exporter la liste des alertes</h1>
+            <h1 class="font-semibold"> Exporter la liste des opérations de débit et crédit</h1>
         </span>
     </x-slot>
 
