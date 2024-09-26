@@ -102,7 +102,7 @@ class AgribusinessTable extends DataTableComponent
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-                Column::make('DELEGATION REGIONALE')
+                Column::make('Délégation régionale')
                 ->format(function ($value, $column, $row) {
                 	$data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
@@ -112,7 +112,7 @@ class AgribusinessTable extends DataTableComponent
                 	return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-                Column::make('NOM DE COOPERATIVE','name')
+                Column::make('Nom de coopérative','name')
                 ->format(function($value, $column, $row){
                     return view('backend.agribusiness.name', compact('row'));
                     //return $row->name;
