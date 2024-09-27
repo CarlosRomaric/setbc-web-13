@@ -37,9 +37,9 @@ class BuyerTable extends DataTableComponent
     protected string $tableName = 'buyers';
 
     public function exportSelected()
-    {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+    { 
+        $queryBuyer= $this->query()->get();
+        $this->emit('openModal', 'buyer.buyer-excel',['queryBuyer'=>$queryBuyer]);
     }
 
     public function filters():array 
