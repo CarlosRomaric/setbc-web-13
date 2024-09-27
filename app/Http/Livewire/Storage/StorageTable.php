@@ -272,7 +272,7 @@ class StorageTable extends DataTableComponent
                 });;
         }
 
-        if(auth()->user()->type == "COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR"){
+        if(auth()->user()->type == "COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR" || auth()->user()->type=="ADG"){
             return Storage::query()
                 ->with('agribusiness')
                 ->whereHas('agribusiness', function ($query) {
