@@ -27,7 +27,7 @@ class UserTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
+        //'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 

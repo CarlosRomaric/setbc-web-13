@@ -21,7 +21,7 @@ class SimboxTable extends DataTableComponent
    protected $listeners = ['refreshList' => 'query'];
 
    public array $bulkActions = [
-    'exportSelected' => 'Exporter en EXCEL',
+    //'exportSelected' => 'Exporter en EXCEL',
     //
    ];
 

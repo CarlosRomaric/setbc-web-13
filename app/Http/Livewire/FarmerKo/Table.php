@@ -26,8 +26,8 @@ class Table extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        'destroySelected' => 'Suppression',
-        'exportSelected' => 'Exporter en EXCEL',
+        // 'destroySelected' => 'Suppression',
+        // 'exportSelected' => 'Exporter en EXCEL',
     ];
 
     protected string $tableName = 'farmers_ko';

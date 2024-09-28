@@ -30,7 +30,7 @@ class SealedTable extends DataTableComponent
     public $lot_id = null;
 
     public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
+        //'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 

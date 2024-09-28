@@ -28,7 +28,7 @@ class DepotventeTable extends DataTableComponent
     protected $listeners = ['refreshList' => 'query'];
 
     public array $bulkActions = [
-        'exportSelected' => 'Export en excel',
+        //'exportSelected' => 'Export en excel',
     ];
 
     public function mount()

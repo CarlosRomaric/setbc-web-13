@@ -27,6 +27,12 @@ class ChargementTable extends DataTableComponent
         'refreshList' => 'query',
         'getStatus'
     ];
+
+    public array $bulkActions = [
+        //'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+    
     protected string $tableName = 'lots';
 
     public function exportSelected()
