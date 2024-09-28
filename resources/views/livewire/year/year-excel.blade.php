@@ -8,7 +8,7 @@
     >
     <x-slot name="title">
         <span class="px-3 align-middle">
-            <h1 class="font-semibold"> Export de la liste des chargements</h1>
+            <h1 class="font-semibold"> Exporter la liste des campagnes</h1>
         </span>
     </x-slot>
 
