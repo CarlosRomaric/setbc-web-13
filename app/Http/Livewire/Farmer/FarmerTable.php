@@ -313,10 +313,6 @@ class FarmerTable extends DataTableComponent
                         $query->whereHas('agribusiness', function ($query) {
                             $query->where('delegation_id', '=', auth()->user()->delegation_id);
                         });
-                    })->whereHas('purchaseItems', function ($query) {
-                        $query->selectRaw('purchase_id, SUM(amount_push) as total_push')
-                            ->groupBy('purchase_id')
-                            ->having('total_push', '>', 0);
                     });
                 })
                 ->when($this->getFilter('search'), function ($query, $search) {
@@ -362,10 +358,6 @@ class FarmerTable extends DataTableComponent
         return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
             $query->whereHas('user', function ($query) use ($agribusinessId) {
                 $query->where('agribusiness_id', $agribusinessId);
-            })->whereHas('purchaseItems', function ($query) {
-                $query->selectRaw('purchase_id, SUM(amount_push) as total_push')
-                    ->groupBy('purchase_id')
-                    ->having('total_push', '>', 0);
             });
         })
         ->when($this->getFilter('search'), function ($query, $search) {

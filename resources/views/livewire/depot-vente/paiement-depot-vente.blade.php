@@ -32,7 +32,7 @@
                         <h2 class="font-semibold">
                            
                             Le solde de votre coopérative est de : 
-                            <b class="text-red-800">{{ $soldeAgribusiness }} FCA</b>
+                            <b class="text-red-800">{{ format_amount($soldeAgribusiness) }} FCA</b>
                         </h2>
                         <h2 class="font-semibold">
                         
@@ -107,7 +107,7 @@
                                         placeholder="Rentrez le montant à régler sur carte" 
                                         class="form-control border{{ $errors->has('cardAmount') ? ' border-red-500' : '' }} rounded w-full"
                                         oninput="this.value = this.value.replace(/[^0-9\s]/g, '');"
-                                        {{ ( $soldeAgribusiness >= $cardAmount ) ? 'readonly' : '' }}
+                                        {{ ( $soldeAgribusiness >= $amountTotal ) ? 'readonly' : '' }}
                                     >
                                     @if($errors->has('cardAmount'))
                                         <p class="text-red-500 text-sm">{{ $errors->first('cardAmount') }}</p>

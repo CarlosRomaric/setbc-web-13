@@ -250,7 +250,8 @@ class PaiementDepotVente extends ModalComponent
             return  $total + $item->amount;
          });
          
-        $this->soldeAgribusiness = $this->agribusinessSolde();
+       // $this->soldeAgribusiness = $this->agribusinessSolde();
+        $this->soldeAgribusiness = 500000;
         $data = [
             'soldeAgribusiness'=> $this->soldeAgribusiness,
             'amountTotal'=>$this->amountTotal
