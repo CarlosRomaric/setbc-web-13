@@ -29,7 +29,7 @@ class FarmerTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
+        //'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -169,141 +169,213 @@ class FarmerTable extends DataTableComponent
         ];
     }
 
+    // public function query(): Builder
+    // {
+    // 	if (auth()->user()->type == "DELEGATION") {
+
+    // 		return Farmer::query()
+    //         	->with('purchases')
+    //        		->whereHas('purchases', function ($query) {
+    //             	$query->whereHas('user', function ($query) {
+    //                     $query->whereHas('agribusiness', function ($query) {
+    //                         $query->where('delegation_id', '=', auth()->user()->delegation_id);
+    //                     });
+    //                 });
+    //         	})
+                
+    //         	->when($this->getFilter('search'), function ($query, $search) {
+    //             	$query->where('identifier', 'like', '%'.$search.'%');
+    //                 $query->orWhere('phone', 'like', '%'.$search.'%');
+    //                 $query->orWhere(function ($query) use ($search) {
+    //                     $query->where('civility', 'like', '%' . $search . '%')
+    //                         ->orWhere('firstname', 'like', '%' . $search . '%')
+    //                         ->orWhere('lastname', 'like', '%' . $search . '%');
+    //                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
+    //                     $query->whereDate('created_at', '>=', $startDate);
+    //                 })
+    //                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
+    //                     $query->whereDate('created_at', '<=', $endDate);
+    //                 });
+	                
+    //         	});
+    //     }
+
+
+    //     if(auth()->user()->isAdmin() || auth()->user()->isDeveloper())
+    //     {
+
+    //         $searchTerm = $this->getFilter('search'); // Get the search term
+    //         $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
+            
+    //         return Farmer::when($searchTerm, function ($query, $search) {
+
+    //             $query->where(function ($query) use ($search) {
+                   
+    //                 $query->where('identifier', 'like', '%'.$search.'%');
+    //                 $query->orWhere('phone', 'like', '%'.$search.'%');
+    //                 $query->orWhere(function ($query) use ($search) {
+    //                     $query->where('civility', 'like', '%' . $search . '%')
+    //                         ->orWhere('firstname', 'like', '%' . $search . '%')
+    //                         ->orWhere('lastname', 'like', '%' . $search . '%');
+    //                 });
+
+    //             });
+    //         })->when($this->getFilter('start_date'), function ($query, $startDate) {
+    //             $query->whereDate('created_at', '>=', $startDate);
+    //         })
+    //         ->when($this->getFilter('end_date'), function ($query, $endDate) {
+    //             $query->whereDate('created_at', '<=', $endDate);
+                
+    //         });
+    
+
+    //     }else{
+
+    //         $agribusinessId = auth()->user()->agribusiness()->first()->id;
+
+    //         $searchTerm = $this->getFilter('search'); // Get the search term
+    //         $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
+            
+    //         return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
+    //             $query->whereHas('user', function ($query) use ($agribusinessId) {
+    //                 $query->where('agribusiness_id', $agribusinessId);
+    //             });
+    //         })
+    //         ->when($searchTerm, function ($query, $search) {
+    //             $query->where(function ($query) use ($search) {
+    //                 $query->where('identifier', 'like', '%'.$search.'%');
+    //                 $query->orWhere('phone', 'like', '%'.$search.'%');
+    //                 $query->orWhere(function ($query) use ($search) {
+    //                     $query->where('civility', 'like', '%' . $search . '%')
+    //                         ->orWhere('firstname', 'like', '%' . $search . '%')
+    //                         ->orWhere('lastname', 'like', '%' . $search . '%');
+    //                 });
+    //             });
+    //         })->when($this->getFilter('start_date'), function ($query, $startDate) {
+    //             $query->whereDate('created_at', '>=', $startDate);
+    //         })
+    //         ->when($this->getFilter('end_date'), function ($query, $endDate) {
+    //             $query->whereDate('created_at', '<=', $endDate);
+    //         });
+
+    //     }
+
+
+    //     // $uniqueFarmers now contains the list of unique farmers that the agribusiness purchased from
+
+
+    //     // return Farmer::query()
+    //     //     ->retrievingForAgribusinessAndBuyer()
+    //     //     //->orderBy('lastname')
+    //     //     //->orderBy('firstname')
+    //     //     ->orderByDesc('created_at')
+    //     //     ->when($this->getFilter('search'), function ($query, $search) {
+    //     //         $query->where('identifier', 'like', '%'.$search.'%');
+    //     //         $query->orWhere('phone', 'like', '%'.$search.'%');
+    //     //         $query->orWhere(function ($query) use ($search) {
+    //     //             $query->where('civility', 'like', '%' . $search . '%')
+    //     //                 ->orWhere('firstname', 'like', '%' . $search . '%')
+    //     //                 ->orWhere('lastname', 'like', '%' . $search . '%');
+    //     //         });
+                
+    //             // $query->orWhere('civility', 'like', '%'.$search.'%');
+    //             // $query->orWhere('phone', 'like', '%'.$search.'%');
+    //             // $query->orWhere('birthday', 'like', '%'.$search.'%');
+    //             // $query->orWhere('birth_place', 'like', '%'.$search.'%');
+    //             // $query->orWhere('residence', 'like', '%'.$search.'%');
+    //             // $query->orWhere('delegation', 'like', '%'.$search.'%');
+    //             // $query->orWhereHas('agribusiness', function ($query) use ($search) {
+    //             //     $query->where('name', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('sigle', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('address', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('address', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('created_year', 'like', '%'.$search.'%');
+    //             // });
+    //             // $query->orWhereHas('buyer', function ($query) use ($search) {
+    //             //     $query->where('name', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('lastname', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('firstname', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('phone', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('address', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('created_year', 'like', '%'.$search.'%');
+    //             //     $query->orWhere('type', 'like', '%'.$search.'%');
+    //             // });
+    //         //});
+    // }
+
     public function query(): Builder
     {
-    	if (auth()->user()->type == "DELEGATION") {
-
-    		return Farmer::query()
-            	->with('purchases')
-           		->whereHas('purchases', function ($query) {
-                	$query->whereHas('user', function ($query) {
+        if (auth()->user()->type == "DELEGATION") {
+            return Farmer::query()
+                ->with('purchases')
+                ->whereHas('purchases', function ($query) {
+                    $query->whereHas('user', function ($query) {
                         $query->whereHas('agribusiness', function ($query) {
                             $query->where('delegation_id', '=', auth()->user()->delegation_id);
                         });
                     });
-            	})
-            	->when($this->getFilter('search'), function ($query, $search) {
-                	$query->where('identifier', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere(function ($query) use ($search) {
-                        $query->where('civility', 'like', '%' . $search . '%')
-                            ->orWhere('firstname', 'like', '%' . $search . '%')
-                            ->orWhere('lastname', 'like', '%' . $search . '%');
-                    })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                        $query->whereDate('created_at', '>=', $startDate);
-                    })
-                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                        $query->whereDate('created_at', '<=', $endDate);
-                    });
-	                
-                   
-    	           
-    	            
-    	           
-        	        //$query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
-            	});
+                })
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('identifier', 'like', '%'.$search.'%')
+                        ->orWhere('phone', 'like', '%'.$search.'%')
+                        ->orWhere(function ($query) use ($search) {
+                            $query->where('civility', 'like', '%' . $search . '%')
+                                ->orWhere('firstname', 'like', '%' . $search . '%')
+                                ->orWhere('lastname', 'like', '%' . $search . '%');
+                        });
+                })
+                ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
         }
 
-
-        if(auth()->user()->isAdmin() || auth()->user()->isDeveloper())
-        {
-
-            $searchTerm = $this->getFilter('search'); // Get the search term
-            $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper()) {
+            $searchTerm = $this->getFilter('search');
+            return Farmer::query()
             
-            return Farmer::when($searchTerm, function ($query, $search) {
-
-                $query->where(function ($query) use ($search) {
-                   
-                    $query->where('identifier', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere(function ($query) use ($search) {
-                        $query->where('civility', 'like', '%' . $search . '%')
-                            ->orWhere('firstname', 'like', '%' . $search . '%')
-                            ->orWhere('lastname', 'like', '%' . $search . '%');
-                    });
-
+                ->when($searchTerm, function ($query, $search) {
+                    $query->where('identifier', 'like', '%'.$search.'%')
+                        ->orWhere('phone', 'like', '%'.$search.'%')
+                        ->orWhere(function ($query) use ($search) {
+                            $query->where('civility', 'like', '%' . $search . '%')
+                                ->orWhere('firstname', 'like', '%' . $search . '%')
+                                ->orWhere('lastname', 'like', '%' . $search . '%');
+                        });
+                })
+                ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-                
-            });
-    
-
-        }else{
-
-            $agribusinessId = auth()->user()->agribusiness()->first()->id;
-
-            $searchTerm = $this->getFilter('search'); // Get the search term
-            $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
-            
-            return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
-                $query->whereHas('user', function ($query) use ($agribusinessId) {
-                    $query->where('agribusiness_id', $agribusinessId);
-                });
-            })
-            ->when($searchTerm, function ($query, $search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('identifier', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere(function ($query) use ($search) {
-                        $query->where('civility', 'like', '%' . $search . '%')
-                            ->orWhere('firstname', 'like', '%' . $search . '%')
-                            ->orWhere('lastname', 'like', '%' . $search . '%');
-                    });
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-
         }
 
+        $agribusinessId = auth()->user()->agribusiness()->first()->id;
 
-        // $uniqueFarmers now contains the list of unique farmers that the agribusiness purchased from
-
-
-        // return Farmer::query()
-        //     ->retrievingForAgribusinessAndBuyer()
-        //     //->orderBy('lastname')
-        //     //->orderBy('firstname')
-        //     ->orderByDesc('created_at')
-        //     ->when($this->getFilter('search'), function ($query, $search) {
-        //         $query->where('identifier', 'like', '%'.$search.'%');
-        //         $query->orWhere('phone', 'like', '%'.$search.'%');
-        //         $query->orWhere(function ($query) use ($search) {
-        //             $query->where('civility', 'like', '%' . $search . '%')
-        //                 ->orWhere('firstname', 'like', '%' . $search . '%')
-        //                 ->orWhere('lastname', 'like', '%' . $search . '%');
-        //         });
-                
-                // $query->orWhere('civility', 'like', '%'.$search.'%');
-                // $query->orWhere('phone', 'like', '%'.$search.'%');
-                // $query->orWhere('birthday', 'like', '%'.$search.'%');
-                // $query->orWhere('birth_place', 'like', '%'.$search.'%');
-                // $query->orWhere('residence', 'like', '%'.$search.'%');
-                // $query->orWhere('delegation', 'like', '%'.$search.'%');
-                // $query->orWhereHas('agribusiness', function ($query) use ($search) {
-                //     $query->where('name', 'like', '%'.$search.'%');
-                //     $query->orWhere('sigle', 'like', '%'.$search.'%');
-                //     $query->orWhere('address', 'like', '%'.$search.'%');
-                //     $query->orWhere('address', 'like', '%'.$search.'%');
-                //     $query->orWhere('created_year', 'like', '%'.$search.'%');
-                // });
-                // $query->orWhereHas('buyer', function ($query) use ($search) {
-                //     $query->where('name', 'like', '%'.$search.'%');
-                //     $query->orWhere('lastname', 'like', '%'.$search.'%');
-                //     $query->orWhere('firstname', 'like', '%'.$search.'%');
-                //     $query->orWhere('phone', 'like', '%'.$search.'%');
-                //     $query->orWhere('address', 'like', '%'.$search.'%');
-                //     $query->orWhere('created_year', 'like', '%'.$search.'%');
-                //     $query->orWhere('type', 'like', '%'.$search.'%');
-                // });
-            //});
+        return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
+            $query->whereHas('user', function ($query) use ($agribusinessId) {
+                $query->where('agribusiness_id', $agribusinessId);
+            });
+        })
+        ->when($this->getFilter('search'), function ($query, $search) {
+            $query->where('identifier', 'like', '%'.$search.'%')
+                ->orWhere('phone', 'like', '%'.$search.'%')
+                ->orWhere(function ($query) use ($search) {
+                    $query->where('civility', 'like', '%' . $search . '%')
+                        ->orWhere('firstname', 'like', '%' . $search . '%')
+                        ->orWhere('lastname', 'like', '%' . $search . '%');
+                });
+        })
+        ->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
     }
+
+
 }
