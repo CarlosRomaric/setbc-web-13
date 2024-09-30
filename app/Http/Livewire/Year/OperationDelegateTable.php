@@ -74,17 +74,29 @@ class OperationDelegateTable extends DataTableComponent
             })
             ->whereBetween('created_at', [$startDate, $endDate]) // Ajouter la condition de date
             ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+
                 $query->where(function ($query) use ($search) {
                     $query->where('amount', 'like', '%' . $search . '%')
                         ->orWhere('libelle', 'like', '%' . $search . '%')
-                        ->orWhereHas('initiator', function($subquery) use ($search) {
-                            $subquery->where('lastname', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%');
+
+                        ->orWhereHas('initiator',function($subquery)use($search){
+
+                            $subquery->where('lastname','like','%'.$search.'%')
+                                ->where('agribusienss_id',auth()->user()->agribusiness_id);
+
+                            $subquery->orWhere('firstname','like','%'.$search.'%')
+                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
+
                         })
-                        ->orWhereHas('delegue', function($subquery) use ($search) {
-                            $subquery->where('lastname', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%');
+
+                        ->orWhereHas('delegue',function($subquery)use($search){
+
+                            $subquery->where('lastname','like','%'.$search.'%')
+                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
+
+                            $subquery->orWhere('firstname','like','%'.$search.'%')
+                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
+
                         });
                 });
             })->when($this->getFilter('start_date'), function ($query, $start_Date) {

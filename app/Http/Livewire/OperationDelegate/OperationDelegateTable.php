@@ -98,27 +98,35 @@ class OperationDelegateTable extends DataTableComponent
 
     public function query():Builder{
         return OperationsDelegate::query()
-                ->orderBy('created_at','DESC')
+                    ->orderBy('created_at','DESC')
                     ->with('initiator','delegue')
                     ->whereHas('initiator',function($query){
-                    $query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
+                        $query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
                     })
                     ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('agribusiness_id','=', auth()->user()->agribusiness_id);
-                    $query->where('amount','like','%'.$search.'%');
-                    $query->orWhere('libelle','like','%'.$search.'%');
-                    $query->orWhereHas('initiator',function($subquery)use($search){
 
-                        $subquery->where('lastname','like','%'.$search.'%');
-                        $subquery->orWhere('firstname','like','%'.$search.'%');
+                        $query->where('amount','like','%'.$search.'%');
+                        $query->orWhere('libelle','like','%'.$search.'%');
 
-                    });
-                    $query->orWhereHas('delegue',function($subquery)use($search){
+                        $query->orWhereHas('initiator',function($subquery)use($search){
 
-                        $subquery->where('lastname','like','%'.$search.'%');
-                        $subquery->orWhere('firstname','like','%'.$search.'%');
+                            $subquery->where('lastname','like','%'.$search.'%')
+                                ->where('agribusienss_id',auth()->user()->agribusiness_id);
 
-                    });
+                            $subquery->orWhere('firstname','like','%'.$search.'%')
+                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
+
+                        });
+
+                        $query->orWhereHas('delegue',function($subquery)use($search){
+
+                            $subquery->where('lastname','like','%'.$search.'%')
+                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
+
+                            $subquery->orWhere('firstname','like','%'.$search.'%')
+                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
+
+                        });
 
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
