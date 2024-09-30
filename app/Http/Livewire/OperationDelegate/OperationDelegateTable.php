@@ -111,7 +111,7 @@ class OperationDelegateTable extends DataTableComponent
                         $query->orWhereHas('initiator',function($subquery)use($search){
 
                             $subquery->where('lastname','like','%'.$search.'%')
-                                ->where('agribusienss_id',auth()->user()->agribusiness_id);
+                                ->where('agribusiness_id',auth()->user()->agribusiness_id);
 
                             $subquery->orWhere('firstname','like','%'.$search.'%')
                                 ->where('agribusiness_id',auth()->user()->agribusiness_id);
