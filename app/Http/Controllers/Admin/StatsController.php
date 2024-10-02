@@ -284,7 +284,7 @@ class StatsController extends Controller
             }else{
                 $this->year = Year::where('state',1)->get()->first()->id;
                 $speculationCondition = 'AND year_id = ?';
-                $params[] = $speculation_id;
+                $params[] = $this->year;
             }
 
 
