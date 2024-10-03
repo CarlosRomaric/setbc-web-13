@@ -52,7 +52,7 @@ class Farmer extends Resource
         return [
             ID::make(__('ID'), 'id')->sortable(),
             Text::make('Identifier')->sortable(),
-            QrCode::make('QR')->value($this->identifier),
+            QrCode::make('QR')->value($this->identifier)->exceptOnForms(),
 
             Text::make('Matricule Fixed')->nullable(),
             Text::make('Lastname')->sortable(),
