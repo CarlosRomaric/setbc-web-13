@@ -141,7 +141,7 @@ class FarmerTable extends DataTableComponent
                 }),
             Column::make('Montant réglé en PUSH / ESPECES (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
-                	$data['amount_no_push'] = format_amount($row->totalCashtQuery($row->id));
+                	$data['amount_no_push'] = format_amount($row->totalCashQuery($row->id));
                 	$data['amount_push'] = format_amount($row->totalPushAmountQuery($row->id));
                     return view('backend.farmer.amount', compact('data'));
                 }),
