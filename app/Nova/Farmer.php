@@ -36,6 +36,11 @@ class Farmer extends Resource
         'identifier','firstname','lastname','phone',
     ];
 
+    public static function label()
+    {
+        return 'Producteurs'; // Set your custom display name here
+    }
+
     /**
      * Get the fields displayed by the resource.
      *
