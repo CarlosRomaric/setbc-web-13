@@ -56,4 +56,9 @@ class RechargementBank extends Value
     {
         return 'rechargement-bank';
     }
+
+    public function name()
+    {
+        return "Montant total du rechargement";
+    }
 }
