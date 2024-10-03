@@ -40,6 +40,11 @@ class PaiementFailed extends Resource
 
     public static $group = 'Achats';
 
+    public static function label()
+    {
+        return 'Paiements en attente'; // Set your custom display name here
+    }
+
 
     /**
      * Get the fields displayed by the resource.
