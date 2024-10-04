@@ -225,7 +225,7 @@ class PurchaseController extends Controller
         SET cash_amount = ?
         WHERE id = ?";
 
-        DB::statement($sql, [$cash_amount, $id]);
+        DB::update($sql, [$cash_amount, $id]);
 
 
         // $purchase->cash_amount = $cash_amount;
@@ -427,7 +427,7 @@ class PurchaseController extends Controller
         SET cash_amount = ?
         WHERE id = ?";
 
-        DB::statement($sql, [$cash_amount, $id]);
+        DB::update($sql, [$cash_amount, $id]);
 
         // $purchase->cash_amount = $cash_amount;
         // $purchase->save();
