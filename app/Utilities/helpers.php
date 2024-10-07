@@ -110,6 +110,12 @@ if (!function_exists('checkCustomerExistsPush')) {
 }
 
 
+if (!function_exists('formatNumberWithThousandSeparator')) {
+    function formatNumberWithThousandSeparator($number) {
+        return number_format($number, 2, ',', ' ');
+    }
+}
+
 if (!function_exists('custom_date')) {
     /**
      * @param $date

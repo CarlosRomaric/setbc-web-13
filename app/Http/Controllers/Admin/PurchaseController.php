@@ -21,6 +21,7 @@ class PurchaseController extends Controller
      */
     public function index(Year $year)
     {
+       
     	$save = $year;
         $this->authorize('ACHAT HISTORIQUE');
     
@@ -32,7 +33,7 @@ class PurchaseController extends Controller
 	        $agribusiness_name = $agribusiness->name;
             $agribusiness_id = $agribusiness->id;
         }
-    
+        
     	$year = Year::where('state','=',1)->first();
     	$path = $year->name.' / '.date('Y',strtotime($year->year)).' / ';
     
@@ -44,7 +45,7 @@ class PurchaseController extends Controller
         	session()->put('year_id',null);
         }
         
-    
+        
         if(!is_null(session()->get('agribusiness_id'))){
             return view('backend.purchase.index',compact('agribusiness_name','path', 'agribusiness_id'));
         }else{
@@ -53,7 +54,29 @@ class PurchaseController extends Controller
        
     }
 
-    
+
+    public function campaign(Year $year)
+    {
+       
+
+        if(!is_null(session()->get('agribusiness_id'))){
+        	$agribusiness = Agribusiness::find(session()->get('agribusiness_id'));
+	        $agribusiness_name = $agribusiness->name;
+            $agribusiness_id = $agribusiness->id;
+        }
+
+        $path = $year->name.' / '.date('Y',strtotime($year->year)).' / ';
+        
+        view()->share('campagne', $year);
+
+        if(!is_null(session()->get('agribusiness_id'))){
+            return view('backend.purchase.year',compact('agribusiness_name','path', 'agribusiness_id', 'year'));
+        }else{
+            return view('backend.purchase.year', compact('year'));
+        }
+
+    }
+
 
 
     /**

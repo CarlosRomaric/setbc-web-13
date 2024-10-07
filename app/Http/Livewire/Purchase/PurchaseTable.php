@@ -26,6 +26,7 @@ class PurchaseTable extends DataTableComponent
     public $selectedTypePurchase;
     public $agribusiness_id;
     public $year_id;
+    public $year;
 
     protected $listeners = [
         'refreshList' => 'query',
@@ -217,6 +218,7 @@ class PurchaseTable extends DataTableComponent
         {
             $speculation_id = Speculation::first()->id;
         }
+        
         $year_purchase_id = session()->get('year_purchase_id');
         if ($speculation_id !== 'tout') {
             $this->year_id = Year::where('speculation_id',$speculation_id)->where('state',1)->get()->first()->id;

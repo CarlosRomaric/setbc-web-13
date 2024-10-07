@@ -409,7 +409,7 @@
 
     @endif
 
-    @if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION")
+    @if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="AUTRES")
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
             <div class="col-md-4">
                 <h4><b>PRODUITS</b></h4>
@@ -538,7 +538,7 @@
                 <!-- <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row"> -->
                     <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
-                        <a class="flex" href="{{ route('backend.purchases.index') }}" style="width:100%">
+                        <a class="flex" href="{{ route('backend.purchases.year', ['year'=>$year]) }}" style="width:100%">
                             <div class="fa-icon ">
 
                                 {{-- <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 37.305 28.27">
@@ -630,7 +630,7 @@
 
 
 </div>
-<style>
+    <style>
         .green-dark{
             background:#063844;
         }
