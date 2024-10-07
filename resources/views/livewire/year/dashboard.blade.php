@@ -739,355 +739,354 @@
         }
 
     </style>
+
     @push('scripts')
 
-<link href="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.css" rel="stylesheet" />
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
+        <link href="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.css" rel="stylesheet" />
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
 
-<!-- <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script> -->
-<script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
+        <!-- <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script> -->
+        <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
 
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const currentYear = new Date().getFullYear();
-        const lastYear = currentYear - 1;
-        const months = ['Jan', 'Fev', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Aôut', 'Sep', 'Oct', 'Nov', 'Dec'];
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                const currentYear = new Date().getFullYear();
+                const lastYear = currentYear - 1;
+                const months = ['Jan', 'Fev', 'Mars', 'Avr', 'Mai', 'Juin', 'Juil', 'Aôut', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-        function fetchData(year, callback) {
-            fetch(`/purchase-stats/${year}?compagne_id={{ $campagne->id }}`)
-                .then(response => response.json())
-                .then(data => {
-                    callback(data);
-                })
-                .catch(error => console.error('Error fetching data:', error));
-        }
+                function fetchData(year, callback) {
+                    fetch(`/purchase-stats/${year}?compagne_id={{ $campagne->id }}`)
+                        .then(response => response.json())
+                        .then(data => {
+                            callback(data);
+                        })
+                        .catch(error => console.error('Error fetching data:', error));
+                }
 
-        function fetchDelegationData(callback) {
-            fetch(`/calculate-purchase-weight-by-delegation`)
-                .then(response => response.json())
-                .then(data => {
-                    callback(data.data);
-                })
-                .catch(error => console.error('Error fetching data:', error));
-        }
+                function fetchDelegationData(callback) {
+                    fetch(`/calculate-purchase-weight-by-delegation`)
+                        .then(response => response.json())
+                        .then(data => {
+                            callback(data.data);
+                        })
+                        .catch(error => console.error('Error fetching data:', error));
+                }
 
-        function formatData(data, year) {
-            let formattedData = Array(12).fill(0); // Initialize an array with 12 zeros
+                function formatData(data, year) {
+                    let formattedData = Array(12).fill(0); // Initialize an array with 12 zeros
 
-            Object.keys(data).forEach(month => {
-                formattedData[month - 1] = data[month]; // Subtract 1 from month to align with 0-based index
-            });
+                    Object.keys(data).forEach(month => {
+                        formattedData[month - 1] = data[month]; // Subtract 1 from month to align with 0-based index
+                    });
 
-            return [year, ...formattedData];
-        }
+                    return [year, ...formattedData];
+                }
 
-        function generateCharts(currentYearData, lastYearData) {
-            let chart = c3.generate({
-                bindto: '#chart',
-                data: {
-                    types: {
-                        [currentYear]: 'bar',
-                        [lastYear]: 'bar',
-                    },
-                    colors: {
-                        [currentYear]: '#678635',
-                        [lastYear]: '#1f77b4',
-                    },
-                    columns: [
-                        formatData(currentYearData.amounts, currentYear),
-                        formatData(lastYearData.amounts, lastYear)
-                    ]
-                },
-                axis: {
-                    x: {
-                        type: 'category',
-                        categories: months
-                    },
-                    y: {
-                        tick: {
-                            format: function (d) {
-                                return d.toLocaleString() + ' FCFA';
+                function generateCharts(currentYearData, lastYearData) {
+                    let chart = c3.generate({
+                        bindto: '#chart',
+                        data: {
+                            types: {
+                                [currentYear]: 'bar',
+                                [lastYear]: 'bar',
+                            },
+                            colors: {
+                                [currentYear]: '#678635',
+                                [lastYear]: '#1f77b4',
+                            },
+                            columns: [
+                                formatData(currentYearData.amounts, currentYear),
+                                formatData(lastYearData.amounts, lastYear)
+                            ]
+                        },
+                        axis: {
+                            x: {
+                                type: 'category',
+                                categories: months
+                            },
+                            y: {
+                                tick: {
+                                    format: function (d) {
+                                        return d.toLocaleString() + ' FCFA';
+                                    }
+                                }
                             }
                         }
-                    }
-                }
-            });
+                    });
 
-            let chart1 = c3.generate({
-                bindto: '#chart-1',
-                data: {
-                    types: {
-                        [currentYear]: 'bar',
-                        [lastYear]: 'bar',
-                    },
-                    colors: {
-                        [currentYear]: '#063844',
-                        [lastYear]: '#1f77b4',
-                    },
-                    columns: [
-                        formatData(currentYearData.weights, currentYear),
-                        formatData(lastYearData.weights, lastYear)
-                    ]
-                },
-                axis: {
-                    x: {
-                        type: 'category',
-                        categories: months
-                    },
-                    y: {
-                        tick: {
-                            format: function (d) {
-                                return d + ' T';
+                    let chart1 = c3.generate({
+                        bindto: '#chart-1',
+                        data: {
+                            types: {
+                                [currentYear]: 'bar',
+                                [lastYear]: 'bar',
+                            },
+                            colors: {
+                                [currentYear]: '#063844',
+                                [lastYear]: '#1f77b4',
+                            },
+                            columns: [
+                                formatData(currentYearData.weights, currentYear),
+                                formatData(lastYearData.weights, lastYear)
+                            ]
+                        },
+                        axis: {
+                            x: {
+                                type: 'category',
+                                categories: months
+                            },
+                            y: {
+                                tick: {
+                                    format: function (d) {
+                                        return d + ' T';
+                                    }
+                                }
                             }
                         }
-                    }
+                    });
+                }
+
+                function generatePieChart(data) {
+                    let columns = data.map(item => [`${item.delegation_name}: ${item.total_weight} t`, item.total_weight]);
+
+                    let chart3 = c3.generate({
+                        bindto: '#chart-3',
+                        data: {
+                            columns: columns,
+                            type: 'pie'
+                        }
+                    });
+                }
+
+                fetchData(currentYear, function (currentYearData) {
+                    fetchData(lastYear, function (lastYearData) {
+                        generateCharts(currentYearData, lastYearData);
+                    });
+                });
+
+                fetchDelegationData(function (data) {
+                    generatePieChart(data);
+                });
+            });
+        </script>
+
+        <!-- Ajoutez ceci dans votre vue Blade ou un fichier JS séparé -->
+
+        <script>
+            $(document).ready(function() {
+            // Afficher le message de chargement
+            $('#loading-message-total-weight').html('Chargement en cours...');
+
+            // Faire la requête AJAX
+            $.ajax({
+                url: '/calculate-total-purchase-weight-year/{{ $campagne->id }}',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    // Mettre à jour le conteneur du résultat avec les données reçues
+                    $('#result-container-total-weight').html(data.result + ' T');
+
+                    // Masquer le message de chargement
+                    $('#loading-message-total-weight').hide();
+                },
+                error: function(error) {
+                    console.error('Erreur :', error);
                 }
             });
-        }
 
-        function generatePieChart(data) {
-            let columns = data.map(item => [`${item.delegation_name}: ${item.total_weight} t`, item.total_weight]);
+            // Afficher le message de chargement
+            $('#loading-message-bags').html('<button class="class="custom-loader""></button>Chargement en cours...');
 
-            let chart3 = c3.generate({
-                bindto: '#chart-3',
-                data: {
-                    columns: columns,
-                    type: 'pie'
+            // Faire la requête AJAX
+            $.ajax({
+                url: '/calculate-number-bags-year/{{ $campagne->id }}',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    // Mettre à jour le conteneur du résultat avec les données reçues
+                    $('.result-bags-container').html(data.result);
+
+                    // Masquer le message de chargement
+                    $('.loading-message-bags').hide();
+                },
+                error: function(error) {
+                    console.error('Erreur :', error);
                 }
             });
-        }
 
-        fetchData(currentYear, function (currentYearData) {
-            fetchData(lastYear, function (lastYearData) {
-                generateCharts(currentYearData, lastYearData);
+            $('.loading-messages-total-purchases').html('Chargement en cours...');
+
+            // Faire la requête AJAX
+
+            $.ajax({
+                url: '/calculate-total-purchases-year/{{ $campagne->id}}',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    // Mettre à jour le conteneur du résultat avec les données reçues
+                    $('.result-container-total-purchases').html(data.result);
+
+                    // Masquer le message de chargement
+                    $('.loading-messages-total-purchases').hide();
+                },
+                error: function(error) {
+                    console.error('Erreur :', error);
+                }
             });
-        });
 
-        fetchDelegationData(function (data) {
-            generatePieChart(data);
-        });
-    });
-</script>
+            $('#loading-total-purchases-day-weight').html('Chargement en cours ....');
 
-<!-- Ajoutez ceci dans votre vue Blade ou un fichier JS séparé -->
+            $.ajax({
+                url: '/calculate-total-purchases-day-year/{{ $campagne->id }}',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    // Mettre à jour le conteneur du résultat avec les données reçues
+                    $('#result-container-total-purchases-day-weight').html(data.result + ' T');
 
+                    // Masquer le message de chargement
+                    $('#loading-messages-total-purchases-day-weight').hide();
+                },
+                error: function(error) {
+                    console.error('Erreur :', error);
+                }
+            });
 
+            $('#loading-total-purchases-month-weight').html('Chargement en cours ....');
 
- <script>
-    $(document).ready(function() {
-    // Afficher le message de chargement
-    $('#loading-message-total-weight').html('Chargement en cours...');
+            $.ajax({
+                url: '/calculate-total-purchases-month-year/{{ $campagne->id }}',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    // Mettre à jour le conteneur du résultat avec les données reçues
+                    $('#result-container-total-purchases-month-weight').html(data.result + ' T');
 
-    // Faire la requête AJAX
-    $.ajax({
-        url: '/calculate-total-purchase-weight-year/{{ $campagne->id }}',
-        method: 'GET',
-        dataType: 'json',
-        success: function(data) {
-            // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-total-weight').html(data.result + ' T');
+                    // Masquer le message de chargement
+                    $('#loading-messages-total-purchases-month-weight').hide();
+                },
+                error: function(error) {
+                    console.error('Erreur :', error);
+                }
+            });
 
-            // Masquer le message de chargement
-            $('#loading-message-total-weight').hide();
-        },
-        error: function(error) {
-            console.error('Erreur :', error);
-        }
-    });
+            $('#loading-messages-achat-attentude').html('Chargement en cours ...');
+        
+            $.ajax({
+                url: '/calculate-achat-attendue-year/{{ $campagne->id }}',
+                method: 'GET',
+                dataType: 'json',
+                success: function(data) {
+                    // Mettre à jour le conteneur du résultat avec les données reçues
+                    $('#result-container-achat-attendue').html(data.result + ' <sup><small>%</small></sup><small>&nbsp;</small>');
 
-    // Afficher le message de chargement
-    $('#loading-message-bags').html('<button class="class="custom-loader""></button>Chargement en cours...');
+                    // Masquer le message de chargement
+                    $('#loading-messages-achat-attentude').hide();
+                },
+                error: function(error) {
+                    console.error('Erreur :', error);
+                }
+            });
 
-    // Faire la requête AJAX
-    $.ajax({
-        url: '/calculate-number-bags-year/{{ $campagne->id }}',
-        method: 'GET',
-        dataType: 'json',
-        success: function(data) {
-            // Mettre à jour le conteneur du résultat avec les données reçues
-            $('.result-bags-container').html(data.result);
-
-            // Masquer le message de chargement
-            $('.loading-message-bags').hide();
-        },
-        error: function(error) {
-            console.error('Erreur :', error);
-        }
-    });
-
-    $('.loading-messages-total-purchases').html('Chargement en cours...');
-
-    // Faire la requête AJAX
-
-    $.ajax({
-        url: '/calculate-total-purchases-year/{{ $campagne->id}}',
-        method: 'GET',
-        dataType: 'json',
-        success: function(data) {
-            // Mettre à jour le conteneur du résultat avec les données reçues
-            $('.result-container-total-purchases').html(data.result);
-
-            // Masquer le message de chargement
-            $('.loading-messages-total-purchases').hide();
-        },
-        error: function(error) {
-            console.error('Erreur :', error);
-        }
-    });
-
-    $('#loading-total-purchases-day-weight').html('Chargement en cours ....');
-
-    $.ajax({
-        url: '/calculate-total-purchases-day-year/{{ $campagne->id }}',
-        method: 'GET',
-        dataType: 'json',
-        success: function(data) {
-            // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-total-purchases-day-weight').html(data.result + ' T');
-
-            // Masquer le message de chargement
-            $('#loading-messages-total-purchases-day-weight').hide();
-        },
-        error: function(error) {
-            console.error('Erreur :', error);
-        }
-    });
-
-    $('#loading-total-purchases-month-weight').html('Chargement en cours ....');
-
-    $.ajax({
-        url: '/calculate-total-purchases-month-year/{{ $campagne->id }}',
-        method: 'GET',
-        dataType: 'json',
-        success: function(data) {
-            // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-total-purchases-month-weight').html(data.result + ' T');
-
-            // Masquer le message de chargement
-            $('#loading-messages-total-purchases-month-weight').hide();
-        },
-        error: function(error) {
-            console.error('Erreur :', error);
-        }
-    });
-
-    $('#loading-messages-achat-attentude').html('Chargement en cours ...');
-   
-    $.ajax({
-        url: '/calculate-achat-attendue-year/{{ $campagne->id }}',
-        method: 'GET',
-        dataType: 'json',
-        success: function(data) {
-            // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-achat-attendue').html(data.result + ' <sup><small>%</small></sup><small>&nbsp;</small>');
-
-            // Masquer le message de chargement
-            $('#loading-messages-achat-attentude').hide();
-        },
-        error: function(error) {
-            console.error('Erreur :', error);
-        }
-    });
-
-    $('.loading-messages-total-stock').html('Chargement en Cours ...')
-    $.ajax({
-        url:'/calculate-total-purchase-weight-year/{{ $campagne->id }}',
-        method: 'GET',
-        dataType:'json',
-        success: function(data){
-            $('.result-container-total-stock').html(data.result + '<small>&nbsp; T</small>');
-            $('.loading-messages-total-stock').hide();
-        }
-    });
-
-    $('.loading-messages-actual-stock').html('Chargement en Cours ...')
-    $.ajax({
-            url:'/calculate-actual-stock-year/{{ $campagne->id }}',
-            method: 'GET',
-            dataType:'json',
-            success: function(data){
-                $('.result-container-actual-stock').html(data.result + '<small>&nbsp; T</small>');
-                $('.loading-messages-actual-stock').hide();
-            }
-    });
-
-    $('.loading-messages-stock-paiement-failed').html('Chargement en Cours ...')
-    $.ajax({
-            url:'/calculate-stock-paiement-failed-year/{{ $campagne->id }}',
-            method: 'GET',
-            dataType:'json',
-            success: function(data){
-                $('.result-container-stock-paiement-failed').html(data.result + '<small>&nbsp; T</small>');
-                $('.loading-messages-stock-paiement-failed').hide();
-            }
-    });
-
-    $('.loading-messages-amount-paiement-failed').html('Chargement en Cours ...')
-        $.ajax({
-                url:'/calculate-amount-paiement-failed-year/{{ $campagne->id }}',
+            $('.loading-messages-total-stock').html('Chargement en Cours ...')
+            $.ajax({
+                url:'/calculate-total-purchase-weight-year/{{ $campagne->id }}',
                 method: 'GET',
                 dataType:'json',
                 success: function(data){
-                    $('.result-container-amount-paiement-failed').html(data.result + '<small>&nbsp; FCFA</small>');
-                    $('.loading-messages-amount-paiement-failed').hide();
+                    $('.result-container-total-stock').html(data.result + '<small>&nbsp; T</small>');
+                    $('.loading-messages-total-stock').hide();
                 }
-    });
+            });
 
-    $('.loading-messages-stock-depot-vente').html('Chargement en Cours ...')
-        $.ajax({
-                url:'/calculate-stock-depot-vente-year/{{$campagne->id}}',
-                method: 'GET',
-                dataType:'json',
-                success: function(data){
-                    $('.result-container-stock-depot-vente').html(data.result + '<small>&nbsp; T</small>');
-                    $('.loading-messages-stock-depot-vente').hide();
-                }
-    });
+            $('.loading-messages-actual-stock').html('Chargement en Cours ...')
+            $.ajax({
+                    url:'/calculate-actual-stock-year/{{ $campagne->id }}',
+                    method: 'GET',
+                    dataType:'json',
+                    success: function(data){
+                        $('.result-container-actual-stock').html(data.result + '<small>&nbsp; T</small>');
+                        $('.loading-messages-actual-stock').hide();
+                    }
+            });
 
-    $('.loading-messages-amount-depot-vente').html('Chargement en Cours ...')
-    $.ajax({
-            url:'/calculate-amount-depot-vente-year/{{ $campagne->id }}',
-            method: 'GET',
-            dataType:'json',
-            success: function(data){
-                $('.result-container-amount-depot-vente').html(data.result + '<small class="text-xs">  FCFA</small>');
-                $('.loading-messages-amount-depot-vente').hide();
-            }
-    });
+            $('.loading-messages-stock-paiement-failed').html('Chargement en Cours ...')
+            $.ajax({
+                    url:'/calculate-stock-paiement-failed-year/{{ $campagne->id }}',
+                    method: 'GET',
+                    dataType:'json',
+                    success: function(data){
+                        $('.result-container-stock-paiement-failed').html(data.result + '<small>&nbsp; T</small>');
+                        $('.loading-messages-stock-paiement-failed').hide();
+                    }
+            });
 
-    $('.loading-messages-amount-paid-card').html('Chargement en Cours ...')
-    $.ajax({
-            url:'/calculate-amount-paid-card-year/{{ $campagne->id }}',
-            method: 'GET',
-            dataType:'json',
-            success: function(data){
-                $('.result-container-amount-paid-card').html(data.result + '<small class="text-xs">  FCFA</small>');
-                $('.loading-messages-amount-paid-card').hide();
-            }
-    });
+            $('.loading-messages-amount-paiement-failed').html('Chargement en Cours ...')
+                $.ajax({
+                        url:'/calculate-amount-paiement-failed-year/{{ $campagne->id }}',
+                        method: 'GET',
+                        dataType:'json',
+                        success: function(data){
+                            $('.result-container-amount-paiement-failed').html(data.result + '<small>&nbsp; FCFA</small>');
+                            $('.loading-messages-amount-paiement-failed').hide();
+                        }
+            });
 
-    $('.loading-messages-amount-paid-cash').html('Chargement en Cours ...')
-    $.ajax({
-            url:'/calculate-amount-paid-cash-year/{{ $campagne->id }}',
-            method: 'GET',
-            dataType:'json',
-            success: function(data){
-                $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs">  FCFA</small>');
-                $('.loading-messages-amount-paid-cash').hide();
-            }
-    });
+            $('.loading-messages-stock-depot-vente').html('Chargement en Cours ...')
+                $.ajax({
+                        url:'/calculate-stock-depot-vente-year/{{$campagne->id}}',
+                        method: 'GET',
+                        dataType:'json',
+                        success: function(data){
+                            $('.result-container-stock-depot-vente').html(data.result + '<small>&nbsp; T</small>');
+                            $('.loading-messages-stock-depot-vente').hide();
+                        }
+            });
 
-    $.ajax({
-            url:'/calculate-weight-offline/{{ $campagne->id }}',
-            method: 'GET',
-            dataType:'json',
-            success: function(data){
-                $('.loading-messages-amount-offline').html(data.result + '<small>  T</small>');
-            }
-    });
+            $('.loading-messages-amount-depot-vente').html('Chargement en Cours ...')
+            $.ajax({
+                    url:'/calculate-amount-depot-vente-year/{{ $campagne->id }}',
+                    method: 'GET',
+                    dataType:'json',
+                    success: function(data){
+                        $('.result-container-amount-depot-vente').html(data.result + '<small class="text-xs">  FCFA</small>');
+                        $('.loading-messages-amount-depot-vente').hide();
+                    }
+            });
 
-});
- </script>
+            $('.loading-messages-amount-paid-card').html('Chargement en Cours ...')
+            $.ajax({
+                    url:'/calculate-amount-paid-card-year/{{ $campagne->id }}',
+                    method: 'GET',
+                    dataType:'json',
+                    success: function(data){
+                        $('.result-container-amount-paid-card').html(data.result + '<small class="text-xs">  FCFA</small>');
+                        $('.loading-messages-amount-paid-card').hide();
+                    }
+            });
 
-@endpush
+            $('.loading-messages-amount-paid-cash').html('Chargement en Cours ...')
+            $.ajax({
+                    url:'/calculate-amount-paid-cash-year/{{ $campagne->id }}',
+                    method: 'GET',
+                    dataType:'json',
+                    success: function(data){
+                        $('.result-container-amount-paid-cash').html(data.result + '<small class="text-xs">  FCFA</small>');
+                        $('.loading-messages-amount-paid-cash').hide();
+                    }
+            });
+
+            $.ajax({
+                    url:'/calculate-weight-offline/{{ $campagne->id }}',
+                    method: 'GET',
+                    dataType:'json',
+                    success: function(data){
+                        $('.loading-messages-amount-offline').html(data.result + '<small>  T</small>');
+                    }
+            });
+
+        });
+        </script>
+
+    @endpush

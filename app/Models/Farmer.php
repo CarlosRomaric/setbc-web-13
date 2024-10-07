@@ -120,6 +120,15 @@ class Farmer extends Model
         }, 0);
     }
 
+    public function totalCashQuery($id)
+    {
+       $farmer = Farmer::find($id);
+
+        return $farmer->purchases->reduce(function ($total, $purchase) {
+            return $total + $purchase->cash_amount;
+        }, 0);
+    }
+
     public function purchases()
     {
         return $this->hasMany(Purchase::class);

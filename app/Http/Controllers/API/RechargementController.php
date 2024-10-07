@@ -40,7 +40,7 @@ class RechargementController extends Controller
                     'message' => "Cette reférence est inexistante."
                 ], 400);
             }
-            $user = User::find($rechargement->user_id)->get()->first();
+            $user = $rechargement->user;
             $agribusiness = $user->agribusiness;
 
             $rechargement->update([
