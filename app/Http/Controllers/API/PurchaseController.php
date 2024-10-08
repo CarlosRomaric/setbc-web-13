@@ -189,7 +189,6 @@ class PurchaseController extends Controller
             'farmer_id' => $request->get('farmer_id'),
             'user_id' => $user->id,
             'amount_push' => $amountPush,
-            'cash_amount'=> $cashAmount,
             'latitude' => $request->get('latitude'),
             'longitude' => $request->get('longitude'),
             'origin' => 'ONLINE',
