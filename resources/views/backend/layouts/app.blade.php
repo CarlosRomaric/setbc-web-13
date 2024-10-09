@@ -227,6 +227,7 @@
 				$link3_array = ['show', 'permissions', 'agribusinesses_sign'];
 			@endphp
 			@if(!in_array($link, $link_array) && !in_array($link2, $link2_array) && !in_array($link3, $link3_array))
+            @if(!isset($campagne))
             <p style="padding-top: 10px;font-weight: 700;">Sélectionner le produit</p>
 			<select id="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
                    
@@ -236,7 +237,7 @@
                     <option value="tout" class="uppercase" {{session()->get('speculation_id') == 'tout' ? 'selected' : ''}}>TOUT</option>
                    
   			</select>
-            
+            @endif
 			@endif
             @yield('content')
         </section>

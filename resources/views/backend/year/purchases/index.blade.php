@@ -3,6 +3,12 @@
     <b class="uppercase">Historique des achats "{{ $year->name }}/ {{ $year->speculation->speculation_name }} "</b> 
 @endsection
 @section('content')
+
+eeeh
+@php 
+   
+@endphp
+    @php echo($year->name); @endphp
     @livewire('year.purchases-index', ['year'=>$year])
 @endsection
 

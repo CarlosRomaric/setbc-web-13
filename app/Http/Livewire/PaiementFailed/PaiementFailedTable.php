@@ -37,7 +37,7 @@ class PaiementFailedTable extends DataTableComponent
     }
 
     public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
+        'exportSelected' => 'Exporter en EXCEL',
     ];
 
     protected string $tableName = 'paiement_failed';

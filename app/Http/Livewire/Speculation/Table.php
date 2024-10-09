@@ -32,7 +32,10 @@ class Table extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-speculation'.date('d-m-Y-H-m').'.xlsx');
+        $querySpeculation = $this->query();
+        $this->emit('openModal', 'speculation.speculation-excel',['querySpeculation'=>$querySpeculation]);
+
+        //return Excel::download(new ExportExcel($this->query()->get()), 'document-speculation'.date('d-m-Y-H-m').'.xlsx');
     }
 
     public function filters():array 
