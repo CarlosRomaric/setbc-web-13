@@ -15,8 +15,8 @@ class NombreRechargementBanque extends Value
      */
     public function calculate(NovaRequest $request)
     {
-        return $this->count($request, Rechargement::class,function($q){
-            return $q->where('type','BANQUE');
+        return $this->count($request, Rechargement::class, function ($query) {
+            $query->where('type', 'BANQUE');
         });
     }
 
