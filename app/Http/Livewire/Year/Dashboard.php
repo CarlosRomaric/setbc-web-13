@@ -10,7 +10,7 @@ class Dashboard extends Component
     
     public function render()
     {
-       
+        
         return view('livewire.year.dashboard',['data'=>$this->formatData()]);
     }
 

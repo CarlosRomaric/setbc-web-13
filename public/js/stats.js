@@ -59,6 +59,8 @@ $(document).ready(function() {
          }
      });
 
+    
+
     $('.loading-messages-total-purchases').html('Chargement en cours...');
 
     // Faire la requête AJAX

@@ -2,18 +2,20 @@
 
 namespace App\Http\Livewire\Year;
 
-use App\Models\Purchase;
+use App\Models\User;
 use App\Models\Year;
+use App\Models\Purchase;
+use App\Models\Speculation;
 use App\Models\Agribusiness;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Rappasoft\LaravelLivewireTables\Views\Column;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 
 class PurchaseTable extends DataTableComponent
@@ -21,6 +23,7 @@ class PurchaseTable extends DataTableComponent
     use LivewireAlert;
 
     public $year;
+    public $agribusiness_id;
     public $selectedTypePurchase;
 
     public function columns(): array
@@ -80,554 +83,312 @@ class PurchaseTable extends DataTableComponent
     public function query(): Builder
     {
        
-        
+      
         session()->put('agribusiness_id', auth()->user()->agribusiness_id);
         $agribusiness_id = session()->get('agribusiness_id');
        
         $year_id = $this->year->id;
-        $year_purchase_id = session()->get('year_purchase_id');
-       // dd($year_purchase_id);
-        /*
+        $year_purchase_id = $this->year->id;
+      
+
+        $user_type = auth()->user()->type;
+        
+        if(!in_array($user_type,['DELEGATION','CONSEIL','AUTRES']))
+        {
+            $agribusiness_id = auth()->user()->agribusiness->id;
+        }else{
+            $agribusiness_id = $this->agribusiness_id;
+        }
+        
+        $speculation_id = session()->get('speculation_id');
+        if(is_null($speculation_id))
+        {
+            $speculation_id = Speculation::first()->id;
+        }
+        
+
+
+        if ($speculation_id !== 'tout') {
+
+            $year_id = Year::where('speculation_id',$speculation_id)->get()->first()->id;
+
+        }else{
+
+            $years = Year::get()->pluck('id')->toArray();
+            $year_id = $years;
+
+        }
+
+        $year_id = $this->year->id;
+
         if (auth()->user()->type == "DELEGATION") {
-
-            if(isset($year_purchase_id) && !is_null($year_purchase_id)){
-
-                $purchases = Purchase::query()
-                    ->with('user', 'farmer', 'purchaseItems','year')
-                    ->latest('created_at')
-                    ->whereHas('year', function ($query) {
-                        $query->where('id', '=',session()->get('year_purchase_id'));
-                    })
-                    ->whereHas('user', function ($query) {
-                        $query->whereHas('agribusiness', function ($query) {
-                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
-                        });
-                    })
-                    ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('reference', 'like', '%'.$search.'%');
-                    $query->orWhere('type', 'like', '%'.$search.'%');
-                    $query->orWhere('origin', 'like', '%'.$search.'%');
-                    $query->orWhere('status', 'like', '%'.$search.'%');
-                    $query->orWhere('certifications', 'like', '%'.$search.'%');
-                    $query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                        $query->where('code', 'like', '%'.$search.'%');
-                    });
-                    $query->orWhereHas('farmer', function ($query) use ($search) {
-                        $query->where('lastname', 'like', '%'.$search.'%');
-                        $query->orWhere('firstname', 'like', '%'.$search.'%');
-                        $query->orWhere('phone', 'like', '%'.$search.'%');
-                        $query->orWhere('residence', 'like', '%'.$search.'%');
-                        $query->orWhere('delegation', 'like', '%'.$search.'%');
-                    });
-                    $query->orWhereHas('user', function ($query) use ($search) {
-                        $query->where('lastname', 'like', '%'.$search.'%');
-                        $query->orWhere('firstname', 'like', '%'.$search.'%');
-                        $query->orWhere('phone', 'like', '%'.$search.'%');
-                        $query->orWhere('email', 'like', '%'.$search.'%');
-                        $query->orWhere('username', 'like', '%'.$search.'%');
-                    });
-                    $query->orWhereHas('year', function ($query) use ($search) {
-                        $query->where('name', 'like', '%'.$search.'%');
-                        $query->orWhere('price', 'like', '%'.$search.'%');
-                    });
-                });
-
-                if($this->selectedTypePurchase !=='TOUT'){
-                    if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
-                      $purchases->where('status','PAYE')
-                                ->with('depotventes')
-                                ->orWhereHas('depotventes',function($query){
-                                    $query->where('depotventes.status',1);
-                                });
-                    }
-                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
-                      $purchases->where('status','IMPAYE')
-                                ->orWhereNull('status');
-                    }
-                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
-                      $purchases->with('depotventes')
-                                ->whereHas('depotventes', function($query){
-                                    $query->where('depotventes.status','<>',1);
-                                });
-                    } 
-                }
-
-                return $purchases;
-
-            }else{
-                $purchases = Purchase::query()
-                    ->with('user', 'farmer', 'purchaseItems','year')
-                    ->latest('created_at')
-                    ->whereHas('year', function ($query) {
-                        $query->where('state', '=', 1);
-                    })
-                    ->whereHas('user', function ($query) {
-                        $query->whereHas('agribusiness', function ($query) {
-                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
-                        });
-                    })
-                    ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('reference', 'like', '%'.$search.'%');
-                    $query->orWhere('type', 'like', '%'.$search.'%');
-                    $query->orWhere('origin', 'like', '%'.$search.'%');
-                    $query->orWhere('status', 'like', '%'.$search.'%');
-                    $query->orWhere('certifications', 'like', '%'.$search.'%');
-                    $query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                        $query->where('code', 'like', '%'.$search.'%');
-                    });
-                    $query->orWhereHas('farmer', function ($query) use ($search) {
-                        $query->where('lastname', 'like', '%'.$search.'%');
-                        $query->orWhere('firstname', 'like', '%'.$search.'%');
-                        $query->orWhere('phone', 'like', '%'.$search.'%');
-                        $query->orWhere('residence', 'like', '%'.$search.'%');
-                        $query->orWhere('delegation', 'like', '%'.$search.'%');
-                    });
-                    $query->orWhereHas('user', function ($query) use ($search) {
-                        $query->where('lastname', 'like', '%'.$search.'%');
-                        $query->orWhere('firstname', 'like', '%'.$search.'%');
-                        $query->orWhere('phone', 'like', '%'.$search.'%');
-                        $query->orWhere('email', 'like', '%'.$search.'%');
-                        $query->orWhere('username', 'like', '%'.$search.'%');
-                    });
-                    $query->orWhereHas('year', function ($query) use ($search) {
-                        $query->where('name', 'like', '%'.$search.'%');
-                        $query->orWhere('price', 'like', '%'.$search.'%');
-                    });
-                });
-
-                if($this->selectedTypePurchase !=='TOUT'){
-                    if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
-                      $purchases->where('status','PAYE')
-                                ->with('depotventes')
-                                ->orWhereHas('depotventes',function($query){
-                                    $query->where('depotventes.status',1);
-                                });
-                    }
-                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
-                      $purchases->where('status','IMPAYE')
-                                ->orWhereNull('status');
-                    }
-                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
-                      $purchases->with('depotventes')
-                                ->whereHas('depotventes', function($query){
-                                    $query->where('depotventes.status','<>',1);
-                                });
-                    } 
-                }
-
-
-                return $purchases;
-            }
-        }
-
-        if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin() && !isset($agribusiness_id)) {
-
-            $purchases = Purchase::query()
-            ->latest('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
-            ->where('year_id', '=', session()->get('year_purchase_id'))
-            ->when($this->getFilter('search'), function ($query, $search) {
-            	$query->where('reference', 'like', '%'.$search.'%');
-            	$query->orWhere('type', 'like', '%'.$search.'%');
-            	$query->orWhere('origin', 'like', '%'.$search.'%');
-            	$query->orWhere('status', 'like', '%'.$search.'%');
-            	$query->orWhere('certifications', 'like', '%'.$search.'%');
-            	$query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                    $query->where('code', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('user', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('year', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                	$query->orWhere('price', 'like', '%'.$search.'%');
-                });
+            return $this->handleDelegationType($year_purchase_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
-            
-            if($this->selectedTypePurchase !=='TOUT'){
-                if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
-                      $purchases->where('status','PAYE')
-                                ->with('depotventes')
-                                ->orWhereHas('depotventes',function($query){
-                                    $query->where('depotventes.status',1);
-                                });
-                    }
-                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
-                      $purchases->where('status','IMPAYE')
-                                ->orWhereNull('status');
-                    }
-                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
-                      $purchases->with('depotventes')
-                                ->whereHas('depotventes', function($query){
-                                    $query->where('depotventes.status','<>',1);
-                                });
-                    } 
-              }
 
-            
-            return $purchases; 
         }
 
+        if(auth()->user()->type == "CONSEIL"){
+            return $this->handleConseilType()->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+        }
+
+        if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
+            return $this->handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+        }
 
         if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
-
-            $purchases = Purchase::query()
-            ->latest('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
-            ->where('year_id', '=', session()->get('year_id'))
-            ->when($this->getFilter('search'), function ($query, $search) {
-            	$query->where('reference', 'like', '%'.$search.'%');
-            	$query->orWhere('type', 'like', '%'.$search.'%');
-            	$query->orWhere('origin', 'like', '%'.$search.'%');
-            	$query->orWhere('status', 'like', '%'.$search.'%');
-            	$query->orWhere('certifications', 'like', '%'.$search.'%');
-            	$query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                    $query->where('code', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('user', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('year', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                	$query->orWhere('price', 'like', '%'.$search.'%');
-                });
+            return $this->handleAdminWithYear($year_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
-
-            
-            if($this->selectedTypePurchase !=='TOUT'){
-                 if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
-                      $purchases->where('status','PAYE')
-                                ->with('depotventes')
-                                ->orWhereHas('depotventes',function($query){
-                                    $query->where('depotventes.status',1);
-                                });
-                    }
-                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
-                      $purchases->where('status','IMPAYE')
-                                ->orWhereNull('status');
-                    }
-                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
-                     
-                       $purchases->with('depotventes')
-                                ->whereHas('depotventes', function($query){
-                                    $query->where('depotventes.status','<>',1);
-                                });
-                     
-                    
-                    }
-              }
-
-           
-
-            return $purchases;
         }
 
         if (isset($agribusiness_id) && !is_null($agribusiness_id)) {
-
-            $purchases = Purchase::query()
-            ->latest('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
-            ->whereHas('farmer', function ($query) {
-                // $query->where('agribusiness_id', '=', session()->get('agribusiness_id'));
-                // var_dump( auth()->user()->agribusiness_id);
-            })
-           	->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            })
-           	->whereHas('user', function ($query) {
-	            $query->whereHas('agribusiness', function ($query) {
-    	       		$query->where('agribusiness_id', '=', session()->get('agribusiness_id'));
-    	       	});
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-            	$query->where('reference', 'like', '%'.$search.'%');
-            	$query->orWhere('type', 'like', '%'.$search.'%');
-            	$query->orWhere('origin', 'like', '%'.$search.'%');
-            	$query->orWhere('status', 'like', '%'.$search.'%');
-            	$query->orWhere('certifications', 'like', '%'.$search.'%');
-            	$query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                    $query->where('code', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('user', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('year', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                	$query->orWhere('price', 'like', '%'.$search.'%');
-                });
+            //access cooperative
+            return $this->handleAgribusiness($agribusiness_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
-
-            
-            if($this->selectedTypePurchase !=='TOUT'){
-                 if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
-                      $purchases->where('status','PAYE')
-                                ->with('depotventes')
-                                ->orWhereHas('depotventes',function($query){
-                                    $query->where('depotventes.status',1);
-                                });
-                    }
-                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
-                      $purchases->where('status','IMPAYE')
-                                ->orWhereNull('status');
-                    }
-                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
-                      $purchases->with('depotventes')
-                                ->whereHas('depotventes', function($query){
-                                    $query->where('depotventes.status','<>',1);
-                                });
-                    } 
-              }
-
-           
-
-            return $purchases;
         }
 
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            $purchases = Purchase::query()
-                ->with('user', 'farmer', 'purchaseItems','year')
-                ->latest('created_at')
-            	->whereHas('year', function ($query) {
-                	$query->where('state', '=', 1);
-            	})
-                ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference', 'like', '%'.$search.'%');
-                $query->orWhere('type', 'like', '%'.$search.'%');
-                $query->orWhere('origin', 'like', '%'.$search.'%');
-                $query->orWhere('status', 'like', '%'.$search.'%');
-                $query->orWhere('certifications', 'like', '%'.$search.'%');
-                $query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                    $query->where('code', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('user', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('year', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                    $query->orWhere('price', 'like', '%'.$search.'%');
-                });
-            });
-
             
-            if($this->selectedTypePurchase !=='TOUT'){
-                 if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
-                      $purchases->where('status','PAYE')
-                                ->with('depotventes')
-                                ->orWhereHas('depotventes',function($query){
-                                    $query->where('depotventes.status',1);
-                                });
-                    }
-                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
-                      $purchases->where('status','IMPAYE')
-                                ->orWhereNull('status');
-                    }
-                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
-                      $purchases->with('depotventes')
-                                ->whereHas('depotventes', function($query){
-                                    $query->where('depotventes.status','<>',1);
-                                });
-                    } 
-              }
-
-           
-
-            return $purchases;
-        }
-
-        if(isset($year_purchase_id) && !is_null($year_purchase_id)){
-
-	        $purchases = Purchase::query()
-            ->latest('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
-           	->whereHas('year', function ($query) {
-                $query->where('id', '=',session()->get('year_purchase_id'));
-            })
-           	->whereHas('user.agribusiness', function ($query) {
-    	       	$query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-            	$query->where('reference', 'like', '%'.$search.'%');
-            	$query->orWhere('type', 'like', '%'.$search.'%');
-            	$query->orWhere('origin', 'like', '%'.$search.'%');
-            	$query->orWhere('status', 'like', '%'.$search.'%');
-            	$query->orWhere('certifications', 'like', '%'.$search.'%');
-            	$query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                    $query->where('code', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('user', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('year', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                	$query->orWhere('price', 'like', '%'.$search.'%');
-                });
+            return $this->handleAdminDeveloperAgent()->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
             });
-           
-            if($this->selectedTypePurchase !=='TOUT'){
-                if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
-                      $purchases->where('status','PAYE')
-                                ->with('depotventes')
-                                ->orWhereHas('depotventes',function($query){
-                                    $query->where('depotventes.status',1);
-                                });
-                    }
-                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
-                      $purchases->where('status','IMPAYE')
-                                ->orWhereNull('status');
-                    }
-                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
-                      $purchases->with('depotventes')
-                                ->whereHas('depotventes', function($query){
-                                    $query->where('depotventes.status','<>',1);
-                                });
-                    } 
-              }
-
-            return $purchases;
         }
 
+        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
+            
+            return $this->handleUserWithYearPurchase($year_purchase_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+        }
+    
+        return $this->defaultPurchaseQuery()->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
+
+    
+    }
+
+
+    private function handleDelegationType($year_purchase_id): Builder
+    {
         $purchases = Purchase::query()
-            ->latest('created_at')
-            ->where('year_id','=',$this->year->id)
-            ->with('user', 'farmer', 'purchaseItems','year')
-           	->whereHas('year', function ($query) {
+            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->latest('created_at');
+    
+        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
+            $purchases->where('year_id',$year_purchase_id);
+        } else {
+            $purchases->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);
-            })
-           	->whereHas('user', function ($query) {
-	            $query->whereHas('agribusiness', function ($query) {
-    	       		$query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
-    	       	});
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-            	$query->where('reference', 'like', '%'.$search.'%');
-            	$query->orWhere('type', 'like', '%'.$search.'%');
-            	$query->orWhere('origin', 'like', '%'.$search.'%');
-            	$query->orWhere('status', 'like', '%'.$search.'%');
-            	$query->orWhere('certifications', 'like', '%'.$search.'%');
-            	$query->orWhereHas('purchaseItems', function ($query) use ($search) {
-                    $query->where('code', 'like', '%'.$search.'%');
-                });
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('user', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('email', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
-                });
-            	$query->orWhereHas('year', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                	$query->orWhere('price', 'like', '%'.$search.'%');
-                });
             });
-           
-            if($this->selectedTypePurchase !=='TOUT'){
-                 if($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ'){
-                      $purchases->where('status','PAYE');
-
-                    }
-                    if($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE'){
-                      $purchases->where('status','IMPAYE');
-                    }
-                    if($this->selectedTypePurchase == 'DEPOT VENTE'){
-                      $purchases->with('depotventes')
-                                ->whereHas('depotventes', function($query){
-                                    $query->where('depotventes.status','<>',1);
-                                });
-                    } 
-              }
-
-        return $purchases;
-        */  
-        $purchases ='';
-
-
-        if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISUER")
-        {
-            $purchases = Purchase::query()
-                         ->orderBy('created_at','DESC')
-                         ->with('user', 'farmer', 'purchaseItems','year')
-                         ->where('year_id',$year_id)
-                         ->whereHas('user', function ($query) {
-                            $query->whereHas('agribusiness', function ($query) {
-                                   $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
-                            });
-                            
-                        });
-        }elseif(auth()->user()->type=="DELEGATION"){
-            $purchases = Purchase::query()
-                         ->orderBy('created_at','DESC')
-                         ->with('user', 'farmer', 'purchaseItems','year')
-                         ->where('year_id',$year_id)
-                         ->whereHas('user', function ($query) {
-                            $query->whereHas('agribusiness', function ($query) {
-                                   $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
-                            });
-                            
-                        });
         }
-            
+    
+        $purchases->whereHas('user', function ($query) {
+            $query->whereHas('agribusiness', function ($query) {
+                $query->where('delegation_id', '=', auth()->user()->delegation_id);
+            });
+        });
+    
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+    
         return $purchases;
     }
+
+    private function handleConseilType(): Builder
+    {
+        $purchases = Purchase::query()
+        ->with('user', 'farmer', 'purchaseItems', 'year')
+        ->latest('created_at');
+
+        if(!is_null(session()->get('agribusiness_id')))
+        {
+            $purchases->whereHas('user',function($q){
+                $q->where('agribusiness_id',session()->get('agribusiness_id'));
+            });
+        }
+            $purchases->where('year_id',$this->year->id);
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    } 
+
+    private function handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id): Builder
+    {
+        if($year_purchase_id==0)
+        {
+            $year_purchase_id = Year::where('state',1)->pluck('id')->toArray();
+        }
+
+       
+            $users = User::where('agribusiness_id',$agribusiness_id)->pluck('id')->toArray();
+            $purchases = Purchase::query()
+                ->with('user', 'farmer', 'purchaseItems', 'year')
+                ->latest('created_at')
+                ->whereIn('year_id', $year_purchase_id)
+                ->WhereIn('user_id',$users);
+    
+    
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+    
+        return $purchases;
+    }
+    
+    private function handleAdminWithYear($year_id): Builder
+    {
+        $users = User::where('agribusiness_id',session()->get('agribusiness_id'))->where('type','delegue')->pluck('id')->toArray();
+        $purchases = Purchase::query()
+            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->whereIn('user_id',$users)
+            ->latest('created_at')
+            ->where('year_id', '=', $this->year->id);
+    
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+        
+        return $purchases;
+    }
+    
+    private function handleAgribusiness($agribusiness_id): Builder
+    {
+        $users = User::where('agribusiness_id',$agribusiness_id)->where('type','delegue')->pluck('id')->toArray();
+        
+        $purchases = Purchase::query()
+            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->where('year_id',$this->year->id)
+            ->latest('created_at')
+            ->WhereIn('user_id',$users);            
+    
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+    
+        return $purchases;
+    }
+    
+    private function handleAdminDeveloperAgent(): Builder
+    {
+        $purchases = Purchase::query()
+            ->where('year_id', $this->year->id)
+            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->latest('created_at');
+            
+    
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+    
+        return $purchases;
+    }
+    
+    private function handleUserWithYearPurchase($year_purchase_id): Builder
+    {
+       
+        $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
+        ->where('year_id',$this->year->id)
+        ->latest('created_at')
+        ->whereHas('user.agribusiness', function ($query) {
+            $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+        });
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+    
+        return $purchases;
+    }
+    
+    private function defaultPurchaseQuery(): Builder
+    {
+        $purchases = Purchase::query()
+            ->where('year_id','=',$this->year->id)
+            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->latest('created_at')
+            ->whereHas('user', function ($query) {
+                $query->whereHas('agribusiness', function ($query) {
+                    $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+                });
+            });
+    
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+    
+        return $purchases;
+    }
+    
+    private function applySearchFilters($query)
+    {
+        $query->when($this->getFilter('search'), function ($query, $search) {
+            $query->where('reference', 'like', '%'.$search.'%')
+                ->orWhere('type', 'like', '%'.$search.'%')
+                ->orWhere('origin', 'like', '%'.$search.'%')
+                ->orWhere('status', 'like', '%'.$search.'%')
+                ->orWhere('certifications', 'like', '%'.$search.'%')
+                ->orWhereHas('purchaseItems', function ($query) use ($search) {
+                    $query->where('code', 'like', '%'.$search.'%');
+                })
+                ->orWhereHas('farmer', function ($query) use ($search) {
+                    $query->where('lastname', 'like', '%'.$search.'%')
+                        ->orWhere('firstname', 'like', '%'.$search.'%')
+                        ->orWhere('phone', 'like', '%'.$search.'%')
+                        ->orWhere('residence', 'like', '%'.$search.'%')
+                        ->orWhere('delegation', 'like', '%'.$search.'%');
+                })
+                ->orWhereHas('user', function ($query) use ($search) {
+                    $query->where('lastname', 'like', '%'.$search.'%')
+                        ->orWhere('firstname', 'like', '%'.$search.'%')
+                        ->orWhere('phone', 'like', '%'.$search.'%')
+                        ->orWhere('email', 'like', '%'.$search.'%')
+                        ->orWhere('username', 'like', '%'.$search.'%');
+                })
+                ->orWhereHas('year', function ($query) use ($search) {
+                    $query->where('name', 'like', '%'.$search.'%')
+                        ->orWhere('price', 'like', '%'.$search.'%');
+                });
+        });
+    }
+    
+    private function applySelectedTypePurchaseFilter($query)
+    {
+        if ($this->selectedTypePurchase !== 'TOUT') {
+
+            if ($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ') {
+                $query->where('status', 'PAYE');
+            }
+
+            if ($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE') {
+                $query->where('status', 'IMPAYE');
+
+            }
+            if ($this->selectedTypePurchase == 'DEPOT VENTE') {
+                $query->with('depotventes')
+                    ->whereHas('depotventes', function ($query) {
+                        $query->where('depotventes.status', '<>', 1);
+                    });
+            }
+        }
+    }
+
 }
