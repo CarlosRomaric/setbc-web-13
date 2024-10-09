@@ -17,6 +17,7 @@ use App\Nova\Metrics\RechargementBank;
 use App\Nova\Metrics\PaiementFailed;
 use App\Nova\Metrics\NombreRechargementBanque;
 use App\Nova\Metrics\NombreRechargementPOS;
+use App\Nova\Metrics\NombreRechargementBanqueValides;
 
 
 class NovaServiceProvider extends NovaApplicationServiceProvider
@@ -77,7 +78,8 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             new SumRechargement,
             new PaiementFailed,
             new NombreRechargementBanque,
-            new NombreRechargementPOS
+            new NombreRechargementPOS,
+            new NombreRechargementBanqueValides
         ];
     }
 
