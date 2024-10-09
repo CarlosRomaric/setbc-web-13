@@ -135,6 +135,7 @@
   'speculation.create' => 'App\\Http\\Livewire\\Speculation\\Create',
   'speculation.edit' => 'App\\Http\\Livewire\\Speculation\\Edit',
   'speculation.index' => 'App\\Http\\Livewire\\Speculation\\Index',
+  'speculation.speculation-excel' => 'App\\Http\\Livewire\\Speculation\\SpeculationExcel',
   'speculation.table' => 'App\\Http\\Livewire\\Speculation\\Table',
   'storage.create-storage' => 'App\\Http\\Livewire\\Storage\\CreateStorage',
   'storage.edit-storage' => 'App\\Http\\Livewire\\Storage\\EditStorage',

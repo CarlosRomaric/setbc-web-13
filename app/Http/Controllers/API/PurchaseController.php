@@ -174,6 +174,7 @@ class PurchaseController extends Controller
         }
 
         $amountPush = (int) $request->get('amount_push');
+       
 
     	if (is_float($amountPush)) {
         	return response()->json([
@@ -196,6 +197,7 @@ class PurchaseController extends Controller
         	'certifications' => $request->get('certifications'),
             'setbc_reference' => $reference
         ]);
+        
         $redis_key = 'achats:' . $purchase->id;
         Redis::set($redis_key, json_encode($request->all()));
         

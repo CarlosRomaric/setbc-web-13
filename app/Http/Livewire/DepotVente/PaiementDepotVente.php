@@ -253,7 +253,6 @@ class PaiementDepotVente extends ModalComponent
        $this->soldeAgribusiness = $this->agribusinessSolde();
         $data = [
             'soldeAgribusiness'=> $this->soldeAgribusiness,
-            'amountTotal'=>$this->amountTotal
         ];
         return view('livewire.depot-vente.paiement-depot-vente', $data);
     }

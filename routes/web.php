@@ -113,7 +113,9 @@ Route::name('backend.')->group(function () {
         Route::get('/calculate-stock-paiement-failed', [StatsController::class,'calculateTotalPaiementFailedWeight']);
         Route::get('/calculate-number-bags', [StatsController::class,'calculateTotalnumberBags']);
         Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class,'calculateTotalnumberBagsYearActive']);
+        Route::get('/calculate-number-bags-purchase-year-old/{yearId}', [StatsController::class,'calculateTotalnumberBagsYearOld']);
         Route::get('/calculate-total-purchases', [StatsController::class,'calculateTotalPurchase']);
+        Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class,'calculateTotalPurchaseYearOld']);
         Route::get('/calculate-total-purchases-day', [StatsController::class,'calculateTotalPurchaseWeightDay']);
         Route::get('/calculate-total-purchases-month', [StatsController::class,'calculateTotalPurchaseWeightMonth']);
         Route::get('/calculate-achat-attendue', [StatsController::class,'calculateTotalPurchaseWeightMonth']);
@@ -212,7 +214,7 @@ Route::name('backend.')->group(function () {
 
         Route::prefix('historique-achats')->group(function() {
             Route::get('/', [PurchaseController::class, 'index'])->name('purchases.index');
-            Route::get('/{year}/campagne', [PurchaseController::class, 'index'])->name('purchases.year');
+            Route::get('/{year}/campagne', [PurchaseController::class, 'campaign'])->name('purchases.year');
             Route::get('/cooperative', [PurchaseController::class, 'index'])->name('purchases.agribusiness');
             Route::get('/{purchase}/show/{code?}', [PurchaseController::class, 'show'])->name('purchases.show');
             Route::get('/{user}/user', [PurchaseController::class, 'purchaseUser'])->name('purchases.user');
