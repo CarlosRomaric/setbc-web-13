@@ -15,7 +15,7 @@ class CooperativesTransactes extends Value
      */
     public function calculate(NovaRequest $request)
     {
-        $dateRange = $this->currentRange($request); // This retrieves the start and end dates based on the selected range
+        $dateRange = $this->currentRange($request, 'created_at');
 
         $agribusinessCount = Purchase::whereHas('user', function ($query) {
             $query->whereNotNull('agribusiness_id');
