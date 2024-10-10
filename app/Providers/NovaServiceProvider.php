@@ -21,7 +21,7 @@ use App\Nova\Metrics\NombreRechargementBanqueValides;
 use App\Nova\Metrics\MontantRechargeBank;
 use App\Nova\Metrics\MontantRechargePOS;
 use App\Nova\Metrics\ProducteursTransactes;
-
+use App\Nova\Metrics\CooperativesTransactes;
 
 class NovaServiceProvider extends NovaApplicationServiceProvider
 {
@@ -86,6 +86,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             new MontantRechargeBank,
             new MontantRechargePOS,
             new ProducteursTransactes,
+            new CooperativesTransactes,
         ];
     }
 
