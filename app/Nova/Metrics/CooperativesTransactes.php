@@ -15,17 +15,19 @@ class CooperativesTransactes extends Value
      */
     public function calculate(NovaRequest $request)
     {
-        $dateRange = $this->currentRange($request, 'UTC');
+        // Determine the start and end dates based on the range
+        $start = Carbon::parse($request->rangeStart);
+        $end = Carbon::parse($request->rangeEnd);
 
         $agribusinessCount = Purchase::whereHas('user', function ($query) {
             $query->whereNotNull('agribusiness_id');
         })
         ->join('users', 'purchases.user_id', '=', 'users.id')
-        ->whereBetween('purchases.created_at', [$dateRange['start'], $dateRange['end']])
+        ->whereBetween('purchases.created_at', [$start, $end])
         ->distinct('users.agribusiness_id')
         ->count('users.agribusiness_id');
-    
-        return $this->result($agribusinessCount);     
+
+        return $this->result($agribusinessCount);    
     }
 
     /**
