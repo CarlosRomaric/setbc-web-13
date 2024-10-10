@@ -4,6 +4,7 @@ namespace App\Nova\Metrics;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Metrics\Value;
+use Carbon\Carbon;
 
 class CooperativesTransactes extends Value
 {
