@@ -20,7 +20,7 @@ use App\Nova\Metrics\NombreRechargementPOS;
 use App\Nova\Metrics\NombreRechargementBanqueValides;
 use App\Nova\Metrics\MontantRechargeBank;
 use App\Nova\Metrics\MontantRechargePOS;
-use Apop\Nova\Metrics\ProducteursTransactes;
+use App\Nova\Metrics\ProducteursTransactes;
 
 
 class NovaServiceProvider extends NovaApplicationServiceProvider
