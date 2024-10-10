@@ -29,6 +29,8 @@ class CooperativesTransactes extends Value
         switch ($request->get('range')) {
             case 'TODAY':
                 $start = $now->startOfDay();
+                Log::info("the value ofo start of day");
+                Log::info($start);
                 $end = $now->endOfDay();
                 break;
             case '30':
