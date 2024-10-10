@@ -19,6 +19,7 @@ class CooperativesTransactes extends Value
     public function calculate(NovaRequest $request)
     {
         Log::info("date-time-request");
+        Log::info($request->all());
         // Determine the start and end dates based on the range
         $start = Carbon::parse($request->rangeStart);
         Log::info($start);
