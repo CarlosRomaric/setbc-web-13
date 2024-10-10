@@ -18,14 +18,49 @@ class CooperativesTransactes extends Value
      */
     public function calculate(NovaRequest $request)
     {
-        Log::info("date-time-request");
-        Log::info($request->all());
-        // Determine the start and end dates based on the range
-        $start = Carbon::parse($request->rangeStart);
-        Log::info($start);
-        $end = Carbon::parse($request->rangeEnd);
-        Log::info($end);
-
+        // Get the timezone from the request or default to 'UTC' if not set
+        $timezone = $request->get('timezone', 'UTC');
+    
+        // Get the current time based on the timezone
+        $now = Carbon::now($timezone);
+    
+        // Determine the start and end dates based on the selected range
+        switch ($request->get('range')) {
+            case 'TODAY':
+                $start = $now->startOfDay();
+                $end = $now->endOfDay();
+                break;
+            case '30':
+                $start = $now->copy()->subDays(30)->startOfDay();
+                $end = $now->endOfDay();
+                break;
+            case '60':
+                $start = $now->copy()->subDays(60)->startOfDay();
+                $end = $now->endOfDay();
+                break;
+            case '365':
+                $start = $now->copy()->subDays(365)->startOfDay();
+                $end = $now->endOfDay();
+                break;
+            case 'MTD':
+                $start = $now->copy()->startOfMonth();
+                $end = $now->endOfDay();
+                break;
+            case 'QTD':
+                $start = $now->copy()->firstOfQuarter();
+                $end = $now->endOfDay();
+                break;
+            case 'YTD':
+                $start = $now->copy()->startOfYear();
+                $end = $now->endOfDay();
+                break;
+            default:
+                // Default to the last 30 days if no valid range is provided
+                $start = $now->copy()->subDays(30)->startOfDay();
+                $end = $now->endOfDay();
+                break;
+        }
+    
         $agribusinessCount = Purchase::whereHas('user', function ($query) {
             $query->whereNotNull('agribusiness_id');
         })
@@ -33,8 +68,8 @@ class CooperativesTransactes extends Value
         ->whereBetween('purchases.created_at', [$start, $end])
         ->distinct('users.agribusiness_id')
         ->count('users.agribusiness_id');
-
-        return $this->result($agribusinessCount);    
+    
+        return $this->result($agribusinessCount);
     }
 
     /**
