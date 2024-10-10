@@ -4,7 +4,7 @@ namespace App\Nova\Metrics;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Metrics\Value;
-use App\Models\Transaction;
+use App\Models\Purchase;
 
 class ProducteursTransactes extends Value
 {
@@ -16,7 +16,7 @@ class ProducteursTransactes extends Value
      */
     public function calculate(NovaRequest $request)
     {
-        $query = Transaction::distinct('farmer_id');
+        $query = Purchase::distinct('farmer_id');
     
         return $this->count($request, $query);    
     }
