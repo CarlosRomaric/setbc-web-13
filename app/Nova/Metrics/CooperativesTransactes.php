@@ -6,6 +6,7 @@ use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Metrics\Value;
 use Carbon\Carbon;
 use App\Models\Purchase;
+use Log;
 
 class CooperativesTransactes extends Value
 {
@@ -17,9 +18,12 @@ class CooperativesTransactes extends Value
      */
     public function calculate(NovaRequest $request)
     {
+        Log::info("date-time-request");
         // Determine the start and end dates based on the range
         $start = Carbon::parse($request->rangeStart);
+        Log::info($start);
         $end = Carbon::parse($request->rangeEnd);
+        Log::info($end);
 
         $agribusinessCount = Purchase::whereHas('user', function ($query) {
             $query->whereNotNull('agribusiness_id');
