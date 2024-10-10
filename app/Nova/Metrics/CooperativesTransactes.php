@@ -5,6 +5,7 @@ namespace App\Nova\Metrics;
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Metrics\Value;
 use Carbon\Carbon;
+use App\Models\Purchase;
 
 class CooperativesTransactes extends Value
 {
