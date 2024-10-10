@@ -18,6 +18,7 @@ class CooperativesTransactes extends Value
      */
     public function calculate(NovaRequest $request)
     {
+        Log::info($request->all());
         // Get the timezone from the request or default to 'UTC' if not set
         $timezone = $request->get('timezone', 'UTC');
     
