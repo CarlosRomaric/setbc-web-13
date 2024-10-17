@@ -116,6 +116,19 @@ class ExportExcelCooperative extends Command
             $obj['volume_chargements'] = $chargementVolume;
             $obj['dr'] = $agribusiness->delegation->delegation_name;
 
+            $totalUniqueFarmers = 0;
+
+            Purchase::where('created_at', '>=', $starting_date)
+                ->whereIn('user_id', $delegueUsers)
+                ->chunk(1000, function ($purchases) use (&$totalUniqueFarmers) {
+                    $uniqueFarmers = $purchases->pluck('farmer_id')->unique();
+                    $totalUniqueFarmers += $uniqueFarmers->count();
+                });
+                
+            $obj['producteurs_unique'] = $totalUniqueFarmers;
+
+
+
             $coopUsers = User::where('agribusiness_id', $agribusiness->id)
             ->whereIn('type', ['COOPERATIVE','COOPERATIVE-SUPERVISEUR'])
             ->pluck('id');
@@ -138,17 +151,6 @@ class ExportExcelCooperative extends Command
                     $obj['pos'] += $rechargement->amount;
                 }
             }
-
-            $totalUniqueFarmers = 0;
-
-            Purchase::where('created_at', '>=', $starting_date)
-                ->whereIn('user_id', $delegueUsers)
-                ->chunk(1000, function ($purchases) use (&$totalUniqueFarmers) {
-                    $uniqueFarmers = $purchases->pluck('farmer_id')->unique();
-                    $totalUniqueFarmers += $uniqueFarmers->count();
-                });
-                
-            $obj['producteurs_unique'] = $totalUniqueFarmers;
             
             // Write the data row to the CSV file
             fputcsv($file, $obj);
