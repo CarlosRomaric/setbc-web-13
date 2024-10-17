@@ -63,7 +63,9 @@ class ExportExcelCooperative extends Command
             'Nombre de chargements constitués',
             'Volume chargements constitués (Kg)',
             'DR',
-            'Producteurs unique'
+            'Producteurs unique',
+            'Bank',
+            'POS'
         ]);
 
         // Start the progress bar
