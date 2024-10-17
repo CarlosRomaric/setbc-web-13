@@ -121,7 +121,7 @@ class ExportExcelCooperative extends Command
             ->pluck('id');
 
             $obj['bank'] = 0;
-            $obj['post'] = 0;
+            $obj['pos'] = 0;
             
             // Retrieve the data for both 'BANQUE' and 'POS' types in a single query
             $rechargements = Rechargement::where('created_at', '>=', $starting_date)
