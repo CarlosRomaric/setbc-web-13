@@ -7,6 +7,8 @@ use App\Models\Agribusiness;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Chargement;
+use App\Models\Rechargement;
+
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
@@ -43,7 +45,7 @@ class ExportExcelCooperative extends Command
      */
     public function handle()
     {
-        $starting_date = "2023-06-01 00:00:00";
+        $starting_date = "2024-10-01 00:00:00";
 
         $agribusinesses = Agribusiness::all();
 
@@ -101,7 +103,7 @@ class ExportExcelCooperative extends Command
             $chargementCount = 0;
             $chargementVolume = 0;
 
-            Chargement::whereIn('user_id', $adgUsers)
+            Chargement::where('created_at', '>=', $starting_date)->whereIn('user_id', $adgUsers)
                 ->where('status', 'Terminé')
                 ->chunk(1000, function ($chargements) use (&$chargementCount, &$chargementVolume) {
                     $chargementCount += $chargements->count();
@@ -111,6 +113,24 @@ class ExportExcelCooperative extends Command
             $obj['chargements'] = $chargementCount;
             $obj['volume_chargements'] = $chargementVolume;
             $obj['dr'] = $agribusiness->delegation->delegation_name;
+
+            $coopUsers = User::where('agribusiness_id', $agribusiness->id)
+            ->whereIn('type', ['COOPERATIVE','COOPERATIVE-SUPERVISEUR'])
+            ->pluck('id');
+
+            $rechargement_bank = Rechargement::where('created_at', '>=', $starting_date)->whereIn('user_id',$coopUsers)
+                ->where('type','BANQUE')
+                ->where('status','TOP UP DONE')
+                ->sum('amount');
+
+            $obj['bank'] = $rechargement_bank;
+
+            $rechargement_pos = Rechargement::where('created_at', '>=', $starting_date)->whereIn('user_id',$coopUsers)
+            ->where('type','POS')
+            ->where('status','TOP UP DONE')
+            ->sum('amount');
+
+            $obj['pos'] = $rechargement_pos;
 
             $totalUniqueFarmers = 0;
 
