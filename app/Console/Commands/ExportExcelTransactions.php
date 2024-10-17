@@ -40,7 +40,7 @@ class ExportExcelTransactions extends Command
      */
     public function handle()
     {
-        $starting_date = "2023-06-01 00:00:00";
+        $starting_date = "2024-10-01 00:00:00";
 
         // Define the CSV file path
         $csvFilePath = storage_path('transactions.csv');
