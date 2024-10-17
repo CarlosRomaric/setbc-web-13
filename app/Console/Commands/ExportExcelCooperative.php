@@ -120,19 +120,26 @@ class ExportExcelCooperative extends Command
             ->whereIn('type', ['COOPERATIVE','COOPERATIVE-SUPERVISEUR'])
             ->pluck('id');
 
-            $rechargement_bank = Rechargement::where('created_at', '>=', $starting_date)->whereIn('user_id',$coopUsers)
-                ->where('type','BANQUE')
-                ->where('status','TOP UP DONE')
-                ->sum('amount');
-
-            $obj['bank'] = $rechargement_bank;
-
-            $rechargement_pos = Rechargement::where('created_at', '>=', $starting_date)->whereIn('user_id',$coopUsers)
-            ->where('type','POS')
-            ->where('status','TOP UP DONE')
-            ->sum('amount');
-
-            $obj['pos'] = $rechargement_pos;
+            $obj = [
+                'bank' => 0,
+                'pos' => 0,
+            ];
+            
+            // Retrieve the data for both 'BANQUE' and 'POS' types in a single query
+            $rechargements = Rechargement::where('created_at', '>=', $starting_date)
+                ->whereIn('user_id', $coopUsers)
+                ->where('status', 'TOP UP DONE')
+                ->whereIn('type', ['BANQUE', 'POS']) // Filter by both 'BANQUE' and 'POS' types
+                ->get();
+            
+            // Iterate through the retrieved data and sum based on the type
+            foreach ($rechargements as $rechargement) {
+                if ($rechargement->type == 'BANQUE') {
+                    $obj['bank'] += $rechargement->amount;
+                } elseif ($rechargement->type == 'POS') {
+                    $obj['pos'] += $rechargement->amount;
+                }
+            }
 
             $totalUniqueFarmers = 0;
 
