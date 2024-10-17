@@ -120,10 +120,8 @@ class ExportExcelCooperative extends Command
             ->whereIn('type', ['COOPERATIVE','COOPERATIVE-SUPERVISEUR'])
             ->pluck('id');
 
-            $obj = [
-                'bank' => 0,
-                'pos' => 0,
-            ];
+            $obj['bank'] = 0;
+            $obj['post'] = 0;
             
             // Retrieve the data for both 'BANQUE' and 'POS' types in a single query
             $rechargements = Rechargement::where('created_at', '>=', $starting_date)
