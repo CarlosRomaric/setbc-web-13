@@ -52,38 +52,44 @@ class DebiterDelegue extends ModalComponent
 
     public function denied()
     {
-    	$this->amount = str_replace(' ','',$this->amount);
-       	$result = $this->user->DebitUser($this->token,$this->user,$this->amount);
+        if($this->solde > $this->amount){
+            $this->amount = str_replace(' ','',$this->amount);
+            $result = $this->user->DebitUser($this->token,$this->user,$this->amount);
 
-    	if(! $result){
-	           $this->alert('warning', 'API temporairement indisponible.');
-        } else {
+            if(! $result){
+                $this->alert('warning', 'API temporairement indisponible.');
+            } else {
 
-        	if ($result->status) {
+                if ($result->status) {
 
-                /**
-                 * ajout dans la table des operations
-                 */
+                    /**
+                     * ajout dans la table des operations
+                     */
 
-                $operations = new OperationsDelegate();
-                $operations->libelle = 'DEBIT';
-                $operations->initiator_id = auth()->user()->id;
-                $operations->delegue_id = $this->user->id;
-                $operations->amount = $this->amount;
-                $operations->save();
+                    $operations = new OperationsDelegate();
+                    $operations->libelle = 'DEBIT';
+                    $operations->initiator_id = auth()->user()->id;
+                    $operations->delegue_id = $this->user->id;
+                    
+                    $operations->amount = $this->amount;
+                    $operations->save();
 
-            	$this->alert('success', 'Débit effectué avec succès.');
-	            $this->closeModal();
+                    $this->alert('success', 'Débit effectué avec succès.');
+                    $this->closeModal();
 
-            	$this->emit('refreshList');
+                    $this->emit('refreshList');
 
-            	$sms = new OSms();
-            	$sms->getTokenFromConsumerKey();
-            	$sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "Votre compte à été  débité de $this->amount FCFA [SETBC]");
-	       	} else {
-	        	$this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
+                    $sms = new OSms();
+                    $sms->getTokenFromConsumerKey();
+                    $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "Votre compte à été  débité de $this->amount FCFA [SETBC]");
+                } else {
+                    $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
+                }
             }
+        }else{
+            $this->alert('warning','Le montant à débiter est doit solde de la coopérative');
         }
+    	
     }
 
     public function cancelled()

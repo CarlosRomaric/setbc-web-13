@@ -123,34 +123,61 @@ class RechargerDelegue extends ModalComponent
         }
     }
 
+    private function agribusinessSolde()
+    {
+        $users = auth()->user();
+        $object_solde = $users->getSolde();
+
+        if (!$object_solde) {
+            return "Solde indisponible";
+        }
+
+    	if (is_array($object_solde->object)) {
+        	foreach ($object_solde->object as $data) {
+        		if ($data->isManager) {
+            		return format_amount($data->balance);
+            	}
+        	}
+        }
+
+    	return 0;
+    }
+
+
+
     public function save()
     {
         $this->validate();
          $this->loading = true;
          $this->amount= str_replace(' ', '', $this->amount);
+         $agribusiness_solde = $this->agribusinessSolde();
+        if($this->amount > $this->agribusiness_solde){
+            if((int)$this->amount < 5000){
+                $this->montantMin = true;
+             }else{
+                $this->montantMin = false;
+             }
+    
+             //dd($this->amount);
+             $this->amount = format_amount($this->amount);
+    
+    
+             $this->alert('warning', 'Vous êtes sur le point de recharger '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
+                'showDenyButton' => true,
+                'denyButtonText' => 'Confirmer',
+                'showCancelButton' => true,
+                'cancelButtonText' => 'Annuler',
+                'onDenied' => 'denied',
+                'onDismissed' => 'cancelled',
+                'timer' => 30000,
+            ]);
+    
+            //sleep(5);
+            $this->loading = false;
+        }else{
+            $this->alert('warning','Le montant à recharger est supérieur au solde de la coopérative veuillez vous approvisionner en monnaie électronique pour recharger le délégué');
+        }
 
-         if((int)$this->amount < 5000){
-            $this->montantMin = true;
-         }else{
-            $this->montantMin = false;
-         }
-
-         //dd($this->amount);
-         $this->amount = format_amount($this->amount);
-
-
-         $this->alert('warning', 'Vous êtes sur le point de recharger '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
-            'showDenyButton' => true,
-            'denyButtonText' => 'Confirmer',
-            'showCancelButton' => true,
-            'cancelButtonText' => 'Annuler',
-            'onDenied' => 'denied',
-            'onDismissed' => 'cancelled',
-            'timer' => 30000,
-        ]);
-
-        //sleep(5);
-        $this->loading = false;
 
     }
 
