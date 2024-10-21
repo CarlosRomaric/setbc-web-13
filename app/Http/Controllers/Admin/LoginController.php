@@ -380,11 +380,13 @@ class LoginController extends Controller
             ];
 
         $messages = [
-            'oldPassword.required'=>'Le mot de passe actuel est obligatoire'
+            'oldPassword.required'=>'Le mot de passe actuel est obligatoire',
+            'password.min'=>"Votre mot de passe doit contenir au moins 8 caractères. Veuillez réessayer",
+            "password.confirmed"=>"Les nouveaux mots de passe saisis ne correspondent pas. Veuillez réessayer."
         ];
 
         // Valider les entrées
-        $request->validate($rules);
+        $request->validate($rules, $messages);
 
 
         $user = User::find(auth()->user()->id);
