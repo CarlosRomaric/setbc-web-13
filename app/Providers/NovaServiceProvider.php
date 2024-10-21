@@ -15,7 +15,14 @@ use App\Nova\Metrics\PurchaseSum;
 use App\Nova\Metrics\SumRechargement;
 use App\Nova\Metrics\RechargementBank;
 use App\Nova\Metrics\PaiementFailed;
-
+use App\Nova\Metrics\NombreRechargementBanque;
+use App\Nova\Metrics\NombreRechargementPOS;
+use App\Nova\Metrics\NombreRechargementBanqueValides;
+use App\Nova\Metrics\MontantRechargeBank;
+use App\Nova\Metrics\MontantRechargePOS;
+use App\Nova\Metrics\ProducteursTransactes;
+use App\Nova\Metrics\CooperativesTransactes;
+use App\Nova\Metrics\MontantEspeces;
 
 class NovaServiceProvider extends NovaApplicationServiceProvider
 {
@@ -73,7 +80,15 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             new NewPurchases,
             new PurchaseSum,
             new SumRechargement,
-            new PaiementFailed
+            new PaiementFailed,
+            new NombreRechargementBanque,
+            new NombreRechargementPOS,
+            new NombreRechargementBanqueValides,
+            new MontantRechargeBank,
+            new MontantRechargePOS,
+            new ProducteursTransactes,
+            new CooperativesTransactes,
+            new MontantEspeces
         ];
     }
 
