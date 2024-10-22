@@ -40,7 +40,8 @@ class UpdateKYCStatus extends Command
      */
     public function handle()
     {
-        $filePath = storage_path('t_customers.csv');
+        $filePath = storage_path('producteurs_sans_kyc.csv');
+
         if (!file_exists($filePath)) {
             $this->error("File not found: $filePath");
             return 1;
@@ -62,23 +63,29 @@ class UpdateKYCStatus extends Command
             }
 
             try {
-                $phone = str_replace('+225', '', $row[1]);
-                $farmer = Farmer::where('phone', $phone)->first();
-                
+                // $phone = str_replace('+225', '', $row[4]);
+                $matricule = $row[1];
+                $farmer = Farmer::where('identifier', $matricule)->first();
+
                 if ($farmer) {
-                    $farmer->kyc = 0;
+
+                    $farmer->kyc = -1;
                     $farmer->save();
-                    $this->info("Updated KYC for phone: $phone");
+                    $this->info("Updated KYC for matricule: $matricule");
+
                 } else {
-                    Log::warning("Farmer not found for phone: $phone");
+                    Log::warning("Farmer not found for matricule: $matricule");
                 }
+
             } catch (\Exception $e) {
+                dd($e->getMessage());
                 $fail++;
                 Log::error('Failed to update KYC for row: ' . implode(';', $row) . ' Error: ' . $e->getMessage());
             }
         }
 
         $this->info('KYC update completed.');
+
         if ($fail > 0) {
             $this->warn("$fail records failed to update.");
         }
