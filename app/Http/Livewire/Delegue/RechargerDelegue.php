@@ -11,7 +11,7 @@ use App\Models\OperationsDelegate;
 use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-
+use Log;
 class RechargerDelegue extends ModalComponent
 {
     use LivewireAlert;
