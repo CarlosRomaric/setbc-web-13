@@ -154,7 +154,7 @@ class RechargerDelegue extends ModalComponent
         Log::info("------Values:-----------");
         Log::info($this->amount);
         Log::info($agribusiness_solde);
-        if($this->amount > $agribusiness_solde){
+        if((int)$this->amount <= int($agribusiness_solde)){
 
             if((int)$this->amount < 5000){
                 $this->montantMin = true;
