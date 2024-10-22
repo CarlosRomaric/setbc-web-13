@@ -151,7 +151,9 @@ class RechargerDelegue extends ModalComponent
          $this->loading = true;
          $this->amount= str_replace(' ', '', $this->amount);
          $agribusiness_solde = $this->agribusinessSolde();
-
+        Log::info("------Values:-----------");
+        Log::info($this->amount);
+        Log::info($agribusiness_solde);
         if($this->amount > $agribusiness_solde){
 
             if((int)$this->amount < 5000){
