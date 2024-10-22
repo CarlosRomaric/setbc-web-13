@@ -135,7 +135,7 @@ class RechargerDelegue extends ModalComponent
     	if (is_array($object_solde->object)) {
         	foreach ($object_solde->object as $data) {
         		if ($data->isManager) {
-            		return format_amount($data->balance);
+            		return $data->balance;
             	}
         	}
         }
@@ -151,7 +151,9 @@ class RechargerDelegue extends ModalComponent
          $this->loading = true;
          $this->amount= str_replace(' ', '', $this->amount);
          $agribusiness_solde = $this->agribusinessSolde();
+
         if($this->amount > $agribusiness_solde){
+
             if((int)$this->amount < 5000){
                 $this->montantMin = true;
              }else{
