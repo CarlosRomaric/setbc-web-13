@@ -104,7 +104,7 @@ class DebiterDelegue extends ModalComponent
     	$this->amount = str_replace(' ','',$this->amount);
         $this->loading = true;
 
-        $this->amount = format_amount($this->amount);
+        // $this->amount = format_amount($this->amount);
         $this->loading = true;
 
         if ($this->solde == 0) {
@@ -112,7 +112,7 @@ class DebiterDelegue extends ModalComponent
             return;
         }
 
-        if ($this->solde < $this->amount) {
+        if ( (int)$this->solde < (int)$this->amount) {
             $this->alert('warning', 'Le montant à débiter est supérieur au solde du délégué');
             return;
         }
