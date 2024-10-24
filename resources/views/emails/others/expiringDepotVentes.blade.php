@@ -124,7 +124,7 @@
                                     <td class="content-block">
                                         Bonjour {{ $user->firstname }} {{ $user->lastname }},
                                         <br/>
-                                        Nous vous informons que le dépôt-vente  de la coopérative, <strong>{{ $agribusiness->name }}</strong>, d'un montant {{ $montant }} FCFA, à régler au producteur {{ ($producteur) ? "$producteur->firstname  $producteur->lastname":"NA" }} matricule: {{ $producteur->identifier }}, arrive à échéance le <strong>{{ $dueDate }}</strong>.
+                                        Nous vous informons que le dépôt-vente  de la coopérative, <strong>{{ $agribusiness->name }}</strong>, d'un montant  de {{ $montant }} FCFA, à régler au producteur {{ ($producteur) ? "$producteur->firstname  $producteur->lastname":"NA" }} matricule: {{ $producteur->identifier }}, arrive à échéance le <strong>{{ $dueDate }}</strong>.
                                         <br/>
                                         Nous vous remercions de bien vouloir procéder au règlement de cette transaction dans le respect des délais.
                                         Cordialement,
