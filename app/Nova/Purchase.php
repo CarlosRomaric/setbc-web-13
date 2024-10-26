@@ -117,7 +117,9 @@ class Purchase extends Resource
 
             Text::make('Updated At')->sortable()->hideFromIndex(),
             HasMany::make('PurchaseItems'),
-            HasMany::make('PaiementFaileds')
+            HasMany::make('PaiementFaileds'),
+            HasMany::make('DepotVentes')
+
         ];
     }
 
