@@ -37,6 +37,10 @@ class DepotVente extends Resource
 
     public static $group = 'Achats';
 
+    /**
+     * Eager load relationships to prevent N+1 queries.
+     */
+    public static $with = ['agribusiness', 'farmer', 'purchase'];
 
     /**
      * Get the fields displayed by the resource.
@@ -49,21 +53,21 @@ class DepotVente extends Resource
         return [
             ID::make('ID', 'id')->sortable(),
             
-            BelongsTo::make('Agribusiness'),
-
-            BelongsTo::make('farmer'),
-    
-            BelongsTo::make('purchase'),
+            BelongsTo::make('Agribusiness')->nullable(),
+            BelongsTo::make('Farmer')->nullable(),
+            BelongsTo::make('Purchase')->nullable(),
     
             Text::make('Due Date', 'due_date')
                 ->sortable()
                 ->rules('required', 'date'),
     
             Text::make('Created At', 'created_at')
-            ->sortable()
-            ->displayUsing(function ($createdAt) {
-                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
-            }),
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return cache()->rememberForever('created_at_' . $createdAt, function () use ($createdAt) {
+                        return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                    });
+                }),
     
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()
