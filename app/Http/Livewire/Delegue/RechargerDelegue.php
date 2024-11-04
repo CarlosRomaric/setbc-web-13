@@ -179,7 +179,7 @@ class RechargerDelegue extends ModalComponent
             //sleep(5);
             $this->loading = false;
         }else{
-            $this->alert('warning','Le montant à recharger est supérieur au solde de la coopérative veuillez vous approvisionner en monnaie électronique pour recharger le délégué');
+            $this->alert('warning','Solde insuffisant pour effectuer ce rechargement. Veuillez approvisionner votre compte en monnaie électronique ou réduire le montant à recharger.');
         }
 
 
