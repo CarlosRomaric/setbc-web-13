@@ -39,7 +39,7 @@ class PreventSameRequestDepotVente
         $codes = array_column($weight,'code');
         sort($codes);
         $codesStr = implode(',',$codes);
-
+        Log::info("codesStr: ".$codesStr);
         // Determine the DBMS and adjust the query accordingly
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
         $dbms = 'mysql';
