@@ -167,7 +167,7 @@ class DepotventeController extends Controller
             'reference' => $reference,
             'farmer_id' => $request->get('farmer_id'),
             'user_id' => $user->id,
-            'amount_push' => $amountPush,
+            'amount_push' => 0, //value should be 0 because it is a depot vente
             'latitude' => $request->get('latitude'),
             'longitude' => $request->get('longitude'),
             'origin' => 'ONLINE',
