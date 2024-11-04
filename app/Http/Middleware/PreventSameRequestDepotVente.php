@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\Farmer;
 use Log;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class PreventSameRequestDepotVente
 {
@@ -22,37 +23,76 @@ class PreventSameRequestDepotVente
      */
     public function handle(Request $request, Closure $next)
     {
+
         Log::info("Received at: ". Carbon::now());
         $ref = $this->generateRef($request);
         $request['id'] = $ref;
         $randomNumber = mt_rand(1, 99) / 100;
         usleep($randomNumber*100000);
-        $key = $request->input('farmer_id').':'.$request->input('id');
-        $maxRequests = 1; // Adjust as needed
-        $expirationSeconds = 43200; // Adjust as needed
+        $userId = auth()->user()->id;
+        $farmerId = $request->input('farmer_id');
+        $weight = $request->input('weights');
+        if(is_string($weight))
+        {
+            $weight = json_decode($weight,true);
+        }
+        $codes = array_column($weight,'code');
+        sort($codes);
+        $codesStr = implode(',',$codes);
 
-        $obj = json_encode([
-            'farmer_id'=>$request->input('farmer_id'),
-            'amount_push'=>$request->input('amount'),
-            'speculation_name'=>$request->input('speculation_name'),
-            'weights'=>$request->input('weights'),
-        ]);
-        
-
-        if (Redis::exists($key)) {
-            $stored_key = Redis::get($key);
-            if($obj == $stored_key)
-            {
-                $this->sendEmail($request);
-                return response()->json(['error' => 'Too Many Requests'], 429);
-            }else{
-                Redis::set($key, $obj, 'EX', $expirationSeconds);
-            }
+        // Determine the DBMS and adjust the query accordingly
+        $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
+        $dbms = 'mysql';
+        if ($dbms === 'sqlserver') {
+            // MySQL raw query
+            $exists = DB::select(DB::raw("
+                SELECT p.id AS purchase_id
+                FROM purchases p
+                JOIN purchase_items pi ON p.id = pi.purchase_id
+                WHERE p.user_id = :userId
+                AND p.farmer_id = :farmerId
+                GROUP BY p.id
+                HAVING GROUP_CONCAT(pi.code ORDER BY pi.code) = :codesStr
+                LIMIT 100
+            "), [
+                'userId' => $userId,
+                'farmerId' => $farmerId,
+                'codesStr' => $codesStr
+            ]);
         } else {
-            Redis::set($key, $obj, 'EX', $expirationSeconds);
+            // SQL Server raw query
+            $exists = DB::select(DB::raw("
+                WITH AggregatedPurchases AS (
+                    SELECT p.id AS purchase_id,
+                           STRING_AGG(pi.code, ',') WITHIN GROUP (ORDER BY pi.code) AS items_codes
+                    FROM purchases p
+                    JOIN purchase_items pi ON p.id = pi.purchase_id
+                    WHERE p.user_id = :userId
+                    AND p.farmer_id = :farmerId
+                    GROUP BY p.id
+                )
+                SELECT purchase_id
+                FROM AggregatedPurchases
+                WHERE items_codes = :codesStr
+            "), [
+                'userId' => $userId,
+                'farmerId' => $farmerId,
+                'codesStr' => $codesStr
+            ]);
+        }
+
+
+        Log::info("exists");
+        Log::info(json_encode($exists));
+
+
+        if (!empty($exists) && sizeof($weight)>1) {
+            $this->sendEmail($request);
+            return response()->json(['error' => 'Too Many Requests'], 200);
         }
 
         return $next($request);
+   
 
     }
 
