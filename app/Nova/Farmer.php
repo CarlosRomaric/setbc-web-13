@@ -58,7 +58,18 @@ class Farmer extends Resource
             ID::make(__('ID'), 'id')->sortable(),
             Text::make('Identifier')->sortable(),
             QrCode::make('QR')->value($this->identifier)->exceptOnForms(),
-            Text::make('kyc')->sortable(),
+            Text::make('kyc')->displayUsing(function ($kyc) {
+                switch ($kyc) {
+                    case 1:
+                        return "<span style='color: green;'>&#10004;</span>"; // Green check mark
+                    case -1:
+                        return "<span style='color: red;'>&#10008;</span>"; // Red X mark
+                    case 0:
+                        return "<span style='color: grey;'>&#11044;</span>"; // Grey filled circle
+                    default:
+                        return $kyc; // Default case to display the raw value
+                }
+            })->asHtml()->sortable(),
             Text::make('Matricule Fixed')->nullable(),
             Text::make('Lastname')->sortable(),
     
