@@ -51,9 +51,11 @@ class DebiterDelegue extends ModalComponent
 	}
 
     public function denied()
-    {
-        if($this->solde > $this->amount){
-            $this->amount = str_replace(' ','',$this->amount);
+    {  
+        $this->amount = str_replace(' ','',$this->amount);
+        $this->solde = str_replace(' ','',$this->solde);
+
+        if($this->solde >= $this->amount){
             $result = $this->user->DebitUser($this->token,$this->user,$this->amount);
 
             if(! $result){
