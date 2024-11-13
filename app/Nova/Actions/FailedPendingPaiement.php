@@ -24,13 +24,10 @@ class FailedPendingPaiement extends Action
      */
     public function handle(ActionFields $fields, Collection $models)
     {
-        foreach($models as $model)
-        {
-            if(is_null($model->status) || $model->status=='IMPAYE')
-            {
+        foreach ($models as $model) {
+            if (is_null($model->status) || $model->status == 'IMPAYE') {
                 $failed_payment = PaiementFailed::whereReference($model->reference)->get()->first();
-                if(is_null($failed_payment))
-                {
+                if (is_null($failed_payment)) {
                     $failed_payment = new PaiementFailed();
                     $failed_payment->reference = $model->reference;
                     $failed_payment->pos_id = $model->user->agribusiness->pos_id;
@@ -38,15 +35,21 @@ class FailedPendingPaiement extends Action
                     $failed_payment->receiver = $model->farmer->phone;
                     $failed_payment->user_id = $model->user->id;
                     $failed_payment->status = 'IMPAYE';
-                    $failed_payment->type=$model->type;
+                    $failed_payment->type = $model->type;
                 }
 
                 $failed_payment->amount = $fields->push;
                 $failed_payment->save();
-                $model->amount_push=$fields->push;
-                $model->cash_amount=$fields->espece;
+                $model->amount_push = $fields->push;
+                $model->cash_amount = $fields->espece;
                 $model->status = 'IMPAYE';
                 $model->save();
+
+                //check if the purchase has a depot vente
+                if ($model->depotvente) {
+                    $depotvente = $model->depotvente;
+                    $depotvente->delete();
+                }
 
             }
 
