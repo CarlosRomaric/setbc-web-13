@@ -33,7 +33,10 @@ class Farmer extends Resource
      * @var array
      */
     public static $search = [
-        'identifier','firstname','lastname','phone',
+        'identifier',
+        'firstname',
+        'lastname',
+        'phone',
     ];
 
     public static function label()
@@ -48,10 +51,10 @@ class Farmer extends Resource
      * @return array
      */
 
-     public function title()
-     {
-         return $this->firstname . ' '.$this->lastname;
-     }
+    public function title()
+    {
+        return $this->firstname . ' ' . $this->lastname;
+    }
     public function fields(Request $request)
     {
         return [
@@ -72,47 +75,47 @@ class Farmer extends Resource
             })->asHtml()->sortable(),
             Text::make('Matricule Fixed')->nullable(),
             Text::make('Lastname')->sortable(),
-    
+
             Text::make('Firstname')->sortable(),
-    
+
             Text::make('Civility')->nullable(),
-    
+
             Text::make('Phone')
-            ->displayUsing(function ($phoneNumber) {
-                // Check if the phone number starts with "99"
-                $color = (strpos($phoneNumber, '99') === 0) ? 'grey' : 'black';
-                return "<span style='color: {$color};'>{$phoneNumber}</span>";
-            })->asHtml(),
-    
+                ->displayUsing(function ($phoneNumber) {
+                    // Check if the phone number starts with "99"
+                    $color = (strpos($phoneNumber, '99') === 0) ? 'grey' : 'black';
+                    return "<span style='color: {$color};'>{$phoneNumber}</span>";
+                })->asHtml(),
+
             Text::make('Other Phone')->sortable()->nullable(),
-    
+
             Text::make('Older Phone')->sortable()->nullable(),
-    
+
             Text::make('Sub Prefecture')->sortable()->nullable(),
-    
+
             Text::make('Birthday')
-            ->displayUsing(function ($createdAt) {
-                return Carbon::parse($createdAt)->format('d/m/Y');
-            })
-            ->sortable()->nullable(),
-    
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y');
+                })
+                ->sortable()->nullable(),
+
             Text::make('Birth Place')->sortable()->nullable(),
-    
+
             Text::make('Residence')->sortable()->nullable(),
-    
-            BelongsTo::make('DelegationRegional','delegationRegional')->sortable()->nullable(),
-    
-            // BelongsTo::make('Departement','departement'),
-            
+
+            BelongsTo::make('DelegationRegional', 'delegationRegional')->sortable()->nullable(),
+
+            BelongsTo::make('Departement', 'departement'),
+
             Text::make('Created At', 'created_at')
-            ->sortable()
-            ->displayUsing(function ($createdAt) {
-                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
-            }),
-    
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
+
             Text::make('Updated At')
-            ->hideFromIndex()
-            ->sortable(),
+                ->hideFromIndex()
+                ->sortable(),
             HasMany::make('Purchase')
         ];
     }
