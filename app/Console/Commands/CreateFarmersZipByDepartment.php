@@ -44,14 +44,14 @@ class CreateFarmersZipByDepartment extends Command
         $departmentDr = $department->delegation_id;
         $departments = Departement::where('delegation_id', $departmentDr)->pluck('name')->toArray();
 
-        $farmers = Farmer::whereHas('departement', function($query) use($departments) {
+        $farmers = Farmer::whereHas('departementRelation', function ($query) use ($departments) {
             $query->whereIn('name', $departments);
         })->get();
 
-        $dr = Delegation::where('identifier',$departmentDr)->get()->first();
+        $dr = Delegation::where('identifier', $departmentDr)->get()->first();
         $delegationName = $dr->delegation_name;
         (new CreateZipFileFromQuery())->run($farmers, $delegationName, "zip-files/farmers");
         $this->info("Farmers of $delegationName zipped file was created successfully.");
     }
-    
-} 
+
+}
