@@ -34,10 +34,6 @@ class Farmer extends Model
         return isset($data[0]) ? $data[0]->quota + 0 : 0;
     }
 
-    public function department()
-    {
-        return $this->belongsTo(Departement::class, 'departement', 'name');
-    }
 
     public function departement()
     {
