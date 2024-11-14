@@ -35,7 +35,7 @@ class Farmer extends Model
     }
 
 
-    public function departement()
+    public function departementRelation()
     {
         return $this->belongsTo(Departement::class, 'departement', 'name');
     }
