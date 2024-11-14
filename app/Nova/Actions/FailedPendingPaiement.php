@@ -9,7 +9,9 @@ use Illuminate\Support\Collection;
 use Laravel\Nova\Actions\Action;
 use Laravel\Nova\Fields\ActionFields;
 use App\Models\PaiementFailed;
+use App\Models\DepotVente;
 use Laravel\Nova\Fields\Text;
+use Log;
 
 class FailedPendingPaiement extends Action
 {
@@ -45,10 +47,16 @@ class FailedPendingPaiement extends Action
                 $model->status = 'IMPAYE';
                 $model->save();
 
+
+                $depotvente = DepotVente::where('purchase_id', $model->id)->first();
+
                 //check if the purchase has a depot vente
-                if ($model->depotvente) {
-                    $depotvente = $model->depotvente;
-                    $depotvente->delete();
+                if (!is_null($depotvente)) {
+                    $result = $depotvente->delete();
+                    Log::info("after deleting depot vente");
+                    Log::info($result);
+                } else {
+                    Log::info("no depot vente");
                 }
 
             }
