@@ -107,7 +107,7 @@ class Farmer extends Resource
 
             // Text::make('Departement')->sortable()->nullable(),
 
-            BelongsTo::make('Departement', 'departement'),
+            // BelongsTo::make('Departement', 'departement'),
 
             Text::make('Created At', 'created_at')
                 ->sortable()
