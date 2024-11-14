@@ -15,7 +15,7 @@ class Farmer extends Model
 
     public function delegationRegional()
     {
-        return $this->belongsTo(Delegation::class,'delegation','delegation_name');
+        return $this->belongsTo(Delegation::class, 'delegation', 'delegation_name');
     }
 
     public function quotaFarmers()
@@ -31,17 +31,17 @@ class Farmer extends Model
             ->where('year_id', '=', $year->id)
             ->get();
 
-        return isset($data[0]) ? $data[0]->quota+0 : 0;
+        return isset($data[0]) ? $data[0]->quota + 0 : 0;
     }
 
     public function department()
     {
-        return $this->belongsTo(Departement::class,'departement','name');
+        return $this->belongsTo(Departement::class, 'departement', 'name');
     }
 
     public function departement()
     {
-        return $this->belongsTo(Departement::class,'departement','name');
+        return $this->belongsTo(Departement::class, 'departement', 'name');
     }
 
     public function buyer()
@@ -61,11 +61,11 @@ class Farmer extends Model
 
     public function farmer_amount()
     {
-       $amount = 0;
+        $amount = 0;
 
-       foreach($this->purchase()->get() as $purchase):
+        foreach ($this->purchase()->get() as $purchase):
 
-            foreach($purchase->purchaseItems()->get() as $purchaseItem):
+            foreach ($purchase->purchaseItems()->get() as $purchaseItem):
 
                 $amount += $purchaseItem->amount;
 
@@ -78,11 +78,11 @@ class Farmer extends Model
 
     public function farmer_amount_current_year()
     {
-       $amount = 0;
-	   $year = new Year;
-       foreach($year->where('state','=', 1)->first()->purchases()->get() as $purchase):
+        $amount = 0;
+        $year = new Year;
+        foreach ($year->where('state', '=', 1)->first()->purchases()->get() as $purchase):
 
-            foreach($purchase->purchaseItems()->get() as $purchaseItem):
+            foreach ($purchase->purchaseItems()->get() as $purchaseItem):
 
                 $amount += $purchaseItem->amount;
 
@@ -95,34 +95,35 @@ class Farmer extends Model
 
     public function totalAmount()
     {
-       return $this->purchase()->with('purchaseItems')->get()
-            ->reduce(function($total, $item) {
-                return $total + ($item->purchaseItems->reduce(function($t, $data) { return $t + $data->amount; }, 0));
+        return $this->purchase()->with('purchaseItems')->get()
+            ->reduce(function ($total, $item) {
+                return $total + ($item->purchaseItems->reduce(function ($t, $data) {
+                    return $t + $data->amount; }, 0));
             }, 0);
     }
 
     public function totalPushAmount()
     {
         return $this->purchase()->with('purchaseItems')->get()
-            ->reduce(function($total, $item) {
+            ->reduce(function ($total, $item) {
                 return $total + $item->amount_push;
             }, 0);
     }
 
     public function totalAmountQuery($id)
     {
-       $farmer = Farmer::find($id);
+        $farmer = Farmer::find($id);
 
         return $farmer->purchases->reduce(function ($total, $purchase) {
             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->amount;
-                }, 0));
+                return $t + $item->amount;
+            }, 0));
         }, 0);
     }
 
     public function totalCashQuery($id)
     {
-       $farmer = Farmer::find($id);
+        $farmer = Farmer::find($id);
 
         return $farmer->purchases->reduce(function ($total, $purchase) {
             return $total + $purchase->cash_amount;
@@ -138,11 +139,11 @@ class Farmer extends Model
     {
         $farmer = Farmer::find($id);
 
-         return $farmer->purchases->reduce(function ($total, $purchase) {
-             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                     return $t + $item->weight;
-                 }, 0));
-         }, 0);
+        return $farmer->purchases->reduce(function ($total, $purchase) {
+            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                return $t + $item->weight;
+            }, 0));
+        }, 0);
     }
 
     public function totalPushAmountQuery($id)
@@ -150,7 +151,7 @@ class Farmer extends Model
         $farmer = Farmer::find($id);
 
         return $farmer->purchase()->with('purchaseItems')->get()
-            ->reduce(function($total, $item) {
+            ->reduce(function ($total, $item) {
                 return $total + $item->amount_push;
             }, 0);
     }
