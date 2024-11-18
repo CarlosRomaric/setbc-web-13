@@ -59,12 +59,12 @@ class ChargementController extends Controller
 
         $data = $storage->chargements()
             ->with([
-                    'speculation',
-                    'storages',
-                    'chargementItems' => function ($query) {
-                        $query->with('sealed')->take(10);
-                    }
-                ])
+                'speculation',
+                'storages',
+                'chargementItems' => function ($query) {
+                    $query->with('sealed')->take(10);
+                }
+            ])
             ->orderByDesc('created_at')
             ->paginate($perPage);
 
@@ -94,9 +94,9 @@ class ChargementController extends Controller
                 'success' => true,
                 'message' => 'Les données ont bien été enregistrées.',
                 'data' => [
-                        'success' => $success,
-                        'total' => count($request->get('items'))
-                    ]
+                    'success' => $success,
+                    'total' => count($request->get('items'))
+                ]
             ], 200);
 
         } catch (\Exception $e) {
@@ -130,7 +130,7 @@ class ChargementController extends Controller
             ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
                 $query->whereIn('id', $test_agribusiness);
             })
-            ->chunk(2000, function ($chargements) use (&$result) {
+            ->chunk(500, function ($chargements) use (&$result) {
                 foreach ($chargements as $chargement) {
                     $result[] = $chargement;
                 }
@@ -190,11 +190,11 @@ class ChargementController extends Controller
         return response()->json([
             "chargements" => $json_response,
             "pagination" => [
-                    "total_number_of_elements" => $chargements->total(),
-                    "per_page" => $chargements->perPage(),
-                    "current_page" => $chargements->currentPage(),
-                    "number_of_pages" => $chargements->lastPage(),
-                ],
+                "total_number_of_elements" => $chargements->total(),
+                "per_page" => $chargements->perPage(),
+                "current_page" => $chargements->currentPage(),
+                "number_of_pages" => $chargements->lastPage(),
+            ],
 
         ], 200);
     }
