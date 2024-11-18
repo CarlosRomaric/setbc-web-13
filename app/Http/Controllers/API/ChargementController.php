@@ -130,14 +130,9 @@ class ChargementController extends Controller
             ->orderBy('created_at', 'desc')
             ->whereDoesntHave('user.agribusiness', function ($query) use ($test_agribusiness) {
                 $query->whereIn('id', $test_agribusiness);
-            })
-            ->chunk(500, function ($chargements) use (&$result) {
-                foreach ($chargements as $chargement) {
-                    $result[] = $chargement;
-                }
-            });
+            })->paginate($request->get('perPage', 100));
 
-        $chargements = collect($result);
+
 
         $certificate_dictionary = [
             "ORDINAIRE" => "001",
