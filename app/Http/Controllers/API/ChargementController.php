@@ -7,6 +7,7 @@ use App\Http\Requests\API\ChargementCreateRequest;
 use App\Models\Chargement;
 use App\Models\ChargementItem;
 use App\Models\Sealed;
+
 use App\Models\Storage;
 use App\Models\VerifiedPurchase;
 use App\Support\Collection;
@@ -150,13 +151,18 @@ class ChargementController extends Controller
             $load_quantity = 0;
 
             foreach ($chargement->chargementItems as $chargementItem) {
-                $farmer = $chargementItem->sealed->purchaseItem->first()->purchase->farmer;
-                $purchase = $chargementItem->sealed->purchaseItem->first()->purchase;
+
+                $sealed = Sealed::where('id', $chargementItem->sealed_id)->first();
+
+                $purchase = PurchaseItem::where('sealed_id', $chargementItem->sealed_id)->first()->purchase;
+
+                $farmer = $purchase->farmer;
+
 
                 $chargement_items[] = [
                     "code_chargement" => $chargement->reference,
                     'producteur_id' => $farmer->identifier,
-                    'code_scelle' => $chargementItem->sealed->code,
+                    'code_scelle' => $sealed->code,
                     "poids_sac" => $chargementItem->weight,
                     "date_achat" => date('d/m/Y H:i:s', strtotime($purchase->created_at)),
                     "coordonne_gps_parcelle" => null,
