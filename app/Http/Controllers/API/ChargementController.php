@@ -155,7 +155,7 @@ class ChargementController extends Controller
 
                 $sealed = Sealed::where('id', $chargementItem->sealed_id)->first();
 
-                $purchase = PurchaseItem::where('sealed_id', $chargementItem->sealed_id)->first()->purchase;
+                $purchase = PurchaseItem::where('code', $sealed->code)->first()->purchase;
 
                 $farmer = $purchase->farmer;
 
