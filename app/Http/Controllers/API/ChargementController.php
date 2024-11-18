@@ -143,39 +143,39 @@ class ChargementController extends Controller
 
         foreach ($chargements as $chargement) {
 
-            $chargement_items = [];
-            $load_quantity = 0;
+            // $chargement_items = [];
+            // $load_quantity = 0;
 
-            foreach ($chargement->chargementItems as $chargementItem) {
+            // foreach ($chargement->chargementItems as $chargementItem) {
 
-                $sealed = Sealed::where('id', $chargementItem->sealed_id)->first();
+            //     $sealed = Sealed::where('id', $chargementItem->sealed_id)->first();
 
-                $purchase = PurchaseItem::where('code', $sealed->code)->first()->purchase;
+            //     $purchase = PurchaseItem::where('code', $sealed->code)->first()->purchase;
 
-                $farmer = $purchase->farmer;
+            //     $farmer = $purchase->farmer;
 
 
-                $chargement_items[] = [
-                    "code_chargement" => $chargement->reference,
-                    'producteur_id' => $farmer->identifier,
-                    'code_scelle' => $sealed->code,
-                    "poids_sac" => $chargementItem->weight,
-                    "date_achat" => date('d/m/Y H:i:s', strtotime($purchase->created_at)),
-                    "coordonne_gps_parcelle" => null,
-                    "coordonne_gps_achat" => $purchase->latitude . ',' . $purchase->longitude,
-                    // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
-                    "certification_id" => isset($certificate_dictionary[$purchase->certifications]) ? $certificate_dictionary[$purchase->certifications] : $purchase->certifications,
-                ];
+            //     $chargement_items[] = [
+            //         "code_chargement" => $chargement->reference,
+            //         'producteur_id' => $farmer->identifier,
+            //         'code_scelle' => $sealed->code,
+            //         "poids_sac" => $chargementItem->weight,
+            //         "date_achat" => date('d/m/Y H:i:s', strtotime($purchase->created_at)),
+            //         "coordonne_gps_parcelle" => null,
+            //         "coordonne_gps_achat" => $purchase->latitude . ',' . $purchase->longitude,
+            //         // "date_chargement" => date('d/m/Y H:i:s', strtotime($chargementItem->created_at)),
+            //         "certification_id" => isset($certificate_dictionary[$purchase->certifications]) ? $certificate_dictionary[$purchase->certifications] : $purchase->certifications,
+            //     ];
 
-                $load_quantity += $chargementItem->weight;
-            }
+            //     $load_quantity += $chargementItem->weight;
+            // }
 
             $datas = [
                 "code_chargement" => $chargement->reference,
                 "adg" => $chargement->user->firstname . ' ' . $chargement->user->lastname . '|' . $chargement->user->phone,
                 "produit_id" => $chargement->speculation->speculation_name == 'Cacao' ? 2 : 1,
                 "quantite_souhaitee" => $chargement->quantity,
-                "quantite_chargee" => $load_quantity,
+                "quantite_chargee" => $chargement->load_quantity,
                 "date_creation_chargement" => date('d/m/Y H:i:s', strtotime($chargement->created_at)),
                 "nombre_sacs" => $chargement->chargementItems->count(),
                 "fournisseur_id" => $chargement->user->agribusiness->reference,
