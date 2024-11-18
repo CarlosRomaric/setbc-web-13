@@ -119,7 +119,7 @@ class ChargementController extends Controller
 
         $json_response = [];
         $test_agribusiness = $this->test_agribusiness;
-        $chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems.sealed.purchaseItem.purchase.farmer')
+        $chargements = Chargement::with('user.agribusiness', 'speculation', 'year', 'chargementItems')
             ->where('status', 'Terminé')
             ->when($request->get('reference'), function ($query) use ($request) {
                 $query->whereReference($request->get('reference'));
@@ -137,7 +137,7 @@ class ChargementController extends Controller
                 }
             });
 
-        $chargements = collect($result)->paginate($request->get('perPage', 100));
+        $chargements = collect($result);
 
         $certificate_dictionary = [
             "ORDINAIRE" => "001",
@@ -145,6 +145,7 @@ class ChargementController extends Controller
             "UTZ" => "203",
             "RAINFOREST" => "304",
         ];
+
         foreach ($chargements as $chargement) {
 
             $chargement_items = [];
