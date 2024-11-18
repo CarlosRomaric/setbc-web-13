@@ -44,7 +44,7 @@
                        @case('NSIA')
                             <a  href="{{ asset('docs/RIB_CPTE_PANELYS_NSIA.pdf') }}" target="_blank" class="btn-primary me-2 mx-2">Télécharger le RIB </a>
                        @break
-                       @case('BNI')
+                       @case('ECOBANK')
                             <a  href="{{ asset('docs/RIB_CC_PANELYS_ECOBANK.pdf') }}" target="_blank" class="btn-primary me-2 mx-2">Télécharger le RIB </a>
                        @break
                        @case('BNI')
