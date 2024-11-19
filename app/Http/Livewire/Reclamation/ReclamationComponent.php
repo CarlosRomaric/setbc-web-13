@@ -20,6 +20,7 @@ class ReclamationComponent extends ModalComponent
     public $purchase, $reference, $dateTransaction, $delegue, $producteur, $montant, $poids; 
     public $typeReclamation, $description, $pieceJointe;
     public $cooperative, $contactDelegue, $contactProducteur, $matriculeProducteur, $matriculeDelegue;
+    public $departement;
     public $loading = false;
 
     protected $rules = [
@@ -53,6 +54,7 @@ class ReclamationComponent extends ModalComponent
         $data = [
             'objet'=>$this->typeReclamation,
             'cooperative'=>$this->cooperative,
+            'departement'=>$this->departement,
             'matriculeDelegue'=>$this->matriculeDelegue,
             'contactDelegue'=>$this->contactDelegue,
             'matriculeProducteur'=>$this->matriculeProducteur,
