@@ -52,15 +52,15 @@ class DepotVente extends Resource
     {
         return [
             ID::make('ID', 'id')->sortable(),
-            
+
             BelongsTo::make('Agribusiness')->nullable(),
-            BelongsTo::make('Farmer')->nullable(),
+            BelongsTo::make('Farmer')->searchable()->nullable(),
             BelongsTo::make('Purchase')->nullable(),
-    
+
             Text::make('Due Date', 'due_date')
                 ->sortable()
                 ->rules('required', 'date'),
-    
+
             Text::make('Created At', 'created_at')
                 ->sortable()
                 ->displayUsing(function ($createdAt) {
@@ -68,12 +68,12 @@ class DepotVente extends Resource
                         return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
                     });
                 }),
-    
+
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()
                 ->sortable()
                 ->nullable(),
-    
+
             Text::make('Status', 'status')
                 ->sortable()
                 ->nullable(),
