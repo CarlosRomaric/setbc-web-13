@@ -40,7 +40,7 @@ class SendBankRechargementDaily extends Command
     public function handle()
     {
 
-        $rechargements = Rechargement::whereBetween('created_at', [now()->subDay()->startOfDay(), now()->startOfDay()])->get();
+        $rechargements = Rechargement::where('type', 'BANQUE')->whereBetween('created_at', [now()->subDay()->startOfDay(), now()])->get();
         // Define the CSV file path
         $csvFilePath = storage_path('rechargements_' . now()->subDay()->format('Y-m-d') . '.csv');
 
@@ -81,8 +81,9 @@ class SendBankRechargementDaily extends Command
 
         Mail::send([], [], function ($message) use ($csvFilePath) {
             $message->to([
-                'i.fleifel@panelys.com',
-                'e.botcheme@panelys.com'
+                'i.fleifel@push-ci.com',
+                'e.botcheme@push-ci.com',
+                'agbozia@push-ci.com'
             ])->subject('SETBC | Rapport Rechargements')
                 ->attach($csvFilePath);
         });
