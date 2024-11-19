@@ -40,7 +40,7 @@ class SendBankRechargementDaily extends Command
     public function handle()
     {
 
-        $rechargements = Rechargement::whereBetween('created_at', [now()->startOfDay(), now()->subDay()])->get();
+        $rechargements = Rechargement::whereBetween('created_at', [now()->subDay()->startOfDay(), now()->startOfDay()])->get();
         // Define the CSV file path
         $csvFilePath = storage_path('rechargements_' . now()->subDay()->format('Y-m-d') . '.csv');
 
