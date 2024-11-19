@@ -86,9 +86,15 @@
                                 <h1 class="text-md font-bold">Produit</h1>
                                 <h1 class="text-md">{{ $purchase->year->speculation->speculation_name }}</h1>
                             </div>
-                            <div class="flex flex-col bg-gray-100 p-2 mt-2">
+                            <div class="flex flex-col p-2 mt-2">
                                 <h1 class="text-md font-bold">Certification</h1>
                                 <h1 class="text-md">{{ $purchase->certifications}}</h1>
+                            </div>
+                            <div class="flex flex-col  p-2 mt-2 text-center">
+                                <a onclick="Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '{{ $purchase->id }}' })" class="btn bg-yellow-400 text-white py-2 rounded cursor-pointer">
+                                    Réclamation 
+                                    
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -200,7 +206,7 @@
                         </div>
                     </div>
                     <label>Lieu de la transaction</label>
-                    <div id="mapid"></div>
+                    <div id="mapid" class="z-30" style="z-index:1;"></div>
                 </div>
             </div>
         </div>
