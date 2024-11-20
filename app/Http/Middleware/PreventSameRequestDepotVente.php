@@ -24,75 +24,44 @@ class PreventSameRequestDepotVente
     public function handle(Request $request, Closure $next)
     {
 
-        Log::info("Received at: ". Carbon::now());
+        Log::info("Received at: " . Carbon::now());
         $ref = $this->generateRef($request);
         $request['id'] = $ref;
         $randomNumber = mt_rand(1, 99) / 100;
-        usleep($randomNumber*100000);
+        usleep($randomNumber * 100000);
         $userId = auth()->user()->id;
         $farmerId = $request->input('farmer_id');
         $weight = $request->input('weights');
-        if(is_string($weight))
-        {
-            $weight = json_decode($weight,true);
+        if (is_string($weight)) {
+            $weight = json_decode($weight, true);
         }
-        $codes = array_column($weight,'code');
+        $codes = array_column($weight, 'code');
         sort($codes);
-        $codesStr = implode(',',$codes);
-        Log::info("codesStr: ".$codesStr);
+        $codesStr = implode(',', $codes);
+        Log::info("codesStr: " . $codesStr);
         // Determine the DBMS and adjust the query accordingly
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
-        $dbms = 'mysql';
-        if ($dbms === 'sqlserver') {
-            // MySQL raw query
-            $exists = DB::select(DB::raw("
-                SELECT p.id AS purchase_id
-                FROM purchases p
-                JOIN purchase_items pi ON p.id = pi.purchase_id
-                WHERE p.user_id = :userId
-                AND p.farmer_id = :farmerId
-                GROUP BY p.id
-                HAVING GROUP_CONCAT(pi.code ORDER BY pi.code) = :codesStr
-                LIMIT 100
-            "), [
-                'userId' => $userId,
-                'farmerId' => $farmerId,
-                'codesStr' => $codesStr
-            ]);
-        } else {
-            // SQL Server raw query
-            $exists = DB::select(DB::raw("
-                WITH AggregatedPurchases AS (
-                    SELECT p.id AS purchase_id,
-                           STRING_AGG(pi.code, ',') WITHIN GROUP (ORDER BY pi.code) AS items_codes
-                    FROM purchases p
-                    JOIN purchase_items pi ON p.id = pi.purchase_id
-                    WHERE p.user_id = :userId
-                    AND p.farmer_id = :farmerId
-                    GROUP BY p.id
-                )
-                SELECT purchase_id
-                FROM AggregatedPurchases
-                WHERE items_codes = :codesStr
-            "), [
-                'userId' => $userId,
-                'farmerId' => $farmerId,
-                'codesStr' => $codesStr
-            ]);
-        }
+        $dbms = 'sql';
+
+        $exists = DB::table('purchases as p')
+            ->join('purchase_items as pi', 'p.id', '=', 'pi.purchase_id')
+            ->select('p.id as purchase_id')
+            ->distinct()
+            ->where('p.user_id', $userId)
+            ->where('p.farmer_id', $farmerId)
+            ->whereIn('pi.code', explode(',', $codesStr))
+            ->get();
 
 
-        Log::info("exists");
-        Log::info(json_encode($exists));
 
 
-        if (!empty($exists) && sizeof($weight)>1) {
+        if (!empty($exists) && sizeof($weight) > 1) {
             $this->sendEmail($request);
             return response()->json(['error' => 'Too Many Requests'], 200);
         }
 
         return $next($request);
-   
+
 
     }
 
@@ -111,18 +80,18 @@ class PreventSameRequestDepotVente
 
 
         $data = [
-            'channel'=>'Depot Vente',
-            'cooperative'=>$cooperative->name,
-            'user'=> $user->firstname . ' '.$user->lastname . ' | '. $user->username,
-            'farmer'=> $farmer->firstname . ' '. $farmer->lastname . ' | ' . $farmer->phone,
-            'amount'=> $request->amount_push,
+            'channel' => 'Depot Vente',
+            'cooperative' => $cooperative->name,
+            'user' => $user->firstname . ' ' . $user->lastname . ' | ' . $user->username,
+            'farmer' => $farmer->firstname . ' ' . $farmer->lastname . ' | ' . $farmer->phone,
+            'amount' => $request->amount_push,
             'sealeds' => $sealeds
         ];
 
 
 
 
-        Mail::send('emails.others.multiple-requests', ['data' => $data], function($message) {
+        Mail::send('emails.others.multiple-requests', ['data' => $data], function ($message) {
             $message->to([
                 // 'e.botcheme@panelys.com',
                 'i.fleifel@panelys.com',
@@ -131,9 +100,9 @@ class PreventSameRequestDepotVente
                 // 'j.ehui@panelys.com',
                 // 'f.kouadio@panelys.com',
                 // 'c.nguetta@panelys.com',
-		        // 's.ehui@panelys.com'
+                // 's.ehui@panelys.com'
 
-                ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
+            ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });
     }
 
@@ -142,10 +111,10 @@ class PreventSameRequestDepotVente
     {
         return $request['id'];
         $obj = [
-            'farmer_id'=>$request['farmer_id'],
-            'user_id'=>$request['user_id'],
-            'amount_push'=>$request['amount_push'],
-            'weights'=>$request['weights']
+            'farmer_id' => $request['farmer_id'],
+            'user_id' => $request['user_id'],
+            'amount_push' => $request['amount_push'],
+            'weights' => $request['weights']
         ];
         $payment_json_string = json_encode($obj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $ref = hash("sha256", $payment_json_string);
