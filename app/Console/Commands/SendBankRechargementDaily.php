@@ -83,7 +83,7 @@ class SendBankRechargementDaily extends Command
             $message->to([
                 'i.fleifel@push-ci.com',
                 'e.botcheme@push-ci.com',
-                'agbozia@push-ci.com'
+                'a.gbozia@push-ci.com'
             ])->subject('SETBC | Rapport Rechargements')
                 ->attach($csvFilePath);
         });
