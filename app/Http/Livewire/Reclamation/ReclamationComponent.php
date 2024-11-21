@@ -28,7 +28,8 @@ class ReclamationComponent extends ModalComponent
         'email'=>'required|email',
         'contact'=>'required',
         'description'=>'required',
-        'typeReclamation'=>'required'
+        'typeReclamation'=>'required',
+        'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
     ];
    
     public function mount()
@@ -73,29 +74,36 @@ class ReclamationComponent extends ModalComponent
         ];
 
         
-        $emails = ['c.nguetta@push-ci.com','i.fleifel@push-ci.com','a.nadou@push-ci.com','e.botcheme@push-ci.com','agbozia@push-ci.com','r.gnaba@push-ci.com'];
-        Mail::send('backend.reclamation.mail',["data"=>$data], function($message) use ($data, $emails){
-            $message->to($emails,'')->subject($data["objet"]);
-        	Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails) {
-                $message->to($emails, '')->subject($data["objet"]);
-        
-                // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
-                if ($this->pieceJointe && file_exists(public_path() . "/storage/" . $this->pieceJointe)) {
-                    $message->attach(public_path() . "/storage/" . $this->pieceJointe);
-                }
+        //$emails = ['c.nguetta@push-ci.com','i.fleifel@push-ci.com','a.nadou@push-ci.com','e.botcheme@push-ci.com','agbozia@push-ci.com','r.gnaba@push-ci.com'];
+        $emails = ['c.nguetta@push-ci.com'];
+        try {
+            Mail::send('backend.reclamation.mail',["data"=>$data], function($message) use ($data, $emails){
+                $message->to($emails,'')->subject($data["objet"]);
+                Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails) {
+                    $message->to($emails, '')->subject($data["objet"]);
+            
+                    // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
+                    if ($this->pieceJointe && file_exists(public_path() . "/storage/" . $this->pieceJointe)) {
+                        $message->attach(public_path() . "/storage/" . $this->pieceJointe);
+                    }
+                });
             });
-        });
 
-        $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SETBC vous contactera si nécessaire.', [
-            'position' => 'top-end',
-            'timer' => 3000,
-            'toast' => true,
-            'text' => '',
-            'width' => '300',
-        ]);
+            $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SETBC vous contactera si nécessaire.', [
+                'position' => 'top-end',
+                'timer' => 14000,
+                'position' => 'center',
+                'height'=>'400',
+                'width'=>'700'
+            ]);
+        } catch (\Exception $e) {
+            $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
+        } finally {
+            $this->loading = false;
+            $this->reset(['fullname', 'email', 'contact', 'typeReclamation', 'description', 'pieceJointe']);
+        }
 
-
-        $this->reset();
+       
         $this->closeModal();
 
     }
