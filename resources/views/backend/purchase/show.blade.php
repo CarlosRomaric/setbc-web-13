@@ -67,10 +67,9 @@
                                 </h1>
                                 @switch($purchase->status)
                                     @case('PAYE')
-                                        
-                                        <div class="uppercase text-green-600 font-bold">
-                                            PAIEMENT EFFECTUÉ
-                                        </div>
+                                            <div class="uppercase text-green-600 font-bold">
+                                                PAIEMENT EFFECTUÉ
+                                            </div>
                                         @if(!empty($purchase->depotventes->toArray()))
                                             <div class="uppercase text-red-600 font-bold">
                                                 DEPOT VENTE
@@ -81,6 +80,7 @@
                                             </div>
                                         @endif
                                     @break
+
                                     @case('IMPAYE')
                                         <div class="uppercase text-red-600 font-bold">
                                             PAIEMENT EN ATTENTE
@@ -94,7 +94,6 @@
                                                 VENTE DIRECTE
                                             </div>
                                         @endif
-                                       
                                     @break
 
                                     @case(NULL)

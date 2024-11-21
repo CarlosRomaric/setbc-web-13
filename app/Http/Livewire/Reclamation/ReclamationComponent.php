@@ -73,7 +73,7 @@ class ReclamationComponent extends ModalComponent
         ];
 
         
-        $emails = ['c.nguetta@push-ci.com'];
+        $emails = ['c.nguetta@push-ci.com','i.fleifel@push-ci.com','a.nadou@push-ci.com','e.botcheme@push-ci.com','agbozia@push-ci.com','r.gnaba@push-ci.com'];
         Mail::send('backend.reclamation.mail',["data"=>$data], function($message) use ($data, $emails){
             $message->to($emails,'')->subject($data["objet"]);
         	Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails) {
