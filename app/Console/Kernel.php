@@ -24,9 +24,13 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-	$schedule->command('zip:allSealeds')->everyTenMinutes();
-	$schedule->command('zip:purchasesAll')->everyTenMinutes();
-	$schedule->command('zip:create --type=all')->daily('00:30');
+        $schedule->command('zip:allSealeds')->everyTenMinutes();
+        $schedule->command('zip:purchasesAll')->everyTenMinutes();
+        $schedule->command('zip:create --type=all')->daily()->at('00:30');
+        $schedule->command('bank:rechargements')->daily()->at('06:00');
+        $schedule->command('excel:cooperative')->weekly()->sundays()->at('12:00');
+        $schedule->command('excel:transactions')->weekly()->sundays()->at('12:05');
+
         // $schedule->command('inspire')->hourly();
     }
 
@@ -37,7 +41,7 @@ class Kernel extends ConsoleKernel
      */
     protected function commands()
     {
-        $this->load(__DIR__.'/Commands');
+        $this->load(__DIR__ . '/Commands');
 
         require base_path('routes/console.php');
     }

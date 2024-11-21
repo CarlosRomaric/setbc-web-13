@@ -46,6 +46,7 @@ class ExportExcelCooperative extends Command
     public function handle()
     {
         $starting_date = "2024-10-01 00:00:00";
+        $ending_date = "2024-9-30 23:59:59";
 
         $agribusinesses = Agribusiness::all();
 
@@ -85,6 +86,7 @@ class ExportExcelCooperative extends Command
             $totalPurchaseItemsWeight = 0;
 
             Purchase::where('created_at', '>=', $starting_date)
+                ->where('created_at', '<=', $ending_date)
                 ->whereIn('user_id', $delegueUsers)
                 ->chunk(1000, function ($purchases) use (&$totalPurchaseItemsWeight) {
                     $purchaseIds = $purchases->pluck('id');
@@ -105,7 +107,9 @@ class ExportExcelCooperative extends Command
             $chargementCount = 0;
             $chargementVolume = 0;
 
-            Chargement::where('created_at', '>=', $starting_date)->whereIn('user_id', $adgUsers)
+            Chargement::where('created_at', '>=', $starting_date)
+                ->where('created_at', '<=', $ending_date)
+                ->whereIn('user_id', $adgUsers)
                 ->where('status', 'Terminé')
                 ->chunk(1000, function ($chargements) use (&$chargementCount, &$chargementVolume) {
                     $chargementCount += $chargements->count();
@@ -119,30 +123,32 @@ class ExportExcelCooperative extends Command
             $totalUniqueFarmers = 0;
 
             Purchase::where('created_at', '>=', $starting_date)
+                ->where('created_at', '<=', $ending_date)
                 ->whereIn('user_id', $delegueUsers)
                 ->chunk(1000, function ($purchases) use (&$totalUniqueFarmers) {
                     $uniqueFarmers = $purchases->pluck('farmer_id')->unique();
                     $totalUniqueFarmers += $uniqueFarmers->count();
                 });
-                
+
             $obj['producteurs_unique'] = $totalUniqueFarmers;
 
 
 
             $coopUsers = User::where('agribusiness_id', $agribusiness->id)
-            ->whereIn('type', ['COOPERATIVE','COOPERATIVE-SUPERVISEUR'])
-            ->pluck('id');
+                ->whereIn('type', ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR'])
+                ->pluck('id');
 
             $obj['bank'] = 0;
             $obj['pos'] = 0;
-            
+
             // Retrieve the data for both 'BANQUE' and 'POS' types in a single query
             $rechargements = Rechargement::where('created_at', '>=', $starting_date)
+                ->where('created_at', '<=', $ending_date)
                 ->whereIn('user_id', $coopUsers)
                 ->where('status', 'TOP UP DONE')
                 ->whereIn('type', ['BANQUE', 'POS']) // Filter by both 'BANQUE' and 'POS' types
                 ->get();
-            
+
             // Iterate through the retrieved data and sum based on the type
             foreach ($rechargements as $rechargement) {
                 if ($rechargement->type == 'BANQUE') {
@@ -151,7 +157,7 @@ class ExportExcelCooperative extends Command
                     $obj['pos'] += $rechargement->amount;
                 }
             }
-            
+
             // Write the data row to the CSV file
             fputcsv($file, $obj);
 
@@ -172,7 +178,7 @@ class ExportExcelCooperative extends Command
                 'i.fleifel@panelys.com',
                 'e.botcheme@panelys.com'
             ])->subject('SETBC | Rapport Cooperative')
-              ->attach($csvFilePath);
+                ->attach($csvFilePath);
         });
 
         return 0;
