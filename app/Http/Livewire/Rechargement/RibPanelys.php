@@ -33,14 +33,12 @@ class RibPanelys extends ModalComponent
     public function updateChoiceBank($value)
     {
         $this->rib = $value;
+        //dd($this->rib);
     }
 
     public function render()
     {
         $this->banks = $this->listOfBank();
-        $data = [
-            'bannks'=>$this->banks
-        ];
         
         return view('livewire.rechargement.rib-panelys');
     }

@@ -82,6 +82,11 @@
             height: 48px;
             padding: 10px;
         }
+
+        .custom-popup-class {
+            width: 600;
+        }
+
     </style>
     @stack('styles')
 </head>
