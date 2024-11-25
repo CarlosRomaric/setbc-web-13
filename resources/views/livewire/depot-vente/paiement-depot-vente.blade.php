@@ -35,12 +35,13 @@
                 <h2 class="font-semibold">
                     Le montant à régler est de : 
                     <b class="text-red-800">{{ format_amount($amountTotal) }} FCA</b>
+                    
                 </h2>
             </div>
 
             <div 
                 x-data="{ 
-                    cardAmountRaw: '{{ $amountTotal ?? 0 }}',
+                    cardAmountRaw: '{{ format_amount($amountTotal ?? 0) }}',
                     totalAmount: {{ $amountTotal ?? 0 }}, 
                     cashAmount: 0, 
                     maxCardAmount: 2000000,
