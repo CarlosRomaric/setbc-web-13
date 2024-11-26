@@ -87,6 +87,33 @@
             width: 600;
         }
 
+        @media (max-width: 768px) {
+            table {
+                display: block;
+            }
+            thead {
+                display: none;
+            }
+            tbody tr {
+                display: block;
+                margin-bottom: 1rem;
+            }
+            tbody td {
+                display: flex;
+                justify-content: space-between;
+                padding: 0.5rem;
+                border-bottom: 1px solid #e5e7eb;
+            }
+            tbody td::before {
+                content: attr(data-label);
+                font-weight: bold;
+                text-transform: uppercase;
+            }
+        }
+
+        
+        
+
     </style>
     @stack('styles')
 </head>
