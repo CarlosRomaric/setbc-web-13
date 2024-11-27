@@ -42,51 +42,64 @@ class PurchaseExportDataJob implements ShouldQueue
     public function handle()
     {
         $data = [];
-        $purchaseIds = collect($this->queryPurchase)->pluck('id');
+        $year_id = $this->queryPurchase['year_id'];
+        $purchase_type = $this->queryPurchase['purchase_type'];
 
-        $purchase = Purchase::whereIn('id',$purchaseIds)->get();
-        Log::debug('Dump of $purchases:', $purchase->toArray());
+        $purchaseQuery = Purchase::query()
+            ->with(['user', 'year']) // Only include 'user' and 'year' relationships initially
+            ->latest('created_at');
 
-        if($purchase->count()>0){
-            foreach ($purchase as $row) {
-                if($row->status == 'PAYE'){
+        if (isset($this->queryPurchase['agribusiness_id']) && !empty($this->queryPurchase['agribusiness_id'])) {
+            $purchaseQuery->whereHas('user', function ($q) {
+                $q->where('agribusiness_id', $this->queryPurchase['agribusiness_id']);
+            });
+        }
 
+        if (is_array($year_id)) {
+            $purchaseQuery->whereIn('year_id', $year_id);
+        } else {
+            $purchaseQuery->where('year_id', $year_id);
+        }
+
+        $purchaseQuery->chunk(2000, function ($purchases) use (&$data) {
+            $purchases->load(['farmer', 'purchaseItems']);
+
+            foreach ($purchases as $row) {
+                if ($row->status == 'PAYE') {
                     $status = 'PAIEMENT EFFECTUÉ';
-
-                }elseif(!empty($row->depotventes->toArray())){
-
+                } elseif (!empty($row->depotventes->toArray())) {
                     $status = 'DEPOT VENTE';
-
-                }else{
-                    
+                } else {
                     $status = 'PAIEMENT EN ATTENTE';
                 }
-                
-                $data[]=[
-                    'Ref/Date'=>$row->reference.' | '. $this->date_format_fr($row->created_at),
-                    'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {
+
+                $data[] = [
+                    'Ref/Date' => $row->reference . ' | ' . $this->date_format_fr($row->created_at),
+                    'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->weight;
                     }, 0),
-                    'Type d\'achat/statut'=>$row->origin.' - '.$status,
-                    'Coût (FCFA)'=>$this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    'Type d\'achat/statut' => $row->origin . ' - ' . $status,
+                    'Coût (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0)),
-                    'Montant réglé : carte / espèce (FCFA)'=>format_amount($row->amount_push).' / '.format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    'Montant réglé : carte / espèce (FCFA)' => $this->format_amount($row->amount_push) . ' / ' . $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0) - $row->amount_push),
-                    'Producteur'=>$row->farmer->lastname.' '.$row->farmer->firstname.' '.$row->farmer->phone,
-                    'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
+                    'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
                 ];
             }
-        }else{
-            $data[]=[
-                'Ref/Date'=>'',
-                'Quantité achetée (Kg)'=>'',
-                'Type d\'achat/statut'=>'',
-                'Coût (FCFA)'=>'', 
-                'Montant réglé : carte / espèce (FCFA)'=>'',
-                'Producteur'=>'',
-                'Délégué'=>'',
+        });
+
+        if (empty($data)) {
+            $data[] = [
+                'Ref/Date' => '',
+                'Quantité achetée (Kg)' => '',
+                'Type d\'achat/statut' => '',
+                'Coût (FCFA)' => '',
+                'Montant réglé : carte / espèce (FCFA)' => '',
+                'Producteur' => '',
+                'Délégué' => '',
             ];
         }
 
@@ -94,23 +107,25 @@ class PurchaseExportDataJob implements ShouldQueue
 
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
-                    $this->email
+                $this->email
             ])->subject('SETBC | Extraction en excel')
-            ->attachData($filePath, $this->filename .'.xlsx', [
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ]);
+                ->attachData($filePath, $this->filename . '.xlsx', [
+                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ]);
         });
     }
 
-    function date_format_fr($date) {
+    function date_format_fr($date)
+    {
         if (is_null($date)) {
             return null;
         }
-       
+
         return Carbon::parse($date)->format('d/m/Y H:i:s');
     }
 
-    function format_amount($amount) {
-        return number_format($amount,0, '.', ' ');
+    function format_amount($amount)
+    {
+        return number_format($amount, 0, '.', ' ');
     }
 }
