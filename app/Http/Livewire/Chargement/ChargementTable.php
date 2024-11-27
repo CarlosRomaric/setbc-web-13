@@ -139,13 +139,14 @@ class ChargementTable extends DataTableComponent
                     return $row->storages->first()->name;
                 }
                 
-            }),
+            })->addAttributes(['style' => 'width: 30px;']),
            
             Column::make('Quantité demandée (Kg)','quantity')
             ->format(function($value, $column, $row){
                 $data = $value;
                 return view('backend.actions.html', compact('data'));
-            }),
+            })->addAttributes(['style' => 'width: 20px;']),
+
             Column::make('Quantité chargée (Kg)')
             ->format(function ($value, $column, $row) {
                 $data =  $row->chargementItems->reduce(function ($t, $item) {
@@ -231,7 +232,7 @@ class ChargementTable extends DataTableComponent
                 //$linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
                 return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour','row'));
-            })
+            })->addAttributes(['style' => 'width: 30px;'])
         ];
     }
 
