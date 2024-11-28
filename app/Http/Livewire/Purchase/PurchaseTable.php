@@ -352,7 +352,8 @@ class PurchaseTable extends DataTableComponent
         $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
-    }    
+    }  
+      
     private function handleAdminWithYearPurchase($year_purchase_id,$agribusiness_id): Builder
     {
         if($year_purchase_id==0)

@@ -2,32 +2,33 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Http\Controllers\Controller;
-use App\Http\Requests\API\PurchaseVerificationRequest;
-use App\Jobs\SendSmsJob;
-use App\Models\Farmer;
-use App\Models\PaiementFailed;
-use App\Models\Purchase;
-use App\Models\PurchaseContentious;
-use App\Models\PurchaseItem;
-use App\Models\PurchaseSms;
-use App\Models\Sealed;
-use App\Models\VerifiedPurchase;
-use App\Models\VerifiedPurchaseItem;
-use App\Models\ChargementItem;
-use App\Models\Year;
-use App\Models\Speculation;
-use Carbon\Carbon;
-use Exception;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Panelys\Push\Facades\Push as PanelysPush;
-use Illuminate\Support\Facades\Log;
-use Panelys\Sms\Facades\Sms;
-use App\Jobs\ProcessPurchaseVerification;
-use Illuminate\Support\Facades\Redis;
 use DB;
+use Exception;
+use Carbon\Carbon;
+use App\Models\Year;
+use App\Models\Farmer;
+use App\Models\Sealed;
+use App\Jobs\SendSmsJob;
+use App\Models\Purchase;
+use App\Models\Chargement;
+use App\Models\PurchaseSms;
+use App\Models\Speculation;
+use App\Models\PurchaseItem;
+use Illuminate\Http\Request;
+use Panelys\Sms\Facades\Sms;
+use App\Models\ChargementItem;
+use App\Models\PaiementFailed;
+use App\Models\VerifiedPurchase;
+use Illuminate\Http\JsonResponse;
+use App\Models\PurchaseContentious;
+use Illuminate\Support\Facades\Log;
+use App\Http\Controllers\Controller;
+use App\Models\VerifiedPurchaseItem;
+use Illuminate\Support\Facades\Redis;
+use App\Jobs\ProcessPurchaseVerification;
+use Illuminate\Database\Eloquent\Builder;
+use Panelys\Push\Facades\Push as PanelysPush;
+use App\Http\Requests\API\PurchaseVerificationRequest;
 
 class PurchaseController extends Controller
 {
@@ -591,6 +592,9 @@ class PurchaseController extends Controller
             if(request()->get('reference')!=null)
             {
                 Redis::zadd('chrg:'.request()->get('reference'),$code,$code);
+                $chargement = Chargement::where('reference','=',request()->get('reference'))->first();
+                $chargement->status = "Démarrer";
+                $chargement->save();
             }else{
                 $user_id = auth()->user()->id;
                 Redis::zadd('mag:'.$user_id, $code, $code);
