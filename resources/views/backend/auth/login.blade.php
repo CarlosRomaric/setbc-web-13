@@ -113,7 +113,7 @@
                 @endif
                 @if($errors->has('throttle'))
                     <div class="bg-red-400 border border-red-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl" role="alert">
-                        <span class="block sm:inline">{{ $errors->first('throttle') }}</span>
+                        <span class="block sm:inline">{!! $errors->first('throttle') !!}</span>
                     </div>
                 @endif
                 <form method="post" action="{{ route('backend.auth.login') }}" class="pt-6 pb-8 m-2 ">
@@ -122,7 +122,7 @@
                         <input class="form-control"
                                id="login" name="login" value="{{ old('login') }}" placeholder="Identifiant">
                         @if($errors->has('login'))
-                            <p class="text-red-500 text-sm">{{ $errors->first('login') }}</p>
+                            <p class="text-red-500 text-sm">{!! $errors->first('login') !!}</p>
                         @endif
                         <div style="display:flex">
                             <input  class="form-control"
@@ -133,7 +133,7 @@
                                 </div>
                         </div>
                         @if($errors->has('password'))
-                            <p class="text-red-500 text-sm">{{ $errors->first('password') }}</p>
+                            <p class="text-red-500 text-sm">{!! $errors->first('password') !!}</p>
                         @endif
                     <div class="flex items-center justify-between" style="width:100%">
                         <button class="btn-primary focus:outline-none" type="submit">Se connecter</button>
