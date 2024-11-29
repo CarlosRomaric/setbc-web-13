@@ -75,7 +75,9 @@ class YearController extends Controller
 
     public function purchaseIndex($id)
     {
+        
         $year = Year::find($id);
+        //dd($year);
         view()->share('campagne', $year);
         $data = [
             'year'=>$year

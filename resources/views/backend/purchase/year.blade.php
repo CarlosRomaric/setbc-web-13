@@ -15,7 +15,11 @@
 	</div>
     {{-- @livewire('purchase.dropdown-type-purchase') --}}
 	
-	
+	<?php 
+
+			
+
+	?>
 	@if(!empty($agribusiness_id))
        
 		@livewire('year.purchase-table', ['year'=>$year,'agribusiness_id'=>$agribusiness_id])
