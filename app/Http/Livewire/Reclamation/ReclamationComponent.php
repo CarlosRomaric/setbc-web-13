@@ -19,7 +19,7 @@ class ReclamationComponent extends ModalComponent
     public $fullname, $email, $contact;
     public $purchase, $reference, $dateTransaction, $delegue, $producteur, $montant, $poids; 
     public $typeReclamation, $description, $pieceJointe;
-    public $cooperative, $contactDelegue, $contactProducteur, $matriculeProducteur, $matriculeDelegue;
+    public $cooperative, $contactDelegue, $contactProducteur, $matriculeProducteur, $matriculeDelegue, $matriculeCoop;
     public $departement;
     public $loading = false;
 
@@ -41,7 +41,8 @@ class ReclamationComponent extends ModalComponent
         $this->producteur = $this->purchase->farmer->lastname.' '.$this->purchase->farmer->firstname;
         $this->montant = format_amount($this->purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0));
         $this->poids =  $this->purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0);
-        $this->cooperative = $this->purchase->user->agribusiness->sigle;
+        $this->cooperative = $this->purchase->user->agribusiness->denomination;
+        $this->matriculeCoop = $this->purchase->user->agribusiness->denomination;
         $this->contactDelegue = $this->purchase->user->phone;
         $this->matriculeDelegue = $this->purchase->user->reference;
         $this->contactProducteur = $this->purchase->farmer->phone;
@@ -54,6 +55,7 @@ class ReclamationComponent extends ModalComponent
         $this->validate();
         $data = [
             'objet'=>$this->typeReclamation,
+            'matriculeCoop'=>$this->matriculeCoop,
             'cooperative'=>$this->cooperative,
             'departement'=>$this->departement,
             'matriculeDelegue'=>$this->matriculeDelegue,
@@ -77,16 +79,13 @@ class ReclamationComponent extends ModalComponent
         $emails = ['c.nguetta@push-ci.com','i.fleifel@push-ci.com','a.nadou@push-ci.com','e.botcheme@push-ci.com','agbozia@push-ci.com','r.gnaba@push-ci.com','s.ehui@push-ci.com'];
         //$emails = ['c.nguetta@push-ci.com'];
         try {
-            Mail::send('backend.reclamation.mail',["data"=>$data], function($message) use ($data, $emails){
-                $message->to($emails,'')->subject($data["objet"]);
-                Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails) {
-                    $message->to($emails, '')->subject($data["objet"]);
+            Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails) {
+                $message->to($emails, '')->subject($data["objet"]);
             
-                    // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
-                    if ($this->pieceJointe && file_exists(public_path() . "/storage/" . $this->pieceJointe)) {
-                        $message->attach(public_path() . "/storage/" . $this->pieceJointe);
-                    }
-                });
+                // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
+                if ($this->pieceJointe && file_exists(public_path() . "/storage/" . $this->pieceJointe)) {
+                    $message->attach(public_path() . "/storage/" . $this->pieceJointe);
+                }
             });
 
             $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SETBC vous contactera si nécessaire.', [
