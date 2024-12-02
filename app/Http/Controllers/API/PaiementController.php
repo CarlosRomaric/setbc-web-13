@@ -43,6 +43,9 @@ class PaiementController extends Controller
             if (isset($record->purchase) && isset($record->purchase->purchaseItems)) {
                 foreach ($record->purchase->purchaseItems as $item) {
                     $item->amount = $record->purchase->amount_push;
+                    if (is_null($item->cash_amount)) {
+                        $item->cash_amount = 0;
+                    }
                 }
             }
         }
