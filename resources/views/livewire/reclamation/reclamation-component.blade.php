@@ -74,9 +74,11 @@
                     <select name="typeReclamation" id="" wire:model="typeReclamation" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                              py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('typeReclamation') ? ' border-red-500' : '' }}">
                         <option value="">Choississez le type</option>
-                        <option value="Modification de transaction">Modification de Transaction</option>
-                        <option value="Mise à jour de status de la transaction ">Mise à jour de status de la transaction</option>
-                        <option value="Suppression de la transaction">Suppression de la transaction</option>
+                        <option value="Mise à jour de transaction ">Mise à jour de transaction </option>
+                        <option value="Suppression de transaction">Suppression de transaction</option>
+                        <option value="Statut de transaction incorrect">Statut de transaction incorrect</option>
+                        <option value="Echec de paiement sur carte du producteur">Echec de paiement sur carte du producteur</option>
+                        <option value="Doublon de scellés">Doublon de scellés</option>
                         <option value="Autres">Autres</option>
                              
                     </select>
