@@ -41,11 +41,12 @@ class PaiementController extends Controller
         foreach ($data as $record) {
             // Loop through each purchase item and assign the amount_push value to the amount key
             if (isset($record->purchase) && isset($record->purchase->purchaseItems)) {
+                if (is_null($record->purchase->cash_amount)) {
+                    $record->purchase->cash_amount = 0;
+                }
+
                 foreach ($record->purchase->purchaseItems as $item) {
                     $item->amount = $record->purchase->amount_push;
-                    if (is_null($item->cash_amount)) {
-                        $item->cash_amount = 0;
-                    }
                 }
             }
         }
