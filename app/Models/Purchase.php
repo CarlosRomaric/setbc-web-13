@@ -35,14 +35,7 @@ class Purchase extends Model
         }
     }
 
-    public function getCashAmountAttribute()
-    {
-        if (is_null($this->cash_amount)) {
-            return 0;
-        } else {
-            return $this->cash_amount;
-        }
-    }
+
 
     public function user()
     {
