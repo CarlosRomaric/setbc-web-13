@@ -17,24 +17,31 @@ class Purchase extends Model
 
     public function paiementFaileds()
     {
-        return $this->hasMany(PaiementFailed::class,'reference','reference');
+        return $this->hasMany(PaiementFailed::class, 'reference', 'reference');
     }
 
     public function getPurchaseTypeAttribute()
     {
-        if($this->depotventes()->exists())
-        {
+        if ($this->depotventes()->exists()) {
             return "depotvente";
-        }else{
+        } else {
             $amount_push = $this->amount_push;
             $total_purchase_items = $this->purchaseItems->sum('amount');
-            if($amount_push == $total_purchase_items)
-            {
+            if ($amount_push == $total_purchase_items) {
                 return "total";
-            }else{
+            } else {
                 return "mixte";
             }
-        }   
+        }
+    }
+
+    public function getCashAmountAttribute()
+    {
+        if (is_null($this->cash_amount)) {
+            return 0;
+        } else {
+            return $this->cash_amount;
+        }
     }
 
     public function user()
@@ -60,25 +67,25 @@ class Purchase extends Model
     public function scopeFilter($query, array $filters)
     {
         $query->when($filters['search'] ?? null, function ($query, $search) {
-            $query->where('reference', 'like', '%'.$search.'%');
-            $query->orWhere('created_at', 'like', '%'.$search.'%');
+            $query->where('reference', 'like', '%' . $search . '%');
+            $query->orWhere('created_at', 'like', '%' . $search . '%');
             $query->orWhereHas('user', function (Builder $builder) use ($search) {
-                $builder->where('lastname', 'like', '%'.$search.'%');
-                $builder->orWhere('firstname', 'like', '%'.$search.'%');
-                $builder->orWhere('email', 'like', '%'.$search.'%');
-                $builder->orWhere('phone', 'like', '%'.$search.'%');
-                $builder->orWhere('username', 'like', '%'.$search.'%');
+                $builder->where('lastname', 'like', '%' . $search . '%');
+                $builder->orWhere('firstname', 'like', '%' . $search . '%');
+                $builder->orWhere('email', 'like', '%' . $search . '%');
+                $builder->orWhere('phone', 'like', '%' . $search . '%');
+                $builder->orWhere('username', 'like', '%' . $search . '%');
             });
             $query->orWhereHas('farmer', function (Builder $builder) use ($search) {
-                $builder->where('identifier', 'like', '%'.$search.'%');
-                $builder->where('lastname', 'like', '%'.$search.'%');
-                $builder->orWhere('firstname', 'like', '%'.$search.'%');
-                $builder->orWhere('civility', 'like', '%'.$search.'%');
-                $builder->orWhere('phone', 'like', '%'.$search.'%');
-                $builder->orWhere('birthday', 'like', '%'.$search.'%');
-                $builder->orWhere('birth_place', 'like', '%'.$search.'%');
-                $builder->orWhere('residence', 'like', '%'.$search.'%');
-                $builder->orWhere('delegation', 'like', '%'.$search.'%');
+                $builder->where('identifier', 'like', '%' . $search . '%');
+                $builder->where('lastname', 'like', '%' . $search . '%');
+                $builder->orWhere('firstname', 'like', '%' . $search . '%');
+                $builder->orWhere('civility', 'like', '%' . $search . '%');
+                $builder->orWhere('phone', 'like', '%' . $search . '%');
+                $builder->orWhere('birthday', 'like', '%' . $search . '%');
+                $builder->orWhere('birth_place', 'like', '%' . $search . '%');
+                $builder->orWhere('residence', 'like', '%' . $search . '%');
+                $builder->orWhere('delegation', 'like', '%' . $search . '%');
             });
         });
     }
@@ -86,35 +93,35 @@ class Purchase extends Model
     public function scopeFromYear($query, array $filters)
     {
         $query->when($filters['year_id'] ?? null, function ($query, $yearId) {
-			if (is_null($yearId)) {
-            	$lastYear = Year::where('state', 1)->first();
-            	if (!$lastYear) {
-                	$yearId = $lastYear->id;
-            	}
-       		}
-        	$query->where('year_id', '=', $yearId);
+            if (is_null($yearId)) {
+                $lastYear = Year::where('state', 1)->first();
+                if (!$lastYear) {
+                    $yearId = $lastYear->id;
+                }
+            }
+            $query->where('year_id', '=', $yearId);
         });
     }
 
-	public static function statPurchaseWeightByMonth($month, $year, $agribuisness_id = null, $delegation_id = null)
+    public static function statPurchaseWeightByMonth($month, $year, $agribuisness_id = null, $delegation_id = null)
     {
         $selectYear = (new GetSelectedYear())->run();
 
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
 
-            return $selectYear->purchases()->whereYear('created_at',$year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
+            return $selectYear->purchases()->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) use ($month, $year, $selectYear) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight/1000;
+                    return $t + $item->weight / 1000;
                 }, 0));
             }, 0);
 
-        } elseif(auth()->user()->type == 'DELEGATION') {
+        } elseif (auth()->user()->type == 'DELEGATION') {
 
             return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($month, $year, $selectYear) {
                 return $total + $agribusiness->users->reduce(function ($total, $users) use ($month, $year, $selectYear) {
                     return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight/1000;
+                            return $t + $item->weight / 1000;
                         }, 0));
                     }, 0);
                 }, 0);
@@ -125,14 +132,14 @@ class Purchase extends Model
             return auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($month, $year, $selectYear) {
                 return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight/1000;
+                        return $t + $item->weight / 1000;
                     }, 0));
                 }, 0);
             }, 0);
         }
     }
 
-	public static function statPurchaseAmountByMonth($month, $year, $agribuisness_id = null, $delegation_id = null)
+    public static function statPurchaseAmountByMonth($month, $year, $agribuisness_id = null, $delegation_id = null)
     {
         $selectYear = (new GetSelectedYear())->run();
 
@@ -144,10 +151,10 @@ class Purchase extends Model
                 }, 0));
             }, 0);
 
-        } elseif(auth()->user()->type == 'DELEGATION') {
+        } elseif (auth()->user()->type == 'DELEGATION') {
 
-            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($month,$year, $selectYear) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) use($month, $year, $selectYear) {
+            return auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($month, $year, $selectYear) {
+                return $total + $agribusiness->users->reduce(function ($total, $users) use ($month, $year, $selectYear) {
                     return $total + $users->purchases()->where('year_id', $selectYear->id)->whereYear('created_at', $year)->whereMonth('created_at', $month)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                             return $t + $item->amount;
@@ -168,21 +175,21 @@ class Purchase extends Model
         }
     }
 
-	public static function statPurchaseWeightByDelegation()
-	{
+    public static function statPurchaseWeightByDelegation()
+    {
         $year = (new GetSelectedYear())->run();
 
         $data = DB::table('purchase_items')
-                    ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
-                    ->join('users', 'users.id', '=', 'purchases.user_id')
-                    ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
-                    ->join('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
-                    ->where('year_id', '=', $year->id)
-                    ->select('delegations.delegation_name as delegation_name', DB::raw('SUM(purchase_items.weight) as total_weight'))
-                    ->groupBy('delegations.delegation_name')
-                    ->get();
+            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->join('users', 'users.id', '=', 'purchases.user_id')
+            ->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
+            ->join('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
+            ->where('year_id', '=', $year->id)
+            ->select('delegations.delegation_name as delegation_name', DB::raw('SUM(purchase_items.weight) as total_weight'))
+            ->groupBy('delegations.delegation_name')
+            ->get();
 
-    	 return $data;
+        return $data;
     }
 
 
@@ -192,11 +199,10 @@ class Purchase extends Model
     }
 
     public static function statPurchaseAmountByYear($year, $compagne_id, $agribusiness_id = null, $delegation_id = null)
-    {   
-        if(is_null($compagne_id))
-        {
+    {
+        if (is_null($compagne_id)) {
             $selectYear = (new GetSelectedYear())->run();
-        }else{
+        } else {
             $selectYear = Year::find($compagne_id);
         }
 
@@ -206,11 +212,11 @@ class Purchase extends Model
             ->whereYear('purchases.created_at', $year)
             ->where('purchases.year_id', $selectYear->id)
             ->groupBy(DB::raw('MONTH(purchases.created_at)'));
-    
+
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             // No additional where clauses needed for admin, developer, or panelys agent
         } elseif (auth()->user()->type == 'DELEGATION') {
-            $query->whereIn('purchases.user_id', function($query) use ($delegation_id) {
+            $query->whereIn('purchases.user_id', function ($query) use ($delegation_id) {
                 $query->select('users.id')
                     ->from('users')
                     ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
@@ -218,49 +224,48 @@ class Purchase extends Model
             });
 
         } else {
-            $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
+            $query->whereIn('purchases.user_id', function ($query) use ($agribusiness_id) {
                 $query->select('users.id')
                     ->from('users')
                     ->where('users.agribusiness_id', $agribusiness_id);
             });
         }
-    
+
         return $query->pluck('total', 'month')->toArray();
     }
 
-    public static function statPurchaseWeightByYear($year,$compagne_id, $agribusiness_id = null, $delegation_id = null)
+    public static function statPurchaseWeightByYear($year, $compagne_id, $agribusiness_id = null, $delegation_id = null)
     {
-        if(is_null($compagne_id))
-        {
+        if (is_null($compagne_id)) {
             $selectYear = (new GetSelectedYear())->run();
-        }else{
+        } else {
             $selectYear = Year::find($compagne_id);
         }
-        
+
         $query = DB::table('purchases')
             ->select(DB::raw('MONTH(purchases.created_at) as month, SUM(purchase_items.weight) / 1000 as total'))
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->whereYear('purchases.created_at', $year)
             ->where('purchases.year_id', $selectYear->id)
             ->groupBy(DB::raw('MONTH(purchases.created_at)'));
-    
+
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             // No additional where clauses needed for admin, developer, or panelys agent
         } elseif (auth()->user()->type == 'DELEGATION') {
-            $query->whereIn('purchases.user_id', function($query) use ($delegation_id) {
+            $query->whereIn('purchases.user_id', function ($query) use ($delegation_id) {
                 $query->select('users.id')
                     ->from('users')
                     ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
                     ->where('agribusinesses.delegation_id', $delegation_id);
             });
         } else {
-            $query->whereIn('purchases.user_id', function($query) use ($agribusiness_id) {
+            $query->whereIn('purchases.user_id', function ($query) use ($agribusiness_id) {
                 $query->select('users.id')
                     ->from('users')
                     ->where('users.agribusiness_id', $agribusiness_id);
             });
         }
-    
+
         return $query->pluck('total', 'month')->toArray();
     }
 
