@@ -45,6 +45,10 @@ class PaiementController extends Controller
                     $record->purchase->cash_amount = "0";
                 }
 
+                if (is_null(($record->purchase->setbc_reference))) {
+                    $record->purchase->setbc_reference = $record->purchase->reference;
+                }
+
                 foreach ($record->purchase->purchaseItems as $item) {
                     $item->amount = $record->purchase->amount_push;
                 }
