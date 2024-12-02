@@ -58,7 +58,7 @@ class PurchaseController extends Controller
     public function campaign(Year $year)
     {
        
-
+        
         if(!is_null(session()->get('agribusiness_id'))){
         	$agribusiness = Agribusiness::find(session()->get('agribusiness_id'));
 	        $agribusiness_name = $agribusiness->name;
@@ -68,7 +68,7 @@ class PurchaseController extends Controller
         $path = $year->name.' / '.date('Y',strtotime($year->year)).' / ';
         
         view()->share('campagne', $year);
-
+       
         if(!is_null(session()->get('agribusiness_id'))){
             return view('backend.purchase.year',compact('agribusiness_name','path', 'agribusiness_id', 'year'));
         }else{

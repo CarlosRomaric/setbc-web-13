@@ -215,13 +215,15 @@ class ChargementTable extends DataTableComponent
                     $nameTwo = 'Détails';
                     $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 }
+                if($row->status != 'Terminée'){
 
-                if(Gate::check('CHARGEMENT SUPPRESSION') && $row->status=='En attente'){
-                    $nameFour = 'Supprimer';
-                    //$linkFour =  route('backend.chargements.destroy', $row->id);
+                    if(Gate::check('CHARGEMENT SUPPRESSION') && $row->status=='En attente'){
+                        $nameFour = 'Supprimer';
+                        //$linkFour =  route('backend.chargements.destroy', $row->id);
+                    }
+                
                 }
-
-           		if(Gate::check('CHARGEMENT EDITION') &&  ($row->status=='En attente' || $row->status =='En pause')) {
+           		if(Gate::check('CHARGEMENT EDITION') &&  ($row->status=='En attente' || $row->status =='En pause' || $row->status =='Démarrer')) {
            			$nameOne = "Modifier";
         		}
 

@@ -31,6 +31,7 @@
                     <strong>Informations du démandeur :</strong><br><br>
                     
                     - <strong>Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                    - <strong>Matricule Coopérative :</strong> {{ $data['matriculeCoop'] }}<br>
                     - <strong>Departement :</strong> {{ $data['departement'] }}<br>
                     - <strong>Nom :</strong> {{ $data['fullname'] }}<br>
                     - <strong>Contact :</strong> {{ $data['contact'] }}<br>

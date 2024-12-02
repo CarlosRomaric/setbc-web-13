@@ -37,7 +37,7 @@ class LoginController extends Controller
 {
     use CredentialsTrait, ThrottlesLogins, RedisTrait;
 
-    public $maxAttempts = 500;
+    public $maxAttempts = 5;
 
     public $decayMinutes = 1;
 
@@ -362,7 +362,13 @@ class LoginController extends Controller
 
         return back()->withInput($request->input())->with([
             'status' => 'error',
-            'message' => "Echec de connexion, ".($countLoginAttempts > 0 ? "il vous reste ".($countLoginAttempts === 1 ? "une tentative" : "$countLoginAttempts tentatives")."" : "votre dernière tentative ").", veuillez vérifier vos informations puis réessayer."
+            'message' => "Echec de connexion. \n" . 
+                         "Veuillez vérifier vos informations et réessayez. \n" .
+                         ($countLoginAttempts > 0 
+                            ? "Il vous reste " . ($countLoginAttempts === 1 
+                                ? "une tentative" 
+                                : "$countLoginAttempts tentatives") . " avant le blocage de votre compte." 
+                            : "Ceci est votre dernière tentative avant le blocage de votre compte.")
         ]);
     }
 
