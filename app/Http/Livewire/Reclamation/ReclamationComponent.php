@@ -36,13 +36,14 @@ class ReclamationComponent extends ModalComponent
     {
         $this->purchase = Purchase::where('id','=',$this->purchaseId)->first();
         $this->reference = $this->purchase->reference;
+        $this->departement = $this->purchase->user->agribusiness->departement;
         $this->dateTransaction =  date('d-m-Y H:i:s', strtotime($this->purchase->created_at));
         $this->delegue = $this->purchase->user->lastname.' '.$this->purchase->user->firstname;
         $this->producteur = $this->purchase->farmer->lastname.' '.$this->purchase->farmer->firstname;
         $this->montant = format_amount($this->purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0));
         $this->poids =  $this->purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0);
-        $this->cooperative = $this->purchase->user->agribusiness->denomination;
-        $this->matriculeCoop = $this->purchase->user->agribusiness->denomination;
+        $this->cooperative = $this->purchase->user->agribusiness->name;
+        $this->matriculeCoop = $this->purchase->user->agribusiness->reference;
         $this->contactDelegue = $this->purchase->user->phone;
         $this->matriculeDelegue = $this->purchase->user->reference;
         $this->contactProducteur = $this->purchase->farmer->phone;
