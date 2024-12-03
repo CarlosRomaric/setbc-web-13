@@ -591,9 +591,9 @@ class PurchaseController extends Controller
         if (auth()->user()->type == 'MAGASINIER') {
             if (request()->get('reference') != null) {
                 Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
-                $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
-                $chargement->status = "Démarré";
-                $chargement->save();
+                // $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
+                // $chargement->status = "Démarré";
+                // $chargement->save();
             } else {
                 $user_id = auth()->user()->id;
                 Redis::zadd('mag:' . $user_id, $code, $code);
