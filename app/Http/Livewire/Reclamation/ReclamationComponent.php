@@ -123,7 +123,7 @@ class ReclamationComponent extends ModalComponent
         //$emails = ['c.nguetta@push-ci.com'];
         try {
             Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails) {
-                $message->to($emails, '')->subject($data["objet"]);
+                $message->to($emails, '')->subject('Réclamation: '.$data["objet"]);
             
                 // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
                 if ($this->pieceJointe && file_exists(public_path() . "/storage/" . $this->pieceJointe)) {
