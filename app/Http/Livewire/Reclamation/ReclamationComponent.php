@@ -32,6 +32,12 @@ class ReclamationComponent extends ModalComponent
         'typeReclamation'=>'required',
         'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
     ];
+
+    public function messages(){
+        return [
+            'required'=>"Veuillez remplir ce champ",
+        ];
+    }
    
     public function mount()
     {
