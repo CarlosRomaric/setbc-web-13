@@ -62,8 +62,8 @@
                     <strong>Informations du délégué :</strong><br><br>
 
                     - <strong>Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
-                    - <strong>Délégué ayant effectué l'achat :</strong> {{ $data['delegue'] }}<br>
-                    - <strong>Contact </strong>: {{ $data['contactDelegue'] }}
+                    - <strong>Délégué :</strong> {{ $data['delegue'] }}<br>
+                    - <strong>Contact :</strong> {{ $data['contactDelegue'] }}
                 </p>
                 
                 <!-- Additional Description -->
