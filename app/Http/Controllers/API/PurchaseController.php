@@ -45,7 +45,7 @@ class PurchaseController extends Controller
     public function index(Request $request)
     {
         $data = Purchase::query()
-            ->with('farmer', 'purchaseItems', 'user', 'year.speculation','depotventes')
+            ->with('farmer', 'purchaseItems', 'user', 'year.speculation', 'depotventes')
             ->where('user_id', $request->user()->id)
             ->filter($request->only('search'))
             ->fromYear($request->only('year_id'))
@@ -67,7 +67,7 @@ class PurchaseController extends Controller
     private function generateRef()
     {
         $code = $this->code();
-        
+
         // Load the JSON data (assuming you have a method to load it)
         $jsonPath = storage_path('app/references.json'); // Define the correct path to your JSON file
         $refpartnerCodes = json_decode(file_get_contents($jsonPath), true);
@@ -76,13 +76,15 @@ class PurchaseController extends Controller
         if (in_array($code, $refpartnerCodes)) {
             return $this->generateRef(); // Recursive call if the code exists in the JSON file
         }
-        
-        if (Purchase::query()->where('reference', '=', $code)
-            ->orWhere('setbc_reference', '=', $code)
-            ->exists()) {
+
+        if (
+            Purchase::query()->where('reference', '=', $code)
+                ->orWhere('setbc_reference', '=', $code)
+                ->exists()
+        ) {
             return $this->generateRef(); // Recursive call if the code exists
         }
-    
+
         return $code;
     }
 
@@ -108,42 +110,42 @@ class PurchaseController extends Controller
 
         $purchase = Purchase::where('reference', $request->get('id'))->first();
         $paiement_failed = PaiementFailed::where('reference', $id)->first();
-    
+
         if (!$purchase) {
             return response()->json([
                 'code' => 404,
                 'message' => 'Purchase not found'
             ], 404);
         }
-    
+
         if (!$paiement_failed) {
             return response()->json([
                 'code' => 404,
                 'message' => 'PaiementFailed not found'
             ], 404);
         }
-    
+
         if ($purchase->status === 'PAYE') {
             return response()->json([
                 'code' => 400,
                 'message' => 'Purchase is already marked as PAYE'
             ], 400);
         }
-        
+
         // Update purchase status
         $purchase->status = 'PAYE';
         $purchase->reference = $request->input('reference', $id);
         $purchase->save();
-        
+
         // Delete PaiementFailed record
         $paiement_failed->delete();
-    
+
         return response()->json([
             'code' => 200,
             'message' => 'Purchase updated successfully'
         ]);
     }
-    
+
 
     /**
      * @param Request $request
@@ -158,16 +160,15 @@ class PurchaseController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-        $speculation = Speculation::where('speculation_name',$request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
-        if(is_null($speculation))
-        {
-            $speculation = Speculation::where('speculation_name','Cacao')->get()->first();
+        $speculation = Speculation::where('speculation_name', $request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
+        if (is_null($speculation)) {
+            $speculation = Speculation::where('speculation_name', 'Cacao')->get()->first();
         }
-        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
-    	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
-        
-    	if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
-        	return response()->json([
+        $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
+        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+
+        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+            return response()->json([
                 'success' => false,
                 'message' => 'Le paiement de la pesée a bien été effectué.',
                 'meta' => []
@@ -175,10 +176,10 @@ class PurchaseController extends Controller
         }
 
         $amountPush = (int) $request->get('amount_push');
-       
 
-    	if (is_float($amountPush)) {
-        	return response()->json([
+
+        if (is_float($amountPush)) {
+            return response()->json([
                 'success' => false,
                 'message' => 'Le format du montant est incorrect.',
                 'meta' => []
@@ -194,14 +195,14 @@ class PurchaseController extends Controller
             'longitude' => $request->get('longitude'),
             'origin' => 'ONLINE',
             'type' => $request->get('type'),
-        	'year_id' => $year->id,
-        	'certifications' => $request->get('certifications'),
+            'year_id' => $year->id,
+            'certifications' => $request->get('certifications'),
             'setbc_reference' => $reference
         ]);
-        
+
         $redis_key = 'achats:' . $purchase->id;
         Redis::set($redis_key, json_encode($request->all()));
-        
+
         $quantity = 0;
         $amount = 0;
         $total = 0;
@@ -215,7 +216,7 @@ class PurchaseController extends Controller
                 'amount' => $year->price * ($item->weight)
             ]);
 
-        	$this->createSealed($user, $item->code, $purchaseItem);
+            $this->createSealed($user, $item->code, $purchaseItem);
 
             $quantity += $item->weight;
             $amount += $year->price * ($item->weight);
@@ -234,41 +235,41 @@ class PurchaseController extends Controller
         // $purchase->cash_amount = $cash_amount;
         // $purchase->save();
 
-    	$posId = $user->agribusiness->pos_id;
-    	$senderNumber = $user->username_panelys;
+        $posId = $user->agribusiness->pos_id;
+        $senderNumber = $user->username_panelys;
 
         $metadata = json_encode($purchase);
 
-    	try {
-        	$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier,$reference,$metadata);
+        try {
+            $result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier, $reference, $metadata);
             Log::info(json_encode($result));
-        } catch(Exception $e) {
-        	$errorReason = $e->getMessage();
+        } catch (Exception $e) {
+            $errorReason = $e->getMessage();
         }
 
-    	if (is_array($result) && $result['success']) {
+        if (is_array($result) && $result['success']) {
 
-        	$reference = $result['data']['transactionId'];
-       		Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE']);
+            $reference = $result['data']['transactionId'];
+            Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE']);
 
-        	$date = Carbon::now()->format('d/m/Y H:i');
+            $date = Carbon::now()->format('d/m/Y H:i');
 
-        	try {
+            try {
 
-            	//$addresses = [$farmer->phone, '0748900455', '0709851750'];
+                //$addresses = [$farmer->phone, '0748900455', '0709851750'];
                 if (env('APP_ENV') == 'qa') {
                     $addresses = ['0710245525'];
 
                 } else {
-                    $addresses = [$farmer->phone,'0710245525'];
+                    $addresses = [$farmer->phone, '0710245525'];
                 }
-            	$content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
-            	//Sms::send($addresses, $content);
-            	SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
+                $content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
+                //Sms::send($addresses, $content);
+                SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
 
-        	} catch (Exception $e) {
-				Log::error($e->getMessage());
-        	}
+            } catch (Exception $e) {
+                Log::error($e->getMessage());
+            }
 
             return response()->json([
                 'success' => true,
@@ -281,24 +282,24 @@ class PurchaseController extends Controller
 
         } else {
 
-        	$paiementFailed = PaiementFailed::updateOrCreate(['reference' => $reference], [
-            	'pos_id' => $posId,
-            	'sender' => $senderNumber,
-            	'receiver' => $farmer->phone,
-            	'amount' => $amountPush,
-            	'type' => 'ONLINE',
-            	'reference' => $reference,
-            	'reason' => (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason),
-            	'user_id' => $user->id,
-                'created_at'=>Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at'=>Carbon::now()->format('Y-m-d H:i:s')
+            $paiementFailed = PaiementFailed::updateOrCreate(['reference' => $reference], [
+                'pos_id' => $posId,
+                'sender' => $senderNumber,
+                'receiver' => $farmer->phone,
+                'amount' => $amountPush,
+                'type' => 'ONLINE',
+                'reference' => $reference,
+                'reason' => (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason),
+                'user_id' => $user->id,
+                'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
+                'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
             ]);
 
-        	Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
+            Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
 
-        	$this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year,$result);
+            $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year, $result);
 
-        	if (!$paiementFailed) {
+            if (!$paiementFailed) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Une erreur s\'est produite, veuillez réessayer.',
@@ -320,35 +321,35 @@ class PurchaseController extends Controller
         }
     }
 
-	private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year,$result=null)
+    private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year, $result = null)
     {
-    	try {
+        try {
             $addresses = [$agent->phone, $farmer->phone, '0710245525'];
             $result = (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : null;
 
             $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support. $result";
             //Sms::send($addresses, $content);
-        	SendSmsJob::dispatch($addresses, $content);
+            SendSmsJob::dispatch($addresses, $content);
 
         } catch (Exception $e) {
-			Log::error($e->getMessage());
+            Log::error($e->getMessage());
         }
     }
 
-	private function createSealed($user, $code, $purchaseItem)
+    private function createSealed($user, $code, $purchaseItem)
     {
-    	$sealed = Sealed::where('code', $code)->where('statut', 'USED')->first();
+        $sealed = Sealed::where('code', $code)->where('statut', 'USED')->first();
         if ($sealed) {
-           $purchaseContentious = PurchaseContentious::create([
-               'code' => $code,
-               'comment' => 'DOUBLON DE SCELLE',
-               'user_id' => $user->id
-           ]);
-         } else {
+            $purchaseContentious = PurchaseContentious::create([
+                'code' => $code,
+                'comment' => 'DOUBLON DE SCELLE',
+                'user_id' => $user->id
+            ]);
+        } else {
             $sealed = Sealed::where('code', $code)->first();
             $sealed->statut = 'USED';
             $sealed->save();
-         }
+        }
     }
 
     /**
@@ -361,30 +362,30 @@ class PurchaseController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-    	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
-        
-        $speculation = Speculation::where('speculation_name',$request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
-        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
-    	
+        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+
+        $speculation = Speculation::where('speculation_name', $request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
+
         if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
-        	return response()->json([
+            return response()->json([
                 'success' => true,
                 'message' => 'Le paiement de la pesée a bien été effectué.',
                 'meta' => []
             ], 200);
         }
 
-    	$amountPush = (int) $request->get('amount_push');
+        $amountPush = (int) $request->get('amount_push');
 
-    	if (is_float($amountPush)) {
-        	return response()->json([
+        if (is_float($amountPush)) {
+            return response()->json([
                 'success' => false,
                 'message' => 'Le format du montant est incorrect.',
                 'meta' => []
             ], 400);
         }
 
-    	$purchaseSms = PurchaseSms::where('reference', '=', $request->get('id'))->first();
+        $purchaseSms = PurchaseSms::where('reference', '=', $request->get('id'))->first();
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => (!is_null($purchaseSms) && $purchaseSms->reference_panelys) ? $purchaseSms->reference_panelys : $reference,
@@ -394,12 +395,12 @@ class PurchaseController extends Controller
             'latitude' => $request->get('latitude'),
             'longitude' => $request->get('longitude'),
             'origin' => 'OFFLINE',
-        	'type' => $request->get('type'),
-        	'year_id' => $year->id,
-        	'certifications' => $request->get('certifications'),
+            'type' => $request->get('type'),
+            'year_id' => $year->id,
+            'certifications' => $request->get('certifications'),
             'created_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('created_at')),
             'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
-            'setbc_reference'=>$reference
+            'setbc_reference' => $reference
         ]);
 
         $quantity = 0;
@@ -416,7 +417,7 @@ class PurchaseController extends Controller
                 'amount' => $year->price * ($item['weight'])
             ]);
 
-        	$this->createSealed($user, $item['code'], $purchaseItem);
+            $this->createSealed($user, $item['code'], $purchaseItem);
 
             $quantity += ($item['weight']);
             $amount += $year->price * ($item['weight']);
@@ -435,10 +436,10 @@ class PurchaseController extends Controller
         // $purchase->cash_amount = $cash_amount;
         // $purchase->save();
 
-    	$posId = $user->agribusiness->pos_id;
-    	$senderNumber = $user->username_panelys;
+        $posId = $user->agribusiness->pos_id;
+        $senderNumber = $user->username_panelys;
 
-        $this->createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, 'OFFLINE',$reference);
+        $this->createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, 'OFFLINE', $reference);
 
         if (!$purchase) {
             return response()->json([
@@ -455,70 +456,70 @@ class PurchaseController extends Controller
         ], 200);
     }
 
-    private function createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, $type,$reference)
+    private function createOrUpdatePaymentInfo($request, $posId, $senderNumber, $quantity, $amount, $purchase, $user, $farmer, $year, $type, $reference)
     {
-    	$errorReason = null;
+        $errorReason = null;
         $result = null;
-    	$reference = $reference;
+        $reference = $reference;
         $amountPush = (int) $request->get('amount_push');
 
-    	$purchaseSms = PurchaseSms::where('reference', '=', $reference)->first();
-    	if ($purchaseSms) {
-        	PurchaseSms::where('reference', '=', $reference)->update(['purchase_id' => $purchase->id]);
-        	if ($purchaseSms->reference_panelys && $purchaseSms->status == 'PAYE') {
-            	Purchase::find($purchase->id)->update([
-                	'status' => 'PAYE'
+        $purchaseSms = PurchaseSms::where('reference', '=', $reference)->first();
+        if ($purchaseSms) {
+            PurchaseSms::where('reference', '=', $reference)->update(['purchase_id' => $purchase->id]);
+            if ($purchaseSms->reference_panelys && $purchaseSms->status == 'PAYE') {
+                Purchase::find($purchase->id)->update([
+                    'status' => 'PAYE'
                 ]);
             }
         } else {
-        	try {
-        		$result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier,$reference);
-        	} catch(Exception $e) {
-        		$errorReason = $e->getMessage();
-        	}
+            try {
+                $result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier, $reference);
+            } catch (Exception $e) {
+                $errorReason = $e->getMessage();
+            }
 
-    		if (is_array($result) && $result['success']) {
-        		$reference = $result['data']['transactionId'];
-       			Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE']);
+            if (is_array($result) && $result['success']) {
+                $reference = $result['data']['transactionId'];
+                Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE']);
 
-            	$paiementFailed = PaiementFailed::where('reference', '=', $reference)->first();
-            	if ($paiementFailed) {
-                	PaiementFailed::find($paiementFailed->id)->update(['status' => 'PAYE']);
-                	$paiementFailed->delete();
+                $paiementFailed = PaiementFailed::where('reference', '=', $reference)->first();
+                if ($paiementFailed) {
+                    PaiementFailed::find($paiementFailed->id)->update(['status' => 'PAYE']);
+                    $paiementFailed->delete();
                 }
 
-        		$date = Carbon::now()->format('d/m/Y H:i');
+                $date = Carbon::now()->format('d/m/Y H:i');
 
-        		try {
-            		$addresses = [$farmer->phone, '0710245525'];
-            		$content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
-                	//Sms::send($addresses, $content);
-                	SendSmsJob::dispatch($addresses, $content);
-        		} catch (Exception $e) {
-					Log::error($e->getMessage());
-        		}
-        	} else {
+                try {
+                    $addresses = [$farmer->phone, '0710245525'];
+                    $content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
+                    //Sms::send($addresses, $content);
+                    SendSmsJob::dispatch($addresses, $content);
+                } catch (Exception $e) {
+                    Log::error($e->getMessage());
+                }
+            } else {
 
-            	PaiementFailed::updateOrCreate(['reference' => $reference], [
-            		'pos_id' => $posId,
-            		'sender' => $senderNumber,
-            		'receiver' => $farmer->phone,
-            		'amount' => $amountPush,
-            		'type' => $type,
-            		'reference' => $reference,
-            		'reason' => is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data']) ? $result['data']['msg'] : json_encode($errorReason),
-            		'user_id' => $user->id
-            	]);
+                PaiementFailed::updateOrCreate(['reference' => $reference], [
+                    'pos_id' => $posId,
+                    'sender' => $senderNumber,
+                    'receiver' => $farmer->phone,
+                    'amount' => $amountPush,
+                    'type' => $type,
+                    'reference' => $reference,
+                    'reason' => is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data']) ? $result['data']['msg'] : json_encode($errorReason),
+                    'user_id' => $user->id
+                ]);
 
-            	PurchaseSms::create([
-            		'reference' => $reference,
-            		'purchase_id' => $purchase->id,
-            		'status' => 'EN ATTENTE'
-        		]);
+                PurchaseSms::create([
+                    'reference' => $reference,
+                    'purchase_id' => $purchase->id,
+                    'status' => 'EN ATTENTE'
+                ]);
 
-        		Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
+                Purchase::find($purchase->id)->update(['status' => 'IMPAYE']);
 
-        		$this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year,$result);
+                $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year, $result);
             }
         }
     }
@@ -552,9 +553,9 @@ class PurchaseController extends Controller
     public function findByCode(Request $request, $code)
     {
         $data = Purchase::with(['user', 'farmer', 'purchaseItems'])
-        ->whereHas('purchaseItems', function (Builder $q) use ($code) {
-            $q->where('code', '=', $code);
-        })->first();
+            ->whereHas('purchaseItems', function (Builder $q) use ($code) {
+                $q->where('code', '=', $code);
+            })->first();
 
         if (is_null($data) || empty($data)) {
             return response()->json([
@@ -587,17 +588,15 @@ class PurchaseController extends Controller
         }
 
         //verify that the authenticated user is a magasinier
-        if(auth()->user()->type=='MAGASINIER')
-        {
-            if(request()->get('reference')!=null)
-            {
-                Redis::zadd('chrg:'.request()->get('reference'),$code,$code);
-                $chargement = Chargement::where('reference','=',request()->get('reference'))->first();
-                $chargement->status = "Démarrer";
+        if (auth()->user()->type == 'MAGASINIER') {
+            if (request()->get('reference') != null) {
+                Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
+                $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
+                $chargement->status = "Démarré";
                 $chargement->save();
-            }else{
+            } else {
                 $user_id = auth()->user()->id;
-                Redis::zadd('mag:'.$user_id, $code, $code);
+                Redis::zadd('mag:' . $user_id, $code, $code);
             }
         }
 
@@ -618,25 +617,22 @@ class PurchaseController extends Controller
             if (request()->get('reference') != null && !is_null($code)) {
                 // Remove the code from the 'chrg:<chargement_id>' set
                 $sealed = Sealed::whereCode($code)->get()->first();
-                if(!is_null($sealed))
-                {
-                    Redis::zrem('chrg:'.request()->get('reference'), $code);
+                if (!is_null($sealed)) {
+                    Redis::zrem('chrg:' . request()->get('reference'), $code);
                     //verifier si le scelle existe dans chargement_items
-                    $chargement_item = ChargementItem::where('sealed_id',$sealed->id)->get()->first();
-                    if(!is_null($chargement_item))
-                    {
+                    $chargement_item = ChargementItem::where('sealed_id', $sealed->id)->get()->first();
+                    if (!is_null($chargement_item)) {
                         $chargement_item->delete();
                     }
-                    $verifiedPurchaseItem = VerifiedPurchaseItem::where('code',$code)->get()->first();
-                    if(!is_null($verifiedPurchaseItem))
-                    {
+                    $verifiedPurchaseItem = VerifiedPurchaseItem::where('code', $code)->get()->first();
+                    if (!is_null($verifiedPurchaseItem)) {
                         $verifiedPurchaseItem->delete();
                     }
 
-                }else{
+                } else {
                     return response()->json([
-                        'code'=>400,
-                        'message'=> "Sealed $code does not exists"
+                        'code' => 400,
+                        'message' => "Sealed $code does not exists"
                     ]);
                 }
 
@@ -645,20 +641,20 @@ class PurchaseController extends Controller
                 // Get the user's ID
                 $user_id = auth()->user()->id;
                 // Remove the code from the 'mag:<user_id>' set
-                Redis::zrem('mag:'.$user_id, $code);
+                Redis::zrem('mag:' . $user_id, $code);
             }
 
             return response()->json([
-                'code'=>200,
-                'message'=>"sealed removed"
+                'code' => 200,
+                'message' => "sealed removed"
             ]);
-        }else{
+        } else {
             return response()->json([
-                'code'=>400,
-                'message'=>"User is not magasinier"
+                'code' => 400,
+                'message' => "User is not magasinier"
             ]);
         }
-    
+
     }
 
     private function formData($purchase, $code)
@@ -672,14 +668,14 @@ class PurchaseController extends Controller
             'latitude' => $purchase->latitude,
             'longitude' => $purchase->longitude,
             'origin' => $purchase->origin,
-        	'type' => $purchase->type,
+            'type' => $purchase->type,
             'user' => $purchase->user,
             'farmer' => $purchase->farmer,
-        	'year' => $purchase->year->load('speculation'),
+            'year' => $purchase->year->load('speculation'),
             'status' => $purchase->status,
-        	'certifications' => $purchase->certifications,
+            'certifications' => $purchase->certifications,
             'purchase_items' => [$purchase->purchaseItems->where('code', '=', $code)->first()],
-        	'created_at' => $purchase->created_at,
+            'created_at' => $purchase->created_at,
             'updated_at' => $purchase->updated_at,
         ];
     }
@@ -691,7 +687,7 @@ class PurchaseController extends Controller
     public function storeVerified(PurchaseVerificationRequest $request)
     {
         $data = $request->all();
-        $data['user_id']=$request->user()->id;
+        $data['user_id'] = $request->user()->id;
         ProcessPurchaseVerification::dispatch($data)->onQueue('purchases');
         $data = [];
         return response()->json([
