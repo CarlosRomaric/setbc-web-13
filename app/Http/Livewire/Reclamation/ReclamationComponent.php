@@ -82,7 +82,7 @@ class ReclamationComponent extends ModalComponent
         ];
 
         $stored = $this->pieceJointe->store('pj', 'public');
-        $file = public_path() . '/app/public/' . $stored;
+        $file = storage_path() . '/app/public/' . $stored;
 
 
 
