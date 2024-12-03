@@ -2,6 +2,7 @@
 
 namespace App\Http\Livewire\Reclamation;
 
+use App\Models\Delegation;
 use App\Models\Purchase;
 use Livewire\Component;
 use LivewireUI\Modal\ModalComponent;
@@ -20,7 +21,7 @@ class ReclamationComponent extends ModalComponent
     public $purchase, $reference, $dateTransaction, $delegue, $producteur, $montant, $poids; 
     public $typeReclamation, $description, $pieceJointe;
     public $cooperative, $contactDelegue, $contactProducteur, $matriculeProducteur, $matriculeDelegue, $matriculeCoop;
-    public $departement;
+    public $delegationRegional, $departement, $typeAchat, $modeAchat, $produit;
     public $loading = false;
 
     protected $rules = [
@@ -36,18 +37,49 @@ class ReclamationComponent extends ModalComponent
     {
         $this->purchase = Purchase::where('id','=',$this->purchaseId)->first();
         $this->reference = $this->purchase->reference;
+        $directionRegional = Delegation::where('id','=',$this->purchase->user->agribusiness->delegation_id)->first();
+        $this->delegationRegional = $directionRegional->delegation_name;
         $this->departement = $this->purchase->user->agribusiness->departement;
         $this->dateTransaction =  date('d-m-Y H:i:s', strtotime($this->purchase->created_at));
         $this->delegue = $this->purchase->user->lastname.' '.$this->purchase->user->firstname;
         $this->producteur = $this->purchase->farmer->lastname.' '.$this->purchase->farmer->firstname;
         $this->montant = format_amount($this->purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0));
         $this->poids =  $this->purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0);
+        $this->modeAchat = $this->purchase->origin;
         $this->cooperative = $this->purchase->user->agribusiness->name;
         $this->matriculeCoop = $this->purchase->user->agribusiness->reference;
         $this->contactDelegue = $this->purchase->user->phone;
         $this->matriculeDelegue = $this->purchase->user->reference;
         $this->contactProducteur = $this->purchase->farmer->phone;
         $this->matriculeProducteur = $this->purchase->farmer->identifier;
+        $this->produit = $this->purchase->year->speculation->speculation_name; 
+
+        switch ($this->purchase->status) {
+            case ('PAYE'):
+                if(!empty($this->purchase->depotventes->toArray())){
+                    $this->typeAchat = 'DEPOT VENTE';
+                }else{
+                    $this->typeAchat = ' VENTE DIRECTE';
+                }
+               
+                break;
+
+            case ('IMPAYE'):
+                if(!empty($this->purchase->depotventes->toArray())){
+                    $this->typeAchat = 'DEPOT VENTE';
+                }else{
+                    $this->typeAchat = ' VENTE DIRECTE';
+                }
+            break;
+
+            case ('NULL'):
+                    $this->typeAchat = 'DEPOT VENTE';
+            break;
+
+            default:
+                # code...
+                break;
+        }
     }
 
     public function save()
@@ -58,6 +90,7 @@ class ReclamationComponent extends ModalComponent
             'objet'=>$this->typeReclamation,
             'matriculeCoop'=>$this->matriculeCoop,
             'cooperative'=>$this->cooperative,
+            'delegationRegional'=>$this->delegationRegional,
             'departement'=>$this->departement,
             'matriculeDelegue'=>$this->matriculeDelegue,
             'contactDelegue'=>$this->contactDelegue,
@@ -72,8 +105,11 @@ class ReclamationComponent extends ModalComponent
             'producteur'=>$this->producteur,
             'montant'=>$this->montant,
             'poids'=>$this->poids,
+            'modeAchat'=>$this->modeAchat,
+            'typeAchat'=>$this->typeAchat,
             'dateTransaction'=>date('d-m-Y H:i:s', strtotime($this->purchase->created_at)),
             'description'=>$this->description,
+            'produit'=>$this->produit
         ];
 
         

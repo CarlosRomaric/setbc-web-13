@@ -276,6 +276,8 @@ class ChargementTable extends DataTableComponent
                                           $chargements->where('status','En attente');
                                         }elseif($this->selectedStatus == 'terminé'){
                                           $chargements->where('status','=','Terminé');
+                                        }elseif($this->selectedStatus == 'Démarrer'){
+                                            $chargements->where('status','=','Démarrer');
                                         }else{
                                             $chargements->where('status','=','En pause');
                                         }

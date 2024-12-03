@@ -33,6 +33,7 @@
                     - <strong>Coopérative :</strong> {{ $data['cooperative'] }}<br>
                     - <strong>Matricule Coopérative :</strong> {{ $data['matriculeCoop'] }}<br>
                     - <strong>Departement :</strong> {{ $data['departement'] }}<br>
+                    - <strong>Délégation Regional :</strong> {{ $data['delegationRegional'] }}<br>
                     - <strong>Nom :</strong> {{ $data['fullname'] }}<br>
                     - <strong>Contact :</strong> {{ $data['contact'] }}<br>
                     - <strong>Email :</strong> {{ $data['email'] }} <br>
@@ -45,16 +46,21 @@
 
                     - <strong>Référence transaction :</strong> {{ $data['reference'] }}<br>
                     - <strong>Date de la transaction :</strong> {{ $data['dateTransaction'] }}<br>
+                    - <strong>Produit :</strong> {{ $data['produit'] }} <br>
                     - <strong>Poids :</strong> {{ $data['poids'] }} kg<br>
+                    - <strong>mode d'achat :</strong> {{ $data['modeAchat'] }} <br>
+                    - <strong>type d'achat :</strong> {{ $data['typeAchat'] }} <br>
                 </p>
                 <p>
                     <strong>Informations du producteur :</strong><br><br>
+
                     - <strong>Matricule :</strong> {{ $data['matriculeProducteur'] }}<br>
                     - <strong>Producteur :</strong> {{ $data['producteur'] }}<br>
                     - <strong>Contact :</strong> {{ $data['contactProducteur'] }}<br>
                 </p>
                 <p>
                     <strong>Informations du délégué :</strong><br><br>
+
                     - <strong>Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
                     - <strong>Délégué ayant effectué l'achat :</strong> {{ $data['delegue'] }}<br>
                     - <strong>Contact </strong>: {{ $data['contactDelegue'] }}
@@ -64,7 +70,6 @@
                 <p style="margin-top: 20px;">
                     - <strong>Type de réclamation :</strong> {{ $data['objet'] }}<br><br>
                     - <strong>Description :</strong>{{ $data['description'] }}
-                    
                 </p>
                 
                 <p style="margin-top: 30px;">Cordialement,</p>
