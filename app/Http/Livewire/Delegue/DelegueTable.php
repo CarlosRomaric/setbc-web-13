@@ -20,7 +20,7 @@ use App\Http\Livewire\ExportExcel\ExportExcelStreaming;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class DelegueTable extends DataTableComponent
-{   
+{
     use LivewireAlert;
 
     protected $listeners = ['refreshList' => 'query'];
@@ -39,71 +39,72 @@ class DelegueTable extends DataTableComponent
 
     protected string $tableName = 'users';
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([
+
+                ]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([
+
+                ])
         ];
     }
 
 
     public function exportSelected()
     {
-        
+
 
         $queryDelegue = $this->query()->get();
-        $this->emit('openModal', 'delegue.delegue-excel',['queryDelegue'=>$queryDelegue]);
-        
-       
+        $this->emit('openModal', 'delegue.delegue-excel', ['queryDelegue' => $queryDelegue]);
+
+
     }
 
-    public function getDataForExcel(){
+    public function getDataForExcel()
+    {
         $data = [];
         foreach ($this->query()->get() as $row) {
 
-            if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
-                $data[]=[
-                    'Matricule'=>$row->reference,
-                    'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
-                    'Contact'=>$row->phone,
-                    'Coopérative'=>$row->agribusiness->sigle,
-                    'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                                    return $t + $item->weight;
-                                                }, 0));
-                                        }, 0),
+            if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "DELEGATION" || auth()->user()->type == "DEVELOPER") {
+                $data[] = [
+                    'Matricule' => $row->reference,
+                    'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
+                    'Contact' => $row->phone,
+                    'Coopérative' => $row->agribusiness->sigle,
+                    'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                            return $t + $item->weight;
+                        }, 0));
+                    }, 0),
 
-                   ];
-            }else{
-                	$object_solde = $row->getSoldeByUser();
+                ];
+            } else {
+                $object_solde = $row->getSoldeByUser();
 
-                	if(isset($object_solde->object) && count($object_solde->object)>0){
-                        $solde=format_amount($object_solde->object[0]->balance).' FCFA';
-                    }else{
-                        $solde='0';
-                    }
+                if (isset($object_solde->object) && count($object_solde->object) > 0) {
+                    $solde = format_amount($object_solde->object[0]->balance) . ' FCFA';
+                } else {
+                    $solde = '0';
+                }
 
 
-                $data[]=[
-                    'Matricule'=>$row->reference,
-                    'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
-                    'Contact'=>$row->phone,
-                    'Coopérative'=>$row->agribusiness->sigle,
-                    'solde (FCFA)'=>$solde,
-                    'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                                    return $t + $item->weight;
-                                                }, 0));
-                                        }, 0),
+                $data[] = [
+                    'Matricule' => $row->reference,
+                    'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
+                    'Contact' => $row->phone,
+                    'Coopérative' => $row->agribusiness->sigle,
+                    'solde (FCFA)' => $solde,
+                    'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                            return $t + $item->weight;
+                        }, 0));
+                    }, 0),
 
-                   ];
+                ];
             }
 
         }
@@ -132,125 +133,125 @@ class DelegueTable extends DataTableComponent
 
     public function columns(): array
     {
-    	if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" || auth()->user()->type=="DEVELOPER"){
-        	return [
-            Column::make('Matricule', 'reference')
-                ->sortable(),
-            Column::make('Nom et prénoms', 'lastname')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.user.fullname', compact('row'));
-                })
-                ->sortable(),
-            Column::make('Contacts', 'phone')
-            ->format(function($value, $column, $row){
-                return view('backend.user.phone-splitter', compact('row'));
-            }),
-            Column::make('Coopérative',)
-            ->format(function($value, $column, $row){
+        if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "DELEGATION" || auth()->user()->type == "DEVELOPER") {
+            return [
+                Column::make('Matricule', 'reference')
+                    ->sortable(),
+                Column::make('Nom et prénoms', 'lastname')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.user.fullname', compact('row'));
+                    })
+                    ->sortable(),
+                Column::make('Contacts', 'phone')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.user.phone-splitter', compact('row'));
+                    }),
+                Column::make('Coopérative', )
+                    ->format(function ($value, $column, $row) {
 
-                return !is_null($row->agribusiness)? $row->agribusiness->sigle:'';
-            })
-            ->sortable(),
-
-            Column::make('Qte achetée (Kg)')
-                ->format(function ($value, $column, $row) {
-
-                    return $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0));
-                    }, 0);
-
-            }),
-
-            Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "Détails";
-                    $linkTwo = route('backend.purchases.user', ['user' => $row]);
-                    $nameThree = "";
-                    $linkThree = "";
-
-                	if(auth()->user()->type="CONSEIL"){
-	                    $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
-                     	$linkThree = route('backend.users.status', ['user' => $value]);
-                    }
-
-                    if (Gate::check('DELEGUE EDITION')) {
-                        $nameOne = "Modifier";
-                        return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo','nameThree','linkThree', 'row'));
-                    }
-                    return null;
-                })
-        	];
-        }else{
-
-        return [
-            Column::make('Matricule', 'reference')
-            ->format(function($value, $column, $row){
-                    if(!$row->is_active){
-                        $data = '<b class="text-red-500">'.$value.'</b>';
-                    }else{
-                        $data = "<b>$value</b>";
-                    }
-
-                	return view('backend.actions.html', compact('data'));
-            })
-            ->sortable(),
-            Column::make('Nom et prenoms', 'lastname')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.user.fullname', compact('row'));
-                })
-                ->sortable(),
-            Column::make('Contacts', 'phone')
-            ->format(function($value, $column, $row){
-                return view('backend.user.phone-splitter', compact('row'));
-            }),
-            // Column::make('Coopérative')
-            // ->format(function($value, $column, $row){
-            //     return $row->agribusiness->sigle;
-            // })
-            // ->sortable(),
-            Column::make('Solde Actuel (FCFA)')
-                ->format(function ($value, $column, $row) {
-                    if(!$row->is_active){
-                        $object_solde = $row->getSoldeByUser();
-                        if(isset($object_solde->object) && count($object_solde->object)>0){
-                            $data = '<b class="text-red-500 ">'.format_amount($object_solde->object[0]->balance).'</b>';
-                        }else{
-                            $data = '<b class="text-red-500">0</b>';
-                        }
-                    }else{
-                        $object_solde = $row->getSoldeByUser();
-
-                        if(isset($object_solde->object) && count($object_solde->object)>0){
-                            $data = format_amount($object_solde->object[0]->balance);
-                        }else{
-                            $data = 0;
-                        }
-                    }
-
-                    return view('backend.actions.html', compact('data'));
-
-                }),
+                        return !is_null($row->agribusiness) ? $row->agribusiness->sigle : '';
+                    })
+                    ->sortable(),
 
                 Column::make('Qte achetée (Kg)')
                     ->format(function ($value, $column, $row) {
 
-                        $qte = $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
+                        return $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                    return $t + $item->weight;
-                                }, 0));
+                                return $t + $item->weight;
+                            }, 0));
                         }, 0);
-                        if(!$row->is_active){
-                            $data = '<b class="text-red-500">'.$qte.'</b>';
-                        }else{
+
+                    }),
+
+                Column::make('Actions', 'id')
+                    ->format(function ($value, $column, $row) {
+                        $nameOne = "";
+                        $linkOne = "";
+                        $nameTwo = "Détails";
+                        $linkTwo = route('backend.purchases.user', ['user' => $row]);
+                        $nameThree = "";
+                        $linkThree = "";
+
+                        if (auth()->user()->type = "CONSEIL") {
+                            $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
+                            $linkThree = route('backend.users.status', ['user' => $value]);
+                        }
+
+                        if (Gate::check('DELEGUE EDITION')) {
+                            $nameOne = "Modifier";
+                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row'));
+                        }
+                        return null;
+                    })
+            ];
+        } else {
+
+            return [
+                Column::make('Matricule', 'reference')
+                    ->format(function ($value, $column, $row) {
+                        if (!$row->is_active) {
+                            $data = '<b class="text-red-500">' . $value . '</b>';
+                        } else {
+                            $data = "<b>$value</b>";
+                        }
+
+                        return view('backend.actions.html', compact('data'));
+                    })
+                    ->sortable(),
+                Column::make('Nom et prenoms', 'lastname')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.user.fullname', compact('row'));
+                    })
+                    ->sortable(),
+                Column::make('Contacts', 'phone')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.user.phone-splitter', compact('row'));
+                    }),
+                // Column::make('Coopérative')
+                // ->format(function($value, $column, $row){
+                //     return $row->agribusiness->sigle;
+                // })
+                // ->sortable(),
+                Column::make('Solde Actuel (FCFA)')
+                    ->format(function ($value, $column, $row) {
+                        if (!$row->is_active) {
+                            $object_solde = $row->getSoldeByUser();
+                            if (isset($object_solde->object) && count($object_solde->object) > 0) {
+                                $data = '<b class="text-red-500 ">' . format_amount($object_solde->object[0]->balance) . '</b>';
+                            } else {
+                                $data = '<b class="text-red-500">0</b>';
+                            }
+                        } else {
+                            $object_solde = $row->getSoldeByUser();
+
+                            if (isset($object_solde->object) && count($object_solde->object) > 0) {
+                                $data = format_amount($object_solde->object[0]->balance);
+                            } else {
+                                $data = 0;
+                            }
+                        }
+
+                        return view('backend.actions.html', compact('data'));
+
+                    }),
+
+                Column::make('Qte achetée (Kg)')
+                    ->format(function ($value, $column, $row) {
+
+                        $qte = $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                return $t + $item->weight;
+                            }, 0));
+                        }, 0);
+                        if (!$row->is_active) {
+                            $data = '<b class="text-red-500">' . $qte . '</b>';
+                        } else {
                             $data = $qte;
                         }
 
                         return view('backend.actions.html', compact('data'));
-                }),
+                    }),
                 // Column::make('Qte livrée (Kg)')
                 //     ->format(function ($value, $column, $row) {
 
@@ -265,27 +266,27 @@ class DelegueTable extends DataTableComponent
 
 
                 //     }),
-            Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "Détails";
-                    $linkTwo = route('backend.purchases.user', ['user' => $row]);
-                    $nameThree = "";
-                    $nameFor = "Recharger";
-                    $nameFive = "Debiter";
-                    $linkFor = 'delegue.recharger-delegue';
-                    $linkFive = 'delegue.debiter-delegue';
-                    $linkThree = "";
-                    if (Gate::check('DELEGUE EDITION')) {
-                        $nameThree = $row->is_active ==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
-                        $linkThree = route('backend.users.status', ['user' => $value]);
-                        $nameOne = "Modifier";
-                        return view('backend.delegue.actions', compact('nameOne','nameTwo','linkTwo', 'nameThree','linkThree','nameFor','nameFive','linkFor','linkFive', 'row'));
-                    }
-                    return null;
-                })
-        	];
+                Column::make('Actions', 'id')
+                    ->format(function ($value, $column, $row) {
+                        $nameOne = "";
+                        $linkOne = "";
+                        $nameTwo = "Détails";
+                        $linkTwo = route('backend.purchases.user', ['user' => $row]);
+                        $nameThree = "";
+                        $nameFor = "Recharger";
+                        $nameFive = "Debiter";
+                        $linkFor = 'delegue.recharger-delegue';
+                        $linkFive = 'delegue.debiter-delegue';
+                        $linkThree = "";
+                        if (Gate::check('DELEGUE EDITION')) {
+                            $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
+                            $linkThree = route('backend.users.status', ['user' => $value]);
+                            $nameOne = "Modifier";
+                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFor', 'nameFive', 'linkFor', 'linkFive', 'row'));
+                        }
+                        return null;
+                    })
+            ];
 
         }
     }
@@ -295,14 +296,14 @@ class DelegueTable extends DataTableComponent
 
         Log::info("inside query");
 
-        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
+        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
 
-    	if(auth()->user()->type=="DELEGATION" || auth()->user()->type=="CONSEIL" || auth()->user()->type=="AUTRES"){
+        if (auth()->user()->type == "DELEGATION" || auth()->user()->type == "CONSEIL" || auth()->user()->type == "AUTRES") {
 
-    		// return User::query()
+            // return User::query()
             // 	->where('type', '=', 'DELEGUE')
             // 	->with('agribusiness')
-           	// 	// ->whereHas('agribusiness', function ($query) {
+            // 	// ->whereHas('agribusiness', function ($query) {
             //     // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
             // 	// })
             //     ->orderByDesc('created_at')
@@ -334,44 +335,46 @@ class DelegueTable extends DataTableComponent
                         $subquery->orWhere('phone', 'like', '%' . $search . '%');
                         $subquery->orWhere('username', 'like', '%' . $search . '%');
                     });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });;
-
-        }
-
-        if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR"){
-            return User::query()
-            ->where('type', '=', 'DELEGUE')
-            	->with('agribusiness')
-                ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
-           		// ->whereHas('agribusiness', function ($query) {
-                // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
-            	// })
-                ->orderByDesc('created_at')
-            	->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where(function ($subquery) use ($search) {
-                        $subquery->where('type', '=', 'DELEGUE')
-                        ->where('reference', 'like', '%'.$search.'%')
-                        ->orWhere('lastname', 'like', '%'.$search.'%')
-                        ->orWhere('firstname', 'like', '%'.$search.'%')
-                        ->orWhere('email', 'like', '%'.$search.'%')
-                        ->orWhereHas('agribusiness', function($query) use ($search){
-                            $query->where('sigle','like','%'.$search.'%');
-                        })
-                        ->orWhere('phone', 'like', '%'.$search.'%')
-                        ->orWhere('username', 'like', '%'.$search.'%');
-                    });
-
-            	})->when($this->getFilter('start_date'), function ($query, $startDate) {
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
                 })
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
                     $query->whereDate('created_at', '<=', $endDate);
-                });;
+                });
+            ;
+
+        }
+
+        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR") {
+            return User::query()
+                ->where('type', '=', 'DELEGUE')
+                ->with('agribusiness')
+                ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+                // ->whereHas('agribusiness', function ($query) {
+                // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
+                // })
+                ->orderByDesc('created_at')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('type', '=', 'DELEGUE')
+                            ->where('reference', 'like', '%' . $search . '%')
+                            ->orWhere('lastname', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%')
+                            ->orWhereHas('agribusiness', function ($query) use ($search) {
+                                $query->where('sigle', 'like', '%' . $search . '%');
+                            })
+                            ->orWhere('phone', 'like', '%' . $search . '%')
+                            ->orWhere('username', 'like', '%' . $search . '%');
+                    });
+
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+            ;
         }
 
         Log::info("getting all deleguate");
@@ -379,24 +382,24 @@ class DelegueTable extends DataTableComponent
             ->retrievingByType()
             ->orderByDesc('created_at')
             ->where('type', '=', 'DELEGUE')
-            ->orderByDesc('created_at')
             ->with('agribusiness')
             ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference', 'like', '%'.$search.'%');
-                $query->orWhere('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->orWhere('email', 'like', '%'.$search.'%');
-                $query->orWhere('phone', 'like', '%'.$search.'%');
-                $query->orWhere('username', 'like', '%'.$search.'%');
-                $query->orWhereHas('agribusiness', function($query) use ($search){
-                    $query->where('sigle','like','%'.$search.'%');
+                $query->where('reference', 'like', '%' . $search . '%');
+                $query->orWhere('lastname', 'like', '%' . $search . '%');
+                $query->orWhere('firstname', 'like', '%' . $search . '%');
+                $query->orWhere('email', 'like', '%' . $search . '%');
+                $query->orWhere('phone', 'like', '%' . $search . '%');
+                $query->orWhere('username', 'like', '%' . $search . '%');
+                $query->orWhereHas('agribusiness', function ($query) use ($search) {
+                    $query->where('sigle', 'like', '%' . $search . '%');
                 });
             })->when($this->getFilter('start_date'), function ($query, $startDate) {
                 $query->whereDate('created_at', '>=', $startDate);
             })
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
-            });;
+            });
+        ;
     }
 
     // public function filters(): array

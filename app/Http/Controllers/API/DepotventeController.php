@@ -28,7 +28,7 @@ class DepotventeController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $depotventes = Depotvente::where('agribusiness_id',$user->agribusiness->id)->get();
+        $depotventes = Depotvente::where('agribusiness_id', $user->agribusiness->id)->get();
         return response()->json($depotventes);
     }
 
@@ -36,15 +36,15 @@ class DepotventeController extends Controller
     {
         $user = auth()->user();
         $agribusiness = $user->agribusiness;
-        $depotventes =$agribusiness->depotventes()->where('status',0)->get()->map(function($dp){
+        $depotventes = $agribusiness->depotventes()->where('status', 0)->get()->map(function ($dp) {
             return $dp->purchase->purchaseItems->sum('weight');
         });
-        
+
         $utilise = array_sum($depotventes->toArray());
 
         return response()->json([
-            'depotVentesUtilise'=>  $utilise,
-            'depotVentesRestant'=>  40000 - $utilise
+            'depotVentesUtilise' => $utilise,
+            'depotVentesRestant' => 40000 - $utilise
         ]);
     }
 
@@ -54,23 +54,23 @@ class DepotventeController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-    	$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
-        $speculation = Speculation::where('speculation_name',$request->get('year_id'))->first(); //send specualation_name instead of year_id from mobile
-        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();
+        $speculation = Speculation::where('speculation_name', $request->get('year_id'))->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
 
-    	if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
-        	return response()->json([
+        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
+            return response()->json([
                 'success' => true,
                 'message' => 'Le paiement de la pesée a bien été effectué.',
                 'meta' => []
             ], 200);
         }
 
-    	$amountPush = (int) $request->get('amount_push');
+        $amountPush = (int) $request->get('amount_push');
 
-    	if (is_float($amountPush)) {
-        	return response()->json([
+        if (is_float($amountPush)) {
+            return response()->json([
                 'success' => false,
                 'message' => 'Le format du montant est incorrect.',
                 'meta' => []
@@ -85,10 +85,10 @@ class DepotventeController extends Controller
             'latitude' => $request->get('latitude'),
             'longitude' => $request->get('longitude'),
             'origin' => 'OFFLINE',
-        	'type' => $request->get('type'),
-        	'year_id' => $year->id,
-        	'certifications' => $request->get('certifications'),
-            'setbc_reference'=>$reference
+            'type' => $request->get('type'),
+            'year_id' => $year->id,
+            'certifications' => $request->get('certifications'),
+            'setbc_reference' => $reference
         ]);
 
         $quantity = 0;
@@ -102,17 +102,17 @@ class DepotventeController extends Controller
                 'amount' => $year->price * ($item['weight'])
             ]);
 
-        	$this->createSealed($user, $item['code'], $purchaseItem);
+            $this->createSealed($user, $item['code'], $purchaseItem);
 
             $quantity += ($item['weight']);
             $amount += $year->price * ($item['weight']);
         }
 
         $depotvente = Depotvente::create([
-            'agribusiness_id'=> $user->agribusiness->id,
-            'farmer_id'=>$farmer->id,
-            'purchase_id'=>$purchase->id,
-            'due_date'=>$request->get('due_date')
+            'agribusiness_id' => $user->agribusiness->id,
+            'farmer_id' => $farmer->id,
+            'purchase_id' => $purchase->id,
+            'due_date' => $request->get('due_date')
         ]);
 
         if (!$purchase) {
@@ -140,8 +140,13 @@ class DepotventeController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-        $speculation = Speculation::where('speculation_name',$request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
-        $year = Year::where('speculation_id',$speculation->id)->where('state','1')->first();    	
+        $speculation_name = $request->get('speculation_name');
+        if (is_null(($request->get('speculaltion_name')))) {
+            $speculation_name = 'Cacao';
+        }
+
+        $speculation = Speculation::where('speculation_name', $speculation_name)->first(); //send specualation_name instead of year_id from mobile
+        $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
         $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
         // if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
@@ -154,8 +159,8 @@ class DepotventeController extends Controller
 
         $amountPush = (int) $request->get('amount_push');
 
-    	if (is_float($amountPush)) {
-        	return response()->json([
+        if (is_float($amountPush)) {
+            return response()->json([
                 'success' => false,
                 'message' => 'Le format du montant est incorrect.',
                 'meta' => []
@@ -172,9 +177,9 @@ class DepotventeController extends Controller
             'longitude' => $request->get('longitude'),
             'origin' => 'ONLINE',
             'type' => $request->get('type'),
-        	'year_id' => $year->id,
-        	'certifications' => $request->get('certifications'),
-            'setbc_reference'=>$reference
+            'year_id' => $year->id,
+            'certifications' => $request->get('certifications'),
+            'setbc_reference' => $reference
         ]);
         $quantity = 0;
         $amount = 0;
@@ -186,7 +191,7 @@ class DepotventeController extends Controller
                 'amount' => $year->price * ($item->weight)
             ]);
 
-        	$this->createSealed($user, $item->code, $purchaseItem);
+            $this->createSealed($user, $item->code, $purchaseItem);
 
             $quantity += $item->weight;
             $amount += $year->price * ($item->weight);
@@ -194,10 +199,10 @@ class DepotventeController extends Controller
 
 
         $depotvente = Depotvente::create([
-            'agribusiness_id'=> $user->agribusiness->id,
-            'farmer_id'=>$farmer->id,
-            'purchase_id'=>$purchase->id,
-            'due_date'=>$request->get('due_date')
+            'agribusiness_id' => $user->agribusiness->id,
+            'farmer_id' => $farmer->id,
+            'purchase_id' => $purchase->id,
+            'due_date' => $request->get('due_date')
         ]);
 
         try {
@@ -207,7 +212,7 @@ class DepotventeController extends Controller
                 $addresses = ['0710245525'];
 
             } else {
-                $addresses = [$farmer->phone,'0710245525',];
+                $addresses = [$farmer->phone, '0710245525',];
             }
             $date = Carbon::now()->format('d/m/Y H:i');
 
@@ -232,18 +237,18 @@ class DepotventeController extends Controller
 
     private function createSealed($user, $code, $purchaseItem)
     {
-    	$sealed = Sealed::where('code', $code)->where('statut', 'USED')->first();
+        $sealed = Sealed::where('code', $code)->where('statut', 'USED')->first();
         if ($sealed) {
-           $purchaseContentious = PurchaseContentious::create([
-               'code' => $code,
-               'comment' => 'DOUBLON DE SCELLE',
-               'user_id' => $user->id
-           ]);
-         } else {
+            $purchaseContentious = PurchaseContentious::create([
+                'code' => $code,
+                'comment' => 'DOUBLON DE SCELLE',
+                'user_id' => $user->id
+            ]);
+        } else {
             $sealed = Sealed::where('code', $code)->first();
             $sealed->statut = 'USED';
             $sealed->save();
-         }
+        }
     }
 
     private function code()
@@ -260,12 +265,14 @@ class DepotventeController extends Controller
         $code = $this->code();
 
         // Check if the code exists in either the 'reference' or 'setbc_reference' column
-        if (Purchase::query()->where('reference', '=', $code)
-            ->orWhere('setbc_reference', '=', $code)
-            ->exists()) {
+        if (
+            Purchase::query()->where('reference', '=', $code)
+                ->orWhere('setbc_reference', '=', $code)
+                ->exists()
+        ) {
             return $this->generateRef(); // Recursive call if the code exists
         }
-    
+
         return $code;
     }
 }

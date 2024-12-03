@@ -46,7 +46,7 @@ class ExportExcelCooperative extends Command
     public function handle()
     {
         $starting_date = "2024-10-01 00:00:00";
-        $ending_date = "2024-9-30 23:59:59";
+        $ending_date = "2026-9-30 23:59:59";
 
         $agribusinesses = Agribusiness::all();
 

@@ -50,7 +50,7 @@ class PreventSameRequestDepotVente
             ->where('p.user_id', $userId)
             ->where('p.farmer_id', $farmerId)
             ->whereIn('pi.code', explode(',', $codesStr))
-            ->get();
+            ->get()->toArray();
 
 
 

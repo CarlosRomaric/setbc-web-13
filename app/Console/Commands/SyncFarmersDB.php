@@ -39,7 +39,7 @@ class SyncFarmersDB extends Command
      */
     public function handle()
     {
-        $filePath = storage_path('farmers_sync_nov_19.csv');
+        $filePath = storage_path('farmers_kyc_dec_2.csv');
 
         $delegations = Delegation::all()->pluck('delegation_name', 'identifier')->toArray();
 
@@ -126,24 +126,48 @@ class SyncFarmersDB extends Command
                     $farmer->delegation = $delegations[$delegationKey];
                     $farmer->departement = $delegations[$delegationKey];
 
-                    if ($rowObject->is_verified == 0) {
-                        $farmer->kyc = 0;
-                    } elseif ($rowObject->is_verified == 1) {
-                        $farmer->kyc = 1;
-                    } elseif (is_null($rowObject->is_verified)) {
-                        $farmer->kyc = -1;
+                    if (!is_null($rowObject->customer_group_id)) {
+                        if ($rowObject->customer_group_id == 1) {
+                            $farmer->kyc = 1;
+                        } else {
+                            $farmer->kyc = 0;
+                        }
+                    } else {
+                        if ($rowObject->is_verified == 0) {
+                            $farmer->kyc = 0;
+                        } elseif ($rowObject->is_verified == 1) {
+                            $farmer->kyc = 1;
+                        } elseif (is_null($rowObject->is_verified)) {
+                            $farmer->kyc = -1;
+                        }
                     }
+
+
 
                     $farmer->save();
 
                 } else {
-                    if ($rowObject->is_verified == 0) {
-                        $farmer->kyc = 0;
-                    } elseif ($rowObject->is_verified == 1) {
-                        $farmer->kyc = 1;
-                    } elseif (is_null($rowObject->is_verified)) {
-                        $farmer->kyc = -1;
+
+
+
+                    if (!is_null($rowObject->customer_group_id)) {
+                        if ($rowObject->customer_group_id == 1) {
+                            $farmer->kyc = 1;
+                        } else {
+                            $farmer->kyc = 0;
+                        }
+                    } else {
+                        if ($rowObject->is_verified == 0) {
+                            $farmer->kyc = 0;
+                        } elseif ($rowObject->is_verified == 1) {
+                            $farmer->kyc = 1;
+                        } elseif (is_null($rowObject->is_verified)) {
+                            $farmer->kyc = -1;
+                        }
                     }
+
+
+
                     $farmer->save();
                 }
             } catch (\Illuminate\Database\QueryException $e) {
