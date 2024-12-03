@@ -23,7 +23,7 @@
                        
                     <select name="choiceBank" id="" wire:change="updateChoiceBank($event.target.value)" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('rechargement.bank') ? ' border-red-500' : '' }}">
-                        <option value=" ">Choississez la banque</option>
+                        <option value=" ">Choisissez la banque</option>
                         
                             @foreach ($banks as $bank)
                                 <option value="{{ $bank->name }}">{{ $bank->name }}</option>
