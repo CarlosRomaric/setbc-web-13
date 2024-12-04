@@ -49,18 +49,28 @@
                        <label for="">Nom & prénoms</label>
                        <input name="fullname" type="text" id="" wire:model="fullname" placeholder="Entrez votre nom & prénoms" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                        py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('fullname') ? ' border-red-500' : '' }}">
+                       @error('fullname')
+                            <p class="text-red-500 text-sm">{{ $message }}</p>
+                       @enderror
                 </div>
 
                 <div class="w-full px-3 mb-1 md:mb-0">
                        <label for="">Email</label>
                        <input name="email" id="" placeholder="Entrez votre email" type="email" wire:model="email"  class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                        py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('email') ? ' border-red-500' : '' }}">
+
+                        @error('email')
+                            <p class="text-red-500 text-sm">{{ $message }}</p>
+                        @enderror
                 </div>
 
                 <div class="w-full px-3 mb-1 md:mb-0" x-data="{ mask: '00 00 00 00 00' }" x-init="IMask($refs.contact, { mask })">
                        <label for="">Contact</label>
                        <input type="text" name="contact" x-ref="contact" id="" placeholder="Entrez votre contact"  wire:model="contact"  class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                                 py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('email') ? ' border-red-500' : '' }}">
+                        @error('contact')
+                            <p class="text-red-500 text-sm">{{ $message }}</p>
+                        @enderror
                 </div>
 
                 
@@ -74,13 +84,17 @@
                     <select name="typeReclamation" id="" wire:model="typeReclamation" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                              py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('typeReclamation') ? ' border-red-500' : '' }}">
                         <option value="">Choississez le type</option>
-                        <option value="Modification de transaction">Modification de Transaction</option>
-                        <option value="Mise à jour de status de la transaction ">Mise à jour de status de la transaction</option>
-                        <option value="Suppression de la transaction">Suppression de la transaction</option>
+                        <option value="Mise à jour de transaction ">Mise à jour de transaction </option>
+                        <option value="Suppression de transaction">Suppression de transaction</option>
+                        <option value="Statut de transaction incorrect">Statut de transaction incorrect</option>
+                        <option value="Echec de paiement sur carte du producteur">Echec de paiement sur carte du producteur</option>
+                        <option value="Doublon de scellés">Doublon de scellés</option>
                         <option value="Autres">Autres</option>
                              
                     </select>
-                    
+                    @error('typeReclamation')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                     @enderror
                     
                 </div>
                 <div class="w-full px-3 mb-1 md:mb-0">
@@ -96,7 +110,11 @@
                     <label for="">Description</label>
                     <textarea name="description" rows="3" id=""  wire:model="description" placeholder="Entrez la description de votre réclamation" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                     py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('description') ? ' border-red-500' : '' }}" ></textarea>
+                    @error('description')
+                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                    @enderror
             </div>
+            
             
         </x-slot>
 		
