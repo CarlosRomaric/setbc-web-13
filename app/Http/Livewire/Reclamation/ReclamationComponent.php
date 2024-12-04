@@ -119,9 +119,12 @@ class ReclamationComponent extends ModalComponent
             'produit'=>$this->produit
         ];
 
-        $stored = $this->pieceJointe->store('pj', 'public');
-        $file = storage_path() . '/app/public/' . $stored;
-
+        if ($this->pieceJointe) {
+            $stored = $this->pieceJointe->store('pj', 'public');
+            $file = storage_path() . '/app/public/' . $stored;
+        } else {
+            $file = null; // Pas de fichier à attacher
+        }
 
 
         $emails = ['c.nguetta@push-ci.com', 'i.fleifel@push-ci.com', 'a.nadou@push-ci.com', 'e.botcheme@push-ci.com', 'agbozia@push-ci.com', 'r.gnaba@push-ci.com', 's.ehui@push-ci.com'];
