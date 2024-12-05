@@ -74,7 +74,9 @@ class ExportAgribusinessDataJob implements ShouldQueue
                }
               $data[] = [
                 'Identifiant'=>$row->reference,
-                'Raison sociale (DR-DD)'=>$row->sigle.'  '.$row->delegation->delegation_name.' - '.$row->departement,
+                'Sigle'=>$row->sigle,
+                'Delegation régionale'=>$row->delegation->delegation_name,
+                'Département'=>$row->departement,
                 'Contact'=>$numeroTelephoneFormate,
                 'Qté en stock (Kg)'=>''.format_amount(Stock::agribusinessVerifiedStockQuery($row->id)).'',
                 'Qté achetée (Kg)'=>''.format_amount(Agribusiness::agribusinessBuyQuery($row->id)).' ',
@@ -83,7 +85,9 @@ class ExportAgribusinessDataJob implements ShouldQueue
         }else{
             $data[] = [
                 'Identifiant'=>'',
-                'Raison sociale (DR-DD)'=>'',
+                'Sigle'=>'',
+                'Delegation régionale'=>'',
+                'Département'=>'',
                 'Contact'=>'',
                 'Qté en stock (Kg)'=>'',
                 'Qté achetée (Kg)'=>'',
