@@ -74,12 +74,13 @@ class ExportExcelTransactions extends Command
         // Process purchases in chunks
         Purchase::with('farmer', 'purchaseItems', 'user', 'user.agribusiness')
             ->where('created_at', '>=', $starting_date)
-            ->chunk(1000, function($purchases) use ($file, $bar) {
+            ->chunk(1000, function ($purchases) use ($file, $bar) {
                 foreach ($purchases as $purchase) {
                     $obj = [];
-                    $obj['code'] = $purchase->farmer->identifier;
+                    $obj['code'] = (!is_null($purchase->farmer->matricule_fixed) && strpos($purchase->farmer->matricule, '15') === 0) ? $purchase->farmer->matricule_fixed : $purchase->farmer->identifier;
                     $obj['farmer'] = $purchase->farmer->firstname . ' ' . $purchase->farmer->lastname;
-                    $obj['created_at'] = Carbon::parse($purchase->created_at)->format('d/m/Y H:i:s');                    $obj['quantity'] = $purchase->purchaseItems->sum('weight');
+                    $obj['created_at'] = Carbon::parse($purchase->created_at)->format('d/m/Y H:i:s');
+                    $obj['quantity'] = $purchase->purchaseItems->sum('weight');
                     $obj['type'] = $purchase->type . ' / ' . $purchase->origin;
                     $obj['total'] = $purchase->purchaseItems->sum('amount');
                     $obj['push'] = $purchase->amount_push;
@@ -89,7 +90,7 @@ class ExportExcelTransactions extends Command
                     $obj['code_cooperative'] = $purchase->user->agribusiness->reference;
                     $obj['name_cooperative'] = $purchase->user->agribusiness->name;
                     $obj['contact_cooperative'] = $purchase->user->agribusiness->phone;
-                    $obj['dr']=$purchase->user->agribusiness->delegation->delegation_name;
+                    $obj['dr'] = $purchase->user->agribusiness->delegation->delegation_name;
 
                     // Write the data row to the CSV file
                     fputcsv($file, $obj);
@@ -108,12 +109,12 @@ class ExportExcelTransactions extends Command
         $this->info("\nTransactions have been exported to " . $csvFilePath);
 
         // Send the email with the CSV file attached
-        Mail::send([], [], function($message) use($csvFilePath) {
+        Mail::send([], [], function ($message) use ($csvFilePath) {
             $message->to([
                 'i.fleifel@panelys.com',
                 'e.botcheme@panelys.com'
             ])->subject('SETBC | Rapport Transactions')
-              ->attach($csvFilePath);
+                ->attach($csvFilePath);
         });
 
         return 0;
