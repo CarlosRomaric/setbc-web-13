@@ -75,6 +75,7 @@ class ExportAgribusinessDataJob implements ShouldQueue
               $data[] = [
                 'Identifiant'=>$row->reference,
                 'Sigle'=>$row->sigle,
+                'Nom Coopérative'=>$row->name,
                 'Delegation régionale'=>$row->delegation->delegation_name,
                 'Département'=>$row->departement,
                 'Contact'=>$numeroTelephoneFormate,
@@ -86,6 +87,7 @@ class ExportAgribusinessDataJob implements ShouldQueue
             $data[] = [
                 'Identifiant'=>'',
                 'Sigle'=>'',
+                'Nom Coopérative'=>'',
                 'Delegation régionale'=>'',
                 'Département'=>'',
                 'Contact'=>'',
