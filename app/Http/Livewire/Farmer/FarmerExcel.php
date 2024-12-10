@@ -29,16 +29,11 @@ class FarmerExcel extends ModalComponent
         return $rules;
     }
 
-    public function mount($sessionKey)
-    {
-        
-        $this->queryFarmer = session($sessionKey);
-    }
+    
 
     public function exportSelected()
     {
         $this->validate();
-        dd($this->queryFarmer);
         ExportFarmerDataJob::dispatch($this->queryFarmer, $this->email, 'document-liste-des-producteurs-'.date('d-m-Y-H-m'));
         $this->closeModal();
         $this->alert('success', 'Votre fichier est en cours, l vous sera envoyer par email une fois le fichier prêt.');

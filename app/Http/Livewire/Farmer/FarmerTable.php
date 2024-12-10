@@ -35,13 +35,7 @@ class FarmerTable extends DataTableComponent
 
     protected string $tableName = 'farmers';
 
-    public function exportSelected()
-    {
-
-        $queryFarmer = $this->query()->pluck('id');
-        $this->emit('openModal', 'farmer.farmer-excel',['queryFarmer'=>$queryFarmer]);
-            
-    }
+   
 
     public function filters():array 
     {
@@ -55,6 +49,19 @@ class FarmerTable extends DataTableComponent
                                 
                             ])
         ];
+    }
+
+    public function exportSelected()
+    {
+
+        //$queryFarmer = $this->query()->pluck('id');
+        $queryFarmer = [
+            'userId'=>auth()->user()->id,
+        ];
+
+        $this->emit('openModal', 'farmer.farmer-excel',['queryFarmer'=>$queryFarmer]);
+
+
     }
 
     public function getDataForExcel(){
@@ -305,7 +312,7 @@ class FarmerTable extends DataTableComponent
 
     public function query(): Builder
     {
-        if (auth()->user()->type == "DELEGATION") {
+        if (auth()->user()->type == "DELEGATION") { 
             return Farmer::query()
                 ->with('purchases')
                 ->whereHas('purchases', function ($query) {

@@ -47,6 +47,7 @@ class PushBaseClient
         $this->client = $this
             ->http::baseUrl(config('panelys-push.host'))
             ->retry(PushApiConstant::HTTP_RETRY_NUMBER)
+            ->timeout(PushApiConstant::HTTP_CONNECTION_TIMEOUT)
             ->acceptJson();
     }
 
