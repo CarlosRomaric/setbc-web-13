@@ -7,23 +7,49 @@
     @endif
 	
     </div>
-    @if($row->status == 'PAYE')
-        <div class="uppercase text-green-600 font-bold">
-        PAIEMENT EFFECTUÉ
-        </div>
-    @elseif(!empty($row->depotventes->toArray()))
-        @if($row->depotventes->first()->status == 1)
-        <div class="uppercase text-green-600 font-bold">
-        PAIEMENT EFFECTUÉ
-        </div>
-        @else
-        <div class="uppercase text-red-600 font-bold">
-        DEPOT VENTE
-        </div>
-        @endif
-    @else
-        <div class="uppercase text-red-600 font-bold">
-        PAIEMENT EN ATTENTE
-        </div>
-    @endif
+    @switch($row->status)
+        @case('PAYE')
+                <div class="uppercase text-green-600 font-bold">
+                    PAIEMENT EFFECTUÉ
+                </div>
+            @if(!empty($row->depotventes->toArray()))
+                <div class="uppercase text-yellow-600 font-bold">
+                    DEPOT VENTE
+                </div>
+            @else
+                <div class="uppercase text-blue-600 font-bold">
+                    VENTE DIRECTE
+                </div>
+            @endif
+        @break
+
+        @case('IMPAYE')
+            <div class="uppercase text-red-600 font-bold">
+                PAIEMENT EN ATTENTE
+            </div>
+            @if(!empty($row->depotventes->toArray()))
+                <div class="uppercase text-yellow-600 font-bold">
+                    DEPOT VENTE
+                </div>
+            @else
+                <div class="uppercase text-blue-600 font-bold">
+                    VENTE DIRECTE
+                </div>
+            @endif
+        @break
+
+        @case(NULL)
+            <div class="uppercase text-red-600 font-bold">
+                PAIEMENT EN ATTENTE
+            </div>
+            
+            <div class="uppercase text-yellow-600 font-bold">
+                DEPOT VENTE
+            </div>
+            
+        @break
+    
+        @default
+            
+    @endswitch
 </div>

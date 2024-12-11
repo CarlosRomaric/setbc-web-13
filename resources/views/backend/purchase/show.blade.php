@@ -71,7 +71,7 @@
                                                 PAIEMENT EFFECTUÉ
                                             </div>
                                         @if(!empty($purchase->depotventes->toArray()))
-                                            <div class="uppercase text-red-600 font-bold">
+                                            <div class="uppercase text-orange-600 font-bold">
                                                 DEPOT VENTE
                                             </div>
                                         @else
@@ -86,7 +86,7 @@
                                             PAIEMENT EN ATTENTE
                                         </div>
                                         @if(!empty($purchase->depotventes->toArray()))
-                                            <div class="uppercase text-red-600 font-bold">
+                                            <div class="uppercase text-orange-600 font-bold">
                                                 DEPOT VENTE
                                             </div>
                                         @else
@@ -101,7 +101,7 @@
                                             PAIEMENT EN ATTENTE
                                         </div>
                                       
-                                        <div class="uppercase text-red-600 font-bold">
+                                        <div class="uppercase text-orange-600 font-bold">
                                             DEPOT VENTE
                                         </div>
                                        

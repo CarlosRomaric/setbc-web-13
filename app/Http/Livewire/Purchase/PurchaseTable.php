@@ -19,6 +19,7 @@ use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
+use Swift;
 
 class PurchaseTable extends DataTableComponent
 {
@@ -519,6 +520,7 @@ class PurchaseTable extends DataTableComponent
 
     private function applySelectedTypePurchaseFilter($query)
     {
+        /*
         if ($this->selectedTypePurchase !== 'TOUT') {
 
             if ($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ') {
@@ -535,6 +537,34 @@ class PurchaseTable extends DataTableComponent
                         $query->where('depotventes.status', '<>', 1);
                     });
             }
+        }
+        */
+        if ($this->selectedTypePurchase === 'TOUT') {
+            // Pas de filtre, on retourne tous les éléments
+            return $query;
+        }
+    
+        if ($this->selectedTypePurchase === 'VENTE DIRECTE') {
+            // Transactions sans "depotventes"
+            $query->whereDoesntHave('depotventes');
+        }
+    
+        if ($this->selectedTypePurchase === 'DEPOT VENTE') {
+            // Transactions ayant "depotventes"
+            $query->whereHas('depotventes');
+        }
+    
+        if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
+            // Statut "IMPAYE" ou NULL (attente de paiement)
+            $query->where(function ($subQuery) {
+                $subQuery->where('status', 'IMPAYE')
+                         ->orWhereNull('status');
+            });
+        }
+    
+        if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
+            // Statut "PAYE"
+            $query->where('status', 'PAYE');
         }
     }
 }
