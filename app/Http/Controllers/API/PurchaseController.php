@@ -240,12 +240,19 @@ class PurchaseController extends Controller
 
         $metadata = json_encode($purchase);
 
-        try {
-            $result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier, $reference, $metadata);
-            Log::info(json_encode($result));
-        } catch (Exception $e) {
-            $errorReason = $e->getMessage();
+        if ($amountPush > 0) {
+            try {
+                $result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier, $reference, $metadata);
+                Log::info(json_encode($result));
+            } catch (Exception $e) {
+                $errorReason = $e->getMessage();
+            }
+        } else {
+            $result = ['success' => true, 'data' => ['transactionId' => $reference]];
+
         }
+
+
 
         if (is_array($result) && $result['success']) {
 
@@ -591,8 +598,8 @@ class PurchaseController extends Controller
         if (auth()->user()->type == 'MAGASINIER') {
             if (request()->get('reference') != null) {
                 Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
-                 $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
-                 $chargement->status = "Démarré";
+                $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
+                $chargement->status = "Démarré";
                 $chargement->save();
             } else {
                 $user_id = auth()->user()->id;

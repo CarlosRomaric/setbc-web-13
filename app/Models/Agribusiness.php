@@ -3,22 +3,33 @@
 namespace App\Models;
 
 use App\Http\Clients\PushClient;
+use DB;
 
 class Agribusiness extends Model
 {
 
     public static function agribusinessBuyQuery($agribusinessId)
     {
-    	$year = (session()->get('year_id') === 0 || is_null(session()->get('year_id')) ) ? Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first() :  Year::find(session()->get('year_id'));
-        $agribusiness = Agribusiness::find($agribusinessId);
+        // Determine the year
+        $yearId = session()->get('year_id') === 0 || is_null(session()->get('year_id'))
+            ? Year::where([
+                ['state', 1],
+                ['speculation_id', Speculation::where('speculation_name', 'Cacao')->value('id')]
+            ])->value('id')
+            : session()->get('year_id');
 
-        return  $agribusiness->users->reduce(function ($total, $users) use ($year) {
-            return $total + $users->purchases()->where('year_id',$year->id)->get()->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0));
-            }, 0);
-        }, 0);
+        if (!$yearId) {
+            return 0; // Handle the case where no year is found
+        }
+
+        // Query to calculate the total weight directly
+        return DB::table('agribusinesses')
+            ->join('users', 'users.agribusiness_id', '=', 'agribusinesses.id')
+            ->join('purchases', 'purchases.user_id', '=', 'users.id')
+            ->join('purchase_items', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->where('agribusinesses.id', $agribusinessId)
+            ->where('purchases.year_id', $yearId)
+            ->sum('purchase_items.weight');
     }
 
     public function delegation()
@@ -48,7 +59,7 @@ class Agribusiness extends Model
         $username = config('panelys-push.username');
         $password = config('panelys-push.password');
 
-        $url = config('panelys-push.host')."/api/users/signin";
+        $url = config('panelys-push.host') . "/api/users/signin";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -56,7 +67,7 @@ class Agribusiness extends Model
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
 
         $headers = array(
-        "Content-Type: application/json",
+            "Content-Type: application/json",
         );
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
@@ -107,7 +118,7 @@ class Agribusiness extends Model
 
     public function agribusinessAmount()
     {
-    	$token = User::getToken()->access_token;
+        $token = User::getToken()->access_token;
     }
 
     public function depotventes()

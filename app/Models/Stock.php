@@ -25,20 +25,46 @@ class Stock
 
     public static function agribusinessVerifiedStockQuery($agribusinessId)
     {
-        $selectYear = (new GetSelectedYear())->run();
-
-    	$agribusiness = Agribusiness::find($agribusinessId);
-
-        return $agribusiness->storages->reduce(function ($total, $storage) use ($selectYear) {
-            return $storage->verifiedPurchases->reduce(function ($total, $verified_purchase) use ($selectYear) {
-                return $total + ($verified_purchase->items->reduce(function ($t, $Verified_purchase_item) use ($selectYear) {
-                        $year = Year::find($Verified_purchase_item->purchaseItem->purchase->year_id);
-                        if($Verified_purchase_item->status == 'CORRECT' && $year->speculation->speculation_name == $selectYear->speculation->speculation_name)
-                            return $t + $Verified_purchase_item->purchaseItem->weight;
-                        return $t;
-                    }, 0));
-            }, 0);
-        }, 0);
+    
+        // Get the agribusiness ID by reference
+        $agribusinessId = DB::table('agribusinesses')
+            ->where('id', $agribusinessId)
+            ->value('id');
+    
+        if (!$agribusinessId) {
+            return "Agribusiness not found.";
+        }
+    
+        // Get the delegate user IDs for the agribusiness
+        $delegateUserIds = DB::table('users')
+            ->where('agribusiness_id', $agribusinessId)
+            ->where('type', 'delegue')
+            ->pluck('id');
+    
+        // Calculate total purchased (quantite achete)
+        $totalAchete = DB::table('purchase_items')
+            ->whereIn('purchase_id', function ($query) use ($delegateUserIds) {
+                $query->select('id')
+                    ->from('purchases')
+                    ->whereIn('user_id', $delegateUserIds);
+            })
+            ->sum('weight');
+    
+        // Get the ADG user IDs for the agribusiness
+        $adgUserIds = DB::table('users')
+            ->where('agribusiness_id', $agribusinessId)
+            ->where('type', 'ADG')
+            ->pluck('id');
+    
+        // Calculate total charged (quantite charge)
+        $totalCharge = DB::table('chargements')
+            ->whereIn('user_id', $adgUserIds)
+            ->sum('load_quantity');
+    
+        // Calculate stock real
+        $stockReal = $totalAchete - $totalCharge;
+    
+        return $stockReal;
     }
 
     public static function agribusinessUnVerifiedStock($agribusinessId)
