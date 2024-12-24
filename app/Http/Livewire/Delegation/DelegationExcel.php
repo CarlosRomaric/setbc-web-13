@@ -10,7 +10,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class DelegationExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryDelegation;
+    public $email;
 
     public function rules()
     {
@@ -25,7 +25,7 @@ class DelegationExcel extends ModalComponent
     {
         $this->validate();
       
-        ExportDelegationDataJob::dispatch($this->queryDelegation, $this->email, 'document-liste-des-delegations-'.date('d-m-Y-H-m'));
+        ExportDelegationDataJob::dispatch($this->email, 'document-liste-des-delegations-'.date('d-m-Y-H-m'));
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
        

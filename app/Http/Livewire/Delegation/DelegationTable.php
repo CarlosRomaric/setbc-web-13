@@ -37,10 +37,8 @@ class DelegationTable extends DataTableComponent
     protected string $tableName = 'delegations';
 
     public function exportSelected()
-    {
-        $queryDelegation = $this->query()->get();
-       
-        $this->emit('openModal', 'delegation.delegation-excel',['queryDelegation'=>$queryDelegation]);
+    {  
+        $this->emit('openModal', 'delegation.delegation-excel');
     }
 
     public function getDataForExcel(){

@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Database\Eloquent\Builder;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Mail;
@@ -26,9 +27,8 @@ class ExportDelegationDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryDelegation, $email, $filename)
+    public function __construct($email, $filename)
     {
-        $this->queryDelegation = $queryDelegation;
         $this->email = $email;
         $this->filename = $filename;
     }
@@ -40,6 +40,7 @@ class ExportDelegationDataJob implements ShouldQueue
      */
     public function handle()
     {
+        $this->queryDelegation = $this->query()->get();
         $delegationIds = collect($this->queryDelegation)->pluck('id');
 
         $delegation = Delegation::whereIn('id',$delegationIds)->get();
@@ -80,5 +81,11 @@ class ExportDelegationDataJob implements ShouldQueue
             ]);
         });
 
+    }
+
+    public function query():Builder
+    {
+        return Delegation::query()
+        ->orderByDesc('delegation_name');
     }
 }

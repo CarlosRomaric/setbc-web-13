@@ -13,7 +13,7 @@ class AdgExcel extends ModalComponent
 {
     use LivewireAlert;
 
-    public $queryAdg;
+    public $userId;
     public $email;
     public function rules()
     {
@@ -29,7 +29,7 @@ class AdgExcel extends ModalComponent
         
         $this->validate();
         
-        ExportAdgDataJob::dispatch($this->queryAdg, $this->email, 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m'));
+        ExportAdgDataJob::dispatch($this->userId, $this->email, 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m'));
        
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');

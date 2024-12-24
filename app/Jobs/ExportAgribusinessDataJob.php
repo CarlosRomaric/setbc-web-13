@@ -13,6 +13,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
 
 class ExportAgribusinessDataJob implements ShouldQueue
@@ -22,6 +23,7 @@ class ExportAgribusinessDataJob implements ShouldQueue
     public $queryAgribusiness;
     public $email;
     public $filename;
+    public $userId;
    
 
     /**
@@ -29,9 +31,9 @@ class ExportAgribusinessDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryAgribusiness, $email, $filename)
+    public function __construct($userId, $email, $filename)
     {
-        $this->queryAgribusiness = $queryAgribusiness;
+        $this->userId = $userId;
         $this->email = $email;
         $this->filename = $filename;
     }
@@ -43,6 +45,7 @@ class ExportAgribusinessDataJob implements ShouldQueue
      */
     public function handle()
     {
+        $this->queryAgribusiness = $this->query()->get();
         $agribusinessIds = collect($this->queryAgribusiness)->pluck('id');
 
         $agribusiness = Agribusiness::whereIn('id',$agribusinessIds)->get();
@@ -106,6 +109,21 @@ class ExportAgribusinessDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
+    }
+
+    public function query(): Builder
+    {
+        $user = User::find($this->userId);
+    
+        $query = Agribusiness::query()->with(['delegation', 'users'])->orderBy('created_at', 'desc');
+    
+        if ($user->type == "DELEGATION") {
+            $query->where('delegation_id', '=', $user->delegation_id);
+        } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+            $query->where('id', '=', $user->agribusiness_id);
+        }
+    
+        return $query->paginate(1000); // Obtenir 1000 résultats par page
     }
 
 }

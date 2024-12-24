@@ -49,9 +49,10 @@ class StorageTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $queryStorage = $this->query()->get();
+        //$queryStorage = $this->query()->get();
+        $userId = auth()->user()->id;
 
-        $this->emit('openModal', 'storage.storage-excel',['queryStorage'=>$queryStorage]);
+        $this->emit('openModal', 'storage.storage-excel',['userId'=>$userId]);
 
         //$data = $this->getDataForExcel();
         //return Excel::download(new ExportExcel($data), 'document-liste-magasins'.date('d-m-Y-H-m').'.xlsx');

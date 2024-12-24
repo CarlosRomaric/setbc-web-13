@@ -39,12 +39,16 @@ class AgribusinessTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $queryAgribusiness = $this->query()->get();
 
-        $this->emit('openModal', 'agribusiness.agribusiness-excel',['queryAgribusiness'=>$queryAgribusiness]);
+        $userId = auth()->user()->id;
+
+        $this->emit('openModal', 'agribusiness.agribusiness-excel',['userId'=>$userId]);
        
     }
 
+/*************  ✨ Codeium Command ⭐  *************/
+/**
+/******  2de0f1c5-3dc6-4d4f-95bd-67fd95b34a7f  *******/
     public function filters():array 
     {
         return [

@@ -11,12 +11,14 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Facades\Excel;
 
 class ExportAdgDataJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
+    public $userId;
     public $queryAdg;
     public $email;
     public $filename;
@@ -25,9 +27,9 @@ class ExportAdgDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryAdg, $email, $filename)
+    public function __construct($userId, $email, $filename)
     {
-        $this->queryAdg = $queryAdg;
+        $this->userId = $userId;
         $this->email = $email;
         $this->filename = $filename;
     }
@@ -41,7 +43,7 @@ class ExportAdgDataJob implements ShouldQueue
     {
         $data = [];
        
-        
+        $this->queryAdg = $this->query()->get();
         $adgIds = collect($this->queryAdg)->pluck('id');
  
         $adgs = User::whereIn('id',$adgIds)->get();
@@ -99,5 +101,31 @@ class ExportAdgDataJob implements ShouldQueue
             ]);
         });
  
+    }
+
+    public function query(): Builder
+    {
+        $user = User::find($this->userId);
+        if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG"){
+            return User::query()
+            ->where('agribusiness_id', '=', $user->agribusiness_id)
+            ->retrievingByType()
+            ->where('type', '=', 'ADG');
+        }
+
+        if($user->type=="DELEGATION"){
+            return User::query()
+            ->with('agribusiness')
+           		->whereHas('agribusiness', function ($query) use($user) {
+                	$query->where('delegation_id', '=', $user->delegation_id);
+            })
+            ->where('type', '=', 'ADG');
+        }
+
+        if($user->type=="CONSEIL" || $user->type=="AUTRES"){
+            return User::query()
+            ->where('type', '=', 'ADG');
+        }
+        
     }
 }

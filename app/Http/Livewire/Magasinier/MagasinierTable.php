@@ -33,9 +33,8 @@ class MagasinierTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $queryMagasinier = $this->query()->get();
-
-        $this->emit('openModal', 'magasinier.magasinier-excel',['queryMagasinier'=>$queryMagasinier]);
+        $userId = auth()->user()->id;
+        $this->emit('openModal', 'magasinier.magasinier-excel',['userId'=>$userId]);
     }
 
     public function filters():array 
