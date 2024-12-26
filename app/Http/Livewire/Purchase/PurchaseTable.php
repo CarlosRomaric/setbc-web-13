@@ -63,6 +63,7 @@ class PurchaseTable extends DataTableComponent
         $queryPurchase = [
             'year_id' => $this->year_id,
             'purchase_type' => $this->selectedTypePurchase,
+            'user_id' => auth()->user()->id,
         ];
 
 

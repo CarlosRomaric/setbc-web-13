@@ -3,6 +3,7 @@
 
 namespace App\Models;
 use App\Actions\GetSelectedYear;
+use DB;
 
 class Stock
 {
