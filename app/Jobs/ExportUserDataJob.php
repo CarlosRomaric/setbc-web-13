@@ -10,7 +10,9 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Illuminate\Support\Facades\Log;
 use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Mail;
 
 class ExportUserDataJob implements ShouldQueue
@@ -19,6 +21,7 @@ class ExportUserDataJob implements ShouldQueue
 
     public $queryUsers;
     public $email;
+    public $userId;
     public $filename;
 
     /**
@@ -26,9 +29,9 @@ class ExportUserDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryUsers, $email, $filename)
+    public function __construct($userId, $email, $filename)
     {
-        $this->queryUsers = $queryUsers;
+        $this->userId = $userId;
         $this->email = $email;
         $this->filename = $filename;
     }
@@ -40,66 +43,92 @@ class ExportUserDataJob implements ShouldQueue
      */
     public function handle()
     {
+        $this->queryUsers = $this->query()->get();
         $userIds = collect($this->queryUsers)->pluck('id');
 
-        $users = User::whereIn('id',$userIds)->get();
+        $data = [];
 
-        if($users->count()>0)
-        {
-            foreach ($users as  $row) {
-              
-            
-                    $numeroTelephone =  $row->phone; // Numéro de téléphone sans formatage
-        
-                    // Diviser la chaîne de caractères en groupes de deux chiffres
-                    $groupes = str_split($numeroTelephone, 2);
+        User::whereIn('id', $userIds)->chunk(2000, function ($users) use (&$data) {
+            foreach ($users as $row) {
+                $numeroTelephone = $row->phone; // Numéro de téléphone sans formatage
+
+                // Diviser la chaîne de caractères en groupes de deux chiffres
+                $groupes = str_split($numeroTelephone, 2);
+
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = implode(' ', $groupes);
+                $name = "";
                 
-                    // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-                    $name="";
-                    if($row->type == "ACHETEUR" || $row->type == "COOPERATIVE" || $row->type=="COOPERATIVE-SUPERVISEUR" || $row->type == "DELEGUE"   || $row->type == "PISTEUR"){
-                        if($row->type == "ACHETEUR"){
-                            $name= $numeroTelephoneFormate.' '. $row->buyer ? ($row->buyer->name ?: "{$row->buyer->lastname} {$row->buyer->firstname}") : "";               
-                        }
-                        if($row->type == "COOPERATIVE" || $row->type=="COOPERATIVE-SUPERVISEUR"){
-                            $name = $numeroTelephoneFormate;
-                        }
-                        if($row->type == "PISTEUR"){
-                            $name = $row->buyer->type.': '.$row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname;
-                        }
-                    }
-                    $role  = [];
-                    foreach ($row->roles as $value) {
-                       $role = $value->name .' ';
-                    }
-        
-                   $data[]=[
-                       'Nom & Prénoms'=> $name,
-                       'Email'=>$row->email,
-                       'Role'=>$role,
-                       'Crée le '=>date('d-m-Y',strtotime($row->created_at)),
-                   ];
-               
-            }
-        }else{
-                    $data[]=[
-                        'Nom & Prénoms'=> '',
-                        'Email'=>'',
-                        'Role'=>'',
-                        'Crée le '=>'',
-                    ];
-        }
+                $role = [];
+                foreach ($row->roles as $value) {
+                    $role = $value->name . ' ';
+                }
 
+                $data[] = [
+                    'Nom ' => $row->lastname,
+                    'Prénoms ' => $row->firstname,
+                    'Email' => $row->email,
+                    'Role' => $role,
+                    'phone'=>$numeroTelephoneFormate,
+                    'Crée le ' => date('d-m-Y', strtotime($row->created_at)),
+                ];
+            }
+        });
+
+        if (empty($data)) {
+            $data[] = [
+                'Nom' => '',
+                'Prénoms' => '',
+                'Email' => '',
+                'Role' => '',
+                'Crée le ' => '',
+            ];
+        }
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
-                    $this->email
+                $this->email
             ])->subject('SETBC | Extraction en excel')
-            ->attachData($filePath, $this->filename .'.xlsx', [
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ]);
+                ->attachData($filePath, $this->filename . '.xlsx', [
+                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ]);
         });
+    }
+
+    public function query()
+    {
+        $user = User::where('id','=',$this->userId)->first();
+
+        Log::info($user->type);
+        
+        if($user->type=="CONSEIL" || $user->type=="AUTRES")
+        {
+            return User::query()
+            ->orderByDesc('created_at');
+        }
+
+        if ($user->type=="DELEGATION") {
+            return User::query()
+            ->orderByDesc('created_at')
+            ->where('delegation_id','=',$user->delegation_id);
+        }
+        if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG"){
+            return User::query()
+            ->orderByDesc('created_at')
+            ->where('agribusiness_id','=',$user->agribusiness_id)
+            ->where('type','=','COOPERATIVE')
+            ->orWhere('type','=','COOPERATIVE-SUPERVISEUR')
+            ->where('username_panelys','=',$user->username_panelys);
+        }
+
+        if($user->type=="DELEGATION")
+        {
+            return User::query()
+            ->orderByDesc('created_at')
+            ->where('delegation_id','=',$user->delegation_id);
+        }
+        
     }
 }

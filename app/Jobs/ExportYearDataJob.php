@@ -13,6 +13,7 @@ use Illuminate\Contracts\Queue\ShouldBeUnique;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Database\Eloquent\Builder;
 
 class ExportYearDataJob implements ShouldQueue
 {
@@ -28,9 +29,9 @@ class ExportYearDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryYear, $email, $filename, $userId)
+    public function __construct( $email, $filename, $userId)
     {
-        $this->queryYear = $queryYear;
+      
         $this->email = $email;
         $this->filename = $filename;
         $this->userId = $userId;
@@ -142,5 +143,10 @@ class ExportYearDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
+    }
+
+    public function query():Builder
+    {
+        return Year::query();
     }
 }

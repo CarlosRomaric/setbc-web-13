@@ -10,6 +10,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -27,9 +28,8 @@ class ExportPaiementFailedDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryPaiementFailed, $email, $filename)
+    public function __construct( $email, $filename)
     {
-      $this->queryPaiementFailed = $queryPaiementFailed;
       $this->email = $email;
       $this->filename = $filename;
     }
@@ -41,6 +41,7 @@ class ExportPaiementFailedDataJob implements ShouldQueue
      */
     public function handle()
     {
+        $this->queryPaiementFailed = $this->query();
         $paiementFailedIds =  collect($this->queryPaiementFailed)->pluck('id');
         $paiementFailed = PaiementFailed::whereIn('id', $paiementFailedIds)->get();
 
@@ -115,5 +116,16 @@ class ExportPaiementFailedDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
+    }
+
+    public function query(): Builder
+    {
+        $query = PaiementFailed::query()
+                    ->where('status','IMPAYE')
+                    ->orderByDesc('created_at')
+                    ->with('user')
+                    ->fromAgribusinessAndBuyer();
+       
+        return $query;
     }
 }

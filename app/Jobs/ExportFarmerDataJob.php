@@ -5,7 +5,6 @@ namespace App\Jobs;
 use App\Models\User;
 use App\Models\Farmer;
 use Illuminate\Bus\Queueable;
-use App\Actions\GetSelectedYear;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Queue\SerializesModels;
@@ -13,106 +12,107 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
-use Log;
 
 class ExportFarmerDataJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $queryFarmer;
+    public $userId;
     public $email;
-    public $filename;
-    /**
-     * Create a new job instance.
-     *
-     * @return void
-     */
-    public function __construct($queryFarmer, $email, $filename)
+    public $batchSize; // Taille des lots (1000 ou 2000)
+    public $filenamePrefix; // Préfixe du nom de fichier
+
+    public function __construct($userId, $email, $filenamePrefix = 'export_farmer', $batchSize = 1000)
     {
-        $this->queryFarmer = $queryFarmer;
+        $this->userId = $userId;
         $this->email = $email;
-        $this->filename = $filename;
+        $this->batchSize = $batchSize;
+        $this->filenamePrefix = $filenamePrefix;
     }
 
-    /**
-     * Execute the job.
-     *
-     * @return void
-     */
     public function handle()
     {
-        // Initialisation de la variable $data
-        $data = [];
+        // Récupérer l'utilisateur
+        $user = User::findOrFail($this->userId);
 
-        $user = User::where('id', '=', $this->queryFarmer['userId'])->first();
-        if ($user->type == "DELEGATION") { 
-            $farmerQuery = Farmer::query()
+        // Construire la requête de base
+        $query = $this->buildQuery($user);
+
+        // Découper la requête en lots
+        $query->chunk($this->batchSize, function ($farmers, $batchNumber) {
+            // Préparer les données pour le fichier Excel
+            $data = $this->prepareData($farmers);
+
+            // Générer le fichier Excel pour ce lot
+            $filename = "{$this->filenamePrefix}_batch_{$batchNumber}.xlsx";
+            $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
+
+            // Envoyer l'email pour ce fichier
+            $this->sendEmail($filePath, $filename);
+        });
+    }
+
+    private function buildQuery(User $user)
+    {
+        if ($user->type === "DELEGATION") {
+            return Farmer::query()
                 ->with('purchases')
-                ->whereHas('purchases', function ($query) use ($user) {
-                    $query->whereHas('user', function ($query) use ($user) {
-                        $query->whereHas('agribusiness', function ($query) use ($user) {
-                            $query->where('delegation_id', '=', $user->delegation_id);
-                        });
-                    });
+                ->whereHas('purchases.user.agribusiness', function ($query) use ($user) {
+                    $query->where('delegation_id', '=', $user->delegation_id);
                 });
-        } elseif ($user->isAdmin() || $user->isDeveloper()) {
-            $farmerQuery = Farmer::query();
-        } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
-            $agribusinessId = $user->agribusiness()->first()->id;
-            $farmerQuery = Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
-                $query->whereHas('user', function ($query) use ($agribusinessId) {
-                    $query->where('agribusiness_id', $agribusinessId);
-                });
-            });
-        } else {
-            $farmerQuery = collect(); // Retourne une collection vide si aucun type ne correspond
         }
 
-        if ($farmerQuery->count() > 0) {
-            foreach ($farmerQuery->get() as $row) { // Utilisez get() pour exécuter la query
-                $year = (new GetSelectedYear())->run();
+        if ($user->isAdmin() || $user->isDeveloper()) {
+            return Farmer::query();
+        }
 
-                $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
+        $agribusinessId = $user->agribusiness->id;
+
+        return Farmer::whereHas('purchases.user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        });
+    }
+
+    private function prepareData($farmers)
+    {
+        $data = [];
+
+        foreach ($farmers as $farmer) {
+            $year = app(\App\Actions\GetSelectedYear::class)->run();
+
+            $weight = $farmer->purchases()
+                ->where('year_id', $year->id)
+                ->get()
+                ->reduce(function ($total, $purchase) {
+                    return $total + $purchase->purchaseItems->sum('weight');
                 }, 0);
 
-                $amount_no_push = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
-                $amount_push = format_amount($row->totalPushAmountQuery($row->id));
+                $agribusiness = $farmer->agribusiness;
+                $delegationName = $agribusiness && $agribusiness->delegation ? $agribusiness->delegation->delegation_name : 'N/A';
 
-                $data[] = [
-                    'Matricule' => $row->identifier,
-                    'Nom et prénoms' => $row->civility . ' ' . $row->lastname . ' ' . $row->firstname . ' ' . $row->phone,
-                    'Département/Délégation'=>`$row->agribusiness ? $row->agribusiness->departement :. '-'.$row->agribusiness && $row->agribusiness->delegation ? $row->agribusiness->delegation->delegation_name : ''`,
-                    'Qte vendue /Quota' => $weight . ' / ' . $row->getQuotaFarmers(),
-                    'Montant réglé (FCFA)' => format_amount($row->totalAmountQuery($row->id)),
-                    'Montant réglé en PUSH / CASH (FCFA)' => $amount_push . ' / ' . $amount_no_push,
-                ];
-            }
-        } else {
             $data[] = [
-                'Matricule' => '',
-                'Nom et prénoms' => '',
-                'Département/Délégation' => '',
-                'Qte vendue /Quota' => '',
-                'Montant réglé (FCFA)' => '',
-                'Montant réglé en PUSH / CASH (FCFA)' => '',
+                'Matricule' => $farmer->identifier,
+                'Nom et prénoms' => $farmer->civility . ' ' . $farmer->lastname . ' ' . $farmer->firstname . ' ' . $farmer->phone,
+                'Département ' => optional($farmer->agribusiness)->departement,
+                'Délégation'=>$delegationName,
+                'Qte vendue /Quota' => $weight . ' / ' . $farmer->getQuotaFarmers(),
+                'Montant réglé (FCFA)' => format_amount($farmer->totalAmountQuery($farmer->id)),
+                'Montant réglé en PUSH / ' => format_amount($farmer->totalPushAmountQuery($farmer->id)),
+                'Montant réglé en CASH (FCFA)' => format_amount($farmer->totalAmountQuery($farmer->id) - $farmer->totalPushAmountQuery($farmer->id))
             ];
         }
 
-        Log::info($data);
+        return $data;
+    }
 
-        $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
-
-        Mail::send([], [], function ($message) use ($filePath) {
-            $message->to([$this->email])
-                ->subject('SETBC | Extraction en excel')
-                ->attachData($filePath, $this->filename . '.xlsx', [
+    private function sendEmail($filePath, $filename)
+    {
+        Mail::send([], [], function ($message) use ($filePath, $filename) {
+            $message->to($this->email)
+                ->subject('SETBC | Exportation en Excel')
+                ->attachData($filePath, $filename, [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
         });
     }
-
 }

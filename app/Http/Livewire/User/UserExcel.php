@@ -10,7 +10,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class UserExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryUsers;
+    public $email, $userId;
 
     public function rules()
     {
@@ -25,7 +25,7 @@ class UserExcel extends ModalComponent
     {
         $this->validate();
       
-        ExportUserDataJob::dispatch($this->queryUsers, $this->email, 'document-liste-des-utilisateurs-'.date('d-m-Y-H-m'));
+        ExportUserDataJob::dispatch($this->userId, $this->email, 'document-liste-des-utilisateurs-'.date('d-m-Y-H-m'));
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
        

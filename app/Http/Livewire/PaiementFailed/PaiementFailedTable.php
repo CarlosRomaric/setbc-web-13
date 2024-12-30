@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire\PaiementFailed;
 
+use Carbon\Carbon;
+use App\Models\Purchase;
 use App\Models\PaiementFailed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -10,10 +12,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Http\Livewire\ExportExcel\PaiementFailedExcel;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
+use App\Http\Livewire\ExportExcel\PaiementFailedExcel;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Carbon\Carbon;
 
 class PaiementFailedTable extends DataTableComponent
 {
@@ -46,7 +47,7 @@ class PaiementFailedTable extends DataTableComponent
     {
         $queryPaiementFailed= $this->query()->get();
     
-        $this->emit('openModal', 'paiement-failed.paiement-failed-excel',['queryPaiementFailed'=>$queryPaiementFailed]);
+        $this->emit('openModal', 'paiement-failed.paiement-failed-excel');
     }
 
     public function getDataForExport()
@@ -190,7 +191,10 @@ class PaiementFailedTable extends DataTableComponent
                Column::make('Actions', 'id')
                    ->format(function($value, $column, $row) {
                        $nameOne = "Raison";
-                       return view('backend.paiement-failed.actions', compact('nameOne', 'row'));
+                       $nameTwo = "Consulter";
+                       $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
+                       $linkTwo = route('backend.purchases.show', $purchaseId);
+                       return view('backend.paiement-failed.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
                    })
            ];
         }else {
@@ -247,6 +251,14 @@ class PaiementFailedTable extends DataTableComponent
                        
                        return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
                    }),
+
+               Column::make('Actions', 'id')
+                   ->format(function($value, $column, $row) {
+                       $nameTwo = "Consulter";
+                       $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
+                       $linkTwo = route('backend.purchases.show', $purchaseId);
+                       return view('backend.paiement-failed.actions', compact('nameTwo', 'row'));
+                   })
                
               
            ];

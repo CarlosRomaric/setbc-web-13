@@ -45,71 +45,71 @@ class ExportAgribusinessDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $this->queryAgribusiness = $this->query()->get();
-        $agribusinessIds = collect($this->queryAgribusiness)->pluck('id');
-
-        $agribusiness = Agribusiness::whereIn('id',$agribusinessIds)->get();
-        
-
-        if($agribusiness->count()>0)
-        {
-            foreach ($agribusiness as  $row) {
+        $data = []; // Initialise un tableau pour stocker les données exportées
+    
+        $this->query()->chunk(1000, function ($agribusinesses) use (&$data) {
+            foreach ($agribusinesses as $row) {
                 if (isset($row->sender)) {
-                    $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
+                    $numeroTelephone = $row->sender; // Numéro de téléphone sans formatage
                     
                     // Extraire les 3 premiers chiffres
                     $firstThreeDigits = substr($numeroTelephone, 0, 3);
-        
+    
                     // Extraire les chiffres restants
                     $remainingDigits = substr($numeroTelephone, 3);
-        
+    
                     // Diviser la chaîne de caractères en groupes de trois chiffres
                     $groupes = str_split($remainingDigits, 2);
+    
                     // Joindre les groupes avec des espaces
                     $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-               }else {
-                    $numeroTelephone =  $row->phone;
+                } else {
+                    $numeroTelephone = $row->phone;
                     // Diviser la chaîne de caractères en groupes de deux chiffres
                     $groupes = str_split($numeroTelephone, 2);
-                   
-                     // Joindre les groupes avec des espaces
+    
+                    // Joindre les groupes avec des espaces
                     $numeroTelephoneFormate = implode(' ', $groupes);
-               }
-              $data[] = [
-                'Identifiant'=>$row->reference,
-                'Sigle'=>$row->sigle,
-                'Nom Coopérative'=>$row->name,
-                'Delegation régionale'=>$row->delegation->delegation_name,
-                'Département'=>$row->departement,
-                'Contact'=>$numeroTelephoneFormate,
-                'Qté en stock (Kg)'=>''.format_amount(Stock::agribusinessVerifiedStockQuery($row->id)).'',
-                'Qté achetée (Kg)'=>''.format_amount(Agribusiness::agribusinessBuyQuery($row->id)).' ',
-               ];
+                }
+                $data[] = [
+                    'Identifiant' => $row->reference,
+                    'Sigle' => $row->sigle,
+                    'Nom Coopérative' => $row->name,
+                    'Delegation régionale' => $row->delegation->delegation_name,
+                    'Département' => $row->departement,
+                    'Contact' => $numeroTelephoneFormate,
+                    'Qté en stock (Kg)' => ''.format_amount(Stock::agribusinessVerifiedStockQuery($row->id)).'',
+                    'Qté achetée (Kg)' => ''.format_amount(Agribusiness::agribusinessBuyQuery($row->id)).' ',
+                ];
             }
-        }else{
+        });
+    
+        // Si aucune donnée n'est trouvée, ajouter une ligne vide
+        if (empty($data)) {
             $data[] = [
-                'Identifiant'=>'',
-                'Sigle'=>'',
-                'Nom Coopérative'=>'',
-                'Delegation régionale'=>'',
-                'Département'=>'',
-                'Contact'=>'',
-                'Qté en stock (Kg)'=>'',
-                'Qté achetée (Kg)'=>'',
-               ];
-        }   
-
+                'Identifiant' => '',
+                'Sigle' => '',
+                'Nom Coopérative' => '',
+                'Delegation régionale' => '',
+                'Département' => '',
+                'Contact' => '',
+                'Qté en stock (Kg)' => '',
+                'Qté achetée (Kg)' => '',
+            ];
+        }
+    
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
-
+    
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
-                    $this->email
+                $this->email
             ])->subject('SETBC | Extraction en excel')
             ->attachData($filePath, $this->filename .'.xlsx', [
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
     }
+    
 
     public function query(): Builder
     {
@@ -123,7 +123,7 @@ class ExportAgribusinessDataJob implements ShouldQueue
             $query->where('id', '=', $user->agribusiness_id);
         }
     
-        return $query->paginate(1000); // Obtenir 1000 résultats par page
+        return $query; // Obtenir 1000 résultats par page
     }
 
 }

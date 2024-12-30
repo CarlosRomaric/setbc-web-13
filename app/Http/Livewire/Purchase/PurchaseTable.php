@@ -62,6 +62,7 @@ class PurchaseTable extends DataTableComponent
 
 
         $queryPurchase = [
+            'userId'=> auth()->user()->id,
             'year_id' => $this->year_id,
             'purchase_type' => $this->selectedTypePurchase,
         ];
@@ -192,7 +193,7 @@ class PurchaseTable extends DataTableComponent
                     $nameThree = "";
                     $linkThree = "";
                     if (Gate::check('ACHAT DETAIL')) {
-
+                       
                         $nameTwo = "Consulter";
                         $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
                         return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));

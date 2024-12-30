@@ -15,7 +15,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class PaiementFailedExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryPaiementFailed;
+    public $email;
     public $selectedPayementMethod;
 
         public function __construct()
@@ -36,7 +36,7 @@ class PaiementFailedExcel extends ModalComponent
     public function exportSelected()
     {
         $this->validate();
-        ExportPaiementFailedDataJob::dispatch($this->queryPaiementFailed, $this->email, 'document-liste-des-paiements-attente-'.date('d-m-Y-H-m'));
+        ExportPaiementFailedDataJob::dispatch($this->email, 'document-liste-des-paiements-attente-'.date('d-m-Y-H-m'));
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
        
