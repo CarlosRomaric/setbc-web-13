@@ -118,9 +118,11 @@ class PurchaseExportDataJob implements ShouldQueue
         });
     }
     
+
     public function query(): Builder
     {
-        $this->user = User::where('id','=', $this->queryPurchase['userId'])->first();
+        $this->user = User::where('id', '=', $this->queryPurchase['user_id'])->first();
+
         $user_type = $this->user->type;
         if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
             $agribusiness_id = $this->user->agribusiness->id;
@@ -143,19 +145,19 @@ class PurchaseExportDataJob implements ShouldQueue
 
 
         $year_id = $this->year_id;
-        if ($this->user->type == "DELEGATION") {
+        if (auth()->user()->type == "DELEGATION") {
             return $this->handleDelegationType($year_purchase_id);
         }
 
-        if ($this->user->type == "CONSEIL") {
+        if (auth()->user()->type == "CONSEIL") {
             return $this->handleConseilType();
         }
 
-        if (isset($year_purchase_id) && !is_null($year_purchase_id) && $this->user->isAdmin()) {
+        if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
             return $this->handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id);
         }
 
-        if (isset($year_id) && !is_null($year_id) && $this->user->isAdmin()) {
+        if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
             return $this->handleAdminWithYear($year_id);
         }
 
@@ -164,7 +166,7 @@ class PurchaseExportDataJob implements ShouldQueue
             return $this->handleAgribusiness($agribusiness_id);
         }
 
-        if ($this->user->isAdmin() || $this->user->isDeveloper() || $this->user->isPanelysAgent()) {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             return $this->handleAdminDeveloperAgent();
         }
 
@@ -176,9 +178,10 @@ class PurchaseExportDataJob implements ShouldQueue
         return $this->defaultPurchaseQuery();
     }
 
+
+    
     private function handleDelegationType($year_purchase_id): Builder
     {
-        $user = $this->user;
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->latest('created_at');
@@ -191,7 +194,8 @@ class PurchaseExportDataJob implements ShouldQueue
             });
         }
 
-        $purchases->whereHas('user', function ($query) use ($user) {
+        $purchases->whereHas('user', function ($query) {
+            $user = $this->user;
             $query->whereHas('agribusiness', function ($query) use ($user) {
                 $query->where('delegation_id', '=', $user->delegation_id);
             });
@@ -284,57 +288,47 @@ class PurchaseExportDataJob implements ShouldQueue
 
     private function handleUserWithYearPurchase($year_purchase_id): Builder
     {
+        $user = $this->user;
         if (is_array($this->year_id)) {
             $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
                 ->whereIn('year_id', $this->year_id)
                 ->latest('created_at')
-                ->whereHas('user.agribusiness', function ($query) {
+                ->whereHas('user.agribusiness', function ($query) use ($user) {
                     $query->where('agribusiness_id', '=', $user->agribusiness->id);
                 });
         } else {
             $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
                 ->where('year_id', $this->year_id)
                 ->latest('created_at')
-                ->whereHas('user.agribusiness', function ($query) {
+                ->whereHas('user.agribusiness', function ($query) use ($user) {
                     $query->where('agribusiness_id', '=', $user->agribusiness->id);
                 });
         }
 
-        return $purchases;
-    }
 
-    private function defaultPurchaseQuery(): Builder
-    {
-        $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year')
-            ->latest('created_at')
-            ->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            })
-            ->whereHas('user', function ($query) {
-                $query->whereHas('agribusiness', function ($query) {
-                    $query->where('agribusiness_id', '=', $user->agribusiness->id);
-                });
-            });
 
        
 
         return $purchases;
     }
 
+    private function defaultPurchaseQuery(): Builder
+    {
+        $user = $this->user;
+        $purchases = Purchase::query()
+            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->latest('created_at')
+            ->whereHas('year', function ($query) {
+                $query->where('state', '=', 1);
+            })
+            ->whereHas('user', function ($query) use ($user) {
+                $query->whereHas('agribusiness', function ($query) use ($user) {
+                    $query->where('agribusiness_id', '=', $user->agribusiness->id);
+                });
+            });
+
+
+        return $purchases;
+    }
    
-
-    function date_format_fr($date)
-    {
-        if (is_null($date)) {
-            return null;
-        }
-
-        return Carbon::parse($date)->format('d/m/Y H:i:s');
-    }
-
-    function format_amount($amount)
-    {
-        return number_format($amount, 0, '.', ' ');
-    }
 }
