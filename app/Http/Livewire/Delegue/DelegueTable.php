@@ -57,9 +57,9 @@ class DelegueTable extends DataTableComponent
     public function exportSelected()
     {
 
-
-        $queryDelegue = $this->query()->get();
-        $this->emit('openModal', 'delegue.delegue-excel', ['queryDelegue' => $queryDelegue]);
+        $userId = auth()->user()->id;
+        
+        $this->emit('openModal', 'delegue.delegue-excel', ['userId' => $userId]);
 
 
     }
@@ -293,31 +293,13 @@ class DelegueTable extends DataTableComponent
 
     public function query(): Builder
     {
-
+        
         Log::info("inside query");
 
         $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
 
-        if (auth()->user()->type == "DELEGATION" || auth()->user()->type == "CONSEIL" || auth()->user()->type == "AUTRES") {
+        if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "AUTRES") {
 
-            // return User::query()
-            // 	->where('type', '=', 'DELEGUE')
-            // 	->with('agribusiness')
-            // 	// ->whereHas('agribusiness', function ($query) {
-            //     // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
-            // 	// })
-            //     ->orderByDesc('created_at')
-            // 	->when($this->getFilter('search'), function ($query, $search) {
-            //     	$query->where('reference', 'like', '%'.$search.'%');
-            //     	$query->orWhere('lastname', 'like', '%'.$search.'%');
-            //     	$query->orWhere('firstname', 'like', '%'.$search.'%');
-            //     	$query->orWhere('email', 'like', '%'.$search.'%');
-            //     	$query->orWhereHas('agribusiness', function($query) use ($search){
-            //             $query->where('sigle','like','%'.$search.'%');
-            //         });
-            //     	$query->orWhere('phone', 'like', '%'.$search.'%');
-            //     	$query->orWhere('username', 'like', '%'.$search.'%');
-            // 	});
             return User::query()
                 ->where('type', '=', 'DELEGUE')  // Ajout de cette condition pour filtrer par type
                 ->with('agribusiness')
@@ -341,7 +323,7 @@ class DelegueTable extends DataTableComponent
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
                     $query->whereDate('created_at', '<=', $endDate);
                 });
-            ;
+            
 
         }
 
@@ -350,9 +332,6 @@ class DelegueTable extends DataTableComponent
                 ->where('type', '=', 'DELEGUE')
                 ->with('agribusiness')
                 ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
-                // ->whereHas('agribusiness', function ($query) {
-                // 	$query->where('delegation_id', '=', auth()->user()->delegation_id);
-                // })
                 ->orderByDesc('created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function ($subquery) use ($search) {
@@ -377,21 +356,24 @@ class DelegueTable extends DataTableComponent
             ;
         }
 
-        Log::info("getting all deleguate");
-        return User::query()
-            ->retrievingByType()
-            ->orderByDesc('created_at')
+        if(auth()->user()->type == "DELEGATION"){
+            return User::query()
             ->where('type', '=', 'DELEGUE')
             ->with('agribusiness')
+            ->where('delegation_id', '=', auth()->user()->delegation_id)
+            ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference', 'like', '%' . $search . '%');
-                $query->orWhere('lastname', 'like', '%' . $search . '%');
-                $query->orWhere('firstname', 'like', '%' . $search . '%');
-                $query->orWhere('email', 'like', '%' . $search . '%');
-                $query->orWhere('phone', 'like', '%' . $search . '%');
-                $query->orWhere('username', 'like', '%' . $search . '%');
-                $query->orWhereHas('agribusiness', function ($query) use ($search) {
-                    $query->where('sigle', 'like', '%' . $search . '%');
+                $query->where(function ($subquery) use ($search) {
+                    $subquery->where('type', '=', 'DELEGUE');  // Ajout de cette condition pour filtrer par type
+                    $subquery->where('reference', 'like', '%' . $search . '%');
+                    $subquery->orWhere('lastname', 'like', '%' . $search . '%');
+                    $subquery->orWhere('firstname', 'like', '%' . $search . '%');
+                    $subquery->orWhere('email', 'like', '%' . $search . '%');
+                    $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
+                        $query->where('sigle', 'like', '%' . $search . '%');
+                    });
+                    $subquery->orWhere('phone', 'like', '%' . $search . '%');
+                    $subquery->orWhere('username', 'like', '%' . $search . '%');
                 });
             })->when($this->getFilter('start_date'), function ($query, $startDate) {
                 $query->whereDate('created_at', '>=', $startDate);
@@ -399,7 +381,8 @@ class DelegueTable extends DataTableComponent
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
             });
-        ;
+        }
+
     }
 
     // public function filters(): array

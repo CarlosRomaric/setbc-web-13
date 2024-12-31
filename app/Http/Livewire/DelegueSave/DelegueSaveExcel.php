@@ -18,7 +18,7 @@ use LivewireUI\Modal\ModalComponent;
 class DelegueSaveExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryDelegueSave;
+    public $email, $userId;
 
     public function rules()
     {
@@ -33,7 +33,7 @@ class DelegueSaveExcel extends ModalComponent
     {
         $this->validate();
      
-        ExportDelegueSaveJobData::dispatch($this->queryDelegueSave, $this->email, 'document-liste-des-délégués-en-attente-de-validation-'.date('d-m-Y-H-m'));
+        ExportDelegueSaveJobData::dispatch($this->userId, $this->email, 'document-liste-des-délégués-en-attente-de-validation-'.date('d-m-Y-H-m'));
         $this->closeModal();
         $this->alert('success', 'Votre fichier est en cours, l vous sera envoyer par email une fois le fichier prêt.');
        

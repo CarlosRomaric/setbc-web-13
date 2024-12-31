@@ -29,7 +29,7 @@ class FarmerTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
+        'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -55,11 +55,10 @@ class FarmerTable extends DataTableComponent
     {
 
         //$queryFarmer = $this->query()->pluck('id');
-        $queryFarmer = [
-            'userId'=>auth()->user()->id,
-        ];
+       
+        $userId = auth()->user()->id;
 
-        $this->emit('openModal', 'farmer.farmer-excel',['queryFarmer'=>$queryFarmer]);
+        $this->emit('openModal', 'farmer.farmer-excel',['userId'=>$userId]);
 
 
     }

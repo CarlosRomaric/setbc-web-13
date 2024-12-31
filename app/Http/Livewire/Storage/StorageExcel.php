@@ -17,8 +17,8 @@ use LivewireUI\Modal\ModalComponent;
 class StorageExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryStorage;
-
+    public $email, $userId;
+    
     public function rules()
     {
         $rules = [
@@ -32,7 +32,7 @@ class StorageExcel extends ModalComponent
     {
         $this->validate();
        
-        ExportStorageDataJob::dispatch($this->queryStorage, $this->email, 'document-liste-magasins-'.date('d-m-Y-H-m'));
+        ExportStorageDataJob::dispatch($this->userId, $this->email, 'document-liste-magasins-'.date('d-m-Y-H-m'));
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
        

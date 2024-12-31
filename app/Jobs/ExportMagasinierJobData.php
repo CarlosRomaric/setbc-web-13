@@ -12,23 +12,25 @@ use Illuminate\Queue\SerializesModels;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Log;
 
 class ExportMagasinierJobData implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $queryMagasinier;
+
     public $email;
     public $filename;
     public $userId;
+    public $queryMagasinier;
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryMagasinier, $email, $filename, $userId)
+    public function __construct($userId, $email, $filename)
     {
-      $this->queryMagasinier = $queryMagasinier;
       $this->email = $email;
       $this->filename = $filename;
       $this->userId = $userId;
@@ -41,7 +43,9 @@ class ExportMagasinierJobData implements ShouldQueue
      */
     public function handle()
     {
-        $user = User::find($this->userId);
+        Log::info($this->userId);
+        $user = User::where('id',$this->userId)->first();
+        $this->queryMagasinier = $this->query()->get();
         $magasinierIds =  collect($this->queryMagasinier)->pluck('id');
         $magasinier = User::whereIn('id', $magasinierIds)->get();
 
@@ -128,5 +132,44 @@ class ExportMagasinierJobData implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
+    }
+
+    public function query(): Builder
+    {
+       
+    	$user = User::where('id',$this->userId)->first();
+        Log::info($user->type);
+    	if($user->type=="DELEGATION"){
+        
+    		return User::query()
+                ->orderByDesc('created_at')
+	            ->where('type', '=', 'MAGASINIER')
+            	->with('agribusiness')
+           		->whereHas('agribusiness', function ($query) use ($user) {
+                	$query->where('delegation_id', '=', $user->delegation_id);
+            	});
+        
+        }
+
+
+        if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG"){
+        
+    		return User::query()
+                ->orderByDesc('created_at')
+	            ->where('type', '=', 'MAGASINIER')
+            	->where('agribusiness_id','=',$user->agribusiness_id);
+        
+        }
+            if($user->type=="CONSEIL" || $user->type=="AUTRES"){
+                
+                return User::query()
+                    ->with('agribusiness')
+                    //->retrievingByType()
+                    ->orderByDesc('created_at')
+                    ->where('type', '=', 'MAGASINIER');
+        }
+       
+    
+        
     }
 }

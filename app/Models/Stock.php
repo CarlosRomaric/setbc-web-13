@@ -7,6 +7,7 @@ use DB;
 
 class Stock
 {
+    
 
     public static function agribusinessVerifiedStock($agribusinessId)
     {
@@ -26,7 +27,7 @@ class Stock
 
     public static function agribusinessVerifiedStockQuery($agribusinessId)
     {
-    
+
         // Get the agribusiness ID by reference
         $agribusinessId = DB::table('agribusinesses')
             ->where('id', $agribusinessId)

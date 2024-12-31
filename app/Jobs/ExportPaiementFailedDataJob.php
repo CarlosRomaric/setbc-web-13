@@ -10,6 +10,8 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -19,6 +21,7 @@ class ExportPaiementFailedDataJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $queryPaiementFailed;
+    public $userId;
     public $email;
     public $filename;
 
@@ -27,9 +30,9 @@ class ExportPaiementFailedDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryPaiementFailed, $email, $filename)
+    public function __construct($userId, $email, $filename)
     {
-      $this->queryPaiementFailed = $queryPaiementFailed;
+      $this->userId = $userId;
       $this->email = $email;
       $this->filename = $filename;
     }
@@ -41,6 +44,7 @@ class ExportPaiementFailedDataJob implements ShouldQueue
      */
     public function handle()
     {
+        $this->queryPaiementFailed = $this->query()->get();
         $paiementFailedIds =  collect($this->queryPaiementFailed)->pluck('id');
         $paiementFailed = PaiementFailed::whereIn('id', $paiementFailedIds)->get();
 
@@ -115,5 +119,50 @@ class ExportPaiementFailedDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
+    }
+
+    public function query(): Builder
+    {
+       
+        $user = User::where('id','=',$this->userId)->first();
+        Log::info($user->type);
+
+        if($user->type=="CONSEIL" || $user->type=="AUTRES")
+        {
+            $query = PaiementFailed::query()
+                    ->where('status','IMPAYE')
+                    ->orderByDesc('created_at')
+                    ->with('user');
+            return $query;
+        }
+
+        if($user->type=="DELEGATION")
+        {
+            Log::info($user->delegation->delegation_name);
+            $query = PaiementFailed::query()
+                    ->where('status','IMPAYE')
+                    ->orderByDesc('created_at')
+                    ->with('user')
+                    ->whereHas('user', function($query) use ($user){
+                        $query->where('departement','=', $user->delegation->delegation_name);
+                    });
+            return $query;
+        }
+
+        if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG")
+        {
+            $query = PaiementFailed::query()
+                    ->where('status','IMPAYE')
+                    ->orderByDesc('created_at')
+                    ->with('user')
+                    ->whereHas('user', function($query) use ($user){
+                        $query->where('agribusiness_id','=',$user->agribusiness_id);
+                    });
+
+            return $query;
+        }
+        
+       
+       
     }
 }

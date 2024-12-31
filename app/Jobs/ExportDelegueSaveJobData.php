@@ -11,6 +11,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Illuminate\Database\Eloquent\Builder;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Mail;
 
@@ -18,7 +19,7 @@ class ExportDelegueSaveJobData implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $queryDelegueSave;
+    public $userId;
     public $email;
     public $filename;
 
@@ -27,9 +28,9 @@ class ExportDelegueSaveJobData implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryDelegueSave, $email, $filename)
+    public function __construct($userId, $email, $filename)
     {
-        $this->queryDelegueSave = $queryDelegueSave;
+        $this->userId = $userId;
         $this->email = $email;
         $this->filename = $filename;
     }
@@ -41,7 +42,8 @@ class ExportDelegueSaveJobData implements ShouldQueue
      */
     public function handle()
     {
-        $delegueSaveIds = collect($this->queryDelegueSave)->pluck('id');
+        $queryDelegueSave = $this->query()->get();
+        $delegueSaveIds = collect($queryDelegueSave)->pluck('id');
 
         $delegueSave = DelegueSave::whereIn('id',$delegueSaveIds)->get();
 
@@ -82,5 +84,25 @@ class ExportDelegueSaveJobData implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
+    }
+
+
+    public function query(): Builder
+    {
+        $user = User::where('id',$this->userId)->first();
+        if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR"){
+
+            return DelegueSave::query()
+                ->where('agribusiness_id', '=', $user->agribusiness_id)
+                ->where('status', '<>', 2)
+                ->orderByDesc('created_at');
+
+        }else{
+
+            return DelegueSave::query()
+                ->where('status', '<>', 2)
+                ->orderByDesc('created_at');
+
+        }
     }
 }

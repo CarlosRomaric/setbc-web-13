@@ -110,6 +110,7 @@ class CreateRechargement extends ModalComponent
 
     public function save()
     {
+        
         $this->loading = true;
     	$this->rechargement->amount = str_replace(' ','',$this->rechargement->amount);
     	$this->rechargement->supply_amount = str_replace(' ','',$this->amount);
@@ -155,7 +156,7 @@ class CreateRechargement extends ModalComponent
 
         $this->rechargement->user_id = $this->user->id;
         //dd($this->rechargement);
-        $this->rechargement->save();
+        //$this->rechargement->save();
 
     	$data = [
         			"objet" => 'Demande de rechargement',
@@ -172,12 +173,14 @@ class CreateRechargement extends ModalComponent
 
 
         $env = env('APP_ENV','production');
+        /*
         $emails = config('emails')[$env];
 
         Mail::send('backend.rechargement.mail',["data" => $data], function($message) use ($data,$emails) {
     		$message->to($emails,'')->subject($data["objet"]);
         	$message->attach(public_path()."/storage/".$this->rechargement->pj);
 		});
+        */
 
     	$S3Aws = $this->S3Aws($file);
 
@@ -190,7 +193,16 @@ class CreateRechargement extends ModalComponent
     	$comment = $this->rechargement->title;
     	
     	$amount = str_replace(' ','',$this->amount);
-        $bankAppro = $this->banque;
+
+
+        $bankAppro = $this->rechargement->bank;
+        foreach ($this->banks as $bank) {
+            if($bank->name == $this->rechargement->bank){
+                $bankAppro = $bank->name;
+                $rib = $bank->rib;
+            }
+        }
+        
         $data = <<<DATA
          {"posId":"$posId",
          "senderNumber":"$senderNumber",
@@ -198,9 +210,11 @@ class CreateRechargement extends ModalComponent
          "uridocument":"$uridocument",
          "channel":"PROVISIONNING_CHANNEL_BANK",
          "channelOption":"$bankAppro",
-         "libelle":"setbc",
+         "libelle":$rib,
          "comment":"$comment",
-         "amount":"$amount"}
+         "amount":"$amount",
+         "origin:"SETBC"
+         }
          DATA;
 
     	$query = $this->user->RechargementS3AwsPanelys($data);

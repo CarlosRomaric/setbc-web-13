@@ -48,8 +48,8 @@ class DelegueSaveTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $queryDelegueSave = $this->query()->get();
-        $this->emit('openModal', 'delegue-save.delegue-save-excel',['queryDelegueSave'=>$queryDelegueSave]);
+        $userId = auth()->user()->id;
+        $this->emit('openModal', 'delegue-save.delegue-save-excel',['userId'=>$userId]);
     }
 
     public function getForDataExcel(){

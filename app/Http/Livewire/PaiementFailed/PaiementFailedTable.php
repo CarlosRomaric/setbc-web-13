@@ -2,6 +2,8 @@
 
 namespace App\Http\Livewire\PaiementFailed;
 
+use Carbon\Carbon;
+use App\Models\Purchase;
 use App\Models\PaiementFailed;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -10,10 +12,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use App\Http\Livewire\ExportExcel\PaiementFailedExcel;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
+use App\Http\Livewire\ExportExcel\PaiementFailedExcel;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Carbon\Carbon;
 
 class PaiementFailedTable extends DataTableComponent
 {
@@ -46,7 +47,7 @@ class PaiementFailedTable extends DataTableComponent
     {
         $queryPaiementFailed= $this->query()->get();
     
-        $this->emit('openModal', 'paiement-failed.paiement-failed-excel',['queryPaiementFailed'=>$queryPaiementFailed]);
+        $this->emit('openModal', 'paiement-failed.paiement-failed-excel');
     }
 
     public function getDataForExport()
@@ -190,7 +191,10 @@ class PaiementFailedTable extends DataTableComponent
                Column::make('Actions', 'id')
                    ->format(function($value, $column, $row) {
                        $nameOne = "Raison";
-                       return view('backend.paiement-failed.actions', compact('nameOne', 'row'));
+                       $nameTwo = "Consulter";
+                       $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
+                       $linkTwo = route('backend.purchases.show', $purchaseId);
+                       return view('backend.paiement-failed.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
                    })
            ];
         }else {
@@ -247,13 +251,21 @@ class PaiementFailedTable extends DataTableComponent
                        
                        return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
                    }),
+
+               Column::make('Actions', 'id')
+                   ->format(function($value, $column, $row) {
+                       $nameTwo = "Consulter";
+                       $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
+                       $linkTwo = route('backend.purchases.show', $purchaseId);
+                       return view('backend.paiement-failed.actions', compact('nameTwo', 'row'));
+                   })
                
               
            ];
         }
        
     }
-
+ /*
     public function query(): Builder
     {
         
@@ -277,13 +289,7 @@ class PaiementFailedTable extends DataTableComponent
                     })->when($this->getFilter('end_date'), function ($query, $endDate) {
                         $query->whereDate('created_at', '<=', $endDate);
                     })
-                    // ->when($startDate && $endDate, function($query) use ($startDate, $endDate){
-                    //     // Filtrer par plage de dates
-                    //     $query->whereBetween('created_at', [
-                    //         Carbon::parse($startDate)->startOfDay(),
-                    //         Carbon::parse($endDate)->endOfDay(),
-                    //     ]);
-                    // })
+
                     ->fromAgribusinessAndBuyer();
  
                     if($this->selectedPayementMethod !=='tout'){
@@ -293,6 +299,85 @@ class PaiementFailedTable extends DataTableComponent
                           $query->where('type','OFFLINE');
                         }
                       }
+       
+ 
+        return $query;
+    }
+*/
+
+    public function query(): Builder
+    {
+        $user = auth()->user();
+
+        if($user->type == "AUTRES" || $user->type == "CONSEIL"){ 
+            $searchType = $this->getFilter('type');
+            $query = PaiementFailed::query()
+                ->where('status','IMPAYE')
+                ->orderByDesc('created_at')
+                ->with('user')
+                ->when($this->getFilter('search'), function($query, $search){
+                    $query->where('reference','like','%'.$search.'%')
+                           ->orWhereHas('user',function($userquery) use ($search){
+                        $userquery->where('firstname','like','%'.$search.'%');
+                        $userquery->orWhere('lastname','like','%'.$search.'%');
+                    })
+                    ->orWhere('sender','like','%'.$search.'%')
+                    ->orWhere('receiver','like','%'.$search.'%')
+                    ->orWhere('amount','like','%'.$search.'%');
+                });
+        }
+
+        if($user->type=='DELEGATION'){
+           $searchType = $this->getFilter('type');
+           $query = PaiementFailed::query()
+                ->where('status','IMPAYE')
+                ->orderByDesc('created_at')
+                ->with('user')
+                ->whereHas('user', function($query) use ($user){
+                    $query->where('departement','=', $user->delegation->delegation_name);
+                })
+                ->when($this->getFilter('search'), function($query, $search){
+                    $query->where('reference','like','%'.$search.'%')
+                           ->orWhereHas('user',function($userquery) use ($search){
+                        $userquery->where('firstname','like','%'.$search.'%');
+                        $userquery->orWhere('lastname','like','%'.$search.'%');
+                    })
+                    ->orWhere('sender','like','%'.$search.'%')
+                    ->orWhere('receiver','like','%'.$search.'%')
+                    ->orWhere('amount','like','%'.$search.'%');
+                }); 
+        }
+
+        if($user->type=='COOPERATIVE' || $user->type=='COOPERATIVE-SUPERVISEUR' || $user->type=='ADG'){
+            $searchType = $this->getFilter('type');
+            $query = PaiementFailed::query()
+                ->where('status','IMPAYE')
+                ->orderByDesc('created_at')
+                ->with('user')
+                ->whereHas('user', function($query) use ($user){
+                    $query->where('agribusiness_id','=', $user->agribusiness_id);
+                })
+                ->when($this->getFilter('search'), function($query, $search){
+                    $query->where('reference','like','%'.$search.'%')
+                           ->orWhereHas('user',function($userquery) use ($search){
+                        $userquery->where('firstname','like','%'.$search.'%');
+                        $userquery->orWhere('lastname','like','%'.$search.'%');
+                    })
+                    ->orWhere('sender','like','%'.$search.'%')
+                    ->orWhere('receiver','like','%'.$search.'%')
+                    ->orWhere('amount','like','%'.$search.'%');
+                });
+                
+        }
+       
+ 
+        if($this->selectedPayementMethod !=='tout'){
+            if($this->selectedPayementMethod == 'en ligne'){
+                $query->where('type','ONLINE');
+            }else{
+                $query->where('type','OFFLINE');
+            }
+        }
        
  
         return $query;

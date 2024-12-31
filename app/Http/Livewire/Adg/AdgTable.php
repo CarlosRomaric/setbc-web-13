@@ -34,9 +34,10 @@ class AdgTable extends DataTableComponent
 
     public function exportSelected()
     {
+        $userId = auth()->user()->id;
         $queryAdg = $this->query()->get();
         //dd($queryAdg);
-        $this->emit('openModal', 'adg.adg-excel',['queryAdg'=>$queryAdg]);
+        $this->emit('openModal', 'adg.adg-excel',['userId'=>$userId]);
         $data = $this->getDataForExcel();
         
         //return Excel::download(new ExportExcel($data), 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m').'.xlsx');

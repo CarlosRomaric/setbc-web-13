@@ -35,9 +35,9 @@ class DelegueExcelJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryDelegue, $email, $userId, $filename, $yearId)
+    public function __construct($userId, $email, $filename, $yearId)
     {
-        $this->queryDelegue = $queryDelegue;
+        $this->userId = $userId;
         $this->email = $email;
         $this->filename = $filename;
         $this->userId = $userId;
@@ -133,5 +133,41 @@ class DelegueExcelJob implements ShouldQueue
             ]);
         });
     }
+
+
+    public function query(): Builder
+    {
+
+        Log::info("inside query");
+
+        $user = User::find($this->userId);
+        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
+
+        if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
+
+            return User::query()
+                ->where('type', '=', 'DELEGUE')
+                ->with('agribusiness')
+                ->orderByDesc('created_at');
+        }
+        if($user->type=="DELEGATION")
+        {
+            return User::query()
+                ->where('type', '=', 'DELEGUE')
+                ->with('agribusiness')
+                ->where('delegation_id', '=', $user->delegation_id)
+                ->orderByDesc('created_at');
+        }
+
+        if ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR") {
+            return User::query()
+                ->where('type', '=', 'DELEGUE')
+                ->with('agribusiness')
+                ->where('agribusiness_id', '=', $user->agribusiness_id)
+                ->orderByDesc('created_at');
+            ;
+        }
+    }
+    
 
 }

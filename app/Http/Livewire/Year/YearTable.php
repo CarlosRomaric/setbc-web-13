@@ -34,8 +34,8 @@ class YearTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $queryYear= $this->query()->get();
-        $this->emit('openModal', 'year.year-excel',['queryYear'=>$queryYear]);
+       
+        $this->emit('openModal', 'year.year-excel');
        
     }
 

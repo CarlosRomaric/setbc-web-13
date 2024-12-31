@@ -14,10 +14,11 @@ use App\Http\Livewire\ExportExcel\ExportExcel;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 
+
 class DelegueExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryDelegue;
+    public $email, $userId;
     public $year;
 
     public function rules()
@@ -37,7 +38,7 @@ class DelegueExcel extends ModalComponent
         $userId = auth()->user()->id;
 
         
-        DelegueExcelJob::dispatch($this->queryDelegue, $this->email, $userId, 'document-liste-des-délégués-'.date('d-m-Y-H-m'), session()->get('year_id'));
+        DelegueExcelJob::dispatch($userId, $this->email, 'document-liste-des-délégués-'.date('d-m-Y-H-m'), session()->get('year_id'));
         $this->closeModal();
         $this->alert('success', 'Votre fichier est en cours, l vous sera envoyer par email une fois le fichier prêt.');
 

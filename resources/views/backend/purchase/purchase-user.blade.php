@@ -7,5 +7,7 @@
 	<h4><b>{{$user_type}}: {{ $user_name}}</b></h4>	
 	<br>
 
+	@livewire('purchase.dropdown-type-purchase')
+
     @livewire('purchase.purchase-user-table')
 @endsection
