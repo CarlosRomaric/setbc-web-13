@@ -10,7 +10,7 @@ use LivewireUI\Modal\ModalComponent;
 class AgribusinessExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryAgribusiness, $userId;
+    public $email, $queryAgribusiness, $userId, $delegationCoop;
 
     public function rules()
     {
@@ -25,8 +25,8 @@ class AgribusinessExcel extends ModalComponent
     public function exportSelected()
     {
         $this->validate();
-      
-        ExportAgribusinessDataJob::dispatch($this->userId, $this->email, 'document-liste-des-cooperatives-'.date('d-m-Y-H-m'));
+        
+        ExportAgribusinessDataJob::dispatch($this->userId, $this->email, 'document-liste-des-cooperatives-'.date('d-m-Y-H-m'), $this->delegationCoop);
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
        

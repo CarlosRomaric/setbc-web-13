@@ -21,6 +21,7 @@ class AgribusinessTable extends DataTableComponent
     use LivewireAlert;
 
     public $delegation_id;
+    public $delegationCoop;
 
     protected $listeners = ['refreshList' => 'query'];
 
@@ -41,14 +42,12 @@ class AgribusinessTable extends DataTableComponent
     {
 
         $userId = auth()->user()->id;
-
-        $this->emit('openModal', 'agribusiness.agribusiness-excel',['userId'=>$userId]);
+        
+        $this->emit('openModal', 'agribusiness.agribusiness-excel',['userId'=>$userId, 'delegationCoop'=>$this->delegationCoop]);
        
     }
 
-/*************  ✨ Codeium Command ⭐  *************/
-/**
-/******  2de0f1c5-3dc6-4d4f-95bd-67fd95b34a7f  *******/
+
     public function filters():array 
     {
         return [

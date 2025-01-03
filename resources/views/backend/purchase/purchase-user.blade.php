@@ -9,5 +9,5 @@
 
 	@livewire('purchase.dropdown-type-purchase')
 
-    @livewire('purchase.purchase-user-table')
+    @livewire('purchase.purchase-user-table', ['delegueId' => $user->id])
 @endsection

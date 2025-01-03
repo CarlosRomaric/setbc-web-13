@@ -140,129 +140,133 @@ class PaiementFailedTable extends DataTableComponent
 
     public function columns(): array
     {
-        if (auth()->user()->type=="AUTRES") {
-            return [
-                Column::make('Date')
-                   ->format(function($value, $column, $row) {
-                       return date('d-m-Y H:i:s', strtotime($row->created_at)); 
-                   }),
-               Column::make('Reference', 'reference'),
-               Column::make('Mode de paiement', 'type')
-                  ->format(function($value, $column, $row) {
-                      return view('backend.paiement-failed.payment-type', compact('row'));
-                  }),
-               Column::make('Numero Delegue', 'sender')
-                ->format(function ($value, $column, $row) {
-                   
-                    $numeroTelephone =  $row->sender; 
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                    }
-
-                    $groupes = str_split($numeroTelephone, 2);
-                        // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                    return $numeroTelephoneFormate;
-                })->addClass('text-red-500'),
-
-               Column::make('Numéro Producteur', 'receiver')
-                ->format(function ($value, $column, $row) {
-                    $numeroTelephone =  $row->receiver; 
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                    }
-
-                    $groupes = str_split($numeroTelephone, 2);
-                        // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                    return $numeroTelephoneFormate;
-                }),
-               Column::make('Montant (FCFA)')
-                   ->format(function($value, $column, $row) {
-                       return format_amount($row->amount); 
-                   }),
-               Column::make('Effectué par:')
-                   ->format(function($value, $column, $row) {
-                       return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
-                   }),
-               
-               Column::make('Actions', 'id')
-                   ->format(function($value, $column, $row) {
-                       $nameOne = "Raison";
-                       $nameTwo = "Consulter";
-                       $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
-                       $linkTwo = route('backend.purchases.show', $purchaseId);
-                       return view('backend.paiement-failed.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
-                   })
-           ];
-        }else {
-            return [
-                Column::make('Date')
-                   ->format(function($value, $column, $row) {
-                    return date('d-m-Y H:i:s', strtotime($row->created_at)); 
-                   }),
-               Column::make('Reference', 'reference')
-               ->format(function($value, $column, $row){
-               
-                    return $row->reference; 
-                }),
-               Column::make('Mode de paiement', 'type')
-                  ->format(function($value, $column, $row) {
-                      return view('backend.paiement-failed.payment-type', compact('row'));
-                  }),
-               
-               Column::make('Numero Delegue', 'sender')
-                ->format(function ($value, $column, $row) {
-                   
-                    $numeroTelephone =  $row->sender; 
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                    }
-
-                    $groupes = str_split($numeroTelephone, 2);
-                        // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                    return $numeroTelephoneFormate;
-                }),
-             
-               Column::make('Numero Producteur', 'receiver')
-                ->format(function ($value, $column, $row) {
-                    
-                    $numeroTelephone =  $row->receiver; 
-                    if (substr($numeroTelephone, 0, 3) === "225") {
-                        $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
-                    }
-
-                    $groupes = str_split($numeroTelephone, 2);
-                        // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-
-                    return $numeroTelephoneFormate;
-                }),
-               Column::make('Montant (FCFA)')
-                   ->format(function($value, $column, $row) {
-                       return format_amount($row->amount); 
-                   }),
-               Column::make('Effectué par:')
-                   ->format(function($value, $column, $row) {
+        $userType = auth()->user()->type;
+        switch ($userType) {
+            case 'AUTRES':
+                return [
+                    Column::make('Date')
+                       ->format(function($value, $column, $row) {
+                           return date('d-m-Y H:i:s', strtotime($row->created_at)); 
+                       }),
+                   Column::make('Reference', 'reference'),
+                   Column::make('Mode de paiement', 'type')
+                      ->format(function($value, $column, $row) {
+                          return view('backend.paiement-failed.payment-type', compact('row'));
+                      }),
+                   Column::make('Numero Delegue', 'sender')
+                    ->format(function ($value, $column, $row) {
                        
-                       return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
-                   }),
+                        $numeroTelephone =  $row->sender; 
+                        if (substr($numeroTelephone, 0, 3) === "225") {
+                            $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                        }
+    
+                        $groupes = str_split($numeroTelephone, 2);
+                            // Joindre les groupes avec des espaces
+                        $numeroTelephoneFormate = implode(' ', $groupes);
+    
+                        return $numeroTelephoneFormate;
+                    })->addClass('text-red-500'),
+    
+                   Column::make('Numéro Producteur', 'receiver')
+                    ->format(function ($value, $column, $row) {
+                        $numeroTelephone =  $row->receiver; 
+                        if (substr($numeroTelephone, 0, 3) === "225") {
+                            $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                        }
+    
+                        $groupes = str_split($numeroTelephone, 2);
+                            // Joindre les groupes avec des espaces
+                        $numeroTelephoneFormate = implode(' ', $groupes);
+    
+                        return $numeroTelephoneFormate;
+                    }),
+                   Column::make('Montant (FCFA)')
+                       ->format(function($value, $column, $row) {
+                           return format_amount($row->amount); 
+                       }),
+                   Column::make('Effectué par:')
+                       ->format(function($value, $column, $row) {
+                           return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
+                       }),
+                   
+                   Column::make('Actions', 'id')
+                       ->format(function($value, $column, $row) {
+                           $nameOne = "Raison";
+                           $nameTwo = "Consulter";
+                           $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
+                           $linkTwo = route('backend.purchases.show', $purchaseId);
+                           return view('backend.paiement-failed.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                       })
+               ];
+                break;
 
-               Column::make('Actions', 'id')
-                   ->format(function($value, $column, $row) {
-                       $nameTwo = "Consulter";
-                       $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
-                       $linkTwo = route('backend.purchases.show', $purchaseId);
-                       return view('backend.paiement-failed.actions', compact('nameTwo', 'row'));
-                   })
+            case ('CONSEIL' || 'DELEGATION' || 'COOPERATIVE' || 'COOPERATIVE-SUPERVISEUR'):
+                return [
+                    Column::make('Date')
+                       ->format(function($value, $column, $row) {
+                           return date('d-m-Y H:i:s', strtotime($row->created_at)); 
+                       }),
+                   Column::make('Reference', 'reference'),
+                   Column::make('Mode de paiement', 'type')
+                      ->format(function($value, $column, $row) {
+                          return view('backend.paiement-failed.payment-type', compact('row'));
+                      }),
+                   Column::make('Numero Delegue', 'sender')
+                    ->format(function ($value, $column, $row) {
+                       
+                        $numeroTelephone =  $row->sender; 
+                        if (substr($numeroTelephone, 0, 3) === "225") {
+                            $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                        }
+    
+                        $groupes = str_split($numeroTelephone, 2);
+                            // Joindre les groupes avec des espaces
+                        $numeroTelephoneFormate = implode(' ', $groupes);
+    
+                        return $numeroTelephoneFormate;
+                    })->addClass('text-red-500'),
+    
+                   Column::make('Numéro Producteur', 'receiver')
+                    ->format(function ($value, $column, $row) {
+                        $numeroTelephone =  $row->receiver; 
+                        if (substr($numeroTelephone, 0, 3) === "225") {
+                            $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                        }
+    
+                        $groupes = str_split($numeroTelephone, 2);
+                            // Joindre les groupes avec des espaces
+                        $numeroTelephoneFormate = implode(' ', $groupes);
+    
+                        return $numeroTelephoneFormate;
+                    }),
+                   Column::make('Montant (FCFA)')
+                       ->format(function($value, $column, $row) {
+                           return format_amount($row->amount); 
+                       }),
+                   Column::make('Effectué par:')
+                       ->format(function($value, $column, $row) {
+                           return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
+                       }),
+                   
+                   Column::make('Actions', 'id')
+                       ->format(function($value, $column, $row) {
+                          
+                           $nameTwo = "Consulter";
+                           $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
+                           $linkTwo = route('backend.purchases.show', $purchaseId);
+                           return view('backend.paiement-failed.actions', compact('nameTwo', 'linkTwo', 'row'));
+                       })
+               ];
+               break;
+
                
-              
-           ];
+            default:
+                
+                break;
         }
+
+       
        
     }
  /*

@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Year;
 use App\Models\Purchase;
+use App\Models\Depotvente;
 use App\Models\Speculation;
 use Illuminate\Bus\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -55,15 +56,8 @@ class PurchaseExportDataJob implements ShouldQueue
         $purchase_type = $this->queryPurchase['purchase_type'];
 
         // Appel de la fonction buildPurchaseQuery pour construire la requête
-       $purchaseQuery = $this->query()->get();
+        $purchaseQuery = $this->query();
        
-
-        if (is_array($year_id)) {
-            $purchaseQuery->whereIn('year_id', $year_id);
-        } else {
-            $purchaseQuery->where('year_id', $year_id);
-        }
-
         $purchaseQuery->chunk(2000, function ($purchases) use (&$data) {
             $purchases->load(['farmer', 'purchaseItems']);
 
@@ -75,34 +69,55 @@ class PurchaseExportDataJob implements ShouldQueue
                 } else {
                     $status = 'PAIEMENT EN ATTENTE';
                 }
+                
+                if($row->origin == 'ONLINE'){
+                    $origin = 'EN LIGNE';
+                }else{
+                    $origin = 'HORS LIGNE';
+                }
+
+                if(!empty($row->depotventes->toArray())){
+                    $depotvente = Depotvente::where('purchase_id', $row->id)->first();
+                    $dueDate = $depotvente->due_date;
+                }else{
+                    $dueDate = '';
+                }
 
                 $data[] = [
-                    'Ref/Date' => $row->reference . ' | ' . $this->date_format_fr($row->created_at),
-                    'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->weight;
-                    }, 0),
-                    'Type d\'achat/statut' => $row->origin . ' - ' . $status,
-                    'Coût (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0)),
-                    'Montant réglé : carte / espèce (FCFA)' => $this->format_amount($row->amount_push) . ' / ' . $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0) - $row->amount_push),
-                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
-                    'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-                ];
+                        'Reférence' => $row->reference ,
+                        'Date' => $this->date_format_fr($row->created_at),
+                        'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
+                            return $total + $item->weight;
+                        }, 0),
+                        'Mode d\'achat' => $origin,
+                        'Status' => $status,
+                        'Coût (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                            return $total + $item->amount;
+                        }, 0)),
+                        'Montant réglé sur carte' => $this->format_amount($row->amount_push),
+                        'Montant réglé en Espèce (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                            return $total + $item->amount;
+                        }, 0) - $row->amount_push),
+                        'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
+                        'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                        'Date d\'echeance'=>$dueDate 
+                    ];
             }
         });
-
+        Log::info('data count: ' . count($data));
         if (empty($data)) {
             $data[] = [
-                'Ref/Date' => '',
+                'Reférence' => '',
+                'Date'=>'',
                 'Quantité achetée (Kg)' => '',
-                'Type d\'achat/statut' => '',
+                'Type d\'achat' => '',
+                'Status'=>'',
                 'Coût (FCFA)' => '',
-                'Montant réglé : carte / espèce (FCFA)' => '',
+                'Montant réglé sur carte' => '',
+                'Montant réglé en espèce' => '',
                 'Producteur' => '',
                 'Délégué' => '',
+                'Date d\'echeance'=>''
             ];
         }
 
@@ -121,13 +136,17 @@ class PurchaseExportDataJob implements ShouldQueue
 
     public function query(): Builder
     {
-        $this->user = User::where('id', '=', $this->queryPurchase['user_id'])->first();
+        $this->user = User::where('id', '=', $this->queryPurchase['userId'])->first();
+
+        Log::info($this->user->type);
 
         $user_type = $this->user->type;
         if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
             $agribusiness_id = $this->user->agribusiness->id;
+            Log::info('agribusiness_id: ' . $agribusiness_id);
         } else {
             $agribusiness_id = session()->get('agribusiness_id');
+            Log::info('session agribusiness_id: ' . $agribusiness_id);
         }
 
         $speculation_id = session()->get('speculation_id');
@@ -136,6 +155,7 @@ class PurchaseExportDataJob implements ShouldQueue
         }
 
         $year_purchase_id = session()->get('year_purchase_id');
+        Log::info('year_purchase_id: ' . $year_purchase_id);
         if ($speculation_id !== 'tout') {
             $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
         } else {
@@ -145,19 +165,20 @@ class PurchaseExportDataJob implements ShouldQueue
 
 
         $year_id = $this->year_id;
-        if (auth()->user()->type == "DELEGATION") {
+        Log::info('year_id: ' . $year_id);
+        if ($this->user->type == "DELEGATION") {
             return $this->handleDelegationType($year_purchase_id);
         }
 
-        if (auth()->user()->type == "CONSEIL") {
+        if ($this->user->type == "CONSEIL") {
             return $this->handleConseilType();
         }
 
-        if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
+        if (isset($year_purchase_id) && !is_null($year_purchase_id) && $this->user->isAdmin()) {
             return $this->handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id);
         }
 
-        if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
+        if (isset($year_id) && !is_null($year_id) && $this->user->isAdmin()) {
             return $this->handleAdminWithYear($year_id);
         }
 
@@ -166,7 +187,7 @@ class PurchaseExportDataJob implements ShouldQueue
             return $this->handleAgribusiness($agribusiness_id);
         }
 
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+        if ($this->user->isAdmin() || $this->user->isDeveloper() || $this->user->isPanelysAgent()) {
             return $this->handleAdminDeveloperAgent();
         }
 
@@ -209,7 +230,7 @@ class PurchaseExportDataJob implements ShouldQueue
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->latest('created_at');
-
+        Log::info('purchases count: ' . $purchases->count());
         if (!is_null(session()->get('agribusiness_id'))) {
             $purchases->whereHas('user', function ($q) {
                 $q->where('agribusiness_id', session()->get('agribusiness_id'));
@@ -331,4 +352,16 @@ class PurchaseExportDataJob implements ShouldQueue
         return $purchases;
     }
    
+
+    function format_amount($amount) {
+        return number_format($amount,0, '.', ' ');
+    }
+
+
+    function date_format_fr($date) {
+        if (is_null($date)) {
+            return null;
+        }
+        return Carbon::createFromFormat('Y-m-d H:i:s', $date)->format('d/m/Y H:i:s');
+    }
 }

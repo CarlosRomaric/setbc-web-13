@@ -7,12 +7,16 @@
     @endif
 	
     </div>
+
+   
+   
     @switch($row->status)
         @case('PAYE')
                 <div class="uppercase text-green-600 font-bold">
                     PAIEMENT EFFECTUÉ
                 </div>
             @if(!empty($row->depotventes->toArray()))
+               
                 <div class="uppercase text-yellow-600 font-bold">
                     DEPOT VENTE
                 </div>

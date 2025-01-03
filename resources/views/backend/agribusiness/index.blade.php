@@ -5,5 +5,6 @@
 @endsection
 
 @section('content')
-    @livewire('agribusiness.index')
+
+    @livewire('agribusiness.index',['delegationCoop'=>$delegation->id])
 @endsection

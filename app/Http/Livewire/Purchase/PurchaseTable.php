@@ -3,11 +3,12 @@
 namespace App\Http\Livewire\Purchase;
 
 use Redis;
+use Swift;
 use App\Models\User;
 use App\Models\Year;
 use App\Models\Purchase;
+use App\Models\Depotvente;
 use App\Models\Speculation;
-
 use App\Models\Agribusiness;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,6 @@ use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
-use Swift;
 
 class PurchaseTable extends DataTableComponent
 {
@@ -147,6 +147,7 @@ class PurchaseTable extends DataTableComponent
 
             Column::make("Type d'achat/statut", 'origin')
                 ->format(function ($value, $column, $row) {
+                         
                     return view('backend.purchase.origin', compact('row'));
                 }),
 
@@ -184,6 +185,15 @@ class PurchaseTable extends DataTableComponent
                     //return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
                     return view('backend.purchase.fullnameDelegue', compact('row'));
                 }),
+            Column::make('Date d\'échéance', 'id')
+                ->format(function ($value, $column, $row) {
+                if(!empty($row->depotventes->toArray())){
+                    $depotvente = Depotvente::where('purchase_id', $row->id)->first();
+                    return $depotvente->due_date;
+                }else{
+                    return "";
+                }
+            }),
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
                     $nameOne = "";
