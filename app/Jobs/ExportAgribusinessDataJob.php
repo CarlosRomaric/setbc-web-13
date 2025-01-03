@@ -23,19 +23,20 @@ class ExportAgribusinessDataJob implements ShouldQueue
     public $queryAgribusiness;
     public $email;
     public $filename;
-    public $userId;
-   
+    public $userId; 
+    public $delegationCoop;
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($userId, $email, $filename, $delegationCoop)
     {
         $this->userId = $userId;
         $this->email = $email;
         $this->filename = $filename;
+        $this->delegationCoop = $delegationCoop;
     }
 
     /**
@@ -116,9 +117,20 @@ class ExportAgribusinessDataJob implements ShouldQueue
         $user = User::find($this->userId);
     
         $query = Agribusiness::query()->with(['delegation', 'users'])->orderBy('created_at', 'desc');
-    
+
+        if($user->type == "CONSEIL" ){
+            if(!empty($this->delegationCoop)){
+                $query->where('delegation_id', '=', $this->delegationCoop);
+            }
+        }
+        
         if ($user->type == "DELEGATION") {
-            $query->where('delegation_id', '=', $user->delegation_id);
+            if(!empty($this->delegationCoop)){
+                $query->where('delegation_id', '=', $this->delegationCoop);
+            }else{
+                $query->where('delegation_id', '=', $user->delegation_id);
+            }
+           
         } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
             $query->where('id', '=', $user->agribusiness_id);
         }

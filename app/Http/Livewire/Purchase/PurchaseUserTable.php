@@ -23,6 +23,7 @@ class PurchaseUserTable extends DataTableComponent
     public $agribusiness_id;
     public $year_id;
     public $year;
+    public $delegueId;
 
     protected $listeners = [
             'refreshList' => 'query'
@@ -45,7 +46,7 @@ class PurchaseUserTable extends DataTableComponent
     }
 
     public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
+        'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -53,8 +54,22 @@ class PurchaseUserTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-des-achats-'.date('d-m-Y-H-m').'.xlsx');
+
+
+        $queryPurchase = [
+            'userId'=> auth()->user()->id,
+            'year_id' => $this->year_id,
+            'purchase_type' => $this->selectedTypePurchase,
+        ];
+
+
+        if (!is_null(session()->get('agribusiness_id'))) {
+            $queryPurchase['agribusiness_id'] = session()->get('agribusiness_id');
+        }
+
+
+        $this->emit('openModal', 'purchase.purchase-excel', ['queryPurchase' => $queryPurchase]);
+
     }
 
     public function getDataForExcel(){
@@ -358,11 +373,13 @@ class PurchaseUserTable extends DataTableComponent
     {
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->where('user_id', $this->delegueId)
             ->latest('created_at');
 
         if (!is_null(session()->get('agribusiness_id'))) {
             $purchases->whereHas('user', function ($q) {
                 $q->where('agribusiness_id', session()->get('agribusiness_id'));
+                $q->where('type', 'delegue');
             });
         }
 
@@ -441,6 +458,7 @@ class PurchaseUserTable extends DataTableComponent
     {
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->where('user_id', $this->delegueId)
             ->latest('created_at')
             ->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);
@@ -457,6 +475,7 @@ class PurchaseUserTable extends DataTableComponent
         if (is_array($this->year_id)) {
             $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
                 ->whereIn('year_id', $this->year_id)
+                ->where('user_id', $this->delegueId)
                 ->latest('created_at')
                 ->whereHas('user.agribusiness', function ($query) {
                     $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
@@ -464,6 +483,7 @@ class PurchaseUserTable extends DataTableComponent
         } else {
             $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
                 ->where('year_id', $this->year_id)
+                ->where('user_id', $this->delegueId)
                 ->latest('created_at')
                 ->whereHas('user.agribusiness', function ($query) {
                     $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
@@ -482,6 +502,7 @@ class PurchaseUserTable extends DataTableComponent
     {
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->where('user_id',$this->delegueId)
             ->latest('created_at')
             ->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);

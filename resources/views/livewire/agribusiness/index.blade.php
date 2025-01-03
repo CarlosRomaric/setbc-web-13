@@ -4,5 +4,5 @@
         <a onclick="Livewire.emit('openModal', 'agribusiness.create-agribusiness')" class="btn-primary">Ajouter une coopérative <i class="fa fa-plus"> </i> </a>
         @endcanany
     </div>
-    @livewire('agribusiness.agribusiness-table')
+    @livewire('agribusiness.agribusiness-table',['delegationCoop'=>$delegationCoop])
 </div>

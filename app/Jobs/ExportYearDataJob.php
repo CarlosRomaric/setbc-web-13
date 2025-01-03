@@ -29,7 +29,7 @@ class ExportYearDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct( $email, $filename, $userId)
+    public function __construct($email, $filename, $userId)
     {
       
         $this->email = $email;
@@ -45,9 +45,9 @@ class ExportYearDataJob implements ShouldQueue
     public function handle()
     {
         $user = User::find($this->userId);
-        $yearIds = collect($this->queryYear)->pluck('id');
+       
  
-        $years = Year::whereIn('id',$yearIds)->get();
+        $years = $this->query()->get();
        
         if($years->count() > 0){
 

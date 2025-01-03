@@ -110,6 +110,7 @@
   'purchase.index' => 'App\\Http\\Livewire\\Purchase\\Index',
   'purchase.purchase-excel' => 'App\\Http\\Livewire\\Purchase\\PurchaseExcel',
   'purchase.purchase-table' => 'App\\Http\\Livewire\\Purchase\\PurchaseTable',
+  'purchase.purchase-user-excel' => 'App\\Http\\Livewire\\Purchase\\PurchaseUserExcel',
   'purchase.purchase-user-table' => 'App\\Http\\Livewire\\Purchase\\PurchaseUserTable',
   'recharge-request.index' => 'App\\Http\\Livewire\\RechargeRequest\\Index',
   'recharge-request.recharge-request-excel' => 'App\\Http\\Livewire\\RechargeRequest\\RechargeRequestExcel',
