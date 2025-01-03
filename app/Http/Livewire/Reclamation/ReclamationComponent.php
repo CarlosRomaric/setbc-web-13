@@ -9,6 +9,7 @@ use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Illuminate\Support\Facades\Mail;
 use Livewire\WithFileUploads;
+use App\Models\Reclamation as ModelsReclamation;
 use Log;
 
 class ReclamationComponent extends ModalComponent
@@ -34,24 +35,29 @@ class ReclamationComponent extends ModalComponent
         'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
     ];
 
-    public function messages(){
+    public function messages()
+    {
         return [
-            'required'=>"Veuillez remplir ce champ",
+            'required' => "Veuillez remplir ce champ",
         ];
     }
-   
+
     public function mount()
     {
         $this->purchase = Purchase::where('id', '=', $this->purchaseId)->first();
         $this->reference = $this->purchase->reference;
-        $directionRegional = Delegation::where('id','=',$this->purchase->user->agribusiness->delegation_id)->first();
+        $directionRegional = Delegation::where('id', '=', $this->purchase->user->agribusiness->delegation_id)->first();
         $this->delegationRegional = $directionRegional->delegation_name;
         $this->departement = $this->purchase->user->agribusiness->departement;
-        $this->dateTransaction =  date('d-m-Y H:i:s', strtotime($this->purchase->created_at));
-        $this->delegue = $this->purchase->user->lastname.' '.$this->purchase->user->firstname;
-        $this->producteur = $this->purchase->farmer->lastname.' '.$this->purchase->farmer->firstname;
-        $this->montant = format_amount($this->purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0));
-        $this->poids =  $this->purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0);
+        $this->dateTransaction = date('d-m-Y H:i:s', strtotime($this->purchase->created_at));
+        $this->delegue = $this->purchase->user->lastname . ' ' . $this->purchase->user->firstname;
+        $this->producteur = $this->purchase->farmer->lastname . ' ' . $this->purchase->farmer->firstname;
+        $this->montant = format_amount($this->purchase->purchaseItems->reduce(function ($total, $item) {
+            return $total + $item->amount;
+        }, 0));
+        $this->poids = $this->purchase->purchaseItems->reduce(function ($total, $item) {
+            return $total + $item->weight;
+        }, 0);
         $this->modeAchat = $this->purchase->origin;
         $this->cooperative = $this->purchase->user->agribusiness->name;
         $this->matriculeCoop = $this->purchase->user->agribusiness->reference;
@@ -59,29 +65,29 @@ class ReclamationComponent extends ModalComponent
         $this->matriculeDelegue = $this->purchase->user->reference;
         $this->contactProducteur = $this->purchase->farmer->phone;
         $this->matriculeProducteur = $this->purchase->farmer->identifier;
-        $this->produit = $this->purchase->year->speculation->speculation_name; 
+        $this->produit = $this->purchase->year->speculation->speculation_name;
 
         switch ($this->purchase->status) {
             case ('PAYE'):
-                if(!empty($this->purchase->depotventes->toArray())){
+                if (!empty($this->purchase->depotventes->toArray())) {
                     $this->typeAchat = 'DEPOT VENTE';
-                }else{
+                } else {
                     $this->typeAchat = ' VENTE DIRECTE';
                 }
-               
+
                 break;
 
             case ('IMPAYE'):
-                if(!empty($this->purchase->depotventes->toArray())){
+                if (!empty($this->purchase->depotventes->toArray())) {
                     $this->typeAchat = 'DEPOT VENTE';
-                }else{
+                } else {
                     $this->typeAchat = ' VENTE DIRECTE';
                 }
-            break;
+                break;
 
             case ('NULL'):
-                    $this->typeAchat = 'DEPOT VENTE';
-            break;
+                $this->typeAchat = 'DEPOT VENTE';
+                break;
 
             default:
                 # code...
@@ -94,29 +100,29 @@ class ReclamationComponent extends ModalComponent
         $this->loading = true;
         $this->validate();
         $data = [
-            'objet'=>$this->typeReclamation,
-            'matriculeCoop'=>$this->matriculeCoop,
-            'cooperative'=>$this->cooperative,
-            'delegationRegional'=>$this->delegationRegional,
-            'departement'=>$this->departement,
-            'matriculeDelegue'=>$this->matriculeDelegue,
-            'contactDelegue'=>$this->contactDelegue,
-            'matriculeProducteur'=>$this->matriculeProducteur,
-            'contactProducteur'=>$this->contactProducteur,
-            'fullname'=>$this->fullname,
-            'contact'=>$this->contact,
-            'email'=>$this->email,
-            'pieceJointe'=>$this->pieceJointe,
-            'reference'=>$this->reference,
-            'delegue'=>$this->delegue,
-            'producteur'=>$this->producteur,
-            'montant'=>$this->montant,
-            'poids'=>$this->poids,
-            'modeAchat'=>$this->modeAchat,
-            'typeAchat'=>$this->typeAchat,
-            'dateTransaction'=>date('d-m-Y H:i:s', strtotime($this->purchase->created_at)),
-            'description'=>$this->description,
-            'produit'=>$this->produit
+            'objet' => $this->typeReclamation,
+            'matriculeCoop' => $this->matriculeCoop,
+            'cooperative' => $this->cooperative,
+            'delegationRegional' => $this->delegationRegional,
+            'departement' => $this->departement,
+            'matriculeDelegue' => $this->matriculeDelegue,
+            'contactDelegue' => $this->contactDelegue,
+            'matriculeProducteur' => $this->matriculeProducteur,
+            'contactProducteur' => $this->contactProducteur,
+            'fullname' => $this->fullname,
+            'contact' => $this->contact,
+            'email' => $this->email,
+            'pieceJointe' => $this->pieceJointe,
+            'reference' => $this->reference,
+            'delegue' => $this->delegue,
+            'producteur' => $this->producteur,
+            'montant' => $this->montant,
+            'poids' => $this->poids,
+            'modeAchat' => $this->modeAchat,
+            'typeAchat' => $this->typeAchat,
+            'dateTransaction' => date('d-m-Y H:i:s', strtotime($this->purchase->created_at)),
+            'description' => $this->description,
+            'produit' => $this->produit
         ];
 
         if ($this->pieceJointe) {
@@ -126,13 +132,33 @@ class ReclamationComponent extends ModalComponent
             $file = null; // Pas de fichier à attacher
         }
 
+        $rec_model = ModelsReclamation::create([
+
+            'reference' => $this->reference,
+            'transaction_date' => $this->purchase->created_at,
+            'delegue' => $this->delegue,
+            'producteur' => $this->producteur,
+            'montant' => $this->montant,
+            'poids' => $this->poids,
+            'nom_prenoms' => $this->fullname,
+            'email' => $this->email,
+            'contact' => $this->contact,
+            'type_reclamation' => $this->typeReclamation,
+            'piece_jointe' => $file,
+            'description' => $this->description,
+            'purchase_id' => $this->purchase->id,
+            'user_id' => $this->purchase->user->id,
+            'year_id' => $this->purchase->year->id,
+
+        ]);
+
 
         $emails = ['c.nguetta@push-ci.com', 'i.fleifel@push-ci.com', 'a.nadou@push-ci.com', 'e.botcheme@push-ci.com', 'agbozia@push-ci.com', 'r.gnaba@push-ci.com', 's.ehui@push-ci.com'];
 
         try {
             Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
-                $message->to($emails, '')->subject('Réclamation: '.$data["objet"]);
-            
+                $message->to($emails, '')->subject('Réclamation: ' . $data["objet"]);
+
                 // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
                 Log::info("attachement location");
                 Log::info($file);

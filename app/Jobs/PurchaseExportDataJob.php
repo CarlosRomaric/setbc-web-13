@@ -19,6 +19,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use App\Models\Delegation;
 
 
 class PurchaseExportDataJob implements ShouldQueue
@@ -58,6 +59,24 @@ class PurchaseExportDataJob implements ShouldQueue
         // Appel de la fonction buildPurchaseQuery pour construire la requête
         $purchaseQuery = $this->query();
        
+
+        if (isset($this->queryPurchase['user']) && !empty($this->queryPurchase['user'])) {
+            $dr_id = $this->queryPurchase['user']['delegation_id'];
+            $delegation = Delegation::find($dr_id);
+            $departement = $delegation->departements;
+            $departement_ids = $departement->pluck('name')->toArray();
+
+            $purchaseQuery->whereHas('user', function ($q) use ($departement_ids) {
+                $q->whereIn('departement', $departement_ids);
+            });
+        }
+
+        if (is_array($year_id)) {
+            $purchaseQuery->whereIn('year_id', $year_id);
+        } else {
+            $purchaseQuery->where('year_id', $year_id);
+        }
+
         $purchaseQuery->chunk(2000, function ($purchases) use (&$data) {
             $purchases->load(['farmer', 'purchaseItems']);
 
