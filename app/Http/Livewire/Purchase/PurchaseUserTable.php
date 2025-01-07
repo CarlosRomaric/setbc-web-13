@@ -26,7 +26,8 @@ class PurchaseUserTable extends DataTableComponent
     public $delegueId;
 
     protected $listeners = [
-            'refreshList' => 'query'
+            'refreshList' => 'query',
+            'getTypePurchase',
         ];
 
     public array $sortNames = [
@@ -191,59 +192,6 @@ class PurchaseUserTable extends DataTableComponent
                 })
         ];
     }
-
-    /*
-    public function query(): Builder
-    {
-        $year_purchase_id = session()->get('year_purchase_id');
-    
-        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
-
-            return Purchase::query()
-            ->latest('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
-            ->whereHas('farmer', function ($query) {
-                $query->where('user_id', '=', session()->get('user_id'));
-            })
-            ->where('year_id', '=', session()->get('year_purchase_id'))
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference','like','%'.$search.'%');
-                $query->orWhere('created_at','like','%'.$search.'%');
-               
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->where('firstname', 'like', '%'.$search.'%');
-                    $query->where('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-
-            });
-        }
-        
-        return Purchase::query()
-            ->latest('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
-            ->whereHas('farmer', function ($query) {
-                $query->where('user_id', '=', session()->get('user_id'));
-            })
-           	->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference','like','%'.$search.'%');
-                $query->orWhere('created_at','like','%'.$search.'%');
-                
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->where('firstname', 'like', '%'.$search.'%');
-                    $query->where('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-            });
-    }
-    */
 
     
     public function query(): Builder
@@ -553,25 +501,7 @@ class PurchaseUserTable extends DataTableComponent
 
     private function applySelectedTypePurchaseFilter($query)
     {
-        /*
-        if ($this->selectedTypePurchase !== 'TOUT') {
 
-            if ($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ') {
-                $query->where('status', 'PAYE');
-            }
-
-            if ($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE') {
-                $query->where('status', 'IMPAYE');
-
-            }
-            if ($this->selectedTypePurchase == 'DEPOT VENTE') {
-                $query->with('depotventes')
-                    ->whereHas('depotventes', function ($query) {
-                        $query->where('depotventes.status', '<>', 1);
-                    });
-            }
-        }
-        */
         if ($this->selectedTypePurchase === 'TOUT') {
             // Pas de filtre, on retourne tous les éléments
             return $query;

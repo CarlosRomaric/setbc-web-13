@@ -9,5 +9,13 @@
 
 	@livewire('purchase.dropdown-type-purchase')
 
-    @livewire('purchase.purchase-user-table', ['delegueId' => $user->id])
+	@if(!empty($agribusiness_id))
+
+		@livewire('purchase.purchase-user-table', ['delegueId' => $user->id, 'agribusiness_id'=>$agribusiness_id])
+
+	@else
+    	@livewire('purchase.purchase-user-table', ['delegueId' => $user->id])
+
+	@endif
+
 @endsection

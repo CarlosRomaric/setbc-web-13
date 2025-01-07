@@ -11,6 +11,7 @@ class DropdownTypePurchase extends Component
     public function updatedSelectedTypePurchase($value){
         $this->selectedTypePurchase = $value;
         $this->emit('getTypePurchase', $value);
+
     }
 
     public function render()

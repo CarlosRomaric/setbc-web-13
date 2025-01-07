@@ -532,25 +532,7 @@ class PurchaseTable extends DataTableComponent
 
     private function applySelectedTypePurchaseFilter($query)
     {
-        /*
-        if ($this->selectedTypePurchase !== 'TOUT') {
 
-            if ($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ') {
-                $query->where('status', 'PAYE');
-            }
-
-            if ($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE') {
-                $query->where('status', 'IMPAYE');
-
-            }
-            if ($this->selectedTypePurchase == 'DEPOT VENTE') {
-                $query->with('depotventes')
-                    ->whereHas('depotventes', function ($query) {
-                        $query->where('depotventes.status', '<>', 1);
-                    });
-            }
-        }
-        */
         if ($this->selectedTypePurchase === 'TOUT') {
             // Pas de filtre, on retourne tous les éléments
             return $query;
