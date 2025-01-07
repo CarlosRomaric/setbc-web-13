@@ -62,13 +62,21 @@ class PurchaseExportDataJob implements ShouldQueue
             $purchases->load(['farmer', 'purchaseItems']);
 
             foreach ($purchases as $row) {
+
                 if ($row->status == 'PAYE') {
+
                     $status = 'PAIEMENT EFFECTUÉ';
-                } elseif (!empty($row->depotventes->toArray())) {
-                    $status = 'DEPOT VENTE';
+
                 } else {
                     $status = 'PAIEMENT EN ATTENTE';
                 }
+
+                if(!empty($row->depotventes->toArray())){
+                    $typeAchat = 'DEPOT VENTE';
+                }else{
+                    $typeAchat = 'VENTE DIRECTE';
+                }
+
                 
                 if($row->origin == 'ONLINE'){
                     $origin = 'EN LIGNE';
@@ -90,6 +98,7 @@ class PurchaseExportDataJob implements ShouldQueue
                             return $total + $item->weight;
                         }, 0),
                         'Mode d\'achat' => $origin,
+                        'type d\'achat' => $typeAchat,
                         'Status' => $status,
                         'Coût (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
                             return $total + $item->amount;
