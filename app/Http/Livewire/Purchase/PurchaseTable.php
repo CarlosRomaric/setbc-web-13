@@ -405,6 +405,7 @@ class PurchaseTable extends DataTableComponent
 
         return $purchases;
     }
+    
 
     private function handleAdminWithYear($year_id): Builder
     {

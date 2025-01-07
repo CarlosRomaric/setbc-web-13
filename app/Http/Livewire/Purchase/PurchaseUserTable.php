@@ -388,13 +388,13 @@ class PurchaseUserTable extends DataTableComponent
 
     private function handleAgribusiness($agribusiness_id): Builder
     {
-        $users = User::where('agribusiness_id', $agribusiness_id)->where('type', 'delegue')->pluck('id')->toArray();
+        //$users = User::where('agribusiness_id', $agribusiness_id)->where('type', 'delegue')->pluck('id')->toArray();
 
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->where('year_id', $this->year_id)
             ->latest('created_at')
-            ->WhereIn('user_id', $users);
+            ->Where('user_id', $this->delegueId);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);

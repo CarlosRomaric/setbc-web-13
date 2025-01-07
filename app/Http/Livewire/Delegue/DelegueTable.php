@@ -357,7 +357,8 @@ class DelegueTable extends DataTableComponent
         }
 
         if(auth()->user()->type == "DELEGATION"){
-            return User::query()
+            //dd(auth()->user()->delegation_id);
+            $delegue =  User::query()
             ->where('type', '=', 'DELEGUE')
             ->with('agribusiness')
             ->where('delegation_id', '=', auth()->user()->delegation_id)
@@ -381,6 +382,8 @@ class DelegueTable extends DataTableComponent
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
             });
+           
+            return $delegue;
         }
 
     }

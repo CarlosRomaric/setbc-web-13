@@ -14,8 +14,7 @@
 		@livewire('purchase.purchase-user-table', ['delegueId' => $user->id, 'agribusiness_id'=>$agribusiness_id])
 
 	@else
-    	@livewire('purchase.purchase-user-table', ['delegueId' => $user->id])
-
+		@livewire('purchase.purchase-user-table', ['delegueId' => $user->id])
 	@endif
 
 @endsection
