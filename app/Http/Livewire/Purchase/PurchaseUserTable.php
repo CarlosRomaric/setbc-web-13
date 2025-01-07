@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Purchase;
 use App\Models\User;
 use App\Models\Year;
 use App\Models\Purchase;
+use App\Models\Departement;
 use App\Models\Speculation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -293,6 +294,8 @@ class PurchaseUserTable extends DataTableComponent
 
     private function handleDelegationType($year_purchase_id): Builder
     {
+        $delegation = auth()->user()->delegation->identifier; 
+        $departements = Departement::where('delegation_id', $delegation)->pluck('name');
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->latest('created_at');
@@ -306,6 +309,7 @@ class PurchaseUserTable extends DataTableComponent
         }
 
         $purchases->whereHas('user', function ($query) {
+            $query->where('id', '=', $this->delegueId);
             $query->whereHas('agribusiness', function ($query) {
                 $query->where('delegation_id', '=', auth()->user()->delegation_id);
             });
@@ -349,19 +353,21 @@ class PurchaseUserTable extends DataTableComponent
         }
 
         if (!is_array($year_purchase_id)) {
-            $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
+           // $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
             $purchases = Purchase::query()
                 ->with('user', 'farmer', 'purchaseItems', 'year')
                 ->latest('created_at')
                 ->where('year_id', '=', $year_purchase_id)
-                ->WhereIn('user_id', $users);
+                //->WhereIn('user_id', $users);
+                ->where('user_id', $this->delegueId);
         } else {
-            $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
+            //$users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
             $purchases = Purchase::query()
                 ->with('user', 'farmer', 'purchaseItems', 'year')
                 ->latest('created_at')
                 ->whereIn('year_id', $year_purchase_id)
-                ->WhereIn('user_id', $users);
+                //->WhereIn('user_id', $users);
+                ->where('user_id', $this->delegueId);
         }
 
 
@@ -373,10 +379,11 @@ class PurchaseUserTable extends DataTableComponent
 
     private function handleAdminWithYear($year_id): Builder
     {
-        $users = User::where('agribusiness_id', session()->get('agribusiness_id'))->where('type', 'delegue')->pluck('id')->toArray();
+        //$users = User::where('agribusiness_id', session()->get('agribusiness_id'))->where('type', 'delegue')->pluck('id')->toArray();
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
-            ->whereIn('user_id', $users)
+            //->whereIn('user_id', $users)
+            ->where('user_id', $this->delegueId)
             ->latest('created_at')
             ->where('year_id', '=', $year_id);
 
