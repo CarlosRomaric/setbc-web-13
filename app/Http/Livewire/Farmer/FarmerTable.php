@@ -29,25 +29,25 @@ class FarmerTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
+        // 'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
     protected string $tableName = 'farmers';
 
-   
 
-    public function filters():array 
+
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([
+
+                ]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([
+
+                ])
         ];
     }
 
@@ -55,41 +55,42 @@ class FarmerTable extends DataTableComponent
     {
 
         //$queryFarmer = $this->query()->pluck('id');
-       
+
         $userId = auth()->user()->id;
 
-        $this->emit('openModal', 'farmer.farmer-excel',['userId'=>$userId]);
+        $this->emit('openModal', 'farmer.farmer-excel', ['userId' => $userId]);
 
 
     }
 
-    public function getDataForExcel(){
+    public function getDataForExcel()
+    {
         $data = [];
         foreach ($this->query()->get() as $row) {
             $year = (new GetSelectedYear())->run();
 
-                    $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0));
-                    }, 0);
+            $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
+                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                    return $t + $item->weight;
+                }, 0));
+            }, 0);
 
-                    $amount_no_push = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
-                	$amount_push = format_amount($row->totalPushAmountQuery($row->id));
+            $amount_no_push = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
+            $amount_push = format_amount($row->totalPushAmountQuery($row->id));
 
-            $data[]=[
-                'Matricule'=>$row->identifier,
-                'Nom et prénoms'=> $row->civility.' '.$row->lastname.' '.$row->firstname.' '.$row->phone,
-                'Département/Délégation'=>`$row->agribusiness ? $row->agribusiness->departement :. '-'.$row->agribusiness && $row->agribusiness->delegation ? $row->agribusiness->delegation->delegation_name : ''`,
-                'Qte vendue /Quota'=>$weight.' / '.$row->getQuotaFarmers(),
-                'Montant réglé (FCFA)'=>format_amount($row->totalAmountQuery($row->id)),
-                'Montant réglé en PUSH / CASH (FCFA)'=> $amount_push.' / '.$amount_no_push,
-                
+            $data[] = [
+                'Matricule' => $row->identifier,
+                'Nom et prénoms' => $row->civility . ' ' . $row->lastname . ' ' . $row->firstname . ' ' . $row->phone,
+                'Département/Délégation' => `$row->agribusiness ? $row->agribusiness->departement :. '-'.$row->agribusiness && $row->agribusiness->delegation ? $row->agribusiness->delegation->delegation_name : ''`,
+                'Qte vendue /Quota' => $weight . ' / ' . $row->getQuotaFarmers(),
+                'Montant réglé (FCFA)' => format_amount($row->totalAmountQuery($row->id)),
+                'Montant réglé en PUSH / CASH (FCFA)' => $amount_push . ' / ' . $amount_no_push,
+
             ];
         }
         return $data;
     }
-    
+
 
     public function destroySelected()
     {
@@ -127,19 +128,19 @@ class FarmerTable extends DataTableComponent
                 ->sortable(),
             Column::make('Département/Délégation')
                 ->format(function ($value, $column, $row) {
-                	return view('backend.farmer.department', compact('row'));
+                    return view('backend.farmer.department', compact('row'));
                 })
                 ->sortable(),
             Column::make('Quantité vendue /Quota')
                 ->format(function ($value, $column, $row) {
-			    	$year = (new GetSelectedYear())->run();
+                    $year = (new GetSelectedYear())->run();
 
                     $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0));
+                            return $t + $item->weight;
+                        }, 0));
                     }, 0);
-                    return $weight.' / '.$row->getQuotaFarmers();
+                    return $weight . ' / ' . $row->getQuotaFarmers();
                 }),
             Column::make('Montant réglé (FCFA)')
                 ->format(function ($value, $column, $row) {
@@ -147,12 +148,12 @@ class FarmerTable extends DataTableComponent
                 }),
             Column::make('Montant réglé en PUSH / ESPECES (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
-                	$data['amount_no_push'] = format_amount($row->totalCashQuery($row->id));
-                	$data['amount_push'] = format_amount($row->totalPushAmountQuery($row->id));
+                    $data['amount_no_push'] = format_amount($row->totalCashQuery($row->id));
+                    $data['amount_push'] = format_amount($row->totalPushAmountQuery($row->id));
                     return view('backend.farmer.amount', compact('data'));
                 }),
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
+                ->format(function ($value, $column, $row) {
                     if (Gate::check('PRODUCTEUR EDITION') || Gate::check('PRODUCTEUR DETAIL')) {
 
                         $nameOne = "";
@@ -188,7 +189,7 @@ class FarmerTable extends DataTableComponent
     //                     });
     //                 });
     //         	})
-                
+
     //         	->when($this->getFilter('search'), function ($query, $search) {
     //             	$query->where('identifier', 'like', '%'.$search.'%');
     //                 $query->orWhere('phone', 'like', '%'.$search.'%');
@@ -202,7 +203,7 @@ class FarmerTable extends DataTableComponent
     //                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
     //                     $query->whereDate('created_at', '<=', $endDate);
     //                 });
-	                
+
     //         	});
     //     }
 
@@ -212,11 +213,11 @@ class FarmerTable extends DataTableComponent
 
     //         $searchTerm = $this->getFilter('search'); // Get the search term
     //         $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
-            
+
     //         return Farmer::when($searchTerm, function ($query, $search) {
 
     //             $query->where(function ($query) use ($search) {
-                   
+
     //                 $query->where('identifier', 'like', '%'.$search.'%');
     //                 $query->orWhere('phone', 'like', '%'.$search.'%');
     //                 $query->orWhere(function ($query) use ($search) {
@@ -231,9 +232,9 @@ class FarmerTable extends DataTableComponent
     //         })
     //         ->when($this->getFilter('end_date'), function ($query, $endDate) {
     //             $query->whereDate('created_at', '<=', $endDate);
-                
+
     //         });
-    
+
 
     //     }else{
 
@@ -241,7 +242,7 @@ class FarmerTable extends DataTableComponent
 
     //         $searchTerm = $this->getFilter('search'); // Get the search term
     //         $agribusinessId = auth()->user()->agribusiness_id; // Get the agribusiness ID
-            
+
     //         return Farmer::whereHas('purchases', function ($query) use ($agribusinessId) {
     //             $query->whereHas('user', function ($query) use ($agribusinessId) {
     //                 $query->where('agribusiness_id', $agribusinessId);
@@ -283,7 +284,7 @@ class FarmerTable extends DataTableComponent
     //     //                 ->orWhere('firstname', 'like', '%' . $search . '%')
     //     //                 ->orWhere('lastname', 'like', '%' . $search . '%');
     //     //         });
-                
+
     //             // $query->orWhere('civility', 'like', '%'.$search.'%');
     //             // $query->orWhere('phone', 'like', '%'.$search.'%');
     //             // $query->orWhere('birthday', 'like', '%'.$search.'%');
@@ -311,7 +312,7 @@ class FarmerTable extends DataTableComponent
 
     public function query(): Builder
     {
-        if (auth()->user()->type == "DELEGATION") { 
+        if (auth()->user()->type == "DELEGATION") {
             return Farmer::query()
                 ->with('purchases')
                 ->whereHas('purchases', function ($query) {
@@ -322,8 +323,8 @@ class FarmerTable extends DataTableComponent
                     });
                 })
                 ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('identifier', 'like', '%'.$search.'%')
-                        ->orWhere('phone', 'like', '%'.$search.'%')
+                    $query->where('identifier', 'like', '%' . $search . '%')
+                        ->orWhere('phone', 'like', '%' . $search . '%')
                         ->orWhere(function ($query) use ($search) {
                             $query->where('civility', 'like', '%' . $search . '%')
                                 ->orWhere('firstname', 'like', '%' . $search . '%')
@@ -341,10 +342,10 @@ class FarmerTable extends DataTableComponent
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper()) {
             $searchTerm = $this->getFilter('search');
             return Farmer::query()
-            
+
                 ->when($searchTerm, function ($query, $search) {
-                    $query->where('identifier', 'like', '%'.$search.'%')
-                        ->orWhere('phone', 'like', '%'.$search.'%')
+                    $query->where('identifier', 'like', '%' . $search . '%')
+                        ->orWhere('phone', 'like', '%' . $search . '%')
                         ->orWhere(function ($query) use ($search) {
                             $query->where('civility', 'like', '%' . $search . '%')
                                 ->orWhere('firstname', 'like', '%' . $search . '%')
@@ -366,21 +367,21 @@ class FarmerTable extends DataTableComponent
                 $query->where('agribusiness_id', $agribusinessId);
             });
         })
-        ->when($this->getFilter('search'), function ($query, $search) {
-            $query->where('identifier', 'like', '%'.$search.'%')
-                ->orWhere('phone', 'like', '%'.$search.'%')
-                ->orWhere(function ($query) use ($search) {
-                    $query->where('civility', 'like', '%' . $search . '%')
-                        ->orWhere('firstname', 'like', '%' . $search . '%')
-                        ->orWhere('lastname', 'like', '%' . $search . '%');
-                });
-        })
-        ->when($this->getFilter('start_date'), function ($query, $startDate) {
-            $query->whereDate('created_at', '>=', $startDate);
-        })
-        ->when($this->getFilter('end_date'), function ($query, $endDate) {
-            $query->whereDate('created_at', '<=', $endDate);
-        });
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where('identifier', 'like', '%' . $search . '%')
+                    ->orWhere('phone', 'like', '%' . $search . '%')
+                    ->orWhere(function ($query) use ($search) {
+                        $query->where('civility', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('lastname', 'like', '%' . $search . '%');
+                    });
+            })
+            ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
     }
 
 
