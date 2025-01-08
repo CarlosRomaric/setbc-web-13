@@ -4,9 +4,11 @@ namespace App\Jobs\ExportExcel;
 
 use App\Models\User;
 use App\Models\Year;
+use App\Models\Departement;
 use App\Models\Speculation;
 use App\Mail\ExcelExportMail;
 use Illuminate\Bus\Queueable;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Queue\SerializesModels;
@@ -14,8 +16,9 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 
 class DelegueExcelJob implements ShouldQueue
@@ -51,16 +54,13 @@ class DelegueExcelJob implements ShouldQueue
      */
     public function handle()
     {
-        $this->year = Year::where([['state',1],['speculation_id',Speculation::where('speculation_name','Cacao')->first()->id]])->first();
-        $data = [];
-        $delegueIds = collect($this->queryDelegue)->pluck('id');
-
-        $delegue = User::whereIn('id',$delegueIds)->get();
-        $user = User::find($this->userId);
+      
+        $delegue = $this->query()->get();
+       
         if($delegue->count()>0){
             foreach ($delegue as $row) {
 
-                if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER" || $user->type=="AUTRES"){
+              
                     $data[]=[
                         'Matricule'=>$row->reference,
                         'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
@@ -73,43 +73,11 @@ class DelegueExcelJob implements ShouldQueue
                                             }, 0),
 
                     ];
-                }else{
-                        $object_solde = $row->getSoldeByUser();
-
-                        if(isset($object_solde->object) && count($object_solde->object)>0){
-                            $solde=format_amount($object_solde->object[0]->balance).' FCFA';
-                        }else{
-                            $solde='0';
-                        }
-
-
-                    $data[]=[
-                        'Matricule'=>$row->reference,
-                        'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
-                        'Contact'=>$row->phone,
-                       
-                        'solde (FCFA)'=>$solde,
-                        'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                                                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                                        return $t + $item->weight;
-                                                    }, 0));
-                                            }, 0),
-
-                    ];
-                }
+               
 
             }
         }else{
-            if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER" || $user->type=="AUTRES"){
-                $data[]=[
-                    'Matricule'=>'',
-                    'Nom & Prénoms'=>'',
-                    'Contact'=>'',
-                    'Coopérative'=>'',
-                    'Qte achetée (Kg)'=> '',
-
-                ];
-            }else{
+            
 
                 $data[]=[
                     'Matricule'=>'',
@@ -120,7 +88,7 @@ class DelegueExcelJob implements ShouldQueue
 
                 ];
             }
-        }
+        
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
@@ -137,10 +105,11 @@ class DelegueExcelJob implements ShouldQueue
 
     public function query(): Builder
     {
-
-        Log::info("inside query");
-
+       
+        Log::info('test');
         $user = User::find($this->userId);
+        Log::info($this->userId);
+
         $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
 
         if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
@@ -152,11 +121,18 @@ class DelegueExcelJob implements ShouldQueue
         }
         if($user->type=="DELEGATION")
         {
-            return User::query()
+           
+            $delegation = $user->delegation->identifier; 
+            
+            $departements = Departement::where('delegation_id', $delegation)->pluck('name');
+            $delegues = User::query()
                 ->where('type', '=', 'DELEGUE')
                 ->with('agribusiness')
-                ->where('delegation_id', '=', $user->delegation_id)
+                ->whereIn('departement', $departements)
                 ->orderByDesc('created_at');
+                
+            return $delegues;  
+
         }
 
         if ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR") {

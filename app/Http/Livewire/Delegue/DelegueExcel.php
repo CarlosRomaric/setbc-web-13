@@ -36,7 +36,7 @@ class DelegueExcel extends ModalComponent
         $this->validate();
         
         $userId = auth()->user()->id;
-
+        
         
         DelegueExcelJob::dispatch($userId, $this->email, 'document-liste-des-délégués-'.date('d-m-Y-H-m'), session()->get('year_id'));
         $this->closeModal();

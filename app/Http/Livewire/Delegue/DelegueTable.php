@@ -17,6 +17,7 @@ use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use App\Http\Livewire\ExportExcel\ExportExcelStreaming;
+use App\Models\Departement;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 class DelegueTable extends DataTableComponent
@@ -294,7 +295,7 @@ class DelegueTable extends DataTableComponent
     public function query(): Builder
     {
         
-        Log::info("inside query");
+        
 
         $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
 
@@ -357,10 +358,13 @@ class DelegueTable extends DataTableComponent
         }
 
         if(auth()->user()->type == "DELEGATION"){
-            return User::query()
+            $delegation = auth()->user()->delegation->identifier; 
+            $departements = Departement::where('delegation_id', $delegation)->pluck('name');
+            //dd(auth()->user()->delegation_id);
+            $delegue =  User::query()
             ->where('type', '=', 'DELEGUE')
             ->with('agribusiness')
-            ->where('delegation_id', '=', auth()->user()->delegation_id)
+            ->whereIn('departement', $departements)
             ->orderByDesc('created_at')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where(function ($subquery) use ($search) {
@@ -381,6 +385,8 @@ class DelegueTable extends DataTableComponent
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
             });
+           
+            return $delegue;
         }
 
     }

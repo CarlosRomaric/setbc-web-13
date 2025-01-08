@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Purchase;
 use App\Models\User;
 use App\Models\Year;
 use App\Models\Purchase;
+use App\Models\Departement;
 use App\Models\Speculation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -26,7 +27,8 @@ class PurchaseUserTable extends DataTableComponent
     public $delegueId;
 
     protected $listeners = [
-            'refreshList' => 'query'
+            'refreshList' => 'query',
+            'getTypePurchase',
         ];
 
     public array $sortNames = [
@@ -192,59 +194,6 @@ class PurchaseUserTable extends DataTableComponent
         ];
     }
 
-    /*
-    public function query(): Builder
-    {
-        $year_purchase_id = session()->get('year_purchase_id');
-    
-        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
-
-            return Purchase::query()
-            ->latest('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
-            ->whereHas('farmer', function ($query) {
-                $query->where('user_id', '=', session()->get('user_id'));
-            })
-            ->where('year_id', '=', session()->get('year_purchase_id'))
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference','like','%'.$search.'%');
-                $query->orWhere('created_at','like','%'.$search.'%');
-               
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->where('firstname', 'like', '%'.$search.'%');
-                    $query->where('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-
-            });
-        }
-        
-        return Purchase::query()
-            ->latest('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
-            ->whereHas('farmer', function ($query) {
-                $query->where('user_id', '=', session()->get('user_id'));
-            })
-           	->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('reference','like','%'.$search.'%');
-                $query->orWhere('created_at','like','%'.$search.'%');
-                
-                $query->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->where('firstname', 'like', '%'.$search.'%');
-                    $query->where('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
-                });
-            });
-    }
-    */
-
     
     public function query(): Builder
     {
@@ -345,6 +294,8 @@ class PurchaseUserTable extends DataTableComponent
 
     private function handleDelegationType($year_purchase_id): Builder
     {
+        $delegation = auth()->user()->delegation->identifier; 
+        $departements = Departement::where('delegation_id', $delegation)->pluck('name');
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->latest('created_at');
@@ -358,6 +309,7 @@ class PurchaseUserTable extends DataTableComponent
         }
 
         $purchases->whereHas('user', function ($query) {
+            $query->where('id', '=', $this->delegueId);
             $query->whereHas('agribusiness', function ($query) {
                 $query->where('delegation_id', '=', auth()->user()->delegation_id);
             });
@@ -401,19 +353,21 @@ class PurchaseUserTable extends DataTableComponent
         }
 
         if (!is_array($year_purchase_id)) {
-            $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
+           // $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
             $purchases = Purchase::query()
                 ->with('user', 'farmer', 'purchaseItems', 'year')
                 ->latest('created_at')
                 ->where('year_id', '=', $year_purchase_id)
-                ->WhereIn('user_id', $users);
+                //->WhereIn('user_id', $users);
+                ->where('user_id', $this->delegueId);
         } else {
-            $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
+            //$users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
             $purchases = Purchase::query()
                 ->with('user', 'farmer', 'purchaseItems', 'year')
                 ->latest('created_at')
                 ->whereIn('year_id', $year_purchase_id)
-                ->WhereIn('user_id', $users);
+                //->WhereIn('user_id', $users);
+                ->where('user_id', $this->delegueId);
         }
 
 
@@ -425,10 +379,11 @@ class PurchaseUserTable extends DataTableComponent
 
     private function handleAdminWithYear($year_id): Builder
     {
-        $users = User::where('agribusiness_id', session()->get('agribusiness_id'))->where('type', 'delegue')->pluck('id')->toArray();
+        //$users = User::where('agribusiness_id', session()->get('agribusiness_id'))->where('type', 'delegue')->pluck('id')->toArray();
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
-            ->whereIn('user_id', $users)
+            //->whereIn('user_id', $users)
+            ->where('user_id', $this->delegueId)
             ->latest('created_at')
             ->where('year_id', '=', $year_id);
 
@@ -440,13 +395,13 @@ class PurchaseUserTable extends DataTableComponent
 
     private function handleAgribusiness($agribusiness_id): Builder
     {
-        $users = User::where('agribusiness_id', $agribusiness_id)->where('type', 'delegue')->pluck('id')->toArray();
+        //$users = User::where('agribusiness_id', $agribusiness_id)->where('type', 'delegue')->pluck('id')->toArray();
 
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->where('year_id', $this->year_id)
             ->latest('created_at')
-            ->WhereIn('user_id', $users);
+            ->Where('user_id', $this->delegueId);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
@@ -553,25 +508,7 @@ class PurchaseUserTable extends DataTableComponent
 
     private function applySelectedTypePurchaseFilter($query)
     {
-        /*
-        if ($this->selectedTypePurchase !== 'TOUT') {
 
-            if ($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ') {
-                $query->where('status', 'PAYE');
-            }
-
-            if ($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE') {
-                $query->where('status', 'IMPAYE');
-
-            }
-            if ($this->selectedTypePurchase == 'DEPOT VENTE') {
-                $query->with('depotventes')
-                    ->whereHas('depotventes', function ($query) {
-                        $query->where('depotventes.status', '<>', 1);
-                    });
-            }
-        }
-        */
         if ($this->selectedTypePurchase === 'TOUT') {
             // Pas de filtre, on retourne tous les éléments
             return $query;
