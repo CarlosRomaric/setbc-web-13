@@ -49,16 +49,16 @@ class PurchaseExportDataJob implements ShouldQueue
      */
     public function handle()
     {
-       
+
         $data = [];
-       
+
 
         $year_id = $this->queryPurchase['year_id'];
         $purchase_type = $this->queryPurchase['purchase_type'];
 
         // Appel de la fonction buildPurchaseQuery pour construire la requête
         $purchaseQuery = $this->query();
-       
+
 
         if (isset($this->queryPurchase['user']) && !empty($this->queryPurchase['user'])) {
             $dr_id = $this->queryPurchase['user']['delegation_id'];
@@ -90,62 +90,62 @@ class PurchaseExportDataJob implements ShouldQueue
                     $status = 'PAIEMENT EN ATTENTE';
                 }
 
-                if(!empty($row->depotventes->toArray())){
+                if (!empty($row->depotventes->toArray())) {
                     $typeAchat = 'DEPOT VENTE';
-                }else{
+                } else {
                     $typeAchat = 'VENTE DIRECTE';
                 }
 
-                
-                if($row->origin == 'ONLINE'){
+
+                if ($row->origin == 'ONLINE') {
                     $origin = 'EN LIGNE';
-                }else{
+                } else {
                     $origin = 'HORS LIGNE';
                 }
 
-                if(!empty($row->depotventes->toArray())){
+                if (!empty($row->depotventes->toArray())) {
                     $depotvente = Depotvente::where('purchase_id', $row->id)->first();
                     $dueDate = $depotvente->due_date;
-                }else{
+                } else {
                     $dueDate = '';
                 }
 
                 $data[] = [
-                        'Reférence' => $row->reference ,
-                        'Date' => $this->date_format_fr($row->created_at),
-                        'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
-                            return $total + $item->weight;
-                        }, 0),
-                        'Mode d\'achat' => $origin,
-                        'type d\'achat' => $typeAchat,
-                        'Status' => $status,
-                        'Coût (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                            return $total + $item->amount;
-                        }, 0)),
-                        'Montant réglé sur carte' => $this->format_amount($row->amount_push),
-                        'Montant réglé en Espèce (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                            return $total + $item->amount;
-                        }, 0) - $row->amount_push),
-                        'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
-                        'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-                        'Date d\'echeance'=>$dueDate 
-                    ];
+                    'Reférence' => $row->reference,
+                    'Date' => $this->date_format_fr($row->created_at),
+                    'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->weight;
+                    }, 0),
+                    'Mode d\'achat' => $origin,
+                    'type d\'achat' => $typeAchat,
+                    'Status' => $status,
+                    'Coût (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->amount;
+                    }, 0)),
+                    'Montant réglé sur carte' => $this->format_amount($row->amount_push),
+                    'Montant réglé en Espèce (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->amount;
+                    }, 0) - $row->amount_push),
+                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
+                    'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                    'Date d\'echeance' => $dueDate
+                ];
             }
         });
         Log::info('data count: ' . count($data));
         if (empty($data)) {
             $data[] = [
                 'Reférence' => '',
-                'Date'=>'',
+                'Date' => '',
                 'Quantité achetée (Kg)' => '',
                 'Type d\'achat' => '',
-                'Status'=>'',
+                'Status' => '',
                 'Coût (FCFA)' => '',
                 'Montant réglé sur carte' => '',
                 'Montant réglé en espèce' => '',
                 'Producteur' => '',
                 'Délégué' => '',
-                'Date d\'echeance'=>''
+                'Date d\'echeance' => ''
             ];
         }
 
@@ -160,7 +160,7 @@ class PurchaseExportDataJob implements ShouldQueue
                 ]);
         });
     }
-    
+
 
     public function query(): Builder
     {
@@ -228,7 +228,7 @@ class PurchaseExportDataJob implements ShouldQueue
     }
 
 
-    
+
     private function handleDelegationType($year_purchase_id): Builder
     {
         $purchases = Purchase::query()
@@ -356,7 +356,7 @@ class PurchaseExportDataJob implements ShouldQueue
 
 
 
-       
+
 
         return $purchases;
     }
@@ -379,14 +379,17 @@ class PurchaseExportDataJob implements ShouldQueue
 
         return $purchases;
     }
-   
 
-    function format_amount($amount) {
-        return number_format($amount,0, '.', ' ');
+
+    function format_amount($amount)
+    {
+        return number_format($amount, 0, '.', ' ');
     }
 
 
-    function date_format_fr($date) {
+    function date_format_fr($date)
+    {
+        return $date;
         if (is_null($date)) {
             return null;
         }
