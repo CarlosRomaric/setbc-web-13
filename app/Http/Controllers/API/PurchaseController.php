@@ -470,6 +470,11 @@ class PurchaseController extends Controller
         $reference = $reference;
         $amountPush = (int) $request->get('amount_push');
 
+        if ($amountPush == 0) {
+            Purchase::find($purchase->id)->update(['status' => 'PAYE']);
+            return;
+        }
+
         $purchaseSms = PurchaseSms::where('reference', '=', $reference)->first();
         if ($purchaseSms) {
             PurchaseSms::where('reference', '=', $reference)->update(['purchase_id' => $purchase->id]);
