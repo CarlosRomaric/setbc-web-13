@@ -69,8 +69,7 @@ class PaiementController extends Controller
 
         // Retrieve the failed payment record
         $paiementFailed = PaiementFailed::where('id', '=', $request->get('id'))->first();
-        $purchase = Purchase::find($paiementFailed->purchase_id);
-        $reference = $purchase->reference;
+        $reference = $paiementFailed->reference;
         // Extract amount and POS details from request and failed payment record
         $amount = $request->get('amount_push', $paiementFailed->amount);
         $posId = $paiementFailed->pos_id;
