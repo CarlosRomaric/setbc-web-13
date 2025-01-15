@@ -69,20 +69,29 @@ class PaiementController extends Controller
 
         // Retrieve the failed payment record
         $paiementFailed = PaiementFailed::where('id', '=', $request->get('id'))->first();
-
+        $purchase = Purchase::find($paiementFailed->purchase_id);
+        $reference = $purchase->reference;
         // Extract amount and POS details from request and failed payment record
         $amount = $request->get('amount_push', $paiementFailed->amount);
         $posId = $paiementFailed->pos_id;
         $senderNumber = $paiementFailed->sender;
         $cash = $request->get('amount_espece', 0);
 
-        try {
-            // Retrieve the farmer's identifier using the receiver's phone number
-            $farmer = Farmer::where('phone', '=', $paiementFailed->receiver)->first();
-            $data = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier, $paiementFailed->reference);
+        if ($amount > 0) {
 
-        } catch (Exception $e) {
-            $errorReason = $e->getMessage();
+
+            try {
+                // Retrieve the farmer's identifier using the receiver's phone number
+                $farmer = Farmer::where('phone', '=', $paiementFailed->receiver)->first();
+                $data = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier, $paiementFailed->reference);
+
+            } catch (Exception $e) {
+                $errorReason = $e->getMessage();
+            }
+
+        } else {
+            $data = ['success' => true, 'data' => ['transactionId' => $reference]];
+
         }
 
         if (is_array($data) && $data['success']) {

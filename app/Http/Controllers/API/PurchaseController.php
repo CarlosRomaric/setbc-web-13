@@ -257,7 +257,7 @@ class PurchaseController extends Controller
         if (is_array($result) && $result['success']) {
 
             $reference = $result['data']['transactionId'];
-            Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')]);
+            Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i')]);
 
             $date = Carbon::now()->format('d/m/Y H:i');
 
