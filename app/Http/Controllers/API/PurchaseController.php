@@ -471,7 +471,7 @@ class PurchaseController extends Controller
         $amountPush = (int) $request->get('amount_push');
 
         if ($amountPush == 0) {
-            Purchase::find($purchase->id)->update(['status' => 'PAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i:')]);
+            Purchase::find($purchase->id)->update(['status' => 'PAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i')]);
             return;
         }
 
