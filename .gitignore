@@ -35,3 +35,5 @@ bootstrap/cache/livewire-components.php
 bootstrap/cache/packages.php
 bootstrap/cache/services.php
 /public/app/public/
+
+.codegpt
