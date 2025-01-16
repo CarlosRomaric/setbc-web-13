@@ -213,7 +213,7 @@ class CreateRechargement extends ModalComponent
          "libelle":"$rib",
          "comment":"$comment",
          "amount":"$amount",
-         "origin:"SETBC"
+         "origin":"SETBC"
          }
          DATA;
 
