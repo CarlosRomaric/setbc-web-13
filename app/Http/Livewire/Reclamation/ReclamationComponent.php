@@ -132,25 +132,25 @@ class ReclamationComponent extends ModalComponent
             $file = null; // Pas de fichier à attacher
         }
 
-        $rec_model = ModelsReclamation::create([
+        // $rec_model = ModelsReclamation::create([
 
-            'reference' => $this->reference,
-            'transaction_date' => $this->purchase->created_at,
-            'delegue' => $this->delegue,
-            'producteur' => $this->producteur,
-            'montant' => $this->montant,
-            'poids' => $this->poids,
-            'nom_prenoms' => $this->fullname,
-            'email' => $this->email,
-            'contact' => $this->contact,
-            'type_reclamation' => $this->typeReclamation,
-            'piece_jointe' => $file,
-            'description' => $this->description,
-            'purchase_id' => $this->purchase->id,
-            'user_id' => $this->purchase->user->id,
-            'year_id' => $this->purchase->year->id,
+        //     'reference' => $this->reference,
+        //     'transaction_date' => $this->purchase->created_at,
+        //     'delegue' => $this->delegue,
+        //     'producteur' => $this->producteur,
+        //     'montant' => $this->montant,
+        //     'poids' => $this->poids,
+        //     'nom_prenoms' => $this->fullname,
+        //     'email' => $this->email,
+        //     'contact' => $this->contact,
+        //     'type_reclamation' => $this->typeReclamation,
+        //     'piece_jointe' => $file,
+        //     'description' => $this->description,
+        //     'purchase_id' => $this->purchase->id,
+        //     'user_id' => $this->purchase->user->id,
+        //     'year_id' => $this->purchase->year->id,
 
-        ]);
+        // ]);
 
 
         $emails = ['c.nguetta@push-ci.com', 'i.fleifel@push-ci.com', 'a.nadou@push-ci.com', 'e.botcheme@push-ci.com', 'agbozia@push-ci.com', 'r.gnaba@push-ci.com', 's.ehui@push-ci.com'];
