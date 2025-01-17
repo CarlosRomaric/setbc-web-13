@@ -13,7 +13,7 @@
     @switch($row->status)
         @case('PAYE')
                 <div class="uppercase text-green-600 font-bold">
-                    PAIEMENT EFFECTUÉ
+                    PAIEMENT EFFECTUÉ 
                 </div>
             @if(!empty($row->depotventes->toArray()))
                
@@ -28,14 +28,20 @@
         @break
 
         @case('IMPAYE')
-            <div class="uppercase text-red-600 font-bold">
-                PAIEMENT EN ATTENTE
-            </div>
+            
             @if(!empty($row->depotventes->toArray()))
+                <div class="uppercase text-red-600 font-bold">
+                    PAIEMENT NON EFFECTUÉ
+                </div>
+
                 <div class="uppercase text-yellow-600 font-bold">
                     DEPOT VENTE
                 </div>
-            @else
+            @endif
+            @if(empty($row->paiementFaileds->toArray()))
+                <div class="uppercase text-red-600 font-bold">
+                    PAIEMENT EN ATTENTE
+                </div>
                 <div class="uppercase text-blue-600 font-bold">
                     VENTE DIRECTE
                 </div>
@@ -43,13 +49,16 @@
         @break
 
         @case(NULL)
-            <div class="uppercase text-red-600 font-bold">
-                PAIEMENT EN ATTENTE
-            </div>
-            
-            <div class="uppercase text-yellow-600 font-bold">
-                DEPOT VENTE
-            </div>
+          
+            @if(!empty($row->depotventes->toArray()))
+                <div class="uppercase text-red-600 font-bold">
+                    PAIEMENT NON EFFECTUÉ
+                </div>
+
+                <div class="uppercase text-yellow-600 font-bold">
+                    DEPOT VENTE
+                </div>
+            @endif
             
         @break
     
