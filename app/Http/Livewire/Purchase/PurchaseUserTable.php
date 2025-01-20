@@ -527,14 +527,20 @@ class PurchaseUserTable extends DataTableComponent
         if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
             // Statut "IMPAYE" ou NULL (attente de paiement)
             $query->where(function ($subQuery) {
-                $subQuery->where('status', 'IMPAYE')
-                         ->orWhereNull('status');
+                $subQuery->where('status', 'IMPAYE');
             });
         }
     
         if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
             // Statut "PAYE"
             $query->where('status', 'PAYE');
+        }
+
+        if ($this->selectedTypePurchase === 'PAIEMENT NON EFFECTUÉ') {
+            // Statut "IMPAYE" ou NULL (attente de paiement)
+            $query->where(function ($subQuery) {
+                $subQuery->whereNull('status');
+            });
         }
     }
 }

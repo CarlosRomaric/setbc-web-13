@@ -86,10 +86,10 @@ class ExportPaiementFailedDataJob implements ShouldQueue
                     'Date' => date('d-m-Y H:i:s', strtotime($row->created_at)),  
                     'Reference' => $row->reference,
                     'Mode de paiement' => $row->type.' '.$status,
-                    'Expéditeur' => $numeroTelephoneFormate,
-                    'Destinataire'=>$numeroTelephoneFormate,
+                    'Numéro du délégué' => $numeroTelephoneFormate,
+                    'Numéro du producteur'=>$numeroTelephoneFormate,
                     'Montant (XOF)'=>format_amount($row->amount),
-                    'Effectué par'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                    'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
                     // Ajoutez d'autres colonnes ici si nécessaire
                 ];
             }
@@ -100,10 +100,10 @@ class ExportPaiementFailedDataJob implements ShouldQueue
                 'Date' => '',  
                 'Reference' => '',
                 'Mode de paiement' => '',
-                'Expéditeur' => '',
-                'Destinataire'=>'',
+                'Numéro du délegué' => '',
+                'Numéro du producteur'=>'',
                 'Montant (XOF)'=>'',
-                'Effectué par'=>'',
+                'Délégué'=>'',
             ];
 
            

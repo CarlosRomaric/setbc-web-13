@@ -126,8 +126,10 @@ class PurchaseExportDataJob implements ShouldQueue
                     'Montant réglé en Espèce (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0) - $row->amount_push),
-                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
+                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' ,
+                    'Numéro de Téléphone Producteur' => $row->farmer->phone,
                     'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                    'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
                     'Date d\'echeance' => $dueDate
                 ];
             }
