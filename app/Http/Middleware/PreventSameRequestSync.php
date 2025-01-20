@@ -29,21 +29,23 @@ class PreventSameRequestSync
         $userId = $request->input('user_id');
         Log::info("user id is::::");
         Log::info($userId);
-        if(is_null($userId))
-        {
-            $userId=auth()->user()->id;
+        if (is_null($userId)) {
+            $userId = auth()->user()->id;
         }
         $farmerId = $request->input('farmer_id');
         $weight = $request->input('weights');
-        if(is_string($weight))
-        {
-            $weight = json_decode($weight,true);
+        if (is_string($weight)) {
+            $weight = json_decode($weight, true);
         }
         $codes = array_column($weight, 'code');
         sort($codes); // Sort codes to ensure consistency
         $codesStr = implode(',', $codes);
         Log::info("codesStr");
         Log::info($codesStr);
+
+        if ($codesStr == '') {
+            return response()->json(['error' => 'Too Many Requests'], 200);
+        }
 
         // Determine the DBMS and adjust the query accordingly
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
@@ -90,7 +92,7 @@ class PreventSameRequestSync
         Log::info(json_encode($exists));
 
 
-        if (!empty($exists) && sizeof($weight)>1) {
+        if (!empty($exists) && sizeof($weight) > 1) {
             $this->sendEmail($request);
             return response()->json(['error' => 'Too Many Requests'], 200);
         }
@@ -101,8 +103,7 @@ class PreventSameRequestSync
     public function sendEmail(Request $request)
     {
         $user = User::find($request->user_id);
-        if(is_null($user))
-        {
+        if (is_null($user)) {
             $user = auth()->user();
         }
         $farmer = Farmer::find($request->farmer_id);
@@ -111,9 +112,8 @@ class PreventSameRequestSync
         $sealeds = '';
 
         $weights = $request->weights;
-        if(is_string($weights))
-        {
-            $weights = json_decode($weights,true);
+        if (is_string($weights)) {
+            $weights = json_decode($weights, true);
         }
 
         foreach ($weights as $weight) {
