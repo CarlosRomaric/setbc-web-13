@@ -112,7 +112,8 @@ class PurchaseExportDataJob implements ShouldQueue
 
                 $data[] = [
                     'Reférence' => $row->reference,
-                    'Date' => $this->date_format_fr($row->created_at),
+                    'Date' => date('d/m/Y', strtotime($row->created_at)),
+                    'Heure' => date('H:i:s', strtotime($row->created_at)),
                     'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->weight;
                     }, 0),

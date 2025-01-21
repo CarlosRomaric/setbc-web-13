@@ -67,6 +67,7 @@ class ExportChargementDataJob implements ShouldQueue
                     'Produit'=> $row->speculation->speculation_name,
                     'statut'=>$row->status,
                     'Date'=>date("d-m-Y",strtotime($row->date)),
+                    'Heure'=>date("H:i:s",strtotime($row->date)),
                 ];
             }
         }else{
@@ -78,6 +79,7 @@ class ExportChargementDataJob implements ShouldQueue
                 'Produit'=> '',
                 'statut'=>'',
                 'Date'=>'',
+                'Heure'=>'',
             ];
         }
         

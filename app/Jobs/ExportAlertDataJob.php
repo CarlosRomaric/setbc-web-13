@@ -51,7 +51,8 @@ class ExportAlertDataJob implements ShouldQueue
                     'Coopérative/Acheteur'=>$row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname.' '.$row->order->user->buyer->lastname,
                     'Message'=>$row->message,
                     'statut'=>$state,
-                    'Date de commande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+                    'Date de commande'=>date('d-m-Y',strtotime($row->created_at)),
+                    'Heure'=>date('H:i:s', strtotime($row->created_at))
                 ];
             }
         }else{
@@ -60,6 +61,7 @@ class ExportAlertDataJob implements ShouldQueue
                 'Message'=>'',
                 'statut'=>'',
                 'Date de commande'=>'',
+                'Heure'=>''
             ];
         }
         

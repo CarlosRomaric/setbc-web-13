@@ -56,7 +56,8 @@ class ExportRechargementDataJob implements ShouldQueue
                 'Initiateur'=>$row->user->lastname.' '.$row->user->firstname,
                 'Montant (FCFA)'=>$row->amount,
                 'Statut'=>$status,
-                'Date de la Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+                'Date de la Demande'=>date('d/m/Y', strtotime($row->created_at)),
+                'Heure de la Demande'=>date('H:i:s', strtotime($row->created_at)),
               ];
             }
         }else{

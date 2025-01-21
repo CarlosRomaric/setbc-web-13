@@ -54,14 +54,17 @@ class ExportRechargeRequestDataJob implements ShouldQueue
                 $data[]=[
                     'Delegue/Pisteur'=>$row->user->firstname.' '.$row->user->lastname,
                     'montant'=> format_amount($row->amount).' FCFA',
-                    'Date de la demande'=> $date.' '.$heure
+                    'Date de la demande'=> $date,
+                    'Heure de la demande'=> $heure,
                 ];
             }
         }else{
             $data[]=[
                 'Delegue/Pisteur'=>'',
                 'montant'=>'',
-                'Date de la demande'=>''
+                'Date de la demande'=>'',
+                'Heure de la demande'=>'',
+
             ];
         }
 

@@ -53,6 +53,7 @@ class ExportChargementItemDataJob implements ShouldQueue
                     'Magasinier'=> $row->user->firstname.' '.$row->user->lastname,
                     'Délégué'=>$row->sealed->purchaseItem->first()->purchase->user->lastname.' '.$row->sealed->purchaseItem->first()->purchase->user->firstname,
                     'Date'=>date("d-m-Y",strtotime($row->created_at)),
+                    'Heure'=>date("H:i:s",strtotime($row->created_at)),
                 ];
             }
         }else{
@@ -63,6 +64,7 @@ class ExportChargementItemDataJob implements ShouldQueue
                 'Magasinier'=> '',
                 'Délégué'=>'',
                 'Date'=>'',
+                'Heure'
             ];
         }
 
