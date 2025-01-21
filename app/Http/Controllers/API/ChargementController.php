@@ -66,7 +66,7 @@ class ChargementController extends Controller
                 }
             ])
             ->withCount('chargementItems') // Add this line to count chargementItems
-            ->orderByDesc('created_at')
+            ->orderByDesc('chargements.created_at')
             ->paginate($perPage);
 
         return response()->json([
