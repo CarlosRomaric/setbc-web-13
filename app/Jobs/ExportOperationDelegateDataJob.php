@@ -51,7 +51,8 @@ class ExportOperationDelegateDataJob implements ShouldQueue
                     'Initiateur'=>$row->initiator->lastname.' '.$row->initiator->firstname,
                     'Délégué'=>$row->delegue->firstname.'  '.$row->delegue->lastname,
                     'Montant (FCFA)'=>$row->amount,
-                    'Date du rechargement'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+                    'Date du rechargement'=>date('d/m/Y H:i:s',strtotime($row->created_at)),
+                    'Heure du rechargement'=>date('H:i:s',strtotime($row->created_at)),
                   ];
                }
         }else{
@@ -60,6 +61,7 @@ class ExportOperationDelegateDataJob implements ShouldQueue
                 'Initiateur'=>'',
                 'Délégué'=>'',
                 'Montant (FCFA)'=>'',
+                'Date du rechargement'=>'',
                 'Date du rechargement'=>'',
               ];
         }

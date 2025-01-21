@@ -70,7 +70,8 @@ class ExportUserDataJob implements ShouldQueue
                     'Email' => $row->email,
                     'Role' => $role,
                     'phone'=>$numeroTelephoneFormate,
-                    'Crée le ' => date('d-m-Y', strtotime($row->created_at)),
+                    'Date de création ' => date('d/m/Y', strtotime($row->created_at)),
+                    'Heure de création  ' => date('H:i:s', strtotime($row->created_at)),
                 ];
             }
         });
@@ -81,7 +82,9 @@ class ExportUserDataJob implements ShouldQueue
                 'Prénoms' => '',
                 'Email' => '',
                 'Role' => '',
-                'Crée le ' => '',
+                'phone'=>'',
+                'Date de création ' => '',
+                'Heure de création  ' => '',
             ];
         }
 

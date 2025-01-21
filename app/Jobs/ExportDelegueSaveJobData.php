@@ -61,7 +61,8 @@ class ExportDelegueSaveJobData implements ShouldQueue
                     'Nom et Prénoms'=>$row->lastname.' '.$row->firstname,
                     'Contact'=>$row->phone,
                     'statut'=>$status,
-                    'Date de creation'=>date('Y-m-d', strtotime($row->created_at)),
+                    'Date de creation'=>date('d/m/Y', strtotime($row->created_at)),
+                    'Heure de creation'=>date('H:i:s', strtotime($row->created_at)),
                 ];
             }
         }else{
@@ -71,6 +72,7 @@ class ExportDelegueSaveJobData implements ShouldQueue
                     'Contact'=>'',
                     'statut'=>'',
                     'Date de creation'=>'',
+                    'Heure de creation'=>'',
               ];
         }
 

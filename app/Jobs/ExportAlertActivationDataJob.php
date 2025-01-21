@@ -54,7 +54,8 @@ class ExportAlertActivationDataJob implements ShouldQueue
                    'Prenom'=>$row->lastname ?? '',
                    'Coopérative/Acheteur'=>$row->agribusiness?->sigle ?? '',
                    'Téléphone Coop.'=>$row->agribusiness?->phone ?? '',
-                   'Date Demande'=>date('d-m-Y H:i:s',strtotime($row->created_at))
+                   'Date Demande'=>date('d/m/Y',strtotime($row->created_at)),
+                   'Heure'=>date('H:i:s', strtotime($row->created_at))
                 ];
        
                }
@@ -64,7 +65,8 @@ class ExportAlertActivationDataJob implements ShouldQueue
                 'Prenom'=>'',
                 'Coopérative/Acheteur'=>'',
                 'Téléphone Coop.'=>'',
-                'Date Demande'=>''
+                'Date Demande'=>'',
+                'Heure'=>''
              ];
         }
        

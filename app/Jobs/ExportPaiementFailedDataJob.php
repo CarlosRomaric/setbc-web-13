@@ -83,7 +83,8 @@ class ExportPaiementFailedDataJob implements ShouldQueue
 
                 $data[] = [
                     //'Date' => date_format_fr($row->created_at),  
-                    'Date' => date('d-m-Y H:i:s', strtotime($row->created_at)),  
+                    'Date' => date('d-m-Y', strtotime($row->created_at)),
+                    'Heure' => date('H:i:s', strtotime($row->created_at)),
                     'Reference' => $row->reference,
                     'Mode de paiement' => $row->type.' '.$status,
                     'Numéro du délégué' => $numeroTelephoneFormate,
@@ -98,6 +99,7 @@ class ExportPaiementFailedDataJob implements ShouldQueue
         }else{
             $data[] = [
                 'Date' => '',  
+                'Heure' => '',  
                 'Reference' => '',
                 'Mode de paiement' => '',
                 'Numéro du délegué' => '',
