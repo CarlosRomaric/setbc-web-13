@@ -156,7 +156,7 @@ class CreateRechargement extends ModalComponent
 
         $this->rechargement->user_id = $this->user->id;
         //dd($this->rechargement);
-        //$this->rechargement->save();
+        $this->rechargement->save();
 
         $data = [
             "objet" => 'Demande de rechargement',
