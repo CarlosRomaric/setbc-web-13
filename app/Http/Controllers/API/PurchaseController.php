@@ -606,6 +606,11 @@ class PurchaseController extends Controller
             if (request()->get('reference') != null) {
                 //check if the total weight of the purchase is greater than the maximum weight of the storage
                 $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
+                //get all the sealeds from redis
+                $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
+                Log::info("sealeds: " . json_encode($sealeds));
+                $itemsWeight = PruchaseItem::whereIn('code', $sealeds)->sum('weight');
+
                 $itemsWeight = $chargement->purchaseItems->sum('weight');
                 if ($itemsWeight <= $chargement->quantity) {
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
