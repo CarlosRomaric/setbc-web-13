@@ -609,7 +609,7 @@ class PurchaseController extends Controller
                 //get all the sealeds from redis
                 $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
                 Log::info("sealeds: " . json_encode($sealeds));
-                $itemsWeight = PruchaseItem::whereIn('code', $sealeds)->sum('weight');
+                $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
 
                 $itemsWeight = $chargement->purchaseItems->sum('weight');
                 if ($itemsWeight <= $chargement->quantity) {
