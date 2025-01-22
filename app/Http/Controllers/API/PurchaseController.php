@@ -611,7 +611,6 @@ class PurchaseController extends Controller
                 Log::info("sealeds: " . json_encode($sealeds));
                 $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
 
-                $itemsWeight = $chargement->purchaseItems->sum('weight');
                 if ($itemsWeight <= $chargement->quantity) {
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
                     $chargement->status = "Démarré";
