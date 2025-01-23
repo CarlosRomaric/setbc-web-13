@@ -610,8 +610,17 @@ class PurchaseController extends Controller
                 $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
                 Log::info("sealeds: " . json_encode($sealeds));
                 $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
+                $scelle = PurchaseItem::where('code', $code)->first();
+                $itemsWeight += $scelle->weight;
+                //update the if statement to check if the item weight if less than by 10% or greater than by 10% or equal than the quantity pass
 
-                if ($itemsWeight < $chargement->quantity) {
+                $totalWeight = $chargement->quantity;
+
+
+                if (
+                    $itemsWeight == $totalWeight || // Exactly equal
+                    $itemsWeight >= $totalWeight * 0.9 && $itemsWeight <= $totalWeight * 1.1 // Within ±10%
+                ) {
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
                     $chargement->status = "Démarré";
                     $chargement->save();
