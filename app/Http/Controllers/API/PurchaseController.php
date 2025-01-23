@@ -618,7 +618,8 @@ class PurchaseController extends Controller
 
 
                 if (
-                    $itemsWeight == $totalWeight || // Exactly equal
+                    $itemsWeight == $totalWeight ||
+                    $itemsWeight <= $totalWeight || // Exactly equal
                     $itemsWeight >= $totalWeight * 0.9 && $itemsWeight <= $totalWeight * 1.1 // Within ±10%
                 ) {
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
