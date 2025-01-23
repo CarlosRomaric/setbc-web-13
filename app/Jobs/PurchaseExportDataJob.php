@@ -84,10 +84,17 @@ class PurchaseExportDataJob implements ShouldQueue
 
                 if ($row->status == 'PAYE') {
 
-                    $status = 'PAIEMENT EFFECTUÉ';
+                        $status = 'PAIEMENT EFFECTUÉ';
 
-                } else {
-                    $status = 'PAIEMENT EN ATTENTE';
+                }else {
+
+                    if(!empty($row->depotventes->toArray())){
+
+                        $status = 'PAIEMENT NON EFFECTUÉ';
+                    }else{
+                        $status = 'PAIEMENT EN ATTENTE';
+                    }
+
                 }
 
                 if (!empty($row->depotventes->toArray())) {
