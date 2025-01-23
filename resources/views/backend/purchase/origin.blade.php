@@ -38,7 +38,14 @@
                     DEPOT VENTE
                 </div>
             @endif
-            @if(empty($row->paiementFaileds->toArray()))
+            @if(!empty($row->paiementFaileds->toArray()))
+                <div class="uppercase text-red-600 font-bold">
+                    PAIEMENT EN ATTENTE
+                </div>
+                <div class="uppercase text-blue-600 font-bold">
+                    VENTE DIRECTE
+                </div>
+            @else
                 <div class="uppercase text-red-600 font-bold">
                     PAIEMENT EN ATTENTE
                 </div>
