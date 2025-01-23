@@ -65,12 +65,13 @@ class StoreChargementJob implements ShouldQueue
             {
                 if($request['status']=='Terminé')
                 {
-                    $chargement->update([
-                        'status' => $request['status'],
-                        'load_quantity' => $totalWeight,
-                        'end_chargement'=> Carbon::parse(Carbon::now())->format('Ymd H:i'),
-                        'updated_at'=> Carbon::parse(Carbon::now())->format('Ymd H:i')
-                    ]);
+                    $chargement->status = $request['status'];
+                    $chargement->load_quantity = $totalWeight;
+                    $chargement->end_chargement = Carbon::parse(Carbon::now())->format('Ymd H:i');
+                    $chargement->updated_at = Carbon::parse(Carbon::now())->format('Ymd H:i');
+                    $chargement->save();
+
+
                 }else{
                     $chargement->update([
                         'status' => $request['status'],

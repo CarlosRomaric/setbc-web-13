@@ -257,7 +257,13 @@ class PurchaseController extends Controller
         if (is_array($result) && $result['success']) {
 
             $reference = $result['data']['transactionId'];
-            Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i')]);
+            // Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE', 'updated_at' => Carbon::now()->format('Ymd H:i')]);
+
+            $purchase = Purchase::find($purchase->id)->first();
+            $purchase->reference = $reference;
+            $purchase->status = 'PAYE';
+            $purchase->updated_at = Carbon::now()->format('Ymd H:i');
+            $purchase->save();
 
             $date = Carbon::now()->format('d/m/Y H:i');
 
@@ -618,7 +624,7 @@ class PurchaseController extends Controller
 
 
                 if (
-                    $itemsWeight == $totalWeight ||
+
                     $itemsWeight <= $totalWeight || // Exactly equal
                     $itemsWeight >= $totalWeight * 0.9 && $itemsWeight <= $totalWeight * 1.1 // Within ±10%
                 ) {
