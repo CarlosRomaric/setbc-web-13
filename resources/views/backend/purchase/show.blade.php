@@ -82,18 +82,26 @@
                                     @break
 
                                     @case('IMPAYE')
-                                        <div class="uppercase text-red-600 font-bold">
-                                                PAIEMENT NON EFFECTUÉ
-                                        </div>
+                                       
                                         @if(!empty($purchase->depotventes->toArray()))
+                                            <div class="uppercase text-red-600 font-bold">
+                                                PAIEMENT NON EFFECTUÉ
+                                            </div>
                                             <div class="uppercase text-yellow-600 font-bold">
                                                 DEPOT VENTE
                                             </div>
                                         @endif
-                                        @if(empty($purchase->paiementFaileds->toArray()))
-                                        <div class="uppercase text-red-600 font-bold">
-                                            PAIEMENT EN ATTENTE
-                                        </div>
+                                        @if(!empty($purchase->paiementFaileds->toArray()))
+                                            <div class="uppercase text-red-600 font-bold">
+                                                PAIEMENT EN ATTENTE
+                                            </div>
+                                            <div class="uppercase text-blue-600 font-bold">
+                                                VENTE DIRECTE
+                                            </div>
+                                        @else
+                                            <div class="uppercase text-red-600 font-bold">
+                                                PAIEMENT EN ATTENTE
+                                            </div>
                                             <div class="uppercase text-blue-600 font-bold">
                                                 VENTE DIRECTE
                                             </div>
