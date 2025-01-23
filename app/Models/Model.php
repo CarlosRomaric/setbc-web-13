@@ -39,7 +39,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             return $date->format('Y-m-d H:i:s');
         } else {
-            return $date->format('Y-m-d H:i');
+            return $date->format('Ymd H:i');
         }
         //return $date->format('Y-m-d H:i:s');
     }
@@ -60,7 +60,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             $this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         } else {
-            $this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i');
+            $this->attributes['date'] = Carbon::parse($date)->format('Ymd H:i');
         }
         //$this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
@@ -69,7 +69,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
         } else {
-            return Carbon::parse($date)->format('Y-m-d H:i');
+            return Carbon::parse($date)->format('Ymd H:i');
         }
         //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
@@ -79,7 +79,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         } else {
-            $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i');
+            $this->attributes['birthday'] = Carbon::parse($date)->format('Ymd H:i');
         }
         //  $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
@@ -88,7 +88,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
         } else {
-            return Carbon::parse($date)->format('Y-m-d H:i');
+            return Carbon::parse($date)->format('Ymd H:i');
         }
         //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
@@ -98,7 +98,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         } else {
-            $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i');
+            $this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i');
         }
         //$this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
@@ -107,7 +107,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
         } else {
-            return Carbon::parse($date)->format('Y-m-d H:i');
+            return Carbon::parse($date)->format('Ymd H:i');
         }
         //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
@@ -127,7 +127,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
         } else {
-            return Carbon::parse($date)->format('Y-m-d H:i');
+            return Carbon::parse($date)->format('Ymd H:i');
         }
         //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
