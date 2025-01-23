@@ -117,7 +117,7 @@ abstract class Model extends Eloquent
         if (config('database.default') == 'mysql') {
             $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
         } else {
-            $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i');
+            $this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i');
         }
         //$this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
