@@ -57,7 +57,6 @@ class ChargementController extends Controller
             ], 404);
         }
 
-
         $data = $storage->chargements()
             ->with([
                 'speculation',
@@ -66,16 +65,15 @@ class ChargementController extends Controller
                     $query->with('sealed')->take(10);
                 }
             ])
-            ->orderByDesc('created_at')
+            ->withCount('chargementItems') // Add this line to count chargementItems
+            ->orderByDesc('chargements.created_at')
             ->paginate($perPage);
-
 
         return response()->json([
             'success' => true,
             'message' => 'Chargement list returned successfully.',
             'data' => $data
         ]);
-
     }
 
     /**

@@ -604,10 +604,20 @@ class PurchaseController extends Controller
         //verify that the authenticated user is a magasinier
         if (auth()->user()->type == 'MAGASINIER') {
             if (request()->get('reference') != null) {
-                Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
+                //check if the total weight of the purchase is greater than the maximum weight of the storage
                 $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
-                $chargement->status = "Démarré";
-                $chargement->save();
+                //get all the sealeds from redis
+                $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
+                Log::info("sealeds: " . json_encode($sealeds));
+                $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
+
+                if ($itemsWeight < $chargement->quantity) {
+                    Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
+                    $chargement->status = "Démarré";
+                    $chargement->save();
+                }
+
+
             } else {
                 $user_id = auth()->user()->id;
                 Redis::zadd('mag:' . $user_id, $code, $code);
