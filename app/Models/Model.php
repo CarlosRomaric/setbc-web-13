@@ -36,11 +36,10 @@ abstract class Model extends Eloquent
 
     protected function serializeDate(DateTimeInterface $date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             return $date->format('Y-m-d H:i:s');
-        }else{
-            return $date->format('Ymd H:i:s');
+        } else {
+            return $date->format('Y-m-d H:i');
         }
         //return $date->format('Y-m-d H:i:s');
     }
@@ -49,94 +48,86 @@ abstract class Model extends Eloquent
     {
         parent::boot();
 
-        static::creating(function($model)
-        {
+        static::creating(function ($model) {
             if (is_null($model->id)) {
                 $model->id = Str::uuid();
             }
         });
     }
 
-    public function setDateAttribute($date) 
-    { 
-        if(config('database.default') == 'mysql')
-        {
+    public function setDateAttribute($date)
+    {
+        if (config('database.default') == 'mysql') {
             $this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
-            $this->attributes['date'] = Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            $this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i');
         }
         //$this->attributes['date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
-    public function getDateAttribute($date) 
+    public function getDateAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
-            return  Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            return Carbon::parse($date)->format('Y-m-d H:i');
         }
         //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
 
-    public function setBirthdayAttribute($date) 
-    { 
-        if(config('database.default') == 'mysql')
-        {
+    public function setBirthdayAttribute($date)
+    {
+        if (config('database.default') == 'mysql') {
             $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
-            $this->attributes['birthday'] = Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i');
         }
-          //  $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i:s');
+        //  $this->attributes['birthday'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
-    public function getBirthdayAttribute($date) 
+    public function getBirthdayAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
-            return Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            return Carbon::parse($date)->format('Y-m-d H:i');
         }
         //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
 
-    public function setCreatedAtAttribute($date) 
-    { 
-        if(config('database.default') == 'mysql')
-        {
+    public function setCreatedAtAttribute($date)
+    {
+        if (config('database.default') == 'mysql') {
             $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
-            $this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i');
         }
         //$this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
-    public function getCreatedAtAttribute($date) 
+    public function getCreatedAtAttribute($date)
     {
-        if(config('database.default') == 'mysql'){
+        if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
-            return Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            return Carbon::parse($date)->format('Y-m-d H:i');
         }
         //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
 
-    public function setUpdatedAtAttribute($date) 
+    public function setUpdatedAtAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
-            $this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i');
         }
         //$this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
     }
 
-    public function getUpdatedAtAttribute($date) 
+    public function getUpdatedAtAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
-            return Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            return Carbon::parse($date)->format('Y-m-d H:i');
         }
         //return Carbon::parse($date)->format('Y-m-d H:i:s');
     }
