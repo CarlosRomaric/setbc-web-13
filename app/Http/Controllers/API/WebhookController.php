@@ -150,6 +150,9 @@ class WebhookController extends Controller
             {
                 $rechargement->status = 'TOP UP DONE';
                 $rechargement->save();
+            }else{
+                $rechargement->status = 'TOP UP FAILED';
+                $rechargement->save();
             }
             return response()->json([
                 'status'=>true,
