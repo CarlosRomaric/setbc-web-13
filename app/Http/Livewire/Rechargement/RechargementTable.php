@@ -167,7 +167,7 @@ class RechargementTable extends DataTableComponent
 
             Column::make('Statut','status')
                 ->format(function($value, $column, $row) {
-                  
+                   /*
                     if(isset($row->status) && ($row->status=="PENDING")){
 
                         $status = 'EN ATTENTE';
@@ -176,6 +176,26 @@ class RechargementTable extends DataTableComponent
 
                         $status = 'TRAITE';
 
+                    }
+                        */
+
+                    switch ($row->status) {
+                        case 'PENDING':
+                            $status = 'EN ATTENTE';
+                           
+                            break;
+
+                        case 'TOP UP DONE':
+                            $status = 'TRAITE';
+                            break;
+                        
+                        case 'TOP UP FAILED':
+                            $status = 'TRAITE';
+                            break;
+                        
+                        default:
+                            $status = 'EN ATTENTE';
+                            break;
                     }
 
                     return $status;
