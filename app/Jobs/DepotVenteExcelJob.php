@@ -45,6 +45,7 @@ class DepotVenteExcelJob implements ShouldQueue
         fputcsv($file, [
             'Réference',
             'producteur', 
+            'Numéro de téléphone', 
             'Montant',
             'Statut de paiement',
             'Quantité achetée (Kg)',
@@ -61,7 +62,8 @@ class DepotVenteExcelJob implements ShouldQueue
 
             $obj = [];
             $obj['reference'] = $row->purchase->reference;
-            $obj['producteur'] = $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone;
+            $obj['producteur'] = $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname;
+            $obj['numero_telephone'] = $row->farmer->phone;
             $obj['montant'] = format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                 return $total + $item->amount;
             }, 0)).'  FCFA';
