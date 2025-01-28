@@ -308,7 +308,12 @@ class PurchaseController extends Controller
                 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
             ]);
 
-            Purchase::find($purchase->id)->update(['status' => 'IMPAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')]);
+            $purchase = Purchase::find($purchase->id)->get()->first();
+            $purchase->status = 'IMPAYE';
+            $purchase->updated_at = Carbon::now()->format('Y-m-d H:i');
+            $purchase->save();
+
+
 
             $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year, $result);
 
