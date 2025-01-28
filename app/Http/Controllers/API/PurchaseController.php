@@ -262,7 +262,7 @@ class PurchaseController extends Controller
             $purchase = Purchase::find($purchase->id);
             $purchase->reference = $reference;
             $purchase->status = 'PAYE';
-            $purchase->updated_at = Carbon::now()->format('Y-m-d H:i');
+            $purchase->updated_at = Carbon::now()->format('Ymd H:i');
             $purchase->save();
 
             $date = Carbon::now()->format('d/m/Y H:i');
@@ -310,7 +310,7 @@ class PurchaseController extends Controller
 
             $purchase = Purchase::find($purchase->id)->get();
             $purchase->status = 'IMPAYE';
-            $purchase->updated_at = Carbon::now()->format('Y-m-d H:i');
+            $purchase->updated_at = Carbon::now()->format('Ymd H:i');
             $purchase->save();
 
 
