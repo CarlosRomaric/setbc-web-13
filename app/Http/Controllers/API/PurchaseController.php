@@ -259,10 +259,10 @@ class PurchaseController extends Controller
             $reference = $result['data']['transactionId'];
             // Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE', 'updated_at' => Carbon::now()->format('Ymd H:i')]);
 
-            $purchase = Purchase::find($purchase->id)->first();
+            $purchase = Purchase::find($purchase->id);
             $purchase->reference = $reference;
             $purchase->status = 'PAYE';
-            $purchase->updated_at = Carbon::now()->format('Ymd H:i');
+            $purchase->updated_at = Carbon::now()->format('Y-m-d H:i');
             $purchase->save();
 
             $date = Carbon::now()->format('d/m/Y H:i');
@@ -308,7 +308,7 @@ class PurchaseController extends Controller
                 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
             ]);
 
-            $purchase = Purchase::find($purchase->id)->get()->first();
+            $purchase = Purchase::find($purchase->id)->get();
             $purchase->status = 'IMPAYE';
             $purchase->updated_at = Carbon::now()->format('Y-m-d H:i');
             $purchase->save();
