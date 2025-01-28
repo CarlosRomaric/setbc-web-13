@@ -109,7 +109,7 @@ class ExportAdgDataJob implements ShouldQueue
         if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG"){
             return User::query()
             ->where('agribusiness_id', '=', $user->agribusiness_id)
-            ->retrievingByType()
+            //->retrievingByType()
             ->where('type', '=', 'ADG');
         }
 

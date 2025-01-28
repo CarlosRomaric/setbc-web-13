@@ -126,7 +126,7 @@ class PurchaseExportDataJob implements ShouldQueue
                     }, 0),
                     'Mode d\'achat' => $origin,
                     'type d\'achat' => $typeAchat,
-                    'Status' => $status,
+                    'Statut' => $status,
                     'Coût (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0)),
@@ -149,7 +149,7 @@ class PurchaseExportDataJob implements ShouldQueue
                 'Date' => '',
                 'Quantité achetée (Kg)' => '',
                 'Type d\'achat' => '',
-                'Status' => '',
+                'Statut' => '',
                 'Coût (FCFA)' => '',
                 'Montant réglé sur carte' => '',
                 'Montant réglé en espèce' => '',

@@ -61,7 +61,8 @@ class DepotVenteDataJob implements ShouldQueue
 
                 $data[] = [
                     'Réference'=>$row->purchase->reference,
-                    'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                    'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                    'Numéro de téléphone' => $row->farmer->phone,
                     'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0)).'  FCFA',
@@ -78,6 +79,7 @@ class DepotVenteDataJob implements ShouldQueue
             $data[] = [
                 'Réference'=>'',
                 'producteur' => '',
+                'Numéro de téléphone' => '',
                 'Montant' => '',
                 'Statut de paiement'=>'',
                 'Quantité achetée (Kg)' => '',
