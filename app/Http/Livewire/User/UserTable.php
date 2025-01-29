@@ -161,14 +161,11 @@ class UserTable extends DataTableComponent
 
     public function query(): Builder
     {
-        if(auth()->user()->type=="COOPERATIVE"){
+        if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR" || auth()->user()->type=="ADG"){
             return User::query()
-        	->retrievingByType()
             ->orderByDesc('created_at')
-            ->where('type','=','COOPERATIVE')
-            ->orWhere('type','=','COOPERATIVE-SUPERVISEUR')
+            //->where('agribusiness_id','=',auth()->user()->agribusiness_id)
             ->where('username_panelys','=',auth()->user()->username_panelys)
-            //->orderBy('firstname')
             ->when($this->getFilter('search'), function ($query, $search) {
             	$query->retrievingByType();
                 $query->where(function ($subquery) use ($search) {
@@ -189,104 +186,54 @@ class UserTable extends DataTableComponent
                 $query->whereDate('created_at', '<=', $endDate);
             });
         }
-        //dd(auth()->user()->role_user->id);
-        if(auth()->user()->type=="COOPERATIVE-SUPERVISEUR"){
-            //dd(auth()->user()->agribusiness_id);
-            return User::query()
-        	->retrievingByType()
-            ->orderByDesc('created_at')
-            ->where('username_panelys','=',auth()->user()->username_panelys)
-            //->orderBy('firstname')
-            ->when($this->getFilter('search'), function ($query, $search) {
-            	$query->retrievingByType();
-                $query->where('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->orWhere('email', 'like', '%'.$search.'%');
-            	$query->orWhere('phone', 'like', '%'.$search.'%');
-            	$query->orWhere('username', 'like', '%'.$search.'%');
-                $query->orWhereHas('roles',function ($q) use ($search) {
-                    $q->where('name', 'like', '%'.$search.'%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-        }
-        
-        if(auth()->user()->type=="DELEGATION"){
-            return User::query()
-        	->retrievingByType()
-            ->orderByDesc('created_at')
-            ->where('username_panelys','=',auth()->user()->username_panelys)
-            //->orderBy('firstname')
-            ->when($this->getFilter('search'), function ($query, $search) {
-            	$query->retrievingByType();
-                $query->where('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->orWhere('email', 'like', '%'.$search.'%');
-            	$query->orWhere('phone', 'like', '%'.$search.'%');
-            	$query->orWhere('username', 'like', '%'.$search.'%');
-                $query->orWhereHas('roles',function ($q) use ($search) {
-                    $q->where('name', 'like', '%'.$search.'%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            })
-            ->where('delegation_id','=',auth()->user()->delegation_id);
-        }
-        if(auth()->user()->type=="ADG"){
-            return User::query()        
-            ->retrievingByType()            
-            ->orderByDesc('created_at')
-            ->where('username_panelys','=',auth()->user()->username_panelys)            
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->retrievingByType();                
-                $query->where('lastname', 'like', '%'.$search.'%');
-                $query->orWhere('firstname', 'like', '%'.$search.'%');
-                $query->orWhere('email', 'like', '%'.$search.'%');
-                $query->orWhere('phone', 'like', '%'.$search.'%');
-                $query->orWhere('username', 'like', '%'.$search.'%');
-                $query->orWhereHas('roles',function ($q) use ($search) {
-                    $q->where('name', 'like', '%'.$search.'%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-        }
-           
-        
-
-        // return User::query()
-        // 	->retrievingByType()
-        //     ->orderByDesc('created_at')
-        //     //->orderBy('lastname')
-        //     //->orderBy('firstname')
-        //     ->when($this->getFilter('search'), function ($query, $search) {
-        //     	$query->retrievingByType();
-        //         $query->where('lastname', 'like', '%'.$search.'%');
-        //         $query->orWhere('firstname', 'like', '%'.$search.'%');
-        //         $query->orWhere('email', 'like', '%'.$search.'%');
-        //     	$query->orWhere('phone', 'like', '%'.$search.'%');
-        //     	$query->orWhere('username', 'like', '%'.$search.'%');
-        //         $query->orWhereHas('roles',function ($q) use ($search) {
-        //             $q->where('name', 'like', '%'.$search.'%');
-        //         });
-        //     })->when($this->getFilter('start_date'), function ($query, $startDate) {
-        //         $query->whereDate('created_at', '>=', $startDate);
-        //     })
-        //     ->when($this->getFilter('end_date'), function ($query, $endDate) {
-        //         $query->whereDate('created_at', '<=', $endDate);
-        // });
        
+        if(auth()->user()->type=="CONSEIL" || auth()->user()->type=="AUTRES"){
+           
+            return User::query()
+            ->orderByDesc('created_at')
+            ->when($this->getFilter('search'), function ($query, $search) {
+            	$query->retrievingByType();
+                $query->where('lastname', 'like', '%'.$search.'%');
+                $query->orWhere('firstname', 'like', '%'.$search.'%');
+                $query->orWhere('email', 'like', '%'.$search.'%');
+            	$query->orWhere('phone', 'like', '%'.$search.'%');
+            	$query->orWhere('username', 'like', '%'.$search.'%');
+                $query->orWhereHas('roles',function ($q) use ($search) {
+                    $q->where('name', 'like', '%'.$search.'%');
+                });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+        }
 
+         if(auth()->user()->type=="DELEGATION"){
+            return User::query()
+            ->where('delegation_id','=',auth()->user()->delegation_id)
+            ->orderByDesc('created_at')
+           // ->where('username_panelys','=',auth()->user()->username_panelys)
+            ->when($this->getFilter('search'), function ($query, $search) {
+            	$query->retrievingByType();
+                $query->where('lastname', 'like', '%'.$search.'%');
+                $query->orWhere('firstname', 'like', '%'.$search.'%');
+                $query->orWhere('email', 'like', '%'.$search.'%');
+            	$query->orWhere('phone', 'like', '%'.$search.'%');
+            	$query->orWhere('username', 'like', '%'.$search.'%');
+                $query->orWhereHas('roles',function ($q) use ($search) {
+                    $q->where('name', 'like', '%'.$search.'%');
+                });
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+        }
+
+         // Default return to avoid the error
+         return User::query()->orderByDesc('created_at');
         
     }
 }
