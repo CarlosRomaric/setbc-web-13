@@ -120,18 +120,14 @@ class ExportUserDataJob implements ShouldQueue
         if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG"){
             return User::query()
             ->orderByDesc('created_at')
-            ->where('agribusiness_id','=',$user->agribusiness_id)
+            //->where('agribusiness_id','=',$user->agribusiness_id)
+            ->where('username_panelys','=',$user->username_panelys)
             ->where('type','=','COOPERATIVE')
             ->orWhere('type','=','COOPERATIVE-SUPERVISEUR')
             ->where('username_panelys','=',$user->username_panelys);
         }
 
-        if($user->type=="DELEGATION")
-        {
-            return User::query()
-            ->orderByDesc('created_at')
-            ->where('delegation_id','=',$user->delegation_id);
-        }
+        
         
     }
 }
