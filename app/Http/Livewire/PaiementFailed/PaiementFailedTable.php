@@ -195,7 +195,7 @@ class PaiementFailedTable extends DataTableComponent
                            $nameOne = "Raison";
                            $nameTwo = "Consulter";
                            $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
-                           $linkTwo = route('backend.purchases.show', $purchaseId);
+                           $linkTwo = (!empty($purchaseId)) ? route('backend.purchases.show', $purchaseId) : "";
                            return view('backend.paiement-failed.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
                        })
                ];
