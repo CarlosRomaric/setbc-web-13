@@ -135,13 +135,19 @@ class AdgTable extends DataTableComponent
                 $linkTwo = "";
                 $nameThree = "";
                 $linkThree = "";
+                $nameFour = "";
+                $linkFour = "";
                 
                 if (Gate::check('ADG EDITION')) {
                     $nameOne = "Modifier";
                     $nameTwo = $row->is_active ? "Désactiver" : "Activer";
                     $linkTwo = route('backend.users.status', ['user' => $value]);
-                    return view('backend.adg.actions', compact('nameOne','nameTwo','linkTwo','nameThree','linkThree', 'row'));
+                    $nameFour = "Reclamation";
+                    $linkFour = 'adg.adg-reclamation';
+                    return view('backend.adg.actions', compact('nameOne','nameTwo','linkTwo','nameThree','linkThree','nameFour','linkFour', 'row'));
                 }
+
+              
                 return null;
             })
         ];

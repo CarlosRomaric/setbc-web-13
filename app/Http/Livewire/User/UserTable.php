@@ -141,6 +141,8 @@ class UserTable extends DataTableComponent
                         $linkTwo = "";
                         $nameThree = "";
                         $linkThree = "";
+                        $nameFour = "Réclamation";
+                        $linkFour = "user.user-reclamation";
 
                         if (Gate::check('USER EDITION')) {
                             $nameOne = "Modifier";
@@ -152,7 +154,7 @@ class UserTable extends DataTableComponent
                             $linkTwo = route('backend.users.role.create', ['user' => $value]);
                         }
 
-                        return view('backend.user.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                        return view('backend.user.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameFour', 'linkFour', 'row'));
                     }
                     return null;
                 })

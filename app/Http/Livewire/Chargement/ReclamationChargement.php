@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Http\Livewire\Chargement;
+
+use Log;
+use App\Models\User;
+use Livewire\Component;
+use App\Models\Chargement;
+use Livewire\WithFileUploads;
+use Illuminate\Support\Facades\Mail;
+use LivewireUI\Modal\ModalComponent;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+
+
+class ReclamationChargement extends ModalComponent
+{
+    use LivewireAlert, WithFileUploads;
+
+    public $chargement, $chargementId, $status;
+    public $referenceChargement, $storage, $produit;
+    public $cooperative, $matriculeCooperative, $departement;
+    public $fullname, $email, $contact, $typeReclamation, $description, $pieceJointe;
+    public $loading = false;
+
+    protected $rules = [
+        'fullname' => 'required',
+        'email' => 'required|email',
+        'contact' => 'required',
+        'description' => 'required',
+        'typeReclamation' => 'required',
+        'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
+    ];
+
+    public function messages()
+    {
+        return [
+            'required' => "Veuillez remplir ce champ",
+        ];
+    }
+
+    public function mount()
+    {
+      
+        $this->chargement = Chargement::where('id', '=', $this->chargementId)->first();
+        $this->referenceChargement = $this->chargement->reference;
+        $this->storage = $this->chargement->storages->first()->name;
+        $this->cooperative = auth()->user()->agribusiness->name;
+        $this->matriculeCooperative = auth()->user()->agribusiness->reference;
+        $this->departement = auth()->user()->agribusiness->departement;
+        $this->produit = $this->chargement->speculation->speculation_name;
+        $this->status = $this->chargement->status;
+    }
+
+    public function save()
+    {
+        $this->validate();
+        $this->loading = true;
+
+        $data = [
+            'objet' => $this->typeReclamation,
+            'referenceChargement' => $this->referenceChargement,
+            'poids'=> $this->chargement->quantity,
+            'storage' => $this->storage,
+            'produit' => $this->produit,
+            'statut'=> $this->status,
+            'cooperative' => $this->cooperative,
+            'matriculeCooperative' => $this->matriculeCooperative,
+            'typeReclamation' => $this->typeReclamation,
+            'fullname' => $this->fullname,
+            'email' => $this->email,
+            'contact' => $this->contact,
+            'description' => $this->description,
+            'pieceJointe' => $this->pieceJointe,
+        ];
+
+        if($this->pieceJointe){
+            $stored  = $this->pieceJointe->store('pj', 'public');
+            $file = storage_path('app/public/' . $stored);
+        }else{
+            $file = null;
+        }
+
+        $emails = ['c.nguetta@push-ci.com', 'i.fleifel@push-ci.com', 'a.nadou@push-ci.com', 'e.botcheme@push-ci.com', 'agbozia@push-ci.com', 'r.gnaba@push-ci.com', 's.ehui@push-ci.com'];
+
+        try {
+            Mail::send('backend.reclamation.chargement-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
+                $message->to($emails, '')
+                    ->subject('Réclamation Chargement: ' . $data["objet"]);
+                    Log::info("attachement location");
+                    Log::info($file);
+                if (file_exists($file)) {
+                    Log::info("image link: " . public_path() . "/pj/" . $file);
+                    $message->attach($file);
+                }
+            });
+            $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SETBC vous contactera si nécessaire.', [
+                'position' => 'top-end',
+                'timer' => 14000,
+                'position' => 'center',
+                'height' => '400',
+                'width' => '700'
+            ]);
+
+        } catch (\Exception $e) {
+            
+             $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
+        }finally {
+            $this->loading = false;
+            $this->reset(['fullname', 'email', 'contact', 'typeReclamation', 'description', 'pieceJointe']);
+        }
+
+        $this->closeModal();
+
+
+        $this->loading = false;
+        $this->reset();
+    }
+
+    public function render()
+    {
+        return view('livewire.chargement.reclamation-chargement');
+    }
+}

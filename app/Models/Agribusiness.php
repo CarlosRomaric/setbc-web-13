@@ -32,6 +32,7 @@ class Agribusiness extends Model
             ->sum('purchase_items.weight');
     }
 
+
     public function delegation()
     {
         return $this->belongsTo(Delegation::class);

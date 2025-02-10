@@ -25,5 +25,15 @@
                 </span>
             </a>
         @endif
+           
     @endif
+
+    @if(isset($nameFour) && !empty($nameFour))
+           
+           <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', '{{ $linkFour }}', {{ json_encode(['userId' => $row->id]) }})">
+           <span class="btn-green inline-block hover:bg-gray-100 hover:text-gray-900   font-semibold py-2 px-4 border border-gray-400 cursor-pointer outline-none focus:shadow-outline rounded shadow mx-1">
+               {{ $nameFour}} <i class="fa fa-exclamation-circle" ></i>
+           </span>
+       </a>
+   @endif
 </div>

@@ -102,7 +102,7 @@ Route::name('backend.')->group(function () {
         Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
         Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
         Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
-
+       
         
         Route::get('/calculate-total-purchase-weight', [StatsController::class,'calculateTotalPurchaseWeight']);
         Route::get('/calculate-amount-depot-vente', [StatsController::class,'calaulateTotalDepositSaleAmount']);
@@ -126,7 +126,6 @@ Route::name('backend.')->group(function () {
 
         Route::get('/purchase-stats/{year}',[StatsController::class,'getPurchaseStats']);
 
-        
         Route::get('/calculate-total-purchase-weight-year/{year}', [YearController::class,'calculateTotalPurchaseWeight']);
         Route::get('/calculate-amount-depot-vente-year/{year}', [YearController::class,'calculateTotalDepositSaleAmount']);
         Route::get('/calculate-stock-depot-vente-year/{year}', [YearController::class,'calculateTotalPurchaseWeightSaleDeposit']);

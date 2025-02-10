@@ -7,8 +7,8 @@
                 {{ $row->agribusiness->city ?? '' }}
             </div>
         @endif
-        @if ($row->buyer_id)
+        <!-- @if ($row->buyer_id)
             <div class="text-md">{{ $row->buyer->address}}</div>
-        @endif
+        @endif -->
     </div>
 </div>

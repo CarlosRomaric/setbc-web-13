@@ -117,4 +117,10 @@ class UserController extends Controller
 
         return redirect()->back();
     }
+
+    public function reclamation($delegueId)
+    {
+        
+        return view('backend.delegue.reclamation', ['delegueId' => $delegueId]);
+    }
 }

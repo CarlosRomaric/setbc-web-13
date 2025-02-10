@@ -173,6 +173,8 @@ class DelegueTable extends DataTableComponent
                         $linkTwo = route('backend.purchases.user', ['user' => $row]);
                         $nameThree = "";
                         $linkThree = "";
+                        $nameSix = "Reclamation";
+                        $linkSix = 'delegue.reclamation';
 
                         if (auth()->user()->type = "CONSEIL") {
                             $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
@@ -181,7 +183,7 @@ class DelegueTable extends DataTableComponent
 
                         if (Gate::check('DELEGUE EDITION')) {
                             $nameOne = "Modifier";
-                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row'));
+                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row','nameSix', 'linkSix'));
                         }
                         return null;
                     })
@@ -278,12 +280,14 @@ class DelegueTable extends DataTableComponent
                         $nameFive = "Debiter";
                         $linkFor = 'delegue.recharger-delegue';
                         $linkFive = 'delegue.debiter-delegue';
+                        $nameSix = "Reclamation";
+                        $linkSix = 'delegue.reclamation-delegue';
                         $linkThree = "";
                         if (Gate::check('DELEGUE EDITION')) {
                             $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                             $linkThree = route('backend.users.status', ['user' => $value]);
                             $nameOne = "Modifier";
-                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFor', 'nameFive', 'linkFor', 'linkFive', 'row'));
+                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFor', 'nameFive', 'linkFor', 'linkFive', 'row', 'nameSix', 'linkSix'));
                         }
                         return null;
                     })
@@ -295,8 +299,6 @@ class DelegueTable extends DataTableComponent
     public function query(): Builder
     {
         
-        
-
         $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
 
         if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "AUTRES") {

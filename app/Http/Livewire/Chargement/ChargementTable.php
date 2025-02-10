@@ -156,8 +156,9 @@ class ChargementTable extends DataTableComponent
             }),
             Column::make('Produit')
             ->format(function ($value, $column, $row) {
-               
+                
                 return $row->speculation->speculation_name;
+
             }),
             Column::make('Statut','')
             ->format(function ($value, $column, $row) {
@@ -195,8 +196,10 @@ class ChargementTable extends DataTableComponent
                 $nameTwo = '';
                 $nameThree = '';
                 $nameFour = '';
+                $nameFive = '';
                 $linkFour = '';
                 $linkTwo = '';
+                $linkFive = '';
 
                 $load_quantity = $row->chargementItems->reduce(function ($t, $item) {
                     return $t + $item->weight;
@@ -227,13 +230,17 @@ class ChargementTable extends DataTableComponent
            			$nameOne = "Modifier";
         		}
 
+                $nameFive = 'reclamation';
+                $linkFive = 'chargement.reclamation-chargement';
+
+                
                 // if(Gate::check('CHARGEMENT EDITION') ) {
                 //     $nameOne = "Modifier";
                 // }
                 
                 //$linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
-                return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour','row'));
+                return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour', 'nameFive', 'linkFive','row'));
             })->addAttributes(['style' => 'width: 30px;'])
         ];
     }
