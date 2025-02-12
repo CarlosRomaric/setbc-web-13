@@ -44,7 +44,7 @@ class DepotVenteExcelJob implements ShouldQueue
 
         fputcsv($file, [
             'Réference',
-            'producteur', 
+            'Producteur', 
             'Numéro de téléphone', 
             'Montant',
             'Statut de paiement',

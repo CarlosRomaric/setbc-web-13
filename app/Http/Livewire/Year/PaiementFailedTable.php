@@ -196,7 +196,7 @@ class PaiementFailedTable extends DataTableComponent
                       return view('backend.paiement-failed.payment-type', compact('row'));
                   }),
                
-               Column::make('Numero Delegue', 'sender')
+               Column::make('numéro délégué', 'sender')
                 ->format(function ($value, $column, $row) {
                    
                     $numeroTelephone =  $row->sender; 

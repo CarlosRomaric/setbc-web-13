@@ -64,8 +64,9 @@ class DelegueExcelJob implements ShouldQueue
                     $data[]=[
                         'Matricule'=>$row->reference,
                         'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
-                        'Contact'=>$row->phone,
+                        'Contacts'=>$row->phone,
                         'Coopérative'=>$row->agribusiness->sigle,
+                        
                         'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
                                                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                                         return $t + $item->weight;
@@ -82,8 +83,8 @@ class DelegueExcelJob implements ShouldQueue
                 $data[]=[
                     'Matricule'=>'',
                     'Nom & Prénoms'=>'',
-                    'Contact'=>'',
-                    'solde (FCFA)'=>'',
+                    'Contacts'=>'',
+                    'Coopérative'=>'',
                     'Qte achetée (Kg)'=> '',
 
                 ];

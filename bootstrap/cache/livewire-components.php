@@ -166,6 +166,7 @@
   'year.old-year' => 'App\\Http\\Livewire\\Year\\OldYear',
   'year.operation-delegate-table' => 'App\\Http\\Livewire\\Year\\OperationDelegateTable',
   'year.paiement-failed-table' => 'App\\Http\\Livewire\\Year\\PaiementFailedTable',
+  'year.purchase-excel' => 'App\\Http\\Livewire\\Year\\PurchaseExcel',
   'year.purchase-table' => 'App\\Http\\Livewire\\Year\\PurchaseTable',
   'year.purchases-index' => 'App\\Http\\Livewire\\Year\\PurchasesIndex',
   'year.rechargement-pos-table' => 'App\\Http\\Livewire\\Year\\RechargementPosTable',

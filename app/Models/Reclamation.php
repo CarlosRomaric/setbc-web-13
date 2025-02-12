@@ -22,9 +22,7 @@ class Reclamation extends Model
         'type_reclamation',
         'piece_jointe',
         'description',
-        'purchase_id',
         'user_id',
-        'year_id',
     ];
 
     //cast datetime

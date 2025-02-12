@@ -26,6 +26,34 @@ class PurchaseTable extends DataTableComponent
     public $agribusiness_id;
     public $selectedTypePurchase;
 
+    public array $sortNames = [
+        'created_at' => 'Crée le',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    public function exportSelected()
+    {
+        $queryPurchase = [
+            'userId'=> auth()->user()->id,
+            'year_id' => $this->year->id,
+            'purchase_type' => $this->selectedTypePurchase,
+            'user_id' => auth()->user()->id,
+        ];
+
+
+        if (!is_null(session()->get('agribusiness_id'))) {
+            $queryPurchase['agribusiness_id'] = session()->get('agribusiness_id');
+        }
+
+
+        $this->emit('openModal', 'purchase.purchase-excel', ['queryPurchase' => $queryPurchase]);
+
+    }
+
     public function columns(): array
     {
         return [
@@ -372,22 +400,39 @@ class PurchaseTable extends DataTableComponent
     
     private function applySelectedTypePurchaseFilter($query)
     {
-        if ($this->selectedTypePurchase !== 'TOUT') {
 
-            if ($this->selectedTypePurchase == 'PAIEMENT EFFECTUÉ') {
-                $query->where('status', 'PAYE');
-            }
+        if ($this->selectedTypePurchase === 'TOUT') {
+            // Pas de filtre, on retourne tous les éléments
+            return $query;
+        }
+    
+        if ($this->selectedTypePurchase === 'VENTE DIRECTE') {
+            // Transactions sans "depotventes"
+            $query->whereDoesntHave('depotventes');
+        }
+    
+        if ($this->selectedTypePurchase === 'DEPOT VENTE') {
+            // Transactions ayant "depotventes"
+            $query->whereHas('depotventes');
+        }
+    
+        if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
+            // Statut "IMPAYE" ou NULL (attente de paiement)
+            $query->where(function ($subQuery) {
+                $subQuery->where('status', 'IMPAYE');
+            });
+        }
+    
+        if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
+            // Statut "PAYE"
+            $query->where('status', 'PAYE');
+        }
 
-            if ($this->selectedTypePurchase == 'PAIEMENT EN ATTENTE') {
-                $query->where('status', 'IMPAYE');
-
-            }
-            if ($this->selectedTypePurchase == 'DEPOT VENTE') {
-                $query->with('depotventes')
-                    ->whereHas('depotventes', function ($query) {
-                        $query->where('depotventes.status', '<>', 1);
-                    });
-            }
+        if ($this->selectedTypePurchase === 'PAIEMENT NON EFFECTUÉ') {
+            // Statut "IMPAYE" ou NULL (attente de paiement)
+            $query->where(function ($subQuery) {
+                $subQuery->whereNull('status');
+            });
         }
     }
 

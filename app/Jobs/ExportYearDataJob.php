@@ -111,9 +111,9 @@ class ExportYearDataJob implements ShouldQueue
                 
 
                 $data[] = [
-                    'Spéculation' => $row->speculation->speculation_name,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                    'Produit' => $row->speculation->speculation_name,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
                     'Campagne' => $row->name.' '.$row->type. ' - '.$state,
-                    'Péridoe' => ' Du'.$start. ' -  Au '.$end,
+                    'Période' => ' Du'.$start. ' -  Au '.$end,
                     'Quantité attendue (KG)'=>format_double($dataQuantityAttentue),
                     'Quantitée achetée (KG)'=>format_double($dataQuantityAchete),
                     'Prix bord champ'=>$row->price
@@ -123,7 +123,7 @@ class ExportYearDataJob implements ShouldQueue
 
         }else{
             $data[] = [
-                'Spéculation' =>'',
+                'Produit' =>'',
                 'Campagne' =>'',
                 'Péridoe' => '',
                 'Quantité attendue (KG)'=>'',

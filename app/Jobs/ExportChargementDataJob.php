@@ -60,7 +60,7 @@ class ExportChargementDataJob implements ShouldQueue
                 $data[] = [
                     'Référence'=>$row->reference,
                     'Magasin'=>$storage,
-                    'Quantité demandé (Kg)'=>$row->quantity,
+                    'Quantité demandée (Kg)'=>$row->quantity,
                     'Quantité chargée (Kg)'=>$row->chargementItems->reduce(function ($t, $item) {
                         return $t + $item->weight;
                     }, 0),
@@ -74,7 +74,7 @@ class ExportChargementDataJob implements ShouldQueue
             $data[] = [
                 'Référence'=>'',
                 'Magasin'=>'',
-                'Quantité demandé (Kg)'=>'',
+                'Quantité demandée (Kg)'=>'',
                 'Quantité chargée (Kg)'=>'',
                 'Produit'=> '',
                 'statut'=>'',

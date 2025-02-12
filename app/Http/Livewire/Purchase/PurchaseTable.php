@@ -59,8 +59,6 @@ class PurchaseTable extends DataTableComponent
 
     public function exportSelected()
     {
-
-
         $queryPurchase = [
             'userId'=> auth()->user()->id,
             'year_id' => $this->year_id,
@@ -72,7 +70,6 @@ class PurchaseTable extends DataTableComponent
         if (!is_null(session()->get('agribusiness_id'))) {
             $queryPurchase['agribusiness_id'] = session()->get('agribusiness_id');
         }
-
 
         $this->emit('openModal', 'purchase.purchase-excel', ['queryPurchase' => $queryPurchase]);
 

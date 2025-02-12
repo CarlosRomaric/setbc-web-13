@@ -69,7 +69,7 @@ class ExportUserDataJob implements ShouldQueue
                     'Prénoms ' => $row->firstname,
                     'Email' => $row->email,
                     'Role' => $role,
-                    'phone'=>$numeroTelephoneFormate,
+                    'Contact'=>$numeroTelephoneFormate,
                     'Date de création ' => date('d/m/Y', strtotime($row->created_at)),
                     'Heure de création  ' => date('H:i:s', strtotime($row->created_at)),
                 ];

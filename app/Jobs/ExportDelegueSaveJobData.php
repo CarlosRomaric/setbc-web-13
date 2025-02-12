@@ -60,7 +60,7 @@ class ExportDelegueSaveJobData implements ShouldQueue
                     'Matricule'=>''.$row->reference.'',
                     'Nom et Prénoms'=>$row->lastname.' '.$row->firstname,
                     'Contact'=>$row->phone,
-                    'statut'=>$status,
+                    'Statut'=>$status,
                     'Date de creation'=>date('d/m/Y', strtotime($row->created_at)),
                     'Heure de creation'=>date('H:i:s', strtotime($row->created_at)),
                 ];

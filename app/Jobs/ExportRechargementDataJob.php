@@ -52,7 +52,7 @@ class ExportRechargementDataJob implements ShouldQueue
                     $status = 'EFFECTUE';
                 }
               $data[]= [
-                'Intitule'=>$row->title,
+                'Libelle'=>$row->title,
                 'Initiateur'=>$row->user->lastname.' '.$row->user->firstname,
                 'Montant (FCFA)'=>$row->amount,
                 'Statut'=>$status,
@@ -62,7 +62,7 @@ class ExportRechargementDataJob implements ShouldQueue
             }
         }else{
             $data[]= [
-                'Intitule'=>'',
+                'Libelle'=>'',
                 'Initiateur'=>'',
                 'Montant (FCFA)'=>'',
                 'Statut'=>'',

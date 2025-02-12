@@ -53,18 +53,17 @@ class ExportRechargementPosDataJob implements ShouldQueue
             foreach ($rechargement as $row) {
                
                 $data[]= [
-                    'Intitule'=>$row->title,
-                    'PDV'=>$row->user->lastname.' '.$row->user->firstname,
+                    'Libelle'=>$row->title,
+                    'Point de vente'=>$row->autor,
                     'Montant (FCFA)'=>$row->amount,
-                    
                     'Date de la Demande'=>date('d-m-Y', strtotime($row->created_at)),
                     'Heure de la Demande'=>date('H:i:s', strtotime($row->created_at)),
                 ];
             }
         }else{
             $data[]= [
-                'Intitule'=>'',
-                'PDV'=>'',
+                'Libelle'=>'',
+                'Point de vente'=>'',
                 'Montant (FCFA)'=>'',
                 'Date de la Demande'=>'',
                 'Heure de la Demande'=>'',
