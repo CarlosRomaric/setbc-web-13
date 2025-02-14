@@ -127,6 +127,7 @@
   'rechargement.rechargement-table' => 'App\\Http\\Livewire\\Rechargement\\RechargementTable',
   'rechargement.rib-panelys' => 'App\\Http\\Livewire\\Rechargement\\RibPanelys',
   'reclamation.reclamation-component' => 'App\\Http\\Livewire\\Reclamation\\ReclamationComponent',
+  'reclamation.reclamation-table' => 'App\\Http\\Livewire\\Reclamation\\ReclamationTable',
   'role.create-role' => 'App\\Http\\Livewire\\Role\\CreateRole',
   'role.edit-role' => 'App\\Http\\Livewire\\Role\\EditRole',
   'role.index' => 'App\\Http\\Livewire\\Role\\Index',

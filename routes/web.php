@@ -1,6 +1,7 @@
  <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\OpenAIController;
 use App\Http\Controllers\Admin\AdgController;
 use App\Http\Controllers\Admin\LotController;
 use App\Http\Controllers\Admin\PlotController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Admin\BuyerController;
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\StatsController;
 use App\Http\Controllers\API\AnalystController;
+use App\Http\Controllers\ReclamationController;
 use App\Http\Controllers\Admin\FarmerController;
 use App\Http\Controllers\Admin\LogoutController;
 use App\Http\Controllers\Admin\SimboxController;
@@ -37,9 +39,8 @@ use App\Http\Controllers\Admin\CertificationController;
 use App\Http\Controllers\Admin\ResetPasswordController;
 use App\Http\Controllers\Admin\ChargementItemController;
 use App\Http\Controllers\Admin\PaiementFailedController;
-use App\Http\Controllers\Admin\RechargeRequestController;
-use App\Http\Controllers\OpenAIController;
 
+use App\Http\Controllers\Admin\RechargeRequestController;
 use App\Http\Controllers\Tools\AuthentificationLogController;
 
 /*
@@ -256,6 +257,10 @@ Route::name('backend.')->group(function () {
             Route::get('/', [RechargementController::class, 'index'])->name('rechargements.index');
             Route::get('/pos', [RechargementController::class,'rechargement_pos'])->name('rechargements.rechargement_pos');
             Route::get('/historique', [RechargementController::class, 'show'])->name('rechargements.show');
+        });
+
+        Route::prefix('reclamations')->group(function(){
+            Route::get('/', [ReclamationController::class, 'index'])->name('reclamations.index');
         });
 
         Route::prefix('delegations')->group(function() {
