@@ -14,9 +14,7 @@ class ReclamationShow extends ModalComponent
     use LivewireAlert, WithFileUploads;
     public $data;
    
-    public $reclamation, $reclamationId, $reference;
-    public $nameStorage, $villageStorage, $departement, $cooperative, $matriculeCooperative;
-    public $fullname, $email, $contact, $typeReclamation, $description, $pieceJointe;
+    public $reclamation, $reclamationId, $reference, $pieceJointe;
     public $loading = false;
 
     

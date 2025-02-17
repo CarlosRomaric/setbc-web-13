@@ -1,4 +1,19 @@
 
+<div class="w-full modal-lg z-50">
+    <x-custom-modal
+        formAction="false"
+       
+        headerClasses="p-4 sm:px-6 sm:py-4 border-b border-secondary-100 dark:border-secondary-700"
+        contentClasses="relative p-4 sm:px-6 sm:px-5"
+        footerClasses="px-4 py-1 sm:px-6 sm:flex sm:flex-row-reverse"
+    >
+        <x-slot name="title">
+            <span class="px-3">{{ __('Réclamation') }}</span>
+           
+        </x-slot>
+
+        <x-slot name="content">
+        
         <div style="
             max-width: 600px;
             margin: auto;
@@ -10,7 +25,7 @@
             <!-- Logo Section -->
             <div style="text-align: center; margin-bottom: 20px;">
                 <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="Logo" style="width: 80px;">
-                <h1 style="color: #1d2939; margin: 10px 0;">SETBC</h1>
+                <h1 style="color: #1d2939; margin: 10px 0;">SETBC </h1>
             </div>
             
             <!-- Email Content -->
@@ -45,7 +60,19 @@
                             <strong class="ml-6">Village :</strong> {{ $data['villageStorage'] }}<br>
                             <strong class="ml-6">Magasin :</strong> {{ $data['nameStorage'] }}<br>
                         @break
-                    
+
+                        @case('Delegue')
+                        <p>
+                            <strong>Informations du délégué :</strong><br><br>
+
+                            - <strong>Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                            - <strong>Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
+                            - <strong>Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
+                            - <strong>Délégué :</strong> {{ $data['delegueFullname'] }}<br>
+                            - <strong>Contact :</strong> {{ $data['contactDelegue'] }}
+                        </p>
+                        @break
+
                         @default
                             
                     @endswitch
@@ -63,4 +90,16 @@
             </div>
         </div>
 
-       
+        </x-slot>
+		
+        <x-slot name="buttons">
+
+            <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
+                <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
+                {{ __('Fermer') }}
+                </button>
+            </span> 
+        </x-slot>
+
+    </x-custom-modal>
+</div>

@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Delegue;
 use Log;
 use App\Models\User;
 use Livewire\Component;
+use App\Models\Reclamation;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
@@ -77,6 +78,26 @@ class ReclamationDelegue extends ModalComponent
         $emails = ['c.nguetta@push-ci.com', 'i.fleifel@push-ci.com', 'a.nadou@push-ci.com', 'e.botcheme@push-ci.com', 'agbozia@push-ci.com', 'r.gnaba@push-ci.com', 's.ehui@push-ci.com'];
 
         try {
+            
+            //enregistrement de la reclamationdans la table reclamation 
+            $reclamation = new Reclamation();
+            $firstPrefix = random_int(100, 999);
+            $secondPrefix = random_int(100, 999);
+            $reclamation->canal = 'Delegue';
+            $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
+            $reclamation->initiator = $this->fullname;
+            $reclamation->email = $this->email;
+            $reclamation->phone = $this->contact;
+            $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->description = $this->description;
+            $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
+           
+            $reclamation->message_content = json_encode($data);
+            $reclamation->statut = 'En attente';
+            $reclamation->save();
+
+            $data['reference'] = $reclamation->reference;
+
             Mail::send('backend.reclamation.delegue-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
                     ->subject('Réclamation Délégué: ' . $data["objet"]);
