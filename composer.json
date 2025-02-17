@@ -10,8 +10,10 @@
     "require": {
         "php": "^7.3|^8.0",
         "ext-curl": "*",
+        "arkaitzgarro/elastic-apm-laravel": "^5.0",
         "aws/aws-sdk-php": "^3.241",
         "barryvdh/laravel-dompdf": "^1.0",
+        "doctrine/dbal": "^3.9",
         "fruitcake/laravel-cors": "^2.0",
         "guzzlehttp/guzzle": "^7.5",
         "jantinnerezo/livewire-alert": "^2.2",
@@ -29,14 +31,11 @@
         "picqer/php-barcode-generator": "^2.2",
         "predis/predis": "^2.0",
         "rappasoft/laravel-livewire-tables": "^1.21",
+        "setbc/ai": "*",
+        "setbc/qr-code": "*",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "torann/geoip": "^3.0",
-        "wire-elements/modal": "^1.0",
-        "setbc/qr-code": "*",
-        "setbc/ai": "*",
-        "arkaitzgarro/elastic-apm-laravel": "^5.0"
-
-
+        "wire-elements/modal": "^1.0"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^2.0",

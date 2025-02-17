@@ -45,6 +45,16 @@ class ReclamationTable extends DataTableComponent
     public function columns(): array
     {
         return [
+            Column::make('reference')
+            ->format(function ($value, $column, $row) {
+                return $row->reference;
+            }),
+
+            Column::make('canal')
+            ->format(function ($value, $column, $row) {
+                return $row->canal;
+            }),
+
             Column::make('Initateur')
             ->format(function ($value, $column, $row) {
                 return $row->initiator;
@@ -62,17 +72,7 @@ class ReclamationTable extends DataTableComponent
 
             Column::make('Type de reclamation')
             ->format(function($value, $column, $row) {
-                return $row->reclamtion_type;
-            }), 
-
-            Column::make('Description')
-            ->format(function($value, $column, $row) {
-                return $row->description;
-            }),
-
-            Column::make('Contenu de l\'email')
-            ->format(function($value, $column, $row) {
-                return $row->email;
+                return $row->reclamation_type;
             }),
 
             Column::make('Statut')
@@ -89,8 +89,10 @@ class ReclamationTable extends DataTableComponent
                 $nameThree = "";
                 $linkThree = "";
                 $nameOne = "Consulter";
-                $linkOne = route('backend.reclamations.', ['reclamation' => $row]);
-                return view('backend.reclamation.actions', ['reclamation' => $row]);
+              
+                $linkOne = "reclamation.reclamation-show";
+                
+                return view('backend.reclamation.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'row'));
             })
         ];
     }

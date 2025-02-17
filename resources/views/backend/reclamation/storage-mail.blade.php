@@ -21,39 +21,42 @@
             
             <!-- Email Content -->
             <div style="line-height: 1.6; font-size: 16px;">
+
+                <p style="margin-bottom: 20px;">
+                    Réference : <strong>{{ $reference }}</strong>
+                </p>
+
                 <p style="margin-bottom: 20px;">
                     Bonjour,<br><br>
-                    M. <strong>{{ $data['fullname'] }}</strong> a émis une réclamation. Vous trouverez ci-dessous les détails de cette demande :
+                    M. <strong>{{ $data['fullname'] }}</strong> a initié une réclamation. Vous trouverez ci-dessous les détails de cette demande :
                 </p>
 
                 <p>
                 <p>
-                    <strong>Informations du démandeur :</strong><br><br>
-                    
-                    - <strong>Nom :</strong> {{ $data['fullname'] }}<br>
-                    - <strong>Contact :</strong> {{ $data['contact'] }}<br>
-                    - <strong>Email :</strong> {{ $data['email'] }} <br>
+                    - <strong>Informations du démandeur :</strong><br>       
+                    <strong class="ml-6">Nom :</strong> {{ $data['fullname'] }}<br>
+                    <strong class="ml-6">Contact :</strong> {{ $data['contact'] }}<br>
+                    <strong class="ml-6">Email :</strong> {{ $data['email'] }} <br><br>
                 </p>
                 </p>
-                
-              
-                <p>
-                    <strong>Informations du Magasin :</strong><br><br>
 
-                    - <strong>Coopérative :</strong> {{ $data['cooperative'] }}<br>
-                    - <strong>Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
-                    - <strong>Departement :</strong> {{ $data['departement'] }}<br>
-                    - <strong>Village :</strong> {{ $data['villageStorage'] }}<br>
-                    - <strong>Magasin :</strong> {{ $data['nameStorage'] }}<br>
-                   
+
+                <p>
+                    - <strong>Informations du Magasin :</strong><br>
+                    <strong class="ml-6">Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                    <strong class="ml-6">Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
+                    <strong class="ml-6">Departement :</strong> {{ $data['departement'] }}<br>
+                    <strong class="ml-6">Village :</strong> {{ $data['villageStorage'] }}<br>
+                    <strong class="ml-6">Magasin :</strong> {{ $data['nameStorage'] }}<br>
+
                 </p>
-                
+
                 <!-- Additional Description -->
                 <p style="margin-top: 20px;">
                     - <strong>Type de réclamation :</strong> {{ $data['objet'] }}<br><br>
                     - <strong>Description :</strong>{{ $data['description'] }}
                 </p>
-                
+
                 <p style="margin-top: 30px;">Cordialement,</p>
             </div>
         </div>

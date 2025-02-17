@@ -15,14 +15,15 @@ class CreateReclamationsTable extends Migration
     {
         Schema::create('reclamations', function (Blueprint $table) {
             $table->uuid('id')->primary();
+            $table->string('reference')->nullbale()->unique();
             $table->string('initiator')->nullbale();
             $table->string('email')->index()->nullable();
             $table->string('phone')->index()->nullable();
-            $table->string('reclamation_type')->index()->nullable();
-            $table->string('description')->index()->nullable();
-            $table->string('attachment')->index()->nullable();
-            $table->string('message_content')->index()->nullable();
-            $table->string('statut')->index()->nullable();
+            $table->string('reclamation_type')->nullable();
+            $table->string('description')->nullable();
+            $table->string('attachment')->nullable();
+            $table->mediumText('message_content')->nullable();
+            $table->string('statut')->nullable();
             $table->timestamps();
         });
     }

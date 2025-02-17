@@ -12,7 +12,7 @@
 
         <x-slot name="content">
             <div class="grid gap-2 sm:grid-cols-2 sm:gap-2">
-
+                
                 <div class="w-full px-3 mb-1 md:mb-0">
                        <label for="">Cooperative</label>
                        <input name="cooperative" id="" wire:model="cooperative" readonly class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded

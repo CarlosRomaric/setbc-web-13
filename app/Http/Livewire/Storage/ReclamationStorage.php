@@ -3,8 +3,10 @@
 namespace App\Http\Livewire\Storage;
 
 use Log;
+
 use App\Models\Storage;
 use Livewire\Component;
+use App\Models\Reclamation;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
@@ -37,6 +39,7 @@ class ReclamationStorage extends ModalComponent
 
     public function mount()
     {
+
         $this->storage = Storage::where('id', '=', $this->storageId)->first();
         $this->nameStorage = $this->storage->name;
         $this->villageStorage = $this->storage->town;
@@ -66,14 +69,35 @@ class ReclamationStorage extends ModalComponent
 
         if($this->pieceJointe){
             $data['pieceJointe'] = $this->pieceJointe->store('pj', 'public');
+            $filename = $this->pieceJointe->getClientOriginalName();
             $file = storage_path('app/public/' . $data['pieceJointe']);
         }else{
             $file = null;
         }
 
         $emails = ['c.nguetta@push-ci.com', 'i.fleifel@push-ci.com', 'a.nadou@push-ci.com', 'e.botcheme@push-ci.com', 'agbozia@push-ci.com', 'r.gnaba@push-ci.com', 's.ehui@push-ci.com'];
+        //$emails = ['c.nguetta@push-ci.com'];
 
         try {
+              //enregistrement de la reclamationdans la table reclamation 
+              $reclamation = new Reclamation();
+              $firstPrefix = random_int(100, 999);
+              $secondPrefix = random_int(100, 999);
+              $reclamation->canal = 'Magasin';
+              $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
+              $reclamation->initiator = $this->fullname;
+              $reclamation->email = $this->email;
+              $reclamation->phone = $this->contact;
+              $reclamation->reclamation_type = $this->typeReclamation;
+              $reclamation->description = $this->description;
+              $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
+             
+              $reclamation->message_content = json_encode($data);
+              $reclamation->statut = 'En attente';
+              $reclamation->save();
+
+              $data['reference'] = $reclamation->reference;
+
             Mail::send('backend.reclamation.storage-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
                     ->subject('Réclamation Magasin: ' . $data["objet"]);
@@ -84,6 +108,10 @@ class ReclamationStorage extends ModalComponent
                     $message->attach($file);
                 }
             });
+           
+           
+
+        
             $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SETBC vous contactera si nécessaire.', [
                 'position' => 'top-end',
                 'timer' => 14000,

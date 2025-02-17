@@ -11,4 +11,5 @@ class ReclamationController extends Controller
     {
         return view('backend.reclamation.index');
     }
+    
 }
