@@ -109,13 +109,15 @@
                                     @break
 
                                     @case(NULL)
-                                        <div class="uppercase text-red-600 font-bold">
-                                            PAIEMENT NON EFFECTUÉ
-                                        </div>
-                                      
-                                        <div class="uppercase text-yellow-600 font-bold">
-                                            DEPOT VENTE
-                                        </div>
+                                        @if(!empty($row->depotventes->toArray()))
+                                            <div class="uppercase text-red-600 font-bold">
+                                                PAIEMENT NON EFFECTUÉ
+                                            </div>
+
+                                            <div class="uppercase text-yellow-600 font-bold">
+                                                DEPOT VENTE
+                                            </div>
+                                        @endif
                                        
                                     @break
                                 
