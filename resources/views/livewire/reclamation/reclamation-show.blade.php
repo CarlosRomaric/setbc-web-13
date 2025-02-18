@@ -63,16 +63,59 @@
 
                         @case('Delegue')
                         <p>
-                            <strong>Informations du délégué :</strong><br><br>
+                           -<strong>Informations du délégué :</strong><br><br>
 
-                            - <strong>Coopérative :</strong> {{ $data['cooperative'] }}<br>
-                            - <strong>Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
-                            - <strong>Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
-                            - <strong>Délégué :</strong> {{ $data['delegueFullname'] }}<br>
-                            - <strong>Contact :</strong> {{ $data['contactDelegue'] }}
+                            <strong class="ml-5">Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                            <strong class="ml-5">Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
+                            <strong class="ml-5">Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
+                            <strong class="ml-5">Délégué :</strong> {{ $data['delegueFullname'] }}<br>
+                            <strong class="ml-5">Contact :</strong> {{ $data['contactDelegue'] }}
                         </p>
                         @break
 
+                        @case('Chargement')
+
+                        <p>
+                          - <strong class="">Informations du chargement :</strong><br>
+
+                            <strong class="ml-5">Référence du chargement :</strong> {{ $data['referenceChargement'] }}<br>
+                            <strong class="ml-5">Quantité demandé :</strong> {{ $data['poids'] }} kg<br>
+                            <strong class="ml-5">Statut :</strong> {{ $data['statut'] }}<br>
+                            <strong class="ml-5">Produit :</strong> {{ $data['produit'] }}<br>
+                            <strong class="ml-5">Magasin :</strong> {{ $data['storage'] }}<br>
+                            <strong class="ml-5">Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
+                            <strong class="ml-5">cooperative :</strong> {{ $data['cooperative'] }}<br>
+                        
+                        </p>
+                        @break
+
+                        @case('Gestionnaire de chargement')
+
+                        <p>
+                            - <strong>Informations du  Gestionnaire de chargement :</strong><br><br>
+
+                              <strong class="ml-5">Matricule:</strong> {{ $data['matriculeAdg'] }} <br>
+                              <strong class="ml-5">Gestionnaire de chargement :</strong> {{ $data['adgFullname'] }}<br>
+                              <strong class="ml-5">Contact :</strong> {{ $data['contactAdg'] }}<br>
+                              <strong class="ml-5">Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
+                              <strong class="ml-5">cooperative :</strong> {{ $data['cooperative'] }}<br>
+                        
+                        </p>
+
+                        @break
+
+                        @case('Administration')
+                        <p>
+                            -<strong>Informations de l'utilisateur :</strong><br><br>
+
+                             <strong class="ml-5">Matricule:</strong> {{ $data['matriculeUser'] }} <br>
+                             <strong class="ml-5">Gestionnaire de chargement :</strong> {{ $data['userFullname'] }}<br>
+                             <strong class="ml-5">Contact :</strong> {{ $data['contactUser'] }}<br>
+                             <strong class="ml-5">Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
+                             <strong class="ml-5">cooperative :</strong> {{ $data['cooperative'] }}<br>
+                        
+                        </p>
+                        @break
                         @default
                             
                     @endswitch

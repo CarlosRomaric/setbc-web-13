@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Adg;
 use Log;
 use App\Models\User;
 use Livewire\Component;
+use App\Models\Reclamation;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
@@ -73,6 +74,23 @@ class AdgReclamation extends ModalComponent
         $emails = ['c.nguetta@push-ci.com', 'i.fleifel@push-ci.com', 'a.nadou@push-ci.com', 'e.botcheme@push-ci.com', 'agbozia@push-ci.com', 'r.gnaba@push-ci.com', 's.ehui@push-ci.com'];
 
         try {
+            $reclamation = new Reclamation();
+            $firstPrefix = random_int(100, 999);
+            $secondPrefix = random_int(100, 999);
+            $reclamation->canal = 'Gestionnaire de chargement';
+            $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
+            $reclamation->initiator = $this->fullname;
+            $reclamation->email = $this->email;
+            $reclamation->phone = $this->contact;
+            $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->description = $this->description;
+            $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
+            $reclamation->message_content = json_encode($data);
+            $reclamation->statut = 'En attente';
+            $reclamation->save();
+
+            $data['reference'] = $reclamation->reference;
+
             Mail::send('backend.reclamation.adg-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
                     ->subject('Réclamation Gestionaire de Chargement: ' . $data["objet"]);
@@ -92,17 +110,16 @@ class AdgReclamation extends ModalComponent
             ]);
 
         } catch (\Exception $e) {
-            
+             //dd($e);
              $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
         }finally {
             $this->loading = false;
             $this->reset(['fullname', 'email', 'contact', 'typeReclamation', 'description', 'pieceJointe']);
         }
 
-        $this->loading = false;
+        $this->closeModal();
         
-        $this->alert('success', 'Reclamation envoyée avec succès');
-        $this->reset();
+       
     }
 
     public function render()

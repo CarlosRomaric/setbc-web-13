@@ -38,11 +38,11 @@
                 
               
                 <p>
-                    <strong>Informations du  Gestionnaire de chargement :</strong><br><br>
+                    <strong>Informations de l'utilisateur :</strong><br><br>
 
                     - <strong>Matricule:</strong> {{ $data['matriculeUser'] }} <br>
-                    - <strong>Gestionnaire de chargement :</strong> {{ $data['adgFullname'] }}<br>
-                    - <strong>Contact :</strong> {{ $data['contactAdg'] }}<br>
+                    - <strong>Gestionnaire de chargement :</strong> {{ $data['userFullname'] }}<br>
+                    - <strong>Contact :</strong> {{ $data['contactUser'] }}<br>
                     - <strong>Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
                     - <strong>cooperative :</strong> {{ $data['cooperative'] }}<br>
                    
