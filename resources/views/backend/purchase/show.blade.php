@@ -251,11 +251,11 @@
                                             <tr class="hover:bg-gray-100 focus-within:bg-gray-100">
                                                 @if(isset($code) && $item->code==$code)
                                                     <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ $item->code }}</td>
-                                                    <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ $item->weight }}</td>
+                                                    <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ number_format($item->weight,2) }}</td>
                                                     <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ format_amount($item->amount) }}</td>
                                                 @else
                                                     <td class="border-t w-full px-6 py-4 ">{{ $item->code }}</td>
-                                                    <td class="border-t w-full px-6 py-4">{{ $item->weight }}</td>
+                                                    <td class="border-t w-full px-6 py-4">{{ number_format($item->weight,2) }}</td>
                                                     <td class="border-t w-full px-6 py-4">{{ format_amount($item->amount) }}</td>
                                                 @endif
                                                 
