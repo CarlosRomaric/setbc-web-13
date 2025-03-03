@@ -83,7 +83,7 @@ class RechargementPosTable extends DataTableComponent
     public function exportSelected()
     {
         $queryRechargementPos = $this->query()->get(); 
-        $this->emit('openModal', 'rechargement.rechargement-pos-excel',['queryRechargementPos'=>$queryRechargementPos]);
+        $this->emit('openModal', 'reclamation.rechargement-pos-excel',['queryRechargementPos'=>$queryRechargementPos]);
     }
 
     public function getDataForExcel(){
@@ -141,6 +141,11 @@ class RechargementPosTable extends DataTableComponent
     public function columns(): array
     {
         return [
+            Column::make('REFERENCE','title')
+            ->format(function($value, $column, $row){
+                //return view('backend.rechargement.title', compact('row'));
+                return $row->reference;
+            })->addClass('w-64'),
             
             Column::make('Date de la demande','created_at')
                 ->format(function($value, $column, $row) {
@@ -149,11 +154,7 @@ class RechargementPosTable extends DataTableComponent
                 })
                 ->sortable(),
 
-            Column::make('REFERENCE','title')
-            ->format(function($value, $column, $row){
-                //return view('backend.rechargement.title', compact('row'));
-                return $row->reference;
-            })->addClass('w-64'),
+           
            
             Column::make('MONTANT','amount')
                 ->format(function($value, $column, $row) {
@@ -163,10 +164,21 @@ class RechargementPosTable extends DataTableComponent
                 
             Column::make('POINT DE VENTE','autor')
                 ->format(function($value, $column, $row) {
-                    //dump($row);
-                    //return $row->user->lastname.' '.$row->user->firstname;
+
                     return $row->autor;
                 }),
+
+            Column::make('Actions')
+                  ->format(function($value, $column, $row) {
+                    $nameOne = "";
+                    $nameTwo = "";
+                    $linkOne = "";
+                    $linkTwo = "";
+                    $typeRechargement = "POS";
+                    $nameOne = "Reclamation";
+                    $linkOne = "rechargement.rechargement-reclamation";
+                    return view('backend.rechargement.actions', compact('nameOne', 'nameTwo', 'linkOne', 'row', 'typeRechargement'));
+                })
 
             // Column::make('Statut','created_at')
             //     ->format(function($value, $column, $row) {
@@ -192,19 +204,25 @@ class RechargementPosTable extends DataTableComponent
             ->orderBy('created_at','DESC')
         	->where('type','=','POS')
             ->with('user')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('autor', 'like', '%'.$search.'%');
-                $query->orWhere('title', 'like', '%'.$search.'%');
-                $query->orWhere('amount', 'like', $search);
-                $query->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+            ->whereHas('user', function($query) use ($agribusiness_id){
+                $query->where('agribusiness_id','=',$agribusiness_id);
+            })
+            ->when($this->getFilter('search'), function ($query, $search) use ($agribusiness_id) {
+                $query->where(function ($query) use ($search, $agribusiness_id) {
+                    $query->where('reference', 'like', '%' . $search . '%')
+                          ->orWhere('autor', 'like', '%' . $search . '%')
+                          ->orWhere('title', 'like', '%' . $search . '%')
+                          ->orWhere('amount', 'like', $search)
+                          ->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+                })->whereHas('user', function ($query) use ($agribusiness_id) {
+                    $query->where('agribusiness_id', '=', $agribusiness_id);
+                });
+              
             })->when($this->getFilter('start_date'), function ($query, $startDate) {
                 $query->whereDate('created_at', '>=', $startDate);
             })
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
-            })
-            ->whereHas('user', function($query) use ($agribusiness_id){
-                $query->where('agribusiness_id','=',$agribusiness_id);
             });
 
             if($this->selectedStatus !=='tout'){

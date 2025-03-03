@@ -19,7 +19,7 @@ class ReclamationChargement extends ModalComponent
 
     public $chargement, $chargementId, $status;
     public $referenceChargement, $storage, $produit;
-    public $cooperative, $matriculeCooperative, $departement;
+    public $cooperative, $matriculeCooperative, $departement, $delegation;
     public $fullname, $email, $contact, $typeReclamation, $description, $pieceJointe;
     public $loading = false;
 
@@ -50,6 +50,7 @@ class ReclamationChargement extends ModalComponent
         $this->departement = auth()->user()->agribusiness->departement;
         $this->produit = $this->chargement->speculation->speculation_name;
         $this->status = $this->chargement->status;
+        $this->delegation = auth()->user()->agribusiness->delegation->delegation_name;
     }
 
     public function save()
@@ -69,10 +70,12 @@ class ReclamationChargement extends ModalComponent
             'typeReclamation' => $this->typeReclamation,
             'fullname' => $this->fullname,
             'email' => $this->email,
-            'contact' => $this->contact,
+            'contact' =>  str_replace(' ', '', $this->contact),
             'description' => $this->description,
             'pieceJointe' => $this->pieceJointe,
+            'delegation' => $this->delegation,
         ];
+        
 
         if($this->pieceJointe){
             $stored  = $this->pieceJointe->store('pj', 'public');
@@ -99,11 +102,20 @@ class ReclamationChargement extends ModalComponent
            
             $reclamation->message_content = json_encode($data);
             $reclamation->statut = 'En attente';
+            $reclamation->agribusiness_id  = auth()->user()->agribusiness->id;
             $reclamation->save();
 
+
+            $emailInitiator = $this->email;
+
+            Mail::send('backend.reclamation.accusee-reception', ["data" => $data], function ($message) use ($data, $emailInitiator) {
+                $message->to($emailInitiator, '')
+                    ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
+            });
+            
             Mail::send('backend.reclamation.chargement-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('Réclamation Chargement: ' . $data["objet"]);
+                    ->subject('SETBC_RECLAMATION CHARGEMENT : ' . $data["objet"]);
                     Log::info("attachement location");
                     Log::info($file);
                 if (file_exists($file)) {
@@ -120,7 +132,7 @@ class ReclamationChargement extends ModalComponent
             ]);
 
         } catch (\Exception $e) {
-            
+             
              $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
         }finally {
             $this->loading = false;

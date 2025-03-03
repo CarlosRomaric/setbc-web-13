@@ -18,7 +18,7 @@ class ReclamationDelegue extends ModalComponent
 
     public $delegue, $delegueId;
     public $matriculeDelegue, $delegueFullname ,$contactDelegue, $cooperativeDelegue, $matriculeCooperative;
-    public $fullname, $email, $contact, $typeReclamation, $description, $pieceJointe;
+    public $fullname, $email, $contact, $typeReclamation, $description, $pieceJointe, $delegation;
     public $loading = false;
 
     protected $rules = [
@@ -46,6 +46,7 @@ class ReclamationDelegue extends ModalComponent
         $this->contactDelegue = $this->delegue->phone;
         $this->cooperativeDelegue = $this->delegue->agribusiness->name;
         $this->matriculeCooperative = $this->delegue->agribusiness->reference;
+        $this->delegation = $this->delegue->agribusiness->delegation->delegation_name;
     }
 
 
@@ -62,10 +63,11 @@ class ReclamationDelegue extends ModalComponent
             'cooperative' => $this->cooperativeDelegue,
             'matriculeCooperative' => $this->matriculeCooperative,
             'fullname' => $this->fullname,
-            'contact' => $this->contact,
+            'contact' => str_replace(' ', '', $this->contact),
             'email' => $this->email,
             'pieceJointe' => $this->pieceJointe,
             'description' => $this->description,
+            'delegation' => $this->delegation
         ];
 
         if($this->pieceJointe){
@@ -87,20 +89,27 @@ class ReclamationDelegue extends ModalComponent
             $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
             $reclamation->initiator = $this->fullname;
             $reclamation->email = $this->email;
-            $reclamation->phone = $this->contact;
+            $reclamation->phone =  str_replace(' ', '', $reclamation->phone);
             $reclamation->reclamation_type = $this->typeReclamation;
             $reclamation->description = $this->description;
             $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
            
             $reclamation->message_content = json_encode($data);
             $reclamation->statut = 'En attente';
+            $reclamation->agribusiness_id = $this->delegue->agribusiness->id;
             $reclamation->save();
 
-            $data['reference'] = $reclamation->reference;
+           
+            $emailInitiator = $this->email;
 
+            Mail::send('backend.reclamation.accusee-reception', ["data" => $data], function ($message) use ($data, $emailInitiator) {
+                $message->to($emailInitiator, '')
+                    ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
+            });
+        
             Mail::send('backend.reclamation.delegue-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('Réclamation Délégué: ' . $data["objet"]);
+                    ->subject('SETBC_RECLAMATION DELEGUE : '. $data["objet"]);
                     Log::info("attachement location");
                     Log::info($file);
                 if (file_exists($file)) {
@@ -117,7 +126,7 @@ class ReclamationDelegue extends ModalComponent
             ]);
 
         } catch (\Exception $e) {
-            //dd($e);
+           
              $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
         }finally {
             $this->loading = false;

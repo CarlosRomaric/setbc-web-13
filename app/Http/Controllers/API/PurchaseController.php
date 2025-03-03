@@ -574,33 +574,46 @@ class PurchaseController extends Controller
      * @param Request $request
      * @param $code
      * @return JsonResponse
+     * 
      */
     public function findByCode(Request $request, $code)
     {
+        /* 1 - Recupérer le chargementId depuis la request
+           2 - Mise à jour du statut de chargement à active
+           3 - vérifier le statut du scellé
+            3.1 - Si le scellé n'est pas utilisé pendant un achat (rejeté)
+            3.2 - Si le scellé est déjà utilisé pendant un chargement (rejeté)
+            3.3 - Si le scellé est déjà utilisé pendant un achat et est pas utilisé pendant un chargement
+           4 - Créer un chargementItem avec le scellé 
+           5 - Liée le scellé au chargement
+           6 - retourner une reponse au mobile
+
+           */
+          //dd($request->all());
         $data = Purchase::with(['user', 'farmer', 'purchaseItems'])
             ->whereHas('purchaseItems', function (Builder $q) use ($code) {
                 $q->where('code', '=', $code);
             })->first();
 
+        //dd($data);
+
         if (is_null($data) || empty($data)) {
             return response()->json([
                 'success' => false,
-                'message' => 'Ce scellé n\'est pas recommandé.',
+                'message' => 'Ce scellé n\'a pas été utilisé pour un achat.',
                 'data' => $data
             ], 400);
         }
+        
+        $sealed = Sealed::where('code', $code)->first();
 
-        $verifiedPurchase = VerifiedPurchase::with('purchase', 'storage', 'user', 'items')
-            ->whereHas('items', function (Builder $builder) use ($code) {
-                $builder->where('code', '=', $code);
-            })
-            ->first();
+        $chargementItem = ChargementItem::where('sealed_id',$sealed->id)->first();
 
-        if (!is_null($verifiedPurchase) && !empty($verifiedPurchase)) {
+        if (!is_null($chargementItem) && !empty($chargementItem)) {
             return response()->json([
                 'success' => false,
                 'message' => 'Scellé déjà utilisé.',
-                'data' => $verifiedPurchase
+                'data' => $chargementItem
             ], 400);
         }
 
@@ -612,21 +625,29 @@ class PurchaseController extends Controller
             ], 400);
         }
 
+       
+
         //verify that the authenticated user is a magasinier
         if (auth()->user()->type == 'MAGASINIER') {
+            
             if (request()->get('reference') != null) {
+               
                 //check if the total weight of the purchase is greater than the maximum weight of the storage
                 $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
+                
                 //get all the sealeds from redis
                 $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
+               
                 Log::info("sealeds: " . json_encode($sealeds));
                 $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
+                
                 $scelle = PurchaseItem::where('code', $code)->first();
+               
                 $itemsWeight += $scelle->weight;
                 //update the if statement to check if the item weight if less than by 10% or greater than by 10% or equal than the quantity pass
-
+                
                 $totalWeight = $chargement->quantity;
-
+                dd($itemsWeight, $totalWeight);
 
                 if (
 
@@ -636,7 +657,18 @@ class PurchaseController extends Controller
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
                     $chargement->status = "Démarré";
                     $chargement->save();
+
+
+
+                    $chargementItem = new ChargementItem();
+                    $chargementItem->chargement_id = $chargement->id;
+                    $chargementItem->storage_id = $chargement->storages->first()->id;
+                    $chargementItem->user_id = auth()->user()->id;
+                    $chargementItem->weight = $scelle->weight;
+                    $chargementItem->sealed_id = $scelle->id;
+                    $chargementItem->save();
                 }
+
 
 
             } else {
@@ -669,10 +701,10 @@ class PurchaseController extends Controller
                     if (!is_null($chargement_item)) {
                         $chargement_item->delete();
                     }
-                    $verifiedPurchaseItem = VerifiedPurchaseItem::where('code', $code)->get()->first();
-                    if (!is_null($verifiedPurchaseItem)) {
-                        $verifiedPurchaseItem->delete();
-                    }
+                    // $verifiedPurchaseItem = VerifiedPurchaseItem::where('code', $code)->get()->first();
+                    // if (!is_null($verifiedPurchaseItem)) {
+                    //     $verifiedPurchaseItem->delete();
+                    // }
 
                 } else {
                     return response()->json([

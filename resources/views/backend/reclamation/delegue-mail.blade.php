@@ -21,36 +21,72 @@
             
             <!-- Email Content -->
             <div style="line-height: 1.6; font-size: 16px;">
+
                 <p style="margin-bottom: 20px;">
                     Bonjour,<br><br>
-                    M. <strong>{{ $data['fullname'] }}</strong> a émis une réclamation. Vous trouverez ci-dessous les détails de cette demande :
+                    M. <strong>{{ $data['fullname'] }}</strong> a initié une réclamation. Vous trouverez ci-dessous les détails de cette demande :
                 </p>
 
                 <p>
                 <p>
-                    <strong>Informations du démandeur :</strong><br><br>
+                    - <strong>Informations initiateur  :</strong><br>
                     
-                    - <strong>Nom :</strong> {{ $data['fullname'] }}<br>
-                    - <strong>Contact :</strong> {{ $data['contact'] }}<br>
-                    - <strong>Email :</strong> {{ $data['email'] }} <br>
-                </p>
+                    <table>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Nom :</strong></td>
+                            <td>{{ $data['fullname'] }}</td>
+                        </tr>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Contact :</strong></td>
+                            <td>{{ $data['contact'] }}</td>
+                        </tr>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Email :</strong></td>
+                            <td>{{ $data['email'] }}</td>
+                        </tr>
+                    </table>
                 </p>
                 
+                
               
-                <p>
-                    <strong>Informations du délégué :</strong><br><br>
-
-                    - <strong>Coopérative :</strong> {{ $data['cooperative'] }}<br>
-                    - <strong>Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
-                    - <strong>Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
-                    - <strong>Délégué :</strong> {{ $data['delegueFullname'] }}<br>
-                    - <strong>Contact :</strong> {{ $data['contactDelegue'] }}
+                <p>- <strong>Informations du délégué :</strong>
+                    <table>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Nom :</strong> {{ $data['delegueFullname'] }}</td>
+                           
+                        </tr>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Contact :</strong> {{ $data['contactDelegue'] }}</td>
+                           
+                        </tr>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Matricule :</strong> {{ $data['matriculeDelegue'] }}</td>
+                            
+                        </tr>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Coopérative :</strong> {{ $data['cooperative'] }}</td>
+                            
+                        </tr>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}</td>
+                            
+                        </tr>
+                        <tr>
+                            <td style="margin-left: 20px;"><strong>Délégation régionale :</strong> {{ $data['delegation'] }}</td>
+                            
+                        </tr>
+                    </table>
                 </p>
                 
                 <!-- Additional Description -->
                 <p style="margin-top: 20px;">
                     - <strong>Type de réclamation :</strong> {{ $data['objet'] }}<br><br>
-                    - <strong>Description :</strong>{{ $data['description'] }}
+                    <table>
+                        <tr>
+                            <td style="font-weight: bold; vertical-align: top; width:100px;">- Description :</td>
+                            <td style="vertical-align: top;">{{ $data['description'] }}</td>
+                        </tr>
+                    </table>
                 </p>
                 
                 <p style="margin-top: 30px;">Cordialement,</p>

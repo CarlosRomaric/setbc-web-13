@@ -59,7 +59,7 @@ class AdgReclamation extends ModalComponent
             'matriculeCooperative' => $this->matriculeCooperative,
             'fullname' => $this->fullname,
             'email' => $this->email,
-            'contact' => $this->contact,
+            'contact' => str_replace(' ','',$this->contact),
             'description' => $this->description,
             'pieceJointe' => $this->pieceJointe,
         ];
@@ -87,13 +87,19 @@ class AdgReclamation extends ModalComponent
             $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
             $reclamation->message_content = json_encode($data);
             $reclamation->statut = 'En attente';
+            $reclamation->agribusiness_id = $this->adg->agribusiness->id;
             $reclamation->save();
 
-            $data['reference'] = $reclamation->reference;
+            $emailInitiator = $this->email;
+
+            Mail::send('backend.reclamation.accusee-reception', ["data" => $data], function ($message) use ($data, $emailInitiator) {
+                $message->to($emailInitiator, '')
+                    ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
+            });
 
             Mail::send('backend.reclamation.adg-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('Réclamation Gestionaire de Chargement: ' . $data["objet"]);
+                    ->subject('SETBC_RECLAMATION GESTIONNAIRE DE CHARGEMENT: '.$data['reference'].' '. $data["objet"]);
                     Log::info("attachement location");
                     Log::info($file);
                 if (file_exists($file)) {

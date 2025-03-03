@@ -71,6 +71,8 @@ class DepotventeTable extends DataTableComponent
             }
 
             $data[] = [
+                'Date transaction'=> date("d-m-Y", strtotime($row->purchase->created_at)),
+                'Heure transaction'=> date("H:i:s", strtotime($row->purchase->created_at)),
                 'Réference'=>$row->purchase->reference,
                 'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
                 'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
@@ -96,6 +98,11 @@ class DepotventeTable extends DataTableComponent
 
     public function columns(): array{
         return [
+            Column::make('Date de Transaction')
+            ->format(function($value, $column, $row){
+                return $row->purchase->created_at;
+            }),
+
             Column::make('Réference','farmer_id')
             ->format(function($value, $column, $row){
                 return $row->purchase->reference;
@@ -153,6 +160,9 @@ class DepotventeTable extends DataTableComponent
                         $linkTwo = "";
                       
                         $nameOne = "Payer";
+                        $nameTwo = "Consulter";
+                        $purchaseId = $row->purchase->id;
+                        $linkTwo = route('backend.purchases.show', $purchaseId);
                         return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'linkOne', 'row'));
                     
                 })->addClass('aa')

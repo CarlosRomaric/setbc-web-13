@@ -42,7 +42,7 @@
 
                 <p>
                 <p>
-                    - <strong>Informations du démandeur :</strong><br>       
+                    - <strong>Informations Initiateur :</strong><br>       
                     <strong class="ml-6">Nom :</strong> {{ $data['fullname'] }}<br>
                     <strong class="ml-6">Contact :</strong> {{ $data['contact'] }}<br>
                     <strong class="ml-6">Email :</strong> {{ $data['email'] }} <br><br>
@@ -63,7 +63,7 @@
 
                         @case('Delegue')
                         <p>
-                           -<strong>Informations du délégué :</strong><br><br>
+                           -<strong>Informations du délégué :</strong><br>
 
                             <strong class="ml-5">Coopérative :</strong> {{ $data['cooperative'] }}<br>
                             <strong class="ml-5">Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
@@ -92,7 +92,7 @@
                         @case('Gestionnaire de chargement')
 
                         <p>
-                            - <strong>Informations du  Gestionnaire de chargement :</strong><br><br>
+                            - <strong>Informations du  Gestionnaire de chargement :</strong><br>
 
                               <strong class="ml-5">Matricule:</strong> {{ $data['matriculeAdg'] }} <br>
                               <strong class="ml-5">Gestionnaire de chargement :</strong> {{ $data['adgFullname'] }}<br>
@@ -106,7 +106,7 @@
 
                         @case('Administration')
                         <p>
-                            -<strong>Informations de l'utilisateur :</strong><br><br>
+                            -<strong>Informations de l'utilisateur :</strong><br>
 
                              <strong class="ml-5">Matricule:</strong> {{ $data['matriculeUser'] }} <br>
                              <strong class="ml-5">Gestionnaire de chargement :</strong> {{ $data['userFullname'] }}<br>
@@ -116,18 +116,76 @@
                         
                         </p>
                         @break
+
+                        @case('Historique des achats')
+                        <p>
+                            - <strong>Informations sur la transaction :</strong><br>
+
+                             <strong class="ml-5">Référence transaction :</strong> {{ $data['reference'] }}<br>
+                             <strong class="ml-5">Date de la transaction :</strong> {{ $data['dateTransaction'] }}<br>
+                             <strong class="ml-5">Produit :</strong> {{ $data['produit'] }} <br>
+                             <strong class="ml-5">Poids :</strong> {{ $data['poids'] }} kg<br>
+                             <strong class="ml-5">Mode d'achat :</strong> {{ $data['modeAchat'] }} <br>
+                             <strong class="ml-5">Type d'achat :</strong> {{ $data['typeAchat'] }} <br><br>
+                        </p>
+                        <p>
+                            - <strong>Informations du producteur :</strong><br>
+
+                             <strong class="ml-5">Matricule :</strong> {{ $data['matriculeProducteur'] }}<br>
+                             <strong class="ml-5">Producteur :</strong> {{ $data['producteur'] }}<br>
+                             <strong class="ml-5">Contact :</strong> {{ $data['contactProducteur'] }}<br><br>
+                        </p>
+                        <p>
+                            - <strong>Informations du délégué :</strong><br>
+
+                             <strong class="ml-5">Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
+                             <strong class="ml-5">Délégué :</strong> {{ $data['delegue'] }}<br>
+                             <strong class="ml-5">Contact :</strong> {{ $data['contactDelegue'] }}
+                        </p>
+                        @break
+
+                        @case('Rechargement')
+
+                        <p>
+                            - <strong>Informations du Rechargement :</strong><br>
+                              <strong class="ml-5">Référence du Rechargement :</strong> {{ $data['referenceRechargement'] }}<br>
+                              <strong class="ml-5">Montant du Rechargement :</strong> {{ $data['montant'] }} FCFA<br> 
+                              <strong class="ml-5">Date du Rechargement :</strong> {{ $data['dateRechargement'] }}<br>
+                              <strong class="ml-5">Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                              <strong class="ml-5">Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
+                             
+                        </p>
+
+                        @break
+
+                        @case('Rechargement POS')
+
+                        <p>
+                            - <strong>Informations du Rechargement :</strong><br>
+                           
+                            <strong class="ml-5">Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                            <strong class="ml-5">Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
+                            
+                        </p>
+
+                        @break
+
                         @default
                             
                     @endswitch
                    
 
                 </p>
+                </p>
 
                 <!-- Additional Description -->
-                <p style="margin-top: 20px;">
+                <div style="margin-top: 20px;">
                     - <strong>Type de réclamation :</strong> {{ $data['objet'] }}<br><br>
-                    - <strong>Description :</strong>{{ $data['description'] }}
-                </p>
+                    <div class="flex mt-5">
+                        - <strong class="w-1/4 ml-2">Description :</strong>
+                        <span class="w-3/4">{{ $data['description'] }}</span>
+                    </div>
+                </div>
 
                 <p style="margin-top: 30px;">Cordialement,</p>
             </div>

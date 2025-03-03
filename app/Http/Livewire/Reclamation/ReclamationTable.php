@@ -15,6 +15,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 class ReclamationTable extends DataTableComponent
 {
     use LivewireAlert;
+    public $agribusiness_id;
 
     protected $listeners = [
         'refreshList' => 'query',
@@ -26,6 +27,14 @@ class ReclamationTable extends DataTableComponent
     ];
 
     protected string $tableName = 'reclamations';
+
+
+    public function exportSelected()
+    {
+       
+        $userId = auth()->user()->id;
+        $this->emit('openModal', 'reclamation.reclamation-excel',['userId'=>$userId]);
+    }
 
 
     public function filters(): array
@@ -44,7 +53,7 @@ class ReclamationTable extends DataTableComponent
 
     public function columns(): array
     {
-        return [
+        $dataColumns = [
             Column::make('reference')
             ->format(function ($value, $column, $row) {
                 return $row->reference;
@@ -79,6 +88,7 @@ class ReclamationTable extends DataTableComponent
             ->format(function($value, $column, $row) {
                 return $row->statut;
             }),
+            
 
             Column::make('Actions')
             ->format(function($value, $column, $row) {
@@ -95,28 +105,88 @@ class ReclamationTable extends DataTableComponent
                 return view('backend.reclamation.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'row'));
             })
         ];
+
+        if(auth()->user()->type=="ADMINISTRATEUR" || auth()->user()->type=="AUTRES"){
+            
+            $extraColumns =  [
+                
+
+                Column::make('Matricule de la cooperative')
+                ->format(function($value, $column, $row) {
+                    return optional($row->agribusiness)->reference ?? 'N/A';
+                }),
+                
+
+                Column::make('Sigle')
+                ->format(function($value, $column, $row) {
+                    return optional($row->agribusiness)->sigle ?? 'N/A';
+                }),
+            
+            ];
+
+            // Insère les nouvelles colonnes avant "Actions"
+            array_splice($dataColumns, count($dataColumns) - 1, 0, $extraColumns);
+         
+        }
+
+        return $dataColumns;
     }
     
 
     public function query():Builder
     {
-        $query = Reclamation::query()
-        ->orderByDesc('created_at')
-        ->when($this->getFilter('search'), function ($query, $search) {
-            $query->where('initiator', 'like', '%' . $search . '%')
-                ->orWhere('email', 'like', '%' . $search . '%')
-                ->orWhere('phone', 'like', '%' . $search . '%')
-                ->orWhere('reclamation_type', 'like', '%' . $search . '%')
-                ->orWhere('description', 'like', '%' . $search . '%')
-                ->orWhere('statut', 'like', '%' . $search . '%');
-        })->when($this->getFilter('start_date'), function ($query, $startDate) {
-            $query->whereDate('created_at', '>=', $startDate);
-        })
-        ->when($this->getFilter('end_date'), function ($query, $endDate) {
-            $query->whereDate('created_at', '<=', $endDate);
-        });
+        if(auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type=="ADG")
+        {
+            $this->agribusiness_id = auth()->user()->agribusiness_id;
 
-        return $query;
+            $query = Reclamation::query()
+            ->orderByDesc('created_at')
+            ->where('agribusiness_id','=', $this->agribusiness_id)
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where('initiator', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%')
+                    ->orWhere('phone', 'like', '%' . $search . '%')
+                    ->orWhere('reclamation_type', 'like', '%' . $search . '%')
+                    ->orWhere('description', 'like', '%' . $search . '%')
+                    ->orWhere('statut', 'like', '%' . $search . '%');
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+    
+            return $query;
+        }
+
+
+        if(auth()->user()->type == "ADMINISTRATEUR" || auth()->user()->type == "AUTRES")
+        {
+            $query = Reclamation::query()
+            ->orderByDesc('created_at')
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where('initiator', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%')
+                    ->orWhere('phone', 'like', '%' . $search . '%')
+                    ->orWhere('reclamation_type', 'like', '%' . $search . '%')
+                    ->orWhere('description', 'like', '%' . $search . '%')
+                    ->orWhere('statut', 'like', '%' . $search . '%')
+                    ->orWhereHas('agribusiness', function ($query) use ($search) {
+                        $query->where('sigle', 'like', '%' . $search . '%')
+                              ->orWhere('reference', 'like', '%' . $search . '%');
+                    });
+                    
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+    
+            return $query;
+        }
+        
+        
        
     }
 

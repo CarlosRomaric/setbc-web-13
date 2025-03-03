@@ -14,6 +14,7 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
         \App\Console\Commands\ExpiringDepotVentes::class,
+        \App\Console\Commands\ChangeStatusChargements::class,
     ];
 
     /**

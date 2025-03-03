@@ -20,10 +20,12 @@ class CreateReclamationsTable extends Migration
             $table->string('email')->index()->nullable();
             $table->string('phone')->index()->nullable();
             $table->string('reclamation_type')->nullable();
-            $table->string('description')->nullable();
+            $table->mediumText('description')->nullable();
             $table->string('attachment')->nullable();
             $table->mediumText('message_content')->nullable();
             $table->string('statut')->nullable();
+            $table->string('canal')->nullable();
+            $table->string('agribusiness_id')->index()->nullable();
             $table->timestamps();
         });
     }

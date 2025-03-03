@@ -21,37 +21,63 @@
             
             <!-- Email Content -->
             <div style="line-height: 1.6; font-size: 16px;">
+
                 <p style="margin-bottom: 20px;">
                     Bonjour,<br><br>
-                    M. <strong>{{ $data['fullname'] }}</strong> a émis une réclamation. Vous trouverez ci-dessous les détails de cette demande :
+                    M. <strong>{{ $data['fullname'] }}</strong> a initié une réclamation. Vous trouverez ci-dessous les détails de cette demande :
                 </p>
 
-                <p>
-                <p>
-                    <strong>Informations du démandeur :</strong><br><br>
-                    
-                    - <strong>Nom :</strong> {{ $data['fullname'] }}<br>
-                    - <strong>Contact :</strong> {{ $data['contact'] }}<br>
-                    - <strong>Email :</strong> {{ $data['email'] }} <br>
-                </p>
-                </p>
+                <p>- <strong>Informations du Initiateur :</strong></p>
+                <table>
+                    <tr>
+                        <td style="margin-left: 20px;"><strong>Nom :</strong> {{ $data['fullname'] }}</td>
+                        
+                    </tr>
+                    <tr>
+                        <td style="margin-left: 20px;"><strong>Contact :</strong> {{ $data['contact'] }}</td>
+                       
+                    </tr>
+                    <tr>
+                        <td style="margin-left: 20px;"><strong>Email :</strong> {{ $data['email'] }}</td>
+                       
+                    </tr>
+                </table>
                 
               
-                <p>
-                    <strong>Informations du  Gestionnaire de chargement :</strong><br><br>
+                <p>- <strong>Informations du Gestionnaire de chargement :</strong></p>
+                <table>
+                    <tr>
+                        <td style="margin-left: 20px;"><strong>Matricule :</strong> {{ $data['matriculeAdg'] }}</td>
+                       
+                    </tr>
+                    <tr>
+                        <td style="margin-left: 20px;"><strong>Nom :</strong> {{ $data['adgFullname'] }}</td>
+                       
+                    </tr>
+                    <tr>
+                        <td style="margin-left: 20px;"><strong>Contact :</strong> {{ $data['contactAdg'] }}</td>
+                        
+                    </tr>
+                    <tr>
+                        <td style="margin-left: 20px;"><strong>Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}</td>
+                       
+                    </tr>
+                    <tr>
+                        <td style="margin-left: 20px;"><strong>Coopérative :</strong> {{ $data['cooperative'] }}</td>
+                       
+                    </tr>
+                </table>
 
-                    - <strong>Matricule:</strong> {{ $data['matriculeAdg'] }} <br>
-                    - <strong>Gestionnaire de chargement :</strong> {{ $data['adgFullname'] }}<br>
-                    - <strong>Contact :</strong> {{ $data['contactAdg'] }}<br>
-                    - <strong>Matricule Coopérative :</strong> {{ $data['matriculeCooperative'] }}<br>
-                    - <strong>cooperative :</strong> {{ $data['cooperative'] }}<br>
-                   
-                </p>
                 
                 <!-- Additional Description -->
                 <p style="margin-top: 20px;">
                     - <strong>Type de réclamation :</strong> {{ $data['objet'] }}<br><br>
-                    - <strong>Description :</strong>{{ $data['description'] }}
+                    <table>
+                        <tr>
+                            <td style="font-weight: bold; vertical-align: top; width:100px;">- Description :</td>
+                            <td style="vertical-align: top;">{{ $data['description'] }}</td>
+                        </tr>
+                    </table>
                 </p>
                 
                 <p style="margin-top: 30px;">Cordialement,</p>

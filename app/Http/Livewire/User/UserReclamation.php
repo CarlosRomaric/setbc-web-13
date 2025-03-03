@@ -15,7 +15,7 @@ class UserReclamation extends ModalComponent
 {
     use LivewireAlert, WithFileUploads;
 
-    public $user, $userId, $matriculeUser, $userFullname, $contactUser, $cooperative, $matriculeCooperative;
+    public $user, $userId, $matriculeUser, $userFullname, $contactUser, $cooperative, $matriculeCooperative, $delegation;
     public $fullname, $email, $contact, $typeReclamation, $description, $pieceJointe;
     public $loading = false;
 
@@ -43,6 +43,7 @@ class UserReclamation extends ModalComponent
         $this->contactUser = $this->user->phone;
         $this->cooperative = $this->user->agribusiness->name;
         $this->matriculeCooperative = $this->user->agribusiness->reference;
+        $this->delegation = $this->user->agribusiness->delegation->delegation_name;
     }
 
     public function save()
@@ -54,14 +55,15 @@ class UserReclamation extends ModalComponent
             'objet'=> $this->typeReclamation,
             'matriculeUser' => $this->matriculeUser,
             'userFullname' => $this->userFullname,
-            'contactUser' => $this->contactUser,
+            'contactUser' => str_replace(' ','',$this->contactUser),
             'cooperative' => $this->cooperative,
             'matriculeCooperative' => $this->matriculeCooperative,
             'fullname' => $this->fullname,
             'email' => $this->email,
-            'contact' => $this->contact,
+            'contact' => str_replace(' ','',$this->contact),
             'description' => $this->description,
             'pieceJointe' => $this->pieceJointe,
+            'delegation'  =>$this->delegation
         ];
 
         if($this->pieceJointe){
@@ -90,13 +92,21 @@ class UserReclamation extends ModalComponent
             
              $reclamation->message_content = json_encode($data);
              $reclamation->statut = 'En attente';
+             $reclamation->agribusiness_id = $this->user->agribusiness->id;
              $reclamation->save();
  
-             $data['reference'] = $reclamation->reference;
+            
+
+            $emailInitiator = $this->email;
+
+            Mail::send('backend.reclamation.accusee-reception', ["data" => $data], function ($message) use ($data, $emailInitiator) {
+                $message->to($emailInitiator, '')
+                    ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
+            });
 
             Mail::send('backend.reclamation.user-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('Réclamation d\'utilisateur: ' . $data["objet"]);
+                    ->subject('SETBC_RECLAMATION UTILISATEUR : '. $data["objet"]);
                     Log::info("attachement location");
                     Log::info($file);
                 if (file_exists($file)) {
@@ -111,9 +121,9 @@ class UserReclamation extends ModalComponent
                 'height' => '400',
                 'width' => '700'
             ]);
-
+ 
         } catch (\Exception $e) {
-             dd($e);
+            
              $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
         }finally {
             $this->loading = false;

@@ -152,6 +152,12 @@ class RechargementTable extends DataTableComponent
     public function columns(): array
     {
         return [
+            Column::make('REFERENCE','title')
+            ->format(function($value, $column, $row){
+                //return view('backend.rechargement.title', compact('row'));
+                return $row->reference;
+            })->addClass('w-64'), 
+
             Column::make('Libelle', 'title')
                 ->format(function ($value, $column, $row) {
                     return view('backend.rechargement.title', compact('row'));
@@ -223,8 +229,20 @@ class RechargementTable extends DataTableComponent
             Column::make('Pièce jointe')
                 ->format(function ($value, $column, $row) {
 
-                    return view('backend.rechargement.actions', compact('row'));
+                    return view('backend.rechargement.piece_jointe', compact('row'));
                 }),
+            Column::make('Actions')
+                   ->format(function ($value, $column, $row){
+                        $nameOne = "";
+                        $nameTwo = "";
+                        $linkOne = "";
+                        $linkTwo = "";
+                        $typeRechargement = "BANQUE";
+
+                        $nameOne = "Reclamation";
+                        $linkOne = "rechargement.rechargement-reclamation";
+                        return view('backend.rechargement.actions', compact('nameOne', 'nameTwo', 'linkOne', 'row', 'typeRechargement'));
+                   })
         ];
     }
 
@@ -240,14 +258,16 @@ class RechargementTable extends DataTableComponent
                     ->orWhereNull('type');
             })
             ->with('user')
-            ->when($this->getFilter('search'), function ($query, $search) {
+            ->when($this->getFilter('search'), function ($query, $search) use ($agribusiness_id) {
                 $query->where(function ($query) use ($search) {
                     $query->where('title', 'like', '%' . $search . '%')
-                        ->orWhere('amount', 'like', $search)
-                        ->orWhere('autor', 'like', '%' . $search . '%')
-                        ->orWhereDate('created_at', '=', '%' . date('Y-m-d', strtotime($search)) . '%');
+                          ->orWhere('reference', 'like', $search)
+                          ->orWhere('amount', 'like', $search)
+                          ->orWhere('autor', 'like', '%' . $search . '%')
+                          ->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+                })->whereHas('user', function ($query) use ($agribusiness_id) {
+                    $query->where('agribusiness_id', '=', $agribusiness_id);
                 });
-
             })->when($this->getFilter('start_date'), function ($query, $startDate) {
                 $query->whereDate('created_at', '>=', $startDate);
             })

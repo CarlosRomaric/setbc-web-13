@@ -127,4 +127,9 @@ class Agribusiness extends Model
         return $this->hasMany(Depotvente::class);
     }
 
+    public function reclamations()
+    {
+        return $this->hasMany(Reclamation::class);
+    }
+
 }

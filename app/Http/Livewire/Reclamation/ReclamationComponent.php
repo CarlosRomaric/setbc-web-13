@@ -2,15 +2,16 @@
 
 namespace App\Http\Livewire\Reclamation;
 
-use App\Models\Delegation;
-use App\Models\Purchase;
+use Log;
 use Livewire\Component;
+use App\Models\Purchase;
+use App\Models\Delegation;
+use App\Models\Reclamation;
+use Livewire\WithFileUploads;
+use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Illuminate\Support\Facades\Mail;
-use Livewire\WithFileUploads;
 use App\Models\Reclamation as ModelsReclamation;
-use Log;
 
 class ReclamationComponent extends ModalComponent
 {
@@ -40,6 +41,11 @@ class ReclamationComponent extends ModalComponent
         return [
             'required' => "Veuillez remplir ce champ",
         ];
+    }
+
+    public function exported()
+    {
+        
     }
 
     public function mount()
@@ -156,8 +162,32 @@ class ReclamationComponent extends ModalComponent
         $emails = ['c.nguetta@push-ci.com', 'i.fleifel@push-ci.com', 'a.nadou@push-ci.com', 'e.botcheme@push-ci.com', 'agbozia@push-ci.com', 'r.gnaba@push-ci.com', 's.ehui@push-ci.com'];
 
         try {
+            $reclamation = new Reclamation();
+            $firstPrefix = random_int(100, 999);
+            $secondPrefix = random_int(100, 999);
+            $reclamation->canal = 'historique des achats';
+            $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
+            $reclamation->initiator = $this->fullname;
+            $reclamation->email = $this->email;
+            $reclamation->phone = $this->contact;
+            $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->description = $this->description;
+            $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
+           
+            $reclamation->message_content = json_encode($data);
+            $reclamation->statut = 'En attente';
+            $reclamation->agribusiness_id = $this->purchase->user->agribusiness->id;
+            $reclamation->save();
+
+            $emailInitiator = $this->email;
+
+            Mail::send('backend.reclamation.accusee-reception', ["data" => $data], function ($message) use ($data, $emailInitiator) {
+                $message->to($emailInitiator, '')
+                    ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
+            });
+
             Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
-                $message->to($emails, '')->subject('Réclamation: ' . $data["objet"]);
+                $message->to($emails, '')->subject('SETBC_RECLAMATION HISTORIQUE DES ACHATS :  '. $data["objet"]);
 
                 // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
                 Log::info("attachement location");
@@ -177,6 +207,7 @@ class ReclamationComponent extends ModalComponent
                 'width' => '700'
             ]);
         } catch (\Exception $e) {
+           
             $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
         } finally {
             $this->loading = false;

@@ -89,7 +89,7 @@
             </div>
             <div class="w-full px-3 mb-1 md:mb-0">
                     <label for="">Description</label>
-                    <textarea name="description" rows="3" id=""  wire:model="description" placeholder="Entrez la description de votre réclamation" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
+                    <textarea name="description" rows="3" id=""  wire:model="description" placeholder="Veuillez saisir votre réclamation ici" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                     py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('description') ? ' border-red-500' : '' }}" ></textarea>
                     @error('description')
                         <p class="text-red-500 text-sm">{{ $message }}</p>

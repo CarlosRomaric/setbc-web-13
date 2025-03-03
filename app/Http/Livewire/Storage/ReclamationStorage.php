@@ -94,21 +94,27 @@ class ReclamationStorage extends ModalComponent
              
               $reclamation->message_content = json_encode($data);
               $reclamation->statut = 'En attente';
+              $reclamation->agribusiness_id = $this->storage->agribusiness->id;
               $reclamation->save();
 
-              $data['reference'] = $reclamation->reference;
+              $emailInitiator = $this->email;
 
-            Mail::send('backend.reclamation.storage-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
+              Mail::send('backend.reclamation.accusee-reception', ["data" => $data], function ($message) use ($data, $emailInitiator) {
+                  $message->to($emailInitiator, '')
+                      ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
+              });
+
+              Mail::send('backend.reclamation.storage-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('Réclamation Magasin: ' . $data["objet"]);
+                    ->subject('SETBC_RECLAMATION MAGASIN : '. $data["objet"]);
                     Log::info("attachement location");
                     Log::info($file);
                 if (file_exists($file)) {
                     Log::info("image link: " . public_path() . "/storage/" . $file);
                     $message->attach($file);
                 }
-            });
-           
+              });
+        
            
 
         

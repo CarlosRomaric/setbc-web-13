@@ -69,6 +69,8 @@ class ChargementController extends Controller
             ->orderByDesc('chargements.created_at')
             ->paginate($perPage);
 
+           
+
         return response()->json([
             'success' => true,
             'message' => 'Chargement list returned successfully.',
