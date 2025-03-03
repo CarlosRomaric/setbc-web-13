@@ -62,7 +62,7 @@ class PaiementDepotVente extends ModalComponent
         $this->cardAmount = format_amount($this->depotvente->purchase->purchaseItems->reduce(function ($total, $item) {
             return $total + $item->amount;
         }));
-        $this->amountMinCard = 0;
+        $this->amountMinCard = 20000;
         $this->amountMaxCard = 2000000;
         $this->posId = auth()->user()->agribusiness->pos_id;
     }
