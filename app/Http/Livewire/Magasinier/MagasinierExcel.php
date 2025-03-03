@@ -26,6 +26,7 @@ class MagasinierExcel extends ModalComponent
         return $rules;
     }
 
+
     public function exportSelected()
     {
         $this->validate();
