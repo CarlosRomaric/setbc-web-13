@@ -6,6 +6,21 @@
             </a>
          
     @endif
+
+    @if(isset($linkTwo) && !empty($linkTwo))
+
+            @if(auth()->user()->type=="ADMINISTRATEUR" || auth()->user()->type=="AUTRES")
+            
+                <a  class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', '{{$linkTwo}}', {{ json_encode(['reclamationId' => $row->id]) }})" style="cursor:pointer">
+                    <span class="inline-block bg-white btn-green hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-nTwo focus:shadow-outline rounded shadow mx-1">{{ $nameTwo }}</span>
+                </a>
+            @else
+                <a  class="flex items-center text-center my-2 mx-1"  style="cursor:pointer">
+                    <span class="inline-block bg-white btn-green hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-nTwo focus:shadow-outline rounded shadow mx-1">{{ $nameTwo }}</span>
+                </a>
+            @endif
+         
+    @endif
    
    
 </div>

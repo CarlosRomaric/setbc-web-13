@@ -86,7 +86,16 @@ class ReclamationTable extends DataTableComponent
 
             Column::make('Statut')
             ->format(function($value, $column, $row) {
-                return $row->statut;
+                $nameOne = ""; 
+                $linkOne = "";
+                $nameTwo = "";
+                $linkTwo = "";
+                $nameThree = "";
+                $linkThree = "";
+
+                $linkTwo = "reclamation.status-reclamation";
+                $nameTwo = $row->statut;
+                return view('backend.reclamation.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'row'));
             }),
             
 
@@ -125,7 +134,7 @@ class ReclamationTable extends DataTableComponent
             ];
 
             // Insère les nouvelles colonnes avant "Actions"
-            array_splice($dataColumns, count($dataColumns) - 1, 0, $extraColumns);
+            array_splice($dataColumns, count($dataColumns) - 2, 0, $extraColumns);
          
         }
 
