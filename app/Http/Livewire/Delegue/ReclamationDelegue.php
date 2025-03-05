@@ -98,7 +98,7 @@ class ReclamationDelegue extends ModalComponent
             $reclamation->statut = 'En attente';
             $reclamation->agribusiness_id = $this->delegue->agribusiness->id;
             $reclamation->save();
-
+            $data['reference'] = $reclamation->reference;
            
             $emailInitiator = $this->email;
 
@@ -109,7 +109,7 @@ class ReclamationDelegue extends ModalComponent
         
             Mail::send('backend.reclamation.delegue-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('SETBC_RECLAMATION DELEGUE : '. $data["objet"]);
+                    ->subject('SETBC_RECLAMATION DELEGUE'. $data['reference'].' : '. $data["objet"]);
                     Log::info("attachement location");
                     Log::info($file);
                 if (file_exists($file)) {

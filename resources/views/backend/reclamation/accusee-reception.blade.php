@@ -16,18 +16,21 @@
 				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SETBC</b></span> <span class="tx-normal"></span>
                 <br>
                 <p>
-                    
+                    Objet : Accusé de Réception de  <br>
                     Bonjour, {{$data['fullname']}}, 
                 </p>
                 <p>
-                    Nous accusons réception de votre demande de réclamation soumise le {{ $data['dateReclamation'] }}.
+                    Nous accusons réception de votre réclamation en date du {{ $data['dateReclamation'] }}.
                 </p>
                 <p>
-                    Nos équipes l’examineront dans les meilleurs délais, et nous vous tiendrons informé(e) de l'évolution de votre requête.
+                    Nos équipes l'examinent, et nous vous tiendrons informés de son traitement.
                 </p>
                 <p>
-                    Pour toute question, n’hésitez pas à nous contacter.<br>
+                    Pour toute question, merci de nous contacter à : setbc@push-ci.com<br>
                     Cordialement,
+                </p>
+                <p>
+                    Le Support Traçabilité.
                 </p>
             </div><br>
         </div><!-- login-wrapper --><br>

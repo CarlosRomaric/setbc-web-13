@@ -647,7 +647,7 @@ class PurchaseController extends Controller
                 //update the if statement to check if the item weight if less than by 10% or greater than by 10% or equal than the quantity pass
                 
                 $totalWeight = $chargement->quantity;
-                dd($itemsWeight, $totalWeight);
+                //dd($itemsWeight, $totalWeight);
 
                 if (
 

@@ -92,12 +92,13 @@ class RechargementReclamation extends ModalComponent
                 $reclamation->statut = 'En attente';
                 $reclamation->agribusiness_id  = auth()->user()->agribusiness->id;
                 $reclamation->save();
+                $data['reference'] = $reclamation->reference;
                 $data['dateReclamation'] = date('d/m/Y H:i:s', strtotime($reclamation->created_at));
                 $emailInitiator = $this->email;
 
                 Mail::send('backend.reclamation.accusee-reception', ["data" => $data], function ($message) use ($data, $emailInitiator) {
                     $message->to($emailInitiator, '')
-                        ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
+                        ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION '. $data['reference'] .' : ' . $data["objet"]);
                 });
                 
 
