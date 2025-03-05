@@ -179,6 +179,8 @@ class ReclamationComponent extends ModalComponent
             $reclamation->agribusiness_id = $this->purchase->user->agribusiness->id;
             $reclamation->save();
 
+            $data['reference'] = $reclamation->reference;
+
             $emailInitiator = $this->email;
 
             Mail::send('backend.reclamation.accusee-reception', ["data" => $data], function ($message) use ($data, $emailInitiator) {
@@ -187,7 +189,7 @@ class ReclamationComponent extends ModalComponent
             });
 
             Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
-                $message->to($emails, '')->subject('SETBC_RECLAMATION HISTORIQUE DES ACHATS :  '. $data["objet"]);
+                $message->to($emails, '')->subject('SETBC_RECLAMATION HISTORIQUE DES ACHATS '.$data['reference'].' : '. $data["objet"]);
 
                 // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
                 Log::info("attachement location");

@@ -99,7 +99,7 @@ class AdgReclamation extends ModalComponent
 
             Mail::send('backend.reclamation.adg-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('SETBC_RECLAMATION GESTIONNAIRE DE CHARGEMENT: '.$data['reference'].' '. $data["objet"]);
+                    ->subject('SETBC_RECLAMATION GESTIONNAIRE DE CHARGEMENT: '.$data['reference'].' : '. $data["objet"]);
                     Log::info("attachement location");
                     Log::info($file);
                 if (file_exists($file)) {

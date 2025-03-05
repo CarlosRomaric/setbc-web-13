@@ -106,7 +106,7 @@ class UserReclamation extends ModalComponent
 
             Mail::send('backend.reclamation.user-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('SETBC_RECLAMATION UTILISATEUR : '. $data["objet"]);
+                    ->subject('SETBC_RECLAMATION UTILISATEUR '. $data['reference'].' : '. $data["objet"]);
                     Log::info("attachement location");
                     Log::info($file);
                 if (file_exists($file)) {
