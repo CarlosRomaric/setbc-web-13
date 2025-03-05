@@ -215,8 +215,10 @@ class ChargementTable extends DataTableComponent
                 }
 
            		if(Gate::check('CHARGEMENT DETAIL LISTE')&& $load_quantity !=0) {
-                    $nameTwo = 'Détails';
-                    $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
+                    if($row->status == 'Terminé' || $row->status == 'En pause'){
+                        $nameTwo = 'Détails';
+                        $linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
+                    }
                 }
                 if($row->status != 'Terminée'){
 
