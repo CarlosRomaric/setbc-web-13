@@ -589,7 +589,7 @@ class PurchaseController extends Controller
            6 - retourner une reponse au mobile
 
            */
-          //dd($request->all());
+        //dd($request->all());
         $data = Purchase::with(['user', 'farmer', 'purchaseItems'])
             ->whereHas('purchaseItems', function (Builder $q) use ($code) {
                 $q->where('code', '=', $code);
@@ -604,10 +604,10 @@ class PurchaseController extends Controller
                 'data' => $data
             ], 400);
         }
-        
+
         $sealed = Sealed::where('code', $code)->first();
 
-        $chargementItem = ChargementItem::where('sealed_id',$sealed->id)->first();
+        $chargementItem = ChargementItem::where('sealed_id', $sealed->id)->first();
 
         if (!is_null($chargementItem) && !empty($chargementItem)) {
             return response()->json([
@@ -625,27 +625,27 @@ class PurchaseController extends Controller
             ], 400);
         }
 
-       
+
 
         //verify that the authenticated user is a magasinier
         if (auth()->user()->type == 'MAGASINIER') {
-            
+
             if (request()->get('reference') != null) {
-               
+
                 //check if the total weight of the purchase is greater than the maximum weight of the storage
                 $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
-                
+
                 //get all the sealeds from redis
                 $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
-               
+
                 Log::info("sealeds: " . json_encode($sealeds));
                 $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
-                
+
                 $scelle = PurchaseItem::where('code', $code)->first();
-               
+
                 $itemsWeight += $scelle->weight;
                 //update the if statement to check if the item weight if less than by 10% or greater than by 10% or equal than the quantity pass
-                
+
                 $totalWeight = $chargement->quantity;
                 //dd($itemsWeight, $totalWeight);
 

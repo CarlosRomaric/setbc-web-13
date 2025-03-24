@@ -84,14 +84,14 @@ class PurchaseExportDataJob implements ShouldQueue
 
                 if ($row->status == 'PAYE') {
 
-                        $status = 'PAIEMENT EFFECTUÉ';
+                    $status = 'PAIEMENT EFFECTUÉ';
 
-                }else {
+                } else {
 
-                    if(!empty($row->depotventes->toArray())){
+                    if (!empty($row->depotventes->toArray())) {
 
                         $status = 'PAIEMENT NON EFFECTUÉ';
-                    }else{
+                    } else {
                         $status = 'PAIEMENT EN ATTENTE';
                     }
 
@@ -131,10 +131,10 @@ class PurchaseExportDataJob implements ShouldQueue
                         return $total + $item->amount;
                     }, 0)),
                     'Montant réglé sur carte' => $this->format_amount($row->amount_push),
-                    'Montant réglé en Espèce (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    'Montant réglé en Espèce (FCFA)' => $row->depotventes->first() && $row->depotventes->first()->status == 0 ? 0 : $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0) - $row->amount_push),
-                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' ,
+                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ',
                     'Numéro de Téléphone Producteur' => $row->farmer->phone,
                     'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
                     'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
