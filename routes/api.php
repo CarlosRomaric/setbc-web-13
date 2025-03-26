@@ -180,9 +180,9 @@ Route::prefix('v1/')->group(function () {
     Route::post('/chargements/{reference}/change-status', [ChargementController::class, 'changeStatus']);
 
     Route::get('/ping', function (Request $request) {
-        if ($request->hasHeader('date-time-app')) {
+        if ($request->hasHeader('device-time')) {
 
-            $date = $request->header('date-time-app');
+            $date = $request->header('device-time');
             $date = new DateTime($date);
             //compare the date with the current date
             $now = new DateTime();
