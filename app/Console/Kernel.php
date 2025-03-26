@@ -29,6 +29,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('zip:purchasesAll')->everyTenMinutes();
         $schedule->command('zip:create --type=all')->daily()->at('00:30');
         $schedule->command('bank:rechargements')->daily()->at('06:00');
+        $schedule->command('dv:notify')->daily()->at('07:00');
         $schedule->command('excel:cooperative')->weekly()->sundays()->at('12:00');
         $schedule->command('excel:transactions')->weekly()->sundays()->at('12:05');
 

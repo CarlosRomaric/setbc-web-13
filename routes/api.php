@@ -83,6 +83,13 @@ Route::get("checkSession/{matricule}", function ($matricule) {
 
 Route::prefix('v1/')->group(function () {
 
+    Route::post('update-farmer-kyc', function () {
+        return response()->json([
+            'status' => true,
+            'data' => request()->all()
+        ]);
+    });
+
     Route::post('register', [RegisterController::class, 'register']);
     Route::post('login', LoginController::class)->name('login');
     Route::post('logout', LogoutController::class)->name('logout');
