@@ -30,6 +30,8 @@ use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\SimboxController;
 use App\Http\Controllers\API\StatsController;
 use App\Http\Controllers\API\WebhookController;
+use Illuminate\Http\Request;
+use Mail;
 
 use App\Models\AgribusinessSign;
 use Illuminate\Support\Facades\Route;
@@ -51,7 +53,7 @@ use App\Http\Controllers\KnowledgeBaseController;
 Route::get('/knowledge-base', [KnowledgeBaseController::class, 'index']);
 Route::post('/knowledge-base', [KnowledgeBaseController::class, 'store']);
 
-Route::get("checkSession/{matricule}",function($matricule){
+Route::get("checkSession/{matricule}", function ($matricule) {
 
     // $agribusinessSign = AgribusinessSign::whereNotIn('matricule', function ($query) {
     //     $query->select('reference')
@@ -68,12 +70,11 @@ Route::get("checkSession/{matricule}",function($matricule){
     //     return response()->json(['message'=>'la demande a déjà été soumis', 'checkRequest'=>"ok"]);
     // }
 
-    
-    
-    if(Redis::exists("formCoop:".$matricule) == 1)
-    {
+
+
+    if (Redis::exists("formCoop:" . $matricule) == 1) {
         return response()->json(true);
-    }else{
+    } else {
         return response()->json(false);
     }
 });
@@ -81,67 +82,74 @@ Route::get("checkSession/{matricule}",function($matricule){
 
 
 Route::prefix('v1/')->group(function () {
-    
-    Route::post('register',[RegisterController::class,'register']);
+
+    Route::post('update-farmer-kyc', function () {
+        return response()->json([
+            'status' => true,
+            'data' => request()->all()
+        ]);
+    });
+
+    Route::post('register', [RegisterController::class, 'register']);
     Route::post('login', LoginController::class)->name('login');
     Route::post('logout', LogoutController::class)->name('logout');
 
     Route::get('me', [UserController::class, 'me']);
-    Route::get('simbox',[SimboxController::class,'me']);
+    Route::get('simbox', [SimboxController::class, 'me']);
 
-	Route::get('farmers', [FarmerController::class, 'index']);
-    Route::post('farmers/cards',[FarmerController::class,'cards']);
-	Route::get('farmers-archive', [FarmerArchiveController::class, 'index']);
-	Route::get('farmers-hash', [FarmerHashController::class, 'index']);
+    Route::get('farmers', [FarmerController::class, 'index']);
+    Route::post('farmers/cards', [FarmerController::class, 'cards']);
+    Route::get('farmers-archive', [FarmerArchiveController::class, 'index']);
+    Route::get('farmers-hash', [FarmerHashController::class, 'index']);
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
     //Route::post('update-phone-farmer', [FarmerController::class, 'updatePhoneFarmer']);
-    Route::post('/webhook',[WebhookController::class,'index']);
+    Route::post('/webhook', [WebhookController::class, 'index']);
 
     Route::get('purchases', [PurchaseController::class, 'index']);
     Route::middleware('custom_rate_limiter_sync')->post('purchase/store', [PurchaseController::class, 'store']);//TOMIGRATE
-    Route::post('/purchase', [PurchaseController::class,'update']);
-    Route::middleware('custom_rate_limiter_dv')->post('depotvente/store',[DepotventeController::class,'store']);
-    Route::post('depotvente/sms',[DepotventeController::class,'storeFromSms']);
-    Route::get('depotvente/limite',[DepotventeController::class,'limite']);
-    Route::get('depotvente',[DepotventeController::class,'index']);
+    Route::post('/purchase', [PurchaseController::class, 'update']);
+    Route::middleware('custom_rate_limiter_dv')->post('depotvente/store', [DepotventeController::class, 'store']);
+    Route::post('depotvente/sms', [DepotventeController::class, 'storeFromSms']);
+    Route::get('depotvente/limite', [DepotventeController::class, 'limite']);
+    Route::get('depotvente', [DepotventeController::class, 'index']);
 
     Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);//TOMIGRATE
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
-    Route::get('purchase/{code}/remove',[PurchaseController::class,'removeByCode']);
+    Route::get('purchase/{code}/remove', [PurchaseController::class, 'removeByCode']);
     Route::get('purchase/{id}/user', [PurchaseController::class, 'findUserLastPurchase']);
     Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
-    Route::get('purchase-items',[PurchaseItemController::class,'archive']);
+    Route::get('purchase-items', [PurchaseItemController::class, 'archive']);
 
     Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);//TOMIGRATE
 
     Route::get('demandes-chargements', [ChargementController::class, 'index']);
     Route::post('demandes-chargements/store', [ChargementController::class, 'store']); //TOMIGRATE
 
-	Route::get('payment-failed', [PaiementController::class, 'failed']);
-	Route::post('payment-retry', [PaiementController::class, 'retry']); //TOMIGRATE
+    Route::get('payment-failed', [PaiementController::class, 'failed']);
+    Route::post('payment-retry', [PaiementController::class, 'retry']); //TOMIGRATE
 
     Route::get('storages', [StorageController::class, 'index']);
     Route::post('recharge/request', [RechargeRequestController::class, 'create']); //TOMIGRATE
 
-	Route::get('scelles', [SealedController::class, 'index']);
+    Route::get('scelles', [SealedController::class, 'index']);
     Route::get('scelles-archive', [SealedArchiveController::class, 'index']);
-    Route::get('scelles-series',[SealedArchiveController::class,'series']);
-    Route::get('scelles-series/infos',[SealedArchiveController::class,'infos']);
+    Route::get('scelles-series', [SealedArchiveController::class, 'series']);
+    Route::get('scelles-series/infos', [SealedArchiveController::class, 'infos']);
     Route::get('scelles-hash', [SealedHashController::class, 'index']);
     Route::get('scelles/used', [SealedController::class, 'used']);
 
-	Route::get('phone-code/{phone}', [PhoneCodeController::class, 'create']);
-	Route::post('phone-code/verify', [PhoneCodeController::class, 'verify']); //TOMIGRATE
+    Route::get('phone-code/{phone}', [PhoneCodeController::class, 'create']);
+    Route::post('phone-code/verify', [PhoneCodeController::class, 'verify']); //TOMIGRATE
 
-	Route::get('balance', [PushController::class, 'balance']);
-	Route::post('transfer', [PushController::class, 'transfer']); //TOMIGRATE
+    Route::get('balance', [PushController::class, 'balance']);
+    Route::post('transfer', [PushController::class, 'transfer']); //TOMIGRATE
 
-	Route::get('certifications', [CertificationController::class, 'index']);
+    Route::get('certifications', [CertificationController::class, 'index']);
 
-	Route::get('years', [YearController::class, 'index']);
+    Route::get('years', [YearController::class, 'index']);
 
-	/**
+    /**
      * Forgot password
      */
     Route::post('password/forgot', [ForgotPasswordController::class, 'forgot']);
@@ -151,18 +159,18 @@ Route::prefix('v1/')->group(function () {
      */
     Route::post('password/change', [ForgotPasswordController::class, 'change']);
 
-	/**
+    /**
      * New password
      */
     Route::post('password/reset', [ForgotPasswordController::class, 'reset']);
 
-	Route::post('update-farmer-phone', [PanelysController::class, 'updatePhoneNumber']);
+    Route::post('update-farmer-phone', [PanelysController::class, 'updatePhoneNumber']);
 
     Route::get('purchases-sidore', [TransactionHistoryController::class, 'sidore']);
 
     Route::get('transactions-sidore', [TransactionHistoryController::class, 'transactions']);
-    Route::get('transactions-sans-sacs-sidore',[TransactionHistoryController::class,'sansSacs']);
-    Route::get('transactions-sidore/sacs',[TransactionHistoryController::class,'sacs']);
+    Route::get('transactions-sans-sacs-sidore', [TransactionHistoryController::class, 'sansSacs']);
+    Route::get('transactions-sidore/sacs', [TransactionHistoryController::class, 'sacs']);
 
 
     Route::post('update-pos-id', [AgribusinessController::class, 'updatePosId']);
@@ -175,13 +183,42 @@ Route::prefix('v1/')->group(function () {
 
     Route::get('chargements-sidore', [ChargementController::class, 'sidore']);
     Route::get('chargements-items-sidore', [ChargementController::class, 'items']);
-    Route::get('chargements/{reference}/refresh',[ChargementController::class, 'refresh']);
+    Route::get('chargements/{reference}/refresh', [ChargementController::class, 'refresh']);
     Route::post('/chargements/{reference}/change-status', [ChargementController::class, 'changeStatus']);
 
-    Route::get('/ping',function(){
+    Route::get('/ping', function (Request $request) {
+        if ($request->hasHeader('device-time')) {
+
+            $date = $request->header('device-time');
+            $date = new DateTime($date);
+            //compare the date with the current date
+            $now = new DateTime();
+            $diff = $date->diff($now);
+            $diff = $diff->format('%s');
+            $data = [
+                'dateTimeApp' => $date,
+            ];
+
+            if ($diff > 1500) {
+
+                $emails = [
+                    'i.fleifel@push-ci.com',
+                    's.ehui@push-ci.com',
+                    'e.botcheme@push-ci.com',
+                    'a.nadou@push-ci.com'
+                ];
+
+                Mail::send('emails.others.dateTimeNonSync', ["data" => $data], function ($message) use ($data, $emails) {
+                    $message->to($emails, '')->subject("Date et heure du TPE non synchronisées");
+                });
+
+            }
+        }
+
         return response()->json([
-            'code'=>200,
-            'message'=>'pong'
+            'code' => 200,
+            'message' => 'pong',
+            'date-time-app' => $request->header('date-time-app')
         ]);
     });
 });

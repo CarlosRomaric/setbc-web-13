@@ -63,7 +63,7 @@ class RechargementTable extends DataTableComponent
         return ($this->visible->reduce(function ($total, $item) {
             if ($item->visible == 1) {
                 $item->visible = 0;
-                $item->updated_at = Carbon::now()->format('Ymd H:i');
+                $item->updated_at = Carbon::now()->format('Ymd H:i:00');
                 $item->save();
             }
         }, 0));
@@ -152,11 +152,11 @@ class RechargementTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('REFERENCE','title')
-            ->format(function($value, $column, $row){
-                //return view('backend.rechargement.title', compact('row'));
-                return $row->reference;
-            })->addClass('w-64'), 
+            Column::make('REFERENCE', 'title')
+                ->format(function ($value, $column, $row) {
+                    //return view('backend.rechargement.title', compact('row'));
+                    return $row->reference;
+                })->addClass('w-64'),
 
             Column::make('Libelle', 'title')
                 ->format(function ($value, $column, $row) {
@@ -232,17 +232,17 @@ class RechargementTable extends DataTableComponent
                     return view('backend.rechargement.piece_jointe', compact('row'));
                 }),
             Column::make('Actions')
-                   ->format(function ($value, $column, $row){
-                        $nameOne = "";
-                        $nameTwo = "";
-                        $linkOne = "";
-                        $linkTwo = "";
-                        $typeRechargement = "BANQUE";
+                ->format(function ($value, $column, $row) {
+                    $nameOne = "";
+                    $nameTwo = "";
+                    $linkOne = "";
+                    $linkTwo = "";
+                    $typeRechargement = "BANQUE";
 
-                        $nameOne = "Reclamation";
-                        $linkOne = "rechargement.rechargement-reclamation";
-                        return view('backend.rechargement.actions', compact('nameOne', 'nameTwo', 'linkOne', 'row', 'typeRechargement'));
-                   })
+                    $nameOne = "Reclamation";
+                    $linkOne = "rechargement.rechargement-reclamation";
+                    return view('backend.rechargement.actions', compact('nameOne', 'nameTwo', 'linkOne', 'row', 'typeRechargement'));
+                })
         ];
     }
 
@@ -261,10 +261,10 @@ class RechargementTable extends DataTableComponent
             ->when($this->getFilter('search'), function ($query, $search) use ($agribusiness_id) {
                 $query->where(function ($query) use ($search) {
                     $query->where('title', 'like', '%' . $search . '%')
-                          ->orWhere('reference', 'like', $search)
-                          ->orWhere('amount', 'like', $search)
-                          ->orWhere('autor', 'like', '%' . $search . '%')
-                          ->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+                        ->orWhere('reference', 'like', $search)
+                        ->orWhere('amount', 'like', $search)
+                        ->orWhere('autor', 'like', '%' . $search . '%')
+                        ->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
                 })->whereHas('user', function ($query) use ($agribusiness_id) {
                     $query->where('agribusiness_id', '=', $agribusiness_id);
                 });

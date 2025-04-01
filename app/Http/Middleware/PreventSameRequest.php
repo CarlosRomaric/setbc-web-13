@@ -20,58 +20,55 @@ class PreventSameRequest
      */
     public function handle(Request $request, Closure $next)
     {
-        if($request->input('sms.body.reference')!='DVT')
-        {
-            $key = $request->input('sms.senderNumber').':'.$request->input('sms.body.reference');
-        
+        if ($request->input('sms.body.reference') != 'DVT') {
+            $key = $request->input('sms.senderNumber') . ':' . $request->input('sms.body.reference');
+
             $ref = $this->generateRef($request);
             $request['id'] = $ref;
-    
+
             $maxRequests = 1; // Adjust as needed
             $expirationSeconds = 43200; // Adjust as needed
-    
+
             $obj = json_encode([
-                'Contact_prod'=>$request->input('sms.body.Contact_prod'),
-                'Mt_a_payer'=>$request->input('sms.body.Mt_a_payer'),
-                'Qte_achete'=>$request->input('sms.body.Qte_achete'),
-                'ID_Del_pist'=>$request->input('sms.body.ID_Del_pist'),
-                'year_id'=>$request->input('sms.body.year_id')
+                'Contact_prod' => $request->input('sms.body.Contact_prod'),
+                'Mt_a_payer' => $request->input('sms.body.Mt_a_payer'),
+                'Qte_achete' => $request->input('sms.body.Qte_achete'),
+                'ID_Del_pist' => $request->input('sms.body.ID_Del_pist'),
+                'year_id' => $request->input('sms.body.year_id')
             ]);
-            
-    
+
+
             if (Redis::exists($key)) {
                 $stored_key = Redis::get($key);
-                if($obj == $stored_key)
-                {
+                if ($obj == $stored_key) {
                     $this->sendEmail($request);
                     return response()->json(['error' => 'Too Many Requests'], 429);
                 }
             } else {
                 Redis::set($key, $obj, 'EX', $expirationSeconds);
             }
-        }else{
+        } else {
 
-            $key = $request->input('sms.senderNumber').':'.$request->input('sms.body.Contact_prod');
-        
+            $key = $request->input('sms.senderNumber') . ':' . $request->input('sms.body.Contact_prod');
+
             $ref = $this->generateRef($request);
             $request['id'] = $ref;
-    
+
             $maxRequests = 1; // Adjust as needed
             $expirationSeconds = 43200; // Adjust as needed
-    
+
             $obj = json_encode([
-                'Contact_prod'=>$request->input('sms.body.Mt_a_payer'),
-                'Mt_a_payer'=>$request->input('sms.body.Qte_achete'),
-                'Qte_achete'=>$request->input('sms.body.ID_Del_pist'),
-                'ID_Del_pist'=>$request->input('sms.body.year_id'),
-                'year_id'=>$request->input('sms.body.date')
+                'Contact_prod' => $request->input('sms.body.Mt_a_payer'),
+                'Mt_a_payer' => $request->input('sms.body.Qte_achete'),
+                'Qte_achete' => $request->input('sms.body.ID_Del_pist'),
+                'ID_Del_pist' => $request->input('sms.body.year_id'),
+                'year_id' => $request->input('sms.body.date')
             ]);
-            
-    
+
+
             if (Redis::exists($key)) {
                 $stored_key = Redis::get($key);
-                if($obj == $stored_key)
-                {
+                if ($obj == $stored_key) {
                     $this->sendEmail($request);
                     return response()->json(['error' => 'Too Many Requests'], 429);
                 }
@@ -91,10 +88,10 @@ class PreventSameRequest
     {
         return $request['sms.body.reference'];
         $obj = [
-            'farmer_id'=>$request['sms.body.Contact_prod'],
-            'user_id'=>$request['sms.body.ID_Del_pist'],
-            'amount_push'=>$request['sms.body.Mt_a_payer'],
-            'weights'=>$request['sms.body.Qte_achete']
+            'farmer_id' => $request['sms.body.Contact_prod'],
+            'user_id' => $request['sms.body.ID_Del_pist'],
+            'amount_push' => $request['sms.body.Mt_a_payer'],
+            'weights' => $request['sms.body.Qte_achete']
         ];
         $payment_json_string = json_encode($obj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $ref = hash("sha256", $payment_json_string);
@@ -106,14 +103,13 @@ class PreventSameRequest
     {
 
 
-        if($request->input('sms.body.reference')!='DVT')
-        {
+        if ($request->input('sms.body.reference') != 'DVT') {
             $user = User::find($request->input('sms.body.ID_Del_pist'));
             $farmer = Farmer::wherePhone($request->input('sms.body.Contact_prod'))->get()->first();
             $cooperative = $user->agribusiness;
             $sealeds = '';
 
-        }else{
+        } else {
             $user = User::find($request->input('sms.body.year_id'));
             $farmer = Farmer::wherePhone($request->input('sms.body.Mt_a_payer'))->get()->first();
             $cooperative = $user->agribusiness;
@@ -123,27 +119,28 @@ class PreventSameRequest
 
 
         $data = [
-            'channel'=>'synchronisation',
-            'cooperative'=> $cooperative->name,
-            'user'=> $user->firstname . ' '.$user->lastname . ' | '. $user->username,
-            'farmer'=> $farmer->firstname . ' '. $farmer->lastname . ' | ' . $farmer->phone,
-            'amount'=> $request->input('sms.body.Mt_a_payer'),
+            'channel' => 'synchronisation',
+            'cooperative' => $cooperative->name,
+            'user' => $user->firstname . ' ' . $user->lastname . ' | ' . $user->username,
+            'farmer' => $farmer->firstname . ' ' . $farmer->lastname . ' | ' . $farmer->phone,
+            'amount' => $request->input('sms.body.Mt_a_payer'),
             'sealeds' => $sealeds
         ];
 
 
 
 
-        Mail::send('emails.others.multiple-requests', ['data' => $data], function($message) {
+        Mail::send('emails.others.multiple-requests', ['data' => $data], function ($message) {
             $message->to([
                 // 'e.botcheme@panelys.com',
                 'i.fleifel@panelys.com',
+                's.ehui@panelys.com',
                 // 'agbozia@panelys.com',
                 // 'a.kongo@panelys.com',
                 // 'j.ehui@panelys.com',
                 // 'f.kouadio@panelys.com',
 
-                ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
+            ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });
     }
 }

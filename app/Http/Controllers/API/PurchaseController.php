@@ -197,7 +197,10 @@ class PurchaseController extends Controller
             'type' => $request->get('type'),
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
-            'setbc_reference' => $reference
+            'setbc_reference' => $reference,
+            'created_at' => Carbon::now()->format('Ymd H:i'),
+            'updated_at' => Carbon::now()->format('Ymd H:i')
+
         ]);
 
         $redis_key = 'achats:' . $purchase->id;
@@ -213,7 +216,9 @@ class PurchaseController extends Controller
                 'purchase_id' => $purchase->id,
                 'code' => $item->code,
                 'weight' => number_format((float) ($item->weight), 2, '.', ''),
-                'amount' => $year->price * ($item->weight)
+                'amount' => $year->price * ($item->weight),
+                'created_at' => Carbon::now()->format('Ymd H:i'),
+                'updated_at' => Carbon::now()->format('Ymd H:i')
             ]);
 
             $this->createSealed($user, $item->code, $purchaseItem);
@@ -239,6 +244,13 @@ class PurchaseController extends Controller
         $senderNumber = $user->username_panelys;
 
         $metadata = json_encode($purchase);
+        $metadata = json_decode($metadata);
+        $now = Carbon::now()->format('Ymd H:i:s');
+
+        $metadata->created_at = $now;
+        $metadata->updated_at = $now;
+        isset($metadata->purchase_items) && is_array($metadata->purchase_items) && array_map(fn($item) => [$item->created_at = Carbon::now()->format('Ymd H:i:s'), $item->updated_at = Carbon::now()->format('Ymd H:i:s')], $metadata->purchase_items);
+        $metadata = json_encode($metadata);
 
         if ($amountPush > 0) {
             try {
@@ -262,7 +274,7 @@ class PurchaseController extends Controller
             $purchase = Purchase::find($purchase->id);
             $purchase->reference = $reference;
             $purchase->status = 'PAYE';
-            $purchase->updated_at = Carbon::now()->format('Ymd H:i');
+            $purchase->updated_at = Carbon::now()->format('Ymd H:0:0');
             $purchase->save();
 
             $date = Carbon::now()->format('d/m/Y H:i');
@@ -308,7 +320,7 @@ class PurchaseController extends Controller
                 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
             ]);
 
-            $purchase = Purchase::find($purchase->id)->get();
+            $purchase = Purchase::find($purchase->id);
             $purchase->status = 'IMPAYE';
             $purchase->updated_at = Carbon::now()->format('Ymd H:i');
             $purchase->save();
@@ -589,7 +601,7 @@ class PurchaseController extends Controller
            6 - retourner une reponse au mobile
 
            */
-          //dd($request->all());
+        //dd($request->all());
         $data = Purchase::with(['user', 'farmer', 'purchaseItems'])
             ->whereHas('purchaseItems', function (Builder $q) use ($code) {
                 $q->where('code', '=', $code);
@@ -604,12 +616,15 @@ class PurchaseController extends Controller
                 'data' => $data
             ], 400);
         }
-        
-        $sealed = Sealed::where('code', $code)->first();
 
-        $chargementItem = ChargementItem::where('sealed_id',$sealed->id)->first();
+        $sealed = Sealed::where('code', $code)->get();
 
-        if (!is_null($chargementItem) && !empty($chargementItem)) {
+        $chargementItem = ChargementItem::where('sealed_id', $sealed->first()->id)->get();
+
+        Log::info("chargemetnItemREsult");
+        Log::info(json_encode($chargementItem));
+
+        if (sizeof($chargementItem) > 0) {
             return response()->json([
                 'success' => false,
                 'message' => 'Scellé déjà utilisé.',
@@ -625,27 +640,27 @@ class PurchaseController extends Controller
             ], 400);
         }
 
-       
+
 
         //verify that the authenticated user is a magasinier
         if (auth()->user()->type == 'MAGASINIER') {
-            
+
             if (request()->get('reference') != null) {
-               
+
                 //check if the total weight of the purchase is greater than the maximum weight of the storage
                 $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
-                
+
                 //get all the sealeds from redis
                 $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
-               
+
                 Log::info("sealeds: " . json_encode($sealeds));
                 $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
-                
+
                 $scelle = PurchaseItem::where('code', $code)->first();
-               
+
                 $itemsWeight += $scelle->weight;
                 //update the if statement to check if the item weight if less than by 10% or greater than by 10% or equal than the quantity pass
-                
+
                 $totalWeight = $chargement->quantity;
                 //dd($itemsWeight, $totalWeight);
 
@@ -654,9 +669,13 @@ class PurchaseController extends Controller
                     $itemsWeight <= $totalWeight || // Exactly equal
                     $itemsWeight >= $totalWeight * 0.9 && $itemsWeight <= $totalWeight * 1.1 // Within ±10%
                 ) {
+
+                    Log::info("inside if statement");
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
                     $chargement->status = "Démarré";
                     $chargement->save();
+
+                    $chargement->update(['status' => 'Démarré']);
 
 
 
@@ -665,7 +684,7 @@ class PurchaseController extends Controller
                     $chargementItem->storage_id = $chargement->storages->first()->id;
                     $chargementItem->user_id = auth()->user()->id;
                     $chargementItem->weight = $scelle->weight;
-                    $chargementItem->sealed_id = $scelle->id;
+                    $chargementItem->sealed_id = $sealed->first()->id;
                     $chargementItem->save();
                 }
 

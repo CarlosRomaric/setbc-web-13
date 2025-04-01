@@ -41,7 +41,7 @@ class ReclamationChargement extends ModalComponent
 
     public function mount()
     {
-      
+
         $this->chargement = Chargement::where('id', '=', $this->chargementId)->first();
         $this->referenceChargement = $this->chargement->reference;
         $this->storage = $this->chargement->storages->first()->name;
@@ -61,26 +61,26 @@ class ReclamationChargement extends ModalComponent
         $data = [
             'objet' => $this->typeReclamation,
             'referenceChargement' => $this->referenceChargement,
-            'poids'=> $this->chargement->quantity,
+            'poids' => $this->chargement->quantity,
             'storage' => $this->storage,
             'produit' => $this->produit,
-            'statut'=> $this->status,
+            'statut' => $this->status,
             'cooperative' => $this->cooperative,
             'matriculeCooperative' => $this->matriculeCooperative,
             'typeReclamation' => $this->typeReclamation,
             'fullname' => $this->fullname,
             'email' => $this->email,
-            'contact' =>  str_replace(' ', '', $this->contact),
+            'contact' => str_replace(' ', '', $this->contact),
             'description' => $this->description,
             'pieceJointe' => $this->pieceJointe,
             'delegation' => $this->delegation,
         ];
-        
 
-        if($this->pieceJointe){
-            $stored  = $this->pieceJointe->store('pj', 'public');
+
+        if ($this->pieceJointe) {
+            $stored = $this->pieceJointe->store('pj', 'public');
             $file = storage_path('app/public/' . $stored);
-        }else{
+        } else {
             $file = null;
         }
 
@@ -93,16 +93,17 @@ class ReclamationChargement extends ModalComponent
             $secondPrefix = random_int(100, 999);
             $reclamation->canal = 'Chargement';
             $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
+            $data['reference'] = $reclamation->reference;
             $reclamation->initiator = $this->fullname;
             $reclamation->email = $this->email;
             $reclamation->phone = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
             $reclamation->description = $this->description;
-            $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
-           
+            $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
+
             $reclamation->message_content = json_encode($data);
             $reclamation->statut = 'En attente';
-            $reclamation->agribusiness_id  = auth()->user()->agribusiness->id;
+            $reclamation->agribusiness_id = auth()->user()->agribusiness->id;
             $reclamation->save();
 
 
@@ -112,12 +113,12 @@ class ReclamationChargement extends ModalComponent
                 $message->to($emailInitiator, '')
                     ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
             });
-            
+
             Mail::send('backend.reclamation.chargement-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('SETBC_RECLAMATION CHARGEMENT '. $data['reference'] .' : '. $data["objet"]);
-                    Log::info("attachement location");
-                    Log::info($file);
+                    ->subject('SETBC_RECLAMATION CHARGEMENT ' . $data['reference'] . ' : ' . $data["objet"]);
+                Log::info("attachement location");
+                Log::info($file);
                 if (file_exists($file)) {
                     Log::info("image link: " . public_path() . "/pj/" . $file);
                     $message->attach($file);
@@ -132,9 +133,9 @@ class ReclamationChargement extends ModalComponent
             ]);
 
         } catch (\Exception $e) {
-             
-             $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
-        }finally {
+
+            $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
+        } finally {
             $this->loading = false;
             $this->reset(['fullname', 'email', 'contact', 'typeReclamation', 'description', 'pieceJointe']);
         }

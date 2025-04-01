@@ -41,6 +41,7 @@ class ExportExcelTransactions extends Command
     public function handle()
     {
         $starting_date = "2024-10-01 00:00:00";
+        $ending_date = "2026-09-30 23:59:59";
 
         // Define the CSV file path
         $csvFilePath = storage_path('transactions.csv');
@@ -67,13 +68,14 @@ class ExportExcelTransactions extends Command
         ]);
 
         // Count total purchases for the progress bar
-        $totalPurchases = Purchase::where('created_at', '>=', $starting_date)->count();
+        $totalPurchases = Purchase::where('created_at', '>=', $starting_date)->where('created_at', '<', $ending_date)->count();
         $bar = $this->output->createProgressBar($totalPurchases);
         $bar->start();
 
         // Process purchases in chunks
         Purchase::with('farmer', 'purchaseItems', 'user', 'user.agribusiness')
             ->where('created_at', '>=', $starting_date)
+            ->where('created_at', '<', $ending_date)
             ->chunk(1000, function ($purchases) use ($file, $bar) {
                 foreach ($purchases as $purchase) {
                     $obj = [];
