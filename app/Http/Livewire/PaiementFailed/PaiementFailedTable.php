@@ -317,10 +317,8 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhereHas('user', function ($userquery) use ($search) {
                             $userquery->where('firstname', 'like', '%' . $search . '%');
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
-                        })
-                        ->orWhere('sender', 'like', '%' . $search . '%')
-                        ->orWhere('receiver', 'like', '%' . $search . '%')
-                        ->orWhere('amount', 'like', '%' . $search . '%');
+                            $userquery->orWhere('phone', 'like', '%' . $search . '%');
+                        });
                 });
         }
 
@@ -338,6 +336,7 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhereHas('user', function ($userquery) use ($search) {
                             $userquery->where('firstname', 'like', '%' . $search . '%');
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
+                            $userquery->orWhere('phone', 'like', '%' . $search . '%');
                         });
                 });
         }
@@ -356,10 +355,8 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhereHas('user', function ($userquery) use ($search) {
                             $userquery->where('firstname', 'like', '%' . $search . '%');
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
-                        })
-                        ->orWhere('sender', 'like', '%' . $search . '%')
-                        ->orWhere('receiver', 'like', '%' . $search . '%')
-                        ->orWhere('amount', 'like', '%' . $search . '%');
+                            $userquery->orWhere('phone', 'like', '%' . $search . '%');
+                        });
                 });
         }
 

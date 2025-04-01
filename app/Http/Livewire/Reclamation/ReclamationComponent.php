@@ -43,10 +43,7 @@ class ReclamationComponent extends ModalComponent
         ];
     }
 
-    public function exported()
-    {
-        
-    }
+    public function exported() {}
 
     public function mount()
     {
@@ -172,14 +169,16 @@ class ReclamationComponent extends ModalComponent
             $reclamation->phone = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
             $reclamation->description = $this->description;
-            $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
-           
+            $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
+
             $reclamation->message_content = json_encode($data);
             $reclamation->statut = 'En attente';
             $reclamation->agribusiness_id = $this->purchase->user->agribusiness->id;
             $reclamation->save();
 
             $data['reference'] = $reclamation->reference;
+
+            $data['dateReclamation'] = date("d/m/Y H:i:s", strtotime($reclamation->created_at));
 
             $emailInitiator = $this->email;
 
@@ -189,7 +188,7 @@ class ReclamationComponent extends ModalComponent
             });
 
             Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
-                $message->to($emails, '')->subject('SETBC_RECLAMATION HISTORIQUE DES ACHATS '.$data['reference'].' : '. $data["objet"]);
+                $message->to($emails, '')->subject('SETBC_RECLAMATION HISTORIQUE DES ACHATS ' . $data['reference'] . ' : ' . $data["objet"]);
 
                 // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
                 Log::info("attachement location");
@@ -197,7 +196,6 @@ class ReclamationComponent extends ModalComponent
                 if (file_exists($file)) {
                     Log::info("image link: " . public_path() . "/storage/" . $file);
                     $message->attach($file);
-
                 }
             });
 
@@ -209,7 +207,7 @@ class ReclamationComponent extends ModalComponent
                 'width' => '700'
             ]);
         } catch (\Exception $e) {
-           
+            dd($e);
             $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
         } finally {
             $this->loading = false;
@@ -218,7 +216,6 @@ class ReclamationComponent extends ModalComponent
 
 
         $this->closeModal();
-
     }
 
 
