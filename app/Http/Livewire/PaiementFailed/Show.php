@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\PaiementFailed;
 
 use App\Models\PaiementFailed;
+use App\Models\Purchase;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use LivewireUI\Modal\ModalComponent;
 
@@ -12,9 +13,11 @@ class Show extends ModalComponent
 
     public $paiementFailed;
 
-    public function mount(PaiementFailed $paiementFailed)
+    public function mount($paiementFailed)
     {
-        $this->paiementFailed = $paiementFailed;
+        $purchase = Purchase::find($paiementFailed);
+
+        $this->paiementFailed = $purchase->paiementFaileds->first();
     }
 
     public function render()
