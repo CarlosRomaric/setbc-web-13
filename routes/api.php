@@ -31,7 +31,7 @@ use App\Http\Controllers\API\SimboxController;
 use App\Http\Controllers\API\StatsController;
 use App\Http\Controllers\API\WebhookController;
 use Illuminate\Http\Request;
-use Mail;
+//use Mail;
 
 use App\Models\AgribusinessSign;
 use Illuminate\Support\Facades\Route;
@@ -106,14 +106,14 @@ Route::prefix('v1/')->group(function () {
     Route::post('/webhook', [WebhookController::class, 'index']);
 
     Route::get('purchases', [PurchaseController::class, 'index']);
-    Route::middleware('custom_rate_limiter_sync')->post('purchase/store', [PurchaseController::class, 'store']);//TOMIGRATE
+    Route::middleware('custom_rate_limiter_sync')->post('purchase/store', [PurchaseController::class, 'store']); //TOMIGRATE
     Route::post('/purchase', [PurchaseController::class, 'update']);
     Route::middleware('custom_rate_limiter_dv')->post('depotvente/store', [DepotventeController::class, 'store']);
     Route::post('depotvente/sms', [DepotventeController::class, 'storeFromSms']);
     Route::get('depotvente/limite', [DepotventeController::class, 'limite']);
     Route::get('depotvente', [DepotventeController::class, 'index']);
 
-    Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']);//TOMIGRATE
+    Route::middleware('custom_rate_limiter_sync')->post('purchase/sms/store', [PurchaseController::class, 'storeFromSms']); //TOMIGRATE
     Route::post('purchase/store-verified', [PurchaseController::class, 'storeVerified']);
     Route::get('purchase/{code}', [PurchaseController::class, 'findByCode']);
     Route::get('purchase/{code}/remove', [PurchaseController::class, 'removeByCode']);
@@ -121,7 +121,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('purchase-item/{code}/{storage}/status', [PurchaseItemController::class, 'status']);
     Route::get('purchase-items', [PurchaseItemController::class, 'archive']);
 
-    Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']);//TOMIGRATE
+    Route::middleware('custom_rate_limiter')->post('payment-offline-purchase', [PurchaseSmsController::class, 'store']); //TOMIGRATE
 
     Route::get('demandes-chargements', [ChargementController::class, 'index']);
     Route::post('demandes-chargements/store', [ChargementController::class, 'store']); //TOMIGRATE
@@ -211,7 +211,6 @@ Route::prefix('v1/')->group(function () {
                 Mail::send('emails.others.dateTimeNonSync', ["data" => $data], function ($message) use ($data, $emails) {
                     $message->to($emails, '')->subject("Date et heure du TPE non synchronisées");
                 });
-
             }
         }
 
@@ -222,4 +221,3 @@ Route::prefix('v1/')->group(function () {
         ]);
     });
 });
-
