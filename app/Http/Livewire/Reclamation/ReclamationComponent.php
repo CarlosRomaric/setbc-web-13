@@ -207,7 +207,7 @@ class ReclamationComponent extends ModalComponent
                 'width' => '700'
             ]);
         } catch (\Exception $e) {
-            dd($e);
+            //dd($e);
             $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
         } finally {
             $this->loading = false;
