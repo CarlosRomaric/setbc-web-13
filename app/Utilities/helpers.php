@@ -14,7 +14,8 @@ if (!function_exists('date_format_fr')) {
      * @param $date
      * @return string
      */
-    function date_format_fr($date) {
+    function date_format_fr($date)
+    {
         if (is_null($date)) {
             return null;
         }
@@ -27,39 +28,35 @@ if (!function_exists('checkCustomerExistsPush')) {
      * @param $date
      * @return string
      */
-    function checkCustomerExistsPush($number) {
-        $number = str_replace(" ","",$number);
+    function checkCustomerExistsPush($number)
+    {
+        $number = str_replace(" ", "", $number);
         //check if phone number exists in agribusiness sign
         $agribusiness_sign = AgribusinessSign::wherePhone($number)->get()->first();
-        if(!is_null($agribusiness_sign))
-        {
+        if (!is_null($agribusiness_sign)) {
             return true;
         }
 
-        $agribusiness_sign = AgribusinessSign::where('phone_pca',$number)->get()->first();
-        if(!is_null($agribusiness_sign))
-        {
+        $agribusiness_sign = AgribusinessSign::where('phone_pca', $number)->get()->first();
+        if (!is_null($agribusiness_sign)) {
             return true;
         }
 
         //check if phone number exits in deleguate save
         $delegue_save = DelegueSave::wherePhone($number)->get()->first();
-        if(!is_null($delegue_save))
-        {
+        if (!is_null($delegue_save)) {
             return true;
         }
 
         //check if phone number exits in agribuiness
         $agribusiness = Agribusiness::wherePhone($number)->get()->first();
-        if(!is_null($agribusiness))
-        {
+        if (!is_null($agribusiness)) {
             return true;
         }
 
         //check if phone number exits in users
         $user = User::wherePhone($number)->get()->first();
-        if(!is_null($user))
-        {
+        if (!is_null($user)) {
             return true;
         }
 
@@ -67,15 +64,15 @@ if (!function_exists('checkCustomerExistsPush')) {
         $password = config('panelys-push.password');
 
 
-        $url = config('panelys-push.host')."/api/users/signin";
+        $url = config('panelys-push.host') . "/api/users/signin";
 
         $headers = [
-        "Content-Type"=>"application/json",
+            "Content-Type" => "application/json",
         ];
 
         $data = [
-            "username"=>"$username",
-            "password"=>"$password"
+            "username" => "$username",
+            "password" => "$password"
         ];
 
         $resp = Http::withHeaders($headers)->post($url, $data);
@@ -83,11 +80,11 @@ if (!function_exists('checkCustomerExistsPush')) {
         $token = json_decode($resp)->access_token;
 
 
-        $number = "+225".$number;
-        $url = config('panelys-push.host')."/api/checkCustomer/".$number;
+        $number = "+225" . $number;
+        $url = config('panelys-push.host') . "/api/checkCustomer/" . $number;
         $headers = [
-            "Authorization"=> "Bearer ".$token,
-            "Content-Type"=> "application/json",
+            "Authorization" => "Bearer " . $token,
+            "Content-Type" => "application/json",
         ];
 
         $response = Http::withHeaders($headers)->get($url);
@@ -102,16 +99,13 @@ if (!function_exists('checkCustomerExistsPush')) {
             // Handle the error appropriately
             return false;
         }
-
-
-
-
     }
 }
 
 
 if (!function_exists('formatNumberWithThousandSeparator')) {
-    function formatNumberWithThousandSeparator($number) {
+    function formatNumberWithThousandSeparator($number)
+    {
         return number_format($number, 2, ',', ' ');
     }
 }
@@ -121,7 +115,8 @@ if (!function_exists('custom_date')) {
      * @param $date
      * @return string
      */
-    function custom_date($date) {
+    function custom_date($date)
+    {
         if (is_null($date)) {
             return null;
         }
@@ -134,7 +129,8 @@ if (!function_exists('is_date_valid')) {
      * @param $date
      * @return boolean
      */
-    function is_date_valid($date) {
+    function is_date_valid($date)
+    {
         try {
             Carbon::parse($date);
             return true;
@@ -144,12 +140,13 @@ if (!function_exists('is_date_valid')) {
     }
 }
 
-if ( ! function_exists('remove_telephone_code')) {
+if (! function_exists('remove_telephone_code')) {
     /**
      * @param $number
      * @return boolean
      */
-    function remove_telephone_code($number) {
+    function remove_telephone_code($number)
+    {
         foreach (['+225'] as $code) {
             if (strncmp($number, $code, strlen($code)) === 0) {
                 return $this->str_replace_first($code, "", $number);
@@ -164,8 +161,22 @@ if (!function_exists('format_amount')) {
      * @param $amount
      * @return string
      */
-    function format_amount($amount) {
-        return number_format($amount,0, '.', ' ');
+    function format_amount($amount)
+    {
+        return number_format($amount, 0, '.', ' ');
+        //return number_format((float) $amount, 0, '.', ' ');
+    }
+}
+
+if (!function_exists('my_format_amount')) {
+    /**
+     * @param $amount
+     * @return string
+     */
+    function my_format_amount($amount)
+    {
+        //return number_format($amount, 0, '.', ' ');
+        return number_format((float) $amount, 0, '.', ' ');
     }
 }
 
@@ -174,7 +185,8 @@ if (!function_exists('format_double')) {
      * @param $amount
      * @return string
      */
-    function format_double($amount) {
+    function format_double($amount)
+    {
         return $amount;
     }
 }
@@ -185,7 +197,8 @@ if (!function_exists('date_format_fr')) {
      * @param $date
      * @return string
      */
-    function date_format_fr($date) {
+    function date_format_fr($date)
+    {
         if (is_null($date)) {
             return null;
         }
@@ -200,7 +213,8 @@ if (!function_exists('custom_date_format')) {
      * @param $date
      * @return string
      */
-    function custom_date_format($from, $to, $date) {
+    function custom_date_format($from, $to, $date)
+    {
         if (is_null($date)) {
             return null;
         }
@@ -225,7 +239,8 @@ if (!function_exists('sessionFlash')) {
 }
 
 if (!function_exists('storeBase64ToImage')) {
-    function storeBase64ToImage($base64Image) {
+    function storeBase64ToImage($base64Image)
+    {
 
         // data:image/jpeg;base64, data:image/png;base64, Si l'image debut avec ceci alors on a besoin du code en commentaire
 
@@ -241,11 +256,12 @@ if (!function_exists('storeBase64ToImage')) {
     }
 }
 
-if(!function_exists('formatPhoneNumber')){
-    function formatPhoneNumber($phoneNumber) {
+if (!function_exists('formatPhoneNumber')) {
+    function formatPhoneNumber($phoneNumber)
+    {
         // Remove any non-numeric characters
         $cleaned = preg_replace('/[^0-9]/', '', $phoneNumber);
-    
+
         // Remove country code if present
         if (strpos($cleaned, '00225') === 0) {
             $cleaned = substr($cleaned, 5);
@@ -256,10 +272,11 @@ if(!function_exists('formatPhoneNumber')){
         } elseif (strpos($cleaned, '00225') === 0) {
             $cleaned = substr($cleaned, 5);
         }
-    
+
         // Ensure the remaining number is exactly 10 digits
         if (strlen($cleaned) == 10) {
-            return sprintf("%s %s %s %s %s",
+            return sprintf(
+                "%s %s %s %s %s",
                 substr($cleaned, 0, 2),
                 substr($cleaned, 2, 2),
                 substr($cleaned, 4, 2),
@@ -267,7 +284,7 @@ if(!function_exists('formatPhoneNumber')){
                 substr($cleaned, 8, 2)
             );
         }
-    
+
         return $phoneNumber; // Return the original number if it doesn't have 10 digits
     }
 }
