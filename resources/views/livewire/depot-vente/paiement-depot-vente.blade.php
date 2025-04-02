@@ -321,7 +321,10 @@
      @endif
 
      @if($step === 4)
-     <?php $cashAmount = $amountTotal; ?>
+     <?php
+        $cashAmount = $amountTotal;
+        $cardAmount = 0;
+     ?>
      <div
      x-data="{
          cashAmountRaw: '{{ format_amount($cashAmount) }}',
