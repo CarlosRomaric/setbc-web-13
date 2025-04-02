@@ -234,7 +234,7 @@
         cardAmountRaw: '{{ format_amount($amountTotal ?? 0) }}',
         totalAmount: {{ $amountTotal ?? 0 }},
         cashAmount: 0,
-        maxCardAmount: 2000000,
+        maxCardAmount: {{ $maxCardAmount ?? 0 }},
         minCardAmount: {{ $amountTotal * 0.5 }},
 
         init() {
@@ -323,6 +323,7 @@
      @if($step === 4)
      <?php
         $cashAmount = $amountTotal;
+
         $cardAmount = 0;
      ?>
      <div
@@ -346,6 +347,7 @@
      }"
      x-init="updateCashAmount('{{ format_amount($cashAmount ?? 0) }}')"
  >
+
      <div class="w-full my-3 gray-400">
          <div class="flex flex-col md:flex-row">
              <div class="w-full px-3 mb-6 md:w-1/2 md:mb-0">
