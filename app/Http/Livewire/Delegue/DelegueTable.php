@@ -44,13 +44,9 @@ class DelegueTable extends DataTableComponent
     {
         return [
             'start_date' => Filter::make('Date de début')
-                ->date([
-
-                ]),
+                ->date([]),
             'end_date' => Filter::make('Date de fin')
-                ->date([
-
-                ])
+                ->date([])
         ];
     }
 
@@ -59,10 +55,8 @@ class DelegueTable extends DataTableComponent
     {
 
         $userId = auth()->user()->id;
-        
+
         $this->emit('openModal', 'delegue.delegue-excel', ['userId' => $userId]);
-
-
     }
 
     public function getDataForExcel()
@@ -107,7 +101,6 @@ class DelegueTable extends DataTableComponent
 
                 ];
             }
-
         }
         return $data;
     }
@@ -122,7 +115,6 @@ class DelegueTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -147,7 +139,7 @@ class DelegueTable extends DataTableComponent
                     ->format(function ($value, $column, $row) {
                         return view('backend.user.phone-splitter', compact('row'));
                     }),
-                Column::make('Coopérative', )
+                Column::make('Coopérative',)
                     ->format(function ($value, $column, $row) {
 
                         return !is_null($row->agribusiness) ? $row->agribusiness->sigle : '';
@@ -162,7 +154,6 @@ class DelegueTable extends DataTableComponent
                                 return $t + $item->weight;
                             }, 0));
                         }, 0);
-
                     }),
 
                 Column::make('Actions', 'id')
@@ -183,7 +174,7 @@ class DelegueTable extends DataTableComponent
 
                         if (Gate::check('DELEGUE EDITION')) {
                             $nameOne = "Modifier";
-                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row','nameSix', 'linkSix'));
+                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row', 'nameSix', 'linkSix'));
                         }
                         return null;
                     })
@@ -236,7 +227,6 @@ class DelegueTable extends DataTableComponent
                         }
 
                         return view('backend.actions.html', compact('data'));
-
                     }),
 
                 Column::make('Qte achetée (Kg)')
@@ -287,18 +277,17 @@ class DelegueTable extends DataTableComponent
                             $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                             $linkThree = route('backend.users.status', ['user' => $value]);
                             $nameOne = "Modifier";
-                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFor', 'nameFive', 'linkFor', 'linkFive', 'row', 'nameSix', 'linkSix'));
+                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFor', 'nameFive', 'linkFor', 'linkFive', 'row'));
                         }
                         return null;
                     })
             ];
-
         }
     }
 
     public function query(): Builder
     {
-        
+
         $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
 
         if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "AUTRES") {
@@ -326,8 +315,6 @@ class DelegueTable extends DataTableComponent
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
                     $query->whereDate('created_at', '<=', $endDate);
                 });
-            
-
         }
 
         if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR") {
@@ -349,48 +336,45 @@ class DelegueTable extends DataTableComponent
                             ->orWhere('phone', 'like', '%' . $search . '%')
                             ->orWhere('username', 'like', '%' . $search . '%');
                     });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });;
+        }
 
+        if (auth()->user()->type == "DELEGATION") {
+            $delegation = auth()->user()->delegation->identifier;
+            $departements = Departement::where('delegation_id', $delegation)->pluck('name');
+            //dd(auth()->user()->delegation_id);
+            $delegue =  User::query()
+                ->where('type', '=', 'DELEGUE')
+                ->with('agribusiness')
+                ->whereIn('departement', $departements)
+                ->orderByDesc('created_at')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('type', '=', 'DELEGUE');  // Ajout de cette condition pour filtrer par type
+                        $subquery->where('reference', 'like', '%' . $search . '%');
+                        $subquery->orWhere('lastname', 'like', '%' . $search . '%');
+                        $subquery->orWhere('firstname', 'like', '%' . $search . '%');
+                        $subquery->orWhere('email', 'like', '%' . $search . '%');
+                        $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
+                            $query->where('sigle', 'like', '%' . $search . '%');
+                        });
+                        $subquery->orWhere('phone', 'like', '%' . $search . '%');
+                        $subquery->orWhere('username', 'like', '%' . $search . '%');
+                    });
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
                 })
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
                     $query->whereDate('created_at', '<=', $endDate);
                 });
-            ;
-        }
 
-        if(auth()->user()->type == "DELEGATION"){
-            $delegation = auth()->user()->delegation->identifier; 
-            $departements = Departement::where('delegation_id', $delegation)->pluck('name');
-            //dd(auth()->user()->delegation_id);
-            $delegue =  User::query()
-            ->where('type', '=', 'DELEGUE')
-            ->with('agribusiness')
-            ->whereIn('departement', $departements)
-            ->orderByDesc('created_at')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where(function ($subquery) use ($search) {
-                    $subquery->where('type', '=', 'DELEGUE');  // Ajout de cette condition pour filtrer par type
-                    $subquery->where('reference', 'like', '%' . $search . '%');
-                    $subquery->orWhere('lastname', 'like', '%' . $search . '%');
-                    $subquery->orWhere('firstname', 'like', '%' . $search . '%');
-                    $subquery->orWhere('email', 'like', '%' . $search . '%');
-                    $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
-                        $query->where('sigle', 'like', '%' . $search . '%');
-                    });
-                    $subquery->orWhere('phone', 'like', '%' . $search . '%');
-                    $subquery->orWhere('username', 'like', '%' . $search . '%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-           
             return $delegue;
         }
-
     }
 
     // public function filters(): array

@@ -35,13 +35,9 @@ class UserTable extends DataTableComponent
     {
         return [
             'start_date' => Filter::make('Date de début')
-                ->date([
-
-                ]),
+                ->date([]),
             'end_date' => Filter::make('Date de fin')
-                ->date([
-
-                ])
+                ->date([])
         ];
     }
 
@@ -103,7 +99,6 @@ class UserTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -142,6 +137,8 @@ class UserTable extends DataTableComponent
                         $linkTwo = "";
                         $nameThree = "";
                         $linkThree = "";
+                        $nameFour = "";
+                        $linkFour = "";
 
                         if (Gate::check('USER EDITION')) {
                             $nameOne = "Modifier";
@@ -152,8 +149,10 @@ class UserTable extends DataTableComponent
                             $nameTwo = '';
                             $linkTwo = route('backend.users.role.create', ['user' => $value]);
                         }
+                        $nameFour = "Reclamation";
+                        $linkFour =  "user.user-reclamation";
 
-                        return view('backend.user.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                        return view('backend.user.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameFour', 'linkFour', 'row'));
                     }
                     return null;
                 })
@@ -165,8 +164,8 @@ class UserTable extends DataTableComponent
         if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
             return User::query()
                 ->orderByDesc('created_at')
-                //->where('agribusiness_id','=',auth()->user()->agribusiness_id)
-                ->where('username_panelys', '=', auth()->user()->username_panelys)
+                ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+                //->where('username_panelys', '=', auth()->user()->username_panelys)
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->retrievingByType();
                     $query->where(function ($subquery) use ($search) {
@@ -179,7 +178,6 @@ class UserTable extends DataTableComponent
                             $q->where('name', 'like', '%' . $search . '%');
                         });
                     });
-
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
                 })
@@ -254,7 +252,5 @@ class UserTable extends DataTableComponent
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
             });
-
-
     }
 }

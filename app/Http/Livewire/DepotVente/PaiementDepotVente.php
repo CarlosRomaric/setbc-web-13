@@ -9,6 +9,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Panelys\Push\Facades\Push as PanelysPush;
 use Exception;
 use Log;
+use Symfony\Polyfill\Intl\Idn\Info;
 
 class PaiementDepotVente extends ModalComponent
 {
@@ -17,7 +18,11 @@ class PaiementDepotVente extends ModalComponent
     public $depotvente;
     public $amount_carte;
     public $soldeAgribusiness;
-    public $amountTotal, $cashAmount, $cardAmount, $percentMinCash, $amountMinCard, $amountMaxCard;
+    public $cardAmount = 0;  // Initialisation explicite
+    public $cashAmount = 0;  // Initialisation explicite
+    public $amountTotal = 0; // Assure-toi que c'est bien défini avant le rendu
+    public $amountMaxCard = 2000000; // Valeur par défaut
+    public $percentMinCash, $amountMinCard, $visibleAmountCard;
     public $year;
     public $user;
     public $posId;
@@ -25,18 +30,23 @@ class PaiementDepotVente extends ModalComponent
     public $visibleAmountToEnter = 0;
     public $errorReason;
     public $step = 1;
+    public $cardAmountFormatted = '';
+    public $cashAmountFormatted = '';
+    protected $listeners = ['updateAmounts'];
 
     public function rules()
     {
         return [
-            "cashAmount" => "required",
+            "cashAmount" => [
+                "required_if:step,3"
+            ],
             "cardAmount" => [
                 "required",
                 function ($attribute, $value, $fail) {
                     $value = str_replace(' ', '', $value);
 
                     if ($value < ($this->amountMinCard)) {
-                        return $fail('Le montant minimum à régler sur la carte doit être de ' . format_amount($this->amountMinCard) . ' FCFA');
+                        return $fail('Attention, vous devez régler au moins ' . format_amount($this->amountMinCard) . ' FCFA  sur la carte du producteur. Modifiez le montant à régler sur la carte.');
                     }
 
                     if ($value > ($this->amountMaxCard)) {
@@ -55,16 +65,29 @@ class PaiementDepotVente extends ModalComponent
         ];
     }
 
+    public function updateAmounts($amounts)
+    {
+        $this->cardAmount = $amounts['cardAmount'];
+        $this->cashAmount = $amounts['cashAmount'];
+    }
+
     public function mount(Depotvente $depotvente)
     {
         $this->depotvente = $depotvente;
         $this->amount_carte = 0;
-        $this->cardAmount = format_amount($this->depotvente->purchase->purchaseItems->reduce(function ($total, $item) {
-            return $total + $item->amount;
-        }));
-        $this->amountMinCard = 10000;
+        $this->amountTotal = $this->depotvente->purchase->purchaseItems->sum('amount');
+        $this->cardAmount = $this->amountTotal;
+
+        $this->amountMinCard = $this->amountTotal * 0.5;
         $this->amountMaxCard = 2000000;
         $this->posId = auth()->user()->agribusiness->pos_id;
+    }
+
+    // Nouvelle méthode pour formater les montants
+    public function amountsUpdated($amounts)
+    {
+        $this->cardAmount = $amounts['cardAmount'];
+        $this->cashAmount = $amounts['cashAmount'];
     }
 
     public function getListeners()
@@ -134,19 +157,84 @@ class PaiementDepotVente extends ModalComponent
         }
     }
 
-    public function cancelled()
+
+
+    public function cancelled() {}
+
+    public function setStep($newStep)
     {
+        $this->step = $newStep;
     }
 
-    public function nextStep()
+
+
+    public function paiementTotal()
     {
-        $this->step++;
+        $this->setStep($this->determineStep());
+        $this->cardAmount = $this->amountTotal; // Paiement total → tout sur la carte
+        $this->cashAmount = 0; // Pas d'espèces
+
+    }
+
+    public function paiementMixte()
+    {
+        $this->setStep($this->determineStep(3));
+        // Si KYC permet un paiement partiel par carte
+
+
+        $this->cardAmount = min($this->amountTotal, $this->amountMaxCard); // Le max possible sur carte
+        $this->cashAmount = max($this->amountTotal - $this->cardAmount, 0); // Le reste en espèces
+
+    }
+
+    public function paiementCash()
+    {
+        $this->setStep(4);
+        if ($this->cashAmount === null || $this->cashAmount === 0) {
+            $this->cashAmount = $this->amountTotal;
+        }
+    }
+
+    private function determineStep($defaultStep = 2)
+    {
+        $kyc = $this->depotvente->farmer->kyc ?? null;
+
+        $messages = [
+            '-1' => "La carte du producteur n'est pas activée. Le paiement sera effectué en espèces.",
+            '0'  => "La carte du producteur est limitée à 200 000 FCFA.",
+            '1'  => "La carte du producteur est limitée à 2 000 000 FCFA.",
+            null => "La carte du producteur est limitée à 2 000 000 FCFA."
+        ];
+
+        $limits = [
+            '-1' => null,
+            '0'  => 200000,
+            '1'  => 2000000,
+            null => 2000000
+        ];
+
+        if (isset($messages[$kyc])) {
+            $this->alert('warning', $messages[$kyc], ['timer' => 5000]);
+        }
+
+        $this->amountMaxCard = $limits[$kyc] ?? null;
+
+        if ($kyc == "-1") {
+            // **Cas KYC interdit → Tout en cash**
+            $this->cashAmount = $this->amountTotal; // Assurez-vous qu'il est bien défini
+            $this->cardAmount = $this->amountTotal;
+
+
+            return 4;
+        }
+        return $defaultStep;
     }
 
     public function prevStep()
     {
-        $this->step--;
+        $this->step = 1;
     }
+
 
     public function save()
     {

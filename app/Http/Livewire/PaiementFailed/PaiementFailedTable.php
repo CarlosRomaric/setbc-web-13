@@ -84,7 +84,7 @@ class PaiementFailedTable extends DataTableComponent
             }
 
             $data[] = [
-                //'Date' => date_format_fr($row->created_at),  
+                //'Date' => date_format_fr($row->created_at),
                 'Date' => date('d-m-Y H:i:s', strtotime($row->created_at)),
                 'Reference' => $row->reference,
                 'Mode de paiement' => $row->type . ' ' . $status,
@@ -103,13 +103,9 @@ class PaiementFailedTable extends DataTableComponent
     {
         return [
             'start_date' => Filter::make('Date de début')
-                ->date([
-
-                ]),
+                ->date([]),
             'end_date' => Filter::make('Date de fin')
-                ->date([
-
-                ])
+                ->date([])
         ];
     }
 
@@ -129,7 +125,6 @@ class PaiementFailedTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -154,10 +149,10 @@ class PaiementFailedTable extends DataTableComponent
                         ->format(function ($value, $column, $row) {
                             return view('backend.paiement-failed.payment-type', compact('row'));
                         }),
-                    Column::make('Numero Delegue', 'sender')
+                    Column::make('Numero Delegue')
                         ->format(function ($value, $column, $row) {
 
-                            $numeroTelephone = $row->sender;
+                            $numeroTelephone = $row->user->phone;
                             if (substr($numeroTelephone, 0, 3) === "225") {
                                 $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
                             }
@@ -169,9 +164,9 @@ class PaiementFailedTable extends DataTableComponent
                             return $numeroTelephoneFormate;
                         })->addClass('text-red-500'),
 
-                    Column::make('Numéro Producteur', 'receiver')
+                    Column::make('Numéro Producteur')
                         ->format(function ($value, $column, $row) {
-                            $numeroTelephone = $row->receiver;
+                            $numeroTelephone = $row->farmer->phone;
                             if (substr($numeroTelephone, 0, 3) === "225") {
                                 $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
                             }
@@ -184,7 +179,7 @@ class PaiementFailedTable extends DataTableComponent
                         }),
                     Column::make('Montant (FCFA)')
                         ->format(function ($value, $column, $row) {
-                            return format_amount($row->amount);
+                            return format_amount($row->purchaseItems->sum('amount'));
                         }),
                     Column::make('Effectué par:')
                         ->format(function ($value, $column, $row) {
@@ -216,7 +211,7 @@ class PaiementFailedTable extends DataTableComponent
                     Column::make('Numero Delegue', 'sender')
                         ->format(function ($value, $column, $row) {
 
-                            $numeroTelephone = $row->sender;
+                            $numeroTelephone = $row->user->phone;
                             if (substr($numeroTelephone, 0, 3) === "225") {
                                 $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
                             }
@@ -228,9 +223,9 @@ class PaiementFailedTable extends DataTableComponent
                             return $numeroTelephoneFormate;
                         })->addClass('text-red-500'),
 
-                    Column::make('Numéro Producteur', 'receiver')
+                    Column::make('Numéro Producteur')
                         ->format(function ($value, $column, $row) {
-                            $numeroTelephone = $row->receiver;
+                            $numeroTelephone = $row->farmer->phone;
                             if (substr($numeroTelephone, 0, 3) === "225") {
                                 $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
                             }
@@ -266,14 +261,11 @@ class PaiementFailedTable extends DataTableComponent
 
                 break;
         }
-
-
-
     }
     /*
        public function query(): Builder
        {
-           
+
            $searchType = $this->getFilter('type');
            $query = PaiementFailed::query()
                        ->where('status','IMPAYE')
@@ -288,7 +280,7 @@ class PaiementFailedTable extends DataTableComponent
                            ->orWhere('sender','like','%'.$search.'%')
                            ->orWhere('receiver','like','%'.$search.'%')
                            ->orWhere('amount','like','%'.$search.'%');
-                          
+
                        })->when($this->getFilter('start_date'), function ($query, $startDate) {
                            $query->whereDate('created_at', '>=', $startDate);
                        })->when($this->getFilter('end_date'), function ($query, $endDate) {
@@ -296,7 +288,7 @@ class PaiementFailedTable extends DataTableComponent
                        })
 
                        ->fromAgribusinessAndBuyer();
-    
+
                        if($this->selectedPayementMethod !=='tout'){
                            if($this->selectedPayementMethod == 'en ligne'){
                              $query->where('type','ONLINE');
@@ -304,8 +296,8 @@ class PaiementFailedTable extends DataTableComponent
                              $query->where('type','OFFLINE');
                            }
                          }
-          
-    
+
+
            return $query;
        }
    */
@@ -316,7 +308,7 @@ class PaiementFailedTable extends DataTableComponent
 
         if ($user->type == "AUTRES" || $user->type == "CONSEIL") {
             $searchType = $this->getFilter('type');
-            $query = PaiementFailed::query()
+            $query = Purchase::query()
                 ->where('status', 'IMPAYE')
                 ->orderByDesc('created_at')
                 ->with('user')
@@ -325,10 +317,8 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhereHas('user', function ($userquery) use ($search) {
                             $userquery->where('firstname', 'like', '%' . $search . '%');
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
-                        })
-                        ->orWhere('sender', 'like', '%' . $search . '%')
-                        ->orWhere('receiver', 'like', '%' . $search . '%')
-                        ->orWhere('amount', 'like', '%' . $search . '%');
+                            $userquery->orWhere('phone', 'like', '%' . $search . '%');
+                        });
                 });
         }
 
@@ -346,10 +336,8 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhereHas('user', function ($userquery) use ($search) {
                             $userquery->where('firstname', 'like', '%' . $search . '%');
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
-                        })
-                        ->orWhere('sender', 'like', '%' . $search . '%')
-                        ->orWhere('receiver', 'like', '%' . $search . '%')
-                        ->orWhere('amount', 'like', '%' . $search . '%');
+                            $userquery->orWhere('phone', 'like', '%' . $search . '%');
+                        });
                 });
         }
 
@@ -367,12 +355,9 @@ class PaiementFailedTable extends DataTableComponent
                         ->orWhereHas('user', function ($userquery) use ($search) {
                             $userquery->where('firstname', 'like', '%' . $search . '%');
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
-                        })
-                        ->orWhere('sender', 'like', '%' . $search . '%')
-                        ->orWhere('receiver', 'like', '%' . $search . '%')
-                        ->orWhere('amount', 'like', '%' . $search . '%');
+                            $userquery->orWhere('phone', 'like', '%' . $search . '%');
+                        });
                 });
-
         }
 
 
