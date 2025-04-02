@@ -52,24 +52,24 @@ class UserReclamation extends ModalComponent
         $this->loading = true;
 
         $data = [
-            'objet'=> $this->typeReclamation,
+            'objet' => $this->typeReclamation,
             'matriculeUser' => $this->matriculeUser,
             'userFullname' => $this->userFullname,
-            'contactUser' => str_replace(' ','',$this->contactUser),
+            'contactUser' => str_replace(' ', '', $this->contactUser),
             'cooperative' => $this->cooperative,
             'matriculeCooperative' => $this->matriculeCooperative,
             'fullname' => $this->fullname,
             'email' => $this->email,
-            'contact' => str_replace(' ','',$this->contact),
+            'contact' => str_replace(' ', '', $this->contact),
             'description' => $this->description,
             'pieceJointe' => $this->pieceJointe,
-            'delegation'  =>$this->delegation
+            'delegation'  => $this->delegation
         ];
 
-        if($this->pieceJointe){
+        if ($this->pieceJointe) {
             $stored  = $this->pieceJointe->store('pj', 'public');
             $file = storage_path('app/public/' . $stored);
-        }else{
+        } else {
             $file = null;
         }
 
@@ -77,25 +77,30 @@ class UserReclamation extends ModalComponent
 
         try {
 
-             //enregistrement de la reclamationdans la table reclamation 
-             $reclamation = new Reclamation();
-             $firstPrefix = random_int(100, 999);
-             $secondPrefix = random_int(100, 999);
-             $reclamation->canal = 'Administration';
-             $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
-             $reclamation->initiator = $this->fullname;
-             $reclamation->email = $this->email;
-             $reclamation->phone = $this->contact;
-             $reclamation->reclamation_type = $this->typeReclamation;
-             $reclamation->description = $this->description;
-             $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
-            
-             $reclamation->message_content = json_encode($data);
-             $reclamation->statut = 'En attente';
-             $reclamation->agribusiness_id = $this->user->agribusiness->id;
-             $reclamation->save();
- 
-            
+            //enregistrement de la reclamationdans la table reclamation
+            $reclamation = new Reclamation();
+            $firstPrefix = random_int(100, 999);
+            $secondPrefix = random_int(100, 999);
+            $reclamation->canal = 'Administration';
+            $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
+            $reclamation->initiator = $this->fullname;
+            $reclamation->email = $this->email;
+            $reclamation->phone = $this->contact;
+            $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->description = $this->description;
+            $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
+
+            $reclamation->message_content = json_encode($data);
+            $reclamation->statut = 'En attente';
+            $reclamation->agribusiness_id = $this->user->agribusiness->id;
+            $reclamation->save();
+
+            $data['reference'] = $reclamation->reference;
+
+            $data['dateReclamation'] = date("d/m/Y H:i:s", strtotime($reclamation->created_at));
+
+            $emailInitiator = $this->email;
+
 
             $emailInitiator = $this->email;
 
@@ -106,9 +111,9 @@ class UserReclamation extends ModalComponent
 
             Mail::send('backend.reclamation.user-mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
                 $message->to($emails, '')
-                    ->subject('SETBC_RECLAMATION UTILISATEUR '. $data['reference'].' : '. $data["objet"]);
-                    Log::info("attachement location");
-                    Log::info($file);
+                    ->subject('SETBC_RECLAMATION UTILISATEUR ' . $data['reference'] . ' : ' . $data["objet"]);
+                Log::info("attachement location");
+                Log::info($file);
                 if (file_exists($file)) {
                     Log::info("image link: " . public_path() . "/pj/" . $file);
                     $message->attach($file);
@@ -121,11 +126,10 @@ class UserReclamation extends ModalComponent
                 'height' => '400',
                 'width' => '700'
             ]);
- 
         } catch (\Exception $e) {
-            
-             $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
-        }finally {
+            dd($e);
+            $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
+        } finally {
             $this->loading = false;
             $this->reset(['fullname', 'email', 'contact', 'typeReclamation', 'description', 'pieceJointe']);
         }
