@@ -11,16 +11,16 @@
 
         <x-slot name="content">
             <div class="grid gap-4 sm:grid-cols-2 sm:gap-6">
-                <div class="w-full px-3 mb-6 md:mb-0 col-span-2">
+                <div class="w-full col-span-2 px-3 mb-6 md:mb-0">
                     <p class="text-center">
-                    	{{ $paiementFailed->reason }}
+                    	{{ $paiementFailed->reason ?? 'Null' }}
                     </p>
                 </div>
             </div>
         </x-slot>
 
         <x-slot name="buttons">
-            <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
+            <span class="flex w-full mt-3 rounded-md shadow-sm sm:mt-0 sm:w-auto">
                 <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
                 {{ __('Annuler') }}
                 </button>

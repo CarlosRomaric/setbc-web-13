@@ -37,7 +37,7 @@
 
         @endif
 
-  {{--  --}}
+
 
         @if ($step === 2)
 
@@ -119,121 +119,123 @@
     </div>
         @endif
 
-        {{-- @if($step === 3)
-                <div
-                x-data="{
+        @if($step === 3)
+        <p class="font-semibold text-center text-red-500">Attention, vous devez régler au moins {{ format_amount($amountTotal*0.5) }} FCFA sur la carte</p>
+        <div
+        x-data="{
+            cardAmountRaw: '{{ format_amount($amountTotal ?? 0) }}',
+            totalAmount: {{ $amountTotal ?? 0 }},
+            cashAmount: 0,
+            maxCardAmount: {{ $amountMaxCard }},
 
-                  init() {
-                        // Réexécuter updateCashAmount() quand step change
-                        this.$watch('step', (newStep) => {
-                            if (newStep === 2 || newStep === 3) {
-                                this.updateCashAmount();
-                            }
-                        });
-                    },
-                    cardAmountRaw: '{{ format_amount($amountTotal ?? 0) }}',
-                    totalAmount: {{ $amountTotal ?? 0 }},
-                    cashAmount: 0,
-                    maxCardAmount: 2000000,
-                    formatNumber(value) {
-                        if (value === undefined || value === null || value === '') {
-                            return '0';
-                        } else {
-                            return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
-                        }
-                    },
-                    parseNumber(value) {
-                        return parseInt(value.replace(/\s/g, '')) || 0;
-                    },
-                    calculateCashAmount() {
-                        let cardAmount = this.parseNumber(this.cardAmountRaw);
-                        let result;
-                        if (this.totalAmount > this.maxCardAmount) {
-                            cardAmount = this.maxCardAmount;
-                            result = this.totalAmount - this.maxCardAmount;
-                        } else {
-                            cardAmount = this.totalAmount;
-                            result = 0;
-                        }
-                        this.cashAmount = result;
-                        this.cardAmountRaw = this.formatNumber(cardAmount);
-                        return this.formatNumber(result);
-                    },
-                    updateCashAmount() {
-                        let cardAmount = this.parseNumber(this.cardAmountRaw);
-                        if (cardAmount > this.maxCardAmount) {
-                            cardAmount = this.maxCardAmount;
-                        }
-                        this.cashAmount = this.totalAmount - cardAmount;
-                        this.cashAmount = Math.max(this.cashAmount, 0);
-                        this.cashAmount = this.formatNumber(this.cashAmount);
+             init() {
+                // Sauvegarde la valeur initiale au chargement
+                this.$wire.set('cardAmount', this.parseNumber(this.cardAmountRaw));
 
-                        // Inform Livewire about the updated cashAmount
-                        $wire.set('cashAmount', this.parseNumber(this.cashAmount));
-                        $wire.set('cardAmount', cardAmount); // Update Livewire property
-                    }
-                }"
-                >
+                // Synchronisation lors des changements
+                this.$watch('cardAmountRaw', (value) => {
+                    const amount = this.parseNumber(value);
+                    this.$wire.set('cardAmount', amount);
+                    this.cashAmount = this.formatNumber(Math.max(this.totalAmount - amount, 0));
+                });
+            },
 
-                    <div class="w-full my-3 gray-400">
-                        <p class="m-4 font-semibold text-red-500 end-6">Attention, vous devez régler au moins {{ format_amount($amountTotal*0.5) }} FCFA  sur la carte du producteur </p>
-                        <div class="flex flex-col md:flex-row">
-                            <div class="w-full px-3 mb-6 md:w-1/2 md:mb-0">
-                                <label for="" class="font-semibold end-6">Montant sur carte (FCFA)</label>
-                            </div>
-                            <div class="w-full px-3 mb-6 md:mb-0">
+            formatNumber(value) {
+                if (value === undefined || value === null || value === '') {
+                    return '0';
+                } else {
+                    return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+                }
+            },
+            parseNumber(value) {
+                return parseInt(value.replace(/\s/g, '')) || 0;
+            },
+            calculateCashAmount() {
+                let cardAmount = this.parseNumber(this.cardAmountRaw);
+                let result;
+                if (this.totalAmount > this.maxCardAmount) {
+                    cardAmount = this.maxCardAmount;
+                    result = this.totalAmount - this.maxCardAmount;
+                } else {
+                    cardAmount = this.totalAmount;
+                    result = 0;
+                }
+                this.cashAmount = result;
+                this.cardAmountRaw = this.formatNumber(cardAmount);
+                return this.formatNumber(result);
+            },
+            updateCashAmount() {
+                let cardAmount = this.parseNumber(this.cardAmountRaw);
+                if (cardAmount > this.maxCardAmount) {
+                    cardAmount = this.maxCardAmount;
+                }
+                this.cashAmount = this.totalAmount - cardAmount;
+                this.cashAmount = Math.max(this.cashAmount, 0);
+                this.cashAmount = this.formatNumber(this.cashAmount);
 
-                                <input
-
-                                    wire:model.lazy="cardAmount"
-                                    x-model="cardAmountRaw"
-                                    x-on:input="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
-                                    type="text"
-                                    autocomplete="off"
-                                    maxlength="11"
-                                    placeholder="Rentrez le montant à régler sur carte"
-                                    class="form-control {{ $step == 2 ? 'bg-gray-200' : '' }} border{{ $errors->has('cardAmount') ? ' border-red-500' : '' }} rounded w-full"
-                                    oninput="this.value = this.value.replace(/[^0-9\s]/g, '');"
-                                    {{ ( $soldeAgribusiness >= $amountTotal ) ? '' : '' }}
-                                    {{ $step == 2 ? 'disabled' : '' }}
-                                >
-                                @if($errors->has('cardAmount'))
-                                    <p class="text-sm text-red-500">{{ $errors->first('cardAmount') }}</p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="w-full my-3 gray-400">
-                        <div class="flex flex-col md:flex-row">
-                            <div class="w-full px-3 mb-6 md:w-1/2 md:mb-0">
-                                <label for="" class="font-semibold end-6">Montant en espèce (FCFA) </label>
-                            </div>
-                            <div class="w-full px-3 mb-6 md:mb-0">
-                                <input
-                                    type="text"
-                                    maxlength="11"
-                                    x-bind:value="cashAmount"
-                                    wire:model="cashAmount"
-                                    placeholder="Rentrez le montant en espèce"
-                                    class="form-control bg-gray-200 border{{ $errors->has('cashAmount') ? ' border-red-500' : '' }} rounded w-full"
-                                    oninput="this.value = this.value.replace(/[^0-9\s]/g, '');"
-                                    disabled
-                                >
-                                @if($errors->has('cashAmount'))
-                                    <p class="text-sm text-red-500">{{ $errors->first('cashAmount') }}</p>
-                                @endif
-                            </div>
-                        </div>
-                    </div>
+                // Inform Livewire about the updated cashAmount
+                $wire.set('cashAmount', this.parseNumber(this.cashAmount));
+                $wire.set('cardAmount', cardAmount); // Update Livewire property
+            }
+        }"
+    >
+        <div class="w-full my-3 gray-400">
+            <div class="flex flex-col md:flex-row">
+                <div class="w-full px-3 mb-6 md:w-1/2 md:mb-0">
+                    <label for="" class="font-semibold end-6">Montant sur carte (FCFA)</label>
                 </div>
-        @endif --}}
+                <div class="w-full px-3 mb-6 md:mb-0">
+                    <input
+                        wire:model.lazy="cardAmount"
+                        x-model="cardAmountRaw"
+                        x-on:input="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
+                        type="text"
+                        autocomplete="off"
+                        maxlength="11"
+                        placeholder="Rentrez le montant à régler sur carte"
+                        class="form-control border{{ $errors->has('cardAmount') ? ' border-red-500' : '' }} rounded w-full"
+                        oninput="this.value = this.value.replace(/[^0-9\s]/g, '');"
+                        {{ ( $soldeAgribusiness >= $amountTotal ) ? '' : '' }}
+                    >
+                    @if($errors->has('cardAmount'))
+                        <p class="text-sm text-red-500">{{ $errors->first('cardAmount') }}</p>
+                    @endif
+                </div>
+            </div>
+        </div>
 
-    @if($step === 3)
-        <div x-data="{
-        cardAmountRaw: '{{ format_amount($amountTotal ?? 0) }}',
+        <div class="w-full my-3 gray-400">
+            <div class="flex flex-col md:flex-row">
+                <div class="w-full px-3 mb-6 md:w-1/2 md:mb-0">
+                    <label for="" class="font-semibold end-6">Montant en espèce (FCFA)</label>
+                </div>
+                <div class="w-full px-3 mb-6 md:mb-0">
+                    <input
+                        type="text"
+                        maxlength="11"
+                        x-bind:value="cashAmount"
+                        wire:model="cashAmount"
+                        placeholder="Rentrez le montant en espèce"
+                        class="form-control bg-gray-200 border{{ $errors->has('cashAmount') ? ' border-red-500' : '' }} rounded w-full"
+                        oninput="this.value = this.value.replace(/[^0-9\s]/g, '');"
+                        disabled
+                    >
+                    @if($errors->has('cashAmount'))
+                        <p class="text-sm text-red-500">{{ $errors->first('cashAmount') }}</p>
+                    @endif
+                </div>
+            </div>
+        </div>
+    </div>
+        @endif
+
+
+     {{-- @if($step === 3)
+    <div x-data="{
+        cardAmountRaw: '{{ format_amount($cardAmount ?? $amountTotal ?? 0) }}',
         totalAmount: {{ $amountTotal ?? 0 }},
         cashAmount: 0,
+
         maxCardAmount: {{ $maxCardAmount ?? 0 }},
         minCardAmount: {{ $amountTotal * 0.5 }},
 
@@ -277,7 +279,8 @@
                         $wire.set('cashAmount', this.parseNumber(this.cashAmount));
                         $wire.set('cardAmount', cardAmount); // Update Livewire property
                     }
-        }">
+        }"
+        >
             <div class="w-full my-3 gray-400">
                 <p class="m-4 font-semibold text-red-500">
                     Attention, vous devez régler au moins {{ format_amount($amountTotal*0.5) }} FCFA sur la carte
@@ -320,6 +323,11 @@
         </div>
      @endif
 
+
+
+
+
+
      @if($step === 4)
      <?php
         $cashAmount = $amountTotal;
@@ -346,7 +354,7 @@
 
      }"
      x-init="updateCashAmount('{{ format_amount($cashAmount ?? 0) }}')"
- >
+     >
 
      <div class="w-full my-3 gray-400">
          <div class="flex flex-col md:flex-row">
@@ -370,10 +378,10 @@
              </div>
          </div>
      </div>
- </div>
+    </div>
 
 
-     @endif
+     @endif --}}
 
 
     </x-slot>
@@ -382,7 +390,7 @@
             @if($step > 1)
                 <span class="flex rounded-md shadow-sm sm:w-auto">
                     <button class="px-6 py-2 bg-green-500 btn-primary" wire:click="prevStep" type="button">
-                        <span>Rétour</span>
+                        <span>Retour</span>
                     </button>
                 </span>
             @endif
