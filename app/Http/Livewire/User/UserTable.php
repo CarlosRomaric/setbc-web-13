@@ -164,8 +164,8 @@ class UserTable extends DataTableComponent
         if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
             return User::query()
                 ->orderByDesc('created_at')
-                //->where('agribusiness_id','=',auth()->user()->agribusiness_id)
-                ->where('username_panelys', '=', auth()->user()->username_panelys)
+                ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+                //->where('username_panelys', '=', auth()->user()->username_panelys)
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->retrievingByType();
                     $query->where(function ($subquery) use ($search) {
