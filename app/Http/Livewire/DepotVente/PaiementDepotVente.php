@@ -41,16 +41,21 @@ class PaiementDepotVente extends ModalComponent
                 "required_if:step,3"
             ],
             "cardAmount" => [
-                "required",
+
                 function ($attribute, $value, $fail) {
                     $value = str_replace(' ', '', $value);
+
+                    if ($this->step === 4) {
+                        $this->cardAmount = 0; // Fixe la valeur à 0
+                        return;
+                    }
 
                     if ($value < ($this->amountMinCard)) {
                         return $fail('Attention, vous devez régler au moins ' . format_amount($this->amountMinCard) . ' FCFA  sur la carte du producteur. Modifiez le montant à régler sur la carte.');
                     }
 
                     if ($value > ($this->amountMaxCard)) {
-                        return $fail('Le montant saisit est supérieur au montant à régler');
+                        return $fail('Le montant saisit est supérieur au montant à régler ' . $value . ' ' . $this->amountMaxCard);
                     }
                 }
             ],
