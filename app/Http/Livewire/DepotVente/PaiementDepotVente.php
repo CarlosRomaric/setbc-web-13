@@ -190,9 +190,7 @@ class PaiementDepotVente extends ModalComponent
     public function paiementCash()
     {
         $this->setStep(4);
-        if ($this->cashAmount === null || $this->cashAmount === 0) {
-            $this->cashAmount = $this->amountTotal;
-        }
+        $this->cashAmount = $this->amountTotal;
     }
 
     private function determineStep($defaultStep = 2)
