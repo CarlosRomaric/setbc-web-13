@@ -7,7 +7,7 @@
     >
     <x-slot name="title">
         <span class="px-3 align-middle">
-            <h1 class="font-semibold"> Depôt vente: {{ $depotvente->purchase->reference }}  / Date d'echeance: {{ date("d-m-Y", strtotime($depotvente->due_date)) }} {{ $depotvente->farmer->kyc }} </h1>
+            <h1 class="font-semibold"> Depôt vente: {{ $depotvente->purchase->reference }}  / Date d'echeance: {{ date("d-m-Y", strtotime($depotvente->due_date)) }} </h1>
         </span>
     </x-slot>
 
@@ -321,9 +321,10 @@
      @endif
 
      @if($step === 4)
+     <?php $cashAmount = $amountTotal; ?>
      <div
      x-data="{
-         cashAmountRaw: '{{ format_amount($cashAmount ?? 0) }}',
+         cashAmountRaw: '{{ format_amount($cashAmount) }}',
          formatNumber(value) {
              if (!value) return '0';
              return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
@@ -345,7 +346,7 @@
      <div class="w-full my-3 gray-400">
          <div class="flex flex-col md:flex-row">
              <div class="w-full px-3 mb-6 md:w-1/2 md:mb-0">
-                 <label for="" class="font-semibold">Montant en espèce (FCFA) : <span x-text="cashAmountRaw"></span></label>
+                 <label for="" class="font-semibold">Montant en espèce (FCFA) : {{ format_amount($cashAmount) }}</label>
              </div>
              <div class="w-full px-3 mb-6 md:w-1/2 md:mb-0">
                  <input
