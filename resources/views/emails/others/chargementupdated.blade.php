@@ -342,7 +342,7 @@
                                         <td class="content-block">
                                             Bonjour,
                                             Ce Chargement a été modifi:
-                                            Chargement_id: {{$data['chargement']->id}}
+                                            reference de chargement: {{$data['chargement']->reference}}
                                         </td>
                                     </tr>
                                 </table>
