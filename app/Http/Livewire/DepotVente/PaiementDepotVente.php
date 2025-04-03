@@ -165,10 +165,10 @@ class PaiementDepotVente extends ModalComponent
                     $this->closeModal();
                     $this->emit('refreshList');
                 } else {
-                    $this->alert('warning', "Une erreur s'est produite, merci de contacter le support technique", ['timer' => 10000]);
+                    $this->alert('warning', "Attention, cette carte a atteint sa limite de transaction et ne peut recevoir ce montant. Veuillez contacter le support pour assistance.", ['timer' => 10000]);
                 }
             } else {
-                $this->alert('warning', "Une erreur s'est produite, merci de contacter le support technique", ['timer' => 10000]);
+                $this->alert('warning', "Attention, cette carte a atteint sa limite de transaction et ne peut recevoir ce montant. Veuillez contacter le support pour assistance.", ['timer' => 10000]);
             }
         } else {
             $this->alert('warning', "Le solde de votre coopérative est inférieur au montant à régler, veuillez recharger votre compte.");
@@ -216,7 +216,7 @@ class PaiementDepotVente extends ModalComponent
         $kyc = $this->depotvente->farmer->kyc ?? null;
 
         $messages = [
-            '-1' => "La carte du producteur n'est pas activée. Veuillez régler ce producteur en espèces.",
+            '-1' => "Attention! La carte du producteur n'est pas activée. Veuillez régler ce producteur en espèces",
             '0'  => "La carte du producteur est limitée à 200 000 FCFA.",
             '1'  => "La carte du producteur est limitée à 2 000 000 FCFA.",
             null => "La carte du producteur est limitée à 2 000 000 FCFA."
