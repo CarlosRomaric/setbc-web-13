@@ -43,6 +43,7 @@ class ChargementObserver
                     'i.fleifel@push-ci.com',
                     's.ehui@push-ci.com',
                     'e.botcheme@push-ci.com',
+                    'a.nadou@push-ci.com'
                     // 'traore.ahmed@conseilcafecacao.ci'
                 ];
 
