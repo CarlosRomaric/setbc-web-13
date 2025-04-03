@@ -55,7 +55,7 @@ class PaiementDepotVente extends ModalComponent
                     }
 
                     if ($value > ($this->amountMaxCard)) {
-                        return $fail('Le montant saisit est supérieur au montant à régler ' . $value . ' ' . $this->amountMaxCard);
+                        return $fail('Le montant saisit est supérieur au montant à régler ' . $value);
                     }
                 }
             ],
