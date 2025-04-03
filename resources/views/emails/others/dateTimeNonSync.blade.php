@@ -344,8 +344,8 @@
                                             L'utilisateur actuellement authentifié utilise un appareil dont la date et
                                             l'heure ne sont pas synchronisées.<br>
                                             Veuillez vérifier la configuration de l'appareil concerné.
-                                            Nom de l'utilisateur:
-                                            {{ auth()->user()->first_name . ' ' . auth()->user()->last_name }}<br>
+                                            Numero de l'utilisateur:
+                                            {{ auth()->user()->username }}<br>
                                             Cooperative: {{ auth()->user()->agribusiness->name }}<br>
                                             Date et heure actuelle: {{ date('d/m/Y H:i:s', time()) }}<br>
                                             Date Recue du TPE: {{ $data['dateTime']->format('d/m/Y H:i:s') }}
