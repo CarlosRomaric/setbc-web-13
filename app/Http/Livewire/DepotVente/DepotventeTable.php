@@ -22,7 +22,7 @@ class DepotventeTable extends DataTableComponent
     use LivewireAlert;
 
     public $year;
-	public $year_id;
+    public $year_id;
 
     protected string $tableName = 'depotventes';
     protected $listeners = ['refreshList' => 'query'];
@@ -41,44 +41,39 @@ class DepotventeTable extends DataTableComponent
 
         $queryDepotVente = $this->query()->get();
 
-        $this->emit('openModal', 'depot-vente.depot-vente-excel',['queryDepotVente'=>$queryDepotVente]);
-        
+        $this->emit('openModal', 'depot-vente.depot-vente-excel', ['queryDepotVente' => $queryDepotVente]);
     }
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
 
     public function getDataForExport()
     {
         $data = [];
-        $statusPaiement ='';
+        $statusPaiement = '';
         foreach ($this->query()->get() as $row) {
-            if($row->status =="1"){
+            if ($row->status == "1") {
                 $statusPaiement = "Paiement effectué";
-            }else{
+            } else {
                 $statusPaiement = "Paiement non effectué";
             }
 
             $data[] = [
-                'Date transaction'=> date("d-m-Y", strtotime($row->purchase->created_at)),
-                'Heure transaction'=> date("H:i:s", strtotime($row->purchase->created_at)),
-                'Réference'=>$row->purchase->reference,
-                'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname." ".$row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                'Date transaction' => date("d-m-Y", strtotime($row->purchase->created_at)),
+                'Heure transaction' => date("H:i:s", strtotime($row->purchase->created_at)),
+                'Réference' => $row->purchase->reference,
+                'producteur' => $row->farmer->civility . " " . $row->farmer->lastname . " " . $row->farmer->firstname . " " . $row->farmer->phone,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
                 'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
-                }, 0)).'  FCFA',
-                'Statut de paiement'=>$statusPaiement,
+                }, 0)) . '  FCFA',
+                'Statut de paiement' => $statusPaiement,
                 'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
@@ -86,7 +81,7 @@ class DepotventeTable extends DataTableComponent
                 // Ajoutez d'autres colonnes ici si nécessaire
             ];
         }
-        
+
         return $data;
     }
 
@@ -96,80 +91,78 @@ class DepotventeTable extends DataTableComponent
     }
 
 
-    public function columns(): array{
+    public function columns(): array
+    {
         return [
             Column::make('Date de Transaction')
-            ->format(function($value, $column, $row){
-                return $row->purchase->created_at;
-            }),
+                ->format(function ($value, $column, $row) {
+                    return  date("d-m-Y H:i:s", strtotime($row->purchase->created_at));
+                }),
 
-            Column::make('Réference','farmer_id')
-            ->format(function($value, $column, $row){
-                return $row->purchase->reference;
-            })
-            ->sortable()
-            ->addClass('ar'),
-            Column::make('producteur','farmer_id')
-                ->format(function($value, $column, $row){
+            Column::make('Réference', 'farmer_id')
+                ->format(function ($value, $column, $row) {
+                    return $row->purchase->reference;
+                })
+                ->sortable()
+                ->addClass('ar'),
+            Column::make('producteur', 'farmer_id')
+                ->format(function ($value, $column, $row) {
                     return view('backend.depot-vente.fullname', compact('row'));
-                   
                 })
                 ->sortable()
                 ->addClass('ap'),
-           
-            Column::make('Montant à régler (FCFA)','purchase_id')
+
+            Column::make('Montant à régler (FCFA)', 'purchase_id')
                 ->format(function ($value, $column, $row) {
                     $data = format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->amount;
                     }, 0));
 
                     return view('backend.actions.html', compact('data'));
-            })->addClass('am'),
-            Column::make('Statut du paiement','purchase_id')
+                })->addClass('am'),
+            Column::make('Statut du paiement', 'purchase_id')
                 ->format(function ($value, $column, $row) {
-                if($row->status =="1"){
-                    $data = "Paiement effectué";
-                }else{
-                    $data = "Paiement non effectué";
-                }
+                    if ($row->status == "1") {
+                        $data = "Paiement effectué";
+                    } else {
+                        $data = "Paiement non effectué";
+                    }
 
                     return view('backend.actions.html', compact('data'));
                 })
                 ->addClass('as'),
             Column::make('Quantité achetée (Kg)')
                 ->format(function ($value, $column, $row) {
-                    $data=  $row->purchase->purchaseItems->reduce(function ($total, $item) {
+                    $data =  $row->purchase->purchaseItems->reduce(function ($total, $item) {
                         return $total + $item->weight;
                     }, 0);
                     return view('backend.actions.html', compact('data'));
                 }),
-            Column::make('Date d\'echeance','date_due')
-                ->format(function($value, $column, $row){
+            Column::make('Date d\'echeance', 'date_due')
+                ->format(function ($value, $column, $row) {
                     return view('backend.depot-vente.due_date', compact('row'));
-                    
-               })
-               ->addClass('ad')
-               ->sortable(),
-            
+                })
+                ->addClass('ad')
+                ->sortable(),
+
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
-                        
-                        $nameOne = "";
-                        $nameTwo = "";
-                        $linkOne = "";
-                        $linkTwo = "";
-                      
-                        $nameOne = "Payer";
-                        $nameTwo = "Consulter";
-                        $purchaseId = $row->purchase->id;
-                        $linkTwo = route('backend.purchases.show', $purchaseId);
-                        return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'linkOne', 'row'));
-                    
+                ->format(function ($value, $column, $row) {
+
+                    $nameOne = "";
+                    $nameTwo = "";
+                    $linkOne = "";
+                    $linkTwo = "";
+
+                    $nameOne = "Payer";
+                    $nameTwo = "Consulter";
+                    $purchaseId = $row->purchase->id;
+                    $linkTwo = route('backend.purchases.show', $purchaseId);
+                    return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'linkOne', 'row'));
                 })->addClass('aa')
         ];
     }
 
-    
+
     public function paiementDepotVente()
     {
         //dump('bonjour');
@@ -194,78 +187,68 @@ class DepotventeTable extends DataTableComponent
     //     });
     // }
 
-    public function query():Builder{
+    public function query(): Builder
+    {
 
         $speculation_id = session()->get('speculation_id');
-        if(is_null($speculation_id))
-        {
-            $speculation_id = Speculation::where('speculation_name','Cacao')->get()->first()->id;
+        if (is_null($speculation_id)) {
+            $speculation_id = Speculation::where('speculation_name', 'Cacao')->get()->first()->id;
         }
 
         if ($speculation_id !== 'tout') {
-            $year_id = Year::where('speculation_id',$speculation_id)->get()->pluck('id')->toArray();
+            $year_id = Year::where('speculation_id', $speculation_id)->get()->pluck('id')->toArray();
 
             return Depotvente::query()
-            ->latest('created_at')
-            ->where('status',0)
-            ->with('farmer','agribusiness','purchase')
-            ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
-            ->whereHas('purchase', function($query)use($year_id){
-                $query->whereIn('year_id',$year_id);
-            })
-            ->when($this->getFilter('search'), function($query, $search){
-                $query->whereHas('farmer', function($query) use ($search){
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('civility', 'like', '%'.$search.'%');
+                ->latest('created_at')
+                ->where('status', 0)
+                ->with('farmer', 'agribusiness', 'purchase')
+                ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+                ->whereHas('purchase', function ($query) use ($year_id) {
+                    $query->whereIn('year_id', $year_id);
+                })
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->whereHas('farmer', function ($query) use ($search) {
+                        $query->where('lastname', 'like', '%' . $search . '%');
+                        $query->orWhere('firstname', 'like', '%' . $search . '%');
+                        $query->orWhere('phone', 'like', '%' . $search . '%');
+                        $query->orWhere('civility', 'like', '%' . $search . '%');
+                    });
+                    $query->orWhereHas('purchase', function ($query) use ($search) {
+                        $query->where('reference', 'like', '%' . $search . '%');
+                    });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
-                $query->orWhereHas('purchase',function($query) use ($search){
-                    $query->where('reference','like', '%'.$search.'%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            }); 
-            
-
-
-
-
-        }else{
-            $years = Year::where('state',1)->get()->pluck('id')->toArray();
+        } else {
+            $years = Year::where('state', 1)->get()->pluck('id')->toArray();
 
             return Depotvente::query()
-            ->latest('created_at')
-            ->where('status',0)
-            ->with('farmer','agribusiness','purchase')
-            ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
-            ->whereHas('purchase', function($query)use($years){
-                //$query->whereIn('year_id',$years);
-            })
-            ->when($this->getFilter('search'), function($query, $search){
-                $query->whereHas('farmer', function($query) use ($search){
-                    $query->where('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('civility', 'like', '%'.$search.'%');
+                ->latest('created_at')
+                ->where('status', 0)
+                ->with('farmer', 'agribusiness', 'purchase')
+                ->where('agribusiness_id', '=', session()->get('currentUser')->agribusiness->id)
+                ->whereHas('purchase', function ($query) use ($years) {
+                    //$query->whereIn('year_id',$years);
+                })
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->whereHas('farmer', function ($query) use ($search) {
+                        $query->where('lastname', 'like', '%' . $search . '%');
+                        $query->orWhere('firstname', 'like', '%' . $search . '%');
+                        $query->orWhere('phone', 'like', '%' . $search . '%');
+                        $query->orWhere('civility', 'like', '%' . $search . '%');
+                    });
+                    $query->orWhereHas('purchase', function ($query) use ($search) {
+                        $query->where('reference', 'like', '%' . $search . '%');
+                    });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
-                $query->orWhereHas('purchase',function($query) use ($search){
-                    $query->where('reference','like', '%'.$search.'%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            }); 
-        
         }
-            
-
     }
-                
-   
 }
