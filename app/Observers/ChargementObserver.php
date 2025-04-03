@@ -31,7 +31,7 @@ class ChargementObserver
             $oldStatus = $chargement->getOriginal('status');
             $newStatus = $chargement->status;
 
-            if ($oldStatus === 'Terminé' && $newStatus === 'EN PAUSE') {
+            if ($oldStatus === 'Terminé' && $newStatus === 'En attente') {
                 // 🔥 Status changed from "Terminé" to "En attente"
                 \Log::info("Chargement #{$chargement->id} status changed from 'Terminé' to 'En attente'.");
 
