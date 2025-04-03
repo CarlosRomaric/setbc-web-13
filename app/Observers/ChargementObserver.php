@@ -46,7 +46,7 @@ class ChargementObserver
                     // 'traore.ahmed@conseilcafecacao.ci'
                 ];
 
-                Mail::send('emails.others.ChargementUpdated', ["data" => $data], function ($message) use ($data, $emails) {
+                Mail::send('emails.others.Chargementupdated', ["data" => $data], function ($message) use ($data, $emails) {
                     $message->to($emails, '')->subject("Chargement est modifié");
                 });
             }
