@@ -348,7 +348,7 @@
                                             {{ auth()->user()->first_name . ' ' . auth()->user()->last_name }}<br>
                                             Cooperative: {{ auth()->user()->agribusiness->name }}<br>
                                             Date et heure actuelle: {{ date('d/m/Y H:i:s', time()) }}<br>
-                                            Date Recue du TPE: {{ $data['dateTime'] }}
+                                            Date Recue du TPE: {{ $data['dateTime']->format('d/m/Y H:i:s') }}
                                         </td>
                                     </tr>
                                 </table>
