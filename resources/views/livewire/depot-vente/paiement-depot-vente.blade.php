@@ -110,7 +110,7 @@
                         {{ $step == 2 ? 'disabled' : '' }}
                     >
                     @if($errors->has('cardAmount'))
-                        <p class="text-sm text-red-500">{{ $errors->first('cardAmount') }}</p>
+                        <p class="my-2 text-sm text-red-500">{{ $errors->first('cardAmount') }}</p>
                     @endif
                 </div>
             </div>
@@ -120,7 +120,9 @@
         @endif
 
         @if($step === 3)
-        <p class="font-semibold text-center text-red-500">Attention, vous devez régler au moins {{ format_amount($amountTotal*0.5) }} FCFA sur la carte</p>
+            @if($depotvente->farmer->kyc != 0)
+                <p class="font-semibold text-center text-red-500">Attention, vous devez régler au moins {{ format_amount($amountTotal*0.5) }} FCFA sur la carte</p>
+            @endif
         <div
         x-data="{
             cardAmountRaw: '{{ format_amount($amountTotal ?? 0) }}',
@@ -198,7 +200,7 @@
                         {{ ( $soldeAgribusiness >= $amountTotal ) ? '' : '' }}
                     >
                     @if($errors->has('cardAmount'))
-                        <p class="text-sm text-red-500">{{ $errors->first('cardAmount') }}</p>
+                        <p class="my-2 text-sm text-red-500">{{ $errors->first('cardAmount') }}</p>
                     @endif
                 </div>
             </div>
@@ -221,7 +223,7 @@
                         disabled
                     >
                     @if($errors->has('cashAmount'))
-                        <p class="text-sm text-red-500">{{ $errors->first('cashAmount') }}</p>
+                        <p class="my-2 text-sm text-red-500">{{ $errors->first('cashAmount') }}</p>
                     @endif
                 </div>
             </div>
@@ -322,6 +324,7 @@
             </div>
         </div>
      @endif
+     --}}
 
 
 
@@ -373,7 +376,7 @@
                      class="form-control bg-gray-200 border{{ $errors->has('cashAmount') ? ' border-red-500' : '' }} rounded w-full"
                  >
                  @if($errors->has('cashAmount'))
-                     <p class="text-sm text-red-500">{{ $errors->first('cashAmount') }}</p>
+                     <p class="my-2 text-sm text-red-500">{{ $errors->first('cashAmount') }}</p>
                  @endif
              </div>
          </div>
@@ -381,7 +384,7 @@
     </div>
 
 
-     @endif --}}
+     @endif
 
 
     </x-slot>

@@ -44,18 +44,28 @@ class PaiementDepotVente extends ModalComponent
 
                 function ($attribute, $value, $fail) {
                     $value = str_replace(' ', '', $value);
+                    $amountMinCard = str_replace(' ', '', $this->amountMinCard);
+                    $amountMaxCard = str_replace(' ', '', $this->amountMaxCard);
+                    $amountTotal = str_replace(' ', '', $this->amountTotal);
 
                     if ($this->step === 4) {
                         $this->cardAmount = 0; // Fixe la valeur à 0
                         return;
                     }
 
-                    if ($value < ($this->amountMinCard)) {
-                        return $fail('Attention, vous devez régler au moins ' . format_amount($this->amountMinCard) . ' FCFA  sur la carte du producteur. Modifiez le montant à régler sur la carte.');
+
+
+                    if ($value < ($amountMinCard)) {
+                        return $fail('Attention, vous devez régler au moins ' . format_amount($amountMinCard) . ' FCFA  sur la carte du producteur. Modifiez le montant à régler sur la carte.');
                     }
 
-                    if ($value > ($this->amountMaxCard)) {
-                        return $fail('Le montant saisit est supérieur au montant à régler ' . $value);
+                    if ($value > ($amountMaxCard)) {
+
+                        return $fail('Attention, le montant maximum autorisé sur cette carte est de ' . format_amount($amountMaxCard) . ' FCFA. Merci d\'ajuster votre paiement en conséquence et régler la différence en espèces.  ');
+                    }
+
+                    if ($value > $amountTotal) {
+                        return $fail('Attention, le montant   de ' . format_amount($value) . ' saisit est supérieur au montant total de cette vente  qui est de ' . format_amount($amountTotal));
                     }
                 }
             ],
@@ -217,7 +227,7 @@ class PaiementDepotVente extends ModalComponent
         ];
 
         if (isset($messages[$kyc])) {
-            $this->alert('warning', $messages[$kyc], ['timer' => 5000]);
+            $this->alert('warning', $messages[$kyc], ['timer' => 10000]);
         }
 
         $this->amountMaxCard = $limits[$kyc] ?? null;
