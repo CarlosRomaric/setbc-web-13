@@ -38,7 +38,7 @@ class PushController extends Controller
             $diffInSeconds = abs($serverTime->getTimestamp() - $deviceTime->getTimestamp());
 
             $data = [
-                'dateTimeApp' => $deviceTime,
+                'dateTime' => $deviceTime,
             ];
 
             $thresholdInSeconds = 1500;
