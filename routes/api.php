@@ -187,32 +187,6 @@ Route::prefix('v1/')->group(function () {
     Route::post('/chargements/{reference}/change-status', [ChargementController::class, 'changeStatus']);
 
     Route::get('/ping', function (Request $request) {
-        if ($request->hasHeader('device-time')) {
-
-            $date = $request->header('device-time');
-            $date = new DateTime($date);
-            //compare the date with the current date
-            $now = new DateTime();
-            $diff = $date->diff($now);
-            $diff = $diff->format('%s');
-            $data = [
-                'dateTimeApp' => $date,
-            ];
-
-            if ($diff > 1500) {
-
-                $emails = [
-                    'i.fleifel@push-ci.com',
-                    's.ehui@push-ci.com',
-                    'e.botcheme@push-ci.com',
-                    'a.nadou@push-ci.com'
-                ];
-
-                Mail::send('emails.others.dateTimeNonSync', ["data" => $data], function ($message) use ($data, $emails) {
-                    $message->to($emails, '')->subject("Date et heure du TPE non synchronisées");
-                });
-            }
-        }
 
         return response()->json([
             'code' => 200,

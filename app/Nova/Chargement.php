@@ -39,7 +39,8 @@ class Chargement extends Resource
      * @var array
      */
     public static $search = [
-        'id','reference'
+        'id',
+        'reference'
     ];
 
     /**
@@ -49,17 +50,17 @@ class Chargement extends Resource
      * @return array
      */
 
-    
+
     public function fields(Request $request)
     {
         return [
             ID::make('ID', 'id')->sortable(),
-    
+
             Text::make('Reference', 'reference')
                 ->sortable()
                 ->nullable()
                 ->rules('max:255', 'nullable', 'string'),
-    
+
             // Text::make('User ID', 'user_id')
             //     ->sortable()
             //     ->nullable()
@@ -68,61 +69,63 @@ class Chargement extends Resource
             BelongsTo::make('User'),
             Belongsto::make('Speculation'),
             BelongsTo::make('Year'),
-    
+
             Text::make('Quantity', 'quantity')
-                ->displayUsing(function($value){
-                    return number_format($value,2,"."," ");
+                ->displayUsing(function ($value) {
+                    return number_format($value, 2, ".", " ");
                 })
                 ->sortable()
                 ->rules('required', 'numeric'),
-    
+
             Text::make('Load Quantity', 'load_quantity')
-                ->displayUsing(function($value){
-                    return number_format($value,2,"."," ");
+                ->displayUsing(function ($value) {
+                    return number_format($value, 2, ".", " ");
                 })
                 ->sortable()
                 ->nullable()
                 ->rules('nullable', 'numeric'),
-    
+
             Text::make('Date', 'date')
                 ->sortable()
                 ->nullable()
                 ->rules('nullable', 'date'),
-    
+
             Select::make('Status', 'status')
                 ->sortable()
                 ->options([
+                    'Démarré' => 'Démarré',
                     'En attente' => 'En attente',
+                    'Terminé' => 'Terminé',
                     // Add other possible status values here
                 ])
                 ->default('En attente')
                 ->rules('required', 'max:50', 'string'),
-    
-                Text::make('Created At', 'created_at')
+
+            Text::make('Created At', 'created_at')
                 ->sortable()
                 ->displayUsing(function ($createdAt) {
                     return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
                 }),
-    
+
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()
                 ->sortable()
                 ->nullable(),
-    
+
             Text::make('Type Produit', 'type_produit')
                 ->sortable()
                 ->nullable()
                 ->rules('max:255', 'nullable', 'string'),
 
             BelongsTo::make('certification'),
-    
+
             Text::make('End Chargement', 'end_chargement')
                 ->displayUsing(function ($value) {
                     return Carbon::parse($value)->format('d/m/Y H:i:s');
                 })
                 ->sortable()
                 ->nullable(),
-            
+
             HasMany::make('ChargementItems')
         ];
     }

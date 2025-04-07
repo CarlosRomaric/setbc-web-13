@@ -43,10 +43,11 @@ class ChargementObserver
                     'i.fleifel@push-ci.com',
                     's.ehui@push-ci.com',
                     'e.botcheme@push-ci.com',
+                    'a.nadou@push-ci.com'
                     // 'traore.ahmed@conseilcafecacao.ci'
                 ];
 
-                Mail::send('emails.others.ChargementUpdated', ["data" => $data], function ($message) use ($data, $emails) {
+                Mail::send('emails.others.chargementupdated', ["data" => $data], function ($message) use ($data, $emails) {
                     $message->to($emails, '')->subject("Chargement est modifié");
                 });
             }

@@ -38,19 +38,19 @@ class ChangeStatusChargements extends Command
      */
     public function handle()
     {
-        $chargements = Chargement::where('status', 'Démarrer')
+        $chargements = Chargement::where('status', 'Démarré')
             ->whereHas('chargementItems', function ($query) {
-               $query->where('created_at', '<=' , now()->subMinutes(3));
+                $query->where('created_at', '>=', now()->subMinutes(3));
             })
             ->get();
-           
-            //dd($chargements->toArray());
 
-            foreach($chargements as $chargement){
-                $chargement->status = "En pause";
-                $chargement->save();
-            }
+        //dd($chargements->toArray());
 
-            $this->info('La mise à jour des chargements ont été éffectués');
+        foreach ($chargements as $chargement) {
+            $chargement->status = "En pause";
+            $chargement->save();
+        }
+
+        $this->info('La mise à jour des chargements ont été éffectués');
     }
 }
