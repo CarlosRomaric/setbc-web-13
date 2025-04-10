@@ -12,32 +12,33 @@ use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Log;
+
 class RechargerDelegue extends ModalComponent
 {
     use LivewireAlert;
 
     public $user;
-	public $solde;
-	public $token;
-	public $amount;
-	public $recharge_request;
+    public $solde;
+    public $token;
+    public $amount;
+    public $recharge_request;
     public $loading = false;
-    public $montantMin= false;
+    public $montantMin = false;
 
     protected $rules = [
         'user.lastname' => 'required|string',
         'user.firstname' => 'required|string',
-        'amount'=>'required'
+        'amount' => 'required'
     ];
 
     public function mount(User $user, RechargeRequest $recharge_request = null)
     {
+
         //dd($recharge_request);
-        if(!is_null($recharge_request))
-        {
+        if (!is_null($recharge_request)) {
             //$this->user = $recharge_request->user;
             $this->user = $user;
-        }else{
+        } else {
             $this->user = $user ?? new User();
         }
 
@@ -46,35 +47,35 @@ class RechargerDelegue extends ModalComponent
 
         $object_solde = $this->user->getSoldeByUser(true);
 
-        if(isset($object_solde->object) && count($object_solde->object)>0)
+        if (isset($object_solde->object) && count($object_solde->object) > 0)
             $this->solde = format_amount($object_solde->object[0]->balance);
         else
             $this->solde = 0;
 
-    	$this->amount= is_null($recharge_request) ? '' : $recharge_request->amount;
+        $this->amount = is_null($recharge_request) ? '' : (int) $recharge_request->amount;
     }
 
 
-	public function getListeners()
+    public function getListeners()
     {
-    	return [
-        	'denied',
-    	  	'dismissed'
-    	];
-	}
+        return [
+            'denied',
+            'dismissed'
+        ];
+    }
 
 
     public function denied()
     {
-    	$this->amount = str_replace(' ','',$this->amount);
-       	$true = $this->user->RechargementUser($this->user,$this->amount);
+        $this->amount = str_replace(' ', '', $this->amount);
+        $true = $this->user->RechargementUser($this->user, $this->amount);
 
-    	if($true==false){
-	           $this->alert('warning', 'Api temporairement indisponible');
-        }else{
+        if ($true == false) {
+            $this->alert('warning', 'Api temporairement indisponible');
+        } else {
 
 
-        	if($true->status===true){
+            if ($true->status === true) {
 
                 $operations = new OperationsDelegate();
                 $operations->libelle = 'CREDIT';
@@ -83,36 +84,33 @@ class RechargerDelegue extends ModalComponent
                 $operations->amount = $this->amount;
                 $operations->save();
 
-            	$this->alert('success', 'Rechargement effectué avec succès');
-	            $this->closeModal();
+                $this->alert('success', 'Rechargement effectué avec succès');
+                $this->closeModal();
 
 
-            	if(isset($this->recharge_request->id)){
-            		$this->recharge_request->status=1;
-            		$this->recharge_request->recharge_amount=$this->amount;
-            		$this->recharge_request->update();
+                if (isset($this->recharge_request->id)) {
+                    $this->recharge_request->status = 1;
+                    $this->recharge_request->recharge_amount = $this->amount;
+                    $this->recharge_request->update();
                 }
 
-            	$this->emit('refreshList');
+                $this->emit('refreshList');
 
-            	$sms = new OSms();
-            	$sms->getTokenFromConsumerKey();
-            	$sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "Vous avez reçu un rechargement de $this->amount FCFA [SETBC]");
+                $sms = new OSms();
+                $sms->getTokenFromConsumerKey();
+                $sms->sendSms('tel:+225' . $this->user->phone, 'tel:+225' . $this->user->phone, "Vous avez reçu un rechargement de $this->amount FCFA [SETBC]");
 
-	        	// }elseif(!is_null($true->code) && $true->code==99){
-	        	// $this->alert('warning', $true->response);
-	        	//
-	       	}else{http://localhost/phpmyadmin/phpMyAdmin-5.2.0-all-languages/index.php?route=/sql
-	        	$this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
+                // }elseif(!is_null($true->code) && $true->code==99){
+                // $this->alert('warning', $true->response);
+                //
+            } else {
+                http: //localhost/phpmyadmin/phpMyAdmin-5.2.0-all-languages/index.php?route=/sql
+                $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
             }
-
         }
     }
 
-    public function cancelled()
-    {
-
-    }
+    public function cancelled() {}
 
     public function updatedAmount($value)
     {
@@ -132,15 +130,15 @@ class RechargerDelegue extends ModalComponent
             return "Solde indisponible";
         }
 
-    	if (is_array($object_solde->object)) {
-        	foreach ($object_solde->object as $data) {
-        		if ($data->isManager) {
-            		return $data->balance;
-            	}
-        	}
+        if (is_array($object_solde->object)) {
+            foreach ($object_solde->object as $data) {
+                if ($data->isManager) {
+                    return $data->balance;
+                }
+            }
         }
 
-    	return 0;
+        return 0;
     }
 
 
@@ -148,25 +146,25 @@ class RechargerDelegue extends ModalComponent
     public function save()
     {
         $this->validate();
-         $this->loading = true;
-         $this->amount= str_replace(' ', '', $this->amount);
-         $agribusiness_solde = $this->agribusinessSolde();
+        $this->loading = true;
+        $this->amount = str_replace(' ', '', $this->amount);
+        $agribusiness_solde = $this->agribusinessSolde();
         Log::info("------Values:-----------");
         Log::info($this->amount);
         Log::info($agribusiness_solde);
-        if((int)$this->amount <= (int)$agribusiness_solde){
+        if ((int)$this->amount <= (int)$agribusiness_solde) {
 
-            if((int)$this->amount < 5000){
+            if ((int)$this->amount < 5000) {
                 $this->montantMin = true;
-             }else{
+            } else {
                 $this->montantMin = false;
-             }
-    
-             //dd($this->amount);
-             $this->amount = format_amount($this->amount);
-    
-    
-             $this->alert('warning', 'Vous êtes sur le point de recharger '.$this->user->lastname.' '.$this->user->firstname.' de '.$this->amount.' FCFA ?', [
+            }
+
+            //dd($this->amount);
+            $this->amount = format_amount($this->amount);
+
+
+            $this->alert('warning', 'Vous êtes sur le point de recharger ' . $this->user->lastname . ' ' . $this->user->firstname . ' de ' . $this->amount . ' FCFA ?', [
                 'showDenyButton' => true,
                 'denyButtonText' => 'Confirmer',
                 'showCancelButton' => true,
@@ -175,21 +173,19 @@ class RechargerDelegue extends ModalComponent
                 'onDismissed' => 'cancelled',
                 'timer' => 30000,
             ]);
-    
+
             //sleep(5);
             $this->loading = false;
-        }else{
-            $this->alert('warning','Solde insuffisant pour effectuer ce rechargement. Veuillez approvisionner votre compte en monnaie électronique ou réduire le montant à recharger.');
+        } else {
+            $this->alert('warning', 'Solde insuffisant pour effectuer ce rechargement. Veuillez approvisionner votre compte en monnaie électronique ou réduire le montant à recharger.');
         }
-
-
     }
 
 
 
     public function render()
     {
-   		$agribusinesses = Agribusiness::all();
+        $agribusinesses = Agribusiness::all();
         return view('livewire.delegue.recharger-delegue');
     }
 }

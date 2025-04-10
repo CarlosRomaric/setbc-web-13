@@ -34,53 +34,48 @@ class YearTable extends DataTableComponent
 
     public function exportSelected()
     {
-       
+
         $this->emit('openModal', 'year.year-excel');
-       
     }
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
 
     public function getDataForExport()
     {
         $data = [];
-        
+
         foreach ($this->query()->get() as $row) {
             $state = '';
-            if($row->state==1){
+            if ($row->state == 1) {
                 $state =  'En cours';
             }
-            if($row->state==3){
+            if ($row->state == 3) {
                 $state =  'Clôturé';
             }
-            if($row->state==0){
+            if ($row->state == 0) {
                 $state =  "En attende d'activation";
             }
-            $start = date('d-m-Y',strtotime($row->year_start_at));
-            $end = date('d-m-Y',strtotime($row->year_end_at));
+            $start = date('d-m-Y', strtotime($row->year_start_at));
+            $end = date('d-m-Y', strtotime($row->year_end_at));
 
             $dataQuantityAttentue = 0;
 
             if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
-                foreach($row->quotaFarmers()->get() as $quota_farmer) {
+                foreach ($row->quotaFarmers()->get() as $quota_farmer) {
                     $dataQuantityAttentue += $quota_farmer->quota;
                 }
             else:
                 if (!is_null(auth()->user()->agribusiness)) {
-                    foreach(auth()->user()->agribusiness->farmers()->get() as $farmer) {
-                        $dataQuantityAttentue += $farmer->QuotaFarmers->where('year_id',$row->id)->first()->quota ?? 0;
+                    foreach (auth()->user()->agribusiness->farmers()->get() as $farmer) {
+                        $dataQuantityAttentue += $farmer->QuotaFarmers->where('year_id', $row->id)->first()->quota ?? 0;
                     }
                 }
             endif;
@@ -91,42 +86,40 @@ class YearTable extends DataTableComponent
                         return $t + $item->weight;
                     }, 0));
                 }, 0);
+            } elseif (auth()->user()->type == 'DELEGATION') {
 
-            } elseif(auth()->user()->type == 'DELEGATION') {
-
-                $dataQuantityAchete = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
+                $dataQuantityAchete = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row) {
                     return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
-                        return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
                             return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                 return $t + $item->weight;
                             }, 0));
                         }, 0);
                     }, 0);
                 }, 0);
-
             } else {
 
                 $dataQuantityAchete = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
-                    return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                    return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                             return $t + $item->weight;
                         }, 0));
                     }, 0);
                 }, 0);
             }
-            
+
 
             $data[] = [
                 'Spéculation' => $row->speculation->speculation_name,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
-                'Campagne' => $row->name.' '.$row->type. ' - '.$state,
-                'Péridoe' => ' Du'.$start. ' -  Au '.$end,
-                'Quantité attendue (KG)'=>format_double($dataQuantityAttentue),
-                'Quantitée achetée (KG)'=>format_double($dataQuantityAchete),
-                'Prix bord champ'=>$row->price
+                'Campagne' => $row->name . ' ' . $row->type . ' - ' . $state,
+                'Péridoe' => ' Du' . $start . ' -  Au ' . $end,
+                'Quantité attendue (KG)' => format_double($dataQuantityAttentue),
+                'Quantitée achetée (KG)' => format_double($dataQuantityAchete),
+                'Prix bord champ' => $row->price
                 // Ajoutez d'autres colonnes ici si nécessaire
             ];
         }
-        
+
         return $data;
     }
 
@@ -140,7 +133,6 @@ class YearTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -152,74 +144,73 @@ class YearTable extends DataTableComponent
 
     public function columns(): array
     {
-        if (auth()->user()->type == "COOPERATIVE"|| auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
+        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
             return [
                 Column::make('Produit')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
                         //dump($row);
                         return $row->speculation->speculation_name;
-
                     }),
                 Column::make('Campagne')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
                         $state = '';
-                        if($row->state==1){
+                        if ($row->state == 1) {
                             $state =  'En cours';
                         }
-                        if($row->state==3){
+                        if ($row->state == 3) {
                             $state =  'Clôturé';
                         }
-                        if($row->state==0){
+                        if ($row->state == 0) {
                             $state =  "En attende d'activation";
                         }
 
                         $data = '<div class="flex flex-row text-cent">
                             <div class="flex flex-col px">
-                                <div class="text-md font-bold">'.$row->name.'</div>
-                                <div class="text-md font-bold" style="font-size:12px">('.$row->type.' - '.$state.')</div>
+                                <div class="font-bold text-md">' . $row->name . '</div>
+                                <div class="font-bold text-md" style="font-size:12px">(' . $row->type . ' - ' . $state . ')</div>
                             </div>
                         </div>';
 
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Période')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
 
-                        $start = date('d-m-Y',strtotime($row->year_start_at));
-                        $end = date('d-m-Y',strtotime($row->year_end_at));
+                        $start = date('d-m-Y', strtotime($row->year_start_at));
+                        $end = date('d-m-Y', strtotime($row->year_end_at));
 
                         $data = '<div class="flex flex-row text-cent">
                             <div class="flex flex-col px">
-                                <div class="text-md font-bolder">Du <b>'.$start.'</b></div>
-                                <div class="text-md font-bolder">Au <b>'.$end.'</b></div>
+                                <div class="text-md font-bolder">Du <b>' . $start . '</b></div>
+                                <div class="text-md font-bolder">Au <b>' . $end . '</b></div>
                             </div>
                         </div>';
 
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Quantité attendue (KG)')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
 
                         $data = 0;
 
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
-                            foreach($row->quotaFarmers()->get() as $quota_farmer) {
+                            foreach ($row->quotaFarmers()->get() as $quota_farmer) {
                                 $data += $quota_farmer->quota;
                             }
                         else:
                             if (!is_null(auth()->user()->agribusiness)) {
-                                foreach(auth()->user()->agribusiness->farmers()->get() as $farmer) {
-                                    $data += $farmer->QuotaFarmers->where('year_id',$row->id)->first()->quota ?? 0;
+                                foreach (auth()->user()->agribusiness->farmers()->get() as $farmer) {
+                                    $data += $farmer->QuotaFarmers->where('year_id', $row->id)->first()->quota ?? 0;
                                 }
                             }
                         endif;
 
-                        $data = '<b>'.format_double($data).'</b>';
+                        $data = '<b>' . format_double($data) . '</b>';
 
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Quantité achetée (KG)')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
 
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
                             $data = $row->purchases->reduce(function ($total, $purchase) {
@@ -227,23 +218,21 @@ class YearTable extends DataTableComponent
                                     return $t + $item->weight;
                                 }, 0));
                             }, 0);
+                        } elseif (auth()->user()->type == 'DELEGATION') {
 
-                        } elseif(auth()->user()->type == 'DELEGATION') {
-
-                            $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
+                            $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row) {
                                 return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
-                                    return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                                    return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
                                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                             return $t + $item->weight;
                                         }, 0));
                                     }, 0);
                                 }, 0);
                             }, 0);
-
                         } else {
 
                             $data = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
-                                return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                                return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
                                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                         return $t + $item->weight;
                                     }, 0));
@@ -255,113 +244,111 @@ class YearTable extends DataTableComponent
                         return view('backend.actions.html', compact('data'));
                     }),
                 //Column::make('Potentiel de production (kg/HA)','yield')
-                   // ->sortable(),
+                // ->sortable(),
                 Column::make('Prix Bord Champ (FCFA/KG)', 'price')
-                    ->format(function($value, $column, $row) {
-                        $data = '<b>'.format_double($row->price).'</b>';
+                    ->format(function ($value, $column, $row) {
+                        $data = '<b>' . format_double($row->price) . '</b>';
                         return view('backend.actions.html', compact('data'));
                     }),
 
                 Column::make('Action')
-                ->format(function($value, $column, $row) {
-                    $linkTwo = route('backend.years.show', [$row->id]);
-                    
-                    $data = [
-                        'linkTwo'=>$linkTwo,
-                        'nameTwo'=>'Consulter'
-                    ];
-                    return view('backend.actions.buttons', $data);
-                }),
+                    ->format(function ($value, $column, $row) {
+                        $linkTwo = route('backend.years.show', [$row->id]);
+
+                        $data = [
+                            'linkTwo' => $linkTwo,
+                            'nameTwo' => 'Consulter'
+                        ];
+                        return view('backend.actions.buttons', $data);
+                    }),
             ];
-        }else{
+        } else {
             return [
                 Column::make('Produit')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
                         return $row->speculation->speculation_name;
                     }),
                 Column::make('Campagne')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
                         $state = '';
-                        if($row->state==1){
+                        if ($row->state == 1) {
                             $state =  'En cours';
                         }
-                        if($row->state==3){
+                        if ($row->state == 3) {
                             $state =  'Clôturé';
                         }
-                        if($row->state==0){
+                        if ($row->state == 0) {
                             $state =  "En attende d'activation";
                         }
 
                         $data = '<div class="flex flex-row text-cent">
                             <div class="flex flex-col px">
-                                <div class="text-md font-bold">'.$row->name.'</div>
-                                <div class="text-md font-bold" style="font-size:12px">('.$row->type.' - '.$state.')</div>
+                                <div class="font-bold text-md">' . $row->name . '</div>
+                                <div class="font-bold text-md" style="font-size:12px">(' . $row->type . ' - ' . $state . ')</div>
                             </div>
                         </div>';
 
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Période')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
 
-                        $start = date('d-m-Y',strtotime($row->year_start_at));
-                        $end = date('d-m-Y',strtotime($row->year_end_at));
+                        $start = date('d-m-Y', strtotime($row->year_start_at));
+                        $end = date('d-m-Y', strtotime($row->year_end_at));
 
                         $data = '<div class="flex flex-row text-cent">
                             <div class="flex flex-col px">
-                                <div class="text-md font-bolder">Du <b>'.$start.'</b></div>
-                                <div class="text-md font-bolder">Au <b>'.$end.'</b></div>
+                                <div class="text-md font-bolder">Du <b>' . $start . '</b></div>
+                                <div class="text-md font-bolder">Au <b>' . $end . '</b></div>
                             </div>
                         </div>';
 
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Quantité attendue (KG)')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
 
                         $data = 0;
 
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()):
-                            foreach($row->quotaFarmers()->get() as $quota_farmer) {
+                            foreach ($row->quotaFarmers()->get() as $quota_farmer) {
                                 $data += $quota_farmer->quota;
                             }
                         else:
                             if (!is_null(auth()->user()->agribusiness)) {
-                                foreach(auth()->user()->agribusiness->farmers()->get() as $farmer) {
-                                    $data += $farmer->QuotaFarmers->where('year_id',$row->id)->first()->quota ?? 0;
+                                foreach (auth()->user()->agribusiness->farmers()->get() as $farmer) {
+                                    $data += $farmer->QuotaFarmers->where('year_id', $row->id)->first()->quota ?? 0;
                                 }
                             }
                         endif;
 
-                        $data = '<b>'.format_double($data).'</b>';
+                        $data = '<b>' . format_double($data) . '</b>';
 
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Quantité achetée (KG)')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
                         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
                             $data = $row->purchases->reduce(function ($total, $purchase) {
                                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                     return $t + $item->weight;
                                 }, 0));
                             }, 0);
+                        } elseif (auth()->user()->type == 'DELEGATION') {
 
-                        } elseif(auth()->user()->type == 'DELEGATION') {
-
-                            $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
+                            $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row) {
                                 return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
-                                    return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                                    return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
                                         return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                             return $t + $item->weight;
                                         }, 0));
                                     }, 0);
                                 }, 0);
                             }, 0);
-
                         } else {
 
                             $data = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
-                                return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
+                                return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
                                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                                         return $t + $item->weight;
                                     }, 0));
@@ -373,15 +360,15 @@ class YearTable extends DataTableComponent
                         return view('backend.actions.html', compact('data'));
                     }),
                 //Column::make('Potentiel de production (kg/HA)','yield')
-                   // ->sortable(),
+                // ->sortable(),
                 Column::make('Prix Bord Champ (FCFA/KG)', 'price')
-                    ->format(function($value, $column, $row) {
-                        $data = '<b>'.format_double($row->price).'</b>';
+                    ->format(function ($value, $column, $row) {
+                        $data = '<b>' . format_double($row->price) . '</b>';
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Action(s)', 'id')
-                    ->format(function($value, $column, $row) {
-                       /*
+                    ->format(function ($value, $column, $row) {
+                        /*
                         if (Gate::check('CAMPAGNE EDITION')) {
                             $linkOne = "";
                             $nameTwo = "";
@@ -402,34 +389,33 @@ class YearTable extends DataTableComponent
                             endif;
 
                             //return view('backend.year.actions', compact('linkOne','nameOne','linkTwo','nameTwo','linkThree','nameThree', 'row'));
-                            
+
                         }
                         return null;
                         */
                         $linkTwo = route('backend.years.show', [$row->id]);
-                    
+
                         $data = [
-                            'linkTwo'=>$linkTwo,
-                            'nameTwo'=>'Consulter'
+                            'linkTwo' => $linkTwo,
+                            'nameTwo' => 'Consulter'
                         ];
                         return view('backend.actions.buttons', $data);
                     })
             ];
         }
-
     }
 
     public function query(): Builder
     {
         return Year::query()
-            ->orderBy('created_at','DESC')
+            ->orderBy('created_at', 'DESC')
             ->with('speculation')
             ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('name', 'like', '%'.$search.'%');
-                $query->orWhere('type', 'like', '%'.$search.'%');
-                $query->orWhere('price', 'like', '%'.$search.'%');
-                $query->orWhereHas('speculation',function($query) use ($search){
-                    $query->where('speculation_name','like','%'.$search.'%');
+                $query->where('name', 'like', '%' . $search . '%');
+                $query->orWhere('type', 'like', '%' . $search . '%');
+                $query->orWhere('price', 'like', '%' . $search . '%');
+                $query->orWhereHas('speculation', function ($query) use ($search) {
+                    $query->where('speculation_name', 'like', '%' . $search . '%');
                 });
             })
             ->when($this->getFilter('start_date'), function ($query, $startDate) {

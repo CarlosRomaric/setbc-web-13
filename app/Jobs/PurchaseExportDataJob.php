@@ -54,6 +54,7 @@ class PurchaseExportDataJob implements ShouldQueue
 
 
         $year_id = $this->queryPurchase['year_id'];
+
         $purchase_type = $this->queryPurchase['purchase_type'];
 
         // Appel de la fonction buildPurchaseQuery pour construire la requête
@@ -85,7 +86,6 @@ class PurchaseExportDataJob implements ShouldQueue
                 if ($row->status == 'PAYE') {
 
                     $status = 'PAIEMENT EFFECTUÉ';
-
                 } else {
 
                     if (!empty($row->depotventes->toArray())) {
@@ -94,7 +94,6 @@ class PurchaseExportDataJob implements ShouldQueue
                     } else {
                         $status = 'PAIEMENT EN ATTENTE';
                     }
-
                 }
 
                 if (!empty($row->depotventes->toArray())) {
