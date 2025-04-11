@@ -45,6 +45,8 @@ class ResetPasswordController extends Controller
         return view('backend.password.password-reset', compact('passwordReset', 'messages'));
     }
 
+
+
     public function changePassword(ResetPasswordRequest $request)
     {
         $passwordReset = PasswordReset::where("token", request('token'))->firstOrFail();
@@ -53,7 +55,7 @@ class ResetPasswordController extends Controller
                 'message' => 'Le lien a expiré, veuillez effectuer une nouvelle demande
                 à partir de votre application mobile.',
                 'type' => 'alert-danger'
-                ]);
+            ]);
         }
 
         $user = User::where('email', $passwordReset->email)->firstOrFail();
@@ -67,6 +69,6 @@ class ResetPasswordController extends Controller
             'message' => 'Votre mot de passe a été réinitialisé avec succès.',
             'type' => 'alert-primary',
             'changed' => 'true'
-            ]);
+        ]);
     }
 }
