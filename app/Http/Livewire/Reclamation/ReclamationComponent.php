@@ -176,7 +176,7 @@ class ReclamationComponent extends ModalComponent
             $reclamation->agribusiness_id = $this->purchase->user->agribusiness->id;
             $reclamation->save();
 
-            $data['reference'] = $reclamation->reference;
+            //$data['reference'] = $reclamation->reference;
 
             $data['dateReclamation'] = date("d/m/Y H:i:s", strtotime($reclamation->created_at));
 
@@ -187,8 +187,8 @@ class ReclamationComponent extends ModalComponent
                     ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data["objet"]);
             });
 
-            Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails, $file) {
-                $message->to($emails, '')->subject('SETBC_RECLAMATION HISTORIQUE DES ACHATS ' . $data['reference'] . ' : ' . $data["objet"]);
+            Mail::send('backend.reclamation.mail', ["data" => $data], function ($message) use ($data, $emails, $file, $reclamation) {
+                $message->to($emails, '')->subject('SETBC_RECLAMATION HISTORIQUE DES ACHATS ' . $reclamation->reference . ' : ' . $data["objet"]);
 
                 // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
                 Log::info("attachement location");
