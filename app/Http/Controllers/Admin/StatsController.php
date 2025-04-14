@@ -30,7 +30,6 @@ class StatsController extends Controller
     {
         $this->year = (new GetSelectedYear())->run();
         $this->year_id = $this->year->id;
-
     }
 
     public function calculateTotalnumberBags(Request $request)
@@ -306,9 +305,9 @@ class StatsController extends Controller
     {
         /*
             $this->year = (new GetSelectedYear())->run();
-            
+
             $total_purchases_weight = 0; // Initialize as 0
-        
+
             if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
                 $result = DB::select("
                     SELECT SUM(purchase_items.weight) as TotalWeight
@@ -317,7 +316,7 @@ class StatsController extends Controller
                     WHERE purchases.year_id = ?
                 ", [$this->year->id]);
                 $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-                
+
             } elseif(auth()->user()->type == 'DELEGATION') {
                 $result = DB::select("
                     SELECT SUM(purchase_items.weight) as TotalWeight
@@ -331,7 +330,7 @@ class StatsController extends Controller
                     AND delegations.id = ?
                 ", [$this->year->id, auth()->user()->delegation->id]);
                 $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-                
+
             } else {
                 $result = DB::select("
                     SELECT SUM(purchase_items.weight) as TotalWeight
@@ -344,9 +343,9 @@ class StatsController extends Controller
                 ", [auth()->user()->agribusiness->id, $this->year->id]);
                 $total_purchases_weight = $result[0]->TotalWeight ?? 0;
             }
-            
+
             $this->total_purchases_weight = $total_purchases_weight;
-        
+
             return response()->json(['result' => number_format($total_purchases_weight / 1000, 3)]);
         */
         //dd(session()->get('agribusiness_id'));
@@ -424,7 +423,7 @@ class StatsController extends Controller
             $query = "
                     SELECT SUM(purchase_items.weight) as TotalWeight
                     FROM purchase_items
-                    
+
                     JOIN purchases ON purchase_items.purchase_id = purchases.id
                     JOIN users ON purchases.user_id = users.id
                     JOIN years ON purchases.year_id = years.id
@@ -466,7 +465,6 @@ class StatsController extends Controller
         } else {
             $speculation_id = Speculation::where('speculation_name', 'Cacao')->get()->first()->id;
             $years = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-
         }
 
 
@@ -480,7 +478,6 @@ class StatsController extends Controller
                         ->where('users.agribusiness_id', session()->get('agribusiness_id'))
                         ->whereIn('purchases.year_id', $years)
                         ->count();
-
                 } else {
                     $total_purchases = DB::table('purchases')
                         ->join('users', 'purchases.user_id', '=', 'users.id')
@@ -488,24 +485,16 @@ class StatsController extends Controller
                         ->where('purchases.year_id', $years)
                         ->count();
                 }
-
-
-
             } else {
 
                 if (is_array($years)) {
-                    $total_purchases = Purchase::
-                        whereIn('year_id', $years)
+                    $total_purchases = Purchase::whereIn('year_id', $years)
                         ->count();
                 } else {
-                    $total_purchases = Purchase::
-                        where('year_id', $years)
+                    $total_purchases = Purchase::where('year_id', $years)
                         ->count();
                 }
-
-
             }
-
         } elseif ($user->type == 'DELEGATION') {
 
             $speculation_id = session()->get('speculation_id');
@@ -529,9 +518,6 @@ class StatsController extends Controller
                     ->whereIn('purchases.year_id', $years)
                     ->count();
             }
-
-
-
         } else {
 
 
@@ -568,8 +554,6 @@ class StatsController extends Controller
             $result = DB::select($query, $params);
 
             $total_purchases = $result[0]->total_count ?? 0;
-
-
         }
 
         return response()->json(['result' => $total_purchases]);
@@ -605,7 +589,7 @@ class StatsController extends Controller
             }
 
 
-            //dd($total_purchases);               
+            //dd($total_purchases);
 
         } elseif ($user->type == 'DELEGATION') {
 
@@ -616,8 +600,6 @@ class StatsController extends Controller
                 ->where('delegations.id', $user->delegation->id)
                 ->where('purchases.year_id', $this->year->id)
                 ->count();
-
-
         } else {
 
 
@@ -648,8 +630,6 @@ class StatsController extends Controller
             $result = DB::select($query, $params);
 
             $total_purchases = $result[0]->total_count ?? 0;
-
-
         }
 
         return response()->json(['result' => $total_purchases]);
@@ -670,7 +650,6 @@ class StatsController extends Controller
                     return $t + $item->weight;
                 }, 0));
             }, 0);
-
         } elseif (auth()->user()->type == 'DELEGATION') {
 
             $total_purchases_weight_day = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
@@ -682,7 +661,6 @@ class StatsController extends Controller
                     }, 0);
                 }, 0);
             }, 0);
-
         } else {
 
             $total_purchases_weight_day = auth()->user()->agribusiness->users->reduce(function ($total, $users) {
@@ -695,7 +673,6 @@ class StatsController extends Controller
         }
         //dd($total_purchases_weight_day);
         return response()->json(['result' => (int) $total_purchases_weight_day / 1000]);
-
     }
 
     public function calculateTotalPurchaseWeightMonth()
@@ -717,7 +694,6 @@ class StatsController extends Controller
                 AND MONTH(purchases.created_at) = ?
             ", [$yearId, $currentYear, $currentMonth]);
             $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
-
         } elseif (auth()->user()->type == 'DELEGATION') {
             $result = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
@@ -733,7 +709,6 @@ class StatsController extends Controller
                 AND delegations.id = ?
             ", [$yearId, $currentYear, $currentMonth, auth()->user()->delegation->id]);
             $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
-
         } else {
             $result = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
@@ -778,7 +753,6 @@ class StatsController extends Controller
             ", [$year->id]);
 
             $attendue = $quotas[0]->TotalQuota ?? 0;
-
         } elseif (auth()->user()->type == "DELEGATION") {
             $quotas = DB::select("
                 SELECT SUM(quota_farmers.quota) as TotalQuota
@@ -790,7 +764,6 @@ class StatsController extends Controller
             ", [auth()->user()->delegation_id, $year->id]);
 
             $attendue = $quotas[0]->TotalQuota ?? 0;
-
         } else {
             if (!is_null(auth()->user()->agribusiness)) {
                 $quotas = DB::select("
@@ -814,7 +787,6 @@ class StatsController extends Controller
             ", [$year->id]);
 
             $achat = $purchases[0]->TotalWeight ?? 0;
-
         } elseif (auth()->user()->type == "DELEGATION") {
             $purchases = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
@@ -827,7 +799,6 @@ class StatsController extends Controller
             ", [auth()->user()->delegation_id, $year->id]);
 
             $achat = $purchases[0]->TotalWeight ?? 0;
-
         } else {
             if (!is_null(auth()->user()->agribusiness)) {
                 $purchases = DB::select("
@@ -866,7 +837,6 @@ class StatsController extends Controller
             ", $params);
 
             $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-
         } elseif (auth()->user()->type == 'DELEGATION') {
             $result = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
@@ -880,7 +850,6 @@ class StatsController extends Controller
             ", [auth()->user()->delegation->id, $this->year->id]);
 
             $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-
         } else {
             $result = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
@@ -906,7 +875,7 @@ class StatsController extends Controller
     {
         /*
         $agribusinessId = auth()->user()->agribusiness_id;
-    
+
         // Query to get the total weight of chargement items
         $result = DB::select("
             SELECT SUM(chargement_items.weight) as TotalWeight
@@ -916,10 +885,10 @@ class StatsController extends Controller
             WHERE chargements.speculation_id = ?
             AND users.agribusiness_id = ?
         ", [$this->year->speculation_id, $agribusinessId]);
-    
+
         // Get the total weight from the result
         $totalWeight = $result[0]->TotalWeight ?? 0;
-    
+
         // Round up the total weight and return it
         return ceil($totalWeight);
         */
@@ -990,7 +959,7 @@ class StatsController extends Controller
             FROM purchase_items
             JOIN purchases ON purchase_items.purchase_id = purchases.id
             JOIN users ON purchases.user_id = users.id
-            JOIN years ON years.id = purchases.year_id 
+            JOIN years ON years.id = purchases.year_id
             WHERE users.agribusiness_id = ?
             AND users.type = 'delegue'
             $speculationCondition
@@ -1001,7 +970,6 @@ class StatsController extends Controller
         $actual_stock = ($total_purchases_weight - $this->total_stock_loading()) / 1000;
 
         return response()->json(['result' => number_format($actual_stock, 3)]);
-
     }
 
     public function calculateTotalPaiementFailedWeight()
@@ -1045,7 +1013,6 @@ class StatsController extends Controller
                 ];
 
                 $result = DB::select($query, $params);
-
             } else {
                 $year_id = Year::where('state', 1)->get()->pluck('id')->toArray();
 
@@ -1081,17 +1048,22 @@ class StatsController extends Controller
 
 
                 $result = DB::select($query, $params);
-
-
             }
-
         } else {
 
             $speculation_id = session()->get('speculation_id', 'tout');
 
 
             if ($speculation_id !== 'tout') {
-                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
+                //$this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
+
+                $year = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+
+                if (!$year) {
+                    return response()->json(['error' => 'Aucune campagne active trouvée pour cette spéculation.'], 404);
+                }
+
+                $this->year_id = $year->id;
 
                 $query = "
                 WITH user_ids AS (
@@ -1121,7 +1093,6 @@ class StatsController extends Controller
                 ];
 
                 $result = DB::select($query, $params);
-
             } else {
                 $year_id = Year::where('state', 1)->get()->pluck('id')->toArray();
 
@@ -1149,19 +1120,13 @@ class StatsController extends Controller
                     JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
                 ";
 
-                $params = [
-                ];
+                $params = [];
 
                 $params = array_merge($params, $year_id);
 
 
                 $result = DB::select($query, $params);
-
-
             }
-
-
-
         }
 
 
@@ -1234,9 +1199,9 @@ class StatsController extends Controller
                 WHERE depotventes.agribusiness_id = ?
                 AND depotventes.status = 0
             ", [auth()->user()->agribusiness->id]);
-    
+
             $totalAmountDepotVente = format_amount($result[0]->TotalAmount ?? 0);
-    
+
         } else {
             $result = DB::select("
                 SELECT SUM(purchase_items.amount) as TotalAmount
@@ -1246,10 +1211,10 @@ class StatsController extends Controller
                 WHERE depotventes.status = 0
                 AND purchases.year_id = ?
             ", [$this->year_id]);
-    
+
             $totalAmountDepotVente = format_amount($result[0]->TotalAmount ?? 0);
         }
-    
+
         return response()->json(['result' => $totalAmountDepotVente]);*/
         $speculation_id = session()->get('speculation_id', 'tout');
 
@@ -1272,7 +1237,6 @@ class StatsController extends Controller
                 AND depotventes.status = 0
                 $speculationCondition
             ", $params);
-
         } else {
             $params = [$this->year_id];
             $speculationCondition = '';
@@ -1314,9 +1278,9 @@ class StatsController extends Controller
                  AND depotventes.status = 0
                  AND purchases.year_id = ?
              ", [auth()->user()->agribusiness->id, $this->year_id]);
-     
+
              $totalStockDepotVente = $result[0]->TotalWeight ?? 0;
-     
+
          } else {
              $result = DB::select("
                  SELECT SUM(purchase_items.weight) as TotalWeight
@@ -1326,11 +1290,11 @@ class StatsController extends Controller
                  WHERE depotventes.status = 0
                  AND purchases.year_id = ?
              ", [$this->year_id]);
-     
+
              $totalStockDepotVente = $result[0]->TotalWeight ?? 0;
-         } 
+         }
              return response()->json(['result' => $totalStockDepotVente / 1000]);
-        
+
       */
         // Récupérer speculation_id de la session
         $speculation_id = session()->get('speculation_id', 'tout');
@@ -1420,7 +1384,6 @@ class StatsController extends Controller
             $totalWeightDepotVente = round(($totalWeight / 1000), 3);
 
             return response()->json(['result' => $totalWeightDepotVente]);
-
         } catch (\Exception $e) {
             // Journalisation de l'erreur
             \Log::error('Error calculating total deposit sale weight', [
@@ -1442,19 +1405,19 @@ class StatsController extends Controller
                 WHERE purchases.year_id = ?
                 AND users.agribusiness_id = ?
             ", [$this->year_id, auth()->user()->agribusiness->id]);
-    
+
             $amountPaidOnCard = $result[0]->TotalAmount ?? 0;
-    
+
         } else {
             $result = DB::select("
                 SELECT SUM(amount_push) as TotalAmount
                 FROM purchases
                 WHERE year_id = ?
             ", [$this->year_id]);
-    
+
             $amountPaidOnCard = $result[0]->TotalAmount ?? 0;
         }
-    
+
         return response()->json(['result' => format_amount($amountPaidOnCard)]);
         */
         $user = auth()->user();
@@ -1500,11 +1463,6 @@ class StatsController extends Controller
             $params = [$agribusinessId, $type];
 
             $result = DB::select($query, $params);
-
-
-
-
-
         } else {
             if ($user->type == "CONSEIL" || !is_null(session()->get('agribusiness_id'))) {
                 $params = [$this->year_id, session()->get('agribusiness_id')];
@@ -1526,7 +1484,6 @@ class StatsController extends Controller
 
                     $speculationCondition
                 ", $params);
-
             } else {
                 $params = [$this->year_id];
                 $speculationCondition = '';
@@ -1546,7 +1503,6 @@ class StatsController extends Controller
                     $speculationCondition
                 ", $params);
             }
-
         }
 
         $amountPaidOnCard = format_amount($result[0]->TotalAmount ?? 0);
@@ -1567,7 +1523,6 @@ class StatsController extends Controller
             ", [$this->year->id]);
 
             $totalPurchaseDelegate = $result[0]->TotalAmount ?? 0;
-
         } elseif (auth()->user()->type == 'DELEGATION') {
             $result = DB::select("
                 SELECT SUM(purchase_items.amount) as TotalAmount
@@ -1580,7 +1535,6 @@ class StatsController extends Controller
             ", [auth()->user()->delegation->id, $this->year->id]);
 
             $totalPurchaseDelegate = $result[0]->TotalAmount ?? 0;
-
         } else {
             $result = DB::select("
                 SELECT SUM(purchase_items.amount) as TotalAmount
@@ -1611,7 +1565,6 @@ class StatsController extends Controller
             ", [$this->year_id, auth()->user()->agribusiness->id]);
 
             $totalAmountPush = $result[0]->TotalAmount ?? 0;
-
         } else {
             $result = DB::select("
                 SELECT SUM(amount_push) as TotalAmount
@@ -1635,9 +1588,9 @@ class StatsController extends Controller
             WHERE purchases.year_id = ?
             AND users.agribusiness_id = ?
         ", [$this->year_id, auth()->user()->agribusiness->id]);
-    
+
         $amountPaidInCash = $result[0]->TotalCashAmount ?? 0;
-    
+
         return response()->json(['result' => format_amount($amountPaidInCash)]);
         */
         $speculation_id = session()->get('speculation_id', 'tout');
@@ -1677,9 +1630,6 @@ class StatsController extends Controller
             $params = [$agribusinessId, $type];
 
             $result = DB::select($query, $params);
-
-
-
         } else {
             if ($user->type == "CONSEIL" && !is_null(session()->get('agribusiness_id'))) {
                 $params = [$this->year_id, session()->get('agribusiness_id')];
@@ -1716,7 +1666,6 @@ class StatsController extends Controller
                     $speculationCondition
                 ", $params);
             }
-
         }
 
         $amountPaidInCash = format_amount($result[0]->TotalCashAmount ?? 0);
@@ -1759,10 +1708,8 @@ class StatsController extends Controller
         $user_type = auth()->user()->type;
         if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
             $agribusinessId = auth()->user()->agribusiness->id;
-
         } else {
             $agribusinessId = session()->get('agribusiness_id');
-
         }
         $type = 'delegue';
         $origin = 'OFFLINE';
@@ -1794,7 +1741,4 @@ class StatsController extends Controller
         // Return the result formatted in kilograms
         return response()->json(['result' => number_format($paiementOfflineWeight / 1000, 3)]);
     }
-
-
-
 }

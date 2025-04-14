@@ -31,87 +31,90 @@ class UserController extends Controller
         'older_password' => 'required|min:8',
         'password_confirmation' => 'required|min:8',
     ];
-    
+
     public function index()
     {
         $this->authorize('USER LISTE');
-        
-        
+
+
         return view('backend.user.index');
     }
 
-    public function settings(){
+    public function settings()
+    {
 
         $user = auth()->user();
-        return view('backend.user.settings',compact('user'));
-    }
-
-    
-    public function password(){
-
-        $user = auth()->user();
-        return view('backend.user.acces',compact('user'));
+        return view('backend.user.settings', compact('user'));
     }
 
 
-    public function update_settings(Request $request){
+    public function password()
+    {
 
-        $this->validate($request,$this->rules);
+        $user = auth()->user();
+        return view('backend.user.acces', compact('user'));
+    }
 
-    	$user = auth()->user();
+
+    public function update_settings(Request $request)
+    {
+
+        $this->validate($request, $this->rules);
+
+        $user = auth()->user();
 
         $user->lastname = $request->lastname;
         $user->firstname = $request->firstname;
         $user->username = $request->username;
         $user->phone = $request->phone;
 
-        if($user->update()){
+        if ($user->update()) {
             return redirect()->back()->with('message', 'Paramètres modifier avec succès');
-        }else{
+        } else {
             return redirect()->back()->with('error', 'Echec de la modification veuillez réessayer');
         }
-
     }
-    
-    public function update_password(Request $request){
-    
-    	$uppercase = preg_match('@[A-Z]@',  $request->password);
+
+    public function update_password(Request $request)
+    {
+
+        $uppercase = preg_match('@[A-Z]@',  $request->password);
         $lowercase = preg_match('@[a-z]@',  $request->password);
         $number    = preg_match('@[0-9]@',  $request->password);
 
-        if(!$uppercase || !$lowercase || !$number || strlen( $request->password) < $request->char) {
-        	return redirect()->back()->with('error', "Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule, une lettre ninuscule et un chiffre.");
+        if (!$uppercase || !$lowercase || !$number || strlen($request->password) < (int)$request->char) {
+            dd((int)$request->char, strlen($request->password));
+            return redirect()->back()->with('error', "Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule, une lettre ninuscule et un chiffre.");
         }
-    
-        $this->validate($request,$this->rules_password);
-    	
+
+        $this->validate($request, $this->rules_password);
+
         $user = auth()->user();
 
         if (Hash::check($request->older_password, $user->password)) {
 
-            if (isset($request->password) && !empty($request->password_confirmation) && $request->password==$request->password_confirmation) {
+            if (isset($request->password) && !empty($request->password_confirmation) && $request->password == $request->password_confirmation) {
                 $user->password = bcrypt($request->password);
-            }else{
+            } else {
                 return redirect()->back()->with('error', "Echec de la confirmation du mot de passe");
             }
-        }else{
+        } else {
             return redirect()->back()->with('error', "Echec de la modification l'ancien mot de passe ne correspond pas");
         }
 
 
-        if($user->update()){
+        if ($user->update()) {
             return redirect()->back()->with('message', 'Paramètres modifier avec succès');
-        }else{
+        } else {
             return redirect()->back()->with('error', 'Echec de la modification veuillez réessayer');
         }
-
     }
 
 
     public function status(User $user)
     {
 
-        $user->is_active = $user->is_active==0 ? 1 : 0;
+        $user->is_active = $user->is_active == 0 ? 1 : 0;
         $user->first_activation = 1;
         $user->update();
 
@@ -120,7 +123,7 @@ class UserController extends Controller
 
     public function reclamation($delegueId)
     {
-        
+
         return view('backend.delegue.reclamation', ['delegueId' => $delegueId]);
     }
 }
