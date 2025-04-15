@@ -1,49 +1,49 @@
  <?php
 
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\AdgController;
-use App\Http\Controllers\Admin\LotController;
-use App\Http\Controllers\Admin\PlotController;
-use App\Http\Controllers\Admin\RoleController;
-use App\Http\Controllers\Admin\UserController;
-use App\Http\Controllers\Admin\YearController;
-use App\Http\Controllers\Admin\AlertController;
-use App\Http\Controllers\Admin\BuyerController;
-use App\Http\Controllers\Admin\LoginController;
-use App\Http\Controllers\Admin\StatsController;
-use App\Http\Controllers\API\AnalystController;
-use App\Http\Controllers\Admin\FarmerController;
-use App\Http\Controllers\Admin\LogoutController;
-use App\Http\Controllers\Admin\SimboxController;
-use App\Http\Controllers\Admin\DelegueController;
-use App\Http\Controllers\Admin\PisteurController;
-use App\Http\Controllers\Admin\ProfileController;
-use App\Http\Controllers\Admin\StorageController;
-use App\Http\Controllers\Admin\FarmerKoController;
-use App\Http\Controllers\Admin\PurchaseController;
-use App\Http\Controllers\Admin\UserRoleController;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\ChargementController;
-use App\Http\Controllers\Admin\DelegationController;
-use App\Http\Controllers\Admin\DepotventeController;
-use App\Http\Controllers\Admin\MagasinierController;
-use App\Http\Controllers\Admin\PermissionController;
-use App\Http\Controllers\Admin\DelegueSaveController;
-use App\Http\Controllers\Admin\SpeculationController;
-use App\Http\Controllers\Admin\AgribusinessController;
-use App\Http\Controllers\Admin\FarmerImportController;
-use App\Http\Controllers\Admin\RechargementController;
-use App\Http\Controllers\Admin\CertificationController;
-use App\Http\Controllers\Admin\ResetPasswordController;
-use App\Http\Controllers\Admin\ChargementItemController;
-use App\Http\Controllers\Admin\PaiementFailedController;
-use App\Http\Controllers\Admin\RechargeRequestController;
-use App\Http\Controllers\OpenAIController;
+    use Illuminate\Support\Facades\Route;
+    use App\Http\Controllers\Admin\AdgController;
+    use App\Http\Controllers\Admin\LotController;
+    use App\Http\Controllers\Admin\PlotController;
+    use App\Http\Controllers\Admin\RoleController;
+    use App\Http\Controllers\Admin\UserController;
+    use App\Http\Controllers\Admin\YearController;
+    use App\Http\Controllers\Admin\AlertController;
+    use App\Http\Controllers\Admin\BuyerController;
+    use App\Http\Controllers\Admin\LoginController;
+    use App\Http\Controllers\Admin\StatsController;
+    use App\Http\Controllers\API\AnalystController;
+    use App\Http\Controllers\Admin\FarmerController;
+    use App\Http\Controllers\Admin\LogoutController;
+    use App\Http\Controllers\Admin\SimboxController;
+    use App\Http\Controllers\Admin\DelegueController;
+    use App\Http\Controllers\Admin\PisteurController;
+    use App\Http\Controllers\Admin\ProfileController;
+    use App\Http\Controllers\Admin\StorageController;
+    use App\Http\Controllers\Admin\FarmerKoController;
+    use App\Http\Controllers\Admin\PurchaseController;
+    use App\Http\Controllers\Admin\UserRoleController;
+    use App\Http\Controllers\Admin\DashboardController;
+    use App\Http\Controllers\Admin\ChargementController;
+    use App\Http\Controllers\Admin\DelegationController;
+    use App\Http\Controllers\Admin\DepotventeController;
+    use App\Http\Controllers\Admin\MagasinierController;
+    use App\Http\Controllers\Admin\PermissionController;
+    use App\Http\Controllers\Admin\DelegueSaveController;
+    use App\Http\Controllers\Admin\SpeculationController;
+    use App\Http\Controllers\Admin\AgribusinessController;
+    use App\Http\Controllers\Admin\FarmerImportController;
+    use App\Http\Controllers\Admin\RechargementController;
+    use App\Http\Controllers\Admin\CertificationController;
+    use App\Http\Controllers\Admin\ResetPasswordController;
+    use App\Http\Controllers\Admin\ChargementItemController;
+    use App\Http\Controllers\Admin\PaiementFailedController;
+    use App\Http\Controllers\Admin\RechargeRequestController;
+    use App\Http\Controllers\OpenAIController;
 
-use App\Http\Controllers\Tools\AuthentificationLogController;
-use App\Http\Controllers\ReclamationController;
+    use App\Http\Controllers\Tools\AuthentificationLogController;
+    use App\Http\Controllers\ReclamationController;
 
-/*
+    /*
 |--------------------------------------------------------------------------
 | Web Routes
 |--------------------------------------------------------------------------
@@ -54,315 +54,314 @@ use App\Http\Controllers\ReclamationController;
 |
 */
 
-// routes/web.php
-Route::post('/api/openai', [OpenAIController::class, 'getResponse']);
-Route::post('/askai',[OpenAIController::class,'getResult']);
+    // routes/web.php
+    Route::post('/api/openai', [OpenAIController::class, 'getResponse']);
+    Route::post('/askai', [OpenAIController::class, 'getResult']);
 
 
-// Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
-//Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
-Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
-Route::post('signup-step-2', [LoginController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
+    // Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
+    //Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
+    Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
+    Route::post('signup-step-2', [LoginController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
 
-Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
-Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class,'calculatePurchaseAmount']);
-Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation']);
+    Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
+    Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class, 'calculatePurchaseAmount']);
+    Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation']);
 
-Route::name('backend.')->group(function () {
+    Route::name('backend.')->group(function () {
 
-    Route::group(['middleware' => 'guest'], function() {
-        Route::get('/', [LoginController::class, 'showLoginForm'])->name('auth.showLoginForm');
-       
-        Route::get('/login', [LoginController::class, 'showLoginForm']);
-        Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
-        
-        // Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
-        //Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
-        Route::get('/inscription', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
-        Route::get('/inscription_', [LoginController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
-        Route::post('/check-matricule', [LoginController::class, 'checkMatricule'])->name('auth.checkMatricule');
-        Route::post('login', [LoginController::class, 'login'])->name('auth.login');
-        Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');
-        Route::post('restore', [LoginController::class, 'restore'])->name('auth.restore');
-        Route::post('ajax_departement',[LoginController::class,'ajax_departement'])->name('auth.ajax_departement');
-    	Route::get('password-reset', [ResetPasswordController::class, 'passwordReset'])->name('users.password-reset.form');
-        Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
+        Route::group(['middleware' => 'guest'], function () {
+            Route::get('/', [LoginController::class, 'showLoginForm'])->name('auth.showLoginForm');
+
+            Route::get('/login', [LoginController::class, 'showLoginForm']);
+            Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
+
+            // Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
+            //Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
+            Route::get('/inscription', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
+            Route::get('/inscription_', [LoginController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
+            Route::post('/check-matricule', [LoginController::class, 'checkMatricule'])->name('auth.checkMatricule');
+            Route::post('login', [LoginController::class, 'login'])->name('auth.login');
+            Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');
+            Route::post('restore', [LoginController::class, 'restore'])->name('auth.restore');
+            Route::post('ajax_departement', [LoginController::class, 'ajax_departement'])->name('auth.ajax_departement');
+            Route::get('password-reset', [ResetPasswordController::class, 'passwordReset'])->name('users.password-reset.form');
+            Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
+            Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
+        });
+
+        Route::group(['middleware' => 'auth'], function () {
+
+            Route::get('/support', function () {
+                return view('troubleshooting');
+            });
+
+            Route::get('/changePassword', [LoginController::class, 'showChangePassword'])->name('auth.changePassword');
+            Route::Post('/changePassword', [LoginController::class, 'changePassword'])->name('changePassword');
+
+            Route::get('/logout', LogoutController::class)->name('auth.logout');
+
+            Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
+            Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
+            Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
+
+
+            Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
+            Route::get('/calculate-amount-depot-vente', [StatsController::class, 'calaulateTotalDepositSaleAmount']);
+            Route::get('/calculate-stock-depot-vente', [StatsController::class, 'calculateTotalPurchaseWeightSaleDeposit']);
+            Route::get('/calculate-number-depot-vente', [StatsController::class, 'calculateTotalPurchaseSaleDeposit']);
+            Route::get('/calculate-actual-stock', [StatsController::class, 'calculateActualStock']);
+            Route::get('/calculate-amount-paiement-failed', [StatsController::class, 'paiementFailedTotalAmount']);
+            Route::get('/calculate-stock-paiement-failed', [StatsController::class, 'calculateTotalPaiementFailedWeight']);
+            Route::get('/calculate-number-bags', [StatsController::class, 'calculateTotalnumberBags']);
+            Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class, 'calculateTotalnumberBagsYearActive']);
+            Route::get('/calculate-number-bags-purchase-year-old/{yearId}', [StatsController::class, 'calculateTotalnumberBagsYearOld']);
+            Route::get('/calculate-total-purchases', [StatsController::class, 'calculateTotalPurchase']);
+            Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class, 'calculateTotalPurchaseYearOld']);
+            Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay']);
+            Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
+            Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
+            Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
+            Route::get('/calculate-amount-paid-card', [StatsController::class, 'calculateTotalPurchaseDelegateCard']);
+            Route::get('/calculate-amount-paid-cash', [StatsController::class, 'calculateAmountPaidInCash']);
+            Route::get('/calculate-weight-offline', [StatsController::class, 'calculateWeightOfflinePurchases']);
+
+            Route::get('/purchase-stats/{year}', [StatsController::class, 'getPurchaseStats']);
+
+            Route::get('/calculate-total-purchase-weight-year/{year}', [YearController::class, 'calculateTotalPurchaseWeight']);
+            Route::get('/calculate-amount-depot-vente-year/{year}', [YearController::class, 'calculateTotalDepositSaleAmount']);
+            Route::get('/calculate-stock-depot-vente-year/{year}', [YearController::class, 'calculateTotalPurchaseWeightSaleDeposit']);
+            Route::get('/calculate-actual-stock-year/{year}', [YearController::class, 'calculateActualStock']);
+            Route::get('/calculate-amount-paiement-failed-year/{year}', [YearController::class, 'paiementFailedTotalAmount']);
+            Route::get('/calculate-stock-paiement-failed-year/{year}', [YearController::class, 'calculateTotalPaiementFailedWeight']);
+            Route::get('/calculate-number-bags-year/{year}', [YearController::class, 'calculateTotalnumberBags']);
+            Route::get('/calculate-total-purchases-year/{year}', [YearController::class, 'calculateTotalPurchase']);
+            Route::get('/calculate-total-purchases-day-year/{year}', [YearController::class, 'calculateTotalPurchaseWeightDay']);
+            Route::get('/calculate-total-purchases-month-year/{year}', [YearController::class, 'calculateTotalPurchaseWeightMonth']);
+            Route::get('/calculate-achat-attendue-year/{year}', [YearController::class, 'calculateTotalPurchaseWeightMonth']);
+            Route::get('/calculate-achat-attendue-year/{year}', [YearController::class, 'calculateTotalPurchaseWeightMonth']);
+            Route::get('/calculate-amount-paid-card-year/{year}', [YearController::class, 'calculateTotalPurchaseDelegateCard']);
+            Route::get('/calculate-amount-paid-cash-year/{year}', [YearController::class, 'calculateAmountPaidInCash']);
+            Route::get('/total_stock_loading/{year}', [YearController::class, 'total_stock_loading']);
+            Route::get('/calculate-weight-offline/{year}', [YearController::class, 'calculateWeightOfflinePurchases']);
+
+            Route::get('analyst', [AnalystController::class, 'index']);
+            Route::get('/cooperative/rejet', [LoginController::class, 'reject']);
+            Route::get('fix-chargement', [ChargementController::class, 'fix']);
+            Route::get('zip-farmer', [FarmerController::class, 'zip']);
+            Route::get('/delegue/retry/{id}', [DelegueSaveController::class, 'retry']);
+
+
+            Route::prefix('profile')->group(function () {
+                Route::get('/{user}/edit', [ProfileController::class, 'edit'])->name('profile.edit');
+                Route::post('/{user}/update', [ProfileController::class, 'update'])->name('profile.update');
+            });
+
+            Route::prefix('certifications')->group(function () {
+                Route::get('/', [CertificationController::class, 'index'])->name('certifications.index');
+            });
+
+            Route::prefix('depot-vente')->group(function () {
+                Route::get('/', [DepotventeController::class, 'index'])->name('depot-vente.index');
+                // Route::get('/{depotvente}/paiement', [DepotventeController::class, 'paiementDepotVente'])->name('paiement');
+            });
+
+            Route::prefix('paiement-attente')->group(function () {
+                Route::get('/', [PaiementFailedController::class, 'index'])->name('paiement-failed.index');
+            });
+
+            Route::prefix('speculations')->group(function () {
+                Route::get('/', [SpeculationController::class, 'index'])->name('speculations.index');
+            });
+
+            Route::prefix('magasins')->group(function () {
+                Route::get('/', [StorageController::class, 'index'])->name('storages.index');
+                Route::get('/{storage}/show', [StorageController::class, 'show'])->name('storage.show');
+            });
+
+            Route::prefix('magasiniers')->group(function () {
+                Route::get('/', [MagasinierController::class, 'index'])->name('magasiniers.index');
+                Route::get('/{user}/storages', [MagasinierController::class, 'createAssignStorage'])->name('magasiniers.storage.create');
+                Route::post('/{user}/storages', [MagasinierController::class, 'storeAssignStorage'])->name('magasiniers.storage.store');
+            });
+
+            Route::prefix('adgs')->group(function () {
+                Route::get('/', [AdgController::class, 'index'])->name('adgs.index');
+            });
+
+            Route::prefix('parcelles')->group(function () {
+                Route::get('/', [PlotController::class, 'index'])->name('plots.index');
+                Route::get('/{plot}/show', [PlotController::class, 'show'])->name('plots.show');
+            });
+
+            Route::prefix('pisteurs')->group(function () {
+                Route::get('/', [PisteurController::class, 'index'])->name('pisteurs.index');
+            });
+
+            Route::prefix('delegues')->group(function () {
+                Route::get('/', [DelegueController::class, 'index'])->name('delegues.index');
+                Route::get('/operation_delegue', [DelegueController::class, 'operations'])->name('delegues.operations');
+            });
+
+            Route::prefix('demandes-creations-delegues')->group(function () {
+                Route::get('/', [DelegueSaveController::class, 'index'])->name('delegue-saves.index');;
+                Route::get('/{delegue_save}/status', [DelegueSaveController::class, 'status'])->name('delegue-saves.status');
+            });
+
+            Route::prefix('acheteurs')->group(function () {
+                Route::get('/', [BuyerController::class, 'index'])->name('buyers.index');
+                Route::get('/{buyer}/status', [BuyerController::class, 'status'])->name('buyers.status');
+            });
+
+            Route::prefix('historique-achats')->group(function () {
+                Route::get('/', [PurchaseController::class, 'index'])->name('purchases.index');
+                Route::get('/{year}/campagne', [PurchaseController::class, 'campaign'])->name('purchases.year');
+                Route::get('/cooperative', [PurchaseController::class, 'index'])->name('purchases.agribusiness');
+                Route::get('/{purchase}/show/{code?}', [PurchaseController::class, 'show'])->name('purchases.show');
+                Route::get('/{user}/user', [PurchaseController::class, 'purchaseUser'])->name('purchases.user');
+            });
+
+            // Route::prefix('conflits')->group(function() {
+            //     Route::get('/', [PurchaseContentiouseController::class, 'index'])->name('purchase-contentiouses.index');
+            // });
+
+            Route::prefix('generer-scelles')->group(function () {
+                Route::get('/', [LotController::class, 'index'])->name('lots.index');
+                Route::get('/{lot}/print', [LotController::class, 'print'])->name('lots.print');
+                Route::get('/{lot}/sealeds', [LotController::class, 'sealeds'])->name('lots.sealeds');
+                Route::get('/{lot}/received', [LotController::class, 'received'])->name('lots.received');
+                Route::get('/{lot}/distributed', [LotController::class, 'distributed'])->name('lots.distributed');
+            });
+
+            Route::prefix('chargements')->group(function () {
+                Route::get('/', [ChargementController::class, 'index'])->name('chargements.index');
+                Route::post('/destroy/{id}', [ChargementController::class, 'destroy'])->name('chargements.destroy');
+            });
+
+            Route::prefix('historique-chargements')->group(function () {
+                Route::get('/', [ChargementItemController::class, 'index'])->name('chargement_items.index');
+            });
+
+            Route::prefix('alertes')->group(function () {
+                Route::get('/', [AlertController::class, 'index'])->name('alerts.index');
+                Route::get('/activation', [AlertController::class, 'activation'])->name('alerts.activation');
+                Route::get('/{alert}/treaty', [AlertController::class, 'treaty'])->name('alerts.treaty');
+            });
+
+            Route::prefix('alerte-recharges')->group(function () {
+                Route::get('/', [RechargeRequestController::class, 'index'])->name('recharge-requests.index');
+                Route::get('/{recharge_request}/treaty', [RechargeRequestController::class, 'treaty'])->name('recharge-requests.treaty');
+                Route::get('/{recharge_request}/show', [RechargeRequestController::class, 'show'])->name('recharge-requests.show');
+            });
+
+            Route::prefix('rechargements')->group(function () {
+                Route::get('/', [RechargementController::class, 'index'])->name('rechargements.index');
+                Route::get('/pos', [RechargementController::class, 'rechargement_pos'])->name('rechargements.rechargement_pos');
+                Route::get('/historique', [RechargementController::class, 'show'])->name('rechargements.show');
+            });
+
+            Route::prefix('reclamations')->group(function () {
+                Route::get('/', [ReclamationController::class, 'index'])->name('reclamations.index');
+            });
+
+            Route::prefix('delegations')->group(function () {
+                Route::get('/', [DelegationController::class, 'index'])->name('delegations.index');
+            });
+
+            Route::prefix('simbox')->group(function () {
+                Route::get('/{delegation}', [SimboxController::class, 'index'])->name('simbox.index');
+                Route::get('/create/{delegation}', [SimboxController::class, 'create'])->name('simbox.create');
+            });
+
+            Route::prefix('producteurs-ko')->group(function () {
+                Route::get('/', [FarmerKoController::class, 'index'])->name('farmers-ko.index');
+            });
+
+            Route::prefix('producteurs-importation')->group(function () {
+                Route::get('/', [FarmerImportController::class, 'index'])->name('farmers-import.index');
+                Route::post('/create', [FarmerImportController::class, 'create'])->name('farmers-import.create');
+            });
+
+            Route::prefix('producteurs')->group(function () {
+                Route::get('/', [FarmerController::class, 'index'])->name('farmers.index');
+                Route::get('/{farmer}/show', [FarmerController::class, 'show'])->name('farmers.show');
+                Route::get('/import', [FarmerController::class, 'import'])->name('farmers.import');
+            });
+
+            Route::prefix('campagnes')->group(function () {
+                Route::get('/', [YearController::class, 'index'])->name('years.index');
+                Route::get('/{year}/activer', [YearController::class, 'enable'])->name('years.activer');
+                Route::get('/create', [YearController::class, 'create'])->name('years.create');
+                Route::post('/store', [YearController::class, 'store'])->name('years.store');
+                Route::get('/{campagne}/show', [YearController::class, 'show'])->name('years.show');
+                Route::get('/{year}/edit', [YearController::class, 'edit'])->name('years.edit');
+                Route::post('/{year}/update', [YearController::class, 'update'])->name('years.update');
+                Route::delete('/{year}', [YearController::class, 'destroy'])->name('years.delete');
+                Route::get('/chargement-year/{year}', [YearController::class, 'chargement']);
+                Route::get('/{campagne}/purchase/index', [YearController::class, 'purchaseIndex'])->name('years.purchases.index');
+                Route::get('/{campagne}/paiementFailed', [YearController::class, 'paiement_failed'])->name('years.paiement_failed');
+                Route::get('/{campagne}/operation', [YearController::class, 'operation'])->name('years.delegue.operation');
+                Route::get('/{campagne}/chargement', [YearController::class, 'chargement'])->name('years.chargement');
+                Route::get('/{campagne}/rechargement', [YearController::class, 'rechargement'])->name('years.rechargement');
+                Route::get('/{campagne}/rechargementPos', [YearController::class, 'rechargement_pos'])->name('years.rechargement_pos');
+
+                Route::get('/{campagne}/depotventes', [YearController::class, 'depotventes'])->name('years.depotventes');
+            });
+
+            Route::prefix('cooperatives')->group(function () {
+                Route::get('/', [AgribusinessController::class, 'index'])->name('agribusinesses.index');
+                Route::get('/agribusinesses_sign', [AgribusinessController::class, 'agribusinesses_sign'])->name('agribusinesses.agribusinesses_sign');
+                Route::get('/{delegation}/delegation', [AgribusinessController::class, 'index'])->name('agribusinesses.delegation');
+                Route::get('/create', [AgribusinessController::class, 'create'])->name('agribusinesses.create');
+                Route::post('/store', [AgribusinessController::class, 'store'])->name('agribusinesses.store');
+                Route::get('/{agribusiness}/show', [AgribusinessController::class, 'show'])->name('agribusinesses.show');
+                Route::get('/{agribusiness}/edit', [AgribusinessController::class, 'edit'])->name('agribusinesses.edit');
+                Route::post('/{agribusiness}/update', [AgribusinessController::class, 'update'])->name('agribusinesses.update');
+                Route::get('/{agribusiness}/status', [AgribusinessController::class, 'status'])->name('agribusinesses.status');
+                Route::delete('/{agribusiness}', [AgribusinessController::class, 'destroy'])->name('agribusinesses.delete');
+            });
+
+            Route::prefix('users')->name('users.')->group(function () {
+                Route::get('/', [UserController::class, 'index'])->name('index');
+                Route::get('/create', [UserController::class, 'create'])->name('create');
+                Route::post('/store', [UserController::class, 'store'])->name('store');
+                Route::get('/{user}/show', [UserController::class, 'show'])->name('show');
+                Route::get('/parametres', [UserController::class, 'settings'])->name('settings');
+                Route::post('/parametres', [UserController::class, 'update_settings'])->name('update_settings');
+                Route::get('/acces', [UserController::class, 'password'])->name('password');
+                Route::post('/acces', [UserController::class, 'update_password'])->name('update_password');
+                Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
+                Route::post('/{user}/update', [UserController::class, 'update'])->name('update');
+                Route::get('/{user}/status', [UserController::class, 'status'])->name('status');
+                Route::delete('/{user}', [UserController::class, 'destroy'])->name('delete');
+
+                Route::get('/{user}/roles', [UserRoleController::class, 'create'])->name('role.create');
+                Route::post('/{user}/roles', [UserRoleController::class, 'store'])->name('role.store');
+            });
+
+            Route::prefix('roles')->group(function () {
+                Route::get('/', [RoleController::class, 'index'])->name('roles.index');
+                Route::get('/create', [RoleController::class, 'create'])->name('roles.create');
+                Route::post('/store', [RoleController::class, 'store'])->name('roles.store');
+                Route::get('/{role}/show', [RoleController::class, 'show'])->name('roles.show');
+                Route::get('/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
+                Route::post('/{role}/update', [RoleController::class, 'update'])->name('roles.update');
+                Route::delete('/{role}', [RoleController::class, 'destroy'])->name('roles.delete');
+
+                Route::get('/{role}/permissions', [RoleController::class, 'showAssignPermissionForm'])->name('roles.permission');
+                Route::post('/{role}/permissions', [RoleController::class, 'assignPermission'])->name('roles.permission.assign');
+            });
+
+            Route::prefix('permissions')->group(function () {
+                Route::get('/', [PermissionController::class, 'index'])->name('permissions.index');
+                Route::get('/create', [PermissionController::class, 'create'])->name('permissions.create');
+                Route::post('/store', [PermissionController::class, 'store'])->name('permissions.store');
+                Route::get('/{permission}/show', [PermissionController::class, 'show'])->name('permissions.show');
+                Route::get('/{permission}/edit', [PermissionController::class, 'edit'])->name('permissions.edit');
+                Route::post('/{permission}/update', [PermissionController::class, 'update'])->name('permissions.update');
+                Route::delete('/{permission}', [PermissionController::class, 'destroy'])->name('permissions.delete');
+            });
+
+            Route::get('/authentification-logs', [AuthentificationLogController::class, 'index'])->name('logs.authentification');
+        });
     });
-
-    Route::group(['middleware' => 'auth'], function() {
-
-        Route::get('/support',function(){
-            return view('troubleshooting');
-        });
-
-        Route::get('/changePassword', [LoginController::class, 'showChangePassword'])->name('auth.changePassword');
-        Route::Post('/changePassword', [LoginController::class, 'changePassword'])->name('changePassword');
-
-        Route::get('/logout', LogoutController::class)->name('auth.logout');
-
-        Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
-        Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
-        Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
-       
-        
-        Route::get('/calculate-total-purchase-weight', [StatsController::class,'calculateTotalPurchaseWeight']);
-        Route::get('/calculate-amount-depot-vente', [StatsController::class,'calaulateTotalDepositSaleAmount']);
-        Route::get('/calculate-stock-depot-vente', [StatsController::class,'calculateTotalPurchaseWeightSaleDeposit']);
-        Route::get('/calculate-number-depot-vente', [StatsController::class,'calculateTotalPurchaseSaleDeposit']);
-        Route::get('/calculate-actual-stock', [StatsController::class,'calculateActualStock']);
-        Route::get('/calculate-amount-paiement-failed', [StatsController::class,'paiementFailedTotalAmount']);
-        Route::get('/calculate-stock-paiement-failed', [StatsController::class,'calculateTotalPaiementFailedWeight']);
-        Route::get('/calculate-number-bags', [StatsController::class,'calculateTotalnumberBags']);
-        Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class,'calculateTotalnumberBagsYearActive']);
-        Route::get('/calculate-number-bags-purchase-year-old/{yearId}', [StatsController::class,'calculateTotalnumberBagsYearOld']);
-        Route::get('/calculate-total-purchases', [StatsController::class,'calculateTotalPurchase']);
-        Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class,'calculateTotalPurchaseYearOld']);
-        Route::get('/calculate-total-purchases-day', [StatsController::class,'calculateTotalPurchaseWeightDay']);
-        Route::get('/calculate-total-purchases-month', [StatsController::class,'calculateTotalPurchaseWeightMonth']);
-        Route::get('/calculate-achat-attendue', [StatsController::class,'calculateTotalPurchaseWeightMonth']);
-        Route::get('/calculate-achat-attendue', [StatsController::class,'calculateTotalPurchaseWeightMonth']);
-        Route::get('/calculate-amount-paid-card', [StatsController::class,'calculateTotalPurchaseDelegateCard']);
-        Route::get('/calculate-amount-paid-cash', [StatsController::class,'calculateAmountPaidInCash']);
-        Route::get('/calculate-weight-offline', [StatsController::class,'calculateWeightOfflinePurchases']);
-
-        Route::get('/purchase-stats/{year}',[StatsController::class,'getPurchaseStats']);
-
-        Route::get('/calculate-total-purchase-weight-year/{year}', [YearController::class,'calculateTotalPurchaseWeight']);
-        Route::get('/calculate-amount-depot-vente-year/{year}', [YearController::class,'calculateTotalDepositSaleAmount']);
-        Route::get('/calculate-stock-depot-vente-year/{year}', [YearController::class,'calculateTotalPurchaseWeightSaleDeposit']);
-        Route::get('/calculate-actual-stock-year/{year}', [YearController::class,'calculateActualStock']);
-        Route::get('/calculate-amount-paiement-failed-year/{year}', [YearController::class,'paiementFailedTotalAmount']);
-        Route::get('/calculate-stock-paiement-failed-year/{year}', [YearController::class,'calculateTotalPaiementFailedWeight']);
-        Route::get('/calculate-number-bags-year/{year}', [YearController::class,'calculateTotalnumberBags']);
-        Route::get('/calculate-total-purchases-year/{year}', [YearController::class,'calculateTotalPurchase']);
-        Route::get('/calculate-total-purchases-day-year/{year}', [YearController::class,'calculateTotalPurchaseWeightDay']);
-        Route::get('/calculate-total-purchases-month-year/{year}', [YearController::class,'calculateTotalPurchaseWeightMonth']);
-        Route::get('/calculate-achat-attendue-year/{year}', [YearController::class,'calculateTotalPurchaseWeightMonth']);
-        Route::get('/calculate-achat-attendue-year/{year}', [YearController::class,'calculateTotalPurchaseWeightMonth']);
-        Route::get('/calculate-amount-paid-card-year/{year}', [YearController::class,'calculateTotalPurchaseDelegateCard']);
-        Route::get('/calculate-amount-paid-cash-year/{year}', [YearController::class,'calculateAmountPaidInCash']);
-        Route::get('/total_stock_loading/{year}', [YearController::class, 'total_stock_loading']);
-        Route::get('/calculate-weight-offline/{year}', [YearController::class,'calculateWeightOfflinePurchases']);
-
-        Route::get('analyst',[AnalystController::class,'index']);
-        Route::get('/cooperative/rejet',[LoginController::class,'reject']);
-        Route::get('fix-chargement',[ChargementController::class,'fix']);
-        Route::get('zip-farmer',[FarmerController::class,'zip']);
-        Route::get('/delegue/retry/{id}',[DelegueSaveController::class,'retry']);
-
-
-        Route::prefix('profile')->group(function() {
-            Route::get('/{user}/edit', [ProfileController::class, 'edit'])->name('profile.edit');
-            Route::post('/{user}/update', [ProfileController::class, 'update'])->name('profile.update');
-        });
-
-    	Route::prefix('certifications')->group(function() {
-            Route::get('/', [CertificationController::class, 'index'])->name('certifications.index');
-        });
-
-        Route::prefix('depot-vente')->group(function() {
-            Route::get('/', [DepotventeController::class, 'index'])->name('depot-vente.index');
-           // Route::get('/{depotvente}/paiement', [DepotventeController::class, 'paiementDepotVente'])->name('paiement');
-        });
-
-    	Route::prefix('paiement-attente')->group(function() {
-            Route::get('/', [PaiementFailedController::class, 'index'])->name('paiement-failed.index');
-        });
-
-        Route::prefix('speculations')->group(function() {
-            Route::get('/', [SpeculationController::class, 'index'])->name('speculations.index');
-        });
-
-        Route::prefix('magasins')->group(function() {
-            Route::get('/', [StorageController::class, 'index'])->name('storages.index');
-            Route::get('/{storage}/show', [StorageController::class, 'show'])->name('storage.show');
-        });
-
-        Route::prefix('magasiniers')->group(function() {
-            Route::get('/', [MagasinierController::class, 'index'])->name('magasiniers.index');
-            Route::get('/{user}/storages', [MagasinierController::class, 'createAssignStorage'])->name('magasiniers.storage.create');
-            Route::post('/{user}/storages', [MagasinierController::class, 'storeAssignStorage'])->name('magasiniers.storage.store');
-        });
-
-    	Route::prefix('adgs')->group(function() {
-            Route::get('/', [AdgController::class, 'index'])->name('adgs.index');
-        });
-
-        Route::prefix('parcelles')->group(function() {
-            Route::get('/', [PlotController::class, 'index'])->name('plots.index');
-            Route::get('/{plot}/show', [PlotController::class, 'show'])->name('plots.show');
-        });
-
-        Route::prefix('pisteurs')->group(function() {
-            Route::get('/', [PisteurController::class, 'index'])->name('pisteurs.index');
-        });
-
-        Route::prefix('delegues')->group(function() {
-            Route::get('/', [DelegueController::class, 'index'])->name('delegues.index');
-            Route::get('/operation_delegue', [DelegueController::class, 'operations'])->name('delegues.operations');
-        });
-
-        Route::prefix('demandes-creations-delegues')->group(function() {
-            Route::get('/', [DelegueSaveController::class, 'index'])->name('delegue-saves.index');;
-            Route::get('/{delegue_save}/status', [DelegueSaveController::class, 'status'])->name('delegue-saves.status');
-        });
-
-        Route::prefix('acheteurs')->group(function() {
-            Route::get('/', [BuyerController::class, 'index'])->name('buyers.index');
-            Route::get('/{buyer}/status', [BuyerController::class, 'status'])->name('buyers.status');
-        });
-
-        Route::prefix('historique-achats')->group(function() {
-            Route::get('/', [PurchaseController::class, 'index'])->name('purchases.index');
-            Route::get('/{year}/campagne', [PurchaseController::class, 'campaign'])->name('purchases.year');
-            Route::get('/cooperative', [PurchaseController::class, 'index'])->name('purchases.agribusiness');
-            Route::get('/{purchase}/show/{code?}', [PurchaseController::class, 'show'])->name('purchases.show');
-            Route::get('/{user}/user', [PurchaseController::class, 'purchaseUser'])->name('purchases.user');
-        });
-
-        // Route::prefix('conflits')->group(function() {
-        //     Route::get('/', [PurchaseContentiouseController::class, 'index'])->name('purchase-contentiouses.index');
-        // });
-
-        Route::prefix('generer-scelles')->group(function() {
-            Route::get('/', [LotController::class, 'index'])->name('lots.index');
-            Route::get('/{lot}/print', [LotController::class, 'print'])->name('lots.print');
-            Route::get('/{lot}/sealeds', [LotController::class, 'sealeds'])->name('lots.sealeds');
-            Route::get('/{lot}/received', [LotController::class, 'received'])->name('lots.received');
-            Route::get('/{lot}/distributed', [LotController::class, 'distributed'])->name('lots.distributed');
-        });
-
-        Route::prefix('chargements')->group(function() {
-            Route::get('/', [ChargementController::class, 'index'])->name('chargements.index');
-            Route::post('/destroy/{id}', [ChargementController::class, 'destroy'])->name('chargements.destroy');
-        });
-
-        Route::prefix('historique-chargements')->group(function() {
-            Route::get('/', [ChargementItemController::class, 'index'])->name('chargement_items.index');
-        });
-
-        Route::prefix('alertes')->group(function() {
-            Route::get('/', [AlertController::class, 'index'])->name('alerts.index');
-            Route::get('/activation', [AlertController::class, 'activation'])->name('alerts.activation');
-            Route::get('/{alert}/treaty', [AlertController::class, 'treaty'])->name('alerts.treaty');
-        });
-
-        Route::prefix('alerte-recharges')->group(function() {
-            Route::get('/', [RechargeRequestController::class, 'index'])->name('recharge-requests.index');
-            Route::get('/{recharge_request}/treaty', [RechargeRequestController::class, 'treaty'])->name('recharge-requests.treaty');
-            Route::get('/{recharge_request}/show', [RechargeRequestController::class, 'show'])->name('recharge-requests.show');
-        });
-
-        Route::prefix('rechargements')->group(function() {
-            Route::get('/', [RechargementController::class, 'index'])->name('rechargements.index');
-            Route::get('/pos', [RechargementController::class,'rechargement_pos'])->name('rechargements.rechargement_pos');
-            Route::get('/historique', [RechargementController::class, 'show'])->name('rechargements.show');
-        });
-
-        Route::prefix('reclamations')->group(function(){
-            Route::get('/', [ReclamationController::class, 'index'])->name('reclamations.index');
-        });
-
-        Route::prefix('delegations')->group(function() {
-            Route::get('/', [DelegationController::class, 'index'])->name('delegations.index');
-        });
-
-        Route::prefix('simbox')->group(function(){
-            Route::get('/{delegation}', [SimboxController::class,'index'])->name('simbox.index');
-            Route::get('/create/{delegation}', [SimboxController::class,'create'])->name('simbox.create');
-        });
-
-        Route::prefix('producteurs-ko')->group(function() {
-            Route::get('/', [FarmerKoController::class, 'index'])->name('farmers-ko.index');
-        });
-
-        Route::prefix('producteurs-importation')->group(function() {
-            Route::get('/', [FarmerImportController::class, 'index'])->name('farmers-import.index');
-            Route::post('/create', [FarmerImportController::class, 'create'])->name('farmers-import.create');
-        });
-
-        Route::prefix('producteurs')->group(function() {
-            Route::get('/', [FarmerController::class, 'index'])->name('farmers.index');
-            Route::get('/{farmer}/show', [FarmerController::class, 'show'])->name('farmers.show');
-	    Route::get('/import', [FarmerController::class, 'import'])->name('farmers.import');
-        });
-
-        Route::prefix('campagnes')->group(function() {
-            Route::get('/', [YearController::class, 'index'])->name('years.index');
-            Route::get('/{year}/activer', [YearController::class, 'enable'])->name('years.activer');
-            Route::get('/create', [YearController::class, 'create'])->name('years.create');
-            Route::post('/store', [YearController::class, 'store'])->name('years.store');
-            Route::get('/{campagne}/show', [YearController::class, 'show'])->name('years.show');
-            Route::get('/{year}/edit', [YearController::class, 'edit'])->name('years.edit');
-            Route::post('/{year}/update', [YearController::class, 'update'])->name('years.update');
-            Route::delete('/{year}', [YearController::class, 'destroy'])->name('years.delete');
-            Route::get('/chargement-year/{year}', [YearController::class, 'chargement']);
-            Route::get('/{campagne}/purchase/index', [YearController::class, 'purchaseIndex'])->name('years.purchases.index');
-            Route::get('/{campagne}/paiementFailed', [YearController::class, 'paiement_failed'])->name('years.paiement_failed');
-            Route::get('/{campagne}/operation', [YearController::class,'operation'])->name('years.delegue.operation');
-            Route::get('/{campagne}/chargement', [YearController::class, 'chargement'])->name('years.chargement');
-            Route::get('/{campagne}/rechargement', [YearController::class, 'rechargement'])->name('years.rechargement');
-            Route::get('/{campagne}/rechargementPos', [YearController::class, 'rechargement_pos'])->name('years.rechargement_pos');
-            
-            Route::get('/{campagne}/depotventes', [YearController::class, 'depotventes'])->name('years.depotventes');
-            
-        });
-
-        Route::prefix('cooperatives')->group(function() {
-            Route::get('/', [AgribusinessController::class, 'index'])->name('agribusinesses.index');
-            Route::get('/agribusinesses_sign', [AgribusinessController::class, 'agribusinesses_sign'])->name('agribusinesses.agribusinesses_sign');
-            Route::get('/{delegation}/delegation', [AgribusinessController::class, 'index'])->name('agribusinesses.delegation');
-            Route::get('/create', [AgribusinessController::class, 'create'])->name('agribusinesses.create');
-            Route::post('/store', [AgribusinessController::class, 'store'])->name('agribusinesses.store');
-            Route::get('/{agribusiness}/show', [AgribusinessController::class, 'show'])->name('agribusinesses.show');
-            Route::get('/{agribusiness}/edit', [AgribusinessController::class, 'edit'])->name('agribusinesses.edit');
-            Route::post('/{agribusiness}/update', [AgribusinessController::class, 'update'])->name('agribusinesses.update');
-            Route::get('/{agribusiness}/status', [AgribusinessController::class, 'status'])->name('agribusinesses.status');
-            Route::delete('/{agribusiness}', [AgribusinessController::class, 'destroy'])->name('agribusinesses.delete');
-        });
-
-        Route::prefix('users')->name('users.')->group(function() {
-            Route::get('/', [UserController::class, 'index'])->name('index');
-            Route::get('/create', [UserController::class, 'create'])->name('create');
-            Route::post('/store', [UserController::class, 'store'])->name('store');
-            Route::get('/{user}/show', [UserController::class, 'show'])->name('show');
-            Route::get('/parametres', [UserController::class, 'settings'])->name('settings');
-            Route::post('/parametres', [UserController::class, 'update_settings'])->name('update_settings');
-            Route::get('/acces', [UserController::class, 'password'])->name('password');
-            Route::post('/acces', [UserController::class, 'update_password'])->name('update_password');
-            Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
-            Route::post('/{user}/update', [UserController::class, 'update'])->name('update');
-            Route::get('/{user}/status', [UserController::class, 'status'])->name('status');
-            Route::delete('/{user}', [UserController::class, 'destroy'])->name('delete');
-
-            Route::get('/{user}/roles', [UserRoleController::class, 'create'])->name('role.create');
-            Route::post('/{user}/roles', [UserRoleController::class, 'store'])->name('role.store');
-        });
-
-        Route::prefix('roles')->group(function() {
-            Route::get('/', [RoleController::class, 'index'])->name('roles.index');
-            Route::get('/create', [RoleController::class, 'create'])->name('roles.create');
-            Route::post('/store', [RoleController::class, 'store'])->name('roles.store');
-            Route::get('/{role}/show', [RoleController::class, 'show'])->name('roles.show');
-            Route::get('/{role}/edit', [RoleController::class, 'edit'])->name('roles.edit');
-            Route::post('/{role}/update', [RoleController::class, 'update'])->name('roles.update');
-            Route::delete('/{role}', [RoleController::class, 'destroy'])->name('roles.delete');
-
-            Route::get('/{role}/permissions', [RoleController::class, 'showAssignPermissionForm'])->name('roles.permission');
-            Route::post('/{role}/permissions', [RoleController::class, 'assignPermission'])->name('roles.permission.assign');
-        });
-
-        Route::prefix('permissions')->group(function() {
-            Route::get('/', [PermissionController::class, 'index'])->name('permissions.index');
-            Route::get('/create', [PermissionController::class, 'create'])->name('permissions.create');
-            Route::post('/store', [PermissionController::class, 'store'])->name('permissions.store');
-            Route::get('/{permission}/show', [PermissionController::class, 'show'])->name('permissions.show');
-            Route::get('/{permission}/edit', [PermissionController::class, 'edit'])->name('permissions.edit');
-            Route::post('/{permission}/update', [PermissionController::class, 'update'])->name('permissions.update');
-            Route::delete('/{permission}', [PermissionController::class, 'destroy'])->name('permissions.delete');
-        });
-
-        Route::get('/authentification-logs', [AuthentificationLogController::class, 'index'])->name('logs.authentification');
-    });
-
-});

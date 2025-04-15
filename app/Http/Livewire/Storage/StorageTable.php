@@ -32,32 +32,26 @@ class StorageTable extends DataTableComponent
 
     protected string $tableName = 'storages';
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
 
 
     public function exportSelected()
     {
-        
+
         $userId = auth()->user()->id;
 
-        $this->emit('openModal', 'storage.storage-excel',['userId'=>$userId]);
-
-      
+        $this->emit('openModal', 'storage.storage-excel', ['userId' => $userId]);
     }
 
-   
+
 
     public function destroySelected()
     {
@@ -69,7 +63,6 @@ class StorageTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -81,24 +74,24 @@ class StorageTable extends DataTableComponent
 
     public function columns(): array
     {
-        if(auth()->user()->type=='ADG'){
+        if (auth()->user()->type == 'ADG') {
             return [
                 Column::make('Magasin', 'name')
                     ->format(function ($value, $column, $row) {
                         return view('backend.storage.name', compact('row'));
                     })
                     ->sortable(),
-            
+
                 Column::make('Cooperative/Acheteur')
                     ->format(function ($value, $column, $row) {
                         return view('backend.storage.agri-buyer', compact('row'));
                     }),
-                    
+
                 Column::make('Village')
-                ->format(function ($value, $column, $row) {
-                    return $row->town;
-                }),
-                
+                    ->format(function ($value, $column, $row) {
+                        return $row->town;
+                    }),
+
                 /*
                 Column::make('Qté en stock Café (Kg)')
                     ->format(function ($value, $column, $row) {
@@ -111,9 +104,9 @@ class StorageTable extends DataTableComponent
                         return view('backend.actions.html', compact('data'));
                     }),
                     */
-                
+
             ];
-        }else{
+        } else {
             return [
                 Column::make('Magasin', 'name')
                     ->format(function ($value, $column, $row) {
@@ -125,9 +118,9 @@ class StorageTable extends DataTableComponent
                         return view('backend.storage.agri-buyer', compact('row'));
                     }),
                 Column::make('Village')
-                ->format(function ($value, $column, $row) {
-                    return $row->town;
-                }),
+                    ->format(function ($value, $column, $row) {
+                        return $row->town;
+                    }),
                 /*
                 Column::make('Qté en stock Café (Kg)')
                     ->format(function ($value, $column, $row) {
@@ -141,7 +134,7 @@ class StorageTable extends DataTableComponent
                     }),
                     */
                 Column::make('Actions', 'id')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
                         $nameTwo = "";
                         $linkTwo = "";
                         $nameFour = "Reclamation";
@@ -154,45 +147,44 @@ class StorageTable extends DataTableComponent
                             }
 
                             $nameOne = "Modifier";
-                            return view('backend.storage.actions', compact('nameOne','nameTwo','linkTwo', 'nameFour','linkFour', 'row'));
+                            return view('backend.storage.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameFour', 'linkFour', 'row'));
                         }
                         return null;
                     })
             ];
         }
-
     }
 
     public function query(): Builder
     {
-       
-       
-    	if (auth()->user()->type == "DELEGATION") {
-    		return Storage::query()
-            	->with('agribusiness')
-           		->whereHas('agribusiness', function ($query) {
-                	$query->where('delegation_id', '=', auth()->user()->delegation_id);
-            	})
-            	->when($this->getFilter('search'), function ($query, $search) {
-                	$query->where('name', 'like', '%'.$search.'%');
-                	$query->orWhere('description', 'like', '%'.$search.'%');
-                	$query->orWhereHas('agribusiness', function ($query) use ($search) {
-                    	$query->where('name', 'like', '%'.$search.'%');
-                    	$query->orWhere('sigle', 'like', '%'.$search.'%');
-                    	$query->orWhere('address', 'like', '%'.$search.'%');
-                    	$query->orWhere('address', 'like', '%'.$search.'%');
-                   		$query->orWhere('created_year', 'like', '%'.$search.'%');
-                	});
-                	$query->orWhereHas('buyer', function ($query) use ($search) {
-                    	$query->where('name', 'like', '%'.$search.'%');
-                    	$query->orWhere('lastname', 'like', '%'.$search.'%');
-                    	$query->orWhere('firstname', 'like', '%'.$search.'%');
-                    	$query->orWhere('phone', 'like', '%'.$search.'%');
-                    	$query->orWhere('address', 'like', '%'.$search.'%');
-                    	$query->orWhere('created_year', 'like', '%'.$search.'%');
-                    	$query->orWhere('type', 'like', '%'.$search.'%');
-                	});
-            	})->when($this->getFilter('start_date'), function ($query, $startDate) {
+
+
+        if (auth()->user()->type == "DELEGATION") {
+            return Storage::query()
+                ->with('agribusiness')
+                ->whereHas('agribusiness', function ($query) {
+                    $query->where('delegation_id', '=', auth()->user()->delegation_id);
+                })
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('name', 'like', '%' . $search . '%');
+                    $query->orWhere('description', 'like', '%' . $search . '%');
+                    $query->orWhereHas('agribusiness', function ($query) use ($search) {
+                        $query->where('name', 'like', '%' . $search . '%');
+                        $query->orWhere('sigle', 'like', '%' . $search . '%');
+                        $query->orWhere('address', 'like', '%' . $search . '%');
+                        $query->orWhere('address', 'like', '%' . $search . '%');
+                        $query->orWhere('created_year', 'like', '%' . $search . '%');
+                    });
+                    $query->orWhereHas('buyer', function ($query) use ($search) {
+                        $query->where('name', 'like', '%' . $search . '%');
+                        $query->orWhere('lastname', 'like', '%' . $search . '%');
+                        $query->orWhere('firstname', 'like', '%' . $search . '%');
+                        $query->orWhere('phone', 'like', '%' . $search . '%');
+                        $query->orWhere('address', 'like', '%' . $search . '%');
+                        $query->orWhere('created_year', 'like', '%' . $search . '%');
+                        $query->orWhere('type', 'like', '%' . $search . '%');
+                    });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
                 })
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
@@ -200,7 +192,7 @@ class StorageTable extends DataTableComponent
                 });;
         }
 
-        if(auth()->user()->type == "COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR" || auth()->user()->type=="ADG"){
+        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
             return Storage::query()
                 ->with('agribusiness')
                 ->whereHas('agribusiness', function ($query) {
@@ -209,27 +201,25 @@ class StorageTable extends DataTableComponent
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function ($subquery) use ($search) {
                         $subquery->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
-                        $subquery->where('name', 'like', '%'.$search.'%');
-                        $subquery->orWhere('description', 'like', '%'.$search.'%');
+                        $subquery->where('name', 'like', '%' . $search . '%');
+                        $subquery->orWhere('description', 'like', '%' . $search . '%');
                         $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
-                            $query->where('name', 'like', '%'.$search.'%');
-                            $query->orWhere('sigle', 'like', '%'.$search.'%');
-                            $query->orWhere('address', 'like', '%'.$search.'%');
-                            $query->orWhere('address', 'like', '%'.$search.'%');
-                            $query->orWhere('created_year', 'like', '%'.$search.'%');
+                            $query->where('name', 'like', '%' . $search . '%');
+                            $query->orWhere('sigle', 'like', '%' . $search . '%');
+                            $query->orWhere('address', 'like', '%' . $search . '%');
+                            $query->orWhere('address', 'like', '%' . $search . '%');
+                            $query->orWhere('created_year', 'like', '%' . $search . '%');
                         });
                         $subquery->orWhereHas('buyer', function ($query) use ($search) {
-                            $query->where('name', 'like', '%'.$search.'%');
-                            $query->orWhere('lastname', 'like', '%'.$search.'%');
-                            $query->orWhere('firstname', 'like', '%'.$search.'%');
-                            $query->orWhere('phone', 'like', '%'.$search.'%');
-                            $query->orWhere('address', 'like', '%'.$search.'%');
-                            $query->orWhere('created_year', 'like', '%'.$search.'%');
-                            $query->orWhere('type', 'like', '%'.$search.'%');
+                            $query->where('name', 'like', '%' . $search . '%');
+                            $query->orWhere('lastname', 'like', '%' . $search . '%');
+                            $query->orWhere('firstname', 'like', '%' . $search . '%');
+                            $query->orWhere('phone', 'like', '%' . $search . '%');
+                            $query->orWhere('address', 'like', '%' . $search . '%');
+                            $query->orWhere('created_year', 'like', '%' . $search . '%');
+                            $query->orWhere('type', 'like', '%' . $search . '%');
                         });
-                    
                     });
-                
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
                 })
@@ -237,39 +227,34 @@ class StorageTable extends DataTableComponent
                     $query->whereDate('created_at', '<=', $endDate);
                 });
         }
-       
-        if(auth()->user()->type == "CONSEIL" || auth()->user()->type=="AUTRES")
-        {
+
+        if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "AUTRES") {
             return Storage::query()
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('name', 'like', '%'.$search.'%');
-                $query->orWhere('description', 'like', '%'.$search.'%');
-                $query->orWhereHas('agribusiness', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                    $query->orWhere('sigle', 'like', '%'.$search.'%');
-                    $query->orWhere('address', 'like', '%'.$search.'%');
-                    $query->orWhere('address', 'like', '%'.$search.'%');
-                    $query->orWhere('created_year', 'like', '%'.$search.'%');
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('name', 'like', '%' . $search . '%');
+                    $query->orWhere('description', 'like', '%' . $search . '%');
+                    $query->orWhereHas('agribusiness', function ($query) use ($search) {
+                        $query->where('name', 'like', '%' . $search . '%');
+                        $query->orWhere('sigle', 'like', '%' . $search . '%');
+                        $query->orWhere('address', 'like', '%' . $search . '%');
+                        $query->orWhere('address', 'like', '%' . $search . '%');
+                        $query->orWhere('created_year', 'like', '%' . $search . '%');
+                    });
+                    $query->orWhereHas('buyer', function ($query) use ($search) {
+                        $query->where('name', 'like', '%' . $search . '%');
+                        $query->orWhere('lastname', 'like', '%' . $search . '%');
+                        $query->orWhere('firstname', 'like', '%' . $search . '%');
+                        $query->orWhere('phone', 'like', '%' . $search . '%');
+                        $query->orWhere('address', 'like', '%' . $search . '%');
+                        $query->orWhere('created_year', 'like', '%' . $search . '%');
+                        $query->orWhere('type', 'like', '%' . $search . '%');
+                    });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
-                $query->orWhereHas('buyer', function ($query) use ($search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                    $query->orWhere('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('address', 'like', '%'.$search.'%');
-                    $query->orWhere('created_year', 'like', '%'.$search.'%');
-                    $query->orWhere('type', 'like', '%'.$search.'%');
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-
-           
         }
-
-        
     }
 }

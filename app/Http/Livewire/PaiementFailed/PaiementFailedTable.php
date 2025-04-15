@@ -319,12 +319,16 @@ class PaiementFailedTable extends DataTableComponent
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
                             $userquery->orWhere('phone', 'like', '%' . $search . '%');
                         });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
         }
 
         if ($user->type == 'DELEGATION') {
             $searchType = $this->getFilter('type');
-            $query = PaiementFailed::query()
+            $query = Purchase::query()
                 ->where('status', 'IMPAYE')
                 ->orderByDesc('created_at')
                 ->with('user')
@@ -338,12 +342,16 @@ class PaiementFailedTable extends DataTableComponent
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
                             $userquery->orWhere('phone', 'like', '%' . $search . '%');
                         });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
         }
 
         if ($user->type == 'COOPERATIVE' || $user->type == 'COOPERATIVE-SUPERVISEUR' || $user->type == 'ADG') {
             $searchType = $this->getFilter('type');
-            $query = PaiementFailed::query()
+            $query = Purchase::query()
                 ->where('status', 'IMPAYE')
                 ->orderByDesc('created_at')
                 ->with('user')
@@ -357,6 +365,10 @@ class PaiementFailedTable extends DataTableComponent
                             $userquery->orWhere('lastname', 'like', '%' . $search . '%');
                             $userquery->orWhere('phone', 'like', '%' . $search . '%');
                         });
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
         }
 
