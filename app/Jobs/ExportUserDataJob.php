@@ -43,23 +43,16 @@ class ExportUserDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $this->queryUsers = $this->query()->get();
-        $userIds = collect($this->queryUsers)->pluck('id');
-
         $data = [];
 
-        User::whereIn('id', $userIds)->chunk(2000, function ($users) use (&$data) {
+        $this->query()->chunk(1000, function ($users) use (&$data) {
             foreach ($users as $row) {
-                $numeroTelephone = $row->phone; // Numéro de téléphone sans formatage
+                $numeroTelephone = $row->phone;
 
-                // Diviser la chaîne de caractères en groupes de deux chiffres
                 $groupes = str_split($numeroTelephone, 2);
-
-                // Joindre les groupes avec des espaces
                 $numeroTelephoneFormate = implode(' ', $groupes);
-                $name = "";
-                
-                $role = [];
+
+                $role = '';
                 foreach ($row->roles as $value) {
                     $role = $value->name . ' ';
                 }
@@ -69,7 +62,7 @@ class ExportUserDataJob implements ShouldQueue
                     'Prénoms ' => $row->firstname,
                     'Email' => $row->email,
                     'Role' => $role,
-                    'Contact'=>$numeroTelephoneFormate,
+                    'Contact' => $numeroTelephoneFormate,
                     'Date de création ' => date('d/m/Y', strtotime($row->created_at)),
                     'Heure de création  ' => date('H:i:s', strtotime($row->created_at)),
                 ];
@@ -82,7 +75,7 @@ class ExportUserDataJob implements ShouldQueue
                 'Prénoms' => '',
                 'Email' => '',
                 'Role' => '',
-                'phone'=>'',
+                'phone' => '',
                 'Date de création ' => '',
                 'Heure de création  ' => '',
             ];
@@ -91,9 +84,8 @@ class ExportUserDataJob implements ShouldQueue
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {
-            $message->to([
-                $this->email
-            ])->subject('SETBC | Extraction en excel')
+            $message->to([$this->email])
+                ->subject('SETBC | Extraction en excel')
                 ->attachData($filePath, $this->filename . '.xlsx', [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
@@ -102,32 +94,28 @@ class ExportUserDataJob implements ShouldQueue
 
     public function query()
     {
-        $user = User::where('id','=',$this->userId)->first();
+        $user = User::where('id', '=', $this->userId)->first();
 
         Log::info($user->type);
-        
-        if($user->type=="CONSEIL" || $user->type=="AUTRES")
-        {
+
+        if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
             return User::query()
-            ->orderByDesc('created_at');
+                ->orderByDesc('created_at');
         }
 
-        if ($user->type=="DELEGATION") {
+        if ($user->type == "DELEGATION") {
             return User::query()
-            ->orderByDesc('created_at')
-            ->where('delegation_id','=',$user->delegation_id);
+                ->orderByDesc('created_at')
+                ->where('delegation_id', '=', $user->delegation_id);
         }
-        if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG"){
+        if ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR" || $user->type == "ADG") {
             return User::query()
-            ->orderByDesc('created_at')
-            //->where('agribusiness_id','=',$user->agribusiness_id)
-            ->where('username_panelys','=',$user->username_panelys)
-            ->where('type','=','COOPERATIVE')
-            ->orWhere('type','=','COOPERATIVE-SUPERVISEUR')
-            ->where('username_panelys','=',$user->username_panelys);
+                ->orderByDesc('created_at')
+                //->where('agribusiness_id','=',$user->agribusiness_id)
+                ->where('username_panelys', '=', $user->username_panelys)
+                ->where('type', '=', 'COOPERATIVE')
+                ->orWhere('type', '=', 'COOPERATIVE-SUPERVISEUR')
+                ->where('username_panelys', '=', $user->username_panelys);
         }
-
-        
-        
     }
 }

@@ -50,7 +50,6 @@ class UserController extends Controller
 
     public function password()
     {
-
         $user = auth()->user();
         return view('backend.user.acces', compact('user'));
     }
@@ -83,7 +82,7 @@ class UserController extends Controller
         $number    = preg_match('@[0-9]@',  $request->password);
 
         if (!$uppercase || !$lowercase || !$number || strlen($request->password) < (int)$request->char) {
-            dd((int)$request->char, strlen($request->password));
+
             return redirect()->back()->with('error', "Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule, une lettre ninuscule et un chiffre.");
         }
 
