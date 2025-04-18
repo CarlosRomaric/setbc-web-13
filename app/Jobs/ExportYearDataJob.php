@@ -31,7 +31,7 @@ class ExportYearDataJob implements ShouldQueue
      */
     public function __construct($email, $filename, $userId)
     {
-      
+
         $this->email = $email;
         $this->filename = $filename;
         $this->userId = $userId;
@@ -45,107 +45,85 @@ class ExportYearDataJob implements ShouldQueue
     public function handle()
     {
         $user = User::find($this->userId);
-       
- 
-        $years = $this->query()->get();
-       
-        if($years->count() > 0){
+        $data = [];
 
-            foreach ($years as $row) {
-                $state = '';
-                if($row->state==1){
-                    $state =  'En cours';
-                }
-                if($row->state==3){
-                    $state =  'Clôturé';
-                }
-                if($row->state==0){
-                    $state =  "En attende d'activation";
-                }
-                $start = date('d-m-Y',strtotime($row->year_start_at));
-                $end = date('d-m-Y',strtotime($row->year_end_at));
+        $this->query()->chunk(100, function ($yearsChunk) use (&$data, $user) {
+            foreach ($yearsChunk as $row) {
+                $state = match ($row->state) {
+                    1 => 'En cours',
+                    3 => 'Clôturé',
+                    default => "En attende d'activation"
+                };
+
+                $start = date('d-m-Y', strtotime($row->year_start_at));
+                $end = date('d-m-Y', strtotime($row->year_end_at));
 
                 $dataQuantityAttentue = 0;
 
-                if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()):
-                    foreach($row->quotaFarmers()->get() as $quota_farmer) {
+                if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+                    foreach ($row->quotaFarmers()->get() as $quota_farmer) {
                         $dataQuantityAttentue += $quota_farmer->quota;
                     }
-                else:
-                    if (!is_null($user->agribusiness)) {
-                        foreach($user->agribusiness->farmers()->get() as $farmer) {
-                            $dataQuantityAttentue += $farmer->QuotaFarmers->where('year_id',$row->id)->first()->quota ?? 0;
-                        }
+                } elseif (!is_null($user->agribusiness)) {
+                    foreach ($user->agribusiness->farmers()->get() as $farmer) {
+                        $dataQuantityAttentue += $farmer->QuotaFarmers->where('year_id', $row->id)->first()->quota ?? 0;
                     }
-                endif;
+                }
 
                 if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
                     $dataQuantityAchete = $row->purchases->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
+                        return $total + $purchase->purchaseItems->sum('weight');
                     }, 0);
-
-                } elseif($user->type == 'DELEGATION') {
-
-                    $dataQuantityAchete = $user->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row)  {
+                } elseif ($user->type == 'DELEGATION') {
+                    $dataQuantityAchete = $user->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row) {
                         return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
-                            return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
-                                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                    return $t + $item->weight;
-                                }, 0));
+                            return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
+                                return $total + $purchase->purchaseItems->sum('weight');
                             }, 0);
                         }, 0);
                     }, 0);
-
                 } else {
-
                     $dataQuantityAchete = $user->agribusiness->users->reduce(function ($total, $users) use ($row) {
-                        return $total + $users->purchases()->where('year_id',$row->id)->get()->reduce(function ($total, $purchase) {
-                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0));
+                        return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
+                            return $total + $purchase->purchaseItems->sum('weight');
                         }, 0);
                     }, 0);
                 }
-                
 
                 $data[] = [
-                    'Produit' => $row->speculation->speculation_name,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
-                    'Campagne' => $row->name.' '.$row->type. ' - '.$state,
-                    'Période' => ' Du'.$start. ' -  Au '.$end,
-                    'Quantité attendue (KG)'=>format_double($dataQuantityAttentue),
-                    'Quantitée achetée (KG)'=>format_double($dataQuantityAchete),
-                    'Prix bord champ'=>$row->price
-                    // Ajoutez d'autres colonnes ici si nécessaire
+                    'Produit' => $row->speculation->speculation_name ?? '',
+                    'Campagne' => $row->name . ' ' . $row->type . ' - ' . $state,
+                    'Période' => 'Du ' . $start . ' - Au ' . $end,
+                    'Quantité attendue (KG)' => format_double($dataQuantityAttentue),
+                    'Quantitée achetée (KG)' => format_double($dataQuantityAchete),
+                    'Prix bord champ' => $row->price,
                 ];
             }
+        });
 
-        }else{
+        if (empty($data)) {
             $data[] = [
-                'Produit' =>'',
-                'Campagne' =>'',
-                'Péridoe' => '',
-                'Quantité attendue (KG)'=>'',
-                'Quantitée achetée (KG)'=>'',
-                'Prix bord champ'=>''
-                
+                'Produit' => '',
+                'Campagne' => '',
+                'Période' => '',
+                'Quantité attendue (KG)' => '',
+                'Quantitée achetée (KG)' => '',
+                'Prix bord champ' => ''
             ];
         }
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {
-            $message->to([
-                    $this->email
-            ])->subject('SETBC | Extraction en excel Cooperative')
-            ->attachData($filePath, $this->filename .'.xlsx', [
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ]);
+            $message->to([$this->email])
+                ->subject('SETBC | Extraction en excel Cooperative')
+                ->attachData($filePath, $this->filename . '.xlsx', [
+                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ]);
         });
     }
 
-    public function query():Builder
+    public function query(): Builder
     {
         return Year::query();
     }

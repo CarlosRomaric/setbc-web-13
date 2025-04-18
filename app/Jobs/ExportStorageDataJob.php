@@ -78,6 +78,7 @@ class ExportStorageDataJob implements ShouldQueue
     public function query()
     {
         $user = User::where('id', '=', $this->userId)->first();
+
         if ($user->type == "DELEGATION") {
             return Storage::query()
                 ->with('agribusiness')
