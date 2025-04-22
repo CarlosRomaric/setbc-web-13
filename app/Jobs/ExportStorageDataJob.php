@@ -34,7 +34,7 @@ class ExportStorageDataJob implements ShouldQueue
     {
         $this->userId = $userId;
         $this->email = $email;
-        $this->filename = $filename; 
+        $this->filename = $filename;
     }
 
 
@@ -45,72 +45,60 @@ class ExportStorageDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $this->queryStorage = $this->query()->get();
-        $storageIds = collect($this->queryStorage)->pluck('id');
-
-        $storage = Storage::whereIn('id',$storageIds)->get();
-
         $data = [];
-        if($storage->count()>0){
-            foreach($storage as $row) {
 
-                if($row->agribusiness_id){
-                    $agribusiness = $row->agribusiness->delegation->delegation_name ?? ''.$row->agribusiness->city ?? '';
-                }
-            
-                $buyer = ($row->buyer_id)?$row->buyer->address:'';
+        // chunk de 500 pour éviter l'erreur SQL Server
+        $this->query()->chunk(500, function ($storages) use (&$data) {
+            foreach ($storages as $row) {
+                $buyer = $row->buyer_id ? optional($row->buyer)->address : '';
+                $sigle = optional($row->agribusiness)->sigle;
+                $delegation = optional($row->agribusiness->delegation)->delegation_name ?? optional($row->agribusiness)->city ?? '';
 
-                $data[]=[
-                    'Magasin'=> $row->name.' '.$row->town,
-                    'Cooperative'=>$row->agribusiness->sigle.'-'.$buyer,
-                    'village'=>$row->town,
-
+                $data[] = [
+                    'Magasin'     => $row->name . ' ' . $row->town,
+                    'Cooperative' => $sigle . '-' . $buyer,
+                    'village'     => $row->town,
                 ];
             }
-        }else{
-            $data[]=[
-                'Magasin'=> '',
-                'Cooperative'=>'',
-                'village'=>'',
-            ];
-        }
+        });
 
+        // Génération du fichier Excel
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
+        // Envoi du mail avec pièce jointe
         Mail::send([], [], function ($message) use ($filePath) {
-            $message->to([
-                    $this->email
-            ])->subject('SETBC | Extraction en excel')
-            ->attachData($filePath, $this->filename .'.xlsx', [
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ]);
+            $message->to([$this->email])
+                ->subject('SETBC | Extraction en excel')
+                ->attachData($filePath, $this->filename . '.xlsx', [
+                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ]);
         });
     }
 
     public function query()
     {
-        $user = User::where('id','=',$this->userId)->first();
-        if ($user->type == "DELEGATION") {
-    		return Storage::query()
-            	->with('agribusiness')
-           		->whereHas('agribusiness', function ($query) use ($user) {
-                	$query->where('delegation_id', '=', $user->delegation_id);
-            	});
-        }
+        $user = User::where('id', '=', $this->userId)->first();
 
-        if($user->type == "COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG"){
+        if ($user->type == "DELEGATION") {
             return Storage::query()
                 ->with('agribusiness')
-                ->whereHas('agribusiness', function ($query) use ($user){
-                    $query->where('agribusiness_id', '=', $user->agribusiness_id);
-                })
-                ->orderBy('created_at','desc');
+                ->whereHas('agribusiness', function ($query) use ($user) {
+                    $query->where('delegation_id', '=', $user->delegation_id);
+                });
         }
-       
-        if($user->type == "CONSEIL" || $user->type=="AUTRES")
-        {
+
+        if ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR" || $user->type == "ADG") {
             return Storage::query()
-                          ->orderBy('created_at','desc');
+                ->with('agribusiness')
+                ->whereHas('agribusiness', function ($query) use ($user) {
+                    $query->where('id', '=', $user->agribusiness_id);
+                })
+                ->orderBy('created_at', 'desc');
+        }
+
+        if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
+            return Storage::query()
+                ->orderBy('created_at', 'desc');
         }
     }
 }

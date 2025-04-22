@@ -13,7 +13,7 @@
     <link href="{{ asset('css/app.css') }}" rel="stylesheet">
     <link href="{{ asset('css/custom.css') }}" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">
-    
+
 </head>
 <style>
 	.title{
@@ -52,7 +52,7 @@
 	}
 
 	@media only screen and (max-width: 600px) {
-  		
+
 		.px-24 {
     		padding-left: 2rem;
     		padding-right: 2rem;
@@ -65,12 +65,12 @@
 	.pd-top{
     	margin-top:150px
     }
-    
+
 </style>
 <body>
 <div id="app" class="">
     <div class=" row">
-        
+
         <div class="col-md-8" >
 			<div style="box-shadow: 0px 0px 35px #00000029;padding-left: 70px;">
 				<img src="{{ asset('assets/images/banner-ham.png') }}" alt="banner"-ham" style="width:55%;padding:10px;" >
@@ -78,20 +78,15 @@
 			<img src="{{ asset('assets/images/Cacao.png') }}" alt="banner" alt="cacao" style="width:100%" >
         </div>
         <div class="col-md-4">
-		<div class="justify-center flex">
+		<div class="flex justify-center">
                 <img src="{{ asset('assets/images/banner-hm-3.png') }}" alt="banner"" style="width:45%; transform: scaleX(1.5);" >
             </div>
 
-            <div class="w-full  flex-col justify-center align-items-start min-h-screen px-24 pd-top" style="min-height: 80vh;">
+            <div class="flex-col justify-center w-full min-h-screen px-24 align-items-start pd-top" style="min-height: 80vh;">
                 @if(session()->has('message') && session()->get('status'))
                     <div class="{{ session()->get('status') === 'error' ? 'bg-red-400 border border-red-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl' : 'bg-green-400 border border-green-400 text-white px-4 py-3 my-2 rounded relative max-w-3xl' }}" role="alert" >
                         <span class="block sm:inline">{{ session()->get('message') }}</span>
-{{--                        <span class="absolute top-0 bottom-0 right-0 px-4 py-3">--}}
-{{--                            <svg class="fill-current h-6 w-6 text-gray-600" role="button" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">--}}
-{{--                                <title>Close</title>--}}
-{{--                                <path d="M14.348 14.849a1.2 1.2 0 0 1-1.697 0L10 11.819l-2.651 3.029a1.2 1.2 0 1 1-1.697-1.697l2.758-3.15-2.759-3.152a1.2 1.2 0 1 1 1.697-1.697L10 8.183l2.651-3.031a1.2 1.2 0 1 1 1.697 1.697l-2.758 3.152 2.758 3.15a1.2 1.2 0 0 1 0 1.698z" />--}}
-{{--                            </svg>--}}
-{{--                        </span>--}}
+
                     </div>
                 @endif
                 <form method="post" action="{{ route('backend.auth.forget') }}" class="pt-6 pb-8 m-2 ">
@@ -100,7 +95,7 @@
                         <input class="form-control"
                                id="login" name="email" value="{{ old('email') }}" placeholder="Email">
                         @if($errors->has('email'))
-                            <p class="text-red-500 text-sm">{{ $errors->first('email') }}</p>
+                            <p class="text-sm text-red-500">{{ $errors->first('email') }}</p>
                         @endif
                     <div class="flex items-center justify-between" style="width:100%">
                         <button class="btn-primary focus:outline-none" type="submit">Réinitialiser</button>

@@ -33,6 +33,7 @@ class CreateDelegation extends ModalComponent
 
         $this->loading = true;
         $this->validate();
+        dd($this->delegation);
         $this->delegation->save();
 
         $this->reset();
