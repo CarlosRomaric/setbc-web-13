@@ -52,7 +52,6 @@ class ExportStorageDataJob implements ShouldQueue
             foreach ($storages as $row) {
                 $buyer = $row->buyer_id ? optional($row->buyer)->address : '';
                 $sigle = optional($row->agribusiness)->sigle;
-                $delegation = optional($row->agribusiness->delegation)->delegation_name ?? optional($row->agribusiness)->city ?? '';
 
                 $data[] = [
                     'Magasin'     => $row->name . ' ' . $row->town,
