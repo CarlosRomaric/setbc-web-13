@@ -22,6 +22,7 @@ class ExportYearDataJob implements ShouldQueue
     public $filename;
     public $userId;
 
+
     public function __construct($email, $filename, $userId)
     {
         $this->email = $email;
