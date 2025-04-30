@@ -9,7 +9,7 @@
             margin: auto;
             background: #fff;
             padding: 30px;
-            border-radius: 5px;" class="login-wrapper wd-300 wd-xs-400 pd-25 pd-xs-40 bg-white rounded shadow-base">
+            border-radius: 5px;" class="bg-white rounded login-wrapper wd-300 wd-xs-400 pd-25 pd-xs-40 shadow-base">
             <div  class="signin-logo tx-center tx-28 tx-bold tx-inverse"><span class="tx-normal"><img style="width:100px;
     		position: relative;
     		top: 18px;" src="{{asset('assets/images/embleme_civ.png')}}" alt=""></span> </div>
@@ -18,22 +18,27 @@
                 <br>
                 <p>
                     Bonjour <b style="color: #1d2939;">{{$user->lastname.' '.$user->firstname}}</b> <br>
-                    Vos accès au système de traçabilité du Conseil café-cacao (SETBC) été créés avec succès. <br><br>
-					Login: <b>{{$user->username}}</b><br>
-					Mot de passe: <b>{{$password}}</b><br><br>
+                    Nous avons le plaisir de vous informer que votre compte sur la plateforme de Traçabilité du Conseil du Café-Cacao a été créé avec succès. <br><br>
+                    Vous pouvez vous connecter en utilisant les informations suivantes : <br>
+                    <ul>
+                        <li>Identifiant (login) : {{$user->username}} </li>
+                        <li>Mot de passe : {{$password}} </li>
+                        <li>URL d’accès : <a href="http://www.setbc.ci" target="_blank">Lien du site SETBC</a> </li>
+                    </ul>
+
+                    <br><br>
+
                     @if(isset($phone_pca))
-                        Le numéro de téléphone affilié à votre coopérative est le <b>{{$phone_pca}}</b>. Ce numéro vous servira pour effectuer vos rechargements en points de vente PUSH.
-                        <br></br>
-                        <a href="http://www.setbc.ci" target="_blank">Lien du site SETBC</a>
+
+                        Pour effectuer vos rechargements en points de vente PUSH, veuillez utiliser le numéro suivant: <b>{{$phone_pca}}</b>. <br><br>
+                        Cordialement,
+
                     @endif
-                    <br>
-                    <br>
-
-                    
-                    Cordialement
+                    <br><br>
+                    L'équipe support Traçabilité
 
                 </p>
-                </p>
+
             </div><br>
             <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;
             background: #678635;

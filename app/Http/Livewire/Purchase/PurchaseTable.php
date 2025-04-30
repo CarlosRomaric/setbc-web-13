@@ -60,7 +60,7 @@ class PurchaseTable extends DataTableComponent
     public function exportSelected()
     {
         $queryPurchase = [
-            'userId'=> auth()->user()->id,
+            'userId' => auth()->user()->id,
             'year_id' => $this->year_id,
             'purchase_type' => $this->selectedTypePurchase,
             'user_id' => auth()->user()->id,
@@ -72,7 +72,6 @@ class PurchaseTable extends DataTableComponent
         }
 
         $this->emit('openModal', 'purchase.purchase-excel', ['queryPurchase' => $queryPurchase]);
-
     }
 
     public function getDataForExcel()
@@ -82,11 +81,9 @@ class PurchaseTable extends DataTableComponent
             if ($row->status == 'PAYE') {
 
                 $status = 'PAIEMENT EFFECTUÉ';
-
             } elseif (!empty($row->depotventes->toArray())) {
 
                 $status = 'DEPOT VENTE';
-
             } else {
 
                 $status = 'PAIEMENT EN ATTENTE';
@@ -121,7 +118,6 @@ class PurchaseTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -145,7 +141,7 @@ class PurchaseTable extends DataTableComponent
 
             Column::make("Type d'achat/statut", 'origin')
                 ->format(function ($value, $column, $row) {
-                         
+
                     return view('backend.purchase.origin', compact('row'));
                 }),
 
@@ -185,13 +181,13 @@ class PurchaseTable extends DataTableComponent
                 }),
             Column::make('Date d\'échéance', 'id')
                 ->format(function ($value, $column, $row) {
-                if(!empty($row->depotventes->toArray())){
-                    $depotvente = Depotvente::where('purchase_id', $row->id)->first();
-                    return $depotvente->due_date;
-                }else{
-                    return "";
-                }
-            }),
+                    if (!empty($row->depotventes->toArray())) {
+                        $depotvente = Depotvente::where('purchase_id', $row->id)->first();
+                        return $depotvente->due_date;
+                    } else {
+                        return "";
+                    }
+                }),
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
                     $nameOne = "";
@@ -201,7 +197,7 @@ class PurchaseTable extends DataTableComponent
                     $nameThree = "";
                     $linkThree = "";
                     if (Gate::check('ACHAT DETAIL')) {
-                       
+
                         $nameTwo = "Consulter";
                         $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
                         return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
@@ -215,17 +211,11 @@ class PurchaseTable extends DataTableComponent
     {
         return [
             'start_date' => Filter::make('Date de début')
-                ->date([
-
-                ]),
+                ->date([]),
             'end_date' => Filter::make('Date de fin')
-                ->date([
-
-                ])
+                ->date([])
         ];
     }
-
-
 
 
     public function query(): Builder
@@ -402,7 +392,7 @@ class PurchaseTable extends DataTableComponent
 
         return $purchases;
     }
-    
+
 
     private function handleAdminWithYear($year_id): Builder
     {
@@ -532,27 +522,26 @@ class PurchaseTable extends DataTableComponent
     {
 
         if ($this->selectedTypePurchase === 'TOUT') {
-            // Pas de filtre, on retourne tous les éléments
             return $query;
         }
-    
+
         if ($this->selectedTypePurchase === 'VENTE DIRECTE') {
             // Transactions sans "depotventes"
             $query->whereDoesntHave('depotventes');
         }
-    
+
         if ($this->selectedTypePurchase === 'DEPOT VENTE') {
             // Transactions ayant "depotventes"
             $query->whereHas('depotventes');
         }
-    
+
         if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
             // Statut "IMPAYE" ou NULL (attente de paiement)
             $query->where(function ($subQuery) {
                 $subQuery->where('status', 'IMPAYE');
             });
         }
-    
+
         if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
             // Statut "PAYE"
             $query->where('status', 'PAYE');

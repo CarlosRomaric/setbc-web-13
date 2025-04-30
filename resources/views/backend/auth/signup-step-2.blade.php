@@ -58,9 +58,9 @@
                     @csrf
                     <div class="row">
 
-                        <div class="row my-4">
+                        <div class="my-4 row">
                             <div class="col col-md-4">
-                                <label class=" inline-block">Président du conseil d'administration</label>
+                                <label class="inline-block ">Président du conseil d'administration</label>
                             </div>
                             <div class="col-md-8">
                                 <hr class="text-green">
@@ -69,9 +69,9 @@
 
                         <div class="col col-md-6">
 
-                            <div class="form-group  row my-3">
-                                <label for="name_pca" class="text-blue col-md-6 text-end text-right py-2">Nom <i
-                                        class="text-danger mr-3">*</i> :</label>
+                            <div class="my-3 form-group row">
+                                <label for="name_pca" class="py-2 text-right text-blue col-md-6 text-end">Nom <i
+                                        class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 name_pca">
                                     <input type="text" name="name_pca" id="name_pca" value="{{ old('name_pca') }}"
                                         class="input-custom form-control">
@@ -80,9 +80,9 @@
                                 </div>
                             </div>
 
-                            <div class="form-group  row my-3">
-                                <label for="firstname_pca" class="text-blue col-md-6 text-end text-right py-2">Prénoms
-                                    <i class="text-danger mr-3">*</i> :</label>
+                            <div class="my-3 form-group row">
+                                <label for="firstname_pca" class="py-2 text-right text-blue col-md-6 text-end">Prénoms
+                                    <i class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 firstname_pca">
                                     <input type="text" name="firstname_pca" id="firstname_pca"
                                         value="{{ old('firstname_pca') }}" class="input-custom form-control">
@@ -92,9 +92,9 @@
                                 </div>
                             </div>
 
-                            <div class="form-group  row my-3">
-                                <label for="email_pca" class="text-blue col-md-6 text-end text-right pt-2 ">Email <i
-                                        class="text-danger mr-3">*</i> :</label>
+                            <div class="my-3 form-group row">
+                                <label for="email_pca" class="pt-2 text-right text-blue col-md-6 text-end ">Email <i
+                                        class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 email_pca">
                                     <input type="text" name="email_pca" id="email_pca" value="{{ old('email_pca') }}"
                                         class="input-custom form-control">
@@ -104,9 +104,9 @@
 
                             </div>
 
-                            <div class="form-group  row my-3">
-                                <label for="phone_pca" class="text-blue col-md-6 text-end text-right py-2">Contact <i
-                                        class="text-danger mr-3">*</i> : </label>
+                            <div class="my-3 form-group row">
+                                <label for="phone_pca" class="py-2 text-right text-blue col-md-6 text-end">Contact <i
+                                        class="mr-3 text-danger">*</i> : </label>
                                 <div class="input-with-image col-md-6 phone_pca">
                                     <input type="text" name="phone_pca" id="phone_pca"
                                         class=" ci-phone input-custom form-control">
@@ -120,9 +120,9 @@
 
                         </div>
                         <div class="col col-md-6">
-                            <div class="form-group  row my-3">
-                                <label for="type_piece_pca" class="text-blue col-md-6 text-end text-right py-2">Type de
-                                    pièce <i class="text-danger mr-3">*</i> : </label>
+                            <div class="my-3 form-group row">
+                                <label for="type_piece_pca" class="py-2 text-right text-blue col-md-6 text-end">Type de
+                                    pièce <i class="mr-3 text-danger">*</i> : </label>
                                 <div class="input-with-image col-md-6 type_piece_pca">
                                     <select id="type_piece_pca" name="type_piece_pca"
                                         class="select2 input-custom form-control">
@@ -141,11 +141,11 @@
                             </div>
 
 
-                            <div class="form-group  row my-3 picture_front_identity_document_pca"
+                            <div class="my-3 form-group row picture_front_identity_document_pca"
                                 id="input-front-identity-pca">
                                 <label for="picture_front_identity_document_pca"
-                                    class="text-blue col-md-6 text-end text-right py-2">Pièce (recto) <i
-                                        class="text-danger mr-3">*</i> : </label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (recto) <i
+                                        class="mr-3 text-danger">*</i> : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -154,16 +154,16 @@
                                             id="picture_front_identity_document_pca" class="hidden-file-input"
                                             onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="picture_front_identity_document_pca"
-                                            class="input-group-text border-0 text-white bg-gray file-input-button"
+                                            class="text-white border-0 input-group-text bg-gray file-input-button"
                                             id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale 2Mo)</small>
                                 </div>
                             </div>
-                            <div class="form-group picture_back_identity_document_pca row my-3"
+                            <div class="my-3 form-group picture_back_identity_document_pca row"
                                 id="input-back-identity-pca">
                                 <label for="picture_back_identity_document_pca"
-                                    class="text-blue col-md-6 text-end text-right py-2">Pièce (verso) : </label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -172,7 +172,7 @@
                                             id="picture_back_identity_document_pca" class="hidden-file-input"
                                             onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="picture_back_identity_document_pca"
-                                            class="input-group-text border-0 text-white bg-gray file-input-button"
+                                            class="text-white border-0 input-group-text bg-gray file-input-button"
                                             id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale 2Mo)</small>
@@ -181,9 +181,16 @@
 
                         </div>
 
-                        <div class="row my-4">
+                        {{-- <div class="mb-3 form-check">
+                            <input class="form-check-input" type="checkbox" id="sameAsPCA">
+                            <label class="form-check-label" for="sameAsPCA">
+                                Le PCA est aussi le gérant
+                            </label>
+                        </div> --}}
+
+                        <div class="my-4 row">
                             <div class="col col-md-1">
-                                <label class=" inline-block">Gérant</label>
+                                <label class="inline-block ">Gérant</label>
                             </div>
                             <div class="col-md-11">
                                 <hr class="text-green">
@@ -192,9 +199,9 @@
 
                         <div class="col col-md-6">
 
-                            <div class="form-group  row my-3">
-                                <label for="managername" class="text-blue col-md-6 text-end text-right py-2">Nom <i
-                                        class="text-danger mr-3">*</i> :</label>
+                            <div class="my-3 form-group row">
+                                <label for="managername" class="py-2 text-right text-blue col-md-6 text-end">Nom <i
+                                        class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerlastname">
                                     <input type="text" name="managerlastname" value="{{ old('managerlastname') }}"
                                         id="managerlastname" class="input-custom form-control" maxlength="70">
@@ -203,11 +210,11 @@
                                 </div>
                             </div>
 
-                            <div class="form-group  row my-3">
-                                <label for="" class="text-blue col-md-6 text-end text-right py-2">Prénoms <i
-                                        class="text-danger mr-3">*</i> :</label>
+                            <div class="my-3 form-group row">
+                                <label for="" class="py-2 text-right text-blue col-md-6 text-end">Prénoms <i
+                                        class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 managerfistname">
-                                    <input type="text" name="managerfistname" id="managername"
+                                    <input type="text" name="managerfistname" id="managerfistname"
                                         value="{{ old('managerfistname') }}" class="input-custom form-control"
                                         maxlength="30">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon"
@@ -215,9 +222,9 @@
                                 </div>
                             </div>
 
-                            <div class="form-group  row my-3">
-                                <label for="coopemail" class="text-blue col-md-6 text-end text-right py-2">Email <i
-                                        class="text-danger mr-3">*</i> :</label>
+                            <div class="my-3 form-group row">
+                                <label for="coopemail" class="py-2 text-right text-blue col-md-6 text-end">Email <i
+                                        class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 email">
                                     <input type="text" name="email" id="coopemail" class="input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon"
@@ -227,9 +234,9 @@
                                 <p class="text-danger pl-54" id="errorCoopEmailContainer"></p>
                             </div>
 
-                            <div class="form-group  row my-3">
-                                <label for="phonecoop" class="text-blue col-md-6 text-end text-right py-2">Contact <i
-                                        class="text-danger mr-3">*</i> :</label>
+                            <div class="my-3 form-group row">
+                                <label for="phonecoop" class="py-2 text-right text-blue col-md-6 text-end">Contact <i
+                                        class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 phone">
                                     <input type="text" name="phone" id="phonecoop"
                                         class="ci-phone input-custom form-control">
@@ -244,9 +251,9 @@
                         </div>
 
                         <div class="col col-md-6">
-                            <div class="form-group  row my-3">
-                                <label for="type_piece_gerant" class="text-blue col-md-6 text-end text-right py-2">Type
-                                    de pièce <i class="text-danger mr-3">*</i> : </label>
+                            <div class="my-3 form-group row">
+                                <label for="type_piece_gerant" class="py-2 text-right text-blue col-md-6 text-end">Type
+                                    de pièce <i class="mr-3 text-danger">*</i> : </label>
                                 <div class="input-with-image col-md-6 type_piece_gerant">
                                     <select id="type_piece_gerant" name="type_piece_gerant"
                                         class="select2 input-custom form-control">
@@ -264,10 +271,10 @@
                                         class="image-icon" alt="Icône">
                                 </div>
                             </div>
-                            <div class="form-group  portrait_photo_manager row my-3">
+                            <div class="my-3 form-group portrait_photo_manager row">
                                 <label for="portrait_photo_manager"
-                                    class="text-blue col-md-6 text-end text-right py-2">Photo d'identité <i
-                                        class="text-danger mr-3">*</i> :</label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Photo d'identité <i
+                                        class="mr-3 text-danger">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -276,18 +283,18 @@
                                             class="hidden-file-input" onchange="updateFilename(this)"
                                             data-max-file-size="2M">
                                         <label for="portrait_photo_manager"
-                                            class="input-group-text border-0 text-white bg-gray file-input-button"
+                                            class="text-white border-0 input-group-text bg-gray file-input-button"
                                             id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale 2Mo)</small>
                                 </div>
                             </div>
 
-                            <div class="form-group picture_front_identity_document_manager row my-3"
+                            <div class="my-3 form-group picture_front_identity_document_manager row"
                                 id="input-front-identity-manager">
                                 <label for="picture_front_identity_document_manager"
-                                    class="text-blue col-md-6 text-end text-right py-2">Pièce (recto) <i
-                                        class="text-danger mr-3">*</i> :</label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (recto) <i
+                                        class="mr-3 text-danger">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -296,16 +303,16 @@
                                             id="picture_front_identity_document_manager" class="hidden-file-input"
                                             onchange="updateFilename(this)" data-max-file-size="2M">
                                         <label for="picture_front_identity_document_manager"
-                                            class="input-group-text border-0 text-white bg-gray file-input-button"
+                                            class="text-white border-0 input-group-text bg-gray file-input-button"
                                             id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale 2Mo)</small>
                                 </div>
                             </div>
-                            <div class="form-group picture_back_identity_document_manager row my-3"
+                            <div class="my-3 form-group picture_back_identity_document_manager row"
                                 id="input-back-identity-manager">
                                 <label for="picture_back_identity_document_manager"
-                                    class="text-blue col-md-6 text-end text-right py-2">Pièce (verso) :</label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -315,7 +322,7 @@
                                             onchange="updateFilename(this)" data-max-file-size="2M"
                                             accept=".pdf, .png, .jepg, .jpg">
                                         <label for="picture_back_identity_document_manager"
-                                            class="input-group-text border-0 text-white bg-gray file-input-button"
+                                            class="text-white border-0 input-group-text bg-gray file-input-button"
                                             id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale 2Mo)</small>
@@ -324,16 +331,16 @@
 
                         </div>
                         {{--
-                        <div class="row my-5">
+                        <div class="my-5 row">
                             <div class="col col-md-2">
-                                <label class=" inline-block">Point focal</label>
+                                <label class="inline-block ">Point focal</label>
                             </div>
                             <div class="col-md-10">
                                 <hr class="text-green">
                             </div>
                         </div>
 
-                        <div class="col-md-12 py-3">
+                        <div class="py-3 col-md-12">
                             <input type="checkbox" id="manager_focal_point" name="managerAndFocalPoint">
                             <label for="manager_focal_point" class="text-gray">En tant que gérant, êtes-vous également
                                 le point focal de la coopérative?</label>
@@ -343,9 +350,9 @@
 
                             <div class="col col-md-6">
 
-                                <div class="form-group  row my-3 deleguelastname">
-                                    <label for="deleguelastname" class="text-blue col-md-6 text-end text-right py-2">Nom
-                                        <i class="text-danger mr-3">*</i> :</label>
+                                <div class="my-3 form-group row deleguelastname">
+                                    <label for="deleguelastname" class="py-2 text-right text-blue col-md-6 text-end">Nom
+                                        <i class="mr-3 text-danger">*</i> :</label>
                                     <div class="input-with-image col-md-6">
                                         <input type="text" name="deleguelastname" id="deleguelastname"
                                             value="{{ old('deleguelastname') }}" class="input-custom form-control"
@@ -355,10 +362,10 @@
                                     </div>
                                 </div>
 
-                                <div class="form-group  row my-3 deleguefirstname">
+                                <div class="my-3 form-group row deleguefirstname">
                                     <label for="deleguefirstname"
-                                        class="text-blue col-md-6 text-end text-right py-2">Prénoms <i
-                                            class="text-danger mr-3">*</i> :</label>
+                                        class="py-2 text-right text-blue col-md-6 text-end">Prénoms <i
+                                            class="mr-3 text-danger">*</i> :</label>
                                     <div class="input-with-image col-md-6">
                                         <input type="text" name="deleguefirstname" value="{{ old('deleguefirstname') }}"
                                             class="input-custom form-control">
@@ -367,9 +374,9 @@
                                     </div>
                                 </div>
 
-                                <div class="form-group  row my-3 delegueemail">
-                                    <label for="delegueemail" class="text-blue col-md-6 text-end text-right py-2">Email
-                                        <i class="text-danger mr-3">*</i> :</label>
+                                <div class="my-3 form-group row delegueemail">
+                                    <label for="delegueemail" class="py-2 text-right text-blue col-md-6 text-end">Email
+                                        <i class="mr-3 text-danger">*</i> :</label>
                                     <div class="input-with-image col-md-6">
                                         <input type="text" name="delegueemail" id="delegueemail"
                                             value="{{ old('delegueemail') }}" class="input-custom form-control">
@@ -379,10 +386,10 @@
                                     <p class="text-danger pl-54" id="errorDelegueContainer"></p>
                                 </div>
 
-                                <div class="form-group  row my-3 deleguecontact">
+                                <div class="my-3 form-group row deleguecontact">
                                     <label for="deleguecontact"
-                                        class="text-blue col-md-6 text-end text-right py-2">Contact <i
-                                            class="text-danger mr-3">*</i> :</label>
+                                        class="py-2 text-right text-blue col-md-6 text-end">Contact <i
+                                            class="mr-3 text-danger">*</i> :</label>
                                     <div class="input-with-image col-md-6">
                                         <input type="text" name="deleguecontact" value="{{ old('deleguecontact') }}"
                                             class="ci-phone input-custom form-control">
@@ -398,10 +405,10 @@
 
                             <div class="col col-md-6">
 
-                                <div class="form-group  row my-3">
+                                <div class="my-3 form-group row">
                                     <label for="type_piece_delegue"
-                                        class="text-blue col-md-6 text-end text-right py-2">Type de pièce <i
-                                            class="text-danger mr-3">*</i> : </label>
+                                        class="py-2 text-right text-blue col-md-6 text-end">Type de pièce <i
+                                            class="mr-3 text-danger">*</i> : </label>
                                     <div class="input-with-image col-md-6 type_piece_gerant">
                                         <select id="type_piece_delegue" name="type_piece_delegue"
                                             class="select2 input-custom form-control">
@@ -419,10 +426,10 @@
                                     </div>
                                 </div>
 
-                                <div class="form-group picture_front_identity_document_focal_point  row my-3"
+                                <div class="my-3 form-group picture_front_identity_document_focal_point row"
                                     id="input-front-identity-delegue">
-                                    <label for="" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité
-                                        (recto) <i class="text-danger mr-3">*</i> : </label>
+                                    <label for="" class="py-2 text-right text-blue col-md-6 text-end">Pièce d'identité
+                                        (recto) <i class="mr-3 text-danger">*</i> : </label>
                                     <div class="col-md-6 ">
                                         <div class="input-group">
                                             <input type="text" class="input-custom form-control"
@@ -432,7 +439,7 @@
                                                 class="hidden-file-input" onchange="updateFilename(this)"
                                                 data-max-file-size="2M">
                                             <label for="picture_front_identity_document_focal_point"
-                                                class="input-group-text border-0 text-white bg-gray file-input-button"
+                                                class="text-white border-0 input-group-text bg-gray file-input-button"
                                                 id="basic-addon2">Parcourir</label>
                                         </div>
                                         <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale
@@ -440,9 +447,9 @@
                                     </div>
                                 </div>
 
-                                <div class="form-group picture_back_identity_document_focal_point row my-3"
+                                <div class="my-3 form-group picture_back_identity_document_focal_point row"
                                     id="input-back-identity-delegue">
-                                    <label for="" class="text-blue col-md-6 text-end text-right py-2">Pièce d'identité
+                                    <label for="" class="py-2 text-right text-blue col-md-6 text-end">Pièce d'identité
                                         (verso) : </label>
                                     <div class="col-md-6 ">
                                         <div class="input-group">
@@ -453,7 +460,7 @@
                                                 class="hidden-file-input" onchange="updateFilename(this)"
                                                 data-max-file-size="2M">
                                             <label for="picture_back_identity_document_focal_point"
-                                                class="input-group-text border-0 text-white bg-gray file-input-button"
+                                                class="text-white border-0 input-group-text bg-gray file-input-button"
                                                 id="basic-addon2">Parcourir</label>
                                         </div>
                                         <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale
@@ -467,24 +474,24 @@
 
 
 
-                        <div class="col-md-6 row my-3">
+                        <div class="my-3 col-md-6 row">
                             <div class="col-md-6"></div>
                             <div class="col-md-6">
                                 <small class="my-3 text-gray fs">Veuillez cocher la case ci-dessous pour
                                     continuer.</small>
-                                <div class="g-recaptcha mb-2" data-sitekey="6LciKSolAAAAAFQSXxkD2aYgqIPtSyxDWAv6yW5W">
+                                <div class="mb-2 g-recaptcha" data-sitekey="6LciKSolAAAAAFQSXxkD2aYgqIPtSyxDWAv6yW5W">
                                 </div>
                                 @if(Session::has('g-recaptcha-response'))
-                                <p class="text-red-500 text-sm help-block">Vous n'avez pas cochez le captcha</p>
+                                <p class="text-sm text-red-500 help-block">Vous n'avez pas cochez le captcha</p>
                                 @endif
                             </div>
                         </div>
                         --}}
 
-                        <div class="col-md-5 text-center offset-md-4 py-5">
+                        <div class="py-5 text-center col-md-5 offset-md-4">
 
                             <button id="valider" type="button" class="btn btn-primary btn-block">
-                                <span id="loader" class="loader  text-center" style="display:none;"></span>
+                                <span id="loader" class="text-center loader" style="display:none;"></span>
                                 <b id="btn-text" class="">Terminer</b>
                             </button>
 
@@ -556,7 +563,7 @@
             const maxSize = 2 * 1024 * 1024;
 
             if (file.size > maxSize) {
-                $('.picture_front_identity_document_pca').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorpicture_front_identity_document_pca">La taille maximale du fichier doit être de  2M</div>');
+                $('.picture_front_identity_document_pca').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="errorpicture_front_identity_document_pca">La taille maximale du fichier doit être de  2M</div>');
                 // Optionally, you can clear the input field after showing the alert
                 $('#picture_front_identity_document_pca').val('');
                 $("#valider").attr("disabled", "disabled");
@@ -575,7 +582,7 @@
             const maxSize = 2 * 1024 * 1024;
 
             if (file.size > maxSize) {
-                $('.picture_back_identity_document_pca').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorpicture_back_identity_document_pca">La taille maximale du fichier doit être de  2M</div>');
+                $('.picture_back_identity_document_pca').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="errorpicture_back_identity_document_pca">La taille maximale du fichier doit être de  2M</div>');
                 // Optionally, you can clear the input field after showing the alert
                 $('#picture_back_identity_document_pca').val('');
                 $("#valider").attr("disabled", "disabled");
@@ -594,7 +601,7 @@
             const maxSize = 2 * 1024 * 1024;
 
             if (file.size > maxSize) {
-                $('.portrait_photo_manager').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorportrait_photo_manager">La taille maximale du fichier doit être de  2M</div>');
+                $('.portrait_photo_manager').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="errorportrait_photo_manager">La taille maximale du fichier doit être de  2M</div>');
                 // Optionally, you can clear the input field after showing the alert
                 $('#portrait_photo_manager').val('');
                 $("#valider").attr("disabled", "disabled");
@@ -613,7 +620,7 @@
             const maxSize = 2 * 1024 * 1024;
 
             if (file.size > maxSize) {
-                $('.picture_front_identity_document_manager').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorpicture_front_identity_document_manager">La taille maximale du fichier doit être de  2M</div>');
+                $('.picture_front_identity_document_manager').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="errorpicture_front_identity_document_manager">La taille maximale du fichier doit être de  2M</div>');
                 // Optionally, you can clear the input field after showing the alert
                 $('#picture_front_identity_document_manager').val('');
                 $("#valider").attr("disabled", "disabled");
@@ -632,7 +639,7 @@
             const maxSize = 2 * 1024 * 1024;
 
             if (file.size > maxSize) {
-                $('.picture_back_identity_document_manager').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="errorpicture_back_identity_document_manager">La taille maximale du fichier doit être de  2M</div>');
+                $('.picture_back_identity_document_manager').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="errorpicture_back_identity_document_manager">La taille maximale du fichier doit être de  2M</div>');
                 // Optionally, you can clear the input field after showing the alert
                 $('#picture_back_identity_document_manager').val('');
                 $("#valider").attr("disabled", "disabled");
@@ -644,6 +651,22 @@
                 }
             }
 
+        });
+
+        $('#sameAsPCA').change(function () {
+            if (this.checked) {
+                $('#managerlastname').val($('#name_pca').val());
+                $('#managerfistname').val($('#firstname_pca').val());
+                $('#coopemail').val($('#email_pca').val());
+                $('#phonecoop').val($('#phone_pca').val());
+                $('#type_piece_gerant').val($('#type_piece_pca').val());
+            } else {
+                $('#managerlastname').val('');
+                $('#managerfistname').val('');
+                $('#coopemail').val('');
+                $('#phonecoop').val('');
+                $('#type_piece_gerant').val('');
+            }
         });
 
 
@@ -777,9 +800,9 @@
                         if (errorDiv.length > 0) {
                             errorDiv.text(value);
                         } else {
-                            $('.' + index + '').after('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="error' + index + '">' + value + '</div>');
+                            $('.' + index + '').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="error' + index + '">' + value + '</div>');
                         }
-                        //$('#error'+index).html('<div class="text-danger text-center offset-md-6 col-md-6 my-2" id="error'+index+'">' + value + '</div>');
+                        //$('#error'+index).html('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="error'+index+'">' + value + '</div>');
                         window.scrollTo(0, 0); // Faites défiler la page vers le haut
                     });
                 }
