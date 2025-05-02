@@ -6,14 +6,14 @@
         footerClasses="px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse"
     >
         <x-slot name="title">
-            <span class="px-3">{{ __('Demande de création d\'un délégué') }}</span>
+            <span class="px-3">{{ __('Demande de création d\'un délégué / Pisteur') }}</span>
         </x-slot>
 
         <x-slot name="content">
             <div class="grid gap-4 sm:grid-cols-2 sm:gap-6">
                 @if (auth()->user()->type == "CONSEIL")
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="agribusiness_id">
+                    <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="agribusiness_id">
                         Coopérative
                     </label>
                     <div class="relative">
@@ -28,17 +28,17 @@
                                 <option value="{{ $agribusiness->id }}">{{ $agribusiness->name }}</option>
                             @endforeach
                         </select>
-                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
-                            <svg class="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                        <div class="absolute inset-y-0 right-0 flex items-center px-2 text-gray-700 pointer-events-none">
+                            <svg class="w-4 h-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
                         </div>
                     </div>
                     @error('agribusiness_id')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
                 @endif
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="reference">
+                    <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="reference">
                         Matricule
                     </label>
                     <input
@@ -47,11 +47,11 @@
                         wire:model="delegue_save.reference"
                         name="reference" id="reference" type="text" placeholder="Matricule">
                     @error('delegue_save.reference')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="lastname">
+                    <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="lastname">
                         Nom
                     </label>
                     <input
@@ -60,11 +60,11 @@
                         wire:model.lazy="delegue_save.lastname"
                         name="lastname" id="lastname" type="text" placeholder="Nom">
                     @error('delegue_save.lastname')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="firstname">
+                    <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="firstname">
                         Prénoms
                     </label>
                     <input
@@ -73,11 +73,11 @@
                         wire:model.lazy="delegue_save.firstname"
                         name="firstname" id="firstname" type="text" placeholder="Prénoms">
                     @error('delegue_save.firstname')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
                 <!-- <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
+                    <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="email">
                         Adresse email
                     </label>
                     <input
@@ -86,11 +86,11 @@
                         wire:model.lazy="delegue_save.email"
                         name="email" id="email" type="text" placeholder="Adresse email">
                     @error('delegue_save.email')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div> -->
                 <div class="w-full px-3 mb-6 md:mb-0"  x-data="{ mask: '00 00 00 00 00' }" x-init="IMask($refs.phone, { mask })">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="phone">
+                    <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="phone">
                         Contact
                     </label>
                     <input
@@ -99,11 +99,11 @@
                         wire:model="delegue_save.phone"
                         name="phone" x-ref="phone" type="text" placeholder="Contact">
                     @error('delegue_save.phone')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
-                    <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="birthdate">
+                    <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="birthdate">
                         Date de naissance
                     </label>
                     <input
@@ -112,7 +112,7 @@
                         wire:model.lazy="delegue_save.birthdate"
                         name="birthdate" id="birthdate" type="date" placeholder="Date de naissance">
                     @error('delegue_save.birthdate')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
             </div>
@@ -126,7 +126,7 @@
 
                 </button>
             </span>
-            <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
+            <span class="flex w-full mt-3 rounded-md shadow-sm sm:mt-0 sm:w-auto">
                 <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
                 {{ __('Annuler') }}
                 </button>
