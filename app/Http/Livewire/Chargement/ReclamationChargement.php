@@ -105,7 +105,7 @@ class ReclamationChargement extends ModalComponent
             $reclamation->statut = 'En attente';
             $reclamation->agribusiness_id = auth()->user()->agribusiness->id;
             $reclamation->save();
-
+            $data['dateReclamation'] = date('d/m/Y', strtotime($reclamation->created_at));
 
             $emailInitiator = $this->email;
 
@@ -131,7 +131,6 @@ class ReclamationChargement extends ModalComponent
                 'height' => '400',
                 'width' => '700'
             ]);
-
         } catch (\Exception $e) {
 
             $this->alert('error', 'Échec de l\'envoi de la réclamation. Veuillez réessayer.');
