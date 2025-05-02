@@ -16,14 +16,11 @@ class SignupStepTwoRequest extends FormRequest
     public function checkIfNumberExists($phoneNumber)
     {
         $farmer = Farmer::where('phone', $phoneNumber)->first();
-        if(!is_null($farmer))
-        {
+        if (!is_null($farmer)) {
             return true;
-        }else{
+        } else {
             return false;
         }
-
-
     }
     /**
      * Determine if the user is authorized to make this request.
@@ -43,118 +40,115 @@ class SignupStepTwoRequest extends FormRequest
     public function rules()
     {
         $rules = [
-            'name_pca'=>'required',
-            'firstname_pca'=>'required',
-            'email_pca'=>[
-                        'required',
-                        'email',
-                        function ($attribute, $value, $fail){
-                           $agribusinesses = AgribusinessSign::where('email_pca',$value)->get()->first();
-                           $user = User::where('email','=',$value)->get()->first();
-                           if(!is_null($agribusinesses) || !is_null($user))
-                           {
-                            $fail('L\'email saisit ('.$value.') existe déjà dans notre système.');
-                           }
-                        }
-                    ],
+            'name_pca' => 'required',
+            'firstname_pca' => 'required',
+            'email_pca' => [
+                'required',
+                'email',
+                function ($attribute, $value, $fail) {
+                    $agribusinesses = AgribusinessSign::where('email_pca', $value)->get()->first();
+                    $user = User::where('email', '=', $value)->get()->first();
+                    if (!is_null($agribusinesses) || !is_null($user)) {
+                        $fail('L\'email saisit (' . $value . ') existe déjà dans notre système.');
+                    }
+                }
+            ],
             'phone_pca' => [
                 'required',
                 'string',
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
-                    $value = str_replace(' ','',$value);
+                    $value = str_replace(' ', '', $value);
                     $result = checkCustomerExistsPush($value);
-                    $demande = AgribusinessSign::where('phone_pca',$value)->get();
-                   
-                    if ( $result || ($demande->count() > 0)  ) {
-                        $fail('Le numéro saisit ('.$value.') existe déjà dans notre système.');
-                    }
+                    $demande = AgribusinessSign::where('phone_pca', $value)->get();
 
+                    if ($result || ($demande->count() > 0)) {
+                        $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système.');
+                    }
                 },
             ],
-            'picture_front_identity_document_pca'=>'required|image|max:2048',
-            'picture_back_identity_document_pca'=>'image|max:2048',
-            'managerfistname'=>'required|string|max:100',
+            'picture_front_identity_document_pca' => 'required|image|max:2048',
+            'picture_back_identity_document_pca' => 'image|max:2048',
+            'managerfistname' => 'required|string|max:100',
             'managerlastname' => 'required|string|max:50',
             'email' => [
-                        'required',
-                        'email',
-                        function ($attribute, $value, $fail){
-                           $agribusinesses = AgribusinessSign::where('email',$value)->get()->first();
-                           $user = User::where('email','=',$value)->get()->first();
-                           if(!is_null($agribusinesses) || !is_null($user))
-                           {
-                            $fail('L\'email saisit ('.$value.') existe déjà dans notre système.');
-                           }
-                        },
-                        'max:50'
-                        ],
+                'required',
+                'email',
+                function ($attribute, $value, $fail) {
+                    $agribusinesses = AgribusinessSign::where('email', $value)->get()->first();
+                    $user = User::where('email', '=', $value)->get()->first();
+                    if (!is_null($agribusinesses) || !is_null($user)) {
+                        $fail('L\'email saisit (' . $value . ') existe déjà dans notre système.');
+                    }
+                },
+                'max:50'
+            ],
             'phone' => [
                 'required',
                 'string',
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
-                    $value = str_replace(' ','',$value);
+                    $value = str_replace(' ', '', $value);
                     $result = checkCustomerExistsPush($value);
-                    $demande = AgribusinessSign::where('phone',$value)->get();
-                    $demande = Agribusiness::where('phone',$value)->get();
-                   
-                    if ($result || ($demande->count() > 0)) {
-                        $fail('Le numéro saisit ('.$value.') existe déjà dans notre système');
-                    }
+                    $demande = AgribusinessSign::where('phone', $value)->get();
+                    $demande = Agribusiness::where('phone', $value)->get();
 
+                    if ($result || ($demande->count() > 0)) {
+                        $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système');
+                    }
                 },
             ],
-            
-            'portrait_photo_manager' => 'image|max:2048',
+
+            'portrait_photo_manager' => 'required|image|max:2048',
             'picture_front_identity_document_manager' => 'required|image|max:2048',
             'picture_back_identity_document_manager' => 'image|max:2048',
         ];
 
-        if ($this->input('managerAndFocalPoint')=='on') {
+        if ($this->input('managerAndFocalPoint') == 'on') {
             $rules['delegueemail'] = 'nullable';
         }
 
         return $rules;
     }
 
-    public function messages(){
+    public function messages()
+    {
         return [
-            'name_pca.required'=>'Ce champ est obligatoire',
-            'firstname_pca.required'=>'Ce champ est obligatoire',
-            'email_pca.required'=>'Ce champ est obligatoire',
-            'email_pca.email'=>'vous devez renseignez une adresse email correcte',
-            'phone_pca.required'=>'Ce champ est obligatoire',
-            'managerfistname.required'=>'Ce champ est obligatoire',
-            'managerlastname.required'=>'Ce champ est obligatoire',
-            'email.required'=>'Ce champ est obligatoire',
-            'email.email'=>'vous devez renseignez une adresse email correcte',
-            'email.max'=>'ce champ email ne doit contenir que 50 caractères',
-            'phone.required'=>'Ce champ est obligatoire',
-            'picture_front_identity_document_pca.required'=>'Ce champ est obligatoire',
-            'picture_front_identity_document_pca.image'=>'Ce fichier doit être une image',
-            'picture_front_identity_document_pca.max'=>'La taille maximale de ce fichier doit être de 2 M0',
-            'picture_back_identity_document_pca.image'=>'Ce fichier doit être une image',
-            'picture_back_identity_document_pca.max'=>'La taille maximale de ce fichier doit être de 2 M0',
-            'portrait_photo_manager.required'=>'Ce champ est obligatoire',
-            'portrait_photo_manager.image'=>'Ce fichier doit être une image',
-            'portrait_photo_manager.max'=>'La taille maximale de ce fichier doit être de 2 M0',
-            'picture_front_identity_document_manager.required'=>'Ce champ est obligatoire',
-            'picture_front_identity_document_manager.image'=>'Ce fichier doit être une image',
-            'picture_front_identity_document_manager.max'=>'La taille maximale de ce fichier doit être de 2 M0',
-            'picture_back_identity_document_manager.image'=>'Ce fichier doit être une image',
-            'picture_back_identity_document_manager.max'=>'La taille maximale de ce fichier doit être de 2 M0',
-            'deleguelastname.required_if'=>'Ce champ est obligatoire',
-            'deleguefirstname.required_if'=>'Ce champ est obligatoire ',
-            'delegueemail.required_if'=>'Ce champ est obligatoire ',
-            'delegueemail.email'=>'vous devez renseignez une adresse email correcte',
-            'delegueemail.unique'=>'cette une adresse email a déjà été utilisé',
-            'deleguecontact.required_if'=>'Cet champ est obligatoire ',
-            'picture_front_identity_document_focal_point.required_if'=>'Ce champ est obligatoire',
-            'picture_front_identity_document_focal_point.image'=>'Ce fichier doit être une image',
-            'picture_front_identity_document_focal_point.max'=>'La taille maximale de ce fichier doit être de 2 M0',
-            'picture_back_identity_document_focal_point.image'=>'Ce fichier doit être une image',
-            'picture_back_identity_document_focal_point.max'=>'La taille maximale de ce fichier doit être de 2 M0',
+            'name_pca.required' => 'Ce champ est obligatoire',
+            'firstname_pca.required' => 'Ce champ est obligatoire',
+            'email_pca.required' => 'Ce champ est obligatoire',
+            'email_pca.email' => 'vous devez renseignez une adresse email correcte',
+            'phone_pca.required' => 'Ce champ est obligatoire',
+            'managerfistname.required' => 'Ce champ est obligatoire',
+            'managerlastname.required' => 'Ce champ est obligatoire',
+            'email.required' => 'Ce champ est obligatoire',
+            'email.email' => 'vous devez renseignez une adresse email correcte',
+            'email.max' => 'ce champ email ne doit contenir que 50 caractères',
+            'phone.required' => 'Ce champ est obligatoire',
+            'picture_front_identity_document_pca.required' => 'Ce champ est obligatoire',
+            'picture_front_identity_document_pca.image' => 'Ce fichier doit être une image',
+            'picture_front_identity_document_pca.max' => 'La taille maximale de ce fichier doit être de 2 M0',
+            'picture_back_identity_document_pca.image' => 'Ce fichier doit être une image',
+            'picture_back_identity_document_pca.max' => 'La taille maximale de ce fichier doit être de 2 M0',
+            'portrait_photo_manager.required' => 'Ce champ est obligatoire',
+            'portrait_photo_manager.image' => 'Ce fichier doit être une image',
+            'portrait_photo_manager.max' => 'La taille maximale de ce fichier doit être de 2 M0',
+            'picture_front_identity_document_manager.required' => 'Ce champ est obligatoire',
+            'picture_front_identity_document_manager.image' => 'Ce fichier doit être une image',
+            'picture_front_identity_document_manager.max' => 'La taille maximale de ce fichier doit être de 2 M0',
+            'picture_back_identity_document_manager.image' => 'Ce fichier doit être une image',
+            'picture_back_identity_document_manager.max' => 'La taille maximale de ce fichier doit être de 2 M0',
+            'deleguelastname.required_if' => 'Ce champ est obligatoire',
+            'deleguefirstname.required_if' => 'Ce champ est obligatoire ',
+            'delegueemail.required_if' => 'Ce champ est obligatoire ',
+            'delegueemail.email' => 'vous devez renseignez une adresse email correcte',
+            'delegueemail.unique' => 'cette une adresse email a déjà été utilisé',
+            'deleguecontact.required_if' => 'Cet champ est obligatoire ',
+            'picture_front_identity_document_focal_point.required_if' => 'Ce champ est obligatoire',
+            'picture_front_identity_document_focal_point.image' => 'Ce fichier doit être une image',
+            'picture_front_identity_document_focal_point.max' => 'La taille maximale de ce fichier doit être de 2 M0',
+            'picture_back_identity_document_focal_point.image' => 'Ce fichier doit être une image',
+            'picture_back_identity_document_focal_point.max' => 'La taille maximale de ce fichier doit être de 2 M0',
         ];
     }
 }
