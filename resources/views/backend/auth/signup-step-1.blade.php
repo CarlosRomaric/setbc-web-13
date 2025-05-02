@@ -170,6 +170,7 @@
 
                                     <select id="select-bank"  multiple name="choice_bank[]"class="input-custom demo-default">
 
+                                        <option   value="AUTRES">AUTRES</option>
                                         <option   value="SGCI">SGCI</option>
                                         <option   value="BACI"> BACI</option>
                                         <option   value="BBG-CI">BBG-CI</option>
@@ -424,7 +425,7 @@
             } else {
                 validerButton.prop("disabled", true);
                 matriculeError
-                    .text('Le matricule doit être au format "SC123456" ou "A12345678".')
+                    .text('Le matricule doit être au format "SC suivi de 6 chiffres" ou "A suivi de 8 chiffres".')
                     .addClass('error-message');
             }
         } else {
@@ -540,13 +541,13 @@
                },
                success: function(data) {
                    $('#departement_id').empty();
-                   $('#departement_id').append('<option value="">Choisissez un departement</option>');
+                   //$('#departement_id').append('<option value="">Choisissez un departement</option>');
                    $.each(data, function(index, departement) {
                        $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
                    })
                }
            })
-       });
+        });
 
                 $("#valider").click(function(){
 
