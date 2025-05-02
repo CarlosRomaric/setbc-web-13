@@ -113,7 +113,7 @@ class LoginController extends Controller
         }
 
 
-
+        /*
         $csvFile = 'public/cooperatives.csv';
         $csvFilePath = storage_path('app/' . $csvFile);
 
@@ -140,7 +140,7 @@ class LoginController extends Controller
 
         session()->put('csvData', $objetsDonnees);
         //session()->forget('infoCoop');
-
+        */
         return view('backend.auth.signup-step-1', ['delegations' => Delegation::all(), 'certifications' => Certification::all()]);
     }
 

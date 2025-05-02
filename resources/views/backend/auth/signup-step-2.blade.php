@@ -93,7 +93,7 @@
                             </div>
 
                             <div class="my-3 form-group row">
-                                <label for="email_pca" class="pt-2 text-right text-blue col-md-6 text-end ">Email <i
+                                <label for="email_pca" class="pt-2 text-right text-blue col-md-6 text-end ">Email Personnelle<i
                                         class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 email_pca">
                                     <input type="text" name="email_pca" id="email_pca" value="{{ old('email_pca') }}"
@@ -112,7 +112,7 @@
                                         class=" ci-phone input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
                                         class="image-icon-phone" value="{{ old('phone_pca') }}" alt="Icône">
-                                    <small class="text-gray-sm">Si vous détenez une carte de producteur, veuillez
+                                    <small class="text-gray">Si vous détenez une carte de producteur, veuillez
                                         renseigner un contact différent de celui fourni au retrait de la carte</small>
                                 </div>
 
@@ -129,8 +129,8 @@
                                         <option value=""></option>
                                         <option value="CNI">(CNI) Carte National d'Identité </option>
                                         <option value="passeport">Passeport</option>
-                                        <option value="PCI">(PCI) Permis de conduire B</option>
-                                        <option value="CCC">(CCC) Carte consulaire </option>
+                                        <option value="PCI">(PC) Permis de conduire </option>
+                                        <option value="CCC">(CC) Carte consulaire </option>
                                         <option value="CR">(CR) Carte de résident </option>
                                         <option value="ADI">Attestation d'Identité </option>
                                         <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO </option>
@@ -181,12 +181,12 @@
 
                         </div>
 
-                        {{-- <div class="mb-3 form-check">
+                        <div class="mb-3 form-check">
                             <input class="form-check-input" type="checkbox" id="sameAsPCA">
                             <label class="form-check-label" for="sameAsPCA">
-                                Le PCA est aussi le gérant
+                                Cochez la case, si vous êtes à la fois PCA et Gérant de la société.
                             </label>
-                        </div> --}}
+                        </div>
 
                         <div class="my-4 row">
                             <div class="col col-md-1">
@@ -223,7 +223,7 @@
                             </div>
 
                             <div class="my-3 form-group row">
-                                <label for="coopemail" class="py-2 text-right text-blue col-md-6 text-end">Email <i
+                                <label for="coopemail" class="py-2 text-right text-blue col-md-6 text-end">Email Coopérative <i
                                         class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 email">
                                     <input type="text" name="email" id="coopemail" class="input-custom form-control">
@@ -242,7 +242,7 @@
                                         class="ci-phone input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
                                         class="image-icon-phone" alt="Icône">
-                                    <small class="text-gray-sm">Si vous détenez une carte de producteur, veuillez
+                                    <small class="text-gray">Si vous détenez une carte de producteur, veuillez
                                         renseigner un contact différent de celui fourni au retrait de la carte</small>
                                 </div>
                                 <p class="text-danger pl-54" id="errorCoopPhoneContainer"></p>
@@ -251,26 +251,6 @@
                         </div>
 
                         <div class="col col-md-6">
-                            <div class="my-3 form-group row">
-                                <label for="type_piece_gerant" class="py-2 text-right text-blue col-md-6 text-end">Type
-                                    de pièce <i class="mr-3 text-danger">*</i> : </label>
-                                <div class="input-with-image col-md-6 type_piece_gerant">
-                                    <select id="type_piece_gerant" name="type_piece_gerant"
-                                        class="select2 input-custom form-control">
-                                        <option value=""></option>
-                                        <option value="CNI">(CNI) Carte National d'Identité </option>
-                                        <option value="passeport">Passeport</option>
-                                        <option value="PCI">(PCI) Permis de conduire B</option>
-                                        <option value="CCC">(CCC) Carte consulaire </option>
-                                        <option value="CR">(CR) Carte de résident </option>
-                                        <option value="ADI">Attestation d'Identité </option>
-                                        <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO </option>
-
-                                    </select>
-                                    <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner"
-                                        class="image-icon" alt="Icône">
-                                </div>
-                            </div>
                             <div class="my-3 form-group portrait_photo_manager row">
                                 <label for="portrait_photo_manager"
                                     class="py-2 text-right text-blue col-md-6 text-end">Photo d'identité <i
@@ -286,9 +266,31 @@
                                             class="text-white border-0 input-group-text bg-gray file-input-button"
                                             id="basic-addon2">Parcourir</label>
                                     </div>
-                                    <small class="text-gray">Fichiers autorisés png,jpeg (Taille maximale 2Mo)</small>
+                                    <span class="text-gray">Veuillez télécharger un selfie ou une photo d'identité. Fichiers autorisés png, jpeg (Taille maximale 2Mo)</span>
+
                                 </div>
                             </div>
+                            <div class="my-3 form-group row">
+                                <label for="type_piece_gerant" class="py-2 text-right text-blue col-md-6 text-end">Type
+                                    de pièce <i class="mr-3 text-danger">*</i> : </label>
+                                <div class="input-with-image col-md-6 type_piece_gerant">
+                                    <select id="type_piece_gerant" name="type_piece_gerant"
+                                        class="select2 input-custom form-control">
+                                        <option value=""></option>
+                                        <option value="CNI">(CNI) Carte National d'Identité </option>
+                                        <option value="passeport">Passeport</option>
+                                        <option value="PCI">(PC) Permis de conduire </option>
+                                        <option value="CCC">(CC) Carte consulaire </option>
+                                        <option value="CR">(CR) Carte de résident </option>
+                                        <option value="ADI">Attestation d'Identité </option>
+                                        <option value="PID-CEDEAO">Pièce d’identité d’un pays de la CEDEAO </option>
+
+                                    </select>
+                                    <img src="{{ asset('assets/images/icon-select.png') }}" alt="banner"
+                                        class="image-icon" alt="Icône">
+                                </div>
+                            </div>
+
 
                             <div class="my-3 form-group picture_front_identity_document_manager row"
                                 id="input-front-identity-manager">
@@ -652,23 +654,48 @@
             }
 
         });
-
+    /*
         $('#sameAsPCA').change(function () {
             if (this.checked) {
                 $('#managerlastname').val($('#name_pca').val());
                 $('#managerfistname').val($('#firstname_pca').val());
-                $('#coopemail').val($('#email_pca').val());
+
                 $('#phonecoop').val($('#phone_pca').val());
                 $('#type_piece_gerant').val($('#type_piece_pca').val());
             } else {
                 $('#managerlastname').val('');
                 $('#managerfistname').val('');
-                $('#coopemail').val('');
+
                 $('#phonecoop').val('');
                 $('#type_piece_gerant').val('');
             }
         });
 
+    */
+    $('#sameAsPCA').change(function () {
+        if (this.checked) {
+            // Initialiser les valeurs
+            syncManagerFields();
+
+            // Rendre les champs non modifiables
+            $('#managerlastname, #managerfistname, #phonecoop').prop('readonly', true);
+
+            // Activer le suivi des champs PCA
+            $('#name_pca, #firstname_pca, #phone_pca').on('input', syncManagerFields);
+        } else {
+            // Réinitialiser les champs
+            $('#managerlastname, #managerfistname, #phonecoop').val('').prop('readonly', false);
+
+            // Supprimer le suivi pour éviter des conflits
+            $('#name_pca, #firstname_pca, #phone_pca').off('input', syncManagerFields);
+        }
+    });
+
+    function syncManagerFields() {
+        $('#managerlastname').val($('#name_pca').val());
+        $('#managerfistname').val($('#firstname_pca').val());
+        $('#phonecoop').val($('#phone_pca').val());
+    }
 
         //$("#manager_focal_point").click(function(){
 

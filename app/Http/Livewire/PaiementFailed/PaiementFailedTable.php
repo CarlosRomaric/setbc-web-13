@@ -145,7 +145,7 @@ class PaiementFailedTable extends DataTableComponent
                             return date('d-m-Y H:i:s', strtotime($row->created_at));
                         }),
                     Column::make('Reference', 'reference'),
-                    Column::make('Mode de paiement', 'type')
+                    Column::make('Mode de paiement')
                         ->format(function ($value, $column, $row) {
                             return view('backend.paiement-failed.payment-type', compact('row'));
                         }),
@@ -375,9 +375,9 @@ class PaiementFailedTable extends DataTableComponent
 
         if ($this->selectedPayementMethod !== 'tout') {
             if ($this->selectedPayementMethod == 'en ligne') {
-                $query->where('type', 'ONLINE');
+                $query->where('origin', 'ONLINE');
             } else {
-                $query->where('type', 'OFFLINE');
+                $query->where('origin', 'OFFLINE');
             }
         }
 

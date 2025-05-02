@@ -1,7 +1,7 @@
 <div class="flex flex-col">
 	<div class="text-md">
 		<!-- {{ $row->type }} -->
-		@if($row->type=="ONLINE")
+		@if($row->origin=="ONLINE")
 			EN LIGNE
 		@else
 			HORS LIGNE
