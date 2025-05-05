@@ -141,7 +141,7 @@ class LoginController extends Controller
         session()->put('csvData', $objetsDonnees);
         //session()->forget('infoCoop');
         */
-        return view('backend.auth.signup-step-1', ['delegations' => Delegation::all(), 'certifications' => Certification::all()]);
+        return view('backend.auth.signup-step-1', ['delegations' => Delegation::all(), 'certifications' => Certification::orderBy('created_at', 'DESC')->get()]);
     }
 
     // public function showSignUpFormCoopStepTwo(Request $request)

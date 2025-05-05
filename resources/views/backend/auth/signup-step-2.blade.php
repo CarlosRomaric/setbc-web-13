@@ -678,13 +678,13 @@
             syncManagerFields();
 
             // Rendre les champs non modifiables
-            $('#managerlastname, #managerfistname, #phonecoop').prop('readonly', true);
+            $('#managerlastname, #managerfistname').prop('readonly', true);
 
             // Activer le suivi des champs PCA
             $('#name_pca, #firstname_pca, #phone_pca').on('input', syncManagerFields);
         } else {
             // Réinitialiser les champs
-            $('#managerlastname, #managerfistname, #phonecoop').val('').prop('readonly', false);
+            $('#managerlastname, #managerfistname').val('').prop('readonly', false);
 
             // Supprimer le suivi pour éviter des conflits
             $('#name_pca, #firstname_pca, #phone_pca').off('input', syncManagerFields);
