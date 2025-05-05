@@ -96,7 +96,7 @@ class LoginController extends Controller
         //dump(session()->get('csvData'));
 
         // return view('backend.auth.sign-up',['area'=>$this->area(),'cities'=>$this->cities(),'delegations'=>Delegation::all(),'departements'=>Departement::all()]);
-        return view('backend.auth.sign-up', ['delegations' => Delegation::all(), 'certifications' => Certification::all()]);
+        return view('backend.auth.sign-up', ['delegations' => Delegation::all(), 'certifications' => Certification::orderBy('created_at', 'DESC')->get()]);
     }
 
     public function showSignUpFormCoopStepOne(Request $request)
