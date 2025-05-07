@@ -29,7 +29,7 @@ class RechargeRequestTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
+        //'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -39,25 +39,21 @@ class RechargeRequestTable extends DataTableComponent
     {
         $queryRechargeRequest = $this->query()->get();
 
-        $this->emit('openModal', 'recharge-request.recharge-request-excel',['queryRechargeRequest'=>$queryRechargeRequest]);
+        $this->emit('openModal', 'recharge-request.recharge-request-excel', ['queryRechargeRequest' => $queryRechargeRequest]);
     }
-    
+
     public function mount()
     {
         $this->recharge_request = new RechargeRequest();
     }
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
 
@@ -71,7 +67,6 @@ class RechargeRequestTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -87,20 +82,20 @@ class RechargeRequestTable extends DataTableComponent
             Column::make('Delegue/Pisteur', 'lastname')
                 ->format(function ($value, $column, $row) {
                     //dump($row);
-                    $name = $row->user->firstname.' '.$row->user->lastname;
-                	$data = $name.'<br>'.$row->user->phone;
+                    $name = $row->user->firstname . ' ' . $row->user->lastname;
+                    $data = $name . '<br>' . $row->user->phone;
                     return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
             // Column::make('Message', 'amount')
             //     ->format(function ($value, $column, $row) {
-                
+
             //         return 'Demande de rechargement de: '.format_amount($row->amount).' FCFA';
             //     }),
             Column::make('Montant', 'recharge_amount')
                 ->format(function ($value, $column, $row) {
 
-                    return format_amount($row->amount).' FCFA';
+                    return format_amount($row->amount) . ' FCFA';
                     //return format_amount($row->recharge_amount).' FCFA';
                 }),
             // Column::make('Statut', 'status')
@@ -108,15 +103,14 @@ class RechargeRequestTable extends DataTableComponent
 
             //         return view('backend.recharge-request.status', compact('row'));
             //     }),
-            Column::make('Date de demande','created_at')
+            Column::make('Date de demande', 'created_at')
                 ->format(function ($value, $column, $row) {
                     return view('backend.recharge-request.date', compact('row'));
-                   
                 })
                 ->sortable(),
-                
-             Column::make('TRAITER LA DEMANDE', 'id')
-                 ->format(function($value, $column, $row) {
+
+            Column::make('TRAITER LA DEMANDE', 'id')
+                ->format(function ($value, $column, $row) {
 
                     $nameOne = '';
                     $linkOne = '';
@@ -128,51 +122,49 @@ class RechargeRequestTable extends DataTableComponent
                     $linkFour = '';
 
                     $nameFour = "Traiter la demande";
-                    
+
                     $linkFour = route('backend.delegues.index', ['recharge_request' => $row]);
-                    
+
                     $nameOne = 'Détails';
                     $linkOne = route('backend.recharge-requests.show', ['recharge_request' => $value]);
-                    
-                 	$user= $row->user;
-                    
-                    
-                    return view('backend.lot.actions', compact('nameOne', 'linkOne','nameTwo', 'linkTwo','nameFour', 'linkFour', 'row','user'));
-                 })
+
+                    $user = $row->user;
+
+
+                    return view('backend.lot.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'nameFour', 'linkFour', 'row', 'user'));
+                })
         ];
     }
 
     public function query(): Builder
     {
         $customQuery = RechargeRequest::query()
- 		    ->orderByDesc('created_at')
+            ->orderByDesc('created_at')
             ->with('user')
-            ->where('status','=','0');
+            ->where('status', '=', '0');
 
-             $customQuery->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('amount', 'like', $search);
-                $query->orWhere('created_at', 'like', '%'.$search.'%');
-                $query->orWhereHas('user', function($query) use ($search) {
-                    $query->where('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('username', 'like', '%'.$search.'%');
-                });
-             })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
+        $customQuery->when($this->getFilter('search'), function ($query, $search) {
+            $query->where('amount', 'like', $search);
+            $query->orWhere('created_at', 'like', '%' . $search . '%');
+            $query->orWhereHas('user', function ($query) use ($search) {
+                $query->where('firstname', 'like', '%' . $search . '%');
+                $query->orWhere('lastname', 'like', '%' . $search . '%');
+                $query->orWhere('phone', 'like', '%' . $search . '%');
+                $query->orWhere('username', 'like', '%' . $search . '%');
+            });
+        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
-            }); 
+            });
 
-    	if(!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent()) {
-        	$customQuery = $customQuery->whereHas('user', function ($query) {
-               $query->where(!is_null(auth()->user()->agribusiness_id) ? 'agribusiness_id' : 'buyer_id', '=', !is_null(auth()->user()->agribusiness_id) ? auth()->user()->agribusiness_id : auth()->user()->buyer_id);
+        if (!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent()) {
+            $customQuery = $customQuery->whereHas('user', function ($query) {
+                $query->where(!is_null(auth()->user()->agribusiness_id) ? 'agribusiness_id' : 'buyer_id', '=', !is_null(auth()->user()->agribusiness_id) ? auth()->user()->agribusiness_id : auth()->user()->buyer_id);
             });
         }
 
         return $customQuery;
-           
-          
     }
 }

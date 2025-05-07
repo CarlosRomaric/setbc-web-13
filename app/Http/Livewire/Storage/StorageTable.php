@@ -137,8 +137,8 @@ class StorageTable extends DataTableComponent
                     ->format(function ($value, $column, $row) {
                         $nameTwo = "";
                         $linkTwo = "";
-                        $nameFour = "Reclamation";
-                        $linkFour = "storage.reclamation-storage";
+                        //$nameFour = "Reclamation";
+                        //$linkFour = "storage.reclamation-storage";
                         if (Gate::check('MAGASIN EDITION')) {
 
                             if (Gate::check('MAGASIN LISTE')) {
@@ -147,7 +147,7 @@ class StorageTable extends DataTableComponent
                             }
 
                             $nameOne = "Modifier";
-                            return view('backend.storage.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameFour', 'linkFour', 'row'));
+                            return view('backend.storage.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
                         }
                         return null;
                     })
