@@ -28,7 +28,7 @@ class AlertTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
+        //'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -37,42 +37,39 @@ class AlertTable extends DataTableComponent
     public function exportSelected()
     {
         $queryAlert = $this->query()->get();
-        $this->emit('openModal', 'alert.alert-excel',['queryAlert'=>$queryAlert]);
+        $this->emit('openModal', 'alert.alert-excel', ['queryAlert' => $queryAlert]);
         //$data = $this->getDataForExcel();
-        
+
         //return Excel::download(new ExportExcel($data), 'document-alertes-'.date('d-m-Y-H-m').'.xlsx');
     }
-    
-    public function getDataForExcel(){
+
+    public function getDataForExcel()
+    {
         $data = [];
         foreach ($this->query()->get() as $row) {
-            $state = $row->state==0 ? 'En attente'  : 'Validée';
-            $state = $row->state==3 ? 'Refusée'  : $state;
+            $state = $row->state == 0 ? 'En attente'  : 'Validée';
+            $state = $row->state == 3 ? 'Refusée'  : $state;
 
-            $data[]=[
-                'Coopérative/Acheteur'=>$row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname.' '.$row->order->user->buyer->lastname,
-                'Message'=>$row->message,
-                'statut'=>$state,
-                'Date de commande'=>date('d-m-Y H:i:s',strtotime($row->created_at)),
+            $data[] = [
+                'Coopérative/Acheteur' => $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname . ' ' . $row->order->user->buyer->lastname,
+                'Message' => $row->message,
+                'statut' => $state,
+                'Date de commande' => date('d-m-Y H:i:s', strtotime($row->created_at)),
             ];
         }
         return $data;
     }
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
-    
+
 
     public function mount()
     {
@@ -89,7 +86,6 @@ class AlertTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -105,40 +101,38 @@ class AlertTable extends DataTableComponent
             Column::make('Coopérative/Acheteur')
                 ->format(function ($value, $column, $row) {
                     //dump($row);
-                    return $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname.' '.$row->order->user->buyer->lastname;
-                    
+                    return $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname . ' ' . $row->order->user->buyer->lastname;
                 })
                 ->sortable(),
             Column::make('Message', 'message'),
             Column::make('Statut')
                 ->format(function ($value, $column, $row) {
 
-                    $state = $row->state==0 ? 'En attente'  : 'Validée';
-                    $state = $row->state==3 ? 'Refusée'  : $state;
-                
-                	return $state;
+                    $state = $row->state == 0 ? 'En attente'  : 'Validée';
+                    $state = $row->state == 3 ? 'Refusée'  : $state;
+
+                    return $state;
                 }),
-            Column::make('Date de commande','created_at')
+            Column::make('Date de commande', 'created_at')
                 ->format(function ($value, $column, $row) {
 
-                    return date('d-m-Y H:i:s',strtotime($row->created_at));
-
+                    return date('d-m-Y H:i:s', strtotime($row->created_at));
                 }),
-             Column::make('Actions', 'id')
-                 ->format(function($value, $column, $row) {
+            Column::make('Actions', 'id')
+                ->format(function ($value, $column, $row) {
 
-                     $nameOne = '';
-                     $linkOne = '';
+                    $nameOne = '';
+                    $linkOne = '';
 
-                     if($row->state==0):
-                 
+                    if ($row->state == 0):
+
                         $nameOne = "Traiter la demande <i class='fa fa-check' ></i>";
-                     	$linkOne = route('backend.alerts.treaty', ['alert' => $value]);
+                        $linkOne = route('backend.alerts.treaty', ['alert' => $value]);
 
-                     endif;
-                 
+                    endif;
+
                     return view('backend.lot.actions', compact('nameOne', 'linkOne', 'row'));
-                 })
+                })
         ];
     }
 
@@ -147,17 +141,16 @@ class AlertTable extends DataTableComponent
         return Alert::query()
             ->with(['order.user.agribusiness'])
             ->when($this->getFilter('search'), function ($query, $search) {
-                 $query->where('message', 'like', '%'.$search.'%');
-                 $query->orWhereHas('order.user.agribusiness',function ($q) use ($search) {
-                    $q->where('name', 'like', '%'.$search.'%');
+                $query->where('message', 'like', '%' . $search . '%');
+                $query->orWhereHas('order.user.agribusiness', function ($q) use ($search) {
+                    $q->where('name', 'like', '%' . $search . '%');
                 });
             })->when($this->getFilter('start_date'), function ($query, $startDate) {
                 $query->whereDate('created_at', '>=', $startDate);
             })
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
-            })            
+            })
             ->orderByDesc('created_at');
-
     }
 }

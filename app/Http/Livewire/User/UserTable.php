@@ -27,7 +27,7 @@ class UserTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
+        //'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -149,10 +149,10 @@ class UserTable extends DataTableComponent
                             $nameTwo = '';
                             $linkTwo = route('backend.users.role.create', ['user' => $value]);
                         }
-                        $nameFour = "Reclamation";
-                        $linkFour =  "user.user-reclamation";
+                        // $nameFour = "Reclamation";
+                        // $linkFour =  "user.user-reclamation";
 
-                        return view('backend.user.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameFour', 'linkFour', 'row'));
+                        return view('backend.user.actions', compact('nameOne', 'nameTwo', 'linkTwo',  'row'));
                     }
                     return null;
                 })
