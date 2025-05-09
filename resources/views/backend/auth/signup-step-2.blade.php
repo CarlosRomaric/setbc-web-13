@@ -112,10 +112,10 @@
                                         class=" ci-phone input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
                                         class="image-icon-phone" value="{{ old('phone_pca') }}" alt="Icône">
-                                    <small class="text-gray-sm">Si vous détenez une carte de producteur, veuillez
+                                    <small class="text-gray">Si vous détenez une carte de producteur, veuillez
                                         renseigner un contact différent de celui fourni au retrait de la carte</small>
                                 </div>
-
+                                <p class="text-danger pl-54" id="errorPhonePca"></p>
                             </div>
 
                         </div>
@@ -235,7 +235,7 @@
                                         class="ci-phone input-custom form-control">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
                                         class="image-icon-phone" alt="Icône">
-                                    <small class="text-gray-sm">Si vous détenez une carte de producteur, veuillez
+                                    <small class="text-gray">Si vous détenez une carte de producteur, veuillez
                                         renseigner un contact différent de celui fourni au retrait de la carte</small>
                                 </div>
                                 <p class="text-danger pl-54" id="errorCoopPhoneContainer"></p>
@@ -388,7 +388,7 @@
                                             class="ci-phone input-custom form-control">
                                         <img src="{{ asset('assets/images/pencil.png') }}" alt="banner"
                                             class="image-icon-phone" alt="Icône">
-                                        <small class="text-gray-sm">Si vous détenez une carte de producteur, veuillez
+                                        <small class="text-gray">Si vous détenez une carte de producteur, veuillez
                                             renseigner un contact différent de celui fourni au retrait de la
                                             carte</small>
                                     </div>
@@ -526,6 +526,46 @@
 
         $(".ci-phone").inputmask("99 99 99 99 99", { placeholder: "" });
         Inputmask().mask(".birth");
+
+        $("#phonecoop").on('input', function () {
+            let formatted = $(this).val(); // ex: "01 23 45 67 89"
+            let raw = formatted.replace(/\s/g, ''); // supprime les espaces → "0123456789"
+            let errorContainer = $("#errorCoopPhoneContainer");
+
+            // Conditions de validation
+            const validPrefixes = ['01', '05', '07'];
+            const prefix = raw.substring(0, 2);
+
+            if (formatted.length === 0) {
+                errorContainer.text('');
+            } else if (!validPrefixes.includes(prefix)) {
+                errorContainer.text("Le numéro doit commencer par 01, 05 ou 07.");
+            } else if (raw.length !== 10 || formatted.length !== 14) {
+                errorContainer.text("Le numéro doit contenir exactement 10 chiffres.");
+            } else {
+                errorContainer.text('');
+            }
+        });
+
+        $("#phone_pca").on('input', function () {
+            let formatted = $(this).val(); // ex: "01 23 45 67 89"
+            let raw = formatted.replace(/\s/g, ''); // supprime les espaces → "0123456789"
+            let errorContainer = $("#errorPhonePca");
+
+            // Conditions de validation
+            const validPrefixes = ['01', '05', '07'];
+            const prefix = raw.substring(0, 2);
+
+            if (formatted.length === 0) {
+                errorContainer.text('');
+            } else if (!validPrefixes.includes(prefix)) {
+                errorContainer.text("Le numéro doit commencer par 01, 05 ou 07.");
+            } else if (raw.length !== 10 || formatted.length !== 14) {
+                errorContainer.text("Le numéro doit contenir exactement 10 chiffres.");
+            } else {
+                errorContainer.text('');
+            }
+        });
 
         $(".ci-number").inputmask("99", { placeholder: "" });
         Inputmask().mask(".birth");
