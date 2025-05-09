@@ -59,6 +59,17 @@ class SignupStepTwoRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
                     $value = str_replace(' ', '', $value);
+                    // Vérifie la longueur exacte
+                    if (strlen($value) !== 10) {
+                        $fail("Le numéro doit contenir exactement 10 chiffres.");
+                        return;
+                    }
+
+                    if (!in_array(substr($value, 0, 2), ['01', '05', '07'])) {
+                        $fail("Le numéro doit commencer par 01, 05 ou 07.");
+                        return;
+                    }
+
                     $result = checkCustomerExistsPush($value);
                     $demande = AgribusinessSign::where('phone_pca', $value)->get();
 
@@ -89,6 +100,17 @@ class SignupStepTwoRequest extends FormRequest
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
                     $value = str_replace(' ', '', $value);
+                    // Vérifie la longueur exacte
+                    if (strlen($value) !== 10) {
+                        $fail("Le numéro doit contenir exactement 10 chiffres.");
+                        return;
+                    }
+
+                    if (!in_array(substr($value, 0, 2), ['01', '05', '07'])) {
+                        $fail("Le numéro doit commencer par 01, 05 ou 07.");
+                        return;
+                    }
+
                     $result = checkCustomerExistsPush($value);
                     $demande = AgribusinessSign::where('phone', $value)->get();
                     $demande = Agribusiness::where('phone', $value)->get();
@@ -97,6 +119,7 @@ class SignupStepTwoRequest extends FormRequest
                         $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système');
                     }
                 },
+
             ],
 
             'portrait_photo_manager' => 'required|image|max:2048',

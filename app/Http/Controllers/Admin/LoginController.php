@@ -416,7 +416,6 @@ class LoginController extends Controller
         return response()->json(['message' => 'renseigner a nouveau le formulaire.']);
     }
 
-
     public function sign_up(SignUpRequest $request)
     {
 
