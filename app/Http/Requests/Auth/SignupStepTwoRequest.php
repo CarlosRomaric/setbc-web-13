@@ -72,12 +72,12 @@ class SignupStepTwoRequest extends FormRequest
                         return;
                     }
 
-                    $result = checkCustomerExistsPush($value);
+                    //$result = checkCustomerExistsPush($value);
                     $demande = AgribusinessSign::where('phone_pca', $value)->get();
 
-                    if ($result || ($demande->count() > 0)) {
-                        $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système.');
-                    }
+                    // if ($result || ($demande->count() > 0)) {
+                    //     $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système.');
+                    // }
                 },
             ],
             'picture_front_identity_document_pca' => 'required|image|max:2048',
@@ -115,13 +115,13 @@ class SignupStepTwoRequest extends FormRequest
                         return;
                     }
 
-                    $result = checkCustomerExistsPush($value);
+                    //$result = checkCustomerExistsPush($value);
                     $demande = AgribusinessSign::where('phone', $value)->get();
                     $demande = Agribusiness::where('phone', $value)->get();
 
-                    if ($result || ($demande->count() > 0)) {
-                        $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système');
-                    }
+                    // if ($result || ($demande->count() > 0)) {
+                    //     $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système');
+                    // }
                 },
 
             ],
