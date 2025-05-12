@@ -45,6 +45,7 @@ class SignupStepTwoRequest extends FormRequest
             'email_pca' => [
                 'required',
                 'email',
+                'different:email',
                 function ($attribute, $value, $fail) {
                     $agribusinesses = AgribusinessSign::where('email_pca', $value)->get()->first();
                     $user = User::where('email', '=', $value)->get()->first();
@@ -56,6 +57,7 @@ class SignupStepTwoRequest extends FormRequest
             'phone_pca' => [
                 'required',
                 'string',
+                'different:phone',
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
                     $value = str_replace(' ', '', $value);
@@ -70,12 +72,12 @@ class SignupStepTwoRequest extends FormRequest
                         return;
                     }
 
-                    $result = checkCustomerExistsPush($value);
+                    //$result = checkCustomerExistsPush($value);
                     $demande = AgribusinessSign::where('phone_pca', $value)->get();
 
-                    if ($result || ($demande->count() > 0)) {
-                        $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système.');
-                    }
+                    // if ($result || ($demande->count() > 0)) {
+                    //     $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système.');
+                    // }
                 },
             ],
             'picture_front_identity_document_pca' => 'required|image|max:2048',
@@ -85,6 +87,7 @@ class SignupStepTwoRequest extends FormRequest
             'email' => [
                 'required',
                 'email',
+                'different:email_pca',
                 function ($attribute, $value, $fail) {
                     $agribusinesses = AgribusinessSign::where('email', $value)->get()->first();
                     $user = User::where('email', '=', $value)->get()->first();
@@ -97,6 +100,7 @@ class SignupStepTwoRequest extends FormRequest
             'phone' => [
                 'required',
                 'string',
+                'different:phone_pca',
                 function ($attribute, $value, $fail) {
                     // Custom validation logic for the phone field
                     $value = str_replace(' ', '', $value);
@@ -111,13 +115,13 @@ class SignupStepTwoRequest extends FormRequest
                         return;
                     }
 
-                    $result = checkCustomerExistsPush($value);
+                    //$result = checkCustomerExistsPush($value);
                     $demande = AgribusinessSign::where('phone', $value)->get();
                     $demande = Agribusiness::where('phone', $value)->get();
 
-                    if ($result || ($demande->count() > 0)) {
-                        $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système');
-                    }
+                    // if ($result || ($demande->count() > 0)) {
+                    //     $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système');
+                    // }
                 },
 
             ],
@@ -141,13 +145,17 @@ class SignupStepTwoRequest extends FormRequest
             'firstname_pca.required' => 'Ce champ est obligatoire',
             'email_pca.required' => 'Ce champ est obligatoire',
             'email_pca.email' => 'vous devez renseignez une adresse email correcte',
+            'email_pca.different' => 'L\'email du pca saisit doit être différent de celui du Gérant.',
             'phone_pca.required' => 'Ce champ est obligatoire',
+            'phone_pca.different' => 'Le numéro du pca saisit doit être different de celui du Gérant.',
             'managerfistname.required' => 'Ce champ est obligatoire',
             'managerlastname.required' => 'Ce champ est obligatoire',
             'email.required' => 'Ce champ est obligatoire',
             'email.email' => 'vous devez renseignez une adresse email correcte',
             'email.max' => 'ce champ email ne doit contenir que 50 caractères',
+            'email.different' => 'L\'email du Gérant saisit doit être différent de celui du Pca.',
             'phone.required' => 'Ce champ est obligatoire',
+            'phone.different' => 'Le numéro du Gérant saisit doit être different de celui du Pca.',
             'picture_front_identity_document_pca.required' => 'Ce champ est obligatoire',
             'picture_front_identity_document_pca.image' => 'Ce fichier doit être une image',
             'picture_front_identity_document_pca.max' => 'La taille maximale de ce fichier doit être de 2 M0',

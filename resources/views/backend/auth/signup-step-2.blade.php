@@ -688,23 +688,22 @@
                 syncManagerFields();
 
                 // Rendre les champs non modifiables
-                $('#managerlastname, #managerfistname, #phonecoop').prop('readonly', true);
+                $('#managerlastname, #managerfistname').prop('readonly', true);
 
                 // Activer le suivi des champs PCA
-                $('#name_pca, #firstname_pca, #phone_pca').on('input', syncManagerFields);
+                $('#name_pca, #firstname_pca').on('input', syncManagerFields);
             } else {
                 // Réinitialiser les champs
-                $('#managerlastname, #managerfistname, #phonecoop').val('').prop('readonly', false);
+                $('#managerlastname, #managerfistname').val('').prop('readonly', false);
 
                 // Supprimer le suivi pour éviter des conflits
-                $('#name_pca, #firstname_pca, #phone_pca').off('input', syncManagerFields);
+                $('#name_pca, #firstname_pca').off('input', syncManagerFields);
             }
         });
 
         function syncManagerFields() {
             $('#managerlastname').val($('#name_pca').val());
             $('#managerfistname').val($('#firstname_pca').val());
-            $('#phonecoop').val($('#phone_pca').val());
         }
 
         $('#picture_back_identity_document_manager').change(function (event) {
