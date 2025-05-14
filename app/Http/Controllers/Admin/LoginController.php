@@ -2,13 +2,14 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Traits\RedisTrait;
 use Log;
 use Carbon\Carbon;
 use App\Models\User;
 use App\Models\Delegation;
+use App\Traits\RedisTrait;
 use App\Models\Departement;
 use Illuminate\Support\Str;
+use App\Models\Agribusiness;
 use Illuminate\Http\Request;
 use App\Models\Certification;
 use App\Models\PasswordReset;
@@ -17,11 +18,13 @@ use App\Models\AgribusinessSign;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Storage;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Support\Facades\Password;
 use App\Http\Requests\Auth\SignUpRequest;
+use Illuminate\Support\Facades\Validator;
 use App\Http\Controllers\Tools\ThrottlesLogins;
 use App\Http\Controllers\Tools\CredentialsTrait;
 use App\Http\Requests\Auth\SignupStepOneRequest;
@@ -30,8 +33,6 @@ use App\Http\Requests\Password\ResetPasswordRequest;
 use App\Http\Requests\Password\ForgotPasswordRequest;
 use App\Notifications\Password\PasswordResetNotification;
 use App\Notifications\Password\PasswordForgotNotification;
-use Illuminate\Support\Facades\Redis;
-use Illuminate\Support\Facades\Validator;
 
 class LoginController extends Controller
 {
@@ -174,6 +175,8 @@ class LoginController extends Controller
 
     public function showSignUpFormCoopStepTwo(Request $request)
     {
+
+
         // Define a variable for the redirect URL
         $redirectUrl = '/inscription';
         // Try to get the matricule from the request or the session
@@ -183,6 +186,17 @@ class LoginController extends Controller
         if (is_null($matricule)) {
             return redirect()->to($redirectUrl);
         }
+
+        // Vérification si le matricule existe déjà dans AgribusinessSign
+        if (AgribusinessSign::where('matricule', $matricule)->exists()) {
+            return redirect()->to($redirectUrl);
+        }
+
+        // Vérification si le matricule existe déjà dans AgribusinessSign
+        if (Agribusiness::where('reference', $matricule)->exists()) {
+            return redirect()->to($redirectUrl);
+        }
+
         // Define the Redis key
         $redisKey = $matricule;
 
