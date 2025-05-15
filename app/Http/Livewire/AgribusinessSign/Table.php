@@ -41,46 +41,42 @@ class Table extends DataTableComponent
     public function exportSelected()
     {
         $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($data), 'document-' . date('d-m-Y-H-m') . '.xlsx');
     }
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
 
-    public function getDataForExcel(){
+    public function getDataForExcel()
+    {
         $data = [];
         foreach ($this->query()->get() as $row) {
             $checkAgribusiness = Agribusiness::where('reference', $row->matricule)
-                            ->first();
+                ->first();
             $status = '';
-            if(isset($checkAgribusiness))
-            {
+            if (isset($checkAgribusiness)) {
                 $status = 'Compte validé';
-            }else{
+            } else {
                 $status = 'Compte en Attente';
             }
-          $data[]=[
-            'Matricule'=> $row->matricule,
-            'Nom Commerciale'=>$row->name,
-            'Manager'=>$row->managerfistname.' '.$row->managerlastname,
-            'Contact'=>$row->phone,
-            'Status'=> $status
-          ];
+            $data[] = [
+                'Matricule' => $row->matricule,
+                'Nom Commerciale' => $row->name,
+                'Manager' => $row->managerfistname . ' ' . $row->managerlastname,
+                'Contact' => $row->phone,
+                'Status' => $status
+            ];
         }
         return $data;
     }
-    
+
 
     public function destroySelected()
     {
@@ -92,7 +88,6 @@ class Table extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->pageName)
                 ->whereIn('id', $this->selectedKeys())
@@ -109,32 +104,37 @@ class Table extends DataTableComponent
                 ->sortable(),
             Column::make('Sigle', 'sigle')
                 ->sortable(),
-            
-            Column::make('Nom Commerciale','name')
-                ->format(function($value, $column, $row){
+
+            Column::make('Nom Commerciale', 'name')
+                ->format(function ($value, $column, $row) {
                     return view('backend.agribusiness-sign.title', compact('row'));
                     //return $row->name;
                 }),
             Column::make('Contact cooperative', 'phone')
-            ->format(function($value, $column, $row){
-                return view('backend.user.phone-splitter', compact('row'));
-            }),
-            Column::make('Manager','manager')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.user.phone-splitter', compact('row'));
+                }),
+            Column::make('Manager', 'manager')
                 ->format(function ($value, $column, $row) {
                     //dump($row);
-                  return $row->managerfistname.' '.$row->managerlastname;
+                    return $row->managerfistname . ' ' . $row->managerlastname;
                 }),
 
-          
-            
+            Column::make('Date de création', 'created_at')
+                ->format(function ($value, $column, $row) {
+                    $date = date('d-m-Y', strtotime($row->created_at));
+                    return $date;
+                }),
+
+
+
             Column::make('Status')
                 ->format(function ($value, $column, $row) {
                     $checkAgribusiness = Agribusiness::where('reference', $row->matricule)
-                                                    ->first();
-                    if(isset($checkAgribusiness))
-                    {
+                        ->first();
+                    if (isset($checkAgribusiness)) {
                         $status = 'Compte validé';
-                    }else{
+                    } else {
                         $status = 'Validation PUSH en attente';
                     }
                     return $status;
@@ -146,22 +146,21 @@ class Table extends DataTableComponent
 
     public function query(): Builder
     {
-            return AgribusinessSign::query()
-                ->orderByDesc('created_at')
-                ->whereNotIn('matricule', function ($query) {
-                    $query->select('reference')
-                        ->from('agribusinesses');
-                })
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('name', 'like', '%'.$search.'%');
-                    $query->orWhere('matricule', 'like', '%'.$search.'%');
-                    $query->orWhere('sigle', 'like', '%'.$search.'%');
-                    $query->orWhere('address', 'like', '%'.$search.'%');
-                })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
-       
+        return AgribusinessSign::query()
+            ->orderByDesc('created_at')
+            ->whereNotIn('matricule', function ($query) {
+                $query->select('reference')
+                    ->from('agribusinesses');
+            })
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where('name', 'like', '%' . $search . '%');
+                $query->orWhere('matricule', 'like', '%' . $search . '%');
+                $query->orWhere('sigle', 'like', '%' . $search . '%');
+                $query->orWhere('address', 'like', '%' . $search . '%');
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
     }
 }
