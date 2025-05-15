@@ -173,6 +173,7 @@ class LoginController extends Controller
     // }
 
 
+
     public function showSignUpFormCoopStepTwo(Request $request)
     {
 
@@ -817,12 +818,41 @@ class LoginController extends Controller
         Log::info("inn");
         /**------------- */
         //$myRequest = session()->get('infoCoop')[0];
+
+
+
         $redisKey = session()->get('keyMatricule');
         if (is_array($redisKey)) {
             $redisKey = $redisKey[0];
         }
 
         $myRequest = json_decode(Redis::get($redisKey), true);
+
+        // Vérification que la donnée existe et contient bien le champ 'matricule'
+        if (!is_array($myRequest) || !isset($myRequest['matricule']) || empty($myRequest['matricule'])) {
+
+            return response()->json([
+                'status' => 'exists',
+                'message' => 'Il existe déjà une demande de création de votre coopérative',
+                'redirect_url' => route('backend.auth.login') // Ajoute cette ligne si tu veux rediriger vers la page de connexion
+            ], 409);
+        }
+
+        $checkMatricule = $myRequest['matricule'];
+
+
+        // Vérifie si le matricule existe déjà dans AgribusinessSign ou Agribusiness
+        if (
+            AgribusinessSign::where('matricule', $checkMatricule)->exists() ||
+            Agribusiness::where('reference', $checkMatricule)->exists()
+
+        ) {
+            return response()->json([
+                'status' => 'exists',
+                'message' => 'Il existe déjà une demande de création de votre coopérative',
+                'redirect_url' => route('backend.auth.login') // Ajoute cette ligne si tu veux rediriger vers la page de connexion
+            ], 409);
+        }
 
         /**Cooperative */
         $delegation = Delegation::where('identifier', '=', $myRequest['delegation_id'])->first();
@@ -863,48 +893,8 @@ class LoginController extends Controller
         $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager', 'public');
         $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager)) ? $request->picture_back_identity_document_manager->store('piece-verso-identite-manager', 'public') : '';
 
-        /**Point Focal */
-        /*
-        $agribusiness_sign->deleguelastname = $request->deleguelastname;
-        $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
-        $agribusiness_sign->deleguecontact = str_replace(' ','',$request->deleguecontact);
-        $agribusiness_sign->delegueemail = $request->delegueemail;
-        $agribusiness_sign->deleguecity = $request->deleguecity;
-        $agribusiness_sign->deleguebirthdate = $request->deleguebirthdate;
-        $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
-        $agribusiness_sign->deleguebirthplace = $request->deleguebirthplace;
 
 
-        $agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
-
-   		$agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
-   		$agribusiness_sign->type_piece_delegue = $request->type_piece_delegue;
-
-        Log::info("before if statement");
-        //dd($request->managerAndFocalPoint);
-        Log::info($request->managerAndFocalPoint);
-        if(!empty($request->managerAndFocalPoint)){
-
-            $agribusiness_sign->picture_front_identity_document_focal_point = $agribusiness_sign->picture_front_identity_document_manager;
-            $agribusiness_sign->picture_back_identity_document_focal_point = $agribusiness_sign->picture_back_identity_document_manager;
-
-            $agribusiness_sign->deleguelastname = $agribusiness_sign->managerlastname;
-            $agribusiness_sign->deleguefirstname = $agribusiness_sign->managerfistname;
-            $agribusiness_sign->deleguecontact = $agribusiness_sign->phone;
-            $agribusiness_sign->delegueemail = $agribusiness_sign->email;
-
-        }else{
-            Log::info("inside the else");
-            $agribusiness_sign->deleguelastname = $request->deleguelastname;
-            $agribusiness_sign->deleguefirstname = $request->deleguefirstname;
-            $agribusiness_sign->deleguecontact =  str_replace(' ','',$request->deleguecontact);
-            $agribusiness_sign->delegueemail = $request->delegueemail;
-
-            $agribusiness_sign->picture_front_identity_document_focal_point = (!empty($request->picture_front_identity_document_focal_point)) ? $request->picture_front_identity_document_focal_point->store('piece-recto-identite-point-focal','public'):'';
-    	    $agribusiness_sign->picture_back_identity_document_focal_point = (!empty($request->picture_back_identity_document_focal_point)) ? $request->picture_back_identity_document_focal_point->store('piece-verso-identite-point-focal','public'):'';
-
-        }*/
-        //dd($agribusiness_sign);
 
         if ($agribusiness_sign->save()) {
             Log::info("inside save");

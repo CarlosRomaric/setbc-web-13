@@ -846,22 +846,47 @@
                     $("#valider").prop("disabled", false);
                     $("#btn-text").text("Terminer");
                     $("#loader").hide(); // Afficher le loader
-                    var err = eval("(" + xhr.responseText + ")");
-                    $.each(err.errors, function (index, value) {
-                        Swal.fire(
-                            'Erreur',
-                            'Veuillez renseigner les champs obligatoires du formulaire.',
-                            'error'
-                        );
-                        var errorDiv = $('#error' + index);
-                        if (errorDiv.length > 0) {
-                            errorDiv.text(value);
-                        } else {
-                            $('.' + index + '').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="error' + index + '">' + value + '</div>');
+                    try {
+                        var err = eval("(" + xhr.responseText + ")");
+
+                        // Si matricule existe déjà
+                        if (xhr.status === 409 && err.status === "exists") {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Demande déjà existante',
+                                text: err.message,
+                                allowOutsideClick: false,
+                                allowEscapeKey: false,
+                                confirmButtonText: 'Aller à la page de connexion',
+
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    window.location.href = err.redirect_url;
+                                }
+                            });
+                            return; // Arrêter ici
                         }
-                        //$('#error'+index).html('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="error'+index+'">' + value + '</div>');
-                        window.scrollTo(0, 0); // Faites défiler la page vers le haut
-                    });
+
+                        $.each(err.errors, function (index, value) {
+                            Swal.fire(
+                                'Erreur',
+                                'Veuillez renseigner les champs obligatoires du formulaire.',
+                                'error'
+                            );
+                            var errorDiv = $('#error' + index);
+                            if (errorDiv.length > 0) {
+                                errorDiv.text(value);
+                            } else {
+                                $('.' + index + '').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="error' + index + '">' + value + '</div>');
+                            }
+
+                            window.scrollTo(0, 0); // Faites défiler la page vers le haut
+                        });
+
+                    } catch (error) {
+                        Swal.fire('Erreur', 'Une erreur inattendue est survenue.', 'error');
+                    }
+
                 }
 
             });
