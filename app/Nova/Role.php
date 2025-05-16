@@ -48,12 +48,6 @@ class Role extends Resource
             Text::make('Name')
                 ->rules('required', 'max:255')
                 ->sortable(),
-
-            DateTime::make('Created At')
-                ->exceptOnForms(),
-
-            DateTime::make('Updated At')
-                ->exceptOnForms(),
         ];
     }
 
