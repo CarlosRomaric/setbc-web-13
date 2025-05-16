@@ -10,6 +10,8 @@ use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\HasMany;
+use Laravel\Nova\Fields\BelongsToMany;
+
 use App\Nova\Filters\UserType;
 
 use Laravel\Nova\Fields\BelongsTo;
@@ -37,12 +39,16 @@ class User extends Resource
      * @var array
      */
     public static $search = [
-        'id', 'firstname','lastname','reference', 'email',
+        'id',
+        'firstname',
+        'lastname',
+        'reference',
+        'email',
     ];
 
     public function title()
     {
-        return $this->firstname . ' '.$this->lastname;
+        return $this->firstname . ' ' . $this->lastname;
     }
 
     /**
@@ -59,42 +65,44 @@ class User extends Resource
             Text::make('Reference')->sortable()->nullable(),
 
             Text::make('Lastname')->sortable(),
-    
+
             Text::make('Firstname')->sortable(),
-    
+
             Text::make('Username')->sortable()->nullable(),
-    
+
             Text::make('Username Panelys')->sortable()->nullable(),
-    
+
             Text::make('Phone')->sortable(),
-    
+
             Text::make('Other Phone')->sortable()->nullable(),
-    
+
             Text::make('Email')->sortable()->nullable(),
-        
+
             Password::make('Password')->onlyOnForms(),
-    
+
             Text::make('Type')->sortable(),
-    
+
             Text::make('Remember Token')->hideFromIndex()->nullable(),
-    
+
             BelongsTo::make('Agribusiness', 'agribusiness', 'App\Nova\Agribusiness')->nullable(),
-    
+
             Text::make('Departement')->sortable()->nullable(),
-                
+
             Boolean::make('Is Active'),
-    
+
             Boolean::make('First Activation')->sortable(),
-            
+
             Text::make('Created At', 'created_at')
-            ->sortable()
-            ->displayUsing(function ($createdAt) {
-                return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
-            }),
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
 
             // Text::make('created_at'),
             // Text::make('update_at'),
-            HasMany::make('purchases')
+            HasMany::make('purchases'),
+
+            BelongsToMany::make('Roles', 'roles', Role::class),
         ];
     }
 
