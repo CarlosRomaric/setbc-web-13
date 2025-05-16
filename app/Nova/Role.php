@@ -56,16 +56,6 @@ class Role extends Resource
             Text::make('Name')
                 ->rules('required', 'max:255')
                 ->sortable(),
-<<<<<<< HEAD
-            BelongsToMany::make('Users', 'users', User::class)
-=======
-
-            DateTime::make('Created At')
-                ->exceptOnForms(),
-
-            DateTime::make('Updated At')
-                ->exceptOnForms(),
->>>>>>> 451ef533 (add nova role resource)
         ];
     }
 
