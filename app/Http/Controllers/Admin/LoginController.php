@@ -830,6 +830,7 @@ class LoginController extends Controller
 
         $myRequest = json_decode(Redis::get($redisKey), true);
 
+        /*
         if (!$myRequest || !is_array($myRequest)) {
 
             return response()->json([
@@ -837,7 +838,7 @@ class LoginController extends Controller
                 'message' => 'Les données de votre demande sont expirées ou invalides. Veuillez recommencer la procédure.',
                 'redirect_url' => route('backend.auth.showSignUpFormCoop-1')
             ], 400);
-        }
+        }*/
 
         // Vérification que la donnée existe et contient bien le champ 'matricule'
         if (!is_array($myRequest) || !isset($myRequest['matricule']) || empty($myRequest['matricule'])) {
