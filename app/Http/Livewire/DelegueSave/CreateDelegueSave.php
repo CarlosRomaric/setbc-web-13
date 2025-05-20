@@ -80,6 +80,7 @@ class CreateDelegueSave extends ModalComponent
 
     public function save()
     {
+        $this->validate();
         $this->delegue_save->user_id = auth()->user()->id;
         $this->delegue_save->phone = str_replace(' ', '', $this->delegue_save->phone);
 
@@ -107,7 +108,7 @@ class CreateDelegueSave extends ModalComponent
 
         $agribusiness = Agribusiness::find($this->delegue_save->agribusiness_id);
         $this->loading = true;
-        $this->validate();
+
         $this->delegue_save->city = $agribusiness->city;
         $this->delegue_save->email = $this->delegue_save->phone . '@setbc.ci';
         $this->delegue_save->save();
