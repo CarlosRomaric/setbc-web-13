@@ -164,8 +164,8 @@ class DelegueTable extends DataTableComponent
                         $linkTwo = route('backend.purchases.user', ['user' => $row]);
                         $nameThree = "";
                         $linkThree = "";
-                        $nameSix = "Reclamation";
-                        $linkSix = 'delegue.reclamation';
+                        // $nameSix = "Reclamation";
+                        // $linkSix = 'delegue.reclamation';
 
                         if (auth()->user()->type = "CONSEIL") {
                             $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
@@ -174,7 +174,7 @@ class DelegueTable extends DataTableComponent
 
                         if (Gate::check('DELEGUE EDITION')) {
                             $nameOne = "Modifier";
-                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row', 'nameSix', 'linkSix'));
+                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row'));
                         }
                         return null;
                     })

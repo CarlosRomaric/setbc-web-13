@@ -849,6 +849,27 @@
                     try {
                         var err = eval("(" + xhr.responseText + ")");
 
+                        // Si les données ont expirées
+
+                        /*
+                        if (xhr.status === 400 && err.status === "error") {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Les données ont expirés',
+                                text: err.message,
+                                allowOutsideClick: false,
+                                allowEscapeKey: false,
+                                confirmButtonText: 'Reprendre la procédure',
+
+                            }).then((result) => {
+                                if (result.isConfirmed) {
+                                    window.location.href = err.redirect_url;
+                                }
+                            });
+                            return; // Arrêter ici
+                        }
+                        */
+
                         // Si matricule existe déjà
                         if (xhr.status === 409 && err.status === "exists") {
                             Swal.fire({
