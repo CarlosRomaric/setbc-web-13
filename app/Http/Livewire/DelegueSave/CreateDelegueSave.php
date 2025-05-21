@@ -73,6 +73,7 @@ class CreateDelegueSave extends ModalComponent
 
     public function mount()
     {
+
         $this->delegue_save = new DelegueSave();
     }
 
@@ -81,12 +82,11 @@ class CreateDelegueSave extends ModalComponent
 
         $this->validate();
 
-
+        $this->agribusiness_id = auth()->user()->agribusiness_id;
         $this->delegue_save->user_id = auth()->user()->id;
         $this->delegue_save->phone = str_replace(' ', '', $this->delegue_save->phone);
 
         $this->delegue_save->username = $this->delegue_save->phone;
-        $this->delegue_save->email = $this->delegue_save->phone;
         $this->delegue_save->status = 1;
         $this->delegue_save->agribusiness_id = $this->agribusiness_id;
         $this->delegue_save->user_id = auth()->user()->id;
