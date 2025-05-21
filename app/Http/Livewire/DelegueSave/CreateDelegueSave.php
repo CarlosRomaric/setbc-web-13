@@ -64,10 +64,8 @@ class CreateDelegueSave extends ModalComponent
                     }
                 }
             ],
-            'delegue_save.agribusiness_id' => 'required|string',
-            'delegue_save.username' => 'required|string',
+
             'delegue_save.birthdate' => 'string',
-            'delegue_save.user_id' => 'required|string',
         ];
     }
 
@@ -80,15 +78,21 @@ class CreateDelegueSave extends ModalComponent
 
     public function save()
     {
+
         $this->validate();
+
+
         $this->delegue_save->user_id = auth()->user()->id;
         $this->delegue_save->phone = str_replace(' ', '', $this->delegue_save->phone);
 
         $this->delegue_save->username = $this->delegue_save->phone;
         $this->delegue_save->email = $this->delegue_save->phone;
         $this->delegue_save->status = 1;
+        $this->delegue_save->agribusiness_id = $this->agribusiness_id;
+        $this->delegue_save->user_id = auth()->user()->id;
 
         $result = checkCustomerExistsPush($this->delegue_save->phone);
+
         Log::info($result);
         if ($result) {
             return $this->alert('error', '"Le numéro de téléphone (' . $this->delegue_save->phone . ') existe déjà dans Push."', [
@@ -111,6 +115,8 @@ class CreateDelegueSave extends ModalComponent
 
         $this->delegue_save->city = $agribusiness->city;
         $this->delegue_save->email = $this->delegue_save->phone . '@setbc.ci';
+
+
         $this->delegue_save->save();
 
         //$agribusiness = Agribusiness::find($delegue_save->agribusiness_id);

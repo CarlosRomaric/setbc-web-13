@@ -159,6 +159,7 @@ class AdgTable extends DataTableComponent
                 //->orderBy('firstname')
                 ->where('type', '=', 'ADG')
                 ->when($this->getFilter('search'), function ($query, $search) {
+
                     $query->where(function ($subquery) use ($search) {
                         $subquery->where('reference', 'like', '%' . $search . '%');
                         $subquery->orWhere('lastname', 'like', '%' . $search . '%');
