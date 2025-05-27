@@ -63,11 +63,11 @@ class CreateUser extends ModalComponent
                         ->exists();
 
                     // verification si le numero existe déjà dans PUSH
-                    $result = checkCustomerExistsPush($cleanPhone);
+                    // $result = checkCustomerExistsPush($cleanPhone);
 
-                    if ($resultDelegueSaves || $resultUsers || $result) {
-                        $fail('le numéro saisi  existe déja dans notre système');
-                    }
+                    // if ($resultDelegueSaves || $resultUsers || $result) {
+                    //     $fail('le numéro saisi  existe déja dans notre système');
+                    // }
                 },
             ],
             'type' => 'required',
@@ -79,6 +79,7 @@ class CreateUser extends ModalComponent
     }
 
     protected $messages = [
+        'required' => 'Ce champ est obligatoire',
         'user.email.unique' => 'Cette adresse existe déjà',
         'user.reference.unique' => 'Cet matricule existe déjà',
     ];
@@ -113,7 +114,7 @@ class CreateUser extends ModalComponent
                     $resultUsers = User::where('phone', $cleanPhone)
                         ->exists();
 
-                    // verification si le numero existe déjà dans PUSH
+                    //verification si le numero existe déjà dans PUSH
                     $result = checkCustomerExistsPush($cleanPhone);
 
                     if ($resultDelegueSaves || $resultUsers || $result) {
@@ -138,7 +139,7 @@ class CreateUser extends ModalComponent
         } else {
             $this->type = "COOPERATIVE-SUPERVISEUR";
             //$this->user->delegation_id = auth()->user()->delegation_id;
-            $validator = Validator::make($this->all(), $this->rule_coop(), $this->messages);
+            $validator = Validator::make($this->all(), $this->ruleCoop(), $this->messages);
             $this->password = $this->user->phone;
             $this->user->username = $this->user->phone;
             $this->user->username_panelys = auth()->user()->username_panelys;
