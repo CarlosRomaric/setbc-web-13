@@ -54,6 +54,13 @@ class CreateMagasinier extends ModalComponent
                 //'unique:users,phone'
                 function ($attribute, $value, $fail) {
                     $value = str_replace(' ', '', $value);
+
+                    // Vérifier que le numéro commence par 01, 05 ou 07
+                    if (!preg_match('/^(01|05|07)/', $value)) {
+                        $fail('Le numéro de téléphone doit commencer par 01, 05 ou 07');
+                    }
+
+
                     if (strlen($value) !== 10) {
                         $fail("Le numéro doit contenir exactement 10 chiffres.");
                         return;
