@@ -149,6 +149,7 @@ class AdgTable extends DataTableComponent
         ];
     }
 
+    /*
     public function query(): Builder
     {
         if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR" || auth()->user()->type == "ADG") {
@@ -209,6 +210,82 @@ class AdgTable extends DataTableComponent
                     $query->orWhere('phone', 'like', '%' . $search . '%');
                     $query->orWhere('username', 'like', '%' . $search . '%');
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+    }
+    */
+
+
+    public function query(): Builder
+    {
+        $user = auth()->user();
+
+        if (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+            return User::query()
+                ->where('agribusiness_id', $user->agribusiness_id)
+                ->retrievingByType()
+                ->where('type', 'ADG')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('reference', 'like', "%$search%")
+                            ->orWhere('lastname', 'like', "%$search%")
+                            ->orWhere('firstname', 'like', "%$search%")
+                            ->orWhere('email', 'like', "%$search%")
+                            ->orWhere('phone', 'like', "%$search%")
+                            ->orWhere('username', 'like', "%$search%");
+                    });
+                })
+                ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        if ($user->type === 'DELEGATION') {
+            return User::query()
+                ->with('agribusiness')
+                ->whereHas('agribusiness', function ($query) use ($user) {
+                    $query->where('delegation_id', $user->delegation_id);
+                })
+                ->where('type', 'ADG')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('reference', 'like', "%$search%")
+                            ->orWhere('lastname', 'like', "%$search%")
+                            ->orWhere('firstname', 'like', "%$search%")
+                            ->orWhere('email', 'like', "%$search%")
+                            ->orWhere('phone', 'like', "%$search%")
+                            ->orWhere('username', 'like', "%$search%");
+                    });
+                })
+                ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        if (in_array($user->type, ['CONSEIL', 'AUTRES'])) {
+            return User::query()
+                ->where('type', 'ADG')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where(function ($subquery) use ($search) {
+                        $subquery->where('reference', 'like', "%$search%")
+                            ->orWhere('lastname', 'like', "%$search%")
+                            ->orWhere('firstname', 'like', "%$search%")
+                            ->orWhere('email', 'like', "%$search%")
+                            ->orWhere('phone', 'like', "%$search%")
+                            ->orWhere('username', 'like', "%$search%");
+                    });
+                })
+                ->when($this->getFilter('start_date'), function ($query, $startDate) {
                     $query->whereDate('created_at', '>=', $startDate);
                 })
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {

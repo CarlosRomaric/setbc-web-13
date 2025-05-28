@@ -48,6 +48,10 @@ class CreateDelegueSave extends ModalComponent
                     if (strlen($value < 11)) {
                         $fail('le numéro saisi  est incorrecte');
                     }
+
+                    if (!preg_match('/^(01|05|07)/', $value)) {
+                        $fail('Le numéro de téléphone doit commencer par 01, 05 ou 07');
+                    }
                     // Vérification dans la table "delegue_saves"
                     $resultDelegueSaves = DelegueSave::where('phone', $value)
                         ->exists();
