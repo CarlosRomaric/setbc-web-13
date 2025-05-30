@@ -73,6 +73,7 @@
   'farmer.farmer-table' => 'App\\Http\\Livewire\\Farmer\\FarmerTable',
   'farmer.index' => 'App\\Http\\Livewire\\Farmer\\Index',
   'farmer.plot-table' => 'App\\Http\\Livewire\\Farmer\\PlotTable',
+  'farmer.purchase-excel' => 'App\\Http\\Livewire\\Farmer\\PurchaseExcel',
   'farmer.purchase-table' => 'App\\Http\\Livewire\\Farmer\\PurchaseTable',
   'log.authentification-log-table' => 'App\\Http\\Livewire\\Log\\AuthentificationLogTable',
   'lot.create-lot' => 'App\\Http\\Livewire\\Lot\\CreateLot',

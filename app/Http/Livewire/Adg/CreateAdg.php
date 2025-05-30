@@ -49,37 +49,39 @@ class CreateAdg extends ModalComponent
             'user.firstname' => 'required|string',
             'user.email' => 'required|email|unique:users,email|nullable',
             //'user.username' => 'required|unique:users,username',
-            'unique:users,phone',
-            function ($attribute, $value, $fail) {
-                // Supprimer les espaces pour la validation
-                $value = str_replace(' ', '', $value);
+            'unique:users,phone' => [
+                'required',
+                function ($attribute, $value, $fail) {
+                    // Supprimer les espaces pour la validation
+                    $value = str_replace(' ', '', $value);
 
 
-                // Vérifier que le numéro commence par 01, 05 ou 07
-                if (!preg_match('/^(01|05|07)/', $value)) {
-                    $fail('Le numéro de téléphone doit commencer par 01, 05 ou 07');
+                    // Vérifier que le numéro commence par 01, 05 ou 07
+                    if (!preg_match('/^(01|05|07)/', $value)) {
+                        $fail('Le numéro de téléphone doit commencer par 01, 05 ou 07');
+                    }
+
+                    // Vérifier que le numéro a exactement 10 chiffres
+                    if (strlen($value) !== 10) {
+                        $fail('Le numéro de téléphone doit contenir 10 chiffres');
+                    }
+
+                    // Vérification dans la table "delegue_saves"
+                    $resultDelegueSaves = DelegueSave::where('phone', $value)
+                        ->exists();
+
+                    // Vérification dans la table "users"
+                    $resultUsers = User::where('phone', $value)
+                        ->exists();
+
+                    // verification si le numero existe déjà dans PUSH
+                    $result = checkCustomerExistsPush($value);
+
+                    if ($resultDelegueSaves || $resultUsers || $result) {
+                        $fail('le numéro saisi  existe déja dans notre système');
+                    }
                 }
-
-                // Vérifier que le numéro a exactement 10 chiffres
-                if (strlen($value) !== 10) {
-                    $fail('Le numéro de téléphone doit contenir 10 chiffres');
-                }
-
-                // Vérification dans la table "delegue_saves"
-                $resultDelegueSaves = DelegueSave::where('phone', $value)
-                    ->exists();
-
-                // Vérification dans la table "users"
-                $resultUsers = User::where('phone', $value)
-                    ->exists();
-
-                // verification si le numero existe déjà dans PUSH
-                $result = checkCustomerExistsPush($value);
-
-                if ($resultDelegueSaves || $resultUsers || $result) {
-                    $fail('le numéro saisi  existe déja dans notre système');
-                }
-            },
+            ],
             // 'password' => 'required|min:4|same:password_confirmation',
             // 'password_confirmation' => 'required|min:4|same:password',
         ];
@@ -105,9 +107,10 @@ class CreateAdg extends ModalComponent
 
     public function save()
     {
-        $this->user->phone = str_replace(' ', '', $this->user->phone);
+
         $this->validate();
         $this->loading = true;
+        $this->user->phone = str_replace(' ', '', $this->user->phone);
         $this->password = $this->user->phone;
         $this->user->username = $this->user->phone;
         $this->user->password = bcrypt($this->password);
