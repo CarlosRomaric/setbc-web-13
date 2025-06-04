@@ -49,7 +49,7 @@ class CreateAdg extends ModalComponent
             'user.firstname' => 'required|string',
             'user.email' => 'required|email|unique:users,email|nullable',
             //'user.username' => 'required|unique:users,username',
-            'unique:users,phone' => [
+            'unique:users,user.phone' => [
                 'required',
                 function ($attribute, $value, $fail) {
                     // Supprimer les espaces pour la validation
