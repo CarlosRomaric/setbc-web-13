@@ -40,32 +40,44 @@ class PurchaseTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-historique-des-achats-'.$this->farmer->lastname.'-'.$this->farmer->firstname.'-'.date('d-m-Y-H-m').'.xlsx');
+        //$data = $this->getDataForExcel();
+        //return Excel::download(new ExportExcel($data), 'document-historique-des-achats-'.$this->farmer->lastname.'-'.$this->farmer->firstname.'-'.date('d-m-Y-H-m').'.xlsx');
+
+        $queryPurchase = [
+            'farmer_id' => $this->farmer->id,
+            'user_id' => auth()->user()->id,
+        ];
+
+
+
+        $queryPurchase['agribusiness_id'] = auth()->user()->agribusiness_id;
+
+        $this->emit('openModal', 'farmer.purchase-excel', ['queryPurchase' => $queryPurchase]);
     }
 
-    public function getDataForExcel(){
+    public function getDataForExcel()
+    {
         $data = [];
         foreach ($this->query()->get() as $row) {
-            if($row->status == 'PAYE'){
+            if ($row->status == 'PAYE') {
                 $status = 'PAIEMENT EFFECTUÉ';
-            }else{
+            } else {
                 $status = 'PAIEMENT EN ATTENTE';
             }
-            $data[]=[
-                'Ref/Date'=>$row->reference.' / '. date_format_fr($row->created_at),
-                'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {
+            $data[] = [
+                'Ref/Date' => $row->reference . ' / ' . date_format_fr($row->created_at),
+                'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
-                'Type d\'achat/statut'=>$row->origin.' - '.$status,
-                'Montant (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                'Type d\'achat/statut' => $row->origin . ' - ' . $status,
+                'Montant (FCFA)' => format_amount($row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0)),
-                'Montant réglé : carte / espèce (FCFA)'=>format_amount($row->amount_push).' / '.format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                'Montant réglé : carte / espèce (FCFA)' => format_amount($row->amount_push) . ' / ' . format_amount($row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0) - $row->amount_push),
-                'Producteur'=>$row->farmer->lastname.' '.$row->farmer->firstname.' '.$row->farmer->phone,
-                'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
+                'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
             ];
         }
         return $data;
@@ -81,7 +93,6 @@ class PurchaseTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -116,10 +127,10 @@ class PurchaseTable extends DataTableComponent
                 }),
             Column::make('Delegue ou pisteur', 'id')
                 ->format(function ($value, $column, $row) {
-                    return $row->user ? $row->user->lastname ." ".$row->user->firstname : "";
+                    return $row->user ? $row->user->lastname . " " . $row->user->firstname : "";
                 }),
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
+                ->format(function ($value, $column, $row) {
                     $nameOne = "";
                     $linkOne = "";
                     $nameTwo = "";
@@ -140,25 +151,25 @@ class PurchaseTable extends DataTableComponent
     {
         return Purchase::query()
             ->orderByDesc('created_at')
-            ->with('user', 'farmer', 'purchaseItems','year')
+            ->with('user', 'farmer', 'purchaseItems', 'year')
             ->where('farmer_id', '=', $this->farmer->id)
-        	->whereHas('year', function ($query){
+            ->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);
-             })
-        	->whereHas('user', function ($query){
+            })
+            ->whereHas('user', function ($query) {
                 //$query->where('agribusiness_id', '=', $this->farmer->agribusiness_id);
-             })
+            })
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->whereHas('farmer', function ($query) use ($search) {
-                    $query->where('identifier', 'like', '%'.$search.'%');
-                    $query->orWhere('lastname', 'like', '%'.$search.'%');
-                    $query->orWhere('firstname', 'like', '%'.$search.'%');
-                    $query->orWhere('phone', 'like', '%'.$search.'%');
-                    $query->orWhere('residence', 'like', '%'.$search.'%');
-                    $query->orWhere('delegation', 'like', '%'.$search.'%');
+                    $query->where('identifier', 'like', '%' . $search . '%');
+                    $query->orWhere('lastname', 'like', '%' . $search . '%');
+                    $query->orWhere('firstname', 'like', '%' . $search . '%');
+                    $query->orWhere('phone', 'like', '%' . $search . '%');
+                    $query->orWhere('residence', 'like', '%' . $search . '%');
+                    $query->orWhere('delegation', 'like', '%' . $search . '%');
                 });
-                $query->orWhere('created_at', 'like', '%'.$search.'%');
-                $query->orWhere('reference', 'like', '%'.$search.'%');
+                $query->orWhere('created_at', 'like', '%' . $search . '%');
+                $query->orWhere('reference', 'like', '%' . $search . '%');
             });
     }
 }
