@@ -45,8 +45,8 @@ class CreateDelegueSave extends ModalComponent
                     //suppression des espaces dans la bd
 
                     $value = str_replace(' ', '', $value);
-                    if (strlen($value < 11)) {
-                        $fail('le numéro saisi  est incorrecte');
+                    if (strlen($value) !== 10) {
+                        $fail('Le numéro de téléphone doit contenir 10 chiffres');
                     }
 
                     if (!preg_match('/^(01|05|07)/', $value)) {
