@@ -9,6 +9,7 @@ use Laravel\Nova\Http\Requests\NovaRequest;
 use Carbon\Carbon;
 use App\Nova\Actions\ReplayCreationCooperative;
 use App\Nova\Actions\ValidateCooperative;
+use Laravel\Nova\Fields\DateTime;
 
 class AgribusinessSign extends Resource
 {
@@ -98,7 +99,7 @@ class AgribusinessSign extends Resource
             Text::make('Certification ID')->nullable()->hideFromIndex(),
             Text::make('Picture Front Identity Document PCA')->nullable()->hideFromIndex(),
             Text::make('Picture Back Identity Document PCA')->nullable()->hideFromIndex(),
-            Text::make('Created At')->format('YYYY-MM-DD HH:mm')->sortable(),
+            DateTime::make('Created At')->format('YYYY-MM-DD HH:mm')->sortable(),
         ];
     }
 
