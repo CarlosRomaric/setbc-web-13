@@ -47,6 +47,11 @@ class AgribusinessSign extends Resource
         return 'Demande Creation des Cooperatives'; // Set your custom display name here
     }
 
+    public static function indexQuery(NovaRequest $request, $query)
+    {
+        return $query->orderBy('created_at', 'desc');
+    }
+
     /**
      * Get the fields displayed by the resource.
     
@@ -98,6 +103,7 @@ class AgribusinessSign extends Resource
             Text::make('Certification ID')->nullable()->hideFromIndex(),
             Text::make('Picture Front Identity Document PCA')->nullable()->hideFromIndex(),
             Text::make('Picture Back Identity Document PCA')->nullable()->hideFromIndex(),
+            Text::make('Created At')->sortable(),
         ];
     }
 
