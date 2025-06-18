@@ -67,7 +67,7 @@ class AgribusinessSign extends Resource
             Text::make('Sigle')->nullable(),
             Text::make('Delegation ID'),
             Text::make('Departement'),
-            Text::make('Manager Firstname')->nullable(),
+            Text::make('Manager Firstname','managerfistname')->nullable(),            
             Text::make('Manager Lastname')->nullable(),
             Text::make('Phone'),
             Text::make('Address'),
