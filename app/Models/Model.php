@@ -34,6 +34,11 @@ abstract class Model extends Eloquent
         'updated_at'
     ];
 
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime', // optional but common
+    ];
+
     protected function serializeDate(DateTimeInterface $date)
     {
         if (config('database.default') == 'mysql') {
