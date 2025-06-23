@@ -18,6 +18,9 @@ return [
     'alert-emails' => [
         'i.fleifel@panelys.com',
         'g.mian@panelys.com',
-        'c.nguetta@panelys.com'
+        'c.nguetta@panelys.com',
+        'j.ehui@panelys.com',
+        'r.gnaba@push-ci.com',
+        'a.nadou@push-ci.com'
     ]
 ];

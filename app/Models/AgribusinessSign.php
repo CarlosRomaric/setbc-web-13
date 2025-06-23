@@ -7,6 +7,11 @@ use App\Http\Clients\PushClient;
 class AgribusinessSign extends Model
 {
 
+    protected $casts = [
+        'created_at' => 'datetime',
+        'updated_at' => 'datetime', // optional but common
+    ];
+
     public static function post($token, $agribusiness_sign)
     {
     	$url = config('panelys-push.host')."/api/initCoopCreation";
