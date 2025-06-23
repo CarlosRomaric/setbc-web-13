@@ -1,124 +1,148 @@
-
-<div class ="w-full">
+<div class="w-full">
     <x-custom-modal
         formAction="false"
-        headerClasses="p-4 sm:px-6 sm:py-4 border-b border-secondary-100 dark:border-secondary-700 uppercase text-center font-semibold"
-        contentClasses="relative p-4 sm:px-6 sm:px-5"
-        footerClasses="px-4 py-3 sm:flex flex-row-reverse"
+        headerClasses="p-4 bg-customPrimary-light  text-white text-center"
+        contentClasses="relative p-4"
+        footerClasses="px-4 py-3 flex justify-between bg-gray-50"
     >
-    <x-slot name="title">
-        <span class="px-3 align-middle">
-            <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="30" height="30">
-            <h1 class="font-semibold"> Le Conseil du Café-Cacao</h1>
-        </span>
-    </x-slot>
-
-    <x-slot name="content">
-        <div class="w-full px-3 mb-6 md:mb-0">
-            <p class="block   font-bold mb-3 tracking-wide text-gray-900 uppercase">
-                Achat
-                @if($purchase->origin=="ONLINE")
-                    EN LIGNE
-                @else
-                    HORS LIGNE
-                @endif
-            </p>
-            <p class="block   font-bold tracking-wide text-gray-900 uppercase" >
-               Date : {{ date('d-m-Y', strtotime($purchase->created_at))}}
-            </p>
-            <p class="block mb-2  font-bold tracking-wide text-gray-900 uppercase" >
-               Réf : {{ $purchase->reference }}
-            </p>
-
-
-            @if(!empty($purchase->depotventes->toArray()))
-                <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                    Staut du paiement: DEPOT VENTE
-                </p>
-                 <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                    <?php
-                        $depotVente = App\Models\Depotvente::where('purchase_id', $purchase->id)->first();
-                    ?>
-                    Date d'échéance: {{ date('d-m-Y', strtotime($depotVente->due_date)) }}
-                </p>
-            @else
-                <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                    Staut du paiement: {{ $purchase->status }}
-                </p>
-            @endif
-
-            <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                Produit: {{ $purchase->year->speculation->speculation_name }}
-            </p>
-            <p class="block   font-bold mb-2 tracking-wide text-gray-900 uppercase">
-                Délégué: {{ $purchase->user->lastname }} {{ $purchase->user->firstname }}
-            </p>
-
-            <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                Matricule: {{ $purchase->farmer->lastname }} {{ $purchase->farmer->firstname }}
-            </p>
-            <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                Nom: {{ $purchase->farmer->lastname }}
-            </p>
-            <p class="block   font-bold tracking-wide mb-2 text-gray-900 uppercase">
-                Prénoms: {{ $purchase->farmer->firstname }}
-            </p>
-
-            <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                Montant à régler:  {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)) }} FCFA
-            </p>
-            <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                Poids Total  {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0)) }} Kg
-            </p>
-
-            <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                Poids Net  {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0)) - 1 }} Kg
-            </p>
-
-            <p class="block   font-bold tracking-wide text-gray-900 uppercase">
-                Tare:  1.00 Kg
-            </p>
-
-            <p class="block   font-bold tracking-wide mb-3 text-gray-900 uppercase">
-                Certification: {{ $purchase->certifications }}
-            </p>
-
-            <div class="block   font-bold tracking-wide mb-2 text-gray-900 uppercase">
-                Scellé(s):
-                 @foreach($purchase->purchaseItems as $item)
-                    <p class="">{{ $item->code }} ({{ number_format($item->weight,2) }} kg)</p>
-                 @endforeach
+        <x-slot name="title">
+            <div class="flex items-center justify-center space-x-2">
+                <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="Logo" class="h-8 w-8 filter brightness-0 invert">
+                <h1 class="text-lg font-semibold">Le Conseil du Café-Cacao</h1>
             </div>
+        </x-slot>
 
-        </div>
+        <x-slot name="content">
+            <div class="space-y-4">
+                <!-- Section Transaction -->
+                <div class="border-b border-gray-200 pb-3">
+                    <h2 class="text-xs font-bold text-green-800 uppercase tracking-wider mb-2">Transaction</h2>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <p class="text-gray-600 font-medium">Type d'achat</p>
+                            <p class="font-semibold">
+                                @if($purchase->origin=="ONLINE") EN LIGNE @else HORS LIGNE @endif
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Référence</p>
+                            <p class="font-semibold">{{ $purchase->reference }}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Date</p>
+                            <p class="font-semibold">{{ date('d/m/Y H:i', strtotime($purchase->created_at)) }}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Statut</p>
+                            <p class="font-semibold">
+                                @if(!empty($purchase->depotventes->toArray()))
+                                    DÉPÔT-VENTE
+                                @else
+                                    {{ $purchase->status }}
+                                @endif
+                            </p>
+                        </div>
+                        @if(!empty($purchase->depotventes->toArray()))
+                        <?php $depotVente = $purchase->depotventes->first(); ?>
+                        <div>
+                            <p class="text-gray-600 font-medium">Échéance</p>
+                            <p class="font-semibold">{{ date('d/m/Y', strtotime($depotVente->due_date)) }}</p>
+                        </div>
+                        @endif
+                    </div>
+                </div>
 
-    </x-slot>
-    <x-slot name="buttons">
-       <div class="flex justify-between mt-4">
+                <!-- Section Produit -->
+                <div class="border-b border-gray-200 pb-3">
+                    <h2 class="text-xs font-bold text-green-800 uppercase tracking-wider mb-2">Produit</h2>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <p class="text-gray-600 font-medium">Type</p>
+                            <p class="font-semibold">{{ $purchase->year->speculation->speculation_name }}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Certification</p>
+                            <p class="font-semibold">{{ $purchase->certifications }}</p>
+                        </div>
+                    </div>
+                </div>
 
-                <span class="flex w-full mt-3 rounded-md shadow-sm sm:mt-0 sm:w-auto">
-                    <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
-                    {{ __('Annuler') }}
-                    </button>
-                </span>
-                <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
-                <button class="bg-green-500 btn-primary"  wire:loading.attr="disabled" wire:click="printReceipt"  type="button">
-                        <span wire:loading wire:target="printReceipt" class="custom-loader"> Chargement en cours ...</span>
-                        <span wire:loading.remove>{{ __('Imprimer') }}</span>
-                    </button>
-                </span>
+                <!-- Section Participants -->
+                <div class="border-b border-gray-200 pb-3">
+                    <h2 class="text-xs font-bold text-green-800 uppercase tracking-wider mb-2">Participants</h2>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <p class="text-gray-600 font-medium">Délégué</p>
+                            <p class="font-semibold">{{ $purchase->user->lastname }} {{ $purchase->user->firstname }}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Producteur</p>
+                            <p class="font-semibold">{{ $purchase->farmer->lastname }} {{ $purchase->farmer->firstname }}</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Matricule</p>
+                            <p class="font-semibold">{{ $purchase->farmer->reference }}</p>
+                        </div>
+                    </div>
+                </div>
 
-       </div>
+                <!-- Section Détails -->
+                <div class="border-b border-gray-200 pb-3">
+                    <h2 class="text-xs font-bold text-green-800 uppercase tracking-wider mb-2">Détails</h2>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div>
+                            <p class="text-gray-600 font-medium">Montant</p>
+                            <p class="font-semibold text-red-600">{{ format_amount($purchase->purchaseItems->sum('amount')) }} FCFA</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Poids total</p>
+                            <p class="font-semibold">{{ format_amount($purchase->purchaseItems->sum('weight')) }} kg</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Poids net</p>
+                            <p class="font-semibold">{{ format_amount($purchase->purchaseItems->sum('weight') - 1) }} kg</p>
+                        </div>
+                        <div>
+                            <p class="text-gray-600 font-medium">Tare</p>
+                            <p class="font-semibold">1.00 kg</p>
+                        </div>
+                    </div>
+                </div>
 
-    </x-slot>
+                <!-- Section Scellés -->
+                <div>
+                    <h2 class="text-xs font-bold text-green-800 uppercase tracking-wider mb-2">Scellés</h2>
+                    <div class="grid grid-cols-2 gap-2">
+                        @foreach($purchase->purchaseItems as $item)
+                        <div class="bg-gray-50 p-2 rounded border-l-2 border-green-600 text-xs">
+                            {{ $item->code }} ({{ number_format($item->weight,2) }} kg)
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </x-slot>
 
+        <x-slot name="buttons">
+            <div class="flex justify-between w-full">
+                <button
+                    class="px-4 py-2 bg-gray-300 hover:bg-gray-400 rounded-md text-gray-800 font-medium transition"
+                    wire:click="$emit('closeModal')"
+                    type="button"
+                >
+                    Annuler
+                </button>
+                <button
+                    class="px-4 py-2 bg-customPrimary-light rounded-md text-white font-medium transition flex items-center"
+                    wire:loading.attr="disabled"
+                    wire:click="printReceipt"
+                    type="button"
+                >
+                    <span wire:loading wire:target="printReceipt" class="animate-spin mr-2">↻</span>
+                    <span wire:loading.remove>Imprimer</span>
+                    <span wire:loading wire:target="printReceipt">Génération...</span>
+                </button>
+            </div>
+        </x-slot>
     </x-custom-modal>
 </div>
-
-
-
-
-
-
-
-

@@ -16,6 +16,9 @@ class PurchasePrint extends ModalComponent
     public $purchaseId;
     public $purchase;
     public $montantRegler;
+    public $montantPush;
+    public $montantCash;
+    public $typePaiement;
     public $poidsTotal;
     public $poidsNet;
 
@@ -32,6 +35,17 @@ class PurchasePrint extends ModalComponent
         $this->montantRegler = $this->purchase->purchaseItems->sum('amount');
         $this->poidsTotal = $this->purchase->purchaseItems->sum('weight');
         $this->poidsNet = $this->poidsTotal - 1;
+
+        $this->montantPush = $this->purchase->amount_push;
+        $this->montantCash = $this->montantRegler - $this->montantPush;
+
+        if ($this->montantCash > 0 && $this->montantPush == 0) {
+            $this->typePaiement = "Total Espèce";
+        } elseif ($this->montantPush > 0 && $this->montantCash == 0) {
+            $this->typePaiement = "Total";
+        } else {
+            $this->typePaiement = "Mixte"; // Les deux sont > 0
+        }
     }
 
     public function printReceipt()
@@ -51,8 +65,10 @@ class PurchasePrint extends ModalComponent
         $data = [
             'purchase' => $this->purchase,
             'montantRegler' => $this->montantRegler,
+            'typePaiement' => $this->typePaiement,
             'poidsTotal' => $this->poidsTotal,
-            'poidsNet' => $this->poidsNet
+            'poidsNet' => $this->poidsNet,
+            'logo' => $logo = base64_encode(file_get_contents(public_path('assets/images/embleme_civ.png')))
         ];
 
         // 2. Cache le PDF pour les requêtes ultérieures
@@ -71,6 +87,7 @@ class PurchasePrint extends ModalComponent
                 'isHtml5ParserEnabled' => true,
                 'isRemoteEnabled' => true,
                 'defaultFont' => 'helvetica',
+                'chroot' => public_path(),
                 'dpi' => 72
             ]);
 
@@ -78,7 +95,6 @@ class PurchasePrint extends ModalComponent
 
         // Stocke la référence en cache (sans closure)
         Cache::put($cacheKey, true, now()->addHours(1));
-
         return Storage::disk('public')->download("temp/{$filename}");
     }
 
