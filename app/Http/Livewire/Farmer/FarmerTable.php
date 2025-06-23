@@ -4,6 +4,8 @@ namespace App\Http\Livewire\Farmer;
 
 use Log;
 use App\Models\Farmer;
+use App\Models\User;
+
 use App\Actions\GetSelectedYear;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -339,7 +341,7 @@ class FarmerTable extends DataTableComponent
                 });
         }
 
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper()) {
+        if ( auth()->user()->isDeveloper()) {
             $searchTerm = $this->getFilter('search');
             return Farmer::query()
 
@@ -358,6 +360,36 @@ class FarmerTable extends DataTableComponent
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
                     $query->whereDate('created_at', '<=', $endDate);
                 });
+        }
+
+        if (auth()->user()->isAdmin())
+        {
+
+
+                $users_id = User::where('type','DELEGUE')->get()->pluck('id');
+
+                return Farmer::whereHas('purchases', function ($query) use ($users_id) {
+                    $query->whereHas('user', function ($query) use ($users_id) {
+                        $query->whereIn('id', $users_id);
+                    });
+                })
+                    ->when($this->getFilter('search'), function ($query, $search) {
+                        $query->where('identifier', 'like', '%' . $search . '%')
+                            ->orWhere('phone', 'like', '%' . $search . '%')
+                            ->orWhere(function ($query) use ($search) {
+                                $query->where('civility', 'like', '%' . $search . '%')
+                                    ->orWhere('firstname', 'like', '%' . $search . '%')
+                                    ->orWhere('lastname', 'like', '%' . $search . '%');
+                            });
+                    })
+                    ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                        $query->whereDate('created_at', '>=', $startDate);
+                    })
+                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                        $query->whereDate('created_at', '<=', $endDate);
+                    });
+
+
         }
 
         $agribusinessId = auth()->user()->agribusiness()->first()->id;
