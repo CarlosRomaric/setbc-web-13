@@ -42,27 +42,22 @@ class AgribusinessTable extends DataTableComponent
     {
 
         $userId = auth()->user()->id;
-        
-        $this->emit('openModal', 'agribusiness.agribusiness-excel',['userId'=>$userId, 'delegationCoop'=>$this->delegationCoop]);
-       
+
+        $this->emit('openModal', 'agribusiness.agribusiness-excel', ['userId' => $userId, 'delegationCoop' => $this->delegationCoop]);
     }
 
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
 
-    
+
 
     public function destroySelected()
     {
@@ -74,7 +69,6 @@ class AgribusinessTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->pageName)
                 ->whereIn('id', $this->selectedKeys())
@@ -89,75 +83,75 @@ class AgribusinessTable extends DataTableComponent
         return [
             Column::make('Identifiant', 'reference')
                 ->format(function ($value, $column, $row) {
-                    
+
                     // return Agribusiness::agribusinessBuyQuery($value);
-                	$data = "<b>$value</b>";
-                	return view('backend.actions.html', compact('data'));
+                    $data = "<b>$value</b>";
+                    return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
             Column::make('Sigle')
                 ->format(function ($value, $column, $row) {
-                	$data = '<div class="flex flex-row text-cent">
+                    $data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
-                            <div class="text-md font-bolder"><b>'.$row->sigle.'</b></div>
+                            <div class="text-md font-bolder"><b>' . $row->sigle . '</b></div>
                         </div>
                     </div>';
-                	return view('backend.actions.html', compact('data'));
+                    return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-                Column::make('Délégation régionale')
+            Column::make('Délégation régionale')
                 ->format(function ($value, $column, $row) {
-                	$data = '<div class="flex flex-row text-cent">
+                    $data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
-                            <div class="text-md font-bolder"><b>'.$row->delegation->delegation_name.'</b></div>
+                            <div class="text-md font-bolder"><b>' . $row->delegation->delegation_name . '</b></div>
                         </div>
                     </div>';
-                	return view('backend.actions.html', compact('data'));
+                    return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
-                Column::make('Nom de coopérative','name')
-                ->format(function($value, $column, $row){
+            Column::make('Nom de coopérative', 'name')
+                ->format(function ($value, $column, $row) {
                     return view('backend.agribusiness.name', compact('row'));
                     //return $row->name;
                 }),
-                Column::make('Contact', 'phone')
-                ->format(function($value, $column, $row){
+            Column::make('Contact', 'phone')
+                ->format(function ($value, $column, $row) {
                     return view('backend.user.phone-splitter', compact('row'));
                 }),
             Column::make('Qté en stock (Kg)', 'id')
                 ->format(function ($value, $column, $row) {
-                	$data = "<b>".format_amount(Stock::agribusinessVerifiedStockQuery($value))."</b>";
-                	return view('backend.actions.html', compact('data'));
+                    $data = "<b>" . format_amount(Stock::agribusinessVerifiedStockQuery($value)) . "</b>";
+                    return view('backend.actions.html', compact('data'));
                 }),
             Column::make('Qté achetée (Kg)', 'id')
                 ->format(function ($value, $column, $row) {
-                	$data = "<b>".format_amount(Agribusiness::agribusinessBuyQuery($value))."</b>";
-                	return view('backend.actions.html', compact('data'));
+                    $data = "<b>" . format_amount(Agribusiness::agribusinessBuyQuery($value)) . "</b>";
+                    return view('backend.actions.html', compact('data'));
                 }),
             Column::make('Action(s)', 'id')
-                ->format(function($value, $column, $row) {
+                ->format(function ($value, $column, $row) {
                     $nameOne = "";
                     $linkOne = "";
                     $nameTwo = "";
                     $linkTwo = "";
                     $nameThree = "";
                     $linkThree = "";
-                         
-                    if(auth()->user()->type=='CONSEIL' || auth()->user()->type=='DELEGATION'){
-                        
+
+                    if (auth()->user()->type == 'CONSEIL' || auth()->user()->type == 'DELEGATION') {
+
                         $nameTwo = "Consulter le tableau de bord";
                         $linkTwo =  "/cooperatives/$value/show";
-	                    // $nameThree = $row->status==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
-                     	// $linkThree = route('backend.agribusinesses.status', ['agribusiness' => $value]);
-	                    // $linkThree =  '#';
-                    	
+                        // $nameThree = $row->status==0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
+                        // $linkThree = route('backend.agribusinesses.status', ['agribusiness' => $value]);
+                        // $linkThree =  '#';
+
                     }
                     if (Gate::check('COOPERATIVE EDITION')) {
                         $nameOne = "Modifier";
-                        return view('backend.agribusiness.actions', compact(['nameOne','nameTwo','linkTwo','nameThree','linkThree'], 'row'));
-                    }else{
-                        return view('backend.agribusiness.actions', compact(['nameTwo','linkTwo','nameThree','linkThree'], 'row'));
-                    }                           
+                        return view('backend.agribusiness.actions', compact(['nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree'], 'row'));
+                    } else {
+                        return view('backend.agribusiness.actions', compact(['nameTwo', 'linkTwo', 'nameThree', 'linkThree'], 'row'));
+                    }
                 })
         ];
     }
@@ -165,27 +159,27 @@ class AgribusinessTable extends DataTableComponent
     public function query(): Builder
     {
         $this->delegation_id = session()->get('delegation_id');
-    
+
         $isAdminOrSpecialRole = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent();
         $isDelegationIdEmpty = is_null($this->delegation_id) || $this->delegation_id == "";
-    
+
         $query = Agribusiness::query()
             ->orderByDesc('created_at')
             ->with(['delegation', 'users']);
-    
+
         if ($isAdminOrSpecialRole && $isDelegationIdEmpty) {
             $query->when($this->getFilter('search'), function ($query, $search) {
-                $query->where(function($query) use ($search) {
-                    $query->where('reference', 'like', $search.'%')
-                        ->orWhere('phone', 'like', str_replace(' ','',$search).'%')
-                        ->orWhere('name', 'like', $search.'%')
-                        ->orWhere('sigle', 'like', $search.'%')
-                        ->orWhere('city', 'like', $search.'%')
-                        ->orWhere('departement', 'like', $search.'%')
-                        ->orWhere('address', 'like', $search.'%')
-                        ->orWhere('sms_amount', 'like', $search.'%')
+                $query->where(function ($query) use ($search) {
+                    $query->where('reference', 'like', $search . '%')
+                        ->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
+                        ->orWhere('name', 'like', $search . '%')
+                        ->orWhere('sigle', 'like', $search . '%')
+                        ->orWhere('city', 'like', $search . '%')
+                        ->orWhere('departement', 'like', $search . '%')
+                        ->orWhere('address', 'like', $search . '%')
+                        ->orWhere('sms_amount', 'like', $search . '%')
                         ->orWhereHas('delegation', function ($q) use ($search) {
-                            $q->where('delegation_name', 'like', $search.'%');
+                            $q->where('delegation_name', 'like', $search . '%');
                         });
                 });
             })->when($this->getFilter('start_date'), function ($query, $startDate) {
@@ -195,24 +189,23 @@ class AgribusinessTable extends DataTableComponent
             });
         } else {
 
-            if(is_null($this->delegation_id))
-            {
+            if (is_null($this->delegation_id)) {
                 $this->delegation_id = auth()->user()->delegation->id;
             }
 
             $query->where('delegation_id', '=', $this->delegation_id)
                 ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where(function($query) use ($search) {
-                        $query->where('reference', 'like', $search.'%')
-                            ->orWhere('phone', 'like', str_replace(' ','',$search).'%')
-                            ->orWhere('name', 'like', $search.'%')
-                            ->orWhere('sigle', 'like', $search.'%')
-                            ->orWhere('city', 'like', $search.'%')
-                            ->orWhere('departement', 'like', $search.'%')
-                            ->orWhere('address', 'like', $search.'%')
-                            ->orWhere('sms_amount', 'like', $search.'%')
+                    $query->where(function ($query) use ($search) {
+                        $query->where('reference', 'like', $search . '%')
+                            ->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
+                            ->orWhere('name', 'like', $search . '%')
+                            ->orWhere('sigle', 'like', $search . '%')
+                            ->orWhere('city', 'like', $search . '%')
+                            ->orWhere('departement', 'like', $search . '%')
+                            ->orWhere('address', 'like', $search . '%')
+                            ->orWhere('sms_amount', 'like', $search . '%')
                             ->orWhereHas('delegation', function ($q) use ($search) {
-                                $q->where('delegation_name', 'like', $search.'%');
+                                $q->where('delegation_name', 'like', $search . '%');
                             });
                     });
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
@@ -221,7 +214,7 @@ class AgribusinessTable extends DataTableComponent
                     $query->whereDate('created_at', '<=', $endDate);
                 });
         }
-    
+
         return $query;
     }
 }

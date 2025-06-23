@@ -82,7 +82,7 @@
                                     @break
 
                                     @case('IMPAYE')
-                                       
+
                                         @if(!empty($purchase->depotventes->toArray()))
                                             <div class="uppercase text-red-600 font-bold">
                                                 PAIEMENT NON EFFECTUÉ
@@ -112,19 +112,19 @@
                                         <div class="uppercase text-red-600 font-bold">
                                             PAIEMENT NON EFFECTUÉ
                                         </div>
-                                      
+
                                         <div class="uppercase text-yellow-600 font-bold">
                                             DEPOT VENTE
                                         </div>
-                                       
+
                                     @break
-                                
+
                                     @default
-                                        
+
                                 @endswitch
-                                {{--  
+                                {{--
                                     @if($purchase->status == 'PAYE')
-                                    
+
                                         @if(!empty($purchase->depotventes->toArray()))
                                         <div class="uppercase text-green-600 font-bold">
                                             Vente Directe
@@ -152,12 +152,12 @@
                             </div>
                             <div class="flex flex-col p-2 mt-2">
                                 <h1 class="text-md font-bold">Certification</h1>
-                                <h1 class="text-md">{{ $purchase->certifications}}</h1>
+                                <h1 class="text-md">{{ $purchase->certifications }}</h1>
                             </div>
                             <div class="flex flex-col  p-2 mt-2 text-center">
                                 <a onclick="Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '{{ $purchase->id }}' })" class="btn bg-customPrimary-light text-white py-2 rounded cursor-pointer">
-                                    Réclamation 
-                                    
+                                    Réclamation
+
                                 </a>
                             </div>
                         </div>
@@ -214,7 +214,7 @@
                                 </td>
                             </tr>
                             <tr class="bg-white">
-                                
+
                                 <td class="border-t w-full px-6 py-4">
                                     <div class="text-md font-bold">Montant total (FCFA)</div>
                                 </td>
@@ -258,7 +258,7 @@
                                                     <td class="border-t w-full px-6 py-4">{{ number_format($item->weight,2) }}</td>
                                                     <td class="border-t w-full px-6 py-4">{{ format_amount($item->amount) }}</td>
                                                 @endif
-                                                
+
                                                 <!-- <td class="border-t w-full px-6 py-4">{{ count($item->verifiedPurchaseItem()->get())==1 ? 'RECEPTIONNÉ' : 'NON RECEPTIONNÉ' }}</td> -->
                                             </tr>
                                         @endforeach

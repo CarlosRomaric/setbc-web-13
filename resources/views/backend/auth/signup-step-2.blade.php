@@ -891,7 +891,7 @@
                         $.each(err.errors, function (index, value) {
                             Swal.fire(
                                 'Erreur',
-                                'Veuillez renseigner les champs obligatoires du formulaire.',
+                                'Veuillez renseigner correctement les champs obligatoires du formulaire.',
                                 'error'
                             );
                             var errorDiv = $('#error' + index);
