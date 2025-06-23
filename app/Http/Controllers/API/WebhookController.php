@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use App\Models\Agribusiness;
 use App\Models\User;
 use App\Models\Rechargement;
+use Carbon\Carbon;
 
 class WebhookController extends Controller
 {
@@ -18,14 +19,13 @@ class WebhookController extends Controller
 
     public function index(Request $request)
     {
-        switch($request->eventId)
-        {
+        switch ($request->eventId) {
             case 'coop.lock':
                 return $this->coopLock($request);
                 break;
             case 'coop.unlock':
-                    return $this->coopUnlock($request);
-                    break;
+                return $this->coopUnlock($request);
+                break;
             case 'delg.lock':
                 return $this->delegueLock($request);
                 break;
@@ -44,17 +44,16 @@ class WebhookController extends Controller
     public function eventNotFound()
     {
         return response()->json([
-            'status'=>false,
-            'message'=>'Event Id not found.'
+            'status' => false,
+            'message' => 'Event Id not found.'
         ]);
     }
 
     public function coopLock(Request $request)
     {
         $pos_id = $request['object']['contact'];
-        $agribusienss = Agribusiness::where('phone',$pos_id)->get()->first();
-        if(!is_null($agribusienss))
-        {
+        $agribusienss = Agribusiness::where('phone', $pos_id)->get()->first();
+        if (!is_null($agribusienss)) {
             $users = $agribusienss->users;
             foreach ($users as $user) {
                 $user->disable();
@@ -62,14 +61,14 @@ class WebhookController extends Controller
 
             $message = count($users) . ' users were disabled';
             return response()->json([
-                'status'=>true,
-                'message'=>$message
+                'status' => true,
+                'message' => $message
             ]);
 
-        }else{
+        } else {
             return response()->json([
-                'status'=>false,
-                'message'=>'Agribusiness not foud'
+                'status' => false,
+                'message' => 'Agribusiness not foud'
             ]);
         }
     }
@@ -77,9 +76,8 @@ class WebhookController extends Controller
     public function coopUnlock(Request $request)
     {
         $pos_id = $request['object']['contact'];
-        $agribusienss = Agribusiness::where('phone',$pos_id)->get()->first();
-        if(!is_null($agribusienss))
-        {
+        $agribusienss = Agribusiness::where('phone', $pos_id)->get()->first();
+        if (!is_null($agribusienss)) {
             $users = $agribusienss->users;
             foreach ($users as $user) {
                 $user->enable();
@@ -87,14 +85,14 @@ class WebhookController extends Controller
 
             $message = count($users) . ' users were enabled';
             return response()->json([
-                'status'=>true,
-                'message'=>$message
+                'status' => true,
+                'message' => $message
             ]);
 
-        }else{
+        } else {
             return response()->json([
-                'status'=>false,
-                'message'=>'Agribusiness not foud'
+                'status' => false,
+                'message' => 'Agribusiness not foud'
             ]);
         }
     }
@@ -102,19 +100,18 @@ class WebhookController extends Controller
     public function delegueLock(Request $request)
     {
         $username = $request['object']['username'];
-        $user = User::where('username_panelys',$username)->get()->first();
-        if(!is_null($user))
-        {
+        $user = User::where('username_panelys', $username)->get()->first();
+        if (!is_null($user)) {
             $user->disable();
             return response()->json([
-                'status'=>true,
-                'message'=>'User was locked'
+                'status' => true,
+                'message' => 'User was locked'
             ]);
 
-        }else{
+        } else {
             return response()->json([
-                'status'=>false,
-                'message'=>'User not found'
+                'status' => false,
+                'message' => 'User not found'
             ]);
         }
     }
@@ -122,19 +119,18 @@ class WebhookController extends Controller
     public function delegueUnlock(Request $request)
     {
         $username = $request['object']['username'];
-        $user = User::where('username_panelys',$username)->get()->first();
-        if(!is_null($user))
-        {
+        $user = User::where('username_panelys', $username)->get()->first();
+        if (!is_null($user)) {
             $user->enable();
             return response()->json([
-                'status'=>true,
-                'message'=>'User was unlocked'
+                'status' => true,
+                'message' => 'User was unlocked'
             ]);
 
-        }else{
+        } else {
             return response()->json([
-                'status'=>false,
-                'message'=>'User not found'
+                'status' => false,
+                'message' => 'User not found'
             ]);
         }
     }
@@ -143,25 +139,25 @@ class WebhookController extends Controller
     {
         $reference = $request['object']['reference'];
         $status = $request['object']['status'];
-        $rechargement = Rechargement::where('reference',$reference)->get()->first();
-        if(!is_null($rechargement))
-        {
-            if($status == 'TOP UP DONE')
-            {
+        $rechargement = Rechargement::where('reference', $reference)->get()->first();
+        if (!is_null($rechargement)) {
+            if ($status == 'TOP UP DONE') {
                 $rechargement->status = 'TOP UP DONE';
+                $rechargement->updated_at = Carbon::now()->format('Ymd H:i');
                 $rechargement->save();
-            }else{
+            } else {
                 $rechargement->status = 'TOP UP FAILED';
+                $rechargement->updated_at = Carbon::now()->format('Ymd H:i');
                 $rechargement->save();
             }
             return response()->json([
-                'status'=>true,
-                'message'=>'Chargement status updated'
+                'status' => true,
+                'message' => 'Chargement status updated'
             ]);
-        }else{
+        } else {
             return response()->json([
-                'status'=>false,
-                'message'=>'Chargement not found'
+                'status' => false,
+                'message' => 'Chargement not found'
             ]);
         }
     }
