@@ -5,6 +5,7 @@ namespace App\Http\Livewire\Year;
 use App\Models\Year;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Redis;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -31,6 +32,53 @@ class YearTable extends DataTableComponent
     ];
 
     protected string $tableName = 'years';
+
+    private function getCachedTotalWeightForYear($yearId, $userType = null, $userId = null)
+    {
+        // Try to get from year-specific cache first
+        $cachedTotal = Redis::get("total:weight:year:$yearId");
+        
+        if ($cachedTotal !== null && (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent())) {
+            return floatval($cachedTotal);
+        }
+
+        // For delegation users, calculate from their delegation's agribusinesses
+        if (auth()->user()->type == 'DELEGATION') {
+            $total = 0;
+            $delegationId = auth()->user()->delegation->id;
+            $purchaseIds = Redis::smembers("purchases:delegation:$delegationId:year:$yearId");
+            
+            if (!empty($purchaseIds)) {
+                $weights = Redis::hmget('purchase:weight', $purchaseIds);
+                $total = array_sum(array_map('floatval', array_filter($weights)));
+            }
+            
+            return $total;
+        }
+
+        // For agribusiness users, calculate from their agribusiness
+        if (auth()->user()->agribusiness) {
+            $total = 0;
+            $agribusinessId = auth()->user()->agribusiness->id;
+            $purchaseIds = Redis::smembers("purchases:agribusiness:$agribusinessId");
+            
+            if (!empty($purchaseIds)) {
+                // Filter by year
+                $yearPurchaseIds = Redis::smembers("purchases:year:$yearId");
+                $filteredIds = array_intersect($purchaseIds, $yearPurchaseIds);
+                
+                if (!empty($filteredIds)) {
+                    $weights = Redis::hmget('purchase:weight', $filteredIds);
+                    $total = array_sum(array_map('floatval', array_filter($weights)));
+                }
+            }
+            
+            return $total;
+        }
+
+        // Fallback to cached total if available
+        return $cachedTotal ? floatval($cachedTotal) : 0;
+    }
 
     public function exportSelected()
     {
@@ -80,33 +128,7 @@ class YearTable extends DataTableComponent
                 }
             endif;
 
-            if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-                $dataQuantityAchete = $row->purchases->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
-                }, 0);
-            } elseif (auth()->user()->type == 'DELEGATION') {
-
-                $dataQuantityAchete = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row) {
-                    return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
-                        return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
-                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0));
-                        }, 0);
-                    }, 0);
-                }, 0);
-            } else {
-
-                $dataQuantityAchete = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
-                    return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-                }, 0);
-            }
+            $dataQuantityAchete = $this->getCachedTotalWeightForYear($row->id);
 
 
             $data[] = [
@@ -211,35 +233,7 @@ class YearTable extends DataTableComponent
                     }),
                 Column::make('Quantité achetée (KG)')
                     ->format(function ($value, $column, $row) {
-
-                        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-                            $data = $row->purchases->reduce(function ($total, $purchase) {
-                                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                    return $t + $item->weight;
-                                }, 0));
-                            }, 0);
-                        } elseif (auth()->user()->type == 'DELEGATION') {
-
-                            $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row) {
-                                return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
-                                    return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
-                                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                            return $t + $item->weight;
-                                        }, 0));
-                                    }, 0);
-                                }, 0);
-                            }, 0);
-                        } else {
-
-                            $data = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
-                                return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
-                                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                        return $t + $item->weight;
-                                    }, 0));
-                                }, 0);
-                            }, 0);
-                        }
-
+                        $data = $this->getCachedTotalWeightForYear($row->id);
                         $data = format_double($data);
                         return view('backend.actions.html', compact('data'));
                     }),
@@ -328,34 +322,7 @@ class YearTable extends DataTableComponent
                     }),
                 Column::make('Quantité achetée (KG)')
                     ->format(function ($value, $column, $row) {
-                        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-                            $data = $row->purchases->reduce(function ($total, $purchase) {
-                                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                    return $t + $item->weight;
-                                }, 0));
-                            }, 0);
-                        } elseif (auth()->user()->type == 'DELEGATION') {
-
-                            $data = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($row) {
-                                return $total + $agribusiness->users->reduce(function ($total, $users) use ($row) {
-                                    return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
-                                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                            return $t + $item->weight;
-                                        }, 0));
-                                    }, 0);
-                                }, 0);
-                            }, 0);
-                        } else {
-
-                            $data = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($row) {
-                                return $total + $users->purchases()->where('year_id', $row->id)->get()->reduce(function ($total, $purchase) {
-                                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                        return $t + $item->weight;
-                                    }, 0));
-                                }, 0);
-                            }, 0);
-                        }
-
+                        $data = $this->getCachedTotalWeightForYear($row->id);
                         $data = format_double($data);
                         return view('backend.actions.html', compact('data'));
                     }),
