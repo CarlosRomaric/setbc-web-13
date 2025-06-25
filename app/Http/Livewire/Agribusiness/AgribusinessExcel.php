@@ -27,26 +27,10 @@ class AgribusinessExcel extends ModalComponent
     public function exportSelected()
     {
         $this->validate();
-        /*
-        ExportAgribusinessDataJob::dispatch($this->userId, $this->email, 'document-liste-des-cooperatives-'.date('d-m-Y-H-m'), $this->delegationCoop);
+
+        ExportAgribusinessDataJob::dispatch($this->userId, $this->email, 'document-liste-des-cooperatives-' . date('d-m-Y-H-m'), $this->delegationCoop);
         $this->closeModal();
-        $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
-       */
-
-        $this->validate();
-
-        $batch = Bus::batch([
-            new ExportAgribusinessDataTestJob(
-                $this->userId,
-                $this->email,
-                'document-liste-des-cooperatives-' . date('d-m-Y-H-m'),
-                $this->delegationCoop
-            )
-        ])->then(function () {
-            // Succès
-        })->catch(function () {
-            // Échec
-        })->dispatch();
+        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
 
         $this->closeModal();
         $this->alert('success', 'Votre fichier est en cours de préparation...');
