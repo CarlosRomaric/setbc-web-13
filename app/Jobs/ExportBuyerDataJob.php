@@ -26,14 +26,14 @@ class ExportBuyerDataJob implements ShouldQueue
     public $email;
     public $filename;
     public $userId;
-    public $delegationCoop;
+
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename, $delegationCoop)
+    public function __construct($userId, $email, $filename)
     {
         $this->userId = $userId;
         $this->email = $email;
@@ -122,18 +122,9 @@ class ExportBuyerDataJob implements ShouldQueue
             ->where('reference', 'like', 'A%') // <-- Ajout du filtre ici
             ->orderBy('created_at', 'desc');
 
-        if ($user->type == "CONSEIL") {
-            if (!empty($this->delegationCoop)) {
-                $query->where('delegation_id', '=', $this->delegationCoop);
-            }
-        }
-
         if ($user->type == "DELEGATION") {
-            if (!empty($this->delegationCoop)) {
-                $query->where('delegation_id', '=', $this->delegationCoop);
-            } else {
-                $query->where('delegation_id', '=', $user->delegation_id);
-            }
+
+            $query->where('delegation_id', '=', $user->delegation_id);
         } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
             $query->where('id', '=', $user->agribusiness_id);
         }

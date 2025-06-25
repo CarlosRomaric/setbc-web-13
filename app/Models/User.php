@@ -29,7 +29,6 @@ class User extends Authenticatable
         parent::__construct($attributes);
     }
 
-
     /**
      * The attributes that are mass assignable.
      *
@@ -77,10 +76,9 @@ class User extends Authenticatable
     public function setLastPasswordChangeDateAttribute($date)
     {
 
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
+        } else {
             $this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Ymd H:i:s');
         }
         //$this->attributes['last_password_change_date'] = Carbon::parse($date)->format('Ymd H:i:s');
@@ -88,51 +86,45 @@ class User extends Authenticatable
 
     public function getLastPasswordChangeDateAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
+        } else {
             return Carbon::parse($date)->format('Ymd H:i:s');
         }
     }
 
     public function setCreatedAtAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             $this->attributes['created_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
-        }
-        else{
-             $this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i:s');
+        } else {
+            $this->attributes['created_at'] = Carbon::parse($date)->format('Ymd H:i:s');
         }
     }
 
     public function getCreatedAtAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
+        } else {
             return Carbon::parse($date)->format('Ymd H:i:s');
         }
     }
 
     public function setUpdatedAtAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             $this->attributes['updated_at'] = Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
+        } else {
             $this->attributes['updated_at'] = Carbon::parse($date)->format('Ymd H:i:s');
         }
     }
 
     public function getUpdatedAtAttribute($date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             return Carbon::parse($date)->format('Y-m-d H:i:s');
-        }else{
+        } else {
             return Carbon::parse($date)->format('Ymd H:i:s');
         }
     }
@@ -158,10 +150,9 @@ class User extends Authenticatable
 
     protected function serializeDate(DateTimeInterface $date)
     {
-        if(config('database.default') == 'mysql')
-        {
+        if (config('database.default') == 'mysql') {
             return $date->format('Y-m-d H:i:s');
-        }else{
+        } else {
             return $date->format('Ymd H:i:s');
         }
     }
@@ -185,8 +176,7 @@ class User extends Authenticatable
     {
         parent::boot();
 
-        static::creating(function($model)
-        {
+        static::creating(function ($model) {
             if (is_null($model->id)) {
                 $model->id = Str::uuid();
             }
@@ -220,7 +210,7 @@ class User extends Authenticatable
 
     public function pendingPurchases()
     {
-        return $this->hasMany(PurchaseSms::class)->where('status','EN ATTENTE');
+        return $this->hasMany(PurchaseSms::class)->where('status', 'EN ATTENTE');
     }
 
     public function storages()
@@ -264,12 +254,12 @@ class User extends Authenticatable
             ->get()
             ->reduce(function ($total, $purchase) {
                 return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
+                    return $t + $item->weight;
+                }, 0));
             }, 0);
     }
 
-	public function isActive()
+    public function isActive()
     {
         return $this->is_active;
     }
@@ -285,15 +275,15 @@ class User extends Authenticatable
         $username = '';
         $password = '';
 
-    	if(!is_null($this->agribusiness_id) || !is_null($this->buyer_id) || $this->type=='CONSEIL'){
+        if (!is_null($this->agribusiness_id) || !is_null($this->buyer_id) || $this->type == 'CONSEIL') {
             $username = config('panelys-push.username');
             $password = config('panelys-push.password');
         }
 
-    	if ($username == '' || $password == '')
-        	return false;
+        if ($username == '' || $password == '')
+            return false;
 
-        $url = config('panelys-push.host')."/api/users/signin";
+        $url = config('panelys-push.host') . "/api/users/signin";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -301,7 +291,7 @@ class User extends Authenticatable
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
 
         $headers = array(
-        "Content-Type: application/json",
+            "Content-Type: application/json",
         );
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
@@ -335,13 +325,13 @@ class User extends Authenticatable
             return $redisData;
         }
 
-       $username = config('panelys-push.username');
-       $password = config('panelys-push.password');
+        $username = config('panelys-push.username');
+        $password = config('panelys-push.password');
 
-    	if ($username == '' || $password == '')
-        	return false;
+        if ($username == '' || $password == '')
+            return false;
 
-        $url = config('panelys-push.host')."/api/users/signin";
+        $url = config('panelys-push.host') . "/api/users/signin";
 
         $curl = curl_init($url);
         curl_setopt($curl, CURLOPT_URL, $url);
@@ -349,7 +339,7 @@ class User extends Authenticatable
         curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
 
         $headers = array(
-        "Content-Type: application/json",
+            "Content-Type: application/json",
         );
         curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
@@ -429,7 +419,7 @@ class User extends Authenticatable
     {
         $pushClient = new PushClient();
 
-    	$receiverNumber = $users->username_panelys;
+        $receiverNumber = $users->username_panelys;
 
         $object_solde = $this->getSolde();
 
@@ -437,7 +427,7 @@ class User extends Authenticatable
         $senderNumber = "";
 
         if (isset($object_solde->object) && count($object_solde->object) > 0) {
-            foreach($object_solde->object as $data) {
+            foreach ($object_solde->object as $data) {
 
                 if ($data->isManager) {
                     $senderNumber = $data->username;
@@ -461,7 +451,7 @@ class User extends Authenticatable
     {
         $pushClient = new PushClient();
 
-    	$senderNumber = $users->username_panelys;
+        $senderNumber = $users->username_panelys;
 
         $object_solde = $this->getSolde();
 
@@ -469,7 +459,7 @@ class User extends Authenticatable
         $receiverNumber = "";
 
         if (isset($object_solde->object) && count($object_solde->object) > 0) {
-            foreach($object_solde->object as $data) {
+            foreach ($object_solde->object as $data) {
 
                 if ($data->isManager) {
                     $receiverNumber = $data->username;
@@ -491,38 +481,36 @@ class User extends Authenticatable
 
     public static function UserLimitWithCoopAdminProfile($username_panelys)
     {
-       $usersCount = User::where('username_panelys','=',$username_panelys)->where('type','=','COOPERATIVE-SUPERVISEUR')->count();
-       return $usersCount;
+        $usersCount = User::where('username_panelys', '=', $username_panelys)->where('type', '=', 'COOPERATIVE-SUPERVISEUR')->count();
+        return $usersCount;
     }
 
     public static function getListOfBank($token)
     {
-    $url = config('panelys-push.host') . "/api/param-noms/accounts/picture-type/big";
-    $curl = curl_init();
+        $url = config('panelys-push.host') . "/api/param-noms/accounts/picture-type/big";
+        $curl = curl_init();
 
-    curl_setopt($curl, CURLOPT_URL, $url);
-    curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "GET"); // Définir la méthode HTTP sur GET
+        curl_setopt($curl, CURLOPT_URL, $url);
+        curl_setopt($curl, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($curl, CURLOPT_CUSTOMREQUEST, "GET"); // Définir la méthode HTTP sur GET
 
-    $headers = array(
-        "Authorization: Bearer $token",
-        "Content-Type: application/json",
-    );
-    curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
+        $headers = array(
+            "Authorization: Bearer $token",
+            "Content-Type: application/json",
+        );
+        curl_setopt($curl, CURLOPT_HTTPHEADER, $headers);
 
-    // Supprimer les options liées à la méthode POST
-    // curl_setopt($curl, CURLOPT_POST, true);
-    // curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+        // Supprimer les options liées à la méthode POST
+        // curl_setopt($curl, CURLOPT_POST, true);
+        // curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
 
-    //for debug only!
-    curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
-    curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
+        //for debug only!
+        curl_setopt($curl, CURLOPT_SSL_VERIFYHOST, 2);
+        curl_setopt($curl, CURLOPT_SSL_VERIFYPEER, true);
 
-    $resp = curl_exec($curl);
-    curl_close($curl);
+        $resp = curl_exec($curl);
+        curl_close($curl);
 
-    return json_decode($resp);
-
+        return json_decode($resp);
     }
-
 }

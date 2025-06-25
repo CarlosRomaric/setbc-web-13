@@ -12,7 +12,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class AgribusinessExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryAgribusiness, $userId, $delegationCoop;
+    public $email, $queryAgribusiness, $userId;
 
     public function rules()
     {
@@ -28,12 +28,9 @@ class AgribusinessExcel extends ModalComponent
     {
         $this->validate();
 
-        ExportAgribusinessDataJob::dispatch($this->userId, $this->email, 'document-liste-des-cooperatives-' . date('d-m-Y-H-m'), $this->delegationCoop);
+        ExportAgribusinessDataJob::dispatch($this->userId, $this->email, 'document-liste-des-cooperatives-' . date('d-m-Y-H-m'));
         $this->closeModal();
         $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
-
-        $this->closeModal();
-        $this->alert('success', 'Votre fichier est en cours de préparation...');
     }
 
     public function render()

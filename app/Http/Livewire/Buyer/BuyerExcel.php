@@ -11,7 +11,7 @@ class BuyerExcel extends ModalComponent
 {
     use LivewireAlert;
 
-    public $queryBuyer;
+    public $userId;
     public $email;
 
     protected $listeners = ['refreshList' => 'query'];
@@ -30,7 +30,7 @@ class BuyerExcel extends ModalComponent
 
         $this->validate();
 
-        ExportBuyerDataJob::dispatch($this->queryBuyer, $this->email, 'document-liste-des-acheteurs-' . date('d-m-Y-H-m'));
+        ExportBuyerDataJob::dispatch($this->userId, $this->email, 'document-liste-des-acheteurs-' . date('d-m-Y-H-m'));
 
         $this->closeModal();
         $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');

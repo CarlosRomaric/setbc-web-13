@@ -20,7 +20,6 @@ class BuyerTable extends DataTableComponent
     use LivewireAlert;
 
     public $delegation_id;
-    public $delegationCoop;
 
     protected $listeners = ['refreshList' => 'query'];
 
@@ -42,8 +41,8 @@ class BuyerTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $queryBuyer = $this->query()->get();
-        $this->emit('openModal', 'buyer.buyer-excel', ['queryBuyer' => $queryBuyer]);
+        $userId = auth()->user()->id;
+        $this->emit('openModal', 'buyer.buyer-excel', ['userId' => $userId]);
     }
 
     public function filters(): array
