@@ -112,11 +112,14 @@ class ExportAgribusinessDataJob implements ShouldQueue
     }
 
 
-    public function query(): Builder
+    public function query()
     {
         $user = User::find($this->userId);
 
-        $query = Agribusiness::query()->with(['delegation', 'users'])->orderBy('created_at', 'desc');
+        $query = Agribusiness::query()
+            ->with(['delegation', 'users'])
+            ->where('reference', 'like', 'SC%') // <-- Ajout du filtre ici
+            ->orderBy('created_at', 'desc');
 
         if ($user->type == "CONSEIL") {
             if (!empty($this->delegationCoop)) {
@@ -134,6 +137,6 @@ class ExportAgribusinessDataJob implements ShouldQueue
             $query->where('id', '=', $user->agribusiness_id);
         }
 
-        return $query; // Obtenir 1000 résultats par page
+        return $query;
     }
 }

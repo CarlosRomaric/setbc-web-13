@@ -2,13 +2,16 @@
 
 namespace App\Jobs;
 
+use App\Models\User;
 use App\Models\Buyer;
 use App\Models\Stock;
+use App\Models\Agribusiness;
 use Illuminate\Bus\Queueable;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use App\Http\Livewire\ExportExcel\ExportExcel;
@@ -19,18 +22,20 @@ class ExportBuyerDataJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $queryBuyer;
+
     public $email;
     public $filename;
+    public $userId;
+    public $delegationCoop;
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryBuyer, $email, $filename)
+    public function __construct($userId, $email, $filename, $delegationCoop)
     {
-        $this->queryBuyer = $queryBuyer;
+        $this->userId = $userId;
         $this->email = $email;
         $this->filename = $filename;
     }
@@ -42,45 +47,97 @@ class ExportBuyerDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $buyerIds = collect($this->queryBuyer)->pluck('id');
- 
-        $buyers = Buyer::whereIn('id',$buyerIds)->get();
+        $data = []; // Initialise un tableau pour stocker les données exportées
 
-        if($buyers->count() >0 )
-            foreach($buyers as $row){
-                $numeroTelephone =  $row->phone;
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupes = str_split($numeroTelephone, 2);
-            
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = implode(' ', $groupes);
-                $data[]=[
-                    'Type/RC'=>$row->type.'/'.$row->commercial_register,
-                    'raison sociale'=>$row->type=='PARTICULIER' ? $row->lastname.' '.$row->firstname : $row->name,
-                    'Numéro de Téléphone'=>$numeroTelephoneFormate,
-                    'Qté achetée  (kg)'=>0,
-                    'Qté en stock (kg)'=>Stock::buyerVerifiedStock($row->id)
+        $this->query()->chunk(1000, function ($agribusinesses) use (&$data) {
+            foreach ($agribusinesses as $row) {
+                if (isset($row->sender)) {
+                    $numeroTelephone = $row->sender; // Numéro de téléphone sans formatage
+
+                    // Extraire les 3 premiers chiffres
+                    $firstThreeDigits = substr($numeroTelephone, 0, 3);
+
+                    // Extraire les chiffres restants
+                    $remainingDigits = substr($numeroTelephone, 3);
+
+                    // Diviser la chaîne de caractères en groupes de trois chiffres
+                    $groupes = str_split($remainingDigits, 2);
+
+                    // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+                } else {
+                    $numeroTelephone = $row->phone;
+                    // Diviser la chaîne de caractères en groupes de deux chiffres
+                    $groupes = str_split($numeroTelephone, 2);
+
+                    // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+                }
+                $data[] = [
+                    'Identifiant' => $row->reference,
+                    'Sigle' => $row->sigle,
+                    'Nom Coopérative' => $row->name,
+                    'Delegation régionale' => $row->delegation->delegation_name,
+                    'Département' => $row->departement,
+                    'Contact' => $numeroTelephoneFormate,
+                    'Qté en stock (Kg)' => '' . format_amount(Stock::agribusinessVerifiedStockQuery($row->id)) . '',
+                    'Qté achetée (Kg)' => '' . format_amount(Agribusiness::agribusinessBuyQuery($row->id)) . ' ',
                 ];
             }
-        else{
-                $data[]=[
-                    'Type/RC'=>'',
-                    'raison sociale'=>'',
-                    'Numéro de Téléphone'=>'',
-                    'Qté achetée  (kg)'=>'',
-                    'Qté en stock (kg)'=>''
-                ];
+        });
+
+        // Si aucune donnée n'est trouvée, ajouter une ligne vide
+        if (empty($data)) {
+            $data[] = [
+                'Identifiant' => '',
+                'Sigle' => '',
+                'Nom Coopérative' => '',
+                'Delegation régionale' => '',
+                'Département' => '',
+                'Contact' => '',
+                'Qté en stock (Kg)' => '',
+                'Qté achetée (Kg)' => '',
+            ];
         }
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
-                    $this->email
+                $this->email
             ])->subject('SETBC | Extraction en excel')
-            ->attachData($filePath, $this->filename .'.xlsx', [
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ]);
+                ->attachData($filePath, $this->filename . '.xlsx', [
+                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ]);
         });
+    }
+
+
+    public function query()
+    {
+        $user = User::find($this->userId);
+
+        $query = Agribusiness::query()
+            ->with(['delegation', 'users'])
+            ->where('reference', 'like', 'A%') // <-- Ajout du filtre ici
+            ->orderBy('created_at', 'desc');
+
+        if ($user->type == "CONSEIL") {
+            if (!empty($this->delegationCoop)) {
+                $query->where('delegation_id', '=', $this->delegationCoop);
+            }
+        }
+
+        if ($user->type == "DELEGATION") {
+            if (!empty($this->delegationCoop)) {
+                $query->where('delegation_id', '=', $this->delegationCoop);
+            } else {
+                $query->where('delegation_id', '=', $user->delegation_id);
+            }
+        } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+            $query->where('id', '=', $user->agribusiness_id);
+        }
+
+        return $query;
     }
 }

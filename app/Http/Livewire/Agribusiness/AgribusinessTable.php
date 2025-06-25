@@ -42,7 +42,6 @@ class AgribusinessTable extends DataTableComponent
     {
 
         $userId = auth()->user()->id;
-
         $this->emit('openModal', 'agribusiness.agribusiness-excel', ['userId' => $userId, 'delegationCoop' => $this->delegationCoop]);
     }
 
