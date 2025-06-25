@@ -36,10 +36,9 @@ class PisteurTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = [];
-        if ($this->query()->get()->count()) {
-            return Excel::download(new ExportExcel($data), 'document-pisteur-' . date('d-m-Y-H-m') . '.xlsx');
-        }
+        $userId = auth()->user()->id;
+
+        $this->emit('openModal', 'delegue.delegue-excel', ['userId' => $userId]);
     }
 
     public function getDataForExcel()

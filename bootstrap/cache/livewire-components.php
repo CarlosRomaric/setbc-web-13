@@ -102,6 +102,7 @@
   'pisteur.create-pisteur' => 'App\\Http\\Livewire\\Pisteur\\CreatePisteur',
   'pisteur.edit-pisteur' => 'App\\Http\\Livewire\\Pisteur\\EditPisteur',
   'pisteur.index' => 'App\\Http\\Livewire\\Pisteur\\Index',
+  'pisteur.pisteur-excel' => 'App\\Http\\Livewire\\Pisteur\\PisteurExcel',
   'pisteur.pisteur-table' => 'App\\Http\\Livewire\\Pisteur\\PisteurTable',
   'plot.create-plot' => 'App\\Http\\Livewire\\Plot\\CreatePlot',
   'plot.edit-plot' => 'App\\Http\\Livewire\\Plot\\EditPlot',

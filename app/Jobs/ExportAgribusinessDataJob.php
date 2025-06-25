@@ -117,10 +117,8 @@ class ExportAgribusinessDataJob implements ShouldQueue
 
         $query = Agribusiness::query()
             ->with(['delegation', 'users'])
-            ->where('reference', 'like', 'SC%') // <-- Ajout du filtre ici
+            ->where('reference', 'like', 'SC%')
             ->orderBy('created_at', 'desc');
-
-
 
         if ($user->type == "DELEGATION") {
             $query->where('delegation_id', '=', $user->delegation_id);
