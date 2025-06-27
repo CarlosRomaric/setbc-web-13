@@ -20,6 +20,18 @@ class PreventSameRequest
      */
     public function handle(Request $request, Closure $next)
     {
+        // Check for optional hash parameter first
+        if ($request->has('hash')) {
+            $hash = $request->input('hash');
+            $hashKey = 'hash:' . $hash;
+            
+            if (Redis::exists($hashKey)) {
+                return response()->json(['error' => 'Duplicate request hash'], 429);
+            } else {
+                Redis::set($hashKey, 'processed', 'EX', 43200);
+            }
+        }
+
         if ($request->input('sms.body.reference') != 'DVT') {
             $key = $request->input('sms.senderNumber') . ':' . $request->input('sms.body.reference');
 
@@ -102,6 +114,7 @@ class PreventSameRequest
     public function sendEmail(Request $request)
     {
 
+        
 
         if ($request->input('sms.body.reference') != 'DVT') {
             $user = User::find($request->input('sms.body.ID_Del_pist'));
