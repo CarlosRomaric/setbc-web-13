@@ -41,8 +41,6 @@
                         <span wire:loading wire:target="exportSelected" class="custom-loader"> Chargement en cours ...</span>
                         <span wire:loading.remove>{{ __('Valider') }}</span>
                     </button>
-
-
                 </span>
 
 

@@ -244,6 +244,12 @@ return array(
         "enable_html5_parser" => false,
         "DOMPDF_ENABLE_PHP" => true
     ),
+    'options' => [
+        'defaultFont' => 'Arial',
+        'isRemoteEnabled' => true, // Important pour les images
+        'isHtml5ParserEnabled' => true,
+        'tempDir' => storage_path('temp/'), // Crée ce dossier
+    ],
 
 
 );

@@ -43,10 +43,10 @@ class PaiementDepotVente extends ModalComponent
             "cardAmount" => [
 
                 function ($attribute, $value, $fail) {
-                    $value = str_replace(' ', '', $value);
-                    $amountMinCard = str_replace(' ', '', $this->amountMinCard);
-                    $amountMaxCard = str_replace(' ', '', $this->amountMaxCard);
-                    $amountTotal = str_replace(' ', '', $this->amountTotal);
+                    $value = (int) str_replace(' ', '', $value);
+                    $amountMinCard =  (int) str_replace(' ', '', $this->amountMinCard);
+                    $amountMaxCard =  (int) str_replace(' ', '', $this->amountMaxCard);
+                    $amountTotal =  (int) str_replace(' ', '', $this->amountTotal);
 
                     if ($this->step === 4) {
                         $this->cardAmount = 0; // Fixe la valeur à 0
@@ -145,7 +145,7 @@ class PaiementDepotVente extends ModalComponent
         Log::info("amount_carteeee: " . $this->cardAmount);
         Log::info("solde Cooperative: " . $this->soldeAgribusiness);
 
-        if ($this->soldeAgribusiness > 0 && $this->soldeAgribusiness > $this->amount_carte) {
+        if ($this->soldeAgribusiness > 0 && $this->soldeAgribusiness  >= $this->amount_carte) {
             $purchase = Purchase::find($this->depotvente->purchase_id);
 
             $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225' . $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier, $purchase->reference);
@@ -174,8 +174,6 @@ class PaiementDepotVente extends ModalComponent
             $this->alert('warning', "Le solde de votre coopérative est inférieur au montant à régler, veuillez recharger votre compte.");
         }
     }
-
-
 
     public function cancelled() {}
 
@@ -239,7 +237,6 @@ class PaiementDepotVente extends ModalComponent
             // **Cas KYC interdit → Tout en cash**
             $this->cashAmount = $this->amountTotal; // Assurez-vous qu'il est bien défini
             $this->cardAmount = $this->amountTotal;
-
 
             return 4;
         }

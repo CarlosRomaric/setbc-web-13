@@ -43,13 +43,9 @@ class FarmerTable extends DataTableComponent
     {
         return [
             'start_date' => Filter::make('Date de début')
-                ->date([
-
-                ]),
+                ->date([]),
             'end_date' => Filter::make('Date de fin')
-                ->date([
-
-                ])
+                ->date([])
         ];
     }
 
@@ -61,8 +57,6 @@ class FarmerTable extends DataTableComponent
         $userId = auth()->user()->id;
 
         $this->emit('openModal', 'farmer.farmer-excel', ['userId' => $userId]);
-
-
     }
 
     public function getDataForExcel()
@@ -104,7 +98,6 @@ class FarmerTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -415,6 +408,4 @@ class FarmerTable extends DataTableComponent
                 $query->whereDate('created_at', '<=', $endDate);
             });
     }
-
-
 }

@@ -32,7 +32,7 @@ class DelegueExcelJob implements ShouldQueue
     public $yearId;
     public $year;
 
-    
+
     /**
      * Create a new job instance.
      *
@@ -54,59 +54,57 @@ class DelegueExcelJob implements ShouldQueue
      */
     public function handle()
     {
-      
+
         $delegue = $this->query()->get();
-       
-        if($delegue->count()>0){
+
+        if ($delegue->count() > 0) {
             foreach ($delegue as $row) {
 
-              
-                    $data[]=[
-                        'Matricule'=>$row->reference,
-                        'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
-                        'Contacts'=>$row->phone,
-                        'Coopérative'=>$row->agribusiness->sigle,
-                        
-                        'Qte achetée (Kg)'=> $row->purchases()->where('year_id',$this->year->id)->get()->reduce(function ($total, $purchase) {
-                                                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                                        return $t + $item->weight;
-                                                    }, 0));
-                                            }, 0),
 
-                    ];
-               
+                $data[] = [
+                    'Matricule' => $row->reference,
+                    'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
+                    'Contacts' => $row->phone,
+                    'Coopérative' => $row->agribusiness->sigle,
 
-            }
-        }else{
-            
-
-                $data[]=[
-                    'Matricule'=>'',
-                    'Nom & Prénoms'=>'',
-                    'Contacts'=>'',
-                    'Coopérative'=>'',
-                    'Qte achetée (Kg)'=> '',
+                    'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                            return $t + $item->weight;
+                        }, 0));
+                    }, 0),
 
                 ];
             }
-        
+        } else {
+
+
+            $data[] = [
+                'Matricule' => '',
+                'Nom & Prénoms' => '',
+                'Contacts' => '',
+                'Coopérative' => '',
+                'Qte achetée (Kg)' => '',
+
+            ];
+        }
+
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
-                    $this->email
+                $this->email
             ])->subject('SETBC | Extraction en excel')
-            ->attachData($filePath, $this->filename .'.xlsx', [
-                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            ]);
+                ->attachData($filePath, $this->filename . '.xlsx', [
+                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                ]);
         });
     }
 
 
     public function query(): Builder
     {
-       
+
         Log::info('test');
         $user = User::find($this->userId);
         Log::info($this->userId);
@@ -117,34 +115,41 @@ class DelegueExcelJob implements ShouldQueue
 
             return User::query()
                 ->where('type', '=', 'DELEGUE')
+                ->where(function ($query) {
+                    $query->where('reference', 'not like', 'PA%')
+                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
+                })
                 ->with('agribusiness')
                 ->orderByDesc('created_at');
         }
-        if($user->type=="DELEGATION")
-        {
-           
-            $delegation = $user->delegation->identifier; 
-            
+        if ($user->type == "DELEGATION") {
+
+            $delegation = $user->delegation->identifier;
+
             $departements = Departement::where('delegation_id', $delegation)->pluck('name');
             $delegues = User::query()
                 ->where('type', '=', 'DELEGUE')
+                ->where(function ($query) {
+                    $query->where('reference', 'not like', 'PA%')
+                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
+                })
                 ->with('agribusiness')
                 ->whereIn('departement', $departements)
                 ->orderByDesc('created_at');
-                
-            return $delegues;  
 
+            return $delegues;
         }
 
         if ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR") {
             return User::query()
                 ->where('type', '=', 'DELEGUE')
+                ->where(function ($query) {
+                    $query->where('reference', 'not like', 'PA%')
+                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
+                })
                 ->with('agribusiness')
                 ->where('agribusiness_id', '=', $user->agribusiness_id)
-                ->orderByDesc('created_at');
-            ;
+                ->orderByDesc('created_at');;
         }
     }
-    
-
 }

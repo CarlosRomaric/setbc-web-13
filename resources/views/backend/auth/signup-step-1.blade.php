@@ -86,9 +86,10 @@
                             <div class="my-3 form-group row">
                                 <label for="sigle" class="py-2 text-right text-blue col-md-6 text-end">Sigle  <i class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 sigle">
-                                    <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control">
+                                    <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control" maxlength="10">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>
+                                <span>Exemple SOCIETE COOPERATIVE TIEN- OULA (SCTO)</span>
                             </div>
 
 
