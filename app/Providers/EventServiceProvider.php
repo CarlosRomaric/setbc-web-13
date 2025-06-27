@@ -4,10 +4,12 @@ namespace App\Providers;
 
 use App\Models\Farmer;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
 use App\Models\Sealed;
 use App\Models\Chargement;
 use App\Observers\FarmerObserver;
 use App\Observers\PurchaseObserver;
+use App\Observers\PurchaseItemObserver;
 use App\Observers\SealedObserver;
 use App\Observers\ChargementObserver;
 use Illuminate\Auth\Events\Registered;
@@ -37,6 +39,7 @@ class EventServiceProvider extends ServiceProvider
         Farmer::observe(FarmerObserver::class);
         Sealed::observe(SealedObserver::class);
         Purchase::observe(PurchaseObserver::class);
+        PurchaseItem::observe(PurchaseItemObserver::class);
         Chargement::observe(ChargementObserver::class);
 
     }

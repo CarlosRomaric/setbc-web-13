@@ -6,8 +6,10 @@ use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Redis;
 use App\Models\User;
 use App\Models\Farmer;
+use App\Models\Purchase;
 use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
@@ -25,6 +27,30 @@ class PreventSameRequestSync
         Log::info("Received at: " . Carbon::now());
         $randomNumber = mt_rand(1, 99) / 100;
         usleep($randomNumber * 100000);
+
+        // Generate CRC32 hash from request
+        $hash = $this->generateCrc32Hash($request);
+        Log::info("Generated hash: " . $hash);
+
+        // Check if hash exists in Redis
+        $redisKey = "hash:" . $hash;
+        if (Redis::exists($redisKey)) {
+            Log::info("Hash already exists in Redis: " . $hash);
+            
+            // Check if this is a PAYEE purchase with no items that should be allowed to pass
+            $shouldAllowUpdate = $this->shouldAllowPurchaseUpdate($request);
+            
+            if ($shouldAllowUpdate) {
+                Log::info("Allowing PAYEE purchase with no items to proceed for update: " . $hash);
+            } else {
+                $this->sendEmail($request);
+                return response()->json(['error' => 'Too Many Requests'], 200);
+            }
+        }
+
+        // Store hash in Redis without expiration
+        Redis::set($redisKey, 'processed');
+        Log::info("Hash stored in Redis: " . $hash);
 
         $userId = $request->input('user_id');
         Log::info("user id is::::");
@@ -156,5 +182,109 @@ class PreventSameRequestSync
         $payment_json_string = json_encode($obj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         $ref = hash("sha256", $payment_json_string);
         return $ref;
+    }
+
+    public function generateWeightObject(Request $request)
+    {
+        $weights = $request->input('weights');
+        if (is_string($weights)) {
+            $weights = json_decode($weights, true);
+        }
+
+        // Transform weights array to the required format
+        $transformedWeights = [];
+        if (is_array($weights)) {
+            foreach ($weights as $weight) {
+                $transformedWeights[] = [
+                    'c' => $weight['code'] ?? '',
+                    'w' => (int)($weight['weight'] ?? 0)
+                ];
+            }
+        }
+
+        $obj = [
+            'w' => $transformedWeights,
+            'farmer_id' => $request->input('farmer_id'),
+            'user_id' => auth()->user()->id ?? $request->input('user_id'),
+        ];
+
+        return $obj;
+    }
+
+    public function generateCrc32Hash(Request $request)
+    {
+        $weightObject = $this->generateWeightObject($request);
+        Log::info("Weight Object: " . json_encode($weightObject));
+
+        $jsonString = json_encode($weightObject, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        
+        $crc = $this->crc32($jsonString);
+        
+        return sprintf('%08x', $crc & 0xFFFFFFFF);
+    }
+
+    private function crc32($input)
+    {
+        $crcTable = $this->generateCrcTable();
+        $crc = 0xFFFFFFFF;
+        $bytes = unpack('C*', $input);
+
+        foreach ($bytes as $b) {
+            $crc = $crcTable[($crc ^ $b) & 0xFF] ^ ($crc >> 8);
+        }
+
+        return $crc ^ 0xFFFFFFFF;
+    }
+
+    private function generateCrcTable()
+    {
+        $polynomial = 0xEDB88320;
+        $table = [];
+
+        for ($i = 0; $i < 256; $i++) {
+            $c = $i;
+            for ($j = 0; $j < 8; $j++) {
+                if (($c & 1) != 0) {
+                    $c = $polynomial ^ ($c >> 1);
+                } else {
+                    $c = $c >> 1;
+                }
+            }
+            $table[$i] = $c;
+        }
+
+        return $table;
+    }
+
+    /**
+     * Check if a purchase should be allowed to proceed even if hash exists
+     * Allows PAYEE purchases with no purchase items to be updated
+     */
+    private function shouldAllowPurchaseUpdate(Request $request)
+    {
+        $userId = $request->input('user_id');
+        if (is_null($userId)) {
+            $userId = auth()->user()->id ?? null;
+        }
+        
+        $farmerId = $request->input('farmer_id');
+        
+        if (!$userId || !$farmerId) {
+            return false;
+        }
+
+        // Find existing purchase with PAYEE status and no purchase items
+        $existingPurchase = Purchase::where('user_id', $userId)
+            ->where('farmer_id', $farmerId)
+            ->where('status', 'PAYEE')
+            ->whereDoesntHave('purchaseItems')
+            ->first();
+
+        if ($existingPurchase) {
+            Log::info("Found PAYEE purchase with no items, allowing update. Purchase ID: " . $existingPurchase->id);
+            return true;
+        }
+
+        return false;
     }
 }
