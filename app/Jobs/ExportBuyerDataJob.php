@@ -93,7 +93,6 @@ class ExportBuyerDataJob implements ShouldQueue
                 'Sigle' => '',
                 'Nom Coopérative' => '',
                 'Delegation régionale' => '',
-
                 'Contact' => '',
                 'Qté en stock (Kg)' => '',
                 'Qté achetée (Kg)' => '',
