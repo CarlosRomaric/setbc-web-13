@@ -31,7 +31,7 @@ class PisteurExcel extends ModalComponent
         $userId = auth()->user()->id;
 
 
-        PisteurDataJob::dispatch($userId, $this->email, 'document-liste-des-délégués-' . date('d-m-Y-H-m'), session()->get('year_id'));
+        PisteurDataJob::dispatch($userId, $this->email, 'document-liste-des-pisteurs-' . date('d-m-Y-H-m'), session()->get('year_id'));
         $this->closeModal();
         $this->alert('success', 'Votre fichier est en cours, l vous sera envoyer par email une fois le fichier prêt.');
     }

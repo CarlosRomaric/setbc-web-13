@@ -164,6 +164,7 @@ class AgribusinessTable extends DataTableComponent
 
         $query = Agribusiness::query()
             ->orderByDesc('created_at')
+            ->where('reference', 'like', 'A%')
             ->with(['delegation', 'users']);
 
         if ($isAdminOrSpecialRole && $isDelegationIdEmpty) {

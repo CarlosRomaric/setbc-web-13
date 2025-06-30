@@ -26,7 +26,7 @@ class PisteurTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
+        'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -38,7 +38,7 @@ class PisteurTable extends DataTableComponent
     {
         $userId = auth()->user()->id;
 
-        $this->emit('openModal', 'delegue.delegue-excel', ['userId' => $userId]);
+        $this->emit('openModal', 'pisteur.pisteur-excel', ['userId' => $userId]);
     }
 
     public function getDataForExcel()

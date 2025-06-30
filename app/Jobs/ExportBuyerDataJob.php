@@ -78,7 +78,7 @@ class ExportBuyerDataJob implements ShouldQueue
                     'Sigle' => $row->sigle,
                     'Nom Coopérative' => $row->name,
                     'Delegation régionale' => $row->delegation->delegation_name,
-                    'Département' => $row->departement,
+
                     'Contact' => $numeroTelephoneFormate,
                     'Qté en stock (Kg)' => '' . format_amount(Stock::agribusinessVerifiedStockQuery($row->id)) . '',
                     'Qté achetée (Kg)' => '' . format_amount(Agribusiness::agribusinessBuyQuery($row->id)) . ' ',
@@ -93,7 +93,7 @@ class ExportBuyerDataJob implements ShouldQueue
                 'Sigle' => '',
                 'Nom Coopérative' => '',
                 'Delegation régionale' => '',
-                'Département' => '',
+
                 'Contact' => '',
                 'Qté en stock (Kg)' => '',
                 'Qté achetée (Kg)' => '',
