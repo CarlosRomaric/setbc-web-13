@@ -170,7 +170,7 @@ class AgribusinessTable extends DataTableComponent
         if ($isAdminOrSpecialRole && $isDelegationIdEmpty) {
             $query->when($this->getFilter('search'), function ($query, $search) {
                 $query->where(function ($query) use ($search) {
-                    $query->where('reference', 'like', $search . '%')
+                    $query->where('reference', 'like', 'SC' . $search . '%')
                         ->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
                         ->orWhere('name', 'like', $search . '%')
                         ->orWhere('sigle', 'like', $search . '%')
@@ -188,7 +188,6 @@ class AgribusinessTable extends DataTableComponent
                 $query->whereDate('created_at', '<=', $endDate);
             });
         } else {
-
             if (is_null($this->delegation_id)) {
                 $this->delegation_id = auth()->user()->delegation->id;
             }
@@ -196,7 +195,7 @@ class AgribusinessTable extends DataTableComponent
             $query->where('delegation_id', '=', $this->delegation_id)
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function ($query) use ($search) {
-                        $query->where('reference', 'like', $search . '%')
+                        $query->where('reference', 'like', 'SC' . $search . '%')
                             ->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
                             ->orWhere('name', 'like', $search . '%')
                             ->orWhere('sigle', 'like', $search . '%')

@@ -177,38 +177,20 @@ class BuyerTable extends DataTableComponent
 
     public function query(): Builder
     {
-        // return Agribusiness::query()
-        //     ->orderByDesc('firstname')
-        //     ->when($this->getFilter('search'), function ($query, $search) {
-        //         $query->where('name', 'like', '%'.$search.'%');
-        //         $query->orWhere('lastname', 'like', '%'.$search.'%');
-        //         $query->orWhere('firstname', 'like', '%'.$search.'%');
-        //         $query->orWhere('phone', 'like', '%'.$search.'%');
-        //         $query->orWhere('address', 'like', '%'.$search.'%');
-        //         $query->orWhere('type', 'like', '%'.$search.'%');
-        //         $query->orWhere('created_year', 'like', '%'.$search.'%');
-        //     })->when($this->getFilter('start_date'), function ($query, $startDate) {
-        //         $query->whereDate('created_at', '>=', $startDate);
-        //     })
-        //     ->when($this->getFilter('end_date'), function ($query, $endDate) {
-        //         $query->whereDate('created_at', '<=', $endDate);
-        //     });
-
         $this->delegation_id = session()->get('delegation_id');
 
         $isAdminOrSpecialRole = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent();
         $isDelegationIdEmpty = is_null($this->delegation_id) || $this->delegation_id == "";
 
-        // Requête de base avec filtre "reference LIKE 'PA%'"
         $query = Agribusiness::query()
-            ->where('reference', 'like', 'A%') // <-- Filtre ajouté ici
             ->orderByDesc('created_at')
+            ->where('reference', 'like', 'A%') // 🔥 Toujours filtrer par "SC" en premier
             ->with(['delegation', 'users']);
 
         if ($isAdminOrSpecialRole && $isDelegationIdEmpty) {
             $query->when($this->getFilter('search'), function ($query, $search) {
                 $query->where(function ($query) use ($search) {
-                    $query->where('reference', 'like', $search . '%')
+                    $query->where('reference', 'like', 'A' . $search . '%') // ✅ Garde "SC" comme préfixe
                         ->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
                         ->orWhere('name', 'like', $search . '%')
                         ->orWhere('sigle', 'like', $search . '%')
@@ -233,7 +215,7 @@ class BuyerTable extends DataTableComponent
             $query->where('delegation_id', '=', $this->delegation_id)
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function ($query) use ($search) {
-                        $query->where('reference', 'like', $search . '%')
+                        $query->where('reference', 'like', 'A' . $search . '%') // ✅ Ici aussi
                             ->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
                             ->orWhere('name', 'like', $search . '%')
                             ->orWhere('sigle', 'like', $search . '%')
