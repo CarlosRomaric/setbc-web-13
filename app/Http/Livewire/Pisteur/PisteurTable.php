@@ -164,6 +164,7 @@ class PisteurTable extends DataTableComponent
                         $nameThree = "";
                         $linkThree = "";
 
+
                         if (auth()->user()->type == "CONSEIL") {
                             $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                             $linkThree = route('backend.users.status', ['user' => $value]);
@@ -224,10 +225,12 @@ class PisteurTable extends DataTableComponent
                         $nameThree = "";
                         $nameFor = "Recharger";
                         $linkFor = 'delegue.recharger-delegue';
+                        $nameFive = "Debiter";
+                        $linkFive = 'delegue.debiter-delegue';
                         $linkThree = "";
                         if (Gate::check('DELEGUE EDITION')) {
                             $nameOne = "Modifier";
-                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameFor', 'linkFor', 'row'));
+                            return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'nameFor', 'nameFive',  'linkTwo',  'linkFor', 'linkFive', 'row'));
                         }
                         return null;
                     })
