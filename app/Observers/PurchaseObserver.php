@@ -95,7 +95,8 @@ class PurchaseObserver
      */
     private function isUpdatingHashAndWeight(Purchase $purchase)
     {
-        return isset(self::$updatingHashAndWeight[$purchase->id]);
+        $purchaseId = (string) $purchase->id;
+        return isset(self::$updatingHashAndWeight[$purchaseId]);
     }
 
     /**
@@ -106,8 +107,9 @@ class PurchaseObserver
         // Use PHP's register_shutdown_function to defer until end of request
         static $scheduled = [];
         
-        if (!isset($scheduled[$purchase->id])) {
-            $scheduled[$purchase->id] = true;
+        $purchaseId = (string) $purchase->id;
+        if (!isset($scheduled[$purchaseId])) {
+            $scheduled[$purchaseId] = true;
             
             register_shutdown_function(function() use ($purchase) {
                 $this->updateHashAndTotalWeight($purchase);
@@ -121,7 +123,8 @@ class PurchaseObserver
     private function updateHashAndTotalWeight(Purchase $purchase)
     {
         // Set flag to prevent infinite loops
-        self::$updatingHashAndWeight[$purchase->id] = true;
+        $purchaseId = (string) $purchase->id;
+        self::$updatingHashAndWeight[$purchaseId] = true;
         
         try {
             // Reload purchase items to ensure we have latest data
@@ -162,7 +165,7 @@ class PurchaseObserver
             }
         } finally {
             // Always clear the flag
-            unset(self::$updatingHashAndWeight[$purchase->id]);
+            unset(self::$updatingHashAndWeight[$purchaseId]);
         }
     }
 
