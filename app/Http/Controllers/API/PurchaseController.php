@@ -396,13 +396,66 @@ class PurchaseController extends Controller
 
         $speculation = Speculation::where('speculation_name', $request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
+        $checkPurchase = Purchase::where('reference_synchro', '=', $request->get('id'))->first();
+        if (!is_null($checkPurchase)) {
+            //if the purchase does not have purchase items, then use the data from the request to update it
+            //create pruchase items from the request
+            //update purchase information from the rquestion
 
-        if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
-            return response()->json([
-                'success' => true,
-                'message' => 'Le paiement de la pesée a bien été effectué.',
-                'meta' => []
-            ], 200);
+            if($checkPurchase->purchaseItems()->count() == 0) {
+
+                $quantity = 0;
+                $amount = 0;
+                $total = 0;
+                foreach ($request->get('weights') as $item) {
+
+                    $total += $year->price * ($item['weight']);
+
+                    $purchaseItem = PurchaseItem::create([
+                        'purchase_id' => $purchase->id,
+                        'code' => $item['code'],
+                        'weight' => number_format((float) ($item['weight']), 2, '.', ''),
+                        'amount' => $year->price * ($item['weight'])
+                    ]);
+
+                    $this->createSealed($user, $item['code'], $purchaseItem);
+
+                    $quantity += ($item['weight']);
+                    $amount += $year->price * ($item['weight']);
+                }
+
+                $cash_amount = $total - $amountPush;
+
+
+
+                $checkPurchase->update([
+                    'latitude' => $request->get('latitude'),
+                    'longitude' => $request->get('longitude'),
+                    'cash_amount' => $cash_amount,
+                    'type' => $request->get('type'),
+                    'certifications' => $request->get('certifications'),
+                    'setbc_reference' => $reference,
+                    'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
+                ]);
+
+                return response()->json([
+                    'success' => true,
+                    'message' => "La mise a jour de l'achat a bien été effectué.",
+                    'meta' => []
+                ], 200);
+                
+            } else{
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'L\'achat a déjà été effectué.',
+                    'meta' => []
+                ], 200);
+
+            }
+            
+
+
         }
 
         $amountPush = (int) $request->get('amount_push');
