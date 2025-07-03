@@ -235,20 +235,31 @@
                 </a>
             @endcanany
             @canany(['DELEGUE DEMANDE CREATION LISTE'])
+
                 <a href="{{ route('backend.delegue-saves.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('delegue-saves*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                     </svg>
                     <span>Demande création délégué / pisteur</span>
                 </a>
+
             @endcanany
             @canany(['DELEGUE LISTE', 'DELEGUE AJOUT', 'DELEGUE EDITION', 'DELEGUE SUPPRESSION'])
-                <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ ( request()->is('delegues*') && request()->is('delegues/operation_delegue*')==false) ? ' bg-customPrimary-light' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <span>Délégués</span>
-                </a>
+              @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR'])
+                    ||
+
+                    (
+                        (auth()->user()->type == 'COOPERATIVE' || auth()->user()->type == 'COOPERATIVE-SUPERVISEUR' || auth()->user()->type == 'ADG')
+                        && !str_starts_with(auth()->user()->reference ?? '', 'A')
+                    )
+                )
+                    <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ ( request()->is('delegues*') && request()->is('delegues/operation_delegue*')==false) ? ' bg-customPrimary-light' : '' }}">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                        </svg>
+                        <span>Délégués</span>
+                    </a>
+                @endif
             @endcanany
             @canany(['LISTE DES OPERATIONS DELEGUE'])
 
@@ -301,12 +312,24 @@
                 </a>
             @endcanany
             @canany(['PISTEUR LISTE', 'PISTEUR AJOUT', 'PISTEUR EDITION', 'PISTEUR SUPPRESSION'])
+
+               @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR'])
+                    ||
+
+                    (
+                        (auth()->user()->type == 'COOPERATIVE' || auth()->user()->type == 'COOPERATIVE-SUPERVISEUR' || auth()->user()->type == 'ADG')
+                        && !str_starts_with(auth()->user()->reference ?? '', 'SC')
+                    )
+                )
+
                 <a href="{{ route('backend.pisteurs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('pisteurs*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                     </svg>
                     <span>Pisteurs</span>
                 </a>
+
+                @endif
             @endcanany
             @canany(['PRODUCTEUR LISTE', 'PRODUCTEUR AJOUT', 'PRODUCTEUR EDITION', 'PRODUCTEUR SUPPRESSION'])
                 <a href="{{ route('backend.farmers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('producteurs')) ? ' bg-customPrimary-light' : '' }}">
