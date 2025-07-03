@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('section-title') <b class="uppercase">Tableau de bord / {{ $data['year_name'] }} / {{ $data['year'] }}</b> @endsection
+@section('section-title') <b class="uppercase">Tableau de bord / {{ $data['year_name'] }}</b> @endsection
 @section('content')
    <!-- STATISTICS -->
 
@@ -8,14 +8,14 @@
             <small>Le mot de passe actuel est celui par défaut, merci de le modifier <b><a href="{{route('backend.users.password')}}" >ici</a></b></small>
         </div>
     @endif
-    
+
 
     @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isAgribusinessAdg() && !auth()->user()->isAgribusinessAdminSupervieur())
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
+        <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2 row">
             <div class="col-md-4">
                 <h4><b>PRODUITS</b></h4>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <div class="fa-icon ">
@@ -35,13 +35,13 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Total acheté: </p>
-                            <div class="flex items-center justify-between  space-x-2">
-                                <div class="col-md-6 w-full">
+                            <p class="text-xs uppercase g">Total acheté: </p>
+                            <div class="flex items-center justify-between space-x-2">
+                                <div class="w-full col-md-6">
                                     <h1 class="text-base font-semibold g-title-s" id="loading-message-total-weight">Chargement en Cours...</h1>
                                     <h1 class="text-base font-semibold g-title-s" id="result-container-total-weight"></h1>
-                                   
-                                </div> 
+
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -52,19 +52,19 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee-bag"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Nombre de sacs: </p>
-                            <div class="flex items-center justify-between  space-x-2">
-                                <div class="col-md-6 w-full">
+                            <p class="text-xs uppercase g">Nombre de sacs: </p>
+                            <div class="flex items-center justify-between space-x-2">
+                                <div class="w-full col-md-6">
                                     <h1 class="text-base font-semibold g-title-s loading-message-bags">Chargement en cours...</h1>
                                     <h1 class="text-base font-semibold g-title-s result-bags-container"></h1>
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1> -->
-                                </div> 
+                                </div>
                             </div>
                         </div>
                     </div>
-                    
+
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
                     <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-3">
 
                         <div class="fa-icon ">
@@ -134,10 +134,10 @@
                 </div>
             </div>
 
-            <div class="col-md-4"> 
+            <div class="col-md-4">
                 <h4><b>TRANSACTIONS</b></h4>
-             
-                <!-- <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row"> -->
+
+                <!-- <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row"> -->
                     <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <a class="flex" href="{{ route('backend.purchases.index') }}" style="width:100%">
@@ -173,7 +173,7 @@
 
                         </a>
                     </div>
-                 
+
                 <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                     <div class="fa-icon ">
@@ -271,7 +271,7 @@
 
         {{-- <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/push.png')}}" alt="push"></div> --}}
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6">
+        <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2">
             <div>
                 <label>Quantité de produits achetés</label>
                 <div id="chart-1" style="height:400px"></div>
@@ -287,10 +287,10 @@
 
     @elseif(auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur())
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
+        <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2 row">
 
             <div class="col-md-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
@@ -310,13 +310,13 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock Campagne </p>
-                            <div class="flex items-center justify-between  space-x-2">
-                                <div class="col-md-6 w-full">
+                            <p class="text-xs uppercase g">Stock Campagne </p>
+                            <div class="flex items-center justify-between space-x-2">
+                                <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s" id="loading-messages-total-stock">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
                                     <h1 class="text-base font-semibold g-title-s loading-messages-total-stock">Chargement en cours ... <small>T</small></h1>
                                     <h1 class="text-base font-semibold g-title-s result-container-total-stock"><small>T</small></h1>
-                                </div> 
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -326,18 +326,18 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock réel </p>
-                            <div class="flex items-center justify-between  space-x-2">
-                                <div class="col-md-6 w-full">
+                            <p class="text-xs uppercase g">Stock réel </p>
+                            <div class="flex items-center justify-between space-x-2">
+                                <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['actual_stock']) }} T</h1> -->
                                     <h1 class="text-base font-semibold g-title-s loading-messages-actual-stock">Chargement en cours ... <small>T</small></h1>
                                     <h1 class="text-base font-semibold g-title-s result-container-actual-stock"><small>T</small></h1>
-                                </div> 
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
 
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
@@ -393,7 +393,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 31.436 31.03">
@@ -410,13 +410,13 @@
                         <p class="text-xs text-gray-400 uppercase g">Quantités en stock</p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xl font-semibold g-title">{{ $data['quantite_stock'] }} <small>T
-                            
-                            </small></h1> 
+
+                            </small></h1>
                         </div>
                     </div>
                 </div> -->
                 @if(auth()->user()->type!="ADG")
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
@@ -456,13 +456,13 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g-s">Nombre de sacs </p>
-                            <div class="flex items-center justify-between  space-x-2">
-                                <div class="col-md-6 w-full">
+                            <p class="text-xs uppercase g-s">Nombre de sacs </p>
+                            <div class="flex items-center justify-between space-x-2">
+                                <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1> -->
                                     <h1 class="text-base font-semibold g-title-s loading-message-bags">Chargement en cours...</h1>
                                     <h1 class="text-base font-semibold g-title-s result-bags-container"></h1>
-                                </div> 
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -490,11 +490,11 @@
                     </div>
                 </div>
 
-              
-                
-                
+
+
+
             </div>
-            
+
 
             <div class="col-md-4">
                 @if(auth()->user()->type!="ADG")
@@ -518,9 +518,9 @@
                         </div>
                     </div>
 
-                   
-                    
-                
+
+
+
                     <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                             <div class="fa-icon">
@@ -547,7 +547,7 @@
                             </div>
 
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
                             <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                                 <a href="{{route('backend.paiement-failed.index')}}" class="flex" >
                                     <div class="fa-icon">
@@ -586,7 +586,7 @@
                                         </svg>
                                     </div>
                                     <div class="space-y-2">
-                                        <p class="text-xs text-gray-100  g-xs">Montant à régler dépôt vente  </p>
+                                        <p class="text-xs text-gray-100 g-xs">Montant à régler dépôt vente  </p>
                                         <div class="flex items-center space-x-1">
                                             <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1> -->
                                             <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...<small class="text-xs">FCFA</small></h1>
@@ -597,8 +597,8 @@
                             </div>
                     </div>
 
-                    <div class=" grid grid-cols-1 md:grid-cols-2 gap-4 row">
-                        
+                    <div class="grid grid-cols-1 gap-4  md:grid-cols-2 row">
+
                         <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5 col-md-4">
                             <div class="fa-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
@@ -633,7 +633,7 @@
                                 </div>
                             </div>
                         </div>
-                        
+
                         <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5 col-md-4">
                             <div class="fa-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
@@ -667,42 +667,42 @@
                                 </div>
                             </div>
 
-                            
+
                         </div>
 
                     </div>
 
-                   
-                        
-                    
+
+
+
                 @endif
-                    
+
             </div>
 
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6">
+        <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2">
             <div>
                 <label>Quantités achetées</label>
                 <div id="chart-1" style="height:400px"></div>
             </div>
-          
+
             <div>
                 <label>Montants dépensés</label>
                 <div id="chart" style="height:400px"></div>
             </div>
-          
-             
+
+
         </div>
         <p>
                <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
         </p>
-   
+
     @else
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 py-6 row">
+    <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2 row">
 
     <div class="col-md-4">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
@@ -722,13 +722,13 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock Campagne</p>
-                            <div class="flex items-center justify-between  space-x-2">
-                                <div class="col-md-6 w-full">
+                            <p class="text-xs uppercase g">Stock Campagne</p>
+                            <div class="flex items-center justify-between space-x-2">
+                                <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
                                     <h1 class="text-base font-semibold g-title-s loading-messages-total-stock">Chargement en cours ... <small>T</small></h1>
-                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"><small>T</small></h1>    
-                                </div> 
+                                    <h1 class="text-base font-semibold g-title-s result-container-total-stock"><small>T</small></h1>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -738,18 +738,18 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g">Stock réel </p>
-                            <div class="flex items-center justify-between  space-x-2">
-                                <div class="col-md-6 w-full">
+                            <p class="text-xs uppercase g">Stock réel </p>
+                            <div class="flex items-center justify-between space-x-2">
+                                <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['actual_stock']) }} T</h1> -->
                                     <h1 class="text-base font-semibold g-title-s loading-messages-actual-stock">Chargement en cours ... <small>T</small></h1>
                                     <h1 class="text-base font-semibold g-title-s result-container-actual-stock"><small>T</small></h1>
-                                </div> 
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
 
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
@@ -771,7 +771,7 @@
                         <div class="space-y-2">
                             <p class="text-xs text-gray-400 uppercase g-s">Stock dépôt vente</p>
                             <div class="flex items-center space-x-1">
-                              
+
                                 <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...</h1>
                                 <h1 class="text-base font-semibold g-title-s result-container-amount-depot-vente"></h1>
                             </div>
@@ -805,7 +805,7 @@
                         </div>
                     </div>
                 </div>
-                
+
                 <!-- <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                     <div class="fa-icon">
                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 31.436 31.03">
@@ -822,13 +822,13 @@
                         <p class="text-xs text-gray-400 uppercase g">Quantités en stock</p>
                         <div class="flex items-center space-x-2">
                             <h1 class="text-xl font-semibold g-title">{{ $data['quantite_stock'] }} <small>T
-                            
-                            </small></h1> 
+
+                            </small></h1>
                         </div>
                     </div>
                 </div> -->
                 @if(auth()->user()->type!="ADG")
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 row">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
@@ -866,11 +866,11 @@
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs  uppercase g-s">Nombre de sacs </p>
-                            <div class="flex items-center justify-between  space-x-2">
-                                <div class="col-md-6 w-full">
+                            <p class="text-xs uppercase g-s">Nombre de sacs </p>
+                            <div class="flex items-center justify-between space-x-2">
+                                <div class="w-full col-md-6">
                                     <h1 class="text-base font-semibold g-title-s">{{ ($data['number_bags']) }}</h1>
-                                </div> 
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -898,9 +898,9 @@
                     </div>
                 </div>
 
-              
-                
-                
+
+
+
             </div>
 
 
@@ -912,11 +912,11 @@
                     <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
                 </p>
             </div>
-           
+
         </div>
 
-    </div>  
-    
+    </div>
+
     @endif
     <style>
         .green-dark{
@@ -1034,7 +1034,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.css" rel="stylesheet" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.4.11/d3.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/c3/0.3.0/c3.min.js"></script>
-    
+
     <!-- <script src="https://code.jquery.com/jquery-3.6.3.js" integrity="sha256-nQLuAZGRRcILA+6dMBOvcRh5Pe310sBpanc6+QBmyVM=" crossorigin="anonymous"></script> -->
     <script src="https://code.jquery.com/jquery-3.6.4.min.js"></script>
 
@@ -1159,7 +1159,7 @@
             });
         });
     </script>
-    
+
     <!-- Ajoutez ceci dans votre vue Blade ou un fichier JS séparé -->
 
 
