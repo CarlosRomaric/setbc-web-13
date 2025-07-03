@@ -412,7 +412,7 @@ class PurchaseController extends Controller
                     $total += $year->price * ($item['weight']);
 
                     $purchaseItem = PurchaseItem::create([
-                        'purchase_id' => $purchase->id,
+                        'purchase_id' => $checkPurchase->id,
                         'code' => $item['code'],
                         'weight' => number_format((float) ($item['weight']), 2, '.', ''),
                         'amount' => $year->price * ($item['weight'])
