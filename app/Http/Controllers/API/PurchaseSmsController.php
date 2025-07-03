@@ -101,6 +101,7 @@ class PurchaseSmsController extends Controller
 					[
 						'reference' => $reference, 
 						'status' => 'PAYE',
+						'origin' => 'OFFLINE',
 						'amount_push'=>$amount,
 						'farmer_id'=>$farmer->id,
 						'user_id'=>$user->id,
