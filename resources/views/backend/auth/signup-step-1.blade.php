@@ -89,7 +89,7 @@
                                     <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control" maxlength="10">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
                                 </div>
-                                <span>Exemple SOCIETE COOPERATIVE TIEN- OULA (SCTO)</span>
+                                 <small class="text-gray">Exemple SOCIETE COOPERATIVE TIEN- OULA (SCTO)</small>
                             </div>
 
 
@@ -623,7 +623,7 @@
                                     // Afficher le message d'erreur général
                                     Swal.fire(
                                         'Erreur',
-                                        'Veuillez renseigner les champs obligatoires du formulaire.',
+                                        'Veuillez renseigner correctement les champs obligatoires du formulaire.',
                                         'error'
                                     );
 
