@@ -47,7 +47,7 @@ class SignupStepOneRequest extends FormRequest
                 }
             ],
             'name' => 'required|string|max:100',
-            'sigle' => 'required|string',
+            'sigle' => 'required|string|regex:/^[A-Za-z]+$/|max:10',
             'delegation_id' => 'required|exists:delegations,identifier',
             'departement' => 'required|string',
             'address' => 'required|string|max:100',
@@ -74,6 +74,7 @@ class SignupStepOneRequest extends FormRequest
             'name.required' => 'Ce champ est  obligatoire',
             'name.max' => 'Ce champ ne doit contenir que 100 caractères',
             'sigle.required' => 'Ce champ est obligatoire',
+            'sigle.regex' => 'Ce champ ne doit contenir que des caractères alphabétiques',
             'delegation_id.required' => 'Ce champ est obligatoire',
             'departement.required' => 'Ce Champ est obligatoire',
             'address.required' => 'Ce champ est  obligatoire',
