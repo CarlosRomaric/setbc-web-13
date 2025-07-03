@@ -74,9 +74,12 @@ class PurchaseItemObserver
         if ($purchaseItem->purchase_id) {
             static $scheduled = [];
             
+            // Convert UUID to string for array key
+            $purchaseIdString = (string) $purchaseItem->purchase_id;
+            
             // Schedule update for this purchase if not already scheduled
-            if (!isset($scheduled[$purchaseItem->purchase_id])) {
-                $scheduled[$purchaseItem->purchase_id] = true;
+            if (!isset($scheduled[$purchaseIdString])) {
+                $scheduled[$purchaseIdString] = true;
                 
                 // Defer until end of current request/transaction
                 register_shutdown_function(function() use ($purchaseItem) {
