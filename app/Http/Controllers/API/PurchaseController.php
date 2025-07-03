@@ -423,7 +423,8 @@ class PurchaseController extends Controller
                     $quantity += ($item['weight']);
                     $amount += $year->price * ($item['weight']);
                 }
-
+                
+                $amountPush = (int) $request->get('amount_push');
                 $cash_amount = $total - $amountPush;
 
 
