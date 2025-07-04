@@ -31,7 +31,7 @@ class SignupStepOneRequest extends FormRequest
                 'string',
                 // 'regex:/^SC\d{6}$/',
                 'regex:/^(SC\d{6}|A\d{8})$/',
-                'unique:agribusinesses,reference',
+
                 function ($attribute, $value, $fail) {
                     $matriculeAgribusinessExist = Agribusiness::where('reference', $value)->first();
                     $matriculeAgribusinessSignExist = AgribusinessSign::where('matricule', $value)
@@ -40,14 +40,14 @@ class SignupStepOneRequest extends FormRequest
                                 ->from('agribusinesses'); // Correction du nom de la table
                         })
                         ->first();
-
+                    //dd($matriculeAgribusinessSignExist, $matriculeAgribusinessExist);
                     if ($matriculeAgribusinessSignExist || $matriculeAgribusinessExist) {
-                        $fail('le matricule(' . $value . ') saisi existe déjà dans notre système');
+                        $fail('Le matricule existe déjà dans notre système. Entrez un nouveau matricule');
                     }
                 }
             ],
             'name' => 'required|string|max:100',
-            'sigle' => 'required|string',
+            'sigle' => 'required|string|regex:/^[A-Za-z]+$/|max:10',
             'delegation_id' => 'required|exists:delegations,identifier',
             'departement' => 'required|string',
             'address' => 'required|string|max:100',
@@ -74,6 +74,7 @@ class SignupStepOneRequest extends FormRequest
             'name.required' => 'Ce champ est  obligatoire',
             'name.max' => 'Ce champ ne doit contenir que 100 caractères',
             'sigle.required' => 'Ce champ est obligatoire',
+            'sigle.regex' => 'Ce champ ne doit contenir que des caractères alphabétiques',
             'delegation_id.required' => 'Ce champ est obligatoire',
             'departement.required' => 'Ce Champ est obligatoire',
             'address.required' => 'Ce champ est  obligatoire',

@@ -143,8 +143,10 @@ class FarmerTable extends DataTableComponent
                 }),
             Column::make('Montant réglé en PUSH / ESPECES (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
-                    $data['amount_no_push'] = format_amount($row->totalCashQuery($row->id));
+                    //$data['amount_no_push'] = format_amount($row->totalCashQuery($row->id));
+
                     $data['amount_push'] = format_amount($row->totalPushAmountQuery($row->id));
+                    $data['amount_no_push'] = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
                     return view('backend.farmer.amount', compact('data'));
                 }),
             Column::make('Actions', 'id')
@@ -334,7 +336,7 @@ class FarmerTable extends DataTableComponent
                 });
         }
 
-        if ( auth()->user()->isDeveloper()) {
+        if (auth()->user()->isDeveloper()) {
             $searchTerm = $this->getFilter('search');
             return Farmer::query()
 
@@ -355,34 +357,31 @@ class FarmerTable extends DataTableComponent
                 });
         }
 
-        if (auth()->user()->isAdmin())
-        {
+        if (auth()->user()->isAdmin()) {
 
 
-                $users_id = User::where('type','DELEGUE')->get()->pluck('id');
+            $users_id = User::where('type', 'DELEGUE')->get()->pluck('id');
 
-                return Farmer::whereHas('purchases', function ($query) use ($users_id) {
-                    $query->whereHas('user', function ($query) use ($users_id) {
-                        $query->whereIn('id', $users_id);
-                    });
+            return Farmer::whereHas('purchases', function ($query) use ($users_id) {
+                $query->whereHas('user', function ($query) use ($users_id) {
+                    $query->whereIn('id', $users_id);
+                });
+            })
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('identifier', 'like', '%' . $search . '%')
+                        ->orWhere('phone', 'like', '%' . $search . '%')
+                        ->orWhere(function ($query) use ($search) {
+                            $query->where('civility', 'like', '%' . $search . '%')
+                                ->orWhere('firstname', 'like', '%' . $search . '%')
+                                ->orWhere('lastname', 'like', '%' . $search . '%');
+                        });
                 })
-                    ->when($this->getFilter('search'), function ($query, $search) {
-                        $query->where('identifier', 'like', '%' . $search . '%')
-                            ->orWhere('phone', 'like', '%' . $search . '%')
-                            ->orWhere(function ($query) use ($search) {
-                                $query->where('civility', 'like', '%' . $search . '%')
-                                    ->orWhere('firstname', 'like', '%' . $search . '%')
-                                    ->orWhere('lastname', 'like', '%' . $search . '%');
-                            });
-                    })
-                    ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                        $query->whereDate('created_at', '>=', $startDate);
-                    })
-                    ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                        $query->whereDate('created_at', '<=', $endDate);
-                    });
-
-
+                ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
         }
 
         $agribusinessId = auth()->user()->agribusiness()->first()->id;
