@@ -57,7 +57,7 @@ class ReplayCreationCooperative extends Action
                 "fullName": "'.$agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname.'",
                 "lastname": "'.$agribusiness_sign->managerlastname.'",
                 "firstname": "'.$agribusiness_sign->managerfistname.'",
-                "contactDelegue": "'.$agribusiness_sign->phone.'",
+                "contactDelegue": "'.str_replace(' ','',$agribusiness_sign->phone).'",
                 "emailDelegue": "'.$agribusiness_sign->email.'",
                 "cityDelegue": "'.$agribusiness_sign->city.'",
                 "delegueBirthdate": "",
