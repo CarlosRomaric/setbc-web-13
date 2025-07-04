@@ -42,7 +42,7 @@ class SignupStepOneRequest extends FormRequest
                         ->first();
                     //dd($matriculeAgribusinessSignExist, $matriculeAgribusinessExist);
                     if ($matriculeAgribusinessSignExist || $matriculeAgribusinessExist) {
-                        $fail('Le matricule existe déjà dans notre système. Entrez un nouveau matricule');
+                        $fail('Le matricule existe déjà dans le système. Entrez un nouveau matricule');
                     }
                 }
             ],

@@ -50,7 +50,7 @@ class SignupStepTwoRequest extends FormRequest
                     $agribusinesses = AgribusinessSign::where('email_pca', $value)->get()->first();
                     $user = User::where('email', '=', $value)->get()->first();
                     if (!is_null($agribusinesses) || !is_null($user)) {
-                        $fail('L\'email saisit (' . $value . ') existe déjà dans notre système.');
+                        $fail('L\'email saisit (' . $value . ') existe déjà dans le système.');
                     }
                 }
             ],
@@ -76,7 +76,7 @@ class SignupStepTwoRequest extends FormRequest
                     $demande = AgribusinessSign::where('phone_pca', $value)->get();
 
                     if ($result || ($demande->count() > 0)) {
-                        $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système.');
+                        $fail('Le numéro saisit (' . $value . ') existe déjà dans le système.');
                     }
                 },
             ],
@@ -92,7 +92,7 @@ class SignupStepTwoRequest extends FormRequest
                     $agribusinesses = AgribusinessSign::where('email', $value)->get()->first();
                     $user = User::where('email', '=', $value)->get()->first();
                     if (!is_null($agribusinesses) || !is_null($user)) {
-                        $fail('L\'email saisit (' . $value . ') existe déjà dans notre système.');
+                        $fail('L\'email saisit (' . $value . ') existe déjà dans le système.');
                     }
                 },
                 'max:50'
@@ -120,7 +120,7 @@ class SignupStepTwoRequest extends FormRequest
                     $demande = Agribusiness::where('phone', $value)->get();
 
                     if ($result || ($demande->count() > 0)) {
-                        $fail('Le numéro saisit (' . $value . ') existe déjà dans notre système');
+                        $fail('Le numéro saisit (' . $value . ') existe déjà dans le système');
                     }
                 },
 
