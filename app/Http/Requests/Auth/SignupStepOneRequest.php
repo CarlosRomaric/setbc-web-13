@@ -31,7 +31,7 @@ class SignupStepOneRequest extends FormRequest
                 'string',
                 // 'regex:/^SC\d{6}$/',
                 'regex:/^(SC\d{6}|A\d{8})$/',
-                'unique:agribusinesses,reference',
+
                 function ($attribute, $value, $fail) {
                     $matriculeAgribusinessExist = Agribusiness::where('reference', $value)->first();
                     $matriculeAgribusinessSignExist = AgribusinessSign::where('matricule', $value)
@@ -40,9 +40,9 @@ class SignupStepOneRequest extends FormRequest
                                 ->from('agribusinesses'); // Correction du nom de la table
                         })
                         ->first();
-
+                    //dd($matriculeAgribusinessSignExist, $matriculeAgribusinessExist);
                     if ($matriculeAgribusinessSignExist || $matriculeAgribusinessExist) {
-                        $fail('le matricule(' . $value . ') saisi existe déjà dans notre système');
+                        $fail('Le matricule existe déjà dans notre système. Entrez un nouveau matricule');
                     }
                 }
             ],
