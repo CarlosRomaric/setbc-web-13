@@ -245,12 +245,13 @@
 
             @endcanany
             @canany(['DELEGUE LISTE', 'DELEGUE AJOUT', 'DELEGUE EDITION', 'DELEGUE SUPPRESSION'])
-              @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR'])
+
+              @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])
                     ||
 
                     (
-                        (auth()->user()->type == 'COOPERATIVE' || auth()->user()->type == 'COOPERATIVE-SUPERVISEUR' || auth()->user()->type == 'ADG')
-                        && !str_starts_with(auth()->user()->reference ?? '', 'A')
+                         in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG']) &&
+                         !str_starts_with(auth()->user()->agribusiness->reference ?? '', 'A')
                     )
                 )
                     <a href="{{ route('backend.delegues.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ ( request()->is('delegues*') && request()->is('delegues/operation_delegue*')==false) ? ' bg-customPrimary-light' : '' }}">
@@ -313,12 +314,12 @@
             @endcanany
             @canany(['PISTEUR LISTE', 'PISTEUR AJOUT', 'PISTEUR EDITION', 'PISTEUR SUPPRESSION'])
 
-               @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR'])
+                @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])
                     ||
 
                     (
-                        (auth()->user()->type == 'COOPERATIVE' || auth()->user()->type == 'COOPERATIVE-SUPERVISEUR' || auth()->user()->type == 'ADG')
-                        && !str_starts_with(auth()->user()->reference ?? '', 'SC')
+                         in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG']) &&
+                         !str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC')
                     )
                 )
 
