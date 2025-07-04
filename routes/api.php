@@ -173,6 +173,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('transactions-sidore/sacs', [TransactionHistoryController::class, 'sacs']);
 
 
+    Route::get('agribusinesses', [AgribusinessController::class, 'index']);
     Route::post('update-pos-id', [AgribusinessController::class, 'updatePosId']);
     Route::post('create-coop', [AgribusinessController::class, 'createAgribusiness']);
 
