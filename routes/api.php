@@ -30,7 +30,7 @@ use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\SimboxController;
 use App\Http\Controllers\API\StatsController;
 use App\Http\Controllers\API\WebhookController;
-use App\Http\Controllers\Api\MobileStatisticsController;
+use App\Http\Controllers\API\MobileStatisticsController;
 use Illuminate\Http\Request;
 //use Mail;
 
