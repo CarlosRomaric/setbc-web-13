@@ -18,9 +18,14 @@ class MobileStatisticsController extends Controller
     public function index(Request $request)
     {
         $period = $request->get('period', 'today');
+        [$startDate, $endDate] = $this->getDateRange($period);
         
         $data = [
             'period' => $period,
+            'date_range' => [
+                'start' => $startDate->format('Y-m-d H:i:s'),
+                'end' => $endDate->format('Y-m-d H:i:s')
+            ],
             'purchases' => $this->getPurchaseStats($period),
             'cooperatives' => $this->getCooperativeStats($period),
             'farmers' => $this->getFarmerStats($period),
@@ -41,17 +46,20 @@ class MobileStatisticsController extends Controller
         
         switch ($period) {
             case 'today':
-                return [$now->startOfDay(), $now->endOfDay()];
+                return [$now->copy()->startOfDay(), $now->copy()->endOfDay()];
             case 'yesterday':
-                return [$now->subDay()->startOfDay(), $now->subDay()->endOfDay()];
+                $yesterday = $now->copy()->subDay();
+                return [$yesterday->startOfDay(), $yesterday->endOfDay()];
             case 'last_week':
-                return [$now->subWeek()->startOfWeek(), $now->subWeek()->endOfWeek()];
+                $lastWeek = $now->copy()->subWeek();
+                return [$lastWeek->startOfWeek(), $lastWeek->endOfWeek()];
             case 'last_month':
-                return [$now->subMonth()->startOfMonth(), $now->subMonth()->endOfMonth()];
+                $lastMonth = $now->copy()->subMonth();
+                return [$lastMonth->startOfMonth(), $lastMonth->endOfMonth()];
             case 'year_to_date':
-                return [$now->startOfYear(), $now->endOfDay()];
+                return [$now->copy()->startOfYear(), $now->copy()->endOfDay()];
             default:
-                return [$now->startOfDay(), $now->endOfDay()];
+                return [$now->copy()->startOfDay(), $now->copy()->endOfDay()];
         }
     }
 
