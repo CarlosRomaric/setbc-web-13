@@ -30,6 +30,7 @@ use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\SimboxController;
 use App\Http\Controllers\API\StatsController;
 use App\Http\Controllers\API\WebhookController;
+use App\Http\Controllers\Api\MobileStatisticsController;
 use Illuminate\Http\Request;
 //use Mail;
 
@@ -195,4 +196,6 @@ Route::prefix('v1/')->group(function () {
             'date-time-app' => $request->header('date-time-app')
         ]);
     });
+
+    Route::get('mobile-statistics', [MobileStatisticsController::class, 'index']);
 });
