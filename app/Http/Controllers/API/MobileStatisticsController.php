@@ -49,13 +49,15 @@ class MobileStatisticsController extends Controller
                 return [$now->copy()->startOfDay(), $now->copy()->endOfDay()];
             case 'yesterday':
                 $yesterday = $now->copy()->subDay();
-                return [$yesterday->startOfDay(), $yesterday->endOfDay()];
+                return [$yesterday->copy()->startOfDay(), $yesterday->copy()->endOfDay()];
             case 'last_week':
-                $lastWeek = $now->copy()->subWeek();
-                return [$lastWeek->startOfWeek(), $lastWeek->endOfWeek()];
+                $lastWeekStart = $now->copy()->subWeek()->startOfWeek();
+                $lastWeekEnd = $now->copy()->subWeek()->endOfWeek();
+                return [$lastWeekStart, $lastWeekEnd];
             case 'last_month':
-                $lastMonth = $now->copy()->subMonth();
-                return [$lastMonth->startOfMonth(), $lastMonth->endOfMonth()];
+                $lastMonthStart = $now->copy()->subMonth()->startOfMonth();
+                $lastMonthEnd = $now->copy()->subMonth()->endOfMonth();
+                return [$lastMonthStart, $lastMonthEnd];
             case 'year_to_date':
                 return [$now->copy()->startOfYear(), $now->copy()->endOfDay()];
             default:
