@@ -149,12 +149,12 @@ class MobileStatisticsController extends Controller
             ->whereBetween('purchases.created_at', [$startDate, $endDate])
             ->select(
                 'agribusinesses.id',
-                'agribusinesses.agribusiness_name',
+                'agribusinesses.name',
                 'delegations.delegation_name',
                 DB::raw('SUM(purchase_items.amount) as total_amount'),
                 DB::raw('COUNT(DISTINCT purchases.farmer_id) as unique_farmers_count')
             )
-            ->groupBy('agribusinesses.id', 'agribusinesses.agribusiness_name', 'delegations.delegation_name')
+            ->groupBy('agribusinesses.id', 'agribusinesses.name', 'delegations.delegation_name')
             ->orderBy('total_amount', 'desc')
             ->limit(10)
             ->get();
@@ -171,7 +171,7 @@ class MobileStatisticsController extends Controller
                 ->get();
 
             $result[] = [
-                'cooperative_name' => $cooperative->agribusiness_name,
+                'cooperative_name' => $cooperative->name,
                 'delegation_regional' => $cooperative->delegation_name,
                 'total_amount' => $cooperative->total_amount,
                 'unique_farmers_count' => $cooperative->unique_farmers_count,
