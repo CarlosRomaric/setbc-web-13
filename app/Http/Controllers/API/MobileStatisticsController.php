@@ -70,7 +70,7 @@ class MobileStatisticsController extends Controller
     {
         [$startDate, $endDate] = $this->getDateRange($period);
         
-        $uniqueCooperatives = Purchase::whereBetween('created_at', [$startDate, $endDate])
+        $uniqueCooperatives = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
             ->distinct()
