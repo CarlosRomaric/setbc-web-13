@@ -311,7 +311,7 @@ class FarmerTable extends DataTableComponent
     {
         if (auth()->user()->type == "DELEGATION") {
             return Farmer::query()
-                ->with('purchases')
+                ->with('purchases', "agribusiness")
                 ->whereHas('purchases', function ($query) {
                     $query->whereHas('user', function ($query) {
                         $query->whereHas('agribusiness', function ($query) {
@@ -339,7 +339,7 @@ class FarmerTable extends DataTableComponent
         if (auth()->user()->isDeveloper()) {
             $searchTerm = $this->getFilter('search');
             return Farmer::query()
-
+                ->with("agribusiness")
                 ->when($searchTerm, function ($query, $search) {
                     $query->where('identifier', 'like', '%' . $search . '%')
                         ->orWhere('phone', 'like', '%' . $search . '%')
@@ -362,11 +362,12 @@ class FarmerTable extends DataTableComponent
 
             $users_id = User::where('type', 'DELEGUE')->get()->pluck('id');
 
-            return Farmer::whereHas('purchases', function ($query) use ($users_id) {
-                $query->whereHas('user', function ($query) use ($users_id) {
-                    $query->whereIn('id', $users_id);
-                });
-            })
+            return Farmer::with('agribusiness')
+                ->whereHas('purchases', function ($query) use ($users_id) {
+                    $query->whereHas('user', function ($query) use ($users_id) {
+                        $query->whereIn('id', $users_id);
+                    });
+                })
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('identifier', 'like', '%' . $search . '%')
                         ->orWhere('phone', 'like', '%' . $search . '%')
