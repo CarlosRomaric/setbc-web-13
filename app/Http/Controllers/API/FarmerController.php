@@ -115,8 +115,8 @@ class FarmerController extends Controller
             'farmers.*.identifier' => 'required|string',
             'farmers.*.lastname' => 'required|string',
             'farmers.*.firstname' => 'required|string',
-            'farmers.*.phone' => 'required|string',
-            'farmers.*.other_phone' => 'nullable|string',
+            'farmers.*.phone' => 'required|string|min:10|max:10',
+            'farmers.*.other_phone' => 'nullable|string|min:10|max:10',
             'farmers.*.residence' => 'required|string',
             'user_id' => 'required|exists:users,id',
         ]);

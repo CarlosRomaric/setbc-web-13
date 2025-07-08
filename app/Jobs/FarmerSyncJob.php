@@ -62,6 +62,7 @@ class FarmerSyncJob implements ShouldQueue
                 if (!$delegation) {
                     $delegation = '';
                 }
+
                 if ($existingFarmers->has($key)) {
                     $farmer = $existingFarmers[$key];
                     $toUpdate[] = [
