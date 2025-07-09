@@ -360,20 +360,9 @@ class FarmerTable extends DataTableComponent
         if (auth()->user()->isAdmin()) {
 
 
-            $users_id = User::where('type', 'DELEGUE')->pluck('id')->toArray();
-
-            return Farmer::whereHas('purchases', function ($query) use ($users_id) {
-                $query->whereHas('user', function ($query) use ($users_id) {
-                    // Chunk the user IDs to avoid SQL Server parameter limit
-                    if (count($users_id) > 2000) {
-                        $query->where(function ($q) use ($users_id) {
-                            foreach (array_chunk($users_id, 2000) as $chunk) {
-                                $q->orWhereIn('id', $chunk);
-                            }
-                        });
-                    } else {
-                        $query->whereIn('id', $users_id);
-                    }
+            return Farmer::whereHas('purchases', function ($query) {
+                $query->whereHas('user', function ($query) {
+                    $query->where('type', 'DELEGUE');
                 });
             })
                 ->when($this->getFilter('search'), function ($query, $search) {
