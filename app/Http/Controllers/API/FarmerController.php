@@ -139,6 +139,8 @@ class FarmerController extends Controller
             ], 400);
         }
 
+        //dd($request->input('farmers'), $user);
+
         FarmerSyncJob::dispatch($request->input('farmers'), $user);
 
         return response()->json([

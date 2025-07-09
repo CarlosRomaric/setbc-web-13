@@ -179,61 +179,71 @@ class BuyerTable extends DataTableComponent
     {
         $this->delegation_id = session()->get('delegation_id');
 
-        $isAdminOrSpecialRole = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent();
-        $isDelegationIdEmpty = is_null($this->delegation_id) || $this->delegation_id == "";
-
         $query = Agribusiness::query()
             ->orderByDesc('created_at')
-            ->where('reference', 'like', 'A%') // 🔥 Toujours filtrer par "SC" en premier
+            ->where('reference', 'like', 'A%')
             ->with(['delegation', 'users']);
 
-        if ($isAdminOrSpecialRole && $isDelegationIdEmpty) {
-            $query->when($this->getFilter('search'), function ($query, $search) {
-                $query->where(function ($query) use ($search) {
-                    $query->where('reference', 'like', 'A' . $search . '%') // ✅ Garde "SC" comme préfixe
-                        ->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
-                        ->orWhere('name', 'like', $search . '%')
-                        ->orWhere('sigle', 'like', $search . '%')
-                        ->orWhere('city', 'like', $search . '%')
-                        ->orWhere('departement', 'like', $search . '%')
-                        ->orWhere('address', 'like', $search . '%')
-                        ->orWhere('sms_amount', 'like', $search . '%')
-                        ->orWhereHas('delegation', function ($q) use ($search) {
-                            $q->where('delegation_name', 'like', $search . '%');
-                        });
-                });
-            })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+        if ($this->shouldShowAllDelegations()) {
+            $this->applySearchFilters($query);
+            $this->applyDateFilters($query);
         } else {
-            if (is_null($this->delegation_id)) {
-                $this->delegation_id = auth()->user()->delegation->id;
-            }
-
-            $query->where('delegation_id', '=', $this->delegation_id)
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where(function ($query) use ($search) {
-                        $query->where('reference', 'like', 'A' . $search . '%') // ✅ Ici aussi
-                            ->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
-                            ->orWhere('name', 'like', $search . '%')
-                            ->orWhere('sigle', 'like', $search . '%')
-                            ->orWhere('city', 'like', $search . '%')
-                            ->orWhere('departement', 'like', $search . '%')
-                            ->orWhere('address', 'like', $search . '%')
-                            ->orWhere('sms_amount', 'like', $search . '%')
-                            ->orWhereHas('delegation', function ($q) use ($search) {
-                                $q->where('delegation_name', 'like', $search . '%');
-                            });
-                    });
-                })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
+            $this->ensureDelegationIdIsSet();
+            $query->where('delegation_id', $this->delegation_id);
+            $this->applySearchFilters($query);
+            $this->applyDateFilters($query);
         }
 
         return $query;
+    }
+
+    protected function shouldShowAllDelegations(): bool
+    {
+        $user = auth()->user();
+        return ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent())
+            && empty($this->delegation_id);
+    }
+
+    protected function ensureDelegationIdIsSet(): void
+    {
+        if (empty($this->delegation_id)) {
+            $this->delegation_id = auth()->user()->delegation->id;
+        }
+    }
+
+    protected function applySearchFilters(Builder $query): void
+    {
+        $query->when($this->getFilter('search'), function (Builder $query, $search) {
+            $query->where(function (Builder $query) use ($search) {
+                // 1. Recherche exacte si l'utilisateur tape "A..."
+                if (str_starts_with($search, 'A')) {
+                    $query->where('reference', 'like', $search . '%');
+                }
+                // 2. Recherche standard avec préfixe SC
+                else {
+                    $query->where('reference', 'like', 'A' . $search . '%');
+                }
+
+                // Recherche sur les autres champs
+                $query->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
+                    ->orWhere('name', 'like', '%' . $search . '%')
+                    ->orWhere('sigle', 'like', '%' . $search . '%')
+                    ->orWhere('city', 'like', '%' . $search . '%')
+                    ->orWhere('departement', 'like', '%' . $search . '%')
+                    ->orWhere('address', 'like', '%' . $search . '%')
+                    ->orWhere('sms_amount', 'like', '%' . $search . '%')
+                    ->orWhereHas('delegation', function (Builder $q) use ($search) {
+                        $q->where('delegation_name', 'like', '%' . $search . '%');
+                    });
+            });
+        });
+    }
+    protected function applyDateFilters(Builder $query): void
+    {
+        $query->when($this->getFilter('start_date'), function (Builder $query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })->when($this->getFilter('end_date'), function (Builder $query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
     }
 }

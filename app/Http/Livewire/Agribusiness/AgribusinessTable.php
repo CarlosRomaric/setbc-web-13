@@ -154,7 +154,7 @@ class AgribusinessTable extends DataTableComponent
                 })
         ];
     }
-
+    /*
     public function query(): Builder
     {
         $this->delegation_id = session()->get('delegation_id');
@@ -215,5 +215,78 @@ class AgribusinessTable extends DataTableComponent
         }
 
         return $query;
+    }
+    */
+
+    public function query(): Builder
+    {
+        $this->delegation_id = session()->get('delegation_id');
+
+        $query = Agribusiness::query()
+            ->orderByDesc('created_at')
+            ->where('reference', 'like', 'SC%')
+            ->with(['delegation', 'users']);
+
+        if ($this->shouldShowAllDelegations()) {
+            $this->applySearchFilters($query);
+            $this->applyDateFilters($query);
+        } else {
+            $this->ensureDelegationIdIsSet();
+            $query->where('delegation_id', $this->delegation_id);
+            $this->applySearchFilters($query);
+            $this->applyDateFilters($query);
+        }
+
+        return $query;
+    }
+
+    protected function shouldShowAllDelegations(): bool
+    {
+        $user = auth()->user();
+        return ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent())
+            && empty($this->delegation_id);
+    }
+
+    protected function ensureDelegationIdIsSet(): void
+    {
+        if (empty($this->delegation_id)) {
+            $this->delegation_id = auth()->user()->delegation->id;
+        }
+    }
+
+    protected function applySearchFilters(Builder $query): void
+    {
+        $query->when($this->getFilter('search'), function (Builder $query, $search) {
+            $query->where(function (Builder $query) use ($search) {
+                // 1. Recherche exacte si l'utilisateur tape "SC..."
+                if (str_starts_with($search, 'SC')) {
+                    $query->where('reference', 'like', $search . '%');
+                }
+                // 2. Recherche standard avec préfixe SC
+                else {
+                    $query->where('reference', 'like', 'SC' . $search . '%');
+                }
+
+                // Recherche sur les autres champs
+                $query->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
+                    ->orWhere('name', 'like', '%' . $search . '%')
+                    ->orWhere('sigle', 'like', '%' . $search . '%')
+                    ->orWhere('city', 'like', '%' . $search . '%')
+                    ->orWhere('departement', 'like', '%' . $search . '%')
+                    ->orWhere('address', 'like', '%' . $search . '%')
+                    ->orWhere('sms_amount', 'like', '%' . $search . '%')
+                    ->orWhereHas('delegation', function (Builder $q) use ($search) {
+                        $q->where('delegation_name', 'like', '%' . $search . '%');
+                    });
+            });
+        });
+    }
+    protected function applyDateFilters(Builder $query): void
+    {
+        $query->when($this->getFilter('start_date'), function (Builder $query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })->when($this->getFilter('end_date'), function (Builder $query, $endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        });
     }
 }
