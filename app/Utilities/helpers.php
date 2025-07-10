@@ -163,7 +163,7 @@ if (!function_exists('format_amount')) {
      */
     function format_amount($amount)
     {
-        return number_format($amount, 0, '.', ' ');
+        return number_format((int)$amount, 0, '.', ' ');
         //return number_format((float) $amount, 0, '.', ' ');
     }
 }

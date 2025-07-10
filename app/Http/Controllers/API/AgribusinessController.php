@@ -226,4 +226,16 @@ class AgribusinessController extends Controller
 			'message' => "Le numero de cette Coopérative a bien été modifié",
 		], 200);
 	}
+
+	public function index()
+	{
+		$agribusinesses = Agribusiness::select('name', 'reference', 'sigle')
+			->where('status', 1)
+			->get();
+
+		return response()->json([
+			'success' => true,
+			'data' => $agribusinesses
+		], 200);
+	}
 }

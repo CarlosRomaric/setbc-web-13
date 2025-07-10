@@ -360,14 +360,12 @@ class FarmerTable extends DataTableComponent
         if (auth()->user()->isAdmin()) {
 
 
-            $users_id = User::where('type', 'DELEGUE')->get()->pluck('id');
 
-            return Farmer::with('agribusiness')
-                ->whereHas('purchases', function ($query) use ($users_id) {
-                    $query->whereHas('user', function ($query) use ($users_id) {
-                        $query->whereIn('id', $users_id);
-                    });
-                })
+            return Farmer::whereHas('purchases', function ($query) {
+                $query->whereHas('user', function ($query) {
+                    $query->where('type', 'DELEGUE');
+                });
+            })
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where('identifier', 'like', '%' . $search . '%')
                         ->orWhere('phone', 'like', '%' . $search . '%')

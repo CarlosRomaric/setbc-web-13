@@ -30,6 +30,7 @@ use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\SimboxController;
 use App\Http\Controllers\API\StatsController;
 use App\Http\Controllers\API\WebhookController;
+use App\Http\Controllers\API\MobileStatisticsController;
 use Illuminate\Http\Request;
 //use Mail;
 
@@ -174,6 +175,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('transactions-sidore/sacs', [TransactionHistoryController::class, 'sacs']);
 
 
+    Route::get('agribusinesses', [AgribusinessController::class, 'index']);
     Route::post('update-pos-id', [AgribusinessController::class, 'updatePosId']);
     Route::post('create-coop', [AgribusinessController::class, 'createAgribusiness']);
 
@@ -195,4 +197,6 @@ Route::prefix('v1/')->group(function () {
             'date-time-app' => $request->header('date-time-app')
         ]);
     });
+
+    Route::get('mobile-statistics', [MobileStatisticsController::class, 'index']);
 });
