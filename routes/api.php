@@ -103,6 +103,7 @@ Route::prefix('v1/')->group(function () {
     Route::get('farmers-archive', [FarmerArchiveController::class, 'index']);
     Route::get('farmers-hash', [FarmerHashController::class, 'index']);
     Route::get('farmer/{identifier}', [FarmerController::class, 'findByIdentifier']);
+    Route::post('farmers-synchronisation', [FarmerController::class, 'syncFarmer']);
     //Route::post('update-phone-farmer', [FarmerController::class, 'updatePhoneFarmer']);
     Route::post('/webhook', [WebhookController::class, 'index']);
 

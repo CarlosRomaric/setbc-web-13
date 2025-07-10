@@ -277,6 +277,10 @@
                 Route::get('/', [FarmerKoController::class, 'index'])->name('farmers-ko.index');
             });
 
+            Route::prefix('producteurs-pre-enregistrer')->group(function () {
+                Route::get('/', [FarmerController::class, 'farmerPreRegister'])->name('farmers-pre-register.index');
+            });
+
             Route::prefix('producteurs-importation')->group(function () {
                 Route::get('/', [FarmerImportController::class, 'index'])->name('farmers-import.index');
                 Route::post('/create', [FarmerImportController::class, 'create'])->name('farmers-import.create');

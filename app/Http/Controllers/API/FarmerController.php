@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers\API;
 
-use App\Http\Controllers\Controller;
-use App\Http\Resources\FarmerResource;
+use App\Models\User;
 use App\Models\Farmer;
+use App\Jobs\FarmerSyncJob;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Http\Controllers\Controller;
+use Illuminate\Support\Facades\Auth;
+use App\Http\Resources\FarmerResource;
+use Illuminate\Support\Facades\Validator;
 
 class FarmerController extends Controller
 {
@@ -25,7 +29,9 @@ class FarmerController extends Controller
             ->orderBy('lastname')
             ->orderBy('firstname')
             ->where(
-                'departement', '=', $request->user()->departement
+                'departement',
+                '=',
+                $request->user()->departement
             )
             ->where(DB::raw("substring(phone,1, 2)"), '!=', '99')
             ->paginate($request->get('perPage', 100));
@@ -41,11 +47,11 @@ class FarmerController extends Controller
     {
         $identifier = $request->input('identifier');
         $active = $request->input('active'); // Default to false if not provided
-    
+
         $farmer = Farmer::where('identifier', $identifier)->first();
-    
+
         if (!is_null($farmer)) {
-    
+
 
             if ($active == false) {
                 if (strpos($farmer->phone, '99') === 0) {
@@ -71,9 +77,6 @@ class FarmerController extends Controller
                     'message' => 'Farmer was activated'
                 ]);
             }
-    
-
-
         } else {
             return response()->json([
                 'code' => 404,
@@ -81,7 +84,7 @@ class FarmerController extends Controller
             ], 404);
         }
     }
-    
+
 
     public function findByIdentifier(Request $request, $identifier)
     {
@@ -89,7 +92,9 @@ class FarmerController extends Controller
             ->where('phone', '=', $identifier)
             ->orWhere('identifier', '=', $identifier)
             ->where(
-                'departement', '=', $request->user()->departement
+                'departement',
+                '=',
+                $request->user()->departement
             )
             ->where(DB::raw("substring(phone,1, 2)"), '!=', '99')
             ->first();
@@ -101,4 +106,46 @@ class FarmerController extends Controller
             ]);
     }
 
+
+    public function syncFarmer(Request $request)
+    {
+        // dd($request->all());
+        $validator = Validator::make($request->all(), [
+            'farmers' => 'required|array',
+            'farmers.*.identifier' => 'required|string',
+            'farmers.*.lastname' => 'required|string',
+            'farmers.*.firstname' => 'required|string',
+            'farmers.*.phone' => 'required|string|min:10|max:10',
+            'farmers.*.other_phone' => 'nullable|string|min:10|max:10',
+            'farmers.*.residence' => 'required|string',
+            'user_id' => 'required|exists:users,id',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status' => 'error',
+                'errors' => $validator->errors()
+            ], 422);
+        }
+
+        $user = User::where('id', $request->input('user_id'))
+            ->with('agribusiness')
+            ->first();
+        //dd($user->agribusiness_id, $user->departement, $user->agribusiness->delegation_id);
+        if (!$user->agribusiness_id || !$user->departement || !$user->agribusiness->delegation_id) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'User missing required information'
+            ], 400);
+        }
+
+        //dd($request->input('farmers'), $user);
+
+        FarmerSyncJob::dispatch($request->input('farmers'), $user);
+
+        return response()->json([
+            'status' => 'queued',
+            'message' => 'Synchronisation en arrière-plan. Les données seront traitées trèsbientôt.'
+        ]);
+    }
 }
