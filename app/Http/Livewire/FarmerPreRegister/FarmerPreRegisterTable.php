@@ -6,13 +6,14 @@ use Log;
 
 use App\Models\User;
 use App\Models\Farmer;
-use App\Actions\GetSelectedYear;
-use Dflydev\DotAccessData\Data;
 use Livewire\Component;
-use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Illuminate\Database\Eloquent\Builder;
+use App\Models\FarmerSync;
+use Dflydev\DotAccessData\Data;
+use App\Actions\GetSelectedYear;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
@@ -82,10 +83,18 @@ class FarmerPreRegisterTable extends DataTableComponent
                 })
                 ->sortable(),
 
-            Column::make('Délégué', 'lastname')
+            Column::make('Délégué')
                 ->format(function ($value, $column, $row) {
-                    $delegue = User::find($row->birth_place);
-                    return ($delegue) ? $delegue->firstname . ' ' . $delegue->lastname : '';
+                    if ($row->relationLoaded('lastSyncUser') && $row->lastSyncUser) {
+                        return $row->lastSyncUser->firstname . ' ' . $row->lastSyncUser->lastname;
+                    }
+
+                    // Solution de fallback
+                    $lastSync = FarmerSync::where('farmer_id', $row->id)
+                        ->orderBy('synced_at', 'desc')
+                        ->first();
+
+                    return $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A';
                 }),
 
             Column::make('Cooperative',)
@@ -105,107 +114,60 @@ class FarmerPreRegisterTable extends DataTableComponent
 
     public function query(): Builder
     {
+        $baseQuery = Farmer::where('kyc', '=', '-2')
+            ->with(['agribusiness', 'purchases.user', 'syncUsers'])
+            ->select('farmers.*')
+            // Jointure pour la recherche sur le nom de l'utilisateur
+            ->leftJoin('farmer_syncs', 'farmers.id', '=', 'farmer_syncs.farmer_id')
+            ->leftJoin('users', 'farmer_syncs.user_id', '=', 'users.id');
+
+        // Filtres par type d'utilisateur
         if (auth()->user()->type == "DELEGATION") {
-            return Farmer::where('kyc', '=', '-2')
-                ->query()
-                ->with('purchases', "agribusiness")
-                ->whereHas('purchases', function ($query) {
-                    $query->whereHas('user', function ($query) {
-                        $query->whereHas('agribusiness', function ($query) {
-                            $query->where('delegation_id', '=', auth()->user()->delegation_id);
-                        });
-                    });
-                })
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('identifier', 'like', '%' . $search . '%')
-                        ->orWhere('phone', 'like', '%' . $search . '%')
-                        ->orWhere(function ($query) use ($search) {
-                            $query->where('civility', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%')
-                                ->orWhere('lastname', 'like', '%' . $search . '%');
-                        });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
+            $baseQuery->whereHas('purchases.user.agribusiness', function ($query) {
+                $query->where('delegation_id', auth()->user()->delegation_id);
+            });
+        } elseif (auth()->user()->isAdmin()) {
+            $users_id = User::where('type', 'DELEGUE')->pluck('id');
+            $baseQuery->whereHas('purchases.user', function ($query) use ($users_id) {
+                $query->whereIn('id', $users_id);
+            });
+        } elseif (!auth()->user()->isDeveloper()) {
+            $agribusinessId = auth()->user()->agribusiness_id;
+            $baseQuery->whereHas('purchases.user', function ($query) use ($agribusinessId) {
+                $query->where('agribusiness_id', $agribusinessId);
+            });
         }
 
-        if (auth()->user()->isDeveloper()) {
-            $searchTerm = $this->getFilter('search');
-            return Farmer::where('kyc', '=', '-2')
-
-                ->with("agribusiness")
-                ->when($searchTerm, function ($query, $search) {
-                    $query->where('identifier', 'like', '%' . $search . '%')
-                        ->orWhere('phone', 'like', '%' . $search . '%')
-                        ->orWhere(function ($query) use ($search) {
-                            $query->where('civility', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%')
-                                ->orWhere('lastname', 'like', '%' . $search . '%');
-                        });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
-        }
-
-        if (auth()->user()->isAdmin()) {
-
-
-            $users_id = User::where('type', 'DELEGUE')->get()->pluck('id');
-
-            return Farmer::where('kyc', '=', '-2')
-                ->with('agribusiness')
-                ->whereHas('purchases', function ($query) use ($users_id) {
-                    $query->whereHas('user', function ($query) use ($users_id) {
-                        $query->whereIn('id', $users_id);
+        // Gestion de la recherche
+        return $baseQuery->when($this->getFilter('search'), function ($query, $search) {
+            $query->where(function ($q) use ($search) {
+                // Recherche sur les champs du farmer
+                $q->where('farmers.identifier', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.other_phone', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.civility', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                    // Recherche sur le nom de l'utilisateur qui a synchronisé
+                    ->orWhere(function ($q) use ($search) {
+                        $q->where('users.firstname', 'like', '%' . $search . '%')
+                            ->orWhere('users.lastname', 'like', '%' . $search . '%')
+                            ->orWhereRaw("CONCAT(users.firstname, ' ', users.lastname) like ?", ['%' . $search . '%']);
+                    })
+                    // Recherche sur le nom de l'agribusiness
+                    ->orWhereHas('agribusiness', function ($q) use ($search) {
+                        $q->where('name', 'like', '%' . $search . '%');
                     });
-                })
-                ->when($this->getFilter('search'), function ($query, $search) {
-                    $query->where('identifier', 'like', '%' . $search . '%')
-                        ->orWhere('phone', 'like', '%' . $search . '%')
-                        ->orWhere(function ($query) use ($search) {
-                            $query->where('civility', 'like', '%' . $search . '%')
-                                ->orWhere('firstname', 'like', '%' . $search . '%')
-                                ->orWhere('lastname', 'like', '%' . $search . '%');
-                        });
-                })
-                ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
-                })
-                ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
-                });
-        }
-
-        $agribusinessId = auth()->user()->agribusiness()->first()->id;
-
-        return Farmer::where('kyc', '=', '-2')
-            ->whereHas('purchases', function ($query) use ($agribusinessId) {
-                $query->whereHas('user', function ($query) use ($agribusinessId) {
-                    $query->where('agribusiness_id', $agribusinessId);
-                });
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where('identifier', 'like', '%' . $search . '%')
-                    ->orWhere('phone', 'like', '%' . $search . '%')
-                    ->orWhere(function ($query) use ($search) {
-                        $query->where('civility', 'like', '%' . $search . '%')
-                            ->orWhere('firstname', 'like', '%' . $search . '%')
-                            ->orWhere('lastname', 'like', '%' . $search . '%');
-                    });
-            })
+            });
+        })
             ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
+                $query->whereDate('farmers.created_at', '>=', $startDate);
             })
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+                $query->whereDate('farmers.created_at', '<=', $endDate);
+            })
+            // Éviter les doublons dus aux jointures
+            ->groupBy('farmers.id');
     }
 }

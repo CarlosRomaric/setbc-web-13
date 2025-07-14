@@ -121,7 +121,7 @@ class FarmerSyncJob implements ShouldQueue
             }
         }
 
-        DB::transaction(function () use ($toInsert, $toUpdate) {
+        DB::transaction(function () use ($toInsert, $toUpdate, $syncRecords) {
             if (!empty($toInsert)) {
                 DB::table('farmers')->insert($toInsert);
             }

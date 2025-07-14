@@ -517,14 +517,7 @@ class User extends Authenticatable
 
     public function syncedFarmers()
     {
-        return $this->belongsToMany(Farmer::class, 'farmer_syncs')
-            ->withPivot('action', 'synced_at')
-            ->withTimestamps();
-    }
-
-    public function syncUsers()
-    {
-        return $this->belongsToMany(User::class, 'farmer_syncs')
+        return $this->belongsToMany(Farmer::class, 'farmer_syncs', 'user_id', 'farmer_id')
             ->withPivot('action', 'synced_at')
             ->withTimestamps();
     }
