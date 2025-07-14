@@ -52,6 +52,7 @@ class FarmerSyncJob implements ShouldQueue
 
         $toInsert = [];
         $toUpdate = [];
+        $syncRecords = [];
 
         foreach ($this->farmers as $farmerData) {
             $key = $farmerData['identifier'] . '|' . $farmerData['phone'];
@@ -80,10 +81,18 @@ class FarmerSyncJob implements ShouldQueue
                         'updated_at' => now(),
 
                     ];
-                } else {
 
-                    $toInsert[] = [
+                    $syncRecords[] = [
                         'id' => Str::uuid(),
+                        'user_id' => $this->user->id,
+                        'farmer_id' => $farmer->id,
+                        'action' => 'updated',
+                        'synced_at' => now()
+                    ];
+                } else {
+                    $farmerId = Str::uuid();
+                    $toInsert[] = [
+                        'id' => $farmerId,
                         'identifier' => $farmerData['identifier'],
                         'lastname' => $farmerData['lastname'],
                         'firstname' => $farmerData['firstname'],
@@ -98,6 +107,14 @@ class FarmerSyncJob implements ShouldQueue
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
+
+                    $syncRecords[] = [
+                        'id' => Str::uuid(),
+                        'user_id' => $this->user->id,
+                        'farmer_id' => $farmerId,
+                        'action' => 'created',
+                        'synced_at' => now()
+                    ];
                 }
             } catch (\Exception $e) {
                 Log::error("Erreur sync farmer {$farmerData['identifier']} : " . $e->getMessage());
@@ -111,6 +128,10 @@ class FarmerSyncJob implements ShouldQueue
 
             foreach ($toUpdate as $data) {
                 Farmer::where('id', $data['id'])->update($data);
+            }
+
+            if (!empty($syncRecords)) {
+                DB::table('farmer_syncs')->insert($syncRecords);
             }
         });
     }
