@@ -15,6 +15,8 @@ class Kernel extends ConsoleKernel
     protected $commands = [
         \App\Console\Commands\ExpiringDepotVentes::class,
         \App\Console\Commands\ChangeStatusChargements::class,
+        \App\Console\Commands\GenerateSetbcCoopIds::class,
+        \App\Console\Commands\GenerateSetbcDelegueIds::class,
     ];
 
     /**
