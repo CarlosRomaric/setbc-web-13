@@ -111,7 +111,7 @@ class FarmerPreRegisterTable extends DataTableComponent
         ];
     }
 
-
+    /*
     public function query(): Builder
     {
         $baseQuery = Farmer::where('kyc', '=', '-2')
@@ -169,5 +169,69 @@ class FarmerPreRegisterTable extends DataTableComponent
             })
             // Éviter les doublons dus aux jointures
             ->groupBy('farmers.id');
+    }
+    */
+
+    public function query(): Builder
+    {
+        $baseQuery = Farmer::query()
+            ->where('kyc', -2)
+            ->with([
+                'agribusiness:id,name',
+                'purchases.user:id,firstname,lastname,agribusiness_id,delegation_id',
+                'syncUsers:id,firstname,lastname'
+            ])
+            ->select('farmers.*');
+
+        // Filtres par type d'utilisateur
+        switch (auth()->user()->type) {
+            case 'DELEGATION':
+                $baseQuery->whereHas('purchases.user.agribusiness', function ($query) {
+                    $query->where('delegation_id', auth()->user()->delegation_id);
+                });
+                break;
+
+            case 'ADMIN':
+                $users_id = User::where('type', 'DELEGUE')->pluck('id');
+                $baseQuery->whereHas('purchases.user', function ($query) use ($users_id) {
+                    $query->whereIn('id', $users_id);
+                });
+                break;
+
+            default:
+                if (!auth()->user()->isDeveloper()) {
+                    $baseQuery->whereHas('purchases.user', function ($query) {
+                        $query->where('agribusiness_id', auth()->user()->agribusiness_id);
+                    });
+                }
+        }
+
+        // Gestion de la recherche
+        return $baseQuery->when($this->getFilter('search'), function ($query, $search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('farmers.identifier', 'like', "%{$search}%")
+                    ->orWhere('farmers.phone', 'like', "%{$search}%")
+                    ->orWhere('farmers.other_phone', 'like', "%{$search}%")
+                    ->orWhere('farmers.civility', 'like', "%{$search}%")
+                    ->orWhere('farmers.firstname', 'like', "%{$search}%")
+                    ->orWhere('farmers.lastname', 'like', "%{$search}%")
+                    ->orWhere('farmers.residence', 'like', "%{$search}%")
+                    ->orWhereHas('syncUsers', function ($q) use ($search) {
+                        $q->where('firstname', 'like', "%{$search}%")
+                            ->orWhere('lastname', 'like', "%{$search}%")
+                            ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ["%{$search}%"]);
+                    })
+                    ->orWhereHas('agribusiness', function ($q) use ($search) {
+                        $q->where('name', 'like', "%{$search}%");
+                    });
+            });
+        })
+            ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('farmers.created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('farmers.created_at', '<=', $endDate);
+            })
+            ->distinct('farmers.id');
     }
 }
