@@ -1755,8 +1755,12 @@ class StatsController extends Controller
         //[$startDate, $endDate] = $this->getDateRange($period);
 
         $uniqueFarmers = Purchase::whereBetween('created_at', [$startDate, $endDate])
-            ->distinct()
-            ->count('farmer_id');
+            ->when(config('database.default') === 'sqlsrv', function ($q) {
+                $q->select('farmer_id')->groupBy('farmer_id');
+            }, function ($q) {
+                $q->distinct('farmer_id');
+            })
+            ->count();
 
         //dd($uniqueFarmers, $startDate, $endDate);
 
