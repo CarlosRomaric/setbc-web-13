@@ -513,4 +513,12 @@ class User extends Authenticatable
 
         return json_decode($resp);
     }
+
+
+    public function syncedFarmers()
+    {
+        return $this->belongsToMany(Farmer::class, 'farmer_syncs', 'user_id', 'farmer_id')
+            ->withPivot('action', 'synced_at')
+            ->withTimestamps();
+    }
 }

@@ -145,7 +145,7 @@ class FarmerController extends Controller
 
         return response()->json([
             'status' => 'queued',
-            'message' => 'Synchronisation en arrière-plan. Les données seront traitées trèsbientôt.'
+            'message' => 'Synchronisation en arrière-plan. Les données seront traitées très bientôt.'
         ]);
     }
 }

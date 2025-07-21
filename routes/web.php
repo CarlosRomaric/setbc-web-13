@@ -65,6 +65,7 @@
     Route::post('signup-step-2', [LoginController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
 
     Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
+    Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers']);
     Route::get('/calculate-purchase-amount/{month}/{year}', [PurchaseController::class, 'calculatePurchaseAmount']);
     Route::get('/calculate-purchase-weight-by-delegation',  [PurchaseController::class, 'calculatePurchaseWeightByDelegation']);
 

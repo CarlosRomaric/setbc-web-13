@@ -159,6 +159,7 @@ class PaiementDepotVente extends ModalComponent
                     $purchase->amount_push = str_replace(' ', '', $this->cardAmount);
                     $purchase->cash_amount = str_replace(' ', '', $this->cashAmount);
                     $purchase->status = "PAYE";
+                    $purchase->reference = $this->result['data']['transactionId'];
 
                     $purchase->save();
                     $this->alert('success', 'Rechargement effectué avec succès');

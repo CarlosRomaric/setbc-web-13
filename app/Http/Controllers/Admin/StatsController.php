@@ -1741,4 +1741,27 @@ class StatsController extends Controller
         // Return the result formatted in kilograms
         return response()->json(['result' => number_format($paiementOfflineWeight / 1000, 3)]);
     }
+
+
+    public function countImpactedFarmers()
+    {
+        $this->year = (new GetSelectedYear())->run();
+
+        $year = Year::find($this->year->id);
+        $startDate = $year->year_start_at;
+        //$endDate = $year->year_end_at;
+        $endDate = date('Y-m-d');
+
+        //[$startDate, $endDate] = $this->getDateRange($period);
+
+        $uniqueFarmers = Purchase::whereBetween('created_at', [$startDate, $endDate])
+            ->distinct()
+            ->count('farmer_id');
+
+        //dd($uniqueFarmers, $startDate, $endDate);
+
+        return response()->json([
+            'unique_transacted' => $uniqueFarmers
+        ]);
+    }
 }

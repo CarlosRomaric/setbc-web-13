@@ -94,7 +94,8 @@ class Farmer extends Model
         return $this->purchase()->with('purchaseItems')->get()
             ->reduce(function ($total, $item) {
                 return $total + ($item->purchaseItems->reduce(function ($t, $data) {
-                    return $t + $data->amount; }, 0));
+                    return $t + $data->amount;
+                }, 0));
             }, 0);
     }
 
@@ -157,4 +158,15 @@ class Farmer extends Model
         return $this->hasMany(Depotvente::class);
     }
 
+    public function syncUsers()
+    {
+        return $this->belongsToMany(User::class, 'farmer_syncs', 'farmer_id', 'user_id')
+            ->withPivot(['action', 'synced_at'])
+            ->orderByPivot('synced_at', 'desc');
+    }
+
+    public function lastSyncUser()
+    {
+        return $this->syncUsers()->first();
+    }
 }

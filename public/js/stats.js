@@ -39,7 +39,7 @@ $(document).ready(function() {
         }
     });
 
-     // 
+     //
      $('.loading-message-bags-purchase-year-active').html('<button class="class="custom-loader""></button>Chargement en cours...');
 
      // Faire la requête AJAX
@@ -50,7 +50,7 @@ $(document).ready(function() {
          success: function(data) {
              // Mettre à jour le conteneur du résultat avec les données reçues
              $('.result-bags-container-purchase-year-active').html(data.result);
- 
+
              // Masquer le message de chargement
              $('.loading-message-bags-purchase-year-active').hide();
          },
@@ -59,7 +59,7 @@ $(document).ready(function() {
          }
      });
 
-    
+
 
     $('.loading-messages-total-purchases').html('Chargement en cours...');
 
@@ -118,7 +118,7 @@ $(document).ready(function() {
     });
 
     $('#loading-messages-achat-attentude').html('Chargement en cours ...');
-   
+
     $.ajax({
         url: '/calculate-achat-attendue',
         method: 'GET',
@@ -232,6 +232,21 @@ $(document).ready(function() {
             success: function(data){
                 $('.loading-message-offline').html(data.result + '<small>  T</small>');
             }
+    });
+
+
+    $('.loading-messages-impacted-farmers').html('Chargement en Cours ...')
+    $.ajax({
+            url:'/calculate-impacted-farmers',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-impacted-farmers').html(data.unique_transacted);
+                 // Cache ou vide le message de chargement
+                $('.loading-messages-impacted-farmers').hide();
+            },
+
+
     });
 
 });

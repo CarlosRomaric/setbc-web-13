@@ -25,7 +25,9 @@ class CreateDelegueSave extends ModalComponent
             'delegue_save.reference' => [
                 'required',
                 'string',
+                'max:8',
                 function ($attribute, $value, $fail) {
+
                     $matriculeDelegate = User::where('reference', $value)
                         ->exists();
                     $matriculeDelegateSave = DelegueSave::where('reference', $value)
@@ -73,6 +75,13 @@ class CreateDelegueSave extends ModalComponent
         ];
     }
 
+    public function messages()
+    {
+        return [
+            'delegue_save.reference.max' => 'Le matricule doit contenir 8 caractères obligatoire.',
+        ];
+    }
+
 
 
     public function mount()
@@ -86,7 +95,21 @@ class CreateDelegueSave extends ModalComponent
 
         $this->validate();
 
+        // Récupération de l'agribusiness de l'utilisateur
+        $userAgribusiness = auth()->user()->agribusiness;
+        $userAgribusinessRef = $userAgribusiness->reference ?? null;
+
         $this->agribusiness_id = auth()->user()->agribusiness_id;
+
+
+        if (str_starts_with($userAgribusinessRef, 'SC')) {
+            $this->delegue_save->reference = 'AX' . substr($this->delegue_save->reference, 2);
+        } elseif (str_starts_with($userAgribusinessRef, 'A')) {
+            $this->delegue_save->reference = 'PA' . substr($this->delegue_save->reference, 2);
+            // Limitation à 10 caractères
+            $this->delegue_save->reference = substr($this->delegue_save->reference, 0, 10);
+        }
+
         $this->delegue_save->user_id = auth()->user()->id;
         $this->delegue_save->phone = str_replace(' ', '', $this->delegue_save->phone);
 
