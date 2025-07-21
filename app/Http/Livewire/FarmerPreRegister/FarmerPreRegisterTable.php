@@ -175,7 +175,19 @@ class FarmerPreRegisterTable extends DataTableComponent
     public function query(): Builder
     {
         $baseQuery = Farmer::query()
-            ->where('kyc', -2)
+            // Solution universelle pour la comparaison kyc = -2 avec gestion des NULL
+            ->where(function ($query) {
+                if (config('database.default') === 'sqlsrv') {
+                    // Syntaxe SQL Server
+                    $query->whereRaw('TRY_CONVERT(INT, kyc) = ?', [-2])
+                        ->orWhereNull('kyc');
+                } else {
+                    // Syntaxe MySQL
+                    $query->where('kyc', -2)
+                        ->orWhereNull('kyc');
+                }
+            })
+            // Chargement optimisé des relations (compatible les deux SGBD)
             ->with([
                 'agribusiness:id,name',
                 'purchases.user:id,firstname,lastname,agribusiness_id,delegation_id',
@@ -183,30 +195,24 @@ class FarmerPreRegisterTable extends DataTableComponent
             ])
             ->select('farmers.*');
 
-        // Filtres par type d'utilisateur
-        switch (auth()->user()->type) {
-            case 'DELEGATION':
-                $baseQuery->whereHas('purchases.user.agribusiness', function ($query) {
-                    $query->where('delegation_id', auth()->user()->delegation_id);
-                });
-                break;
-
-            case 'ADMIN':
-                $users_id = User::where('type', 'DELEGUE')->pluck('id');
-                $baseQuery->whereHas('purchases.user', function ($query) use ($users_id) {
-                    $query->whereIn('id', $users_id);
-                });
-                break;
-
-            default:
-                if (!auth()->user()->isDeveloper()) {
-                    $baseQuery->whereHas('purchases.user', function ($query) {
-                        $query->where('agribusiness_id', auth()->user()->agribusiness_id);
-                    });
-                }
+        // Filtres par type d'utilisateur (compatible les deux SGBD)
+        $userType = auth()->user()->type;
+        if ($userType === "DELEGATION") {
+            $baseQuery->whereHas('purchases.user.agribusiness', function ($query) {
+                $query->where('delegation_id', auth()->user()->delegation_id);
+            });
+        } elseif (auth()->user()->isAdmin()) {
+            $users_id = User::where('type', 'DELEGUE')->pluck('id');
+            $baseQuery->whereHas('purchases.user', function ($query) use ($users_id) {
+                $query->whereIn('id', $users_id);
+            });
+        } elseif (!auth()->user()->isDeveloper()) {
+            $baseQuery->whereHas('purchases.user', function ($query) {
+                $query->where('agribusiness_id', auth()->user()->agribusiness_id);
+            });
         }
 
-        // Gestion de la recherche
+        // Gestion de la recherche multi-SGBD
         return $baseQuery->when($this->getFilter('search'), function ($query, $search) {
             $query->where(function ($q) use ($search) {
                 $q->where('farmers.identifier', 'like', "%{$search}%")
@@ -217,9 +223,15 @@ class FarmerPreRegisterTable extends DataTableComponent
                     ->orWhere('farmers.lastname', 'like', "%{$search}%")
                     ->orWhere('farmers.residence', 'like', "%{$search}%")
                     ->orWhereHas('syncUsers', function ($q) use ($search) {
-                        $q->where('firstname', 'like', "%{$search}%")
-                            ->orWhere('lastname', 'like', "%{$search}%")
-                            ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ["%{$search}%"]);
+                        if (config('database.default') === 'sqlsrv') {
+                            $q->where('firstname', 'like', "%{$search}%")
+                                ->orWhere('lastname', 'like', "%{$search}%")
+                                ->orWhereRaw("firstname + ' ' + lastname LIKE ?", ["%{$search}%"]);
+                        } else {
+                            $q->where('firstname', 'like', "%{$search}%")
+                                ->orWhere('lastname', 'like', "%{$search}%")
+                                ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ["%{$search}%"]);
+                        }
                     })
                     ->orWhereHas('agribusiness', function ($q) use ($search) {
                         $q->where('name', 'like', "%{$search}%");
@@ -232,6 +244,11 @@ class FarmerPreRegisterTable extends DataTableComponent
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('farmers.created_at', '<=', $endDate);
             })
-            ->distinct('farmers.id');
+            // Solution multi-SGBD pour éviter les doublons
+            ->when(config('database.default') === 'sqlsrv', function ($query) {
+                $query->groupBy('farmers.id');
+            }, function ($query) {
+                $query->distinct();
+            });
     }
 }
