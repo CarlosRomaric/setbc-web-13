@@ -153,7 +153,7 @@
 
                     <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
-                        <a class="flex" href="{{ route('backend.purchases.index') }}" style="width:100%">
+                        <a class="flex" href="{{ route('backend.farmers-pre-register.index') }}" style="width:100%">
                             <div class="fa-icon ">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#678635">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
