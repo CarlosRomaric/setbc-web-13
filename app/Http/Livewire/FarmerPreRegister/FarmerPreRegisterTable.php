@@ -56,20 +56,15 @@ class FarmerPreRegisterTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return $row->identifier;
                 }),
+
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
                     return view('backend.farmer.fullname', compact('row'));
                 }),
 
-
-            Column::make('Contact 1', 'phone')
+            Column::make('Contact', 'phone')
                 ->format(function ($value, $column, $row) {
-                    return ($row->phone) ? $row->phone : '';
-                }),
-
-            Column::make('Contact 2', 'other_phone')
-                ->format(function ($value, $column, $row) {
-                    return ($row->other_phone) ? $row->other_phone : '';
+                    return ($row->phone) ? implode(' ', str_split($row->phone, 2)) : '';
                 }),
 
             Column::make('Délégation')
@@ -105,11 +100,29 @@ class FarmerPreRegisterTable extends DataTableComponent
 
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
+                    $nameOne = "";
+                    $linkOne = "";
+                    $nameTwo = "";
+                    $linkTwo = "";
+                    $nameThree = "";
+                    $linkThree = "";
+                    $nameFour = "";
+                    $linkFour = "";
+                    $nameFive = "";
+                    $linkFive = "";
+
+
+
+                    $nameFive = "Visualiser";
+
+                    $linkFive = $linkFive;
+                    return view('backend.farmer.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFour', 'linkFour', 'nameFive', 'linkFive',  'row'));
 
                     return null;
                 })
         ];
     }
+
 
     /*
     public function query(): Builder
@@ -172,6 +185,62 @@ class FarmerPreRegisterTable extends DataTableComponent
     }
     */
 
+    public function query(): Builder
+    {
+        $baseQuery = Farmer::where('kyc', '=', '-2')
+            ->with(['agribusiness', 'purchases.user', 'syncUsers'])
+            ->select('farmers.*');
+
+        // Filtres par type d'utilisateur
+        if (auth()->user()->type == "DELEGATION") {
+            $baseQuery->whereHas('purchases.user.agribusiness', function ($query) {
+                $query->where('delegation_id', auth()->user()->delegation_id);
+            });
+        } elseif (auth()->user()->isAdmin()) {
+            $users_id = User::where('type', 'DELEGUE')->pluck('id');
+            $baseQuery->whereHas('purchases.user', function ($query) use ($users_id) {
+                $query->whereIn('id', $users_id);
+            });
+        } elseif (!auth()->user()->isDeveloper()) {
+            $agribusinessId = auth()->user()->agribusiness_id;
+            $baseQuery->whereHas('purchases.user', function ($query) use ($agribusinessId) {
+                $query->where('agribusiness_id', $agribusinessId);
+            });
+        }
+
+        // Gestion de la recherche
+        return $baseQuery->when($this->getFilter('search'), function ($query, $search) {
+            $query->where(function ($q) use ($search) {
+                // Recherche sur les champs du farmer
+                $q->where('farmers.identifier', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.other_phone', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.civility', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                    // Recherche sur le nom de l'utilisateur qui a synchronisé
+                    ->orWhereHas('syncUsers', function ($q) use ($search) {
+                        $q->where('users.firstname', 'like', '%' . $search . '%')
+                            ->orWhere('users.lastname', 'like', '%' . $search . '%')
+                            ->orWhereRaw("users.firstname + ' ' + users.lastname like ?", ['%' . $search . '%']);
+                    })
+                    // Recherche sur le nom de l'agribusiness
+                    ->orWhereHas('agribusiness', function ($q) use ($search) {
+                        $q->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('departement', 'like', '%' . $search . '%');
+                    });
+            });
+        })
+            ->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('farmers.created_at', '>=', $startDate);
+            })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('farmers.created_at', '<=', $endDate);
+            });
+    }
+
+    /*
     public function query(): Builder
     {
         $baseQuery = Farmer::query()
@@ -251,4 +320,6 @@ class FarmerPreRegisterTable extends DataTableComponent
                 $query->distinct();
             });
     }
+
+    */
 }

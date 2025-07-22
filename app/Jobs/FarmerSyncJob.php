@@ -121,6 +121,8 @@ class FarmerSyncJob implements ShouldQueue
                     'phone' => $farmerData['phone'],
                     'other_phone' => $farmerData['other_phone'] ?? null,
                     'residence' => $farmerData['residence'],
+                    'birthday' => $farmerData['birthday'],
+                    'birth_place' => $farmerData['birth_place'],
                     'departement' => $this->user->departement,
                     'delegation' => $delegation ? $delegation->delegation_name : '',
                     'agribusiness_id' => $this->user->agribusiness_id,

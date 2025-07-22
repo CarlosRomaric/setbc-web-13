@@ -87,7 +87,7 @@
                                 <label for="sigle" class="py-2 text-right text-blue col-md-6 text-end">Sigle  <i class="mr-3 text-danger">*</i> :</label>
                                 <div class="col-md-6 sigle">
                                     <div class="input-group input-with-image col-md-6 ">
-                                        <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control" maxlength="10" pattern="[A-Za-zÀ-ÿ \-]*">
+                                        <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control" maxlength="10" pattern="[A-Za-zÀ-ÿ0-9 \-]*">
                                         <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon-sigle" alt="Icône">
                                     </div>
                                     <small class="text-gray">Exemple SOCIETE COOPERATIVE TIEN- OULA (SCTO)</small>
@@ -783,15 +783,32 @@
         }
     });
 
-     $('input[name="sigle"]').on('keypress', function(e) {
-        // Autoriser : lettres (maj/min), accents, espaces (32), tiret (45)
+    // $('input[name="sigle"]').on('keypress', function(e) {
+    //     // Autoriser : lettres (maj/min), accents, espaces (32), tiret (45)
+    //     var keyCode = e.which;
+    //     if (!((keyCode >= 65 && keyCode <= 90) ||  // A-Z
+    //           (keyCode >= 97 && keyCode <= 122) || // a-z
+    //           (keyCode == 32) ||                   // Espace
+    //           (keyCode == 45) ||                   // Tiret (-)
+    //           (keyCode == 0) ||                    // Touches spéciales (backspace, etc.)
+    //           (keyCode == 8))) {                   // Backspace
+    //         e.preventDefault();
+    //     }
+    // });
+
+    $('input[name="sigle"]').on('keypress', function(e) {
+        // Autoriser :
+        // - Chiffres (0-9)
+        // - Lettres (maj/min), accents
+        // - Espace (32), tiret (45)
         var keyCode = e.which;
-        if (!((keyCode >= 65 && keyCode <= 90) ||  // A-Z
-              (keyCode >= 97 && keyCode <= 122) || // a-z
-              (keyCode == 32) ||                   // Espace
-              (keyCode == 45) ||                   // Tiret (-)
-              (keyCode == 0) ||                    // Touches spéciales (backspace, etc.)
-              (keyCode == 8))) {                   // Backspace
+        if (!((keyCode >= 48 && keyCode <= 57) ||     // 0-9
+            (keyCode >= 65 && keyCode <= 90) ||     // A-Z
+            (keyCode >= 97 && keyCode <= 122) ||    // a-z
+            (keyCode == 32) ||                      // Espace
+            (keyCode == 45) ||                      // Tiret (-)
+            (keyCode == 0) ||                       // Touches spéciales
+            (keyCode == 8))) {                      // Backspace
             e.preventDefault();
         }
     });
