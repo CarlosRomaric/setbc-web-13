@@ -22,4 +22,12 @@
             </a>
         @endif
     @endif
+
+     @if(isset($nameFive) && !empty($nameFive))
+            <a class="flex items-center mx-1 my-2 text-center" onclick="Livewire.emit('openModal','farmer-pre-register.farmer-pre-register-show', {{ json_encode(['farmerId' => $row->id]) }})">
+                <span class="px-4 py-2 mx-1 font-semibold text-gray-800 bg-white border border-gray-400 rounded shadow outline-none cursor-pointer btn-green hover:bg-gray-100 focus:shadow-outline">
+                    {{ $nameFive }} <i class='fa fa-eye' ></i>
+                </span>
+            </a>
+    @endif
 </div>

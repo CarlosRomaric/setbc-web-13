@@ -358,14 +358,14 @@
                     <span>Producteurs KO</span>
                 </a>
             @endcanany
-                @canany(['PRODUCTEUR IMPORTATION'])
+            @canany(['PRODUCTEUR IMPORTATION'])
                     <a href="{{ route('backend.farmers-import.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('producteurs-importation')) ? ' bg-customPrimary-light' : '' }}">
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                         </svg>
                         <span>Producteurs Import</span>
                     </a>
-                @endcanany
+            @endcanany
 
             @canany(['SPECULATION LISTE', 'SPECULATION AJOUT', 'SPECULATION EDITION', 'SPECULATION SUPPRESSION'])
                 <!-- <a href="{{ route('backend.speculations.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('speculations*')) ? ' bg-customPrimary-light' : '' }}">
