@@ -87,7 +87,7 @@
                                 <label for="sigle" class="py-2 text-right text-blue col-md-6 text-end">Sigle  <i class="mr-3 text-danger">*</i> :</label>
                                 <div class="col-md-6 sigle">
                                     <div class="input-group input-with-image col-md-6 ">
-                                        <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control" maxlength="10" pattern="[A-Za-zÀ-ÿ0-9 \-]*">
+                                        <input type="text" name="sigle" value="{{ old('sigle') }}" class="input-custom form-control" maxlength="15" pattern="[A-Za-zÀ-ÿ0-9 \-]*">
                                         <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon-sigle" alt="Icône">
                                     </div>
                                     <small class="text-gray">Exemple SOCIETE COOPERATIVE TIEN- OULA (SCTO)</small>

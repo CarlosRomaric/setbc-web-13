@@ -187,49 +187,66 @@ class FarmerPreRegisterTable extends DataTableComponent
 
     public function query(): Builder
     {
+        $user = auth()->user();
         $baseQuery = Farmer::where('kyc', '=', '-2')
-            ->with(['agribusiness', 'purchases.user', 'syncUsers'])
+            ->with(['agribusiness', 'syncUsers'])
             ->select('farmers.*');
 
-        // Filtres par type d'utilisateur
-        if (auth()->user()->type == "DELEGATION") {
-            $baseQuery->whereHas('purchases.user.agribusiness', function ($query) {
-                $query->where('delegation_id', auth()->user()->delegation_id);
+        // Appliquer les filtres en fonction du type d'utilisateur
+        if ($user->type == "DELEGATION") {
+            $baseQuery->whereHas('agribusiness', function ($query) use ($user) {
+                $query->where('delegation_id', $user->delegation_id);
             });
-        } elseif (auth()->user()->isAdmin()) {
-            $users_id = User::where('type', 'DELEGUE')->pluck('id');
-            $baseQuery->whereHas('purchases.user', function ($query) use ($users_id) {
-                $query->whereIn('id', $users_id);
-            });
-        } elseif (!auth()->user()->isDeveloper()) {
-            $agribusinessId = auth()->user()->agribusiness_id;
-            $baseQuery->whereHas('purchases.user', function ($query) use ($agribusinessId) {
-                $query->where('agribusiness_id', $agribusinessId);
-            });
+        } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+            $baseQuery->where('agribusiness_id', $user->agribusiness_id);
         }
+        // Les types CONSEIL et AUTRES n'ont pas de restriction, on ne fait rien de plus
 
-        // Gestion de la recherche
-        return $baseQuery->when($this->getFilter('search'), function ($query, $search) {
-            $query->where(function ($q) use ($search) {
-                // Recherche sur les champs du farmer
-                $q->where('farmers.identifier', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.other_phone', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.civility', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                    // Recherche sur le nom de l'utilisateur qui a synchronisé
-                    ->orWhereHas('syncUsers', function ($q) use ($search) {
-                        $q->where('users.firstname', 'like', '%' . $search . '%')
-                            ->orWhere('users.lastname', 'like', '%' . $search . '%')
-                            ->orWhereRaw("users.firstname + ' ' + users.lastname like ?", ['%' . $search . '%']);
-                    })
-                    // Recherche sur le nom de l'agribusiness
-                    ->orWhereHas('agribusiness', function ($q) use ($search) {
-                        $q->where('name', 'like', '%' . $search . '%')
-                            ->orWhere('departement', 'like', '%' . $search . '%');
+        // Gestion de la recherche avec prise en compte du type d'utilisateur
+        return $baseQuery->when($this->getFilter('search'), function ($query, $search) use ($user) {
+            $query->where(function ($q) use ($search, $user) {
+                // Recherche de base sur les champs du farmer
+                $q->where(function ($subQuery) use ($search) {
+                    $subQuery->where('farmers.identifier', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.phone', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.other_phone', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.civility', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.residence', 'like', '%' . $search . '%');
+                });
+
+                // Pour les DELEGATION, on filtre aussi sur l'agribusiness de leur délégation
+                if ($user->type == "DELEGATION") {
+                    $q->whereHas('agribusiness', function ($q) use ($user, $search) {
+                        $q->where('delegation_id', $user->delegation_id)
+                            ->where(function ($subQuery) use ($search) {
+                                $subQuery->where('name', 'like', '%' . $search . '%')
+                                    ->orWhere('departement', 'like', '%' . $search . '%');
+                            });
                     });
+                }
+
+                // Pour les types COOPERATIVE, on limite à leur agribusiness
+                elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+                    $q->where('agribusiness_id', $user->agribusiness_id);
+                }
+
+                // Les types CONSEIL et AUTRES n'ont pas de restriction supplémentaire
+
+                // Recherche sur le nom de l'utilisateur qui a synchronisé
+                $q->orWhereHas('syncUsers', function ($q) use ($search, $user) {
+                    $q->where(function ($subQuery) use ($search) {
+                        $subQuery->where('users.firstname', 'like', '%' . $search . '%')
+                            ->orWhere('users.lastname', 'like', '%' . $search . '%')
+                            ->orWhereRaw("CONCAT(users.firstname, ' ', users.lastname) like ?", ['%' . $search . '%']);
+                    });
+
+                    // Si l'utilisateur est une DELEGATION, on filtre aussi par délégation
+                    if ($user->type == "DELEGATION") {
+                        $q->where('delegation_id', $user->delegation_id);
+                    }
+                });
             });
         })
             ->when($this->getFilter('start_date'), function ($query, $startDate) {
@@ -239,6 +256,9 @@ class FarmerPreRegisterTable extends DataTableComponent
                 $query->whereDate('farmers.created_at', '<=', $endDate);
             });
     }
+
+
+
 
     /*
     public function query(): Builder
