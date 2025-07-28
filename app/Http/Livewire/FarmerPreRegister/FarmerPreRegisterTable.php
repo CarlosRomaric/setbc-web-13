@@ -26,12 +26,19 @@ class FarmerPreRegisterTable extends DataTableComponent
     protected $listeners = ['refreshList' => 'query'];
 
     public array $bulkActions = [
-        // 'exportSelected' => 'Exporter en EXCEL',
+        'exportSelected' => 'Exporter en EXCEL',
 
     ];
 
     protected string $tableName = 'farmers';
 
+    public function exportSelected()
+    {
+
+        $userId = auth()->user()->id;
+
+        $this->emit('openModal', 'farmer-pre-register.farmer-pre-register-excel', ['userId' => $userId]);
+    }
 
     public function filters(): array
     {

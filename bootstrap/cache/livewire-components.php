@@ -67,6 +67,7 @@
   'farmer-ko.index' => 'App\\Http\\Livewire\\FarmerKo\\Index',
   'farmer-ko.show' => 'App\\Http\\Livewire\\FarmerKo\\Show',
   'farmer-ko.table' => 'App\\Http\\Livewire\\FarmerKo\\Table',
+  'farmer-pre-register.farmer-pre-register-excel' => 'App\\Http\\Livewire\\FarmerPreRegister\\FarmerPreRegisterExcel',
   'farmer-pre-register.farmer-pre-register-show' => 'App\\Http\\Livewire\\FarmerPreRegister\\FarmerPreRegisterShow',
   'farmer-pre-register.farmer-pre-register-table' => 'App\\Http\\Livewire\\FarmerPreRegister\\FarmerPreRegisterTable',
   'farmer.create-farmer' => 'App\\Http\\Livewire\\Farmer\\CreateFarmer',
