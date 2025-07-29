@@ -198,13 +198,6 @@ class FarmerPreRegisterTable extends DataTableComponent
         $baseQuery = Farmer::where('kyc', '=', '-2')
             ->with([
                 'agribusiness',
-                'syncUsers' => function ($query) use ($user) {
-                    if ($user->type == "DELEGATION") {
-                        $query->whereHas('delegation', function ($q) use ($user) {
-                            $q->where('id', $user->delegation_id);
-                        });
-                    }
-                }
             ])
             ->select('farmers.*');
 
@@ -245,21 +238,6 @@ class FarmerPreRegisterTable extends DataTableComponent
                 elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
                     $q->where('agribusiness_id', $user->agribusiness_id);
                 }
-
-                // Recherche sur les utilisateurs de synchronisation
-                $q->orWhereHas('syncUsers', function ($q) use ($search, $user) {
-                    $q->where(function ($subQuery) use ($search) {
-                        $subQuery->where('users.firstname', 'like', '%' . $search . '%')
-                            ->orWhere('users.lastname', 'like', '%' . $search . '%')
-                            ->orWhereRaw("CONCAT(users.firstname, ' ', users.lastname) like ?", ['%' . $search . '%']);
-                    });
-
-                    if ($user->type == "DELEGATION") {
-                        $q->whereHas('delegation', function ($q) use ($user) {
-                            $q->where('id', $user->delegation_id);
-                        });
-                    }
-                });
             });
         })
             ->when($this->getFilter('start_date'), function ($query, $startDate) {
