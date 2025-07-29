@@ -198,13 +198,7 @@ class FarmerPreRegisterTable extends DataTableComponent
         $baseQuery = Farmer::where('kyc', '=', '-2')
             ->with([
                 'agribusiness',
-                'syncUsers' => function ($query) use ($user) {
-                    if ($user->type == "DELEGATION") {
-                        $query->whereHas('delegation', function ($q) use ($user) {
-                            $q->where('id', $user->delegation_id);
-                        });
-                    }
-                }
+
             ])
             ->select('farmers.*');
 

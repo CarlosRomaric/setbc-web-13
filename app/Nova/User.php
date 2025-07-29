@@ -103,6 +103,8 @@ class User extends Resource
             HasMany::make('purchases'),
 
             BelongsToMany::make('Roles', 'roles', Role::class),
+            BelongsToMany::make(Farmer::class, 'syncFarmers', 'App\Nova\Farmer')
+                ->searchable(),
         ];
     }
 
@@ -149,7 +151,6 @@ class User extends Resource
      */
     public function actions(Request $request)
     {
-        return [
-        ];
+        return [];
     }
 }
