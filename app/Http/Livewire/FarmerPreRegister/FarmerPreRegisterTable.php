@@ -54,80 +54,155 @@ class FarmerPreRegisterTable extends DataTableComponent
 
     public function columns(): array
     {
-        return [
-            Column::make('Date',)
-                ->format(function ($value, $column, $row) {
-                    return date('d-m-Y', strtotime($row->created_at));
-                }),
-            Column::make('Matricule', 'identifier')
-                ->format(function ($value, $column, $row) {
-                    return $row->identifier;
-                }),
+        if (in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+            $data = [
+                Column::make('Date',)
+                    ->format(function ($value, $column, $row) {
+                        return date('d-m-Y', strtotime($row->created_at));
+                    }),
+                Column::make('Matricule', 'identifier')
+                    ->format(function ($value, $column, $row) {
+                        return $row->identifier;
+                    }),
 
-            Column::make('Nom et prénoms', 'lastname')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.farmer.fullname', compact('row'));
-                }),
+                Column::make('Nom et prénoms', 'lastname')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.farmer.fullname', compact('row'));
+                    }),
 
-            Column::make('Contact', 'phone')
-                ->format(function ($value, $column, $row) {
-                    return ($row->phone) ? implode(' ', str_split($row->phone, 2)) : '';
-                }),
+                Column::make('Contact', 'phone')
+                    ->format(function ($value, $column, $row) {
+                        return ($row->phone) ? implode(' ', str_split($row->phone, 2)) : '';
+                    }),
 
-            Column::make('Délégation')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.farmer.department', compact('row'));
-                }),
+                Column::make('Délégation')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.farmer.department', compact('row'));
+                    }),
 
-            Column::make('Localité', 'residence')
-                ->format(function ($value, $column, $row) {
-                    return $row->residence;
-                })
-                ->sortable(),
+                Column::make('Localité', 'residence')
+                    ->format(function ($value, $column, $row) {
+                        return $row->residence;
+                    })
+                    ->sortable(),
 
-            Column::make('Délégué')
-                ->format(function ($value, $column, $row) {
-                    if ($row->relationLoaded('lastSyncUser') && $row->lastSyncUser) {
-                        return $row->lastSyncUser->firstname . ' ' . $row->lastSyncUser->lastname;
-                    }
+                Column::make('Délégué')
+                    ->format(function ($value, $column, $row) {
+                        if ($row->relationLoaded('lastSyncUser') && $row->lastSyncUser) {
+                            return $row->lastSyncUser->firstname . ' ' . $row->lastSyncUser->lastname;
+                        }
 
-                    // Solution de fallback
-                    $lastSync = FarmerSync::where('farmer_id', $row->id)
-                        ->orderBy('synced_at', 'desc')
-                        ->first();
+                        // Solution de fallback
+                        $lastSync = FarmerSync::where('farmer_id', $row->id)
+                            ->orderBy('synced_at', 'desc')
+                            ->first();
 
-                    return $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A';
-                }),
+                        return $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A';
+                    }),
 
-            Column::make('Cooperative',)
-                ->format(function ($value, $column, $row) {
-
-                    return $row->agribusiness->name;
-                }),
-
-            Column::make('Actions', 'id')
-                ->format(function ($value, $column, $row) {
-                    $nameOne = "";
-                    $linkOne = "";
-                    $nameTwo = "";
-                    $linkTwo = "";
-                    $nameThree = "";
-                    $linkThree = "";
-                    $nameFour = "";
-                    $linkFour = "";
-                    $nameFive = "";
-                    $linkFive = "";
+                Column::make('Actions', 'id')
+                    ->format(function ($value, $column, $row) {
+                        $nameOne = "";
+                        $linkOne = "";
+                        $nameTwo = "";
+                        $linkTwo = "";
+                        $nameThree = "";
+                        $linkThree = "";
+                        $nameFour = "";
+                        $linkFour = "";
+                        $nameFive = "";
+                        $linkFive = "";
 
 
 
-                    $nameFive = "Visualiser";
+                        $nameFive = "Visualiser";
 
-                    $linkFive = $linkFive;
-                    return view('backend.farmer.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFour', 'linkFour', 'nameFive', 'linkFive',  'row'));
+                        $linkFive = $linkFive;
+                        return view('backend.farmer.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFour', 'linkFour', 'nameFive', 'linkFive',  'row'));
 
-                    return null;
-                })
-        ];
+                        return null;
+                    })
+            ];
+        } else {
+            $data = [
+                Column::make('Date',)
+                    ->format(function ($value, $column, $row) {
+                        return date('d-m-Y', strtotime($row->created_at));
+                    }),
+                Column::make('Matricule', 'identifier')
+                    ->format(function ($value, $column, $row) {
+                        return $row->identifier;
+                    }),
+
+                Column::make('Nom et prénoms', 'lastname')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.farmer.fullname', compact('row'));
+                    }),
+
+                Column::make('Contact', 'phone')
+                    ->format(function ($value, $column, $row) {
+                        return ($row->phone) ? implode(' ', str_split($row->phone, 2)) : '';
+                    }),
+
+                Column::make('Délégation')
+                    ->format(function ($value, $column, $row) {
+                        return view('backend.farmer.department', compact('row'));
+                    }),
+
+                Column::make('Localité', 'residence')
+                    ->format(function ($value, $column, $row) {
+                        return $row->residence;
+                    })
+                    ->sortable(),
+
+                Column::make('Délégué')
+                    ->format(function ($value, $column, $row) {
+                        if ($row->relationLoaded('lastSyncUser') && $row->lastSyncUser) {
+                            return $row->lastSyncUser->firstname . ' ' . $row->lastSyncUser->lastname;
+                        }
+
+                        // Solution de fallback
+                        $lastSync = FarmerSync::where('farmer_id', $row->id)
+                            ->orderBy('synced_at', 'desc')
+                            ->first();
+
+                        return $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A';
+                    }),
+
+                Column::make('Cooperative',)
+                    ->format(function ($value, $column, $row) {
+
+                        return $row->agribusiness->name;
+                    }),
+
+                Column::make('Actions', 'id')
+                    ->format(function ($value, $column, $row) {
+                        $nameOne = "";
+                        $linkOne = "";
+                        $nameTwo = "";
+                        $linkTwo = "";
+                        $nameThree = "";
+                        $linkThree = "";
+                        $nameFour = "";
+                        $linkFour = "";
+                        $nameFive = "";
+                        $linkFive = "";
+
+
+
+                        $nameFive = "Visualiser";
+
+                        $linkFive = $linkFive;
+                        return view('backend.farmer.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFour', 'linkFour', 'nameFive', 'linkFive',  'row'));
+
+                        return null;
+                    })
+            ];
+        }
+
+
+
+        return $data;
     }
 
 
@@ -198,7 +273,6 @@ class FarmerPreRegisterTable extends DataTableComponent
         $baseQuery = Farmer::where('kyc', '=', '-2')
             ->with([
                 'agribusiness',
-
             ])
             ->select('farmers.*');
 

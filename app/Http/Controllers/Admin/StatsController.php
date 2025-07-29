@@ -1746,23 +1746,17 @@ class StatsController extends Controller
     public function countImpactedFarmers()
     {
         $this->year = (new GetSelectedYear())->run();
-
         $year = Year::find($this->year->id);
+
         $startDate = $year->year_start_at;
-        //$endDate = $year->year_end_at;
-        $endDate = date('Y-m-d');
+        $endDate = date('Y-m-d'); // ou $year->year_end_at si vous voulez la fin de l'année
 
-        //[$startDate, $endDate] = $this->getDateRange($period);
-
+        // Requête Eloquent compatible avec les deux bases de données
         $uniqueFarmers = Purchase::whereBetween('created_at', [$startDate, $endDate])
-            ->when(config('database.default') === 'sqlsrv', function ($q) {
-                $q->select('farmer_id')->groupBy('farmer_id');
-            }, function ($q) {
-                $q->distinct('farmer_id');
-            })
+            ->select('farmer_id')
+            ->groupBy('farmer_id')
+            ->get()
             ->count();
-
-        //dd($uniqueFarmers, $startDate, $endDate);
 
         return response()->json([
             'unique_transacted' => $uniqueFarmers

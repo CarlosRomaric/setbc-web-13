@@ -91,16 +91,18 @@ class FarmerSyncJob implements ShouldQueue
                 $farmer = $existingFarmers[$key];
                 $toUpdate[] = [
                     'id' => $farmer->id,
+                    'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
                     'lastname' => $farmerData['lastname'],
                     'firstname' => $farmerData['firstname'],
                     'phone' => $farmerData['phone'],
-                    'other_phone' => $farmerData['other_phone'] ?? null,
+                    'other_phone' => $farmerData['other_phone'],
                     'residence' => $farmerData['residence'],
                     'departement' => $this->user->departement,
                     'delegation' => $delegation ? $delegation->delegation_name : '',
                     'agribusiness_id' => $this->user->agribusiness_id,
+                    'birth_place' => $farmerData['birth_place'],
+                    'birthday' => $farmerData['birthday'],
                     'kyc' => "-2",
-                    'birth_place' => $this->user->id,
                     'updated_at' => now(),
                 ];
 
@@ -116,6 +118,7 @@ class FarmerSyncJob implements ShouldQueue
                 $farmer = [
                     'id' => $farmerId,
                     'identifier' => $farmerData['identifier'],
+                    'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
                     'lastname' => $farmerData['lastname'],
                     'firstname' => $farmerData['firstname'],
                     'phone' => $farmerData['phone'],
