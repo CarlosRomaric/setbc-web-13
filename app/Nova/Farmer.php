@@ -5,6 +5,7 @@ namespace App\Nova;
 use Illuminate\Http\Request;
 use Laravel\Nova\Fields\ID;
 use Laravel\Nova\Fields\HasMany;
+use Laravel\Nova\Fields\BelongsToMany;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\Text;
 use Carbon\Carbon;
@@ -107,7 +108,8 @@ class Farmer extends Resource
 
 
             BelongsTo::make('Departement', 'departementRelation'),
-
+            BelongsToMany::make('User', 'syncUsers', 'App\Nova\User')
+                ->searchable(),
             Text::make('Created At', 'created_at')
                 ->sortable()
                 ->displayUsing(function ($createdAt) {
