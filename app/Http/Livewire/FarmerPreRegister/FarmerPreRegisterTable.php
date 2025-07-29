@@ -196,10 +196,19 @@ class FarmerPreRegisterTable extends DataTableComponent
     {
         $user = auth()->user();
         $baseQuery = Farmer::where('kyc', '=', '-2')
-            ->with(['agribusiness', 'syncUsers'])
+            ->with([
+                'agribusiness',
+                'syncUsers' => function ($query) use ($user) {
+                    if ($user->type == "DELEGATION") {
+                        $query->whereHas('delegation', function ($q) use ($user) {
+                            $q->where('id', $user->delegation_id);
+                        });
+                    }
+                }
+            ])
             ->select('farmers.*');
 
-        // Appliquer les filtres en fonction du type d'utilisateur
+        // Application des filtres selon le type d'utilisateur
         if ($user->type == "DELEGATION") {
             $baseQuery->whereHas('agribusiness', function ($query) use ($user) {
                 $query->where('delegation_id', $user->delegation_id);
@@ -207,12 +216,11 @@ class FarmerPreRegisterTable extends DataTableComponent
         } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
             $baseQuery->where('agribusiness_id', $user->agribusiness_id);
         }
-        // Les types CONSEIL et AUTRES n'ont pas de restriction, on ne fait rien de plus
 
-        // Gestion de la recherche avec prise en compte du type d'utilisateur
+        // Gestion de la recherche
         return $baseQuery->when($this->getFilter('search'), function ($query, $search) use ($user) {
             $query->where(function ($q) use ($search, $user) {
-                // Recherche de base sur les champs du farmer
+                // Recherche sur les champs du farmer
                 $q->where(function ($subQuery) use ($search) {
                     $subQuery->where('farmers.identifier', 'like', '%' . $search . '%')
                         ->orWhere('farmers.phone', 'like', '%' . $search . '%')
@@ -223,7 +231,7 @@ class FarmerPreRegisterTable extends DataTableComponent
                         ->orWhere('farmers.residence', 'like', '%' . $search . '%');
                 });
 
-                // Pour les DELEGATION, on filtre aussi sur l'agribusiness de leur délégation
+                // Filtre supplémentaire pour les DELEGATION
                 if ($user->type == "DELEGATION") {
                     $q->whereHas('agribusiness', function ($q) use ($user, $search) {
                         $q->where('delegation_id', $user->delegation_id)
@@ -233,15 +241,12 @@ class FarmerPreRegisterTable extends DataTableComponent
                             });
                     });
                 }
-
-                // Pour les types COOPERATIVE, on limite à leur agribusiness
+                // Filtre pour COOPERATIVE et types similaires
                 elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
                     $q->where('agribusiness_id', $user->agribusiness_id);
                 }
 
-                // Les types CONSEIL et AUTRES n'ont pas de restriction supplémentaire
-
-                // Recherche sur le nom de l'utilisateur qui a synchronisé
+                // Recherche sur les utilisateurs de synchronisation
                 $q->orWhereHas('syncUsers', function ($q) use ($search, $user) {
                     $q->where(function ($subQuery) use ($search) {
                         $subQuery->where('users.firstname', 'like', '%' . $search . '%')
@@ -249,9 +254,10 @@ class FarmerPreRegisterTable extends DataTableComponent
                             ->orWhereRaw("CONCAT(users.firstname, ' ', users.lastname) like ?", ['%' . $search . '%']);
                     });
 
-                    // Si l'utilisateur est une DELEGATION, on filtre aussi par délégation
                     if ($user->type == "DELEGATION") {
-                        $q->where('delegation_id', $user->delegation_id);
+                        $q->whereHas('delegation', function ($q) use ($user) {
+                            $q->where('id', $user->delegation_id);
+                        });
                     }
                 });
             });
