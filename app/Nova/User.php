@@ -103,7 +103,7 @@ class User extends Resource
             HasMany::make('purchases'),
 
             BelongsToMany::make('Roles', 'roles', Role::class),
-            BelongsToMany::make(Farmer::class, 'syncFarmers', 'App\Nova\Farmer')
+            BelongsToMany::make(Farmer::class, 'syncedFarmers', 'App\Nova\Farmer')
                 ->searchable(),
         ];
     }
