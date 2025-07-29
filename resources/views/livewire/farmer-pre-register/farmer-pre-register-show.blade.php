@@ -73,16 +73,7 @@
                         </div>
                     </div>
                 </div>
-                 <!-- Section Pièce d'identité -->
-                <div class="pb-3 border-b border-gray-200">
-                    <h2 class="mb-2 text-xs font-bold tracking-wider text-green-800 uppercase">Pièce d'identité</h2>
-                    <div class="grid grid-cols-2 gap-2 text-sm">
-                        <div>
-                            <p class="font-medium text-gray-600">Numéro</p>
-                            <p class="font-semibold">{{ $farmer->numPieceIdentite ?? 'Non renseigné' }}</p>
-                        </div>
-                    </div>
-                </div>
+
                 <!-- Section Agribusiness -->
                 <div class="">
                     <h2 class="mb-2 text-xs font-bold tracking-wider text-green-800 uppercase">Coopérative</h2>
