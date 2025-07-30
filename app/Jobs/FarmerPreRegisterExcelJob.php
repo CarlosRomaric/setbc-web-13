@@ -48,22 +48,42 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
 
         foreach ($queryFarmer as $row) {
             $lastSync = FarmerSync::where('farmer_id', $row->id)->latest()->first();
+            $user = User::find($this->userId);
+            if (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+                $data[] = [
+                    'Matricule' =>   $row->identifier,
+                    'Numéro de pièce d\'identité' => $row->numPieceIdentite,
+                    'Nom' => $row->lastname,
+                    'Prénom' =>  $row->firstname,
+                    'Date de naissance' => $row->birthday ? date('d/m/Y', strtotime($row->birthday)) : 'N/A',
+                    'Lieu de naissance' => $row->birth_place ?? 'N/A',
+                    'Téléphone' => implode(' ', str_split($row->phone, 2)) ?? 'N/A',
+                    'Téléphone Secondaire' => implode(' ', str_split($row->other_phone, 2)) ?? 'N/A',
+                    'Email' => $row->email,
+                    'Lieu de résidence' => $row->residence ?? 'N/A',
+                    'Delegation Regionale' => $row->agribusiness->delegation->delegation_name ?? 'N/A',
+                    'Departement' => $row->departement ?? 'N/A',
+                    'Délégué' => $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A',
 
-            $data[] = [
-                'Matricule' =>   $row->identifier,
-                'Numéro de pièce d\'identité' => $row->numPieceIdentite,
-                'Nom' => $row->lastname,
-                'Prénom' =>  $row->firstname,
-                'Date de naissance' => $row->birthday ? date('d/m/Y', strtotime($row->birthday)) : 'N/A',
-                'Lieu de naissance' => $row->birth_place ?? 'N/A',
-                'Téléphone' => implode(' ', str_split($row->phone, 2)) ?? 'N/A',
-                'Téléphone Secondaire' => implode(' ', str_split($row->other_phone, 2)) ?? 'N/A',
-                'Email' => $row->email,
-                'Lieu de résidence' => $row->residence ?? 'N/A',
-                'Delegation Regionale' => $row->agribusiness->delegation->delegation_name ?? 'N/A',
-                'Departement' => $row->departement ?? 'N/A',
-                'Délégué' => $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A',
-            ];
+                ];
+            } else {
+                $data[] = [
+                    'Matricule' =>   $row->identifier,
+                    'Numéro de pièce d\'identité' => $row->numPieceIdentite,
+                    'Nom' => $row->lastname,
+                    'Prénom' =>  $row->firstname,
+                    'Date de naissance' => $row->birthday ? date('d/m/Y', strtotime($row->birthday)) : 'N/A',
+                    'Lieu de naissance' => $row->birth_place ?? 'N/A',
+                    'Téléphone' => implode(' ', str_split($row->phone, 2)) ?? 'N/A',
+                    'Téléphone Secondaire' => implode(' ', str_split($row->other_phone, 2)) ?? 'N/A',
+                    'Email' => $row->email,
+                    'Lieu de résidence' => $row->residence ?? 'N/A',
+                    'Delegation Regionale' => $row->agribusiness->delegation->delegation_name ?? 'N/A',
+                    'Departement' => $row->departement ?? 'N/A',
+                    'Délégué' => $lastSync ? $lastSync->user->firstname . ' ' . $lastSync->user->lastname : 'N/A',
+                    'Coopérative' => $row->agribusiness->name ?? 'N/A',
+                ];
+            }
         }
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
