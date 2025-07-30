@@ -130,7 +130,6 @@ class FarmerSyncJob implements ShouldQueue
                     'delegation' => $delegation ? $delegation->delegation_name : '',
                     'agribusiness_id' => $this->user->agribusiness_id,
                     'kyc' => "-2",
-                    'birth_place' => $this->user->id,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
