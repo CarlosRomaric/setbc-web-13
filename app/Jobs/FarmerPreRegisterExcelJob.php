@@ -82,7 +82,7 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
     {
         $user = User::find($this->userId);
         $baseQuery = Farmer::where('kyc', '=', '-2')
-            ->with(['agribusiness', 'syncUsers'])
+            ->with(['agribusiness'])
             ->select('farmers.*');
 
         // Appliquer les filtres en fonction du type d'utilisateur
