@@ -79,8 +79,8 @@ class PurchaseController extends Controller
 
         if (
             Purchase::query()->where('reference', '=', $code)
-                ->orWhere('setbc_reference', '=', $code)
-                ->exists()
+            ->orWhere('setbc_reference', '=', $code)
+            ->exists()
         ) {
             return $this->generateRef(); // Recursive call if the code exists
         }
@@ -165,7 +165,15 @@ class PurchaseController extends Controller
             $speculation = Speculation::where('speculation_name', 'Cacao')->get()->first();
         }
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
-        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+        //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+
+        $farmerId = $request->get('farmer_id');
+        if ($this->isValidUuid($farmerId)) {
+            $farmer = Farmer::where('id', '=', $farmerId)->first();
+        } else {
+            $farmer = Farmer::where('identifier', '=', $farmerId)->first();
+        }
+
 
         if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
             return response()->json([
@@ -230,7 +238,7 @@ class PurchaseController extends Controller
         $cash_amount = $total - $amountPush;
 
         $id = $purchase->id;
-        $sql = "UPDATE purchases 
+        $sql = "UPDATE purchases
         SET cash_amount = ?
         WHERE id = ?";
 
@@ -261,7 +269,6 @@ class PurchaseController extends Controller
             }
         } else {
             $result = ['success' => true, 'data' => ['transactionId' => $reference]];
-
         }
 
 
@@ -284,14 +291,12 @@ class PurchaseController extends Controller
                 //$addresses = [$farmer->phone, '0748900455', '0709851750'];
                 if (env('APP_ENV') == 'qa') {
                     $addresses = ['0710245525'];
-
                 } else {
                     $addresses = [$farmer->phone, '0710245525'];
                 }
                 $content = "Recu d'achat {$year->speculation->speculation_name}\n Quantite net: $quantity Kg\n Montant net paye: $amount XOF\n Ref: $reference\n Date: $date\n Agent: {$user->lastname} {$user->firstname}";
                 //Sms::send($addresses, $content);
                 SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
-
             } catch (Exception $e) {
                 Log::error($e->getMessage());
             }
@@ -304,7 +309,6 @@ class PurchaseController extends Controller
                     ->first(),
                 'meta' => []
             ], 200);
-
         } else {
 
             $paiementFailed = PaiementFailed::updateOrCreate(['reference' => $reference], [
@@ -351,6 +355,15 @@ class PurchaseController extends Controller
         }
     }
 
+    protected function isValidUuid($uuid)
+    {
+        if (!is_string($uuid) || (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $uuid) !== 1)) {
+            return false;
+        }
+
+        return true;
+    }
+
     private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year, $result = null)
     {
         try {
@@ -360,7 +373,6 @@ class PurchaseController extends Controller
             $content = "Le paiement de $amount XOF ($quantity Kg de {$year->speculation->speculation_name}) du producteur {$farmer->lastname} {$farmer->firstname} (Matricule: {$farmer->identifier}) a echoue. Veuillez reessayer ou contacter le support. $result";
             //Sms::send($addresses, $content);
             SendSmsJob::dispatch($addresses, $content);
-
         } catch (Exception $e) {
             Log::error($e->getMessage());
         }
@@ -402,7 +414,7 @@ class PurchaseController extends Controller
             //create pruchase items from the request
             //update purchase information from the rquestion
 
-            if($checkPurchase->purchaseItems()->count() == 0) {
+            if ($checkPurchase->purchaseItems()->count() == 0) {
 
                 $quantity = 0;
                 $amount = 0;
@@ -423,7 +435,7 @@ class PurchaseController extends Controller
                     $quantity += ($item['weight']);
                     $amount += $year->price * ($item['weight']);
                 }
-                
+
                 $amountPush = (int) $request->get('amount_push');
                 $cash_amount = $total - $amountPush;
 
@@ -444,19 +456,14 @@ class PurchaseController extends Controller
                     'message' => "La mise a jour de l'achat a bien été effectué.",
                     'meta' => []
                 ], 200);
-                
-            } else{
+            } else {
 
                 return response()->json([
                     'success' => true,
                     'message' => 'L\'achat a déjà été effectué.',
                     'meta' => []
                 ], 200);
-
             }
-            
-
-
         }
 
         $amountPush = (int) $request->get('amount_push');
@@ -511,7 +518,7 @@ class PurchaseController extends Controller
 
         $id = $purchase->id;
 
-        $sql = "UPDATE purchases 
+        $sql = "UPDATE purchases
         SET cash_amount = ?
         WHERE id = ?";
 
@@ -640,7 +647,7 @@ class PurchaseController extends Controller
      * @param Request $request
      * @param $code
      * @return JsonResponse
-     * 
+     *
      */
     public function findByCode(Request $request, $code)
     {
@@ -650,7 +657,7 @@ class PurchaseController extends Controller
             3.1 - Si le scellé n'est pas utilisé pendant un achat (rejeté)
             3.2 - Si le scellé est déjà utilisé pendant un chargement (rejeté)
             3.3 - Si le scellé est déjà utilisé pendant un achat et est pas utilisé pendant un chargement
-           4 - Créer un chargementItem avec le scellé 
+           4 - Créer un chargementItem avec le scellé
            5 - Liée le scellé au chargement
            6 - retourner une reponse au mobile
 
@@ -741,9 +748,6 @@ class PurchaseController extends Controller
                     $chargementItem->sealed_id = $sealed->first()->id;
                     $chargementItem->save();
                 }
-
-
-
             } else {
                 $user_id = auth()->user()->id;
                 Redis::zadd('mag:' . $user_id, $code, $code);
@@ -785,8 +789,6 @@ class PurchaseController extends Controller
                         'message' => "Sealed $code does not exists"
                     ]);
                 }
-
-
             } else {
                 // Get the user's ID
                 $user_id = auth()->user()->id;
@@ -804,7 +806,6 @@ class PurchaseController extends Controller
                 'message' => "User is not magasinier"
             ]);
         }
-
     }
 
     private function formData($purchase, $code)
@@ -846,5 +847,4 @@ class PurchaseController extends Controller
             'data' => $data
         ], 200);
     }
-
 }
