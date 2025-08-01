@@ -165,14 +165,7 @@ class PurchaseController extends Controller
             $speculation = Speculation::where('speculation_name', 'Cacao')->get()->first();
         }
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
-        //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
-
-        $farmerId = $request->get('farmer_id');
-        if ($this->isValidUuid($farmerId)) {
-            $farmer = Farmer::where('id', '=', $farmerId)->first();
-        } else {
-            $farmer = Farmer::where('identifier', '=', $farmerId)->first();
-        }
+        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
 
         if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
@@ -196,8 +189,8 @@ class PurchaseController extends Controller
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => $reference,
-            //'farmer_id' => $request->get('farmer_id'),
-            'farmer_id' => $farmer->id,
+            'farmer_id' => $request->get('farmer_id'),
+
             'user_id' => $user->id,
             'amount_push' => $amountPush,
             'latitude' => $request->get('latitude'),
@@ -356,14 +349,7 @@ class PurchaseController extends Controller
         }
     }
 
-    protected function isValidUuid($uuid)
-    {
-        if (!is_string($uuid) || (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $uuid) !== 1)) {
-            return false;
-        }
 
-        return true;
-    }
 
     private function sendPurchasePaymentFailedSms($quantity, $amount, $farmer, $agent, $year, $result = null)
     {
