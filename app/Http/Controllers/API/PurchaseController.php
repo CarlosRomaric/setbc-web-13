@@ -196,7 +196,8 @@ class PurchaseController extends Controller
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => $reference,
-            'farmer_id' => $request->get('farmer_id'),
+            //'farmer_id' => $request->get('farmer_id'),
+            'farmer_id' => $farmer->id,
             'user_id' => $user->id,
             'amount_push' => $amountPush,
             'latitude' => $request->get('latitude'),
