@@ -114,7 +114,8 @@ class FarmerSyncJob implements ShouldQueue
                     'synced_at' => now()
                 ];
             } else {
-                $farmerId = Str::uuid();
+                //$farmerId = Str::uuid();
+                $farmerId = $farmerData['identifier'];
                 $farmer = [
                     'id' => $farmerId,
                     'identifier' => $farmerData['identifier'],
