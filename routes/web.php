@@ -42,6 +42,7 @@
 
     use App\Http\Controllers\Tools\AuthentificationLogController;
     use App\Http\Controllers\ReclamationController;
+    use App\Http\Controllers\ScoringDashboardController;
 
     /*
 |--------------------------------------------------------------------------
@@ -105,6 +106,11 @@
             Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
             Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
             Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
+            
+            // Scoring Dashboard Routes
+            Route::get('/scoring-dashboard', [ScoringDashboardController::class, 'index'])->name('scoring.dashboard');
+            Route::get('/scoring-dashboard/data', [ScoringDashboardController::class, 'getData'])->name('scoring.data');
+            Route::post('/scoring-dashboard/calculate', [ScoringDashboardController::class, 'calculateScoring'])->name('scoring.calculate');
 
 
             Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);

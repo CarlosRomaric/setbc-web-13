@@ -10,6 +10,8 @@ use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\HasMany;
 use Laravel\Nova\Http\Requests\NovaRequest;
+use Laravel\Nova\Panel;
+use Illuminate\Support\Facades\Redis;
 use Carbon\Carbon;
 
 class Agribusiness extends Resource
@@ -94,7 +96,87 @@ class Agribusiness extends Resource
             HasMany::make('Users'),
             HasMany::make('Storages'),
 
+            // Scoring Panel
+            new Panel('Scoring Analytics', $this->scoringFields()),
+
         ];
+    }
+
+    /**
+     * Get the scoring fields for the resource.
+     *
+     * @return array
+     */
+    protected function scoringFields()
+    {
+        $scoringData = $this->getScoringData();
+
+        return [
+            Text::make('Number of Transactions', function () use ($scoringData) {
+                return $scoringData['number_of_transactions'] ?? 'Not calculated';
+            })->onlyOnDetail(),
+
+            Text::make('Transaction Days', function () use ($scoringData) {
+                return $scoringData['number_of_transaction_days'] ?? 'Not calculated';
+            })->onlyOnDetail(),
+
+            Text::make('Active Days', function () use ($scoringData) {
+                return $scoringData['number_of_active_days'] ?? 'Not calculated';
+            })->onlyOnDetail(),
+
+            Text::make('Impacted Farmers', function () use ($scoringData) {
+                return $scoringData['number_of_impacted_farmers'] ?? 'Not calculated';
+            })->onlyOnDetail(),
+
+            Text::make('POS Cards', function () use ($scoringData) {
+                return $scoringData['number_of_received_cards'] ?? 'Not calculated';
+            })->onlyOnDetail(),
+
+            Text::make('Push Payment Ratio', function () use ($scoringData) {
+                if (isset($scoringData['push_payment_ratio'])) {
+                    $ratio = $scoringData['push_payment_ratio'];
+                    return $ratio['ratio'] . '% (Push: ' . number_format($ratio['push_amount']) . ' / Total: ' . number_format($ratio['total_amount']) . ')';
+                }
+                return 'Not calculated';
+            })->onlyOnDetail(),
+
+            Text::make('Total Amount', function () use ($scoringData) {
+                return isset($scoringData['total_amount']) ? number_format($scoringData['total_amount']) . ' FCFA' : 'Not calculated';
+            })->onlyOnDetail(),
+
+            Text::make('Average Transaction', function () use ($scoringData) {
+                return isset($scoringData['average_transaction_amount']) ? number_format($scoringData['average_transaction_amount']) . ' FCFA' : 'Not calculated';
+            })->onlyOnDetail(),
+
+            Text::make('First Transaction', function () use ($scoringData) {
+                return isset($scoringData['first_transaction_date']) ? Carbon::parse($scoringData['first_transaction_date'])->format('d/m/Y') : 'No transactions';
+            })->onlyOnDetail(),
+
+            Text::make('Last Transaction', function () use ($scoringData) {
+                return isset($scoringData['last_transaction_date']) ? Carbon::parse($scoringData['last_transaction_date'])->format('d/m/Y') : 'No transactions';
+            })->onlyOnDetail(),
+
+            Text::make('Last Calculated', function () use ($scoringData) {
+                return isset($scoringData['calculated_at']) ? Carbon::parse($scoringData['calculated_at'])->diffForHumans() : 'Never';
+            })->onlyOnDetail(),
+        ];
+    }
+
+    /**
+     * Get scoring data from Redis
+     *
+     * @return array
+     */
+    protected function getScoringData()
+    {
+        $redisKey = "scoring:coop:{$this->reference}";
+        $data = Redis::get($redisKey);
+        
+        if ($data) {
+            return json_decode($data, true);
+        }
+        
+        return [];
     }
 
     /**
@@ -105,7 +187,9 @@ class Agribusiness extends Resource
      */
     public function cards(Request $request)
     {
-        return [];
+        return [
+            new \App\Nova\Cards\CooperativeScoring($this->resource),
+        ];
     }
 
     /**
@@ -138,6 +222,8 @@ class Agribusiness extends Resource
      */
     public function actions(Request $request)
     {
-        return [];
+        return [
+            new \App\Nova\Actions\CalculateCooperativeScoring,
+        ];
     }
 }

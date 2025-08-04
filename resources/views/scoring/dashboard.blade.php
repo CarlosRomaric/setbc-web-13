@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tableau de Bord - Scoring des Coopératives | SETBC</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    
+    <!-- DataTables -->
+    <link href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #2c5aa0;
+            --secondary-color: #f8f9fa;
+            --success-color: #198754;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #0dcaf0;
+        }
+        
+        body {
+            background-color: #f5f6fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1e3a8a 100%);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            border: none;
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .stat-number {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            font-size: 0.9rem;
+            color: #6c757d;
+            font-weight: 500;
+        }
+        
+        .stat-icon {
+            font-size: 2.5rem;
+            opacity: 0.7;
+        }
+        
+        .chart-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+            margin-bottom: 25px;
+        }
+        
+        .chart-container canvas {
+            max-height: 400px !important;
+        }
+        
+        .page-header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1e3a8a 100%);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 25px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(44, 90, 160, 0.3);
+        }
+        
+        .table {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.08);
+        }
+        
+        .table thead th {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #1e3a8a 100%);
+            color: white;
+            border: none;
+            font-weight: 600;
+            padding: 15px;
+        }
+        
+        .table tbody td {
+            padding: 15px;
+            border-color: #f1f1f1;
+        }
+        
+        .badge {
+            border-radius: 20px;
+            padding: 8px 15px;
+            font-weight: 500;
+        }
+        
+        .loading-spinner {
+            display: none;
+        }
+        
+        .loading-spinner.show {
+            display: inline-block;
+        }
+        
+        .refresh-button {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .refresh-button .spinner-border {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        
+        #last-update {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+        
+        .metric-trend {
+            font-size: 0.8rem;
+            margin-top: 5px;
+        }
+        
+        .trend-up {
+            color: var(--success-color);
+        }
+        
+        .trend-down {
+            color: var(--danger-color);
+        }
+        
+        .chart-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f1f1f1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="#">
+                <i class="fas fa-chart-line me-2"></i>
+                SETBC - Scoring des Coopératives
+            </a>
+            <div class="navbar-nav ms-auto">
+                <span class="navbar-text me-3" id="last-update">
+                    Dernière mise à jour: {{ \Carbon\Carbon::now()->format('d/m/Y H:i') }}
+                </span>
+                <button class="btn btn-outline-light btn-sm refresh-button" onclick="refreshData()">
+                    <i class="fas fa-sync-alt me-1"></i>
+                    <span class="button-text">Actualiser</span>
+                    <div class="spinner-border spinner-border-sm loading-spinner" role="status">
+                        <span class="visually-hidden">Chargement...</span>
+                    </div>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-fluid py-4">
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h1 class="h2 mb-2">
+                        <i class="fas fa-analytics text-primary me-2"></i>
+                        Tableau de Bord - Scoring des Coopératives
+                    </h1>
+                    <p class="text-muted mb-0">
+                        Analyse des performances et métriques des coopératives agricoles
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button class="btn btn-primary" onclick="calculateScoring()">
+                        <i class="fas fa-calculator me-2"></i>
+                        Recalculer le Scoring
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Summary Statistics -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="stat-card text-center">
+                    <div class="stat-icon text-primary">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="stat-number text-primary" id="totalCooperatives">
+                        {{ number_format($summary['total_cooperatives']) }}
+                    </div>
+                    <div class="stat-label">Coopératives Totales</div>
+                    <div class="metric-trend">
+                        <span class="text-success">
+                            <i class="fas fa-check-circle"></i>
+                            {{ number_format($summary['scored_cooperatives']) }} scorées
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="stat-card text-center">
+                    <div class="stat-icon text-success">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <div class="stat-number text-success" id="totalTransactions">
+                        {{ number_format($summary['total_transactions']) }}
+                    </div>
+                    <div class="stat-label">Transactions Totales</div>
+                    <div class="metric-trend">
+                        <span class="text-info">
+                            <i class="fas fa-chart-line"></i>
+                            {{ number_format($summary['avg_transactions']) }} moy/coop
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="stat-card text-center">
+                    <div class="stat-icon text-warning">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                    <div class="stat-number text-warning" id="totalAmount">
+                        {{ number_format($summary['total_amount']) }}
+                    </div>
+                    <div class="stat-label">Montant Total (FCFA)</div>
+                    <div class="metric-trend">
+                        <span class="text-success">
+                            <i class="fas fa-credit-card"></i>
+                            {{ $summary['avg_push_ratio'] }}% Push
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="stat-card text-center">
+                    <div class="stat-icon text-info">
+                        <i class="fas fa-seedling"></i>
+                    </div>
+                    <div class="stat-number text-info" id="totalFarmers">
+                        {{ number_format($summary['total_farmers']) }}
+                    </div>
+                    <div class="stat-label">Producteurs Impactés</div>
+                    <div class="metric-trend">
+                        <span class="text-primary">
+                            <i class="fas fa-handshake"></i>
+                            Partenaires actifs
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Charts Row -->
+        <div class="row mb-4">
+            <!-- Monthly Trends Chart -->
+            <div class="col-xl-8 mb-4">
+                <div class="chart-container">
+                    <div class="chart-title">
+                        <i class="fas fa-chart-line text-primary me-2"></i>
+                        Évolution des Transactions (6 derniers mois)
+                    </div>
+                    <canvas id="monthlyTrendsChart" style="height: 300px; max-height: 300px;"></canvas>
+                </div>
+            </div>
+
+            <!-- Push Ratio Distribution -->
+            <div class="col-xl-4 mb-4">
+                <div class="chart-container">
+                    <div class="chart-title">
+                        <i class="fas fa-chart-pie text-success me-2"></i>
+                        Distribution Ratio Push
+                    </div>
+                    <canvas id="pushRatioChart" style="height: 300px; max-height: 300px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Second Charts Row -->
+        <div class="row mb-4">
+            <!-- Top Performers -->
+            <div class="col-xl-6 mb-4">
+                <div class="chart-container">
+                    <div class="chart-title">
+                        <i class="fas fa-trophy text-warning me-2"></i>
+                        Top 10 Coopératives (Transactions)
+                    </div>
+                    <canvas id="topPerformersChart" style="height: 350px; max-height: 350px;"></canvas>
+                </div>
+            </div>
+
+            <!-- Delegation Distribution -->
+            <div class="col-xl-6 mb-4">
+                <div class="chart-container">
+                    <div class="chart-title">
+                        <i class="fas fa-map-marker-alt text-info me-2"></i>
+                        Répartition par Délégation
+                    </div>
+                    <canvas id="delegationChart" style="height: 350px; max-height: 350px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cooperatives Table -->
+        <div class="chart-container">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="chart-title mb-0">
+                    <i class="fas fa-table text-primary me-2"></i>
+                    Liste Détaillée des Coopératives
+                </div>
+                <button class="btn btn-outline-primary btn-sm" onclick="exportTable()">
+                    <i class="fas fa-download me-1"></i>
+                    Exporter
+                </button>
+            </div>
+            
+            <div class="table-responsive">
+                <table id="cooperativesTable" class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Référence</th>
+                            <th>Nom</th>
+                            <th>Délégation</th>
+                            <th>Transactions</th>
+                            <th>Producteurs</th>
+                            <th>Ratio Push</th>
+                            <th>Montant Total</th>
+                            <th>Moyenne</th>
+                            <th>Dernière Transaction</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($cooperatives as $coop)
+                        <tr>
+                            <td>
+                                <strong class="text-primary">{{ $coop['reference'] }}</strong>
+                            </td>
+                            <td>{{ $coop['name'] }}</td>
+                            <td>
+                                <span class="badge bg-secondary">{{ $coop['delegation'] }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-success">{{ number_format($coop['transactions']) }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ number_format($coop['farmers']) }}</span>
+                            </td>
+                            <td>
+                                @php
+                                    $ratio = $coop['push_ratio'];
+                                    $class = $ratio >= 70 ? 'bg-success' : ($ratio >= 40 ? 'bg-warning' : 'bg-danger');
+                                @endphp
+                                <span class="badge {{ $class }}">{{ number_format($ratio, 1) }}%</span>
+                            </td>
+                            <td>{{ number_format($coop['total_amount']) }} FCFA</td>
+                            <td>{{ number_format($coop['avg_transaction']) }} FCFA</td>
+                            <td>
+                                @if($coop['last_transaction'])
+                                    {{ \Carbon\Carbon::parse($coop['last_transaction'])->format('d/m/Y') }}
+                                @else
+                                    <span class="text-muted">Aucune</span>
+                                @endif
+                            </td>
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary" onclick="viewDetails('{{ $coop['reference'] }}')">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Cooperative Details -->
+    <div class="modal fade" id="cooperativeModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Détails de la Coopérative
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalContent">
+                    <!-- Content will be loaded dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
+
+    <script>
+        // Global variables
+        let monthlyTrendsChart, pushRatioChart, topPerformersChart, delegationChart;
+        let cooperativesTable;
+
+        // Initialize Dashboard
+        $(document).ready(function() {
+            initializeCharts();
+            initializeDataTable();
+            
+            // Auto-refresh every 5 minutes
+            setInterval(refreshData, 300000);
+        });
+
+        // Initialize Charts
+        function initializeCharts() {
+            // Monthly Trends Chart
+            const monthlyCtx = document.getElementById('monthlyTrendsChart').getContext('2d');
+            const monthlyData = @json($monthly_trends);
+            
+            monthlyTrendsChart = new Chart(monthlyCtx, {
+                type: 'line',
+                data: {
+                    labels: monthlyData.map(item => item.month),
+                    datasets: [{
+                        label: 'Transactions',
+                        data: monthlyData.map(item => item.transactions),
+                        borderColor: '#2c5aa0',
+                        backgroundColor: 'rgba(44, 90, 160, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    aspectRatio: 2,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'rgba(0,0,0,0.1)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+
+            // Push Ratio Distribution Chart
+            const pushCtx = document.getElementById('pushRatioChart').getContext('2d');
+            const pushData = @json($push_ratio_distribution);
+            
+            pushRatioChart = new Chart(pushCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: pushData.map(item => item.range),
+                    datasets: [{
+                        data: pushData.map(item => item.count),
+                        backgroundColor: [
+                            '#dc3545', '#fd7e14', '#ffc107', '#198754', '#20c997'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+
+            // Top Performers Chart
+            const topCtx = document.getElementById('topPerformersChart').getContext('2d');
+            const topData = @json($top_performers);
+            
+            topPerformersChart = new Chart(topCtx, {
+                type: 'bar',
+                data: {
+                    labels: topData.slice(0, 10).map(item => item.reference),
+                    datasets: [{
+                        label: 'Transactions',
+                        data: topData.slice(0, 10).map(item => item.transactions),
+                        backgroundColor: 'rgba(44, 90, 160, 0.8)',
+                        borderColor: '#2c5aa0',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+
+            // Delegation Distribution Chart
+            const delegationCtx = document.getElementById('delegationChart').getContext('2d');
+            const delegationData = @json($delegation_distribution);
+            
+            delegationChart = new Chart(delegationCtx, {
+                type: 'pie',
+                data: {
+                    labels: delegationData.slice(0, 8).map(item => item.name),
+                    datasets: [{
+                        data: delegationData.slice(0, 8).map(item => item.count),
+                        backgroundColor: [
+                            '#2c5aa0', '#198754', '#ffc107', '#dc3545', '#0dcaf0',
+                            '#6f42c1', '#fd7e14', '#20c997'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#fff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize DataTable
+        function initializeDataTable() {
+            cooperativesTable = $('#cooperativesTable').DataTable({
+                responsive: true,
+                pageLength: 25,
+                order: [[3, 'desc']], // Sort by transactions descending
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/fr-FR.json'
+                },
+                dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>rtip',
+                columnDefs: [
+                    { targets: [3, 4, 6, 7], className: 'text-end' },
+                    { targets: [5], className: 'text-center' }
+                ]
+            });
+        }
+
+        // Refresh Data
+        function refreshData() {
+            const button = $('.refresh-button');
+            const buttonText = button.find('.button-text');
+            const spinner = button.find('.loading-spinner');
+            
+            // Show loading state
+            buttonText.text('Chargement...');
+            spinner.addClass('show');
+            button.prop('disabled', true);
+            
+            $.get('{{ route("backend.scoring.data") }}')
+                .done(function(data) {
+                    // Update summary statistics
+                    updateSummaryStats(data.summary);
+                    
+                    // Update charts
+                    updateCharts(data);
+                    
+                    // Update table
+                    updateTable(data.cooperatives);
+                    
+                    // Update last update time
+                    $('#last-update').text('Dernière mise à jour: ' + new Date().toLocaleString('fr-FR'));
+                    
+                    // Show success message
+                    showNotification('Données mises à jour avec succès', 'success');
+                })
+                .fail(function() {
+                    showNotification('Erreur lors de la mise à jour des données', 'error');
+                })
+                .always(function() {
+                    // Reset button state
+                    buttonText.text('Actualiser');
+                    spinner.removeClass('show');
+                    button.prop('disabled', false);
+                });
+        }
+
+        // Calculate Scoring
+        function calculateScoring() {
+            if (!confirm('Voulez-vous recalculer le scoring pour toutes les coopératives ? Cette opération peut prendre quelques minutes.')) {
+                return;
+            }
+            
+            $.post('{{ route("backend.scoring.calculate") }}', {
+                _token: $('meta[name="csrf-token"]').attr('content')
+            })
+            .done(function(response) {
+                showNotification(response.message, 'success');
+                setTimeout(refreshData, 5000); // Refresh after 5 seconds
+            })
+            .fail(function() {
+                showNotification('Erreur lors du calcul du scoring', 'error');
+            });
+        }
+
+        // Update Summary Statistics
+        function updateSummaryStats(summary) {
+            $('#totalCooperatives').text(Number(summary.total_cooperatives).toLocaleString('fr-FR'));
+            $('#totalTransactions').text(Number(summary.total_transactions).toLocaleString('fr-FR'));
+            $('#totalAmount').text(Number(summary.total_amount).toLocaleString('fr-FR'));
+            $('#totalFarmers').text(Number(summary.total_farmers).toLocaleString('fr-FR'));
+        }
+
+        // Update Charts
+        function updateCharts(data) {
+            // Update monthly trends
+            monthlyTrendsChart.data.labels = data.monthly_trends.map(item => item.month);
+            monthlyTrendsChart.data.datasets[0].data = data.monthly_trends.map(item => item.transactions);
+            monthlyTrendsChart.update();
+            
+            // Update push ratio distribution
+            pushRatioChart.data.datasets[0].data = data.push_ratio_distribution.map(item => item.count);
+            pushRatioChart.update();
+            
+            // Update top performers
+            topPerformersChart.data.labels = data.top_performers.slice(0, 10).map(item => item.reference);
+            topPerformersChart.data.datasets[0].data = data.top_performers.slice(0, 10).map(item => item.transactions);
+            topPerformersChart.update();
+            
+            // Update delegation distribution
+            delegationChart.data.labels = data.delegation_distribution.slice(0, 8).map(item => item.name);
+            delegationChart.data.datasets[0].data = data.delegation_distribution.slice(0, 8).map(item => item.count);
+            delegationChart.update();
+        }
+
+        // Update Table
+        function updateTable(cooperatives) {
+            cooperativesTable.clear();
+            
+            cooperatives.forEach(function(coop) {
+                const ratioClass = coop.push_ratio >= 70 ? 'bg-success' : (coop.push_ratio >= 40 ? 'bg-warning' : 'bg-danger');
+                const lastTransaction = coop.last_transaction ? new Date(coop.last_transaction).toLocaleDateString('fr-FR') : 'Aucune';
+                
+                cooperativesTable.row.add([
+                    '<strong class="text-primary">' + coop.reference + '</strong>',
+                    coop.name,
+                    '<span class="badge bg-secondary">' + coop.delegation + '</span>',
+                    '<span class="badge bg-success">' + Number(coop.transactions).toLocaleString('fr-FR') + '</span>',
+                    '<span class="badge bg-info">' + Number(coop.farmers).toLocaleString('fr-FR') + '</span>',
+                    '<span class="badge ' + ratioClass + '">' + Number(coop.push_ratio).toFixed(1) + '%</span>',
+                    Number(coop.total_amount).toLocaleString('fr-FR') + ' FCFA',
+                    Number(coop.avg_transaction).toLocaleString('fr-FR') + ' FCFA',
+                    lastTransaction,
+                    '<button class="btn btn-sm btn-outline-primary" onclick="viewDetails(\'' + coop.reference + '\')"><i class="fas fa-eye"></i></button>'
+                ]);
+            });
+            
+            cooperativesTable.draw();
+        }
+
+        // View Cooperative Details
+        function viewDetails(reference) {
+            // Find cooperative data
+            const coop = @json($cooperatives).find(c => c.reference === reference);
+            
+            if (!coop) {
+                showNotification('Coopérative non trouvée', 'error');
+                return;
+            }
+            
+            // Build modal content
+            const modalContent = `
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary mb-3">Informations Générales</h6>
+                        <p><strong>Référence:</strong> ${coop.reference}</p>
+                        <p><strong>Nom:</strong> ${coop.name}</p>
+                        <p><strong>Délégation:</strong> ${coop.delegation}</p>
+                        <p><strong>Cartes POS:</strong> ${coop.cards}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-success mb-3">Métriques de Performance</h6>
+                        <p><strong>Transactions:</strong> ${Number(coop.transactions).toLocaleString('fr-FR')}</p>
+                        <p><strong>Jours de Transaction:</strong> ${coop.transaction_days}</p>
+                        <p><strong>Jours d'Activité:</strong> ${coop.active_days}</p>
+                        <p><strong>Producteurs Impactés:</strong> ${Number(coop.farmers).toLocaleString('fr-FR')}</p>
+                    </div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-warning mb-3">Informations Financières</h6>
+                        <p><strong>Montant Total:</strong> ${Number(coop.total_amount).toLocaleString('fr-FR')} FCFA</p>
+                        <p><strong>Montant Push:</strong> ${Number(coop.push_amount).toLocaleString('fr-FR')} FCFA</p>
+                        <p><strong>Montant Cash:</strong> ${Number(coop.cash_amount).toLocaleString('fr-FR')} FCFA</p>
+                        <p><strong>Ratio Push:</strong> ${Number(coop.push_ratio).toFixed(1)}%</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-info mb-3">Historique</h6>
+                        <p><strong>Première Transaction:</strong> ${coop.first_transaction ? new Date(coop.first_transaction).toLocaleDateString('fr-FR') : 'Aucune'}</p>
+                        <p><strong>Dernière Transaction:</strong> ${coop.last_transaction ? new Date(coop.last_transaction).toLocaleDateString('fr-FR') : 'Aucune'}</p>
+                        <p><strong>Transaction Moyenne:</strong> ${Number(coop.avg_transaction).toLocaleString('fr-FR')} FCFA</p>
+                        <p><strong>Calculé le:</strong> ${coop.calculated_at ? new Date(coop.calculated_at).toLocaleDateString('fr-FR') : 'N/A'}</p>
+                    </div>
+                </div>
+            `;
+            
+            $('#modalContent').html(modalContent);
+            $('#cooperativeModal').modal('show');
+        }
+
+        // Export Table
+        function exportTable() {
+            // Simple CSV export
+            let csv = 'Référence,Nom,Délégation,Transactions,Producteurs,Ratio Push,Montant Total,Moyenne,Dernière Transaction\n';
+            
+            @json($cooperatives).forEach(function(coop) {
+                const lastTransaction = coop.last_transaction ? new Date(coop.last_transaction).toLocaleDateString('fr-FR') : 'Aucune';
+                csv += `"${coop.reference}","${coop.name}","${coop.delegation}",${coop.transactions},${coop.farmers},${coop.push_ratio.toFixed(1)},${coop.total_amount},${coop.avg_transaction},"${lastTransaction}"\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'cooperatives_scoring_' + new Date().toISOString().split('T')[0] + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            
+            showNotification('Export terminé avec succès', 'success');
+        }
+
+        // Show Notification
+        function showNotification(message, type) {
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+            const iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle';
+            
+            const notification = $(`
+                <div class="alert ${alertClass} alert-dismissible fade show position-fixed" style="top: 20px; right: 20px; z-index: 9999; min-width: 300px;">
+                    <i class="fas ${iconClass} me-2"></i>
+                    ${message}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            `);
+            
+            $('body').append(notification);
+            
+            // Auto-dismiss after 5 seconds
+            setTimeout(function() {
+                notification.alert('close');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

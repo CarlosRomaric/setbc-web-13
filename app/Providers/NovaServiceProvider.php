@@ -23,6 +23,9 @@ use App\Nova\Metrics\MontantRechargePOS;
 use App\Nova\Metrics\ProducteursTransactes;
 use App\Nova\Metrics\CooperativesTransactes;
 use App\Nova\Metrics\MontantEspeces;
+use App\Nova\Metrics\CooperativeScoringOverview;
+use App\Nova\Metrics\TotalScoredTransactions;
+use App\Nova\Metrics\TopPerformingCooperatives;
 
 class NovaServiceProvider extends NovaApplicationServiceProvider
 {
@@ -88,7 +91,10 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             new MontantRechargePOS,
             new ProducteursTransactes,
             new CooperativesTransactes,
-            new MontantEspeces
+            new MontantEspeces,
+            new CooperativeScoringOverview,
+            new TotalScoredTransactions,
+            new TopPerformingCooperatives
         ];
     }
 
@@ -99,7 +105,9 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
      */
     protected function dashboards()
     {
-        return [];
+        return [
+            new \App\Nova\Dashboards\ScoringDashboard,
+        ];
     }
 
     /**
