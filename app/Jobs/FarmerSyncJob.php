@@ -67,8 +67,9 @@ class FarmerSyncJob implements ShouldQueue
             }
 
             if (!empty($syncRecords)) {
-                DB::table('farmer_syncs')->insert($syncRecords);
-            }
+//                DB::table('farmer_syncs')->insert($syncRecords);
+	Log::info("inside if stament of farmer sycRecords"); 
+           }
 
             // Envoi des SMS pour les nouveaux farmers
             $this->sendRegistrationSms($newFarmers);
@@ -114,8 +115,9 @@ class FarmerSyncJob implements ShouldQueue
                     'synced_at' => now()
                 ];
             } else {
-                $farmerId = Str::uuid();
-                //$farmerId = $farmerData['identifier'];
+//                $farmerId = Str::uuid();
+          
+		$farmerId = $farmerData['identifier'];
                 $farmer = [
                     'id' => $farmerId,
                     'identifier' => $farmerData['identifier'],

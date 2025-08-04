@@ -15,17 +15,14 @@ class CreateFarmerSyncsTable extends Migration
     {
         Schema::create('farmer_syncs', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->uuid('user_id');
-            $table->uuid('farmer_id');
+            $table->string('user_id');
+            $table->string('farmer_id');
 
             $table->timestamp('synced_at')->useCurrent();
             $table->string('action'); // 'created' ou 'updated'
 
             $table->unique(['user_id', 'farmer_id', 'action']);
 
-
-            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
-            $table->foreign('farmer_id')->references('id')->on('farmers')->onDelete('cascade');
         });
     }
 
