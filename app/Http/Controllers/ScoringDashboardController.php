@@ -41,8 +41,8 @@ class ScoringDashboardController extends Controller
         $pushRatios = [];
         $monthlyTransactions = [];
         
-        // Get all scoring keys from Redis
-        $keys = Redis::keys('scoring:coop:*');
+        // Get all scoring keys from Redis (accounting for Redis prefix)
+        $keys = Redis::keys('*scoring:coop:*');
         $scoredCount = count($keys);
         
         foreach ($keys as $key) {
@@ -275,7 +275,7 @@ class ScoringDashboardController extends Controller
         }
         
         // Find the most recent calculation time from scoring data
-        $keys = Redis::keys('scoring:coop:*');
+        $keys = Redis::keys('*scoring:coop:*');
         $latestUpdate = null;
         
         foreach ($keys as $key) {
