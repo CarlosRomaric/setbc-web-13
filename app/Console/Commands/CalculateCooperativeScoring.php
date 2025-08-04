@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\Agribusiness;
 use App\Models\Purchase;
 use App\Models\Farmer;
+use App\Models\User;
 use App\Models\Delegation;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Redis;
