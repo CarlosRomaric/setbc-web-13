@@ -119,7 +119,7 @@ class CalculateCooperativeScoring extends Command
             $query->where('agribusiness_id', $agribusiness->id)
                   ->where('type', 'DELEGUE');
         })
-        ->selectRaw("{$dateFunction}(created_at) as transaction_date")
+        ->selectRaw($this->isSqlServer() ? "CAST(created_at AS DATE) as transaction_date" : "DATE(created_at) as transaction_date")
         ->distinct()
         ->pluck('transaction_date');
         
@@ -138,12 +138,12 @@ class CalculateCooperativeScoring extends Command
             $query->where('agribusiness_id', $agribusiness->id)
                   ->where('type', 'DELEGUE');
         })
-        ->selectRaw("{$dateFunction}(created_at) as activity_date")
+        ->selectRaw($this->isSqlServer() ? "CAST(created_at AS DATE) as activity_date" : "DATE(created_at) as activity_date")
         ->pluck('activity_date');
         
         // Get user registration/activity days for this cooperative
         $userDates = User::where('agribusiness_id', $agribusiness->id)
-            ->selectRaw("{$dateFunction}(created_at) as activity_date")
+            ->selectRaw($this->isSqlServer() ? "CAST(created_at AS DATE) as activity_date" : "DATE(created_at) as activity_date")
             ->pluck('activity_date');
         
         // Combine and get unique dates
@@ -400,7 +400,7 @@ class CalculateCooperativeScoring extends Command
      */
     private function getDateFunction()
     {
-        return $this->isSqlServer() ? 'CAST(created_at AS DATE)' : 'DATE';
+        return $this->isSqlServer() ? 'CAST' : 'DATE';
     }
     
     /**

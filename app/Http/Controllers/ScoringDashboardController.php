@@ -42,11 +42,14 @@ class ScoringDashboardController extends Controller
         $monthlyTransactions = [];
         
         // Get all scoring keys from Redis (accounting for Redis prefix)
-        $keys = Redis::keys('*scoring:coop:*');
+        $connection = Redis::connection();
+        $keys = $connection->keys('*scoring:coop:*');
         $scoredCount = count($keys);
         
         foreach ($keys as $key) {
-            $data = Redis::get($key);
+            // Remove any Redis prefix from the key for proper access
+            $cleanKey = str_replace(config('database.redis.options.prefix', ''), '', $key);
+            $data = $connection->get($cleanKey);
             if ($data) {
                 $scoringData = json_decode($data, true);
                 
@@ -275,11 +278,14 @@ class ScoringDashboardController extends Controller
         }
         
         // Find the most recent calculation time from scoring data
-        $keys = Redis::keys('*scoring:coop:*');
+        $connection = Redis::connection();
+        $keys = $connection->keys('*scoring:coop:*');
         $latestUpdate = null;
         
         foreach ($keys as $key) {
-            $data = Redis::get($key);
+            // Remove any Redis prefix from the key for proper access
+            $cleanKey = str_replace(config('database.redis.options.prefix', ''), '', $key);
+            $data = $connection->get($cleanKey);
             if ($data) {
                 $scoringData = json_decode($data, true);
                 if (isset($scoringData['calculated_at'])) {
