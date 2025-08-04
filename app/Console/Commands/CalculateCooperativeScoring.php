@@ -113,11 +113,13 @@ class CalculateCooperativeScoring extends Command
      */
     private function getNumberOfTransactionDays(Agribusiness $agribusiness)
     {
+        $dateFunction = $this->getDateFunction();
+        
         $dates = Purchase::whereHas('user', function ($query) use ($agribusiness) {
             $query->where('agribusiness_id', $agribusiness->id)
                   ->where('type', 'DELEGUE');
         })
-        ->selectRaw('CAST(created_at AS DATE) as transaction_date')
+        ->selectRaw("{$dateFunction}(created_at) as transaction_date")
         ->distinct()
         ->pluck('transaction_date');
         
@@ -129,17 +131,19 @@ class CalculateCooperativeScoring extends Command
      */
     private function getNumberOfActiveDays(Agribusiness $agribusiness)
     {
+        $dateFunction = $this->getDateFunction();
+        
         // Get transaction days by cooperative users
         $purchaseDates = Purchase::whereHas('user', function ($query) use ($agribusiness) {
             $query->where('agribusiness_id', $agribusiness->id)
                   ->where('type', 'DELEGUE');
         })
-        ->selectRaw('CAST(created_at AS DATE) as activity_date')
+        ->selectRaw("{$dateFunction}(created_at) as activity_date")
         ->pluck('activity_date');
         
         // Get user registration/activity days for this cooperative
         $userDates = User::where('agribusiness_id', $agribusiness->id)
-            ->selectRaw('CAST(created_at AS DATE) as activity_date')
+            ->selectRaw("{$dateFunction}(created_at) as activity_date")
             ->pluck('activity_date');
         
         // Combine and get unique dates
@@ -370,17 +374,54 @@ class CalculateCooperativeScoring extends Command
             $count = Purchase::whereHas('user', function ($query) {
                 $query->whereNotNull('agribusiness_id')
                       ->where('type', 'DELEGUE');
-            })
-            ->whereRaw('YEAR(created_at) = ?', [$month->year])
-            ->whereRaw('MONTH(created_at) = ?', [$month->month])
-            ->count();
+            });
+            
+            // Apply date filtering based on database driver
+            if ($this->isSqlServer()) {
+                $count = $count->whereRaw('YEAR(created_at) = ?', [$month->year])
+                              ->whereRaw('MONTH(created_at) = ?', [$month->month]);
+            } else {
+                // MySQL
+                $count = $count->whereYear('created_at', $month->year)
+                              ->whereMonth('created_at', $month->month);
+            }
             
             $trends[] = [
                 'month' => $month->format('M Y'),
-                'transactions' => $count,
+                'transactions' => $count->count(),
             ];
         }
         
         return $trends;
+    }
+    
+    /**
+     * Get the appropriate date function based on database driver
+     */
+    private function getDateFunction()
+    {
+        return $this->isSqlServer() ? 'CAST(created_at AS DATE)' : 'DATE';
+    }
+    
+    /**
+     * Check if we're using SQL Server
+     */
+    private function isSqlServer()
+    {
+        $driver = config('database.default');
+        $connection = config("database.connections.{$driver}.driver");
+        
+        return in_array($connection, ['sqlsrv', 'dblib']);
+    }
+    
+    /**
+     * Check if we're using MySQL
+     */
+    private function isMySQL()
+    {
+        $driver = config('database.default');
+        $connection = config("database.connections.{$driver}.driver");
+        
+        return $connection === 'mysql';
     }
 }
