@@ -116,7 +116,7 @@ class CalculateCooperativeScoring extends Command
             $query->where('agribusiness_id', $agribusiness->id)
                   ->where('type', 'DELEGUE');
         })
-        ->selectRaw('DATE(created_at) as transaction_date')
+        ->selectRaw('CAST(created_at AS DATE) as transaction_date')
         ->distinct()
         ->pluck('transaction_date');
         
@@ -128,7 +128,23 @@ class CalculateCooperativeScoring extends Command
      */
     private function getNumberOfActiveDays(Agribusiness $agribusiness)
     {
-        return null;
+        // Get transaction days by cooperative users
+        $purchaseDates = Purchase::whereHas('user', function ($query) use ($agribusiness) {
+            $query->where('agribusiness_id', $agribusiness->id)
+                  ->where('type', 'DELEGUE');
+        })
+        ->selectRaw('CAST(created_at AS DATE) as activity_date')
+        ->pluck('activity_date');
+        
+        // Get user registration/activity days for this cooperative
+        $userDates = User::where('agribusiness_id', $agribusiness->id)
+            ->selectRaw('CAST(created_at AS DATE) as activity_date')
+            ->pluck('activity_date');
+        
+        // Combine and get unique dates
+        $allDates = $purchaseDates->merge($userDates)->unique();
+        
+        return $allDates->count();
     }
     
     /**
@@ -354,8 +370,8 @@ class CalculateCooperativeScoring extends Command
                 $query->whereNotNull('agribusiness_id')
                       ->where('type', 'DELEGUE');
             })
-            ->whereYear('created_at', $month->year)
-            ->whereMonth('created_at', $month->month)
+            ->whereRaw('YEAR(created_at) = ?', [$month->year])
+            ->whereRaw('MONTH(created_at) = ?', [$month->month])
             ->count();
             
             $trends[] = [
