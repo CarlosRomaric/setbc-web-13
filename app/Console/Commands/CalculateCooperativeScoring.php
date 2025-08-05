@@ -318,7 +318,7 @@ class CalculateCooperativeScoring extends Command
         ->orderBy('created_at', 'asc')
         ->first();
         
-        return $firstPurchase ? $firstPurchase->created_at : null;
+        return $firstPurchase ? $firstPurchase->created_at->toIso8601String() : null;
     }
     
     /**
@@ -333,7 +333,7 @@ class CalculateCooperativeScoring extends Command
         ->orderBy('created_at', 'desc')
         ->first();
         
-        return $lastPurchase ? $lastPurchase->created_at : null;
+        return $lastPurchase ? $lastPurchase->created_at->toIso8601String() : null;
     }
     
     /**
