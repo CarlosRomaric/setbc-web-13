@@ -561,6 +561,18 @@
                     plugins: {
                         legend: {
                             display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                title: function(context) {
+                                    const index = context[0].dataIndex;
+                                    const item = topData[index];
+                                    return item.reference + ' - ' + item.name;
+                                },
+                                label: function(context) {
+                                    return 'Transactions: ' + context.parsed.y.toLocaleString('fr-FR');
+                                }
+                            }
                         }
                     }
                 }
@@ -692,6 +704,12 @@
             // Update top performers
             topPerformersChart.data.labels = data.top_performers.slice(0, 10).map(item => item.reference);
             topPerformersChart.data.datasets[0].data = data.top_performers.slice(0, 10).map(item => item.transactions);
+            // Update the topData reference for tooltips
+            topPerformersChart.options.plugins.tooltip.callbacks.title = function(context) {
+                const index = context[0].dataIndex;
+                const item = data.top_performers[index];
+                return item.reference + ' - ' + item.name;
+            };
             topPerformersChart.update();
             
             // Update delegation distribution

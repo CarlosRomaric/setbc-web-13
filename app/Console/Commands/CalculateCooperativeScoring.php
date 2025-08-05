@@ -235,11 +235,7 @@ class CalculateCooperativeScoring extends Command
             return null;
         }
         
-        return [
-            'id' => $delegation->id,
-            'name' => $delegation->name,
-            'region' => $delegation->region ?? null,
-        ];
+        return $delegation->delegation_name;
     }
     
     /**
@@ -417,7 +413,7 @@ class CalculateCooperativeScoring extends Command
     /**
      * Check if we're using MySQL
      */
-    private function isMySQL()
+    private function isMySQL() 
     {
         $driver = config('database.default');
         $connection = config("database.connections.{$driver}.driver");
