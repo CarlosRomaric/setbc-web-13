@@ -81,7 +81,7 @@ class ScoringDashboardController extends Controller
                     'avg_transaction' => $scoringData['average_transaction_amount'] ?? 0,
                     'first_transaction' => $scoringData['first_transaction_date'] ?? null,
                     'last_transaction' => $scoringData['last_transaction_date'] ?? null,
-                    'delegation' => $scoringData['regional_delegation']['name'] ?? 'N/A',
+                    'delegation' => $scoringData['regional_delegation'] ?? 'N/A',
                     'calculated_at' => $scoringData['calculated_at'] ?? null,
                 ];
             }
