@@ -192,6 +192,10 @@ class ScoringDashboardController extends Controller
         
         foreach ($cooperatives as $coop) {
             $delegation = $coop['delegation'];
+            // Skip if delegation is null or not a valid string
+            if (empty($delegation) || !is_string($delegation)) {
+                continue;
+            }
             if (!isset($distribution[$delegation])) {
                 $distribution[$delegation] = 0;
             }
