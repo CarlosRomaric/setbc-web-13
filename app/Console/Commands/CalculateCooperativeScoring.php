@@ -318,7 +318,17 @@ class CalculateCooperativeScoring extends Command
         ->orderBy('created_at', 'asc')
         ->first();
         
-        return $firstPurchase ? $firstPurchase->created_at->toIso8601String() : null;
+        if (!$firstPurchase) {
+            return null;
+        }
+        
+        // Handle both Carbon instances and string dates
+        $createdAt = $firstPurchase->created_at;
+        if ($createdAt instanceof \Carbon\Carbon) {
+            return $createdAt->toIso8601String();
+        }
+        
+        return $createdAt;
     }
     
     /**
@@ -333,7 +343,17 @@ class CalculateCooperativeScoring extends Command
         ->orderBy('created_at', 'desc')
         ->first();
         
-        return $lastPurchase ? $lastPurchase->created_at->toIso8601String() : null;
+        if (!$lastPurchase) {
+            return null;
+        }
+        
+        // Handle both Carbon instances and string dates
+        $createdAt = $lastPurchase->created_at;
+        if ($createdAt instanceof \Carbon\Carbon) {
+            return $createdAt->toIso8601String();
+        }
+        
+        return $createdAt;
     }
     
     /**
