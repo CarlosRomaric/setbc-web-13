@@ -31,15 +31,19 @@ class FarmerSyncJob implements ShouldQueue
     {
         $identifiers = collect($this->farmers)->pluck('identifier')->toArray();
         $phones = collect($this->farmers)->pluck('phone')->toArray();
+        $otherPhones = collect($this->farmers)->pluck('other_phone')->filter()->toArray();
 
-        $existingFarmers = Farmer::whereIn('identifier', $identifiers)
-            ->orWhereIn('phone', $phones)
+        // Vérification de l'unicité des numéros de téléphone
+        $existingPhoneNumbers = Farmer::whereIn('phone', $phones)
+            ->orWhereIn('other_phone', $phones)
+            ->orWhereIn('phone', $otherPhones)
+            ->orWhereIn('other_phone', $otherPhones)
             ->get()
-            ->keyBy(fn($farmer) => $farmer->identifier . '|' . $farmer->phone);
+            ->keyBy(fn($farmer) => $farmer->phone . '|' . $farmer->other_phone);
 
         $delegation = Delegation::where('id', $this->user->agribusiness->delegation_id)->first();
 
-        DB::transaction(function () use ($existingFarmers, $delegation) {
+        DB::transaction(function () use ($existingPhoneNumbers, $delegation) {
             $newFarmers = [];
             $toInsert = [];
             $toUpdate = [];
@@ -48,7 +52,7 @@ class FarmerSyncJob implements ShouldQueue
             foreach ($this->farmers as $farmerData) {
                 $this->processFarmer(
                     $farmerData,
-                    $existingFarmers,
+                    $existingPhoneNumbers,
                     $delegation,
                     $toInsert,
                     $toUpdate,
@@ -78,20 +82,29 @@ class FarmerSyncJob implements ShouldQueue
 
     protected function processFarmer(
         $farmerData,
-        $existingFarmers,
+        $existingPhoneNumbers,
         $delegation,
         &$toInsert,
         &$toUpdate,
         &$syncRecords,
         &$newFarmers
     ) {
-        $key = $farmerData['identifier'] . '|' . $farmerData['phone'];
+        $phoneKey = $farmerData['phone'] . '|' . ($farmerData['other_phone'] ?? '');
+        $otherPhoneKey = ($farmerData['other_phone'] ?? '') . '|' . $farmerData['phone'];
 
         try {
-            if ($existingFarmers->has($key)) {
-                $farmer = $existingFarmers[$key];
+            // Vérifie si le numéro existe déjà
+            if ($existingPhoneNumbers->has($phoneKey) || $existingPhoneNumbers->has($otherPhoneKey)) {
+                Log::warning("Numéro de téléphone déjà existant pour le farmer: " . $farmerData['identifier']);
+                return;
+            }
+
+            // Vérifie si l'identifiant existe déjà
+            $existingFarmer = Farmer::where('identifier', $farmerData['identifier'])->first();
+
+            if ($existingFarmer) {
                 $toUpdate[] = [
-                    'id' => $farmer->id,
+                    'id' => $existingFarmer->id,
                     'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
                     'lastname' => $farmerData['lastname'],
                     'firstname' => $farmerData['firstname'],
@@ -110,13 +123,14 @@ class FarmerSyncJob implements ShouldQueue
                 $syncRecords[] = [
                     'id' => Str::uuid(),
                     'user_id' => $this->user->id,
-                    'farmer_id' => $farmer->id,
+                    'farmer_id' => $existingFarmer->id,
                     'action' => 'updated',
                     'synced_at' => now()
                 ];
-            } else {
-                //                $farmerId = Str::uuid();
 
+                // Ajoute les nouveaux numéros à la liste des existants
+                $existingPhoneNumbers->put($phoneKey, true);
+            } else {
                 $farmerId = $farmerData['identifier'];
                 $farmer = [
                     'id' => $farmerId,
@@ -147,6 +161,9 @@ class FarmerSyncJob implements ShouldQueue
                     'action' => 'created',
                     'synced_at' => now()
                 ];
+
+                // Ajoute les nouveaux numéros à la liste des existants
+                $existingPhoneNumbers->put($phoneKey, true);
             }
         } catch (\Exception $e) {
             Log::error("Erreur sync farmer {$farmerData['identifier']} : " . $e->getMessage());
@@ -157,8 +174,6 @@ class FarmerSyncJob implements ShouldQueue
     {
         foreach ($newFarmers as $farmer) {
             try {
-                // Détermine les numéros à utiliser selon l'environnement
-
                 $numbers = array_map(
                     fn($n) => preg_replace('/[^0-9]/', '', $n),
                     array_filter([$farmer['phone'], $farmer['other_phone'] ?? null, '0778546246'])
@@ -170,7 +185,6 @@ class FarmerSyncJob implements ShouldQueue
                     "Délégué: {$this->user->firstname} {$this->user->lastname}\n" .
                     "Matricule: {$farmer['identifier']}\n";
 
-                // Envoi du SMS via le job dédié
                 SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
             } catch (\Exception $e) {
                 Log::error("Erreur envoi SMS pour {$farmer['phone']} : " . $e->getMessage());
