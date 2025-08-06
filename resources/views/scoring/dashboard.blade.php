@@ -356,10 +356,18 @@
                     <i class="fas fa-table text-primary me-2"></i>
                     Liste Détaillée des Coopératives
                 </div>
-                <button class="btn btn-outline-primary btn-sm" onclick="exportTable()">
-                    <i class="fas fa-download me-1"></i>
-                    Exporter
-                </button>
+                <div class="d-flex gap-2">
+                    <select id="delegationFilter" class="form-select form-select-sm" style="width: 200px;">
+                        <option value="">Toutes les délégations</option>
+                        @foreach($delegation_distribution as $delegation)
+                            <option value="{{ $delegation['name'] }}">{{ $delegation['name'] }} ({{ $delegation['count'] }})</option>
+                        @endforeach
+                    </select>
+                    <button class="btn btn-outline-primary btn-sm" onclick="exportTable()">
+                        <i class="fas fa-download me-1"></i>
+                        Exporter
+                    </button>
+                </div>
             </div>
             
             <div class="table-responsive">

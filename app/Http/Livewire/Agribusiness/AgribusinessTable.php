@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Stock;
 use App\Models\Permission;
 use App\Models\Agribusiness;
+use App\Models\Delegation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Maatwebsite\Excel\Facades\Excel;
@@ -48,12 +49,22 @@ class AgribusinessTable extends DataTableComponent
 
     public function filters(): array
     {
-        return [
+        $filters = [
             'start_date' => Filter::make('Date de début')
                 ->date([]),
             'end_date' => Filter::make('Date de fin')
                 ->date([])
         ];
+
+        // Add delegation filter for admin users
+        $user = auth()->user();
+        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            $delegations = Delegation::all()->pluck('delegation_name', 'id')->toArray();
+            $filters['delegation_filter'] = Filter::make('Délégation')
+                ->select($delegations, 'Toutes les délégations');
+        }
+
+        return $filters;
     }
 
 
@@ -228,6 +239,8 @@ class AgribusinessTable extends DataTableComponent
             ->with(['delegation', 'users']);
 
         if ($this->shouldShowAllDelegations()) {
+            // Apply delegation filter if selected by admin
+            $this->applyDelegationFilter($query);
             $this->applySearchFilters($query);
             $this->applyDateFilters($query);
         } else {
@@ -287,6 +300,13 @@ class AgribusinessTable extends DataTableComponent
             $query->whereDate('created_at', '>=', $startDate);
         })->when($this->getFilter('end_date'), function (Builder $query, $endDate) {
             $query->whereDate('created_at', '<=', $endDate);
+        });
+    }
+
+    protected function applyDelegationFilter(Builder $query): void
+    {
+        $query->when($this->getFilter('delegation_filter'), function (Builder $query, $delegationId) {
+            $query->where('delegation_id', $delegationId);
         });
     }
 }
