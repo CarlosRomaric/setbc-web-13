@@ -195,6 +195,7 @@ class FarmerController extends Controller
             $toInsert = [];
             $toUpdate = [];
             $syncRecords = [];
+            $duplicateFarmers = [];
 
             foreach ($farmers as $farmerData) {
                 $currentNumbers = array_filter([
@@ -203,17 +204,25 @@ class FarmerController extends Controller
                 ]);
 
                 // Vérification des numéros en double
-                $hasDuplicates = count(array_intersect($existingPhoneNumbers, $currentNumbers)) > 0;
+                $duplicateNumbers = array_intersect($existingPhoneNumbers, $currentNumbers);
+                $hasDuplicates = count($duplicateNumbers) > 0;
 
                 if ($hasDuplicates) {
+                    $duplicateFarmers[] = [
+                        'identifier' => $farmerData['identifier'],
+                        'name' => $farmerData['firstname'] . ' ' . $farmerData['lastname'],
+                        'phone' => $farmerData['phone'],
+                        'other_phone' => $farmerData['other_phone'] ?? null,
+                        'duplicate_numbers' => array_values($duplicateNumbers)
+                    ];
+
                     Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
-                    continue; // <-- Ce continue doit fonctionner correctement maintenant
+                    continue;
                 }
 
                 $existingFarmer = Farmer::where('identifier', $farmerData['identifier'])->first();
 
                 if ($existingFarmer) {
-                    // Update existing farmer
                     $toUpdate[] = [
                         'id' => $existingFarmer->id,
                         'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
@@ -239,7 +248,6 @@ class FarmerController extends Controller
                         'synced_at' => now()
                     ];
                 } else {
-                    // Create new farmer
                     $farmer = [
                         'id' => $farmerData['identifier'],
                         'identifier' => $farmerData['identifier'],
@@ -296,21 +304,32 @@ class FarmerController extends Controller
 
             DB::commit();
 
-            return response()->json([
+            $response = [
                 'status' => 'success',
                 'message' => 'Synchronisation terminée avec succès',
                 'data' => [
                     'created' => count($toInsert),
-                    'updated' => count($toUpdate)
+                    'updated' => count($toUpdate),
+                    'duplicates' => $duplicateFarmers,
+                    'duplicates_count' => count($duplicateFarmers)
                 ]
-            ]);
+            ];
+
+            // Si des doublons existent, on change le statut en "partial_success"
+            if (count($duplicateFarmers) > 0) {
+                $response['status'] = 'partial_success';
+                $response['message'] = 'Synchronisation terminée avec des numéros en double';
+            }
+
+            return response()->json($response);
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error("Error syncing farmers: " . $e->getMessage());
 
             return response()->json([
                 'status' => 'error',
-                'message' => 'Une erreur est survenue lors de la synchronisation'
+                'message' => 'Une erreur est survenue lors de la synchronisation',
+                'error_details' => $e->getMessage()
             ], 500);
         }
     }
