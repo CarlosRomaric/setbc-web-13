@@ -36,11 +36,24 @@ class AgribusinessController extends Controller
         $this->pushClient = $pushClient;
     }
 
-    public function index(Delegation $delegation)
+    public function index(Delegation $delegation = null)
     {
         $this->authorize('COOPERATIVE LISTE');
 
-        session()->put('delegation_id', $delegation->id);
+        // Only set delegation_id if a specific delegation is provided
+        if ($delegation) {
+            session()->put('delegation_id', $delegation->id);
+        } else {
+            // For admins accessing the main route, clear the delegation filter to show all
+            $user = auth()->user();
+            if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+                session()->forget('delegation_id');
+            } else {
+                // For non-admin users, default to their own delegation
+                session()->put('delegation_id', $user->delegation->id);
+                $delegation = $user->delegation;
+            }
+        }
 
         return view('backend.agribusiness.index', compact('delegation'));
     }

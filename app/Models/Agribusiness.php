@@ -8,6 +8,12 @@ use DB;
 class Agribusiness extends Model
 {
 
+    public function deleguePurchases()
+    {
+        return $this->hasManyThrough(Purchase::class, User::class)
+                    ->where('users.type', 'DELEGUE');
+    }
+
     public static function agribusinessBuyQuery($agribusinessId)
     {
         // Determine the year

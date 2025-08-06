@@ -96,6 +96,8 @@ class Agribusiness extends Resource
             HasMany::make('Users'),
             HasMany::make('Storages'),
 
+            HasMany::make('Delegue Purchases', 'deleguePurchases', Purchase::class),
+
             // Scoring Panel
             new Panel('Scoring Analytics', $this->scoringFields()),
 
