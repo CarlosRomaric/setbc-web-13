@@ -4,9 +4,8 @@ namespace App\Jobs;
 
 use App\Models\Farmer;
 use App\Models\Delegation;
-use App\Jobs\SendSmsJob;
-use Illuminate\Support\Str;
 use Illuminate\Bus\Queueable;
+use Illuminate\Support\Str;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Queue\SerializesModels;
@@ -29,18 +28,7 @@ class FarmerSyncJob implements ShouldQueue
 
     public function handle()
     {
-        $identifiers = collect($this->farmers)->pluck('identifier')->toArray();
-        $phones = collect($this->farmers)->pluck('phone')->toArray();
-        $otherPhones = collect($this->farmers)->pluck('other_phone')->filter()->toArray();
-
-        // Vérification de l'unicité des numéros de téléphone
-        $existingPhoneNumbers = Farmer::whereIn('phone', $phones)
-            ->orWhereIn('other_phone', $phones)
-            ->orWhereIn('phone', $otherPhones)
-            ->orWhereIn('other_phone', $otherPhones)
-            ->get()
-            ->keyBy(fn($farmer) => $farmer->phone . '|' . $farmer->other_phone);
-
+        $existingPhoneNumbers = $this->getAllExistingPhoneNumbers();
         $delegation = Delegation::where('id', $this->user->agribusiness->delegation_id)->first();
 
         DB::transaction(function () use ($existingPhoneNumbers, $delegation) {
@@ -61,113 +49,164 @@ class FarmerSyncJob implements ShouldQueue
                 );
             }
 
-            // Exécution des opérations en base
+            // Mass insert new farmers
             if (!empty($toInsert)) {
-                DB::table('farmers')->insert($toInsert);
+                Farmer::insert($toInsert);
             }
 
+            // Mass update existing farmers
             foreach ($toUpdate as $data) {
                 Farmer::where('id', $data['id'])->update($data);
             }
 
+            // Log sync operations
             if (!empty($syncRecords)) {
                 DB::table('farmer_syncs')->insert($syncRecords);
-                Log::info("inside if stament of farmer sycRecords");
             }
 
-            // Envoi des SMS pour les nouveaux farmers
+            // Send SMS to new farmers
             $this->sendRegistrationSms($newFarmers);
         });
     }
 
+    protected function getAllExistingPhoneNumbers(): array
+    {
+        $allPhones = array_merge(
+            array_column($this->farmers, 'phone'),
+            array_filter(array_column($this->farmers, 'other_phone'))
+        );
+
+        return Farmer::whereIn('phone', $allPhones)
+            ->orWhereIn('other_phone', $allPhones)
+            ->get()
+            ->flatMap(fn($farmer) => [
+                $farmer->phone,
+                $farmer->other_phone
+            ])
+            ->filter()
+            ->unique()
+            ->values()
+            ->toArray();
+    }
+
     protected function processFarmer(
         $farmerData,
-        $existingPhoneNumbers,
+        &$existingPhoneNumbers,
         $delegation,
         &$toInsert,
         &$toUpdate,
         &$syncRecords,
         &$newFarmers
     ) {
-        $phoneKey = $farmerData['phone'] . '|' . ($farmerData['other_phone'] ?? '');
-        $otherPhoneKey = ($farmerData['other_phone'] ?? '') . '|' . $farmerData['phone'];
-
         try {
-            // Vérifie si le numéro existe déjà
-            if ($existingPhoneNumbers->has($phoneKey) || $existingPhoneNumbers->has($otherPhoneKey)) {
-                Log::warning("Numéro de téléphone déjà existant pour le farmer: " . $farmerData['identifier']);
+            $currentNumbers = array_filter([
+                $farmerData['phone'],
+                $farmerData['other_phone'] ?? null
+            ]);
+
+            // Check for duplicate numbers
+            if (count(array_intersect($existingPhoneNumbers, $currentNumbers)) > 0) {
+                Log::warning("Le producteur existe déjà: " . $farmerData['identifier']);
                 return;
             }
 
-            // Vérifie si l'identifiant existe déjà
             $existingFarmer = Farmer::where('identifier', $farmerData['identifier'])->first();
 
             if ($existingFarmer) {
-                $toUpdate[] = [
-                    'id' => $existingFarmer->id,
-                    'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
-                    'lastname' => $farmerData['lastname'],
-                    'firstname' => $farmerData['firstname'],
-                    'phone' => $farmerData['phone'],
-                    'other_phone' => $farmerData['other_phone'],
-                    'residence' => $farmerData['residence'],
-                    'departement' => $this->user->departement,
-                    'delegation' => $delegation ? $delegation->delegation_name : '',
-                    'agribusiness_id' => $this->user->agribusiness_id,
-                    'birth_place' => $farmerData['birth_place'],
-                    'birthday' => $farmerData['birthday'],
-                    'kyc' => "-2",
-                    'updated_at' => now(),
-                ];
-
-                $syncRecords[] = [
-                    'id' => Str::uuid(),
-                    'user_id' => $this->user->id,
-                    'farmer_id' => $existingFarmer->id,
-                    'action' => 'updated',
-                    'synced_at' => now()
-                ];
-
-                // Ajoute les nouveaux numéros à la liste des existants
-                $existingPhoneNumbers->put($phoneKey, true);
+                $this->handleExistingFarmer(
+                    $existingFarmer,
+                    $farmerData,
+                    $delegation,
+                    $toUpdate,
+                    $syncRecords
+                );
             } else {
-                $farmerId = $farmerData['identifier'];
-                $farmer = [
-                    'id' => $farmerId,
-                    'identifier' => $farmerData['identifier'],
-                    'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
-                    'lastname' => $farmerData['lastname'],
-                    'firstname' => $farmerData['firstname'],
-                    'phone' => $farmerData['phone'],
-                    'other_phone' => $farmerData['other_phone'] ?? null,
-                    'residence' => $farmerData['residence'],
-                    'birthday' => $farmerData['birthday'],
-                    'birth_place' => $farmerData['birth_place'],
-                    'departement' => $this->user->departement,
-                    'delegation' => $delegation ? $delegation->delegation_name : '',
-                    'agribusiness_id' => $this->user->agribusiness_id,
-                    'kyc' => "-2",
-                    'created_at' => now(),
-                    'updated_at' => now(),
-                ];
-
-                $toInsert[] = $farmer;
-                $newFarmers[] = $farmer;
-
-                $syncRecords[] = [
-                    'id' => Str::uuid(),
-                    'user_id' => $this->user->id,
-                    'farmer_id' => $farmerId,
-                    'action' => 'created',
-                    'synced_at' => now()
-                ];
-
-                // Ajoute les nouveaux numéros à la liste des existants
-                $existingPhoneNumbers->put($phoneKey, true);
+                $this->handleNewFarmer(
+                    $farmerData,
+                    $delegation,
+                    $toInsert,
+                    $syncRecords,
+                    $newFarmers
+                );
             }
+
+            // Add new numbers to the existing list
+            $existingPhoneNumbers = array_merge($existingPhoneNumbers, $currentNumbers);
+            $existingPhoneNumbers = array_unique($existingPhoneNumbers);
         } catch (\Exception $e) {
-            Log::error("Erreur sync farmer {$farmerData['identifier']} : " . $e->getMessage());
+            Log::error("Error syncing farmer {$farmerData['identifier']}: " . $e->getMessage());
         }
+    }
+
+    protected function handleExistingFarmer(
+        $existingFarmer,
+        $farmerData,
+        $delegation,
+        &$toUpdate,
+        &$syncRecords
+    ) {
+        $toUpdate[] = [
+            'id' => $existingFarmer->id,
+            'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
+            'lastname' => $farmerData['lastname'],
+            'firstname' => $farmerData['firstname'],
+            'phone' => $farmerData['phone'],
+            'other_phone' => $farmerData['other_phone'] ?? null,
+            'residence' => $farmerData['residence'],
+            'departement' => $this->user->departement,
+            'delegation' => $delegation?->delegation_name ?? '',
+            'agribusiness_id' => $this->user->agribusiness_id,
+            'birth_place' => $farmerData['birth_place'],
+            'birthday' => $farmerData['birthday'],
+            'kyc' => "-2",
+            'updated_at' => now(),
+        ];
+
+        $syncRecords[] = [
+            'id' => Str::uuid(),
+            'user_id' => $this->user->id,
+            'farmer_id' => $existingFarmer->id,
+            'action' => 'updated',
+            'synced_at' => now()
+        ];
+    }
+
+    protected function handleNewFarmer(
+        $farmerData,
+        $delegation,
+        &$toInsert,
+        &$syncRecords,
+        &$newFarmers
+    ) {
+        $farmer = [
+            'id' => $farmerData['identifier'],
+            'identifier' => $farmerData['identifier'],
+            'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
+            'lastname' => $farmerData['lastname'],
+            'firstname' => $farmerData['firstname'],
+            'phone' => $farmerData['phone'],
+            'other_phone' => $farmerData['other_phone'] ?? null,
+            'residence' => $farmerData['residence'],
+            'birthday' => $farmerData['birthday'],
+            'birth_place' => $farmerData['birth_place'],
+            'departement' => $this->user->departement,
+            'delegation' => $delegation?->delegation_name ?? '',
+            'agribusiness_id' => $this->user->agribusiness_id,
+            'kyc' => "-2",
+            'created_at' => now(),
+            'updated_at' => now(),
+        ];
+
+        $toInsert[] = $farmer;
+        $newFarmers[] = $farmer;
+
+        $syncRecords[] = [
+            'id' => Str::uuid(),
+            'user_id' => $this->user->id,
+            'farmer_id' => $farmerData['identifier'],
+            'action' => 'created',
+            'synced_at' => now()
+        ];
     }
 
     public function sendRegistrationSms($newFarmers)
@@ -176,18 +215,17 @@ class FarmerSyncJob implements ShouldQueue
             try {
                 $numbers = array_map(
                     fn($n) => preg_replace('/[^0-9]/', '', $n),
-                    array_filter([$farmer['phone'], $farmer['other_phone'] ?? null, '0778546246'])
+                    array_filter([$farmer['phone'], $farmer['other_phone'] ?? null])
                 );
-                $addresses = array_unique($numbers);
 
                 $content = "Bonjour {$farmer['firstname']}, votre enregistrement a été effectué avec succès. " .
                     "Coopérative: {$this->user->agribusiness->name}\n" .
                     "Délégué: {$this->user->firstname} {$this->user->lastname}\n" .
                     "Matricule: {$farmer['identifier']}\n";
 
-                SendSmsJob::dispatch($addresses, $content)->onQueue('sms');
+                SendSmsJob::dispatch($numbers, $content)->onQueue('sms');
             } catch (\Exception $e) {
-                Log::error("Erreur envoi SMS pour {$farmer['phone']} : " . $e->getMessage());
+                Log::error("SMS sending failed for {$farmer['phone']}: " . $e->getMessage());
             }
         }
     }
