@@ -165,7 +165,17 @@ class PurchaseController extends Controller
             $speculation = Speculation::where('speculation_name', 'Cacao')->get()->first();
         }
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
-        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+        $farmer = Farmer::where('phone', '=', $request->get('phone'))->first();
+
+        if (is_null($farmer)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ce producteur n\'existe pas.',
+                'meta' => []
+            ], 400);
+        }
+
+        //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
 
 
         if (Purchase::where('reference_synchro', '=', $request->get('id'))->exists()) {
@@ -187,10 +197,11 @@ class PurchaseController extends Controller
             ], 400);
         }
 
+
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => $reference,
-            'farmer_id' => $request->get('farmer_id'),
-
+            //'farmer_id' => $request->get('farmer_id'),
+            'farmer_id' => $farmer->id,
             'user_id' => $user->id,
             'amount_push' => $amountPush,
             'latitude' => $request->get('latitude'),
