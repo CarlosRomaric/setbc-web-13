@@ -402,7 +402,7 @@ class PurchaseController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->first();
+        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first();
 
         $speculation = Speculation::where('speculation_name', $request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
@@ -478,7 +478,7 @@ class PurchaseController extends Controller
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => (!is_null($purchaseSms) && $purchaseSms->reference_panelys) ? $purchaseSms->reference_panelys : $reference,
-            'farmer_id' => $request->get('farmer_id'),
+            'farmer_id' => $farmer->id,
             'user_id' => $user->id,
             'amount_push' => $amountPush,
             'latitude' => $request->get('latitude'),
