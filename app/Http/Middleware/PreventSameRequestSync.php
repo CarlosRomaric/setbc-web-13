@@ -133,7 +133,7 @@ class PreventSameRequestSync
         if (is_null($user)) {
             $user = auth()->user();
         }
-        $farmer = Farmer::find($request->farmer_id);
+        $farmer = Farmer::where('id',$request->farmer_id)->orWhere('identifier', $request->farmer_id)->first();
         $cooperative = $user->agribusiness;
 
         $sealeds = '';
