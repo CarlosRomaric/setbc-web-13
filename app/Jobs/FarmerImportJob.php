@@ -49,8 +49,32 @@ class FarmerImportJob implements ShouldQueue
 
     public function handle()
     {
+        Log::info("========== FARMER IMPORT JOB START ==========");
+        Log::info("Description: " . $this->description);
+        Log::info("Data rows to process: " . count($this->data));
+        Log::info("Start time: " . $this->start);
+        
         $this->store();
+        
         $this->end = Carbon::now()->format('d/m/Y H:i:s');
+        
+        Log::info("========== FARMER IMPORT JOB SUMMARY ==========");
+        Log::info("Total inserted: " . $this->totalInserted);
+        Log::info("Total errors: " . count($this->errors));
+        Log::info("End time: " . $this->end);
+        
+        if (count($this->errors) > 0) {
+            Log::warning("Import errors encountered:");
+            foreach (array_slice($this->errors, 0, 10) as $error) {
+                Log::warning("- " . $error);
+            }
+            if (count($this->errors) > 10) {
+                Log::warning("... and " . (count($this->errors) - 10) . " more errors");
+            }
+        }
+        
+        Log::info("========== FARMER IMPORT JOB END ==========");
+        
         // Mail::to('ekjd06@yahoo.fr')
         //     ->cc('diabate.ci@gmail.com')
         //     ->send(new FarmerImportedMail($this->excuted, $this->totalInserted, $this->errors, $this->description, $this->start, $this->end));

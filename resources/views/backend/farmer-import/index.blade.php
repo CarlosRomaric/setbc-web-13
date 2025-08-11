@@ -27,12 +27,13 @@
                 </div>
                 <div class="w-full pr-3 mb-6">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="csv">
-                        Joindre le fichier EXCEL à importer
+                        Joindre le fichier CSV ou ZIP à importer (max 50 MB)
                     </label>
                     <input
                         class="del_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('csv') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        name="csv" id="csv" type="file" placeholder="Joindre le fichier EXCEL à importer">
+                        name="csv" id="csv" type="file" accept=".csv,.txt,.zip" placeholder="Joindre le fichier CSV ou ZIP à importer">
+                    <p class="text-gray-600 text-xs italic mt-1">Formats acceptés: CSV avec séparateur point-virgule (;) ou ZIP contenant un fichier CSV</p>
                     @error('csv')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
