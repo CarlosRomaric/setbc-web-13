@@ -26,6 +26,29 @@ class FarmerImportController extends Controller
     public $currentItem;
     public $inserted = [];
     public $errors = [];
+    
+    /**
+     * Convert PHP size string to bytes
+     * @param string $size
+     * @return int
+     */
+    private function convertToBytes($size)
+    {
+        $size = trim($size);
+        $last = strtolower($size[strlen($size)-1]);
+        $size = (int) $size;
+        
+        switch($last) {
+            case 'g':
+                $size *= 1024;
+            case 'm':
+                $size *= 1024;
+            case 'k':
+                $size *= 1024;
+        }
+        
+        return $size;
+    }
 
     /**
      * @return Application|Factory|View
@@ -67,15 +90,35 @@ class FarmerImportController extends Controller
             Log::info("- Is valid: " . ($file->isValid() ? 'Yes' : 'No'));
             
             if (!$file->isValid()) {
+                $errorCode = $file->getError();
+                $errorMessage = $file->getErrorMessage();
+                
+                // Get PHP configuration limits
+                $maxUpload = ini_get('upload_max_filesize');
+                $maxPost = ini_get('post_max_size');
+                
                 Log::error("File upload failed:");
-                Log::error("- Error code: " . $file->getError());
-                Log::error("- Error message: " . $file->getErrorMessage());
-                Log::error("- Max upload size: " . ini_get('upload_max_filesize'));
-                Log::error("- Max POST size: " . ini_get('post_max_size'));
+                Log::error("- Error code: " . $errorCode);
+                Log::error("- Error message: " . $errorMessage);
+                Log::error("- Attempted file size: " . number_format($file->getSize() / 1048576, 2) . " MB");
+                Log::error("- Max upload size (upload_max_filesize): " . $maxUpload);
+                Log::error("- Max POST size (post_max_size): " . $maxPost);
+                
+                // Provide user-friendly error messages based on error code
+                $userMessage = match($errorCode) {
+                    UPLOAD_ERR_INI_SIZE => "Le fichier dépasse la taille maximale autorisée par le serveur ({$maxUpload}). Veuillez contacter l'administrateur pour augmenter cette limite.",
+                    UPLOAD_ERR_FORM_SIZE => "Le fichier dépasse la taille maximale autorisée par le formulaire.",
+                    UPLOAD_ERR_PARTIAL => "Le fichier n'a été que partiellement téléversé. Veuillez réessayer.",
+                    UPLOAD_ERR_NO_FILE => "Aucun fichier n'a été téléversé.",
+                    UPLOAD_ERR_NO_TMP_DIR => "Dossier temporaire manquant sur le serveur.",
+                    UPLOAD_ERR_CANT_WRITE => "Échec de l'écriture du fichier sur le disque.",
+                    UPLOAD_ERR_EXTENSION => "Une extension PHP a arrêté le téléversement du fichier.",
+                    default => "Erreur lors du téléversement: " . $errorMessage
+                };
                 
                 return back()->with([
                     'status' => 'error',
-                    'message' => 'Erreur lors du téléversement du fichier: ' . $file->getErrorMessage()
+                    'message' => $userMessage
                 ]);
             }
         } else {
@@ -83,9 +126,42 @@ class FarmerImportController extends Controller
             Log::error("Files in request: ", $request->files->all());
             Log::error("PHP file upload errors: ", $_FILES);
             
+            // Check if there was an upload error in $_FILES
+            $uploadError = null;
+            $uploadErrorCode = null;
+            if (isset($_FILES['csv']) && isset($_FILES['csv']['error'])) {
+                $uploadErrorCode = $_FILES['csv']['error'];
+                $maxUpload = ini_get('upload_max_filesize');
+                $maxPost = ini_get('post_max_size');
+                
+                Log::error("PHP upload error code: " . $uploadErrorCode);
+                Log::error("Max upload size: " . $maxUpload);
+                Log::error("Max POST size: " . $maxPost);
+                
+                $uploadError = match($uploadErrorCode) {
+                    1 => "Le fichier dépasse la taille maximale autorisée par le serveur (upload_max_filesize: {$maxUpload}). Veuillez contacter l'administrateur système pour augmenter cette limite ou utiliser un fichier plus petit.",
+                    2 => "Le fichier dépasse la taille maximale autorisée par le formulaire.",
+                    3 => "Le fichier n'a été que partiellement téléversé. Veuillez réessayer.",
+                    4 => "Aucun fichier n'a été sélectionné.",
+                    6 => "Dossier temporaire manquant sur le serveur. Veuillez contacter l'administrateur.",
+                    7 => "Échec de l'écriture du fichier sur le disque. Veuillez contacter l'administrateur.",
+                    8 => "Une extension PHP a arrêté le téléversement du fichier.",
+                    default => "Erreur de téléversement (code: {$uploadErrorCode})"
+                };
+            }
+            
+            // Check if content length exceeds post_max_size
+            $contentLength = $request->server('CONTENT_LENGTH');
+            $maxPostSize = $this->convertToBytes(ini_get('post_max_size'));
+            
+            if ($contentLength > $maxPostSize) {
+                Log::error("Content length ({$contentLength} bytes) exceeds post_max_size ({$maxPostSize} bytes)");
+                $uploadError = "Le fichier dépasse la taille maximale autorisée (post_max_size: " . ini_get('post_max_size') . "). Veuillez utiliser un fichier plus petit ou contacter l'administrateur pour augmenter cette limite.";
+            }
+            
             return back()->with([
                 'status' => 'error',
-                'message' => 'Aucun fichier n\'a été téléversé. Veuillez sélectionner un fichier CSV.'
+                'message' => $uploadError ?: 'Aucun fichier n\'a été téléversé. Veuillez sélectionner un fichier CSV ou ZIP.'
             ]);
         }
 
@@ -191,10 +267,11 @@ class FarmerImportController extends Controller
                 ]);
             }
             
-            $csv = file($filePath);
+            // Open file for streaming instead of loading entire file into memory
+            $handle = fopen($filePath, 'r');
             
-            if ($csv === false) {
-                Log::error("Failed to read file contents");
+            if ($handle === false) {
+                Log::error("Failed to open file for reading");
                 
                 // Clean up temp directory if it exists
                 if ($tempDir && file_exists($tempDir)) {
@@ -208,10 +285,19 @@ class FarmerImportController extends Controller
                 ]);
             }
             
-            Log::info("File read successfully, total lines: " . count($csv));
+            // Count total lines first (memory efficient way)
+            $totalLines = 0;
+            while (!feof($handle)) {
+                fgets($handle);
+                $totalLines++;
+            }
+            rewind($handle); // Reset file pointer to beginning
             
-            if (count($csv) < 2) {
+            Log::info("File has total lines: " . $totalLines);
+            
+            if ($totalLines < 2) {
                 Log::warning("CSV file has less than 2 lines (no data rows)");
+                fclose($handle);
                 
                 // Clean up temp directory if it exists
                 if ($tempDir && file_exists($tempDir)) {
@@ -227,33 +313,60 @@ class FarmerImportController extends Controller
             
             // Log first few lines for debugging
             Log::info("First 3 lines of CSV:");
-            for ($i = 0; $i < min(3, count($csv)); $i++) {
-                Log::info("Line " . ($i + 1) . ": " . substr($csv[$i], 0, 200));
+            for ($i = 0; $i < min(3, $totalLines); $i++) {
+                $line = fgets($handle);
+                Log::info("Line " . ($i + 1) . ": " . substr($line, 0, 200));
             }
-            
-            $chunks = array_chunk($csv, 1000);
-            Log::info("File split into " . count($chunks) . " chunks of max 1000 lines");
+            rewind($handle); // Reset file pointer again
             
             $header = [];
             $batch = Bus::batch([])->dispatch();
             $jobsDispatched = 0;
-
-            foreach ($chunks as $key => $chunk) {
-                Log::info("Processing chunk " . ($key + 1) . " with " . count($chunk) . " lines");
-                $data = array_map('str_getcsv', $chunk, array_fill(0, count($chunk), ';')); // Explicitly set delimiter
-
-                if ($key == 0) {
-                    $header = $data[0];
-                    Log::info("CSV Header columns (" . count($header) . "): ", $header);
-                    unset($data[0]);
+            $chunk = [];
+            $chunkSize = 1000;
+            $lineNumber = 0;
+            $chunkNumber = 0;
+            
+            // Process file in chunks
+            while (($line = fgets($handle)) !== false) {
+                $lineNumber++;
+                
+                // Skip empty lines
+                if (trim($line) === '') {
+                    continue;
                 }
-
-                if (count($data) > 0) {
-                    FarmerImportJob::dispatch($data, $request->get('description'))->onQueue('default');
-                    $jobsDispatched++;
-                    Log::info("Job dispatched for chunk " . ($key + 1));
+                
+                $chunk[] = $line;
+                
+                // Process chunk when it reaches the size limit or at end of file
+                if (count($chunk) >= $chunkSize || feof($handle)) {
+                    $chunkNumber++;
+                    Log::info("Processing chunk " . $chunkNumber . " with " . count($chunk) . " lines");
+                    
+                    // Parse CSV data
+                    $data = array_map(function($row) {
+                        return str_getcsv($row, ';');
+                    }, $chunk);
+                    
+                    if ($chunkNumber == 1) {
+                        // First chunk contains header
+                        $header = $data[0];
+                        Log::info("CSV Header columns (" . count($header) . "): ", $header);
+                        unset($data[0]); // Remove header from data
+                    }
+                    
+                    if (count($data) > 0) {
+                        FarmerImportJob::dispatch($data, $request->get('description'))->onQueue('default');
+                        $jobsDispatched++;
+                        Log::info("Job dispatched for chunk " . $chunkNumber);
+                    }
+                    
+                    // Clear chunk for next iteration
+                    $chunk = [];
                 }
             }
+            
+            fclose($handle);
             
             // Clean up temp directory if it exists
             if ($tempDir && file_exists($tempDir)) {
