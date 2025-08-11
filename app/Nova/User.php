@@ -101,7 +101,7 @@ class User extends Resource
             // Text::make('created_at'),
             // Text::make('update_at'),
             HasMany::make('purchases'),
-
+            HasMany::make('PaiementFailed','paiementFaileds','App\Nova\User'),
             BelongsToMany::make('Roles', 'roles', Role::class),
             BelongsToMany::make(Farmer::class, 'syncedFarmers', 'App\Nova\Farmer')
                 ->searchable(),

@@ -14,26 +14,35 @@ class ScoringDashboardController extends Controller
     /**
      * Display the scoring dashboard
      */
-    public function index()
+    public function index(Request $request)
     {
-        $data = $this->getDashboardData();
+        $delegation = $request->get('delegation');
+        // Trim whitespace from delegation filter
+        $delegation = $delegation ? trim($delegation) : null;
+        
+        $data = $this->getDashboardData($delegation);
+        $data['selected_delegation'] = $delegation;
         return view('scoring.dashboard', $data);
     }
 
     /**
      * Get data via AJAX
      */
-    public function getData()
+    public function getData(Request $request)
     {
-        return response()->json($this->getDashboardData());
+        $delegation = $request->get('delegation');
+        // Trim whitespace from delegation filter
+        $delegation = $delegation ? trim($delegation) : null;
+        return response()->json($this->getDashboardData($delegation));
     }
 
     /**
      * Gather all dashboard data from Redis only
      */
-    private function getDashboardData()
+    private function getDashboardData($delegationFilter = null)
     {
         $cooperatives = [];
+        $allCooperatives = []; // Store all cooperatives for delegation distribution
         $totalTransactions = 0;
         $totalAmount = 0;
         $totalPushAmount = 0;
@@ -53,19 +62,7 @@ class ScoringDashboardController extends Controller
             if ($data) {
                 $scoringData = json_decode($data, true);
                 
-                // Aggregate totals
-                $totalTransactions += $scoringData['number_of_transactions'] ?? 0;
-                $totalAmount += $scoringData['total_amount'] ?? 0;
-                $totalPushAmount += $scoringData['total_push_amount'] ?? 0;
-                $totalFarmers += $scoringData['number_of_impacted_farmers'] ?? 0;
-                
-                // Collect push ratios for chart
-                if (isset($scoringData['push_payment_ratio']['ratio'])) {
-                    $pushRatios[] = $scoringData['push_payment_ratio']['ratio'];
-                }
-                
-                // Add to cooperatives list
-                $cooperatives[] = [
+                $cooperative = [
                     'id' => $scoringData['agribusiness_id'] ?? '',
                     'reference' => $scoringData['agribusiness_reference'] ?? '',
                     'name' => $scoringData['agribusiness_name'] ?? '',
@@ -84,6 +81,26 @@ class ScoringDashboardController extends Controller
                     'delegation' => $scoringData['regional_delegation'] ?? 'N/A',
                     'calculated_at' => $scoringData['calculated_at'] ?? null,
                 ];
+                
+                // Store all cooperatives for delegation distribution
+                $allCooperatives[] = $cooperative;
+                
+                // Apply delegation filter if provided
+                if (empty($delegationFilter) || $cooperative['delegation'] === $delegationFilter) {
+                    // Aggregate totals only for filtered cooperatives
+                    $totalTransactions += $scoringData['number_of_transactions'] ?? 0;
+                    $totalAmount += $scoringData['total_amount'] ?? 0;
+                    $totalPushAmount += $scoringData['total_push_amount'] ?? 0;
+                    $totalFarmers += $scoringData['number_of_impacted_farmers'] ?? 0;
+                    
+                    // Collect push ratios for chart
+                    if (isset($scoringData['push_payment_ratio']['ratio'])) {
+                        $pushRatios[] = $scoringData['push_payment_ratio']['ratio'];
+                    }
+                    
+                    // Add to filtered cooperatives list
+                    $cooperatives[] = $cooperative;
+                }
             }
         }
         
@@ -95,15 +112,16 @@ class ScoringDashboardController extends Controller
         // Get top performers
         $topPerformers = array_slice($cooperatives, 0, 10);
         
-        // Calculate averages
+        // Calculate averages based on filtered cooperatives
+        $filteredCount = count($cooperatives);
         $avgPushRatio = count($pushRatios) > 0 ? array_sum($pushRatios) / count($pushRatios) : 0;
-        $avgTransactions = $scoredCount > 0 ? $totalTransactions / $scoredCount : 0;
+        $avgTransactions = $filteredCount > 0 ? $totalTransactions / $filteredCount : 0;
         
         // Get cached monthly trends from Redis
         $monthlyTrends = $this->getMonthlyTrendsFromRedis($cooperatives);
         
-        // Get delegation distribution from cooperative data
-        $delegationDistribution = $this->getDelegationDistribution($cooperatives);
+        // Get delegation distribution from ALL cooperative data (not filtered)
+        $delegationDistribution = $this->getDelegationDistribution($allCooperatives);
         
         // Get total cooperatives count from Redis or use scored count as fallback
         $totalCooperatives = $this->getTotalCooperativesFromRedis() ?: $scoredCount;
@@ -112,6 +130,7 @@ class ScoringDashboardController extends Controller
             'summary' => [
                 'total_cooperatives' => $totalCooperatives,
                 'scored_cooperatives' => $scoredCount,
+                'filtered_cooperatives' => $filteredCount,
                 'total_transactions' => $totalTransactions,
                 'total_amount' => $totalAmount,
                 'total_push_amount' => $totalPushAmount,

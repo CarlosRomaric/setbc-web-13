@@ -213,6 +213,11 @@
                     </h1>
                     <p class="text-muted mb-0">
                         Analyse des performances et métriques des coopératives agricoles
+                        @if(isset($selected_delegation) && $selected_delegation)
+                            <br><strong class="text-info">Filtre actif: {{ $selected_delegation }} ({{ count($cooperatives) }} coopératives)</strong>
+                        @else
+                            <br><span class="text-muted">Toutes les délégations ({{ count($cooperatives) }} coopératives)</span>
+                        @endif
                     </p>
                 </div>
                 <div class="col-md-4 text-end">
@@ -239,6 +244,9 @@
                         <span class="text-success">
                             <i class="fas fa-check-circle"></i>
                             {{ number_format($summary['scored_cooperatives']) }} scorées
+                            @if(isset($selected_delegation) && $selected_delegation)
+                                ({{ number_format($summary['filtered_cooperatives']) }} filtrées)
+                            @endif
                         </span>
                     </div>
                 </div>
@@ -356,13 +364,25 @@
                     <i class="fas fa-table text-primary me-2"></i>
                     Liste Détaillée des Coopératives
                 </div>
-                <div class="d-flex gap-2">
-                    <select id="delegationFilter" class="form-select form-select-sm" style="width: 200px;">
+                <div class="d-flex gap-2 align-items-center">
+                    @if(isset($selected_delegation) && $selected_delegation)
+                        <span class="badge bg-info">
+                            <i class="fas fa-filter me-1"></i>
+                            Filtre actif: {{ $selected_delegation }}
+                        </span>
+                    @endif
+                    <select id="delegationFilter" class="form-select form-select-sm" style="width: 200px;" onchange="filterByDelegation()">
                         <option value="">Toutes les délégations</option>
                         @foreach($delegation_distribution as $delegation)
-                            <option value="{{ $delegation['name'] }}">{{ $delegation['name'] }} ({{ $delegation['count'] }})</option>
+                            <option value="{{ $delegation['name'] }}" {{ isset($selected_delegation) && $selected_delegation == $delegation['name'] ? 'selected' : '' }}>{{ $delegation['name'] }} ({{ $delegation['count'] }})</option>
                         @endforeach
                     </select>
+                    @if(isset($selected_delegation) && $selected_delegation)
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearFilter()">
+                            <i class="fas fa-times me-1"></i>
+                            Effacer
+                        </button>
+                    @endif
                     <button class="btn btn-outline-primary btn-sm" onclick="exportTable()">
                         <i class="fas fa-download me-1"></i>
                         Exporter
@@ -644,7 +664,11 @@
             spinner.addClass('show');
             button.prop('disabled', true);
             
-            $.get('{{ route("backend.scoring.data") }}')
+            // Include delegation filter if selected
+            const delegation = $('#delegationFilter').val();
+            const params = delegation ? { delegation: delegation } : {};
+            
+            $.get('{{ route("backend.scoring.data") }}', params)
                 .done(function(data) {
                     // Update summary statistics
                     updateSummaryStats(data.summary);
@@ -654,6 +678,9 @@
                     
                     // Update table
                     updateTable(data.cooperatives);
+                    
+                    // Update delegation filter options if distribution changed
+                    updateDelegationFilter(data.delegation_distribution);
                     
                     // Update last update time
                     $('#last-update').text('Dernière mise à jour: ' + new Date().toLocaleString('fr-FR'));
@@ -807,7 +834,16 @@
             // Simple CSV export
             let csv = 'Référence,Nom,Délégation,Transactions,Producteurs,Ratio Push,Montant Total,Moyenne,Dernière Transaction\n';
             
-            @json($cooperatives).forEach(function(coop) {
+            // Use filtered data (currently displayed cooperatives)
+            const cooperativesData = @json($cooperatives);
+            const selectedDelegation = $('#delegationFilter').val();
+            
+            cooperativesData.forEach(function(coop) {
+                // Skip if delegation filter is active and doesn't match
+                if (selectedDelegation && coop.delegation !== selectedDelegation) {
+                    return;
+                }
+                
                 const lastTransaction = coop.last_transaction ? new Date(coop.last_transaction).toLocaleDateString('fr-FR') : 'Aucune';
                 csv += `"${coop.reference}","${coop.name}","${coop.delegation}",${coop.transactions},${coop.farmers},${coop.push_ratio.toFixed(1)},${coop.total_amount},${coop.avg_transaction},"${lastTransaction}"\n`;
             });
@@ -816,7 +852,8 @@
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'cooperatives_scoring_' + new Date().toISOString().split('T')[0] + '.csv';
+            const filterSuffix = selectedDelegation ? '_' + selectedDelegation.replace(/\s+/g, '_') : '';
+            a.download = 'cooperatives_scoring_' + new Date().toISOString().split('T')[0] + filterSuffix + '.csv';
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -824,6 +861,52 @@
             
             showNotification('Export terminé avec succès', 'success');
         }
+
+        // Filter by Delegation
+        function filterByDelegation() {
+            const delegation = $('#delegationFilter').val();
+            console.log('Filter by delegation called with:', delegation);
+            const url = new URL(window.location);
+            
+            if (delegation) {
+                url.searchParams.set('delegation', delegation);
+            } else {
+                url.searchParams.delete('delegation');
+            }
+            
+            console.log('Redirecting to:', url.toString());
+            window.location = url.toString();
+        }
+        
+        // Clear filter
+        function clearFilter() {
+            const url = new URL(window.location);
+            url.searchParams.delete('delegation');
+            window.location = url.toString();
+        }
+
+        // Update delegation filter dropdown with new distribution
+        function updateDelegationFilter(delegationDistribution) {
+            const currentValue = $('#delegationFilter').val();
+            const filter = $('#delegationFilter');
+            
+            // Clear existing options except the first one
+            filter.find('option:not(:first)').remove();
+            
+            // Add new options
+            delegationDistribution.forEach(function(delegation) {
+                const option = $('<option></option>')
+                    .attr('value', delegation.name)
+                    .text(delegation.name + ' (' + delegation.count + ')');
+                
+                if (currentValue === delegation.name) {
+                    option.attr('selected', 'selected');
+                }
+                
+                filter.append(option);
+            });
+        }
+
 
         // Show Notification
         function showNotification(message, type) {
