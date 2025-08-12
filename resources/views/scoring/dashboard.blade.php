@@ -88,13 +88,21 @@
         }
         
         /* Activity Calendar Styles */
-        .activity-calendar {
+        .calendar-scroll-container {
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+            border: 1px solid #dee2e6;
+            border-radius: 10px;
+            background: #f8f9fa;
+            padding: 10px;
+        }
+        
+        .activity-calendar-month {
             display: grid;
             grid-template-columns: repeat(7, 1fr);
-            gap: 3px;
-            padding: 10px;
-            background: #f8f9fa;
-            border-radius: 10px;
+            gap: 4px;
+            min-height: 300px;
         }
         
         .calendar-week-header {
@@ -134,6 +142,25 @@
             text-align: left;
             border-bottom: 1px solid #dee2e6;
             margin-bottom: 3px;
+        }
+        
+        /* Custom scrollbar for calendar */
+        .calendar-scroll-container::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .calendar-scroll-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        
+        .calendar-scroll-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        
+        .calendar-scroll-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
         }
         
         .activity-tooltip {
@@ -784,18 +811,44 @@
                                 <i class="fas fa-calendar-alt me-2"></i>
                                 Calendrier d'Activité (90 derniers jours)
                             </h6>
-                            <div id="activityCalendar" class="activity-calendar">
-                                <!-- Calendar will be rendered here -->
+                            
+                            <!-- Calendar Navigation -->
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <button class="btn btn-sm btn-outline-primary" onclick="navigateCalendar('prev')">
+                                    <i class="fas fa-chevron-left"></i> Mois précédent
+                                </button>
+                                <h6 class="mb-0" id="currentMonthLabel">Mois actuel</h6>
+                                <button class="btn btn-sm btn-outline-primary" onclick="navigateCalendar('next')">
+                                    Mois suivant <i class="fas fa-chevron-right"></i>
+                                </button>
                             </div>
+                            
+                            <!-- Calendar Container with Scroll -->
+                            <div class="calendar-scroll-container">
+                                <div id="activityCalendar" class="activity-calendar-month">
+                                    <!-- Calendar will be rendered here -->
+                                </div>
+                            </div>
+                            
                             <div class="mt-3">
-                                <small class="text-muted">Légende:</small>
-                                <div class="d-flex flex-wrap gap-2 mt-1">
-                                    <span class="badge" style="background-color: #8B0000;">Très élevée</span>
-                                    <span class="badge" style="background-color: #DC143C;">Élevée</span>
-                                    <span class="badge" style="background-color: #FF6347;">Modérée</span>
-                                    <span class="badge" style="background-color: #FFA07A;">Faible</span>
-                                    <span class="badge" style="background-color: #FFE4E1; color: #333;">Très faible</span>
-                                    <span class="badge" style="background-color: #FFFFFF; color: #333; border: 1px solid #ddd;">Aucune</span>
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <small class="text-muted">Légende:</small>
+                                        <div class="d-flex flex-wrap gap-2 mt-1">
+                                            <span class="badge" style="background-color: #8B0000;">Très élevée</span>
+                                            <span class="badge" style="background-color: #DC143C;">Élevée</span>
+                                            <span class="badge" style="background-color: #FF6347;">Modérée</span>
+                                            <span class="badge" style="background-color: #FFA07A;">Faible</span>
+                                            <span class="badge" style="background-color: #FFE4E1; color: #333;">Très faible</span>
+                                            <span class="badge" style="background-color: #FFFFFF; color: #333; border: 1px solid #ddd;">Aucune</span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4 text-end">
+                                        <small class="text-muted">
+                                            <i class="fas fa-keyboard me-1"></i>
+                                            Utilisez ← → pour naviguer
+                                        </small>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -1305,12 +1358,46 @@
             
             // Show the modal
             $('#metricsModal').modal('show');
+            
+            // Add keyboard navigation for calendar
+            $(document).off('keydown.calendar').on('keydown.calendar', function(e) {
+                if ($('#metricsModal').is(':visible')) {
+                    if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        navigateCalendar('prev');
+                    } else if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        navigateCalendar('next');
+                    }
+                }
+            });
         }
+        
+        // Remove keyboard navigation when modal is closed
+        $('#metricsModal').on('hidden.bs.modal', function() {
+            $(document).off('keydown.calendar');
+        }
+        
+        // Calendar state
+        let calendarActivityData = {};
+        let currentCalendarMonth = new Date();
         
         // Render the activity calendar
         function renderActivityCalendar(activityData) {
+            calendarActivityData = activityData;
+            currentCalendarMonth = new Date();
+            renderCalendarMonth(currentCalendarMonth);
+            updateNavigationButtons();
+        }
+        
+        // Render a specific month
+        function renderCalendarMonth(monthDate) {
             const calendarEl = document.getElementById('activityCalendar');
             let calendarHTML = '';
+            
+            // Update month label
+            const monthName = monthDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+            document.getElementById('currentMonthLabel').textContent = monthName;
             
             // Add day headers
             const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
@@ -1318,38 +1405,36 @@
                 calendarHTML += `<div class="calendar-week-header">${day}</div>`;
             });
             
-            // Get date range
-            const endDate = new Date();
-            const startDate = new Date();
-            startDate.setDate(startDate.getDate() - 90);
+            // Get first and last day of month
+            const firstDay = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1);
+            const lastDay = new Date(monthDate.getFullYear(), monthDate.getMonth() + 1, 0);
             
-            // Adjust start date to Monday
+            // Adjust to start on Monday
+            const startDate = new Date(firstDay);
             const dayOfWeek = startDate.getDay();
-            const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-            startDate.setDate(startDate.getDate() - daysToMonday);
+            const daysToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+            startDate.setDate(startDate.getDate() + daysToMonday);
             
-            let currentMonth = -1;
+            // Adjust to end on Sunday
+            const endDate = new Date(lastDay);
+            const endDayOfWeek = endDate.getDay();
+            const daysToSunday = endDayOfWeek === 0 ? 0 : 7 - endDayOfWeek;
+            endDate.setDate(endDate.getDate() + daysToSunday);
+            
+            // Generate calendar days
             let currentDate = new Date(startDate);
-            
             while (currentDate <= endDate) {
                 const dateStr = currentDate.toISOString().split('T')[0];
-                const month = currentDate.getMonth();
-                
-                // Add month label if new month
-                if (month !== currentMonth) {
-                    currentMonth = month;
-                    const monthName = currentDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-                    calendarHTML += `<div class="calendar-month-label">${monthName}</div>`;
-                }
-                
-                const dayActivity = activityData[dateStr];
+                const isCurrentMonth = currentDate.getMonth() === monthDate.getMonth();
+                const dayNum = currentDate.getDate();
+                const dayActivity = calendarActivityData[dateStr];
                 
                 if (dayActivity) {
                     const color = dayActivity.intensity_color || '#FFFFFF';
-                    const dayNum = currentDate.getDate();
+                    const opacity = isCurrentMonth ? '1' : '0.5';
                     
                     calendarHTML += `
-                        <div class="calendar-day" style="background-color: ${color};" 
+                        <div class="calendar-day" style="background-color: ${color}; opacity: ${opacity};" 
                              data-date="${dateStr}" data-activity='${JSON.stringify(dayActivity)}'>
                             ${dayNum}
                             <div class="activity-tooltip">
@@ -1363,9 +1448,11 @@
                         </div>
                     `;
                 } else {
-                    const dayNum = currentDate.getDate();
+                    const bgColor = isCurrentMonth ? '#FFFFFF' : '#F5F5F5';
+                    const textColor = isCurrentMonth ? '#333' : '#999';
+                    
                     calendarHTML += `
-                        <div class="calendar-day" style="background-color: #FFFFFF;">
+                        <div class="calendar-day" style="background-color: ${bgColor}; color: ${textColor};">
                             ${dayNum}
                             <div class="activity-tooltip">
                                 <strong>${dateStr}</strong><br>
@@ -1379,6 +1466,51 @@
             }
             
             calendarEl.innerHTML = calendarHTML;
+        }
+        
+        // Navigate calendar
+        function navigateCalendar(direction) {
+            const today = new Date();
+            const minDate = new Date();
+            minDate.setDate(today.getDate() - 90);
+            
+            if (direction === 'prev') {
+                const prevMonth = new Date(currentCalendarMonth);
+                prevMonth.setMonth(prevMonth.getMonth() - 1);
+                
+                // Check if previous month is within range
+                if (prevMonth >= new Date(minDate.getFullYear(), minDate.getMonth(), 1)) {
+                    currentCalendarMonth = prevMonth;
+                }
+            } else if (direction === 'next') {
+                const nextMonth = new Date(currentCalendarMonth);
+                nextMonth.setMonth(nextMonth.getMonth() + 1);
+                
+                // Check if next month is within range
+                if (nextMonth <= new Date(today.getFullYear(), today.getMonth(), today.getDate())) {
+                    currentCalendarMonth = nextMonth;
+                }
+            }
+            
+            renderCalendarMonth(currentCalendarMonth);
+            updateNavigationButtons();
+        }
+        
+        // Update navigation button states
+        function updateNavigationButtons() {
+            const today = new Date();
+            const minDate = new Date();
+            minDate.setDate(today.getDate() - 90);
+            
+            const prevBtn = $('button[onclick="navigateCalendar(\'prev\')"]');
+            const nextBtn = $('button[onclick="navigateCalendar(\'next\')"]');
+            
+            // Check if we're at the earliest month
+            const isAtMin = currentCalendarMonth <= new Date(minDate.getFullYear(), minDate.getMonth(), 1);
+            const isAtMax = currentCalendarMonth >= new Date(today.getFullYear(), today.getMonth(), 1);
+            
+            prevBtn.prop('disabled', isAtMin);
+            nextBtn.prop('disabled', isAtMax);
         }
         
         // View full details (redirect to details page or open full modal)
