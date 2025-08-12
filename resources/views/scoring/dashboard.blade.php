@@ -307,6 +307,81 @@
             </div>
         </div>
 
+        <!-- Score Statistics Row -->
+        <div class="row mb-4">
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="stat-card text-center">
+                    <div class="stat-icon text-success">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <div class="stat-number text-success" id="averageScore">
+                        {{ number_format($summary['avg_score'], 1) }}
+                    </div>
+                    <div class="stat-label">Score Moyen</div>
+                    <div class="metric-trend">
+                        <span class="text-muted">
+                            <i class="fas fa-star"></i>
+                            Sur 100 points
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="stat-card text-center">
+                    <div class="stat-icon text-warning">
+                        <i class="fas fa-medal"></i>
+                    </div>
+                    <div class="stat-number text-warning" id="excellentCount">
+                        {{ $score_distribution['excellent'] ?? 0 }}
+                    </div>
+                    <div class="stat-label">Excellentes (80-100)</div>
+                    <div class="metric-trend">
+                        <span class="text-success">
+                            <i class="fas fa-arrow-up"></i>
+                            Top performers
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="stat-card text-center">
+                    <div class="stat-icon text-primary">
+                        <i class="fas fa-chart-pie"></i>
+                    </div>
+                    <div class="stat-number text-primary" id="goodCount">
+                        {{ $score_distribution['good'] ?? 0 }}
+                    </div>
+                    <div class="stat-label">Bonnes (60-79)</div>
+                    <div class="metric-trend">
+                        <span class="text-info">
+                            <i class="fas fa-thumbs-up"></i>
+                            Bon niveau
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-xl-3 col-md-6 mb-4">
+                <div class="stat-card text-center">
+                    <div class="stat-icon text-danger">
+                        <i class="fas fa-exclamation-triangle"></i>
+                    </div>
+                    <div class="stat-number text-danger" id="needsImprovement">
+                        {{ ($score_distribution['below_average'] ?? 0) + ($score_distribution['poor'] ?? 0) }}
+                    </div>
+                    <div class="stat-label">À Améliorer (&lt;40)</div>
+                    <div class="metric-trend">
+                        <span class="text-danger">
+                            <i class="fas fa-arrow-down"></i>
+                            Besoin de support
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Charts Row -->
         <div class="row mb-4">
             <!-- Monthly Trends Chart -->
@@ -339,14 +414,28 @@
                 <div class="chart-container">
                     <div class="chart-title">
                         <i class="fas fa-trophy text-warning me-2"></i>
-                        Top 10 Coopératives (Transactions)
+                        Top 10 Coopératives (Par Score)
                     </div>
                     <canvas id="topPerformersChart" style="height: 350px; max-height: 350px;"></canvas>
                 </div>
             </div>
 
-            <!-- Delegation Distribution -->
+            <!-- Score Distribution -->
             <div class="col-xl-6 mb-4">
+                <div class="chart-container">
+                    <div class="chart-title">
+                        <i class="fas fa-chart-bar text-success me-2"></i>
+                        Distribution des Scores
+                    </div>
+                    <canvas id="scoreDistributionChart" style="height: 350px; max-height: 350px;"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Third Charts Row -->
+        <div class="row mb-4">
+            <!-- Delegation Distribution -->
+            <div class="col-xl-12 mb-4">
                 <div class="chart-container">
                     <div class="chart-title">
                         <i class="fas fa-map-marker-alt text-info me-2"></i>
@@ -394,25 +483,54 @@
                 <table id="cooperativesTable" class="table table-hover">
                     <thead>
                         <tr>
+                            <th>Rang</th>
                             <th>Référence</th>
                             <th>Nom</th>
+                            <th>Score</th>
                             <th>Délégation</th>
                             <th>Transactions</th>
                             <th>Producteurs</th>
                             <th>Ratio Push</th>
                             <th>Montant Total</th>
-                            <th>Moyenne</th>
                             <th>Dernière Transaction</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach($cooperatives as $coop)
+                        @foreach($cooperatives as $index => $coop)
                         <tr>
+                            <td>
+                                @if($coop['rank'])
+                                    @if($coop['rank'] <= 3)
+                                        <span class="badge bg-warning">
+                                            <i class="fas fa-trophy"></i> {{ $coop['rank'] }}
+                                        </span>
+                                    @else
+                                        <span class="badge bg-secondary">{{ $coop['rank'] }}</span>
+                                    @endif
+                                @else
+                                    <span class="badge bg-light text-dark">{{ $index + 1 }}</span>
+                                @endif
+                            </td>
                             <td>
                                 <strong class="text-primary">{{ $coop['reference'] }}</strong>
                             </td>
                             <td>{{ $coop['name'] }}</td>
+                            <td>
+                                @if($coop['score'])
+                                    @php
+                                        $score = $coop['score'];
+                                        $scoreClass = $score >= 80 ? 'bg-success' : 
+                                                     ($score >= 60 ? 'bg-primary' : 
+                                                     ($score >= 40 ? 'bg-warning' : 'bg-danger'));
+                                    @endphp
+                                    <span class="badge {{ $scoreClass }}">
+                                        {{ number_format($score, 1) }}
+                                    </span>
+                                @else
+                                    <span class="text-muted">-</span>
+                                @endif
+                            </td>
                             <td>
                                 <span class="badge bg-secondary">{{ $coop['delegation'] }}</span>
                             </td>
@@ -430,7 +548,6 @@
                                 <span class="badge {{ $class }}">{{ number_format($ratio, 1) }}%</span>
                             </td>
                             <td>{{ number_format($coop['total_amount']) }} FCFA</td>
-                            <td>{{ number_format($coop['avg_transaction']) }} FCFA</td>
                             <td>
                                 @if($coop['last_transaction'])
                                     {{ \Carbon\Carbon::parse($coop['last_transaction'])->format('d/m/Y') }}
@@ -477,7 +594,7 @@
 
     <script>
         // Global variables
-        let monthlyTrendsChart, pushRatioChart, topPerformersChart, delegationChart;
+        let monthlyTrendsChart, pushRatioChart, topPerformersChart, delegationChart, scoreDistributionChart;
         let cooperativesTable;
 
         // Initialize Dashboard
@@ -562,7 +679,7 @@
                 }
             });
 
-            // Top Performers Chart
+            // Top Performers Chart (by Score)
             const topCtx = document.getElementById('topPerformersChart').getContext('2d');
             const topData = @json($top_performers);
             
@@ -571,8 +688,8 @@
                 data: {
                     labels: topData.slice(0, 10).map(item => item.reference),
                     datasets: [{
-                        label: 'Transactions',
-                        data: topData.slice(0, 10).map(item => item.transactions),
+                        label: 'Score',
+                        data: topData.slice(0, 10).map(item => item.score || 0),
                         backgroundColor: 'rgba(44, 90, 160, 0.8)',
                         borderColor: '#2c5aa0',
                         borderWidth: 1
@@ -599,6 +716,66 @@
                                 },
                                 label: function(context) {
                                     return 'Transactions: ' + context.parsed.y.toLocaleString('fr-FR');
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Score Distribution Chart
+            const scoreCtx = document.getElementById('scoreDistributionChart').getContext('2d');
+            const scoreDistData = @json($score_distribution ?? []);
+            
+            scoreDistributionChart = new Chart(scoreCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Excellent (80-100)', 'Bon (60-79)', 'Moyen (40-59)', 'Faible (20-39)', 'Très faible (0-19)'],
+                    datasets: [{
+                        label: 'Nombre de coopératives',
+                        data: [
+                            scoreDistData.excellent || 0,
+                            scoreDistData.good || 0,
+                            scoreDistData.average || 0,
+                            scoreDistData.below_average || 0,
+                            scoreDistData.poor || 0
+                        ],
+                        backgroundColor: [
+                            'rgba(25, 135, 84, 0.8)',
+                            'rgba(44, 90, 160, 0.8)',
+                            'rgba(255, 193, 7, 0.8)',
+                            'rgba(253, 126, 20, 0.8)',
+                            'rgba(220, 53, 69, 0.8)'
+                        ],
+                        borderColor: [
+                            '#198754',
+                            '#2c5aa0',
+                            '#ffc107',
+                            '#fd7e14',
+                            '#dc3545'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y + ' coopérative(s)';
                                 }
                             }
                         }
@@ -723,6 +900,10 @@
             $('#totalTransactions').text(Number(summary.total_transactions).toLocaleString('fr-FR'));
             $('#totalAmount').text(Number(summary.total_amount).toLocaleString('fr-FR'));
             $('#totalFarmers').text(Number(summary.total_farmers).toLocaleString('fr-FR'));
+            $('#averageScore').text(Number(summary.avg_score || 0).toFixed(1));
+            $('#excellentCount').text(Number(summary.score_distribution?.excellent || 0).toLocaleString('fr-FR'));
+            $('#goodCount').text(Number(summary.score_distribution?.good || 0).toLocaleString('fr-FR'));
+            $('#needsImprovement').text(Number((summary.score_distribution?.below_average || 0) + (summary.score_distribution?.poor || 0)).toLocaleString('fr-FR'));
         }
 
         // Update Charts
@@ -736,9 +917,9 @@
             pushRatioChart.data.datasets[0].data = data.push_ratio_distribution.map(item => item.count);
             pushRatioChart.update();
             
-            // Update top performers
+            // Update top performers (by score)
             topPerformersChart.data.labels = data.top_performers.slice(0, 10).map(item => item.reference);
-            topPerformersChart.data.datasets[0].data = data.top_performers.slice(0, 10).map(item => item.transactions);
+            topPerformersChart.data.datasets[0].data = data.top_performers.slice(0, 10).map(item => item.score || 0);
             // Update the topData reference for tooltips
             topPerformersChart.options.plugins.tooltip.callbacks.title = function(context) {
                 const index = context[0].dataIndex;
@@ -746,6 +927,18 @@
                 return item.reference + ' - ' + item.name;
             };
             topPerformersChart.update();
+            
+            // Update score distribution if available
+            if (data.score_distribution && scoreDistributionChart) {
+                scoreDistributionChart.data.datasets[0].data = [
+                    data.score_distribution.excellent || 0,
+                    data.score_distribution.good || 0,
+                    data.score_distribution.average || 0,
+                    data.score_distribution.below_average || 0,
+                    data.score_distribution.poor || 0
+                ];
+                scoreDistributionChart.update();
+            }
             
             // Update delegation distribution
             delegationChart.data.labels = data.delegation_distribution.slice(0, 8).map(item => item.name);

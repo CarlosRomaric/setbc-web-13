@@ -52,10 +52,15 @@ class CalculateCooperativeScoring extends Command
         
         $progressBar->finish();
         $this->newLine();
-        $this->info('Scoring calculation completed successfully for all cooperatives!');
+        $this->info('KPI calculation completed for all cooperatives!');
+        
+        // Calculate relative scores for all cooperatives
+        $this->calculateAllScores();
         
         // Update dashboard cache
         $this->updateDashboardCache();
+        
+        $this->info('Scoring calculation completed successfully for all cooperatives!');
         
         return Command::SUCCESS;
     }
@@ -354,6 +359,257 @@ class CalculateCooperativeScoring extends Command
         }
         
         return $createdAt;
+    }
+    
+    /**
+     * Calculate relative scores for all cooperatives based on their KPIs
+     */
+    private function calculateAllScores()
+    {
+        $this->info('Calculating relative scores for all cooperatives...');
+        
+        // Get all cooperatives data from Redis
+        $agribusinesses = Agribusiness::all();
+        $allData = [];
+        
+        // Collect all KPI data
+        foreach ($agribusinesses as $agribusiness) {
+            $redisKey = "scoring:coop:{$agribusiness->reference}";
+            $data = Redis::get($redisKey);
+            
+            if ($data) {
+                $decodedData = json_decode($data, true);
+                $allData[] = $decodedData;
+            }
+        }
+        
+        if (empty($allData)) {
+            $this->warn('No cooperative data found in Redis. Skipping score calculation.');
+            return;
+        }
+        
+        // Calculate min and max values for normalization
+        $metrics = [
+            'transactions_per_day' => [],
+            'transaction_days' => [],
+            'impacted_farmers' => [],
+            'push_ratio' => [],
+            'push_amount' => [],
+        ];
+        
+        // Gather all metric values
+        foreach ($allData as $data) {
+            // Calculate transactions per day
+            $transactionDays = $data['number_of_transaction_days'] ?? 1;
+            $transactionsPerDay = $transactionDays > 0 ? 
+                ($data['number_of_transactions'] ?? 0) / $transactionDays : 0;
+            
+            $metrics['transactions_per_day'][] = $transactionsPerDay;
+            $metrics['transaction_days'][] = $data['number_of_transaction_days'] ?? 0;
+            $metrics['impacted_farmers'][] = $data['number_of_impacted_farmers'] ?? 0;
+            
+            // Extract push ratio percentage
+            $pushRatio = 0;
+            if (isset($data['push_payment_ratio'])) {
+                if (is_array($data['push_payment_ratio'])) {
+                    $pushRatio = $data['push_payment_ratio']['ratio'] ?? 0;
+                } else {
+                    $pushRatio = $data['push_payment_ratio'];
+                }
+            }
+            $metrics['push_ratio'][] = $pushRatio;
+            $metrics['push_amount'][] = $data['total_push_amount'] ?? 0;
+        }
+        
+        // Calculate min and max for each metric
+        $minMax = [];
+        foreach ($metrics as $key => $values) {
+            if (!empty($values)) {
+                $minMax[$key] = [
+                    'min' => min($values),
+                    'max' => max($values),
+                ];
+            } else {
+                $minMax[$key] = ['min' => 0, 'max' => 0];
+            }
+        }
+        
+        // Calculate scores for each cooperative
+        foreach ($allData as &$data) {
+            $score = $this->calculateScore($data, $minMax);
+            $data['score'] = $score;
+            
+            // Update Redis with the score
+            $redisKey = "scoring:coop:{$data['agribusiness_reference']}";
+            Redis::setex($redisKey, 86400, json_encode($data));
+        }
+        
+        // Sort cooperatives by score and store ranking
+        usort($allData, function($a, $b) {
+            return $b['score']['total'] <=> $a['score']['total'];
+        });
+        
+        // Add ranking and update Redis
+        $rank = 1;
+        foreach ($allData as $data) {
+            $data['rank'] = $rank++;
+            $redisKey = "scoring:coop:{$data['agribusiness_reference']}";
+            Redis::setex($redisKey, 86400, json_encode($data));
+        }
+        
+        // Store summary statistics
+        $this->storeScoringStatistics($allData, $minMax);
+        
+        $this->info("Scoring calculation completed. Processed " . count($allData) . " cooperatives.");
+    }
+    
+    /**
+     * Calculate score for a single cooperative based on normalized KPIs
+     */
+    private function calculateScore($data, $minMax)
+    {
+        // Define weights for each metric (total = 100%)
+        $weights = [
+            'transactions_per_day' => 0.25,  // 25%
+            'transaction_days' => 0.20,       // 20%
+            'impacted_farmers' => 0.20,       // 20%
+            'push_ratio' => 0.20,             // 20%
+            'push_amount' => 0.15,            // 15%
+        ];
+        
+        $scores = [];
+        $weightedScore = 0;
+        
+        // Calculate transactions per day
+        $transactionDays = $data['number_of_transaction_days'] ?? 1;
+        $transactionsPerDay = $transactionDays > 0 ? 
+            ($data['number_of_transactions'] ?? 0) / $transactionDays : 0;
+        
+        // Normalize and score transactions per day
+        $scores['transactions_per_day'] = $this->normalize(
+            $transactionsPerDay,
+            $minMax['transactions_per_day']['min'],
+            $minMax['transactions_per_day']['max']
+        ) * 100;
+        
+        // Normalize and score transaction days
+        $scores['transaction_days'] = $this->normalize(
+            $data['number_of_transaction_days'] ?? 0,
+            $minMax['transaction_days']['min'],
+            $minMax['transaction_days']['max']
+        ) * 100;
+        
+        // Normalize and score impacted farmers
+        $scores['impacted_farmers'] = $this->normalize(
+            $data['number_of_impacted_farmers'] ?? 0,
+            $minMax['impacted_farmers']['min'],
+            $minMax['impacted_farmers']['max']
+        ) * 100;
+        
+        // Extract and normalize push ratio
+        $pushRatio = 0;
+        if (isset($data['push_payment_ratio'])) {
+            if (is_array($data['push_payment_ratio'])) {
+                $pushRatio = $data['push_payment_ratio']['ratio'] ?? 0;
+            } else {
+                $pushRatio = $data['push_payment_ratio'];
+            }
+        }
+        $scores['push_ratio'] = $this->normalize(
+            $pushRatio,
+            $minMax['push_ratio']['min'],
+            $minMax['push_ratio']['max']
+        ) * 100;
+        
+        // Normalize and score push amount
+        $scores['push_amount'] = $this->normalize(
+            $data['total_push_amount'] ?? 0,
+            $minMax['push_amount']['min'],
+            $minMax['push_amount']['max']
+        ) * 100;
+        
+        // Calculate weighted total score
+        foreach ($scores as $metric => $score) {
+            $weightedScore += $score * $weights[$metric];
+        }
+        
+        return [
+            'total' => round($weightedScore, 2),
+            'metrics' => array_map(function($score) {
+                return round($score, 2);
+            }, $scores),
+            'weights' => $weights,
+        ];
+    }
+    
+    /**
+     * Normalize a value between 0 and 1 based on min and max
+     */
+    private function normalize($value, $min, $max)
+    {
+        if ($max == $min) {
+            return 0;
+        }
+        
+        return ($value - $min) / ($max - $min);
+    }
+    
+    /**
+     * Store scoring statistics in Redis for dashboard use
+     */
+    private function storeScoringStatistics($allData, $minMax)
+    {
+        $statistics = [
+            'total_cooperatives' => count($allData),
+            'average_score' => 0,
+            'top_performers' => [],
+            'score_distribution' => [
+                'excellent' => 0,  // 80-100
+                'good' => 0,       // 60-79
+                'average' => 0,    // 40-59
+                'below_average' => 0, // 20-39
+                'poor' => 0,       // 0-19
+            ],
+            'metrics_ranges' => $minMax,
+            'calculated_at' => Carbon::now()->toIso8601String(),
+        ];
+        
+        $totalScore = 0;
+        
+        // Process statistics
+        foreach ($allData as $index => $data) {
+            $score = $data['score']['total'] ?? 0;
+            $totalScore += $score;
+            
+            // Top 10 performers
+            if ($index < 10) {
+                $statistics['top_performers'][] = [
+                    'name' => $data['agribusiness_name'],
+                    'reference' => $data['agribusiness_reference'],
+                    'score' => $score,
+                    'rank' => $index + 1,
+                ];
+            }
+            
+            // Score distribution
+            if ($score >= 80) {
+                $statistics['score_distribution']['excellent']++;
+            } elseif ($score >= 60) {
+                $statistics['score_distribution']['good']++;
+            } elseif ($score >= 40) {
+                $statistics['score_distribution']['average']++;
+            } elseif ($score >= 20) {
+                $statistics['score_distribution']['below_average']++;
+            } else {
+                $statistics['score_distribution']['poor']++;
+            }
+        }
+        
+        $statistics['average_score'] = count($allData) > 0 ? 
+            round($totalScore / count($allData), 2) : 0;
+        
+        // Store in Redis
+        Redis::setex('scoring:statistics', 86400, json_encode($statistics));
     }
     
     /**

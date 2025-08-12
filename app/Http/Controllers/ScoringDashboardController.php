@@ -80,6 +80,9 @@ class ScoringDashboardController extends Controller
                     'last_transaction' => $scoringData['last_transaction_date'] ?? null,
                     'delegation' => $scoringData['regional_delegation'] ?? 'N/A',
                     'calculated_at' => $scoringData['calculated_at'] ?? null,
+                    'score' => $scoringData['score']['total'] ?? null,
+                    'score_metrics' => $scoringData['score']['metrics'] ?? null,
+                    'rank' => $scoringData['rank'] ?? null,
                 ];
                 
                 // Store all cooperatives for delegation distribution
@@ -104,8 +107,20 @@ class ScoringDashboardController extends Controller
             }
         }
         
-        // Sort cooperatives by transactions
+        // Sort cooperatives by score (if available) or transactions
         usort($cooperatives, function($a, $b) {
+            // First sort by score if both have scores
+            if ($a['score'] !== null && $b['score'] !== null) {
+                return $b['score'] <=> $a['score'];
+            }
+            // If one has score and other doesn't, prioritize the one with score
+            if ($a['score'] !== null && $b['score'] === null) {
+                return -1;
+            }
+            if ($a['score'] === null && $b['score'] !== null) {
+                return 1;
+            }
+            // Fallback to transactions if no scores
             return $b['transactions'] - $a['transactions'];
         });
         
@@ -126,6 +141,9 @@ class ScoringDashboardController extends Controller
         // Get total cooperatives count from Redis or use scored count as fallback
         $totalCooperatives = $this->getTotalCooperativesFromRedis() ?: $scoredCount;
         
+        // Get scoring statistics from Redis
+        $scoringStats = $this->getScoringStatistics();
+        
         return [
             'summary' => [
                 'total_cooperatives' => $totalCooperatives,
@@ -138,6 +156,7 @@ class ScoringDashboardController extends Controller
                 'total_farmers' => $totalFarmers,
                 'avg_push_ratio' => round($avgPushRatio, 2),
                 'avg_transactions' => round($avgTransactions, 0),
+                'avg_score' => $scoringStats['average_score'] ?? 0,
                 'last_update' => $this->getLastUpdateFromRedis(),
             ],
             'cooperatives' => $cooperatives,
@@ -145,6 +164,8 @@ class ScoringDashboardController extends Controller
             'monthly_trends' => $monthlyTrends,
             'delegation_distribution' => $delegationDistribution,
             'push_ratio_distribution' => $this->getPushRatioDistribution($cooperatives),
+            'score_distribution' => $scoringStats['score_distribution'] ?? [],
+            'scoring_statistics' => $scoringStats,
         ];
     }
     
@@ -343,6 +364,31 @@ class ScoringDashboardController extends Controller
     }
     
     /**
+     * Get scoring statistics from Redis
+     */
+    private function getScoringStatistics()
+    {
+        $statistics = Redis::get('scoring:statistics');
+        if ($statistics) {
+            return json_decode($statistics, true);
+        }
+        
+        // Return default structure if no statistics found
+        return [
+            'average_score' => 0,
+            'score_distribution' => [
+                'excellent' => 0,
+                'good' => 0,
+                'average' => 0,
+                'below_average' => 0,
+                'poor' => 0,
+            ],
+            'top_performers' => [],
+            'metrics_ranges' => [],
+        ];
+    }
+    
+    /**
      * Clear dashboard cache in Redis
      */
     private function clearDashboardCache()
@@ -350,7 +396,8 @@ class ScoringDashboardController extends Controller
         Redis::del([
             'dashboard:monthly_trends',
             'dashboard:total_cooperatives',
-            'dashboard:last_update'
+            'dashboard:last_update',
+            'scoring:statistics'
         ]);
     }
 }
