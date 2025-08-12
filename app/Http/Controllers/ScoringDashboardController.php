@@ -83,6 +83,7 @@ class ScoringDashboardController extends Controller
                     'score' => $scoringData['score']['total'] ?? null,
                     'score_metrics' => $scoringData['score']['metrics'] ?? null,
                     'rank' => $scoringData['rank'] ?? null,
+                    'activity_calendar' => $scoringData['activity_calendar'] ?? [],
                 ];
                 
                 // Store all cooperatives for delegation distribution

@@ -87,6 +87,86 @@
             cursor: pointer;
         }
         
+        /* Activity Calendar Styles */
+        .activity-calendar {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .calendar-week-header {
+            font-size: 10px;
+            text-align: center;
+            font-weight: 600;
+            color: #6c757d;
+            padding: 5px;
+        }
+        
+        .calendar-day {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            position: relative;
+            cursor: pointer;
+            transition: all 0.2s;
+            min-height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            border: 1px solid #e0e0e0;
+        }
+        
+        .calendar-day:hover {
+            transform: scale(1.1);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+            z-index: 10;
+        }
+        
+        .calendar-month-label {
+            grid-column: span 7;
+            font-size: 11px;
+            font-weight: 600;
+            color: #495057;
+            padding: 5px 0;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+            margin-bottom: 3px;
+        }
+        
+        .activity-tooltip {
+            position: absolute;
+            bottom: 120%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            white-space: nowrap;
+            z-index: 1000;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        
+        .activity-tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 5px solid transparent;
+            border-top-color: rgba(0, 0, 0, 0.9);
+        }
+        
+        .calendar-day:hover .activity-tooltip {
+            opacity: 1;
+        }
+        
         .page-header {
             background: white;
             border-radius: 15px;
@@ -696,6 +776,30 @@
                             </div>
                         </div>
                     </div>
+                    
+                    <!-- Activity Calendar -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <h6 class="text-muted mb-3">
+                                <i class="fas fa-calendar-alt me-2"></i>
+                                Calendrier d'Activité (90 derniers jours)
+                            </h6>
+                            <div id="activityCalendar" class="activity-calendar">
+                                <!-- Calendar will be rendered here -->
+                            </div>
+                            <div class="mt-3">
+                                <small class="text-muted">Légende:</small>
+                                <div class="d-flex flex-wrap gap-2 mt-1">
+                                    <span class="badge" style="background-color: #8B0000;">Très élevée</span>
+                                    <span class="badge" style="background-color: #DC143C;">Élevée</span>
+                                    <span class="badge" style="background-color: #FF6347;">Modérée</span>
+                                    <span class="badge" style="background-color: #FFA07A;">Faible</span>
+                                    <span class="badge" style="background-color: #FFE4E1; color: #333;">Très faible</span>
+                                    <span class="badge" style="background-color: #FFFFFF; color: #333; border: 1px solid #ddd;">Aucune</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
@@ -1192,8 +1296,89 @@
                 (cooperative.transactions / cooperative.transaction_days).toFixed(1) : 0;
             $('#transPerDay').text(transPerDay);
             
+            // Render activity calendar if available
+            if (cooperative.activity_calendar) {
+                renderActivityCalendar(cooperative.activity_calendar);
+            } else {
+                $('#activityCalendar').html('<p class="text-muted text-center">Aucune donnée d\'activité disponible</p>');
+            }
+            
             // Show the modal
             $('#metricsModal').modal('show');
+        }
+        
+        // Render the activity calendar
+        function renderActivityCalendar(activityData) {
+            const calendarEl = document.getElementById('activityCalendar');
+            let calendarHTML = '';
+            
+            // Add day headers
+            const dayNames = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+            dayNames.forEach(day => {
+                calendarHTML += `<div class="calendar-week-header">${day}</div>`;
+            });
+            
+            // Get date range
+            const endDate = new Date();
+            const startDate = new Date();
+            startDate.setDate(startDate.getDate() - 90);
+            
+            // Adjust start date to Monday
+            const dayOfWeek = startDate.getDay();
+            const daysToMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
+            startDate.setDate(startDate.getDate() - daysToMonday);
+            
+            let currentMonth = -1;
+            let currentDate = new Date(startDate);
+            
+            while (currentDate <= endDate) {
+                const dateStr = currentDate.toISOString().split('T')[0];
+                const month = currentDate.getMonth();
+                
+                // Add month label if new month
+                if (month !== currentMonth) {
+                    currentMonth = month;
+                    const monthName = currentDate.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+                    calendarHTML += `<div class="calendar-month-label">${monthName}</div>`;
+                }
+                
+                const dayActivity = activityData[dateStr];
+                
+                if (dayActivity) {
+                    const color = dayActivity.intensity_color || '#FFFFFF';
+                    const dayNum = currentDate.getDate();
+                    
+                    calendarHTML += `
+                        <div class="calendar-day" style="background-color: ${color};" 
+                             data-date="${dateStr}" data-activity='${JSON.stringify(dayActivity)}'>
+                            ${dayNum}
+                            <div class="activity-tooltip">
+                                <strong>${dateStr}</strong><br>
+                                Activités: ${dayActivity.total_activities}<br>
+                                Utilisateurs: ${dayActivity.unique_users}<br>
+                                Achats: ${dayActivity.purchases}<br>
+                                Paiements: ${dayActivity.payments}<br>
+                                Syncs: ${dayActivity.syncs}
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const dayNum = currentDate.getDate();
+                    calendarHTML += `
+                        <div class="calendar-day" style="background-color: #FFFFFF;">
+                            ${dayNum}
+                            <div class="activity-tooltip">
+                                <strong>${dateStr}</strong><br>
+                                Aucune activité
+                            </div>
+                        </div>
+                    `;
+                }
+                
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            
+            calendarEl.innerHTML = calendarHTML;
         }
         
         // View full details (redirect to details page or open full modal)

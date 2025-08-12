@@ -95,6 +95,9 @@ class CalculateCooperativeScoring extends Command
             'average_transaction_amount' => $this->getAverageTransactionAmount($agribusiness),
             'first_transaction_date' => $this->getFirstTransactionDate($agribusiness),
             'last_transaction_date' => $this->getLastTransactionDate($agribusiness),
+            
+            // Activity calendar data from Telescope
+            'activity_calendar' => $this->getActivityCalendar($agribusiness),
         ];
         
         // Store in Redis with TTL of 24 hours (86400 seconds)
@@ -695,5 +698,179 @@ class CalculateCooperativeScoring extends Command
         $connection = config("database.connections.{$driver}.driver");
         
         return $connection === 'mysql';
+    }
+    
+    /**
+     * Get activity calendar data from Telescope entries
+     */
+    private function getActivityCalendar(Agribusiness $agribusiness)
+    {
+        // Get users associated with this agribusiness
+        $userIds = User::where('agribusiness_id', $agribusiness->id)
+            ->pluck('id')
+            ->toArray();
+        
+        if (empty($userIds)) {
+            return [];
+        }
+        
+        // Get the last 90 days of activity
+        $startDate = Carbon::now()->subDays(90);
+        $endDate = Carbon::now();
+        
+        $activityData = [];
+        
+        try {
+            // Check if telescope_entries table exists
+            if (!\Schema::hasTable('telescope_entries')) {
+                return [];
+            }
+            
+            if ($this->isSqlServer()) {
+                // SQL Server query with OPENJSON
+                $query = "
+                    SELECT 
+                        CAST(created_at AS DATE) as activity_date,
+                        COUNT(*) as activity_count,
+                        COUNT(DISTINCT json_data.user_id) as unique_users,
+                        COUNT(CASE WHEN json_data.uri LIKE '%purchase%' THEN 1 END) as purchase_count,
+                        COUNT(CASE WHEN json_data.uri LIKE '%payment%' THEN 1 END) as payment_count,
+                        COUNT(CASE WHEN json_data.uri LIKE '%sync%' THEN 1 END) as sync_count,
+                        COUNT(CASE WHEN json_data.uri LIKE '%ping%' OR json_data.uri LIKE '%health%' THEN 1 END) as ping_count
+                    FROM telescope_entries
+                    CROSS APPLY OPENJSON(content)
+                    WITH (
+                        user_id NVARCHAR(36) '$.user.id',
+                        method NVARCHAR(10) '$.method',
+                        uri NVARCHAR(MAX) '$.uri'
+                    ) AS json_data
+                    WHERE json_data.user_id IN ('" . implode("','", $userIds) . "')
+                    AND created_at >= ?
+                    AND created_at <= ?
+                    GROUP BY CAST(created_at AS DATE)
+                    ORDER BY activity_date DESC
+                ";
+                
+                $results = \DB::select($query, [$startDate, $endDate]);
+            } else {
+                // MySQL query with JSON functions
+                $query = "
+                    SELECT 
+                        DATE(created_at) as activity_date,
+                        COUNT(*) as activity_count,
+                        COUNT(DISTINCT JSON_UNQUOTE(JSON_EXTRACT(content, '$.user.id'))) as unique_users,
+                        COUNT(CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(content, '$.uri')) LIKE '%purchase%' THEN 1 END) as purchase_count,
+                        COUNT(CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(content, '$.uri')) LIKE '%payment%' THEN 1 END) as payment_count,
+                        COUNT(CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(content, '$.uri')) LIKE '%sync%' THEN 1 END) as sync_count,
+                        COUNT(CASE WHEN JSON_UNQUOTE(JSON_EXTRACT(content, '$.uri')) LIKE '%ping%' 
+                              OR JSON_UNQUOTE(JSON_EXTRACT(content, '$.uri')) LIKE '%health%' THEN 1 END) as ping_count
+                    FROM telescope_entries
+                    WHERE JSON_UNQUOTE(JSON_EXTRACT(content, '$.user.id')) IN ('" . implode("','", $userIds) . "')
+                    AND created_at >= ?
+                    AND created_at <= ?
+                    GROUP BY DATE(created_at)
+                    ORDER BY activity_date DESC
+                ";
+                
+                $results = \DB::select($query, [$startDate, $endDate]);
+            }
+            
+            // Process results and calculate intensity
+            foreach ($results as $row) {
+                $date = Carbon::parse($row->activity_date)->format('Y-m-d');
+                
+                // Calculate activity intensity (0-10 scale)
+                $intensity = $this->calculateActivityIntensity(
+                    $row->activity_count,
+                    $row->unique_users,
+                    $row->purchase_count,
+                    $row->payment_count,
+                    $row->sync_count
+                );
+                
+                $activityData[$date] = [
+                    'total_activities' => $row->activity_count,
+                    'unique_users' => $row->unique_users,
+                    'purchases' => $row->purchase_count,
+                    'payments' => $row->payment_count,
+                    'syncs' => $row->sync_count,
+                    'pings' => $row->ping_count,
+                    'intensity' => $intensity,
+                    'intensity_color' => $this->getIntensityColor($intensity),
+                ];
+            }
+            
+        } catch (\Exception $e) {
+            // Log error but don't fail the scoring calculation
+            \Log::warning('Failed to fetch Telescope activity for agribusiness ' . $agribusiness->id . ': ' . $e->getMessage());
+        }
+        
+        return $activityData;
+    }
+    
+    /**
+     * Calculate activity intensity on a scale of 0-10
+     */
+    private function calculateActivityIntensity($totalActivities, $uniqueUsers, $purchases, $payments, $syncs)
+    {
+        // Weight different activities
+        $weightedScore = 0;
+        
+        // Total activities (max 3 points)
+        if ($totalActivities > 100) {
+            $weightedScore += 3;
+        } elseif ($totalActivities > 50) {
+            $weightedScore += 2;
+        } elseif ($totalActivities > 10) {
+            $weightedScore += 1;
+        }
+        
+        // Unique users (max 2 points)
+        if ($uniqueUsers > 5) {
+            $weightedScore += 2;
+        } elseif ($uniqueUsers > 2) {
+            $weightedScore += 1;
+        }
+        
+        // Purchases (max 2 points)
+        if ($purchases > 10) {
+            $weightedScore += 2;
+        } elseif ($purchases > 0) {
+            $weightedScore += 1;
+        }
+        
+        // Payments (max 2 points)
+        if ($payments > 10) {
+            $weightedScore += 2;
+        } elseif ($payments > 0) {
+            $weightedScore += 1;
+        }
+        
+        // Syncs (max 1 point)
+        if ($syncs > 5) {
+            $weightedScore += 1;
+        }
+        
+        return min($weightedScore, 10); // Cap at 10
+    }
+    
+    /**
+     * Get color code based on activity intensity
+     */
+    private function getIntensityColor($intensity)
+    {
+        if ($intensity >= 8) {
+            return '#8B0000'; // Dark red - very high activity
+        } elseif ($intensity >= 6) {
+            return '#DC143C'; // Crimson - high activity
+        } elseif ($intensity >= 4) {
+            return '#FF6347'; // Tomato - moderate activity
+        } elseif ($intensity >= 2) {
+            return '#FFA07A'; // Light salmon - low activity
+        } elseif ($intensity > 0) {
+            return '#FFE4E1'; // Misty rose - very low activity
+        } else {
+            return '#FFFFFF'; // White - no activity
+        }
     }
 }
