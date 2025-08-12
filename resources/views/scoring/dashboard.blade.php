@@ -681,7 +681,7 @@
 
     <!-- Modal for Cooperative Details -->
     <div class="modal fade" id="cooperativeModal" tabindex="-1">
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-xl">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title">
@@ -1542,6 +1542,11 @@
                         <p><strong>Nom:</strong> ${coop.name}</p>
                         <p><strong>Délégation:</strong> ${coop.delegation}</p>
                         <p><strong>Cartes POS:</strong> ${coop.cards}</p>
+                        ${coop.score !== null ? `
+                        <h6 class="text-warning mb-3 mt-4">Score de Performance</h6>
+                        <p><strong>Score Total:</strong> <span class="badge bg-primary">${Number(coop.score).toFixed(1)}/100</span></p>
+                        <p><strong>Rang:</strong> #${coop.rank || 'N/A'}</p>
+                        ` : ''}
                     </div>
                     <div class="col-md-6">
                         <h6 class="text-success mb-3">Métriques de Performance</h6>
@@ -1568,10 +1573,149 @@
                         <p><strong>Calculé le:</strong> ${coop.calculated_at ? new Date(coop.calculated_at).toLocaleDateString('fr-FR') : 'N/A'}</p>
                     </div>
                 </div>
+                <hr>
+                <div class="row">
+                    <div class="col-12">
+                        <h6 class="text-secondary mb-3">Calendrier d'Activité (90 derniers jours)</h6>
+                        <div class="activity-calendar-container">
+                            <div class="calendar-navigation mb-3">
+                                <button type="button" class="btn btn-sm btn-outline-secondary me-2" onclick="navigateDetailsCalendar(-1)">
+                                    <i class="fas fa-chevron-left"></i> Mois précédent
+                                </button>
+                                <span id="detailsCurrentMonth" class="fw-bold"></span>
+                                <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="navigateDetailsCalendar(1)">
+                                    Mois suivant <i class="fas fa-chevron-right"></i>
+                                </button>
+                            </div>
+                            <div id="detailsActivityCalendar" class="activity-calendar"></div>
+                            <div class="mt-3">
+                                <small class="text-muted">
+                                    <i class="fas fa-info-circle"></i>
+                                    L'intensité des couleurs représente le niveau d'activité (connexions, transactions, etc.)
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             `;
             
             $('#modalContent').html(modalContent);
+            
+            // Store current cooperative data for calendar navigation
+            window.currentDetailsCooperative = coop;
+            
+            // Initialize the calendar for this cooperative
+            initializeDetailsCalendar(coop);
+            
             $('#cooperativeModal').modal('show');
+        }
+        
+        // Calendar functions for cooperative details modal
+        let detailsCurrentMonth = new Date();
+        
+        function initializeDetailsCalendar(cooperative) {
+            detailsCurrentMonth = new Date(); // Reset to current month
+            renderDetailsActivityCalendar(cooperative);
+        }
+        
+        function navigateDetailsCalendar(direction) {
+            if (!window.currentDetailsCooperative) return;
+            
+            detailsCurrentMonth.setMonth(detailsCurrentMonth.getMonth() + direction);
+            
+            // Prevent going beyond current month
+            const now = new Date();
+            if (detailsCurrentMonth > now) {
+                detailsCurrentMonth = new Date(now);
+            }
+            
+            // Prevent going beyond 3 months ago (since we have 90 days of data)
+            const threeMonthsAgo = new Date();
+            threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
+            if (detailsCurrentMonth < threeMonthsAgo) {
+                detailsCurrentMonth = new Date(threeMonthsAgo);
+            }
+            
+            renderDetailsActivityCalendar(window.currentDetailsCooperative);
+        }
+        
+        function renderDetailsActivityCalendar(cooperative) {
+            const monthNames = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+            const dayNames = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
+            
+            // Update month display
+            const monthDisplay = monthNames[detailsCurrentMonth.getMonth()] + ' ' + detailsCurrentMonth.getFullYear();
+            document.getElementById('detailsCurrentMonth').textContent = monthDisplay;
+            
+            // Get the calendar container
+            const calendarContainer = document.getElementById('detailsActivityCalendar');
+            
+            // Get first day of the month
+            const firstDay = new Date(detailsCurrentMonth.getFullYear(), detailsCurrentMonth.getMonth(), 1);
+            const lastDay = new Date(detailsCurrentMonth.getFullYear(), detailsCurrentMonth.getMonth() + 1, 0);
+            
+            // Get first day of week for the month (0 = Sunday)
+            const startDay = firstDay.getDay();
+            
+            let calendarHtml = '<div class="calendar-grid">';
+            
+            // Add day headers
+            dayNames.forEach(day => {
+                calendarHtml += `<div class="calendar-header">${day}</div>`;
+            });
+            
+            // Add empty cells for days before the first day of the month
+            for (let i = 0; i < startDay; i++) {
+                calendarHtml += '<div class="calendar-day empty"></div>';
+            }
+            
+            // Add days of the month
+            for (let day = 1; day <= lastDay.getDate(); day++) {
+                const currentDate = new Date(detailsCurrentMonth.getFullYear(), detailsCurrentMonth.getMonth(), day);
+                const dateString = currentDate.toISOString().split('T')[0];
+                
+                // Check if this cooperative has activity on this date
+                const activityData = cooperative.activity_calendar && cooperative.activity_calendar[dateString] 
+                    ? cooperative.activity_calendar[dateString] 
+                    : null;
+                
+                const hasActivity = activityData && activityData.total_activities > 0;
+                const intensity = activityData ? activityData.intensity : 0;
+                const color = activityData ? activityData.intensity_color : '#FFFFFF';
+                
+                // Check if it's today
+                const today = new Date();
+                const isToday = currentDate.toDateString() === today.toDateString();
+                
+                // Check if it's in the future
+                const isFuture = currentDate > today;
+                
+                let dayClass = 'calendar-day';
+                if (isToday) dayClass += ' today';
+                if (isFuture) dayClass += ' future';
+                if (hasActivity) dayClass += ' has-activity';
+                
+                // Create tooltip content
+                let tooltipContent = `${day}`;
+                if (hasActivity) {
+                    tooltipContent += `\\nActivité: ${activityData.total_activities}\\nUtilisateurs: ${activityData.unique_users}\\nTransactions: ${activityData.purchases}\\nPaiements: ${activityData.payments}`;
+                } else {
+                    tooltipContent += '\\nAucune activité';
+                }
+                
+                calendarHtml += `
+                    <div class="${dayClass}" 
+                         style="background-color: ${color}; ${hasActivity ? 'border: 1px solid #ddd;' : ''}" 
+                         title="${tooltipContent}">
+                        ${day}
+                        ${hasActivity ? `<small class="activity-indicator" style="font-size: 0.7em; display: block; line-height: 1;">${activityData.total_activities}</small>` : ''}
+                    </div>
+                `;
+            }
+            
+            calendarHtml += '</div>';
+            
+            calendarContainer.innerHTML = calendarHtml;
         }
 
         // Export Table
