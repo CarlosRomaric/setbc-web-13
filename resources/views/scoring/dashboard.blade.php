@@ -1149,14 +1149,18 @@
             cooperativesTable = $('#cooperativesTable').DataTable({
                 responsive: true,
                 pageLength: 25,
-                order: [[3, 'desc']], // Sort by transactions descending
+                order: [[3, 'desc']], // Sort by score descending
                 language: {
                     url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/fr-FR.json'
                 },
                 dom: '<"row"<"col-sm-12 col-md-6"l><"col-sm-12 col-md-6"f>>rtip',
                 columnDefs: [
-                    { targets: [3, 4, 6, 7], className: 'text-end' },
-                    { targets: [5], className: 'text-center' }
+                    { targets: [0], className: 'text-center' },        // Rang - center
+                    { targets: [3], className: 'text-center' },        // Score - center  
+                    { targets: [4], className: 'text-center' },        // Délégation - center
+                    { targets: [5, 6, 7], className: 'text-center' },  // Transactions, Producteurs, Ratio Push - center
+                    { targets: [8], className: 'text-end' },           // Montant Total - right align
+                    { targets: [10], className: 'text-center' }        // Actions - center
                 ]
             });
         }
@@ -1291,21 +1295,46 @@
         function updateTable(cooperatives) {
             cooperativesTable.clear();
             
-            cooperatives.forEach(function(coop) {
+            cooperatives.forEach(function(coop, index) {
                 const ratioClass = coop.push_ratio >= 70 ? 'bg-success' : (coop.push_ratio >= 40 ? 'bg-warning' : 'bg-danger');
                 const lastTransaction = coop.last_transaction ? new Date(coop.last_transaction).toLocaleDateString('fr-FR') : 'Aucune';
                 
+                // Rank column
+                let rankHtml = '';
+                if (coop.rank) {
+                    if (coop.rank <= 3) {
+                        rankHtml = '<span class="badge bg-warning"><i class="fas fa-trophy"></i> ' + coop.rank + '</span>';
+                    } else {
+                        rankHtml = '<span class="badge bg-secondary">' + coop.rank + '</span>';
+                    }
+                } else {
+                    rankHtml = '<span class="badge bg-light text-dark">' + (index + 1) + '</span>';
+                }
+                
+                // Score column
+                let scoreHtml = '';
+                if (coop.score !== null && coop.score !== undefined) {
+                    const score = Number(coop.score);
+                    const scoreClass = score >= 80 ? 'bg-success' : 
+                                     (score >= 60 ? 'bg-primary' : 
+                                     (score >= 40 ? 'bg-warning' : 'bg-danger'));
+                    scoreHtml = '<span class="badge ' + scoreClass + '">' + score.toFixed(1) + '</span>';
+                } else {
+                    scoreHtml = '<span class="badge bg-light text-muted">N/A</span>';
+                }
+                
                 cooperativesTable.row.add([
-                    '<strong class="text-primary">' + coop.reference + '</strong>',
-                    coop.name,
-                    '<span class="badge bg-secondary">' + coop.delegation + '</span>',
-                    '<span class="badge bg-success">' + Number(coop.transactions).toLocaleString('fr-FR') + '</span>',
-                    '<span class="badge bg-info">' + Number(coop.farmers).toLocaleString('fr-FR') + '</span>',
-                    '<span class="badge ' + ratioClass + '">' + Number(coop.push_ratio).toFixed(1) + '%</span>',
-                    Number(coop.total_amount).toLocaleString('fr-FR') + ' FCFA',
-                    Number(coop.avg_transaction).toLocaleString('fr-FR') + ' FCFA',
-                    lastTransaction,
-                    '<button class="btn btn-sm btn-outline-primary" onclick="viewDetails(\'' + coop.reference + '\')"><i class="fas fa-eye"></i></button>'
+                    rankHtml,                                                                                           // Column 0: Rang
+                    '<strong class="text-primary">' + coop.reference + '</strong>',                                   // Column 1: Référence
+                    coop.name,                                                                                         // Column 2: Nom
+                    scoreHtml,                                                                                         // Column 3: Score
+                    '<span class="badge bg-secondary">' + coop.delegation + '</span>',                                // Column 4: Délégation
+                    '<span class="badge bg-success">' + Number(coop.transactions).toLocaleString('fr-FR') + '</span>', // Column 5: Transactions
+                    '<span class="badge bg-info">' + Number(coop.farmers).toLocaleString('fr-FR') + '</span>',        // Column 6: Producteurs
+                    '<span class="badge ' + ratioClass + '">' + Number(coop.push_ratio).toFixed(1) + '%</span>',      // Column 7: Ratio Push
+                    Number(coop.total_amount).toLocaleString('fr-FR') + ' FCFA',                                       // Column 8: Montant Total
+                    lastTransaction,                                                                                   // Column 9: Dernière Transaction
+                    '<button class="btn btn-sm btn-outline-primary" onclick="viewDetails(\'' + coop.reference + '\')"><i class="fas fa-eye"></i></button>' // Column 10: Actions
                 ]);
             });
             
