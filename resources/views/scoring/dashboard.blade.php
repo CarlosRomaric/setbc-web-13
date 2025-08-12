@@ -83,6 +83,10 @@
             max-height: 400px !important;
         }
         
+        #topPerformersChart {
+            cursor: pointer;
+        }
+        
         .page-header {
             background: white;
             border-radius: 15px;
@@ -586,6 +590,124 @@
         </div>
     </div>
 
+    <!-- Modal for Cooperative Metrics -->
+    <div class="modal fade" id="metricsModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">
+                        <i class="fas fa-chart-line me-2"></i>
+                        <span id="metricsModalTitle">Métriques de Performance</span>
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <h5 class="text-primary" id="cooperativeName"></h5>
+                            <p class="text-muted mb-0">Référence: <strong id="cooperativeRef"></strong></p>
+                            <p class="text-muted">Délégation: <span class="badge bg-secondary" id="cooperativeDelegation"></span></p>
+                        </div>
+                    </div>
+                    
+                    <!-- Score Overview -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body text-center">
+                                    <h3 class="mb-0">
+                                        <span id="totalScore" class="text-primary">0</span>/100
+                                    </h3>
+                                    <p class="text-muted mb-0">Score Total</p>
+                                    <div class="mt-2">
+                                        <span id="rankBadge" class="badge bg-warning"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card border-0 shadow-sm">
+                                <div class="card-body">
+                                    <h6 class="text-muted mb-3">Détail des Scores</h6>
+                                    <div id="scoreBreakdown"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- KPI Metrics -->
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-exchange-alt text-success fa-2x mb-2"></i>
+                                    <h4 id="metricTransactions" class="mb-1">0</h4>
+                                    <p class="text-muted small mb-0">Transactions</p>
+                                    <small class="text-info"><span id="transPerDay">0</span> par jour</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-users text-info fa-2x mb-2"></i>
+                                    <h4 id="metricFarmers" class="mb-1">0</h4>
+                                    <p class="text-muted small mb-0">Producteurs Impactés</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-percentage text-warning fa-2x mb-2"></i>
+                                    <h4 id="metricPushRatio" class="mb-1">0%</h4>
+                                    <p class="text-muted small mb-0">Ratio Push</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-calendar-check text-primary fa-2x mb-2"></i>
+                                    <h4 id="metricTransactionDays" class="mb-1">0</h4>
+                                    <p class="text-muted small mb-0">Jours de Transaction</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-money-bill-wave text-success fa-2x mb-2"></i>
+                                    <h4 id="metricTotalAmount" class="mb-1">0</h4>
+                                    <p class="text-muted small mb-0">Montant Total (FCFA)</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <div class="card border-0 shadow-sm h-100">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-credit-card text-danger fa-2x mb-2"></i>
+                                    <h4 id="metricPushAmount" class="mb-1">0</h4>
+                                    <p class="text-muted small mb-0">Montant Push (FCFA)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+                    <button type="button" class="btn btn-primary" onclick="viewFullDetails()">
+                        <i class="fas fa-external-link-alt me-1"></i>
+                        Voir Détails Complets
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
@@ -700,7 +822,15 @@
                     maintainAspectRatio: false,
                     scales: {
                         y: {
-                            beginAtZero: true
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    onClick: function(event, elements) {
+                        if (elements.length > 0) {
+                            const index = elements[0].index;
+                            const cooperative = topData[index];
+                            showCooperativeMetrics(cooperative);
                         }
                     },
                     plugins: {
@@ -715,7 +845,7 @@
                                     return item.reference + ' - ' + item.name;
                                 },
                                 label: function(context) {
-                                    return 'Transactions: ' + context.parsed.y.toLocaleString('fr-FR');
+                                    return 'Score: ' + context.parsed.y.toFixed(1) + '/100';
                                 }
                             }
                         }
@@ -920,6 +1050,16 @@
             // Update top performers (by score)
             topPerformersChart.data.labels = data.top_performers.slice(0, 10).map(item => item.reference);
             topPerformersChart.data.datasets[0].data = data.top_performers.slice(0, 10).map(item => item.score || 0);
+            
+            // Update click handler with fresh data
+            topPerformersChart.options.onClick = function(event, elements) {
+                if (elements.length > 0) {
+                    const index = elements[0].index;
+                    const cooperative = data.top_performers[index];
+                    showCooperativeMetrics(cooperative);
+                }
+            };
+            
             // Update the topData reference for tooltips
             topPerformersChart.options.plugins.tooltip.callbacks.title = function(context) {
                 const index = context[0].dataIndex;
@@ -972,6 +1112,101 @@
         }
 
         // View Cooperative Details
+        // Store current cooperative reference for viewFullDetails function
+        let currentCooperativeRef = null;
+        
+        // Show cooperative metrics in modal
+        function showCooperativeMetrics(cooperative) {
+            // Store reference for viewFullDetails
+            currentCooperativeRef = cooperative.reference;
+            
+            // Update modal header
+            $('#cooperativeName').text(cooperative.name || 'N/A');
+            $('#cooperativeRef').text(cooperative.reference || 'N/A');
+            $('#cooperativeDelegation').text(cooperative.delegation || 'N/A');
+            
+            // Update score information
+            const score = cooperative.score || 0;
+            $('#totalScore').text(score.toFixed(1));
+            
+            // Update rank badge
+            if (cooperative.rank) {
+                if (cooperative.rank <= 3) {
+                    $('#rankBadge').html('<i class="fas fa-trophy"></i> Rang #' + cooperative.rank);
+                    $('#rankBadge').removeClass('bg-secondary').addClass('bg-warning');
+                } else {
+                    $('#rankBadge').text('Rang #' + cooperative.rank);
+                    $('#rankBadge').removeClass('bg-warning').addClass('bg-secondary');
+                }
+            } else {
+                $('#rankBadge').text('Non classé');
+                $('#rankBadge').removeClass('bg-warning').addClass('bg-secondary');
+            }
+            
+            // Update score breakdown if available
+            if (cooperative.score_metrics) {
+                let breakdownHtml = '';
+                const metrics = {
+                    'transactions_per_day': 'Transactions/Jour',
+                    'transaction_days': 'Jours de Transaction',
+                    'impacted_farmers': 'Producteurs Impactés',
+                    'push_ratio': 'Ratio Push',
+                    'push_amount': 'Montant Push'
+                };
+                
+                for (const [key, label] of Object.entries(metrics)) {
+                    const value = cooperative.score_metrics[key] || 0;
+                    const progressClass = value >= 80 ? 'bg-success' : 
+                                        value >= 60 ? 'bg-primary' : 
+                                        value >= 40 ? 'bg-warning' : 'bg-danger';
+                    
+                    breakdownHtml += `
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between mb-1">
+                                <small>${label}</small>
+                                <small class="fw-bold">${value.toFixed(1)}/100</small>
+                            </div>
+                            <div class="progress" style="height: 8px;">
+                                <div class="progress-bar ${progressClass}" role="progressbar" 
+                                     style="width: ${value}%" aria-valuenow="${value}" 
+                                     aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                        </div>
+                    `;
+                }
+                $('#scoreBreakdown').html(breakdownHtml);
+            } else {
+                $('#scoreBreakdown').html('<p class="text-muted small">Détails non disponibles</p>');
+            }
+            
+            // Update KPI metrics
+            $('#metricTransactions').text((cooperative.transactions || 0).toLocaleString('fr-FR'));
+            $('#metricFarmers').text((cooperative.farmers || 0).toLocaleString('fr-FR'));
+            $('#metricPushRatio').text((cooperative.push_ratio || 0).toFixed(1) + '%');
+            $('#metricTransactionDays').text((cooperative.transaction_days || 0).toLocaleString('fr-FR'));
+            $('#metricTotalAmount').text((cooperative.total_amount || 0).toLocaleString('fr-FR'));
+            $('#metricPushAmount').text((cooperative.push_amount || 0).toLocaleString('fr-FR'));
+            
+            // Calculate transactions per day
+            const transPerDay = cooperative.transaction_days > 0 ? 
+                (cooperative.transactions / cooperative.transaction_days).toFixed(1) : 0;
+            $('#transPerDay').text(transPerDay);
+            
+            // Show the modal
+            $('#metricsModal').modal('show');
+        }
+        
+        // View full details (redirect to details page or open full modal)
+        function viewFullDetails() {
+            if (currentCooperativeRef) {
+                // Close metrics modal and open full details modal
+                $('#metricsModal').modal('hide');
+                setTimeout(() => {
+                    viewDetails(currentCooperativeRef);
+                }, 300);
+            }
+        }
+        
         function viewDetails(reference) {
             // Find cooperative data
             const coop = @json($cooperatives).find(c => c.reference === reference);
