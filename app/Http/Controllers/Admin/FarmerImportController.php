@@ -111,7 +111,7 @@ class FarmerImportController extends Controller
                     UPLOAD_ERR_PARTIAL => "Le fichier n'a été que partiellement téléversé. Veuillez réessayer.",
                     UPLOAD_ERR_NO_FILE => "Aucun fichier n'a été téléversé.",
                     UPLOAD_ERR_NO_TMP_DIR => "Dossier temporaire manquant sur le serveur.",
-                    UPLOAD_ERR_CANT_WRITE => "Échec de l'écriture du fichier sur le disque.",
+                    UPLOAD_ERR_CANT_WRITE => "Échec de l'écriture du fichier sur le disque. Cela peut être dû à un manque d'espace disque ou des problèmes de permissions.",
                     UPLOAD_ERR_EXTENSION => "Une extension PHP a arrêté le téléversement du fichier.",
                     default => "Erreur lors du téléversement: " . $errorMessage
                 };
@@ -144,7 +144,7 @@ class FarmerImportController extends Controller
                     3 => "Le fichier n'a été que partiellement téléversé. Veuillez réessayer.",
                     4 => "Aucun fichier n'a été sélectionné.",
                     6 => "Dossier temporaire manquant sur le serveur. Veuillez contacter l'administrateur.",
-                    7 => "Échec de l'écriture du fichier sur le disque. Veuillez contacter l'administrateur.",
+                    7 => "Échec de l'écriture du fichier sur le disque. Cela peut être dû à un manque d'espace disque ou des problèmes de permissions. Veuillez contacter l'administrateur.",
                     8 => "Une extension PHP a arrêté le téléversement du fichier.",
                     default => "Erreur de téléversement (code: {$uploadErrorCode})"
                 };
@@ -228,8 +228,7 @@ class FarmerImportController extends Controller
                     if (!$csvFound) {
                         // Clean up temp directory
                         if ($tempDir && file_exists($tempDir)) {
-                            array_map('unlink', glob("$tempDir/*"));
-                            rmdir($tempDir);
+                            $this->cleanupTempDirectory($tempDir);
                         }
                         
                         Log::error("No CSV file found in ZIP archive");
@@ -257,8 +256,7 @@ class FarmerImportController extends Controller
                 
                 // Clean up temp directory if it exists
                 if ($tempDir && file_exists($tempDir)) {
-                    array_map('unlink', glob("$tempDir/*"));
-                    rmdir($tempDir);
+                    $this->cleanupTempDirectory($tempDir);
                 }
                 
                 return back()->with([
@@ -275,8 +273,7 @@ class FarmerImportController extends Controller
                 
                 // Clean up temp directory if it exists
                 if ($tempDir && file_exists($tempDir)) {
-                    array_map('unlink', glob("$tempDir/*"));
-                    rmdir($tempDir);
+                    $this->cleanupTempDirectory($tempDir);
                 }
                 
                 return back()->with([
@@ -301,8 +298,7 @@ class FarmerImportController extends Controller
                 
                 // Clean up temp directory if it exists
                 if ($tempDir && file_exists($tempDir)) {
-                    array_map('unlink', glob("$tempDir/*"));
-                    rmdir($tempDir);
+                    $this->cleanupTempDirectory($tempDir);
                 }
                 
                 return back()->with([
@@ -323,7 +319,7 @@ class FarmerImportController extends Controller
             $batch = Bus::batch([])->dispatch();
             $jobsDispatched = 0;
             $chunk = [];
-            $chunkSize = 1000;
+            $chunkSize = 100; // Reduced from 1000 to 100 to prevent memory issues
             $lineNumber = 0;
             $chunkNumber = 0;
             
@@ -343,16 +339,43 @@ class FarmerImportController extends Controller
                     $chunkNumber++;
                     Log::info("Processing chunk " . $chunkNumber . " with " . count($chunk) . " lines");
                     
-                    // Parse CSV data
+                    // Parse CSV data - detect delimiter
                     $data = array_map(function($row) {
-                        return str_getcsv($row, ';');
+                        // Detect delimiter by checking which one gives more columns
+                        $semicolon_parse = str_getcsv($row, ';');
+                        $comma_parse = str_getcsv($row, ',');
+                        
+                        // Use the delimiter that produces more columns (better parsing)
+                        if (count($comma_parse) > count($semicolon_parse)) {
+                            $parsed = $comma_parse;
+                            Log::info("Using comma delimiter for row");
+                        } else {
+                            $parsed = $semicolon_parse;
+                            Log::info("Using semicolon delimiter for row");
+                        }
+                        
+                        Log::info("Parsed CSV row: " . json_encode($parsed));
+                        return $parsed;
                     }, $chunk);
+                    
+                    Log::info("Chunk data structure after parsing:");
+                    Log::info("Data is array: " . (is_array($data) ? 'Yes' : 'No'));
+                    Log::info("Data count: " . count($data));
+                    if (count($data) > 0) {
+                        Log::info("First item type: " . gettype($data[0]));
+                        Log::info("First item is array: " . (is_array($data[0]) ? 'Yes' : 'No'));
+                        if (is_array($data[0])) {
+                            Log::info("First item count: " . count($data[0]));
+                            Log::info("First item sample: " . json_encode(array_slice($data[0], 0, 10)));
+                        }
+                    }
                     
                     if ($chunkNumber == 1) {
                         // First chunk contains header
                         $header = $data[0];
                         Log::info("CSV Header columns (" . count($header) . "): ", $header);
                         unset($data[0]); // Remove header from data
+                        Log::info("After removing header, data count: " . count($data));
                     }
                     
                     if (count($data) > 0) {
@@ -370,8 +393,7 @@ class FarmerImportController extends Controller
             
             // Clean up temp directory if it exists
             if ($tempDir && file_exists($tempDir)) {
-                array_map('unlink', glob("$tempDir/*"));
-                rmdir($tempDir);
+                $this->cleanupTempDirectory($tempDir);
                 Log::info("Cleaned up temp directory: " . $tempDir);
             }
             
@@ -389,14 +411,53 @@ class FarmerImportController extends Controller
             
             // Clean up temp directory if it exists
             if (isset($tempDir) && $tempDir && file_exists($tempDir)) {
-                array_map('unlink', glob("$tempDir/*"));
-                rmdir($tempDir);
+                $this->cleanupTempDirectory($tempDir);
             }
             
             return back()->with([
                 'status' => 'error',
                 'message' => 'Erreur lors du traitement du fichier: ' . $e->getMessage()
             ]);
+        }
+    }
+    
+    /**
+     * Recursively clean up temporary directory
+     * @param string $dir
+     */
+    private function cleanupTempDirectory($dir)
+    {
+        try {
+            if (!is_dir($dir)) {
+                return;
+            }
+            
+            $files = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($dir, \RecursiveDirectoryIterator::SKIP_DOTS),
+                \RecursiveIteratorIterator::CHILD_FIRST
+            );
+            
+            foreach ($files as $fileinfo) {
+                try {
+                    $filePath = $fileinfo->getRealPath();
+                    if ($fileinfo->isDir()) {
+                        // Try to remove directory, ignore permission errors
+                        @rmdir($filePath);
+                    } else {
+                        // Try to remove file, ignore permission errors
+                        @unlink($filePath);
+                    }
+                } catch (\Exception $e) {
+                    // Log but continue with cleanup
+                    Log::warning("Failed to delete: " . $fileinfo->getRealPath() . " - " . $e->getMessage());
+                }
+            }
+            
+            // Try to remove the main directory
+            @rmdir($dir);
+            
+        } catch (\Exception $e) {
+            Log::error("Failed to cleanup temp directory: " . $dir . " - " . $e->getMessage());
         }
     }
 
