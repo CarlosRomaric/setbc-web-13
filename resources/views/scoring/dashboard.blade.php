@@ -1376,7 +1376,7 @@
         // Remove keyboard navigation when modal is closed
         $('#metricsModal').on('hidden.bs.modal', function() {
             $(document).off('keydown.calendar');
-        }
+        });
         
         // Calendar state
         let calendarActivityData = {};
