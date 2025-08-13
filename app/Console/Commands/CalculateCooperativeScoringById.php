@@ -674,8 +674,8 @@ class CalculateCooperativeScoringById extends Command
         $activityData = [];
         
         // Query real Telescope data for the last 90 days
-        $startDate = Carbon::now()->subDays(90);
-        $endDate = Carbon::now();
+        $startDate = Carbon::now()->subDays(90)->startOfDay();
+        $endDate = Carbon::now()->endOfDay();
         
         // Query telescope_entries table for activities by cooperative users
         // Use SQL Server compatible date casting and JSON extraction
@@ -710,7 +710,10 @@ class CalculateCooperativeScoringById extends Command
                 GROUP BY CAST(telescope_entries.created_at AS DATE)
             ";
             
-            $activities = \DB::select($query, [$startDate, $endDate]);
+            $activities = \DB::select($query, [
+                $startDate->format('Y-m-d H:i:s'),
+                $endDate->format('Y-m-d H:i:s')
+            ]);
         } else {
             // MySQL/PostgreSQL query with JSON functions
             $activities = \DB::table('telescope_entries')
