@@ -165,7 +165,7 @@ class PurchaseController extends Controller
             $speculation = Speculation::where('speculation_name', 'Cacao')->get()->first();
         }
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
-        $farmer = Farmer::where('phone', '=', $request->get('phone'))->first();
+        $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id',$request->get('farmer_id'))->first();
 
         if (is_null($farmer)) {
             return response()->json([
