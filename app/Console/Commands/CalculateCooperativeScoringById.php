@@ -678,12 +678,17 @@ class CalculateCooperativeScoringById extends Command
         $endDate = Carbon::now();
         
         // Query telescope_entries table for activities by cooperative users
+        // Use SQL Server compatible date casting
+        $dateSelect = $this->isSqlServer() 
+            ? "CAST(created_at AS DATE) as activity_date"
+            : "DATE(created_at) as activity_date";
+            
         $activities = \DB::table('telescope_entries')
             ->where('type', 'request')
             ->whereIn('user_id', $userIds)
             ->where('created_at', '>=', $startDate)
             ->where('created_at', '<=', $endDate)
-            ->selectRaw('DATE(created_at) as activity_date')
+            ->selectRaw($dateSelect)
             ->selectRaw('COUNT(*) as total_activities')
             ->selectRaw('COUNT(DISTINCT user_id) as unique_users')
             ->selectRaw("SUM(CASE WHEN content LIKE '%/purchases%' THEN 1 ELSE 0 END) as purchases")
