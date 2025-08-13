@@ -238,7 +238,7 @@ class PaiementFailedTable extends DataTableComponent
                         }),
                     Column::make('Montant (FCFA)')
                         ->format(function ($value, $column, $row) {
-                            return $row->amount;
+                            return $row->purchaseItems->sum('amount');
                         }),
                     Column::make('Effectué par:')
                         ->format(function ($value, $column, $row) {
