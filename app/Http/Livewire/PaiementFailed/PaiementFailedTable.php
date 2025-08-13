@@ -90,7 +90,7 @@ class PaiementFailedTable extends DataTableComponent
                 'Mode de paiement' => $row->type . ' ' . $status,
                 'Expéditeur' => $numeroTelephoneFormate,
                 'Destinataire' => $numeroTelephoneFormate,
-                'Montant (XOF)' => format_amount($row->amount),
+                'Montant (XOF)' => $row->amount,
                 'Effectué par' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
                 // Ajoutez d'autres colonnes ici si nécessaire
             ];
@@ -238,7 +238,7 @@ class PaiementFailedTable extends DataTableComponent
                         }),
                     Column::make('Montant (FCFA)')
                         ->format(function ($value, $column, $row) {
-                            return format_amount($row->amount);
+                            return $row->amount;
                         }),
                     Column::make('Effectué par:')
                         ->format(function ($value, $column, $row) {
