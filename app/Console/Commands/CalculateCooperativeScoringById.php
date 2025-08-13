@@ -655,15 +655,10 @@ class CalculateCooperativeScoringById extends Command
     }
     
     /**
-     * Get activity calendar data from Telescope entries (mocked for performance)
+     * Get activity calendar data from Telescope entries
      * 
-     * NOTE: This method generates mock activity data instead of querying telescope_entries
-     * for performance reasons. The original Telescope query was extremely slow with 727 cooperatives.
-     * 
-     * The mock data is deterministic (same cooperative always gets same activity pattern)
-     * and realistic (follows weekday/weekend patterns, activity levels based on cooperative characteristics).
-     * 
-     * To switch back to real Telescope data, replace this method with the original telescope_entries query.
+     * NOTE: This uses real Telescope data for single cooperative scoring.
+     * The batch scoring command still uses mock data for performance reasons.
      */
     private function getActivityCalendar(Agribusiness $agribusiness)
     {
@@ -676,64 +671,52 @@ class CalculateCooperativeScoringById extends Command
             return [];
         }
         
-        // Use deterministic seeding based on agribusiness ID for consistent results
-        $seed = crc32($agribusiness->id);
-        srand($seed);
-        
         $activityData = [];
         
-        // Generate mock activity for the last 90 days
-        for ($i = 0; $i < 90; $i++) {
-            $date = Carbon::now()->subDays($i)->format('Y-m-d');
-            
-            // Create realistic activity patterns
-            $dayOfWeek = Carbon::parse($date)->dayOfWeek;
-            $isWeekend = in_array($dayOfWeek, [0, 6]); // Sunday=0, Saturday=6
-            $isMonday = $dayOfWeek === 1;
-            
-            // Base activity probability (higher on weekdays, lower on weekends)
-            $activityProbability = $isWeekend ? 0.3 : ($isMonday ? 0.8 : 0.6);
-            
-            // Some cooperatives are more active than others
-            $cooperativeActivityLevel = $this->getCooperativeActivityLevel($agribusiness);
-            $activityProbability *= $cooperativeActivityLevel;
-            
-            // Decide if there's activity on this day
-            if (rand(0, 100) / 100 <= $activityProbability) {
-                // Generate activity counts
-                $uniqueUsers = rand(1, min(count($userIds), 8));
-                $totalActivities = rand($uniqueUsers * 5, $uniqueUsers * 25);
-                
-                // Distribute activities by type
-                $purchaseCount = rand(0, min($totalActivities, 15));
-                $paymentCount = rand(0, min($totalActivities - $purchaseCount, 10));
-                $syncCount = rand(1, min($totalActivities - $purchaseCount - $paymentCount, 8));
-                $pingCount = $totalActivities - $purchaseCount - $paymentCount - $syncCount;
-                
-                // Calculate activity intensity (0-10 scale)
-                $intensity = $this->calculateActivityIntensity(
-                    $totalActivities,
-                    $uniqueUsers,
-                    $purchaseCount,
-                    $paymentCount,
-                    $syncCount
-                );
-                
-                $activityData[$date] = [
-                    'total_activities' => $totalActivities,
-                    'unique_users' => $uniqueUsers,
-                    'purchases' => $purchaseCount,
-                    'payments' => $paymentCount,
-                    'syncs' => $syncCount,
-                    'pings' => max(0, $pingCount),
-                    'intensity' => $intensity,
-                    'intensity_color' => $this->getIntensityColor($intensity),
-                ];
-            }
-        }
+        // Query real Telescope data for the last 90 days
+        $startDate = Carbon::now()->subDays(90);
+        $endDate = Carbon::now();
         
-        // Reset random seed to avoid affecting other operations
-        srand();
+        // Query telescope_entries table for activities by cooperative users
+        $activities = \DB::table('telescope_entries')
+            ->where('type', 'request')
+            ->whereIn('user_id', $userIds)
+            ->where('created_at', '>=', $startDate)
+            ->where('created_at', '<=', $endDate)
+            ->selectRaw('DATE(created_at) as activity_date')
+            ->selectRaw('COUNT(*) as total_activities')
+            ->selectRaw('COUNT(DISTINCT user_id) as unique_users')
+            ->selectRaw("SUM(CASE WHEN content LIKE '%/purchases%' THEN 1 ELSE 0 END) as purchases")
+            ->selectRaw("SUM(CASE WHEN content LIKE '%/payments%' OR content LIKE '%/recharge%' THEN 1 ELSE 0 END) as payments")
+            ->selectRaw("SUM(CASE WHEN content LIKE '%/sync%' THEN 1 ELSE 0 END) as syncs")
+            ->selectRaw("SUM(CASE WHEN content LIKE '%/ping%' THEN 1 ELSE 0 END) as pings")
+            ->groupBy('activity_date')
+            ->get();
+        
+        // Process the results
+        foreach ($activities as $activity) {
+            $date = $activity->activity_date;
+            
+            // Calculate activity intensity (0-10 scale)
+            $intensity = $this->calculateActivityIntensity(
+                $activity->total_activities,
+                $activity->unique_users,
+                $activity->purchases,
+                $activity->payments,
+                $activity->syncs
+            );
+            
+            $activityData[$date] = [
+                'total_activities' => $activity->total_activities,
+                'unique_users' => $activity->unique_users,
+                'purchases' => $activity->purchases,
+                'payments' => $activity->payments,
+                'syncs' => $activity->syncs,
+                'pings' => $activity->pings,
+                'intensity' => $intensity,
+                'intensity_color' => $this->getIntensityColor($intensity),
+            ];
+        }
         
         return $activityData;
     }
