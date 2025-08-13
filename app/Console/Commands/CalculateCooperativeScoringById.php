@@ -678,25 +678,56 @@ class CalculateCooperativeScoringById extends Command
         $endDate = Carbon::now();
         
         // Query telescope_entries table for activities by cooperative users
-        // Use SQL Server compatible date casting
+        // Use SQL Server compatible date casting and JSON extraction
         $dateSelect = $this->isSqlServer() 
-            ? "CAST(created_at AS DATE) as activity_date"
-            : "DATE(created_at) as activity_date";
+            ? "CAST(telescope_entries.created_at AS DATE) as activity_date"
+            : "DATE(telescope_entries.created_at) as activity_date";
+        
+        // Build the query based on database type
+        if ($this->isSqlServer()) {
+            // SQL Server query with OPENJSON
+            $userIdsString = "'" . implode("','", $userIds) . "'";
             
-        $activities = \DB::table('telescope_entries')
-            ->where('type', 'request')
-            ->whereIn('user_id', $userIds)
-            ->where('created_at', '>=', $startDate)
-            ->where('created_at', '<=', $endDate)
-            ->selectRaw($dateSelect)
-            ->selectRaw('COUNT(*) as total_activities')
-            ->selectRaw('COUNT(DISTINCT user_id) as unique_users')
-            ->selectRaw("SUM(CASE WHEN content LIKE '%/purchases%' THEN 1 ELSE 0 END) as purchases")
-            ->selectRaw("SUM(CASE WHEN content LIKE '%/payments%' OR content LIKE '%/recharge%' THEN 1 ELSE 0 END) as payments")
-            ->selectRaw("SUM(CASE WHEN content LIKE '%/sync%' THEN 1 ELSE 0 END) as syncs")
-            ->selectRaw("SUM(CASE WHEN content LIKE '%/ping%' THEN 1 ELSE 0 END) as pings")
-            ->groupBy('activity_date')
-            ->get();
+            $query = "
+                SELECT 
+                    CAST(telescope_entries.created_at AS DATE) as activity_date,
+                    COUNT(*) as total_activities,
+                    COUNT(DISTINCT json_data.user_id) as unique_users,
+                    SUM(CASE WHEN json_data.uri LIKE '%/purchases%' THEN 1 ELSE 0 END) as purchases,
+                    SUM(CASE WHEN json_data.uri LIKE '%/payments%' OR json_data.uri LIKE '%/recharge%' THEN 1 ELSE 0 END) as payments,
+                    SUM(CASE WHEN json_data.uri LIKE '%/sync%' THEN 1 ELSE 0 END) as syncs,
+                    SUM(CASE WHEN json_data.uri LIKE '%/ping%' THEN 1 ELSE 0 END) as pings
+                FROM telescope_entries
+                CROSS APPLY OPENJSON(content)
+                WITH (
+                    user_id NVARCHAR(36) '$.user.id',
+                    uri NVARCHAR(MAX) '$.uri'
+                ) AS json_data
+                WHERE telescope_entries.type = 'request'
+                    AND json_data.user_id IN ($userIdsString)
+                    AND telescope_entries.created_at >= ?
+                    AND telescope_entries.created_at <= ?
+                GROUP BY CAST(telescope_entries.created_at AS DATE)
+            ";
+            
+            $activities = \DB::select($query, [$startDate, $endDate]);
+        } else {
+            // MySQL/PostgreSQL query with JSON functions
+            $activities = \DB::table('telescope_entries')
+                ->where('type', 'request')
+                ->whereRaw("JSON_EXTRACT(content, '$.user.id') IN ('" . implode("','", $userIds) . "')")
+                ->where('created_at', '>=', $startDate)
+                ->where('created_at', '<=', $endDate)
+                ->selectRaw($dateSelect)
+                ->selectRaw('COUNT(*) as total_activities')
+                ->selectRaw("COUNT(DISTINCT JSON_EXTRACT(content, '$.user.id')) as unique_users")
+                ->selectRaw("SUM(CASE WHEN JSON_EXTRACT(content, '$.uri') LIKE '%/purchases%' THEN 1 ELSE 0 END) as purchases")
+                ->selectRaw("SUM(CASE WHEN JSON_EXTRACT(content, '$.uri') LIKE '%/payments%' OR JSON_EXTRACT(content, '$.uri') LIKE '%/recharge%' THEN 1 ELSE 0 END) as payments")
+                ->selectRaw("SUM(CASE WHEN JSON_EXTRACT(content, '$.uri') LIKE '%/sync%' THEN 1 ELSE 0 END) as syncs")
+                ->selectRaw("SUM(CASE WHEN JSON_EXTRACT(content, '$.uri') LIKE '%/ping%' THEN 1 ELSE 0 END) as pings")
+                ->groupBy('activity_date')
+                ->get();
+        }
         
         // Process the results
         foreach ($activities as $activity) {
