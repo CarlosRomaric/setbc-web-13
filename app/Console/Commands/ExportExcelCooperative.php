@@ -55,8 +55,10 @@ class ExportExcelCooperative extends Command
 
         $agribusinesses = Agribusiness::all();
 
-        // Define the CSV file path
-        $csvFilePath = storage_path('cooperatives.csv');
+        // Define the CSV file path with date range
+        $startFormatted = date('Y-m-d', strtotime($starting_date));
+        $endFormatted = date('Y-m-d', strtotime($ending_date));
+        $csvFilePath = storage_path("cooperatives_{$startFormatted}_to_{$endFormatted}.csv");
 
         // Open the file for writing
         $file = fopen($csvFilePath, 'w');
