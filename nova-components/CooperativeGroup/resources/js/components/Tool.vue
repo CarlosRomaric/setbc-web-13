@@ -786,7 +786,7 @@ export default {
 }
 
 .group-card-header {
-  padding: 1.5rem;
+  padding: 1.5rem 1.5rem 1rem;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -809,23 +809,28 @@ export default {
   font-size: 0.75rem;
   color: #9ca3af;
   display: flex;
-  gap: 1rem;
+  gap: 2rem;
+  padding: 0 1.5rem 1rem;
+  border-bottom: 1px solid #f3f4f6;
 }
 
 .stat-item {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .stat-value {
   font-weight: 600;
   color: #111827;
+  font-size: 1rem;
+  margin-bottom: 0.125rem;
 }
 
 .stat-label {
   color: #6b7280;
-  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  margin: 0;
 }
 
 .group-menu {
@@ -899,9 +904,10 @@ export default {
 }
 
 .group-actions {
-  padding: 0 1.5rem 1.5rem;
+  padding: 1rem 1.5rem 1.5rem;
   display: flex;
   gap: 0.75rem;
+  justify-content: flex-start;
 }
 
 .btn-secondary {
