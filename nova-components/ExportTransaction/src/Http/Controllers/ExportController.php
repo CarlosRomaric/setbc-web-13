@@ -25,3 +25,4 @@ class ExportController
             'message' => 'L\'export des transactions a été lancé. Le rapport sera envoyé aux adresses email configurées.'
         ]);
     }
+}
