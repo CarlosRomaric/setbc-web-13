@@ -11,7 +11,9 @@
         "build-qr-code": "cd nova-components/QrCode && npm run dev",
         "build-qr-code-prod": "cd nova-components/QrCode && npm run prod",
         "build-ai": "cd nova-components/Ai && npm run dev",
-        "build-ai-prod": "cd nova-components/Ai && npm run prod"
+        "build-ai-prod": "cd nova-components/Ai && npm run prod",
+        "build-export-cooperative": "cd nova-components/ExportCooperative && npm run dev",
+        "build-export-cooperative-prod": "cd nova-components/ExportCooperative && npm run prod"
     },
     "devDependencies": {
         "@tailwindcss/aspect-ratio": "^0.2.1",

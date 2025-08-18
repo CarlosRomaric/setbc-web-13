@@ -15,8 +15,8 @@ class CreateReclamationsTable extends Migration
     {
         Schema::create('reclamations', function (Blueprint $table) {
             $table->uuid('id')->primary();
-            $table->string('reference')->nullbale()->unique();
-            $table->string('initiator')->nullbale();
+            $table->string('reference')->nullable()->unique();
+            $table->string('initiator')->nullable();
             $table->string('email')->index()->nullable();
             $table->string('phone')->index()->nullable();
             $table->string('reclamation_type')->nullable();

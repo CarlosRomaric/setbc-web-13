@@ -19,7 +19,7 @@ class ExportExcelCooperative extends Command
      *
      * @var string
      */
-    protected $signature = 'excel:cooperative';
+    protected $signature = 'excel:cooperative {--start= : Starting date (YYYY-MM-DD)} {--end= : Ending date (YYYY-MM-DD)} {--email= : Email address to send the report}';
 
     /**
      * The console command description.
@@ -45,8 +45,13 @@ class ExportExcelCooperative extends Command
      */
     public function handle()
     {
-        $starting_date = "2024-10-01 00:00:00";
-        $ending_date = "2026-9-30 23:59:59";
+        $startDate = $this->option('start');
+        $endDate = $this->option('end');
+        $email = $this->option('email');
+        
+        // Use provided dates or default values
+        $starting_date = $startDate ? $startDate . " 00:00:00" : "2024-10-01 00:00:00";
+        $ending_date = $endDate ? $endDate . " 23:59:59" : "2026-09-30 23:59:59";
 
         $agribusinesses = Agribusiness::all();
 
@@ -173,11 +178,15 @@ class ExportExcelCooperative extends Command
 
         $this->info("\nCooperative data has been exported to " . $csvFilePath);
 
-        Mail::send([], [], function ($message) use ($csvFilePath) {
-            $message->to([
-                'i.fleifel@panelys.com',
-                'e.botcheme@panelys.com'
-            ])->subject('SETBC | Rapport Cooperative')
+        // Determine email recipients
+        $recipients = $email ? [$email] : [
+            'i.fleifel@panelys.com',
+            'e.botcheme@panelys.com'
+        ];
+
+        Mail::send([], [], function ($message) use ($csvFilePath, $recipients, $starting_date, $ending_date) {
+            $message->to($recipients)
+                ->subject('SETBC | Rapport Cooperative (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
                 ->attach($csvFilePath);
         });
 

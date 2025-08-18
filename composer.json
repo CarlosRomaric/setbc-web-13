@@ -10,6 +10,7 @@
     "require": {
         "php": "^7.3|^8.0",
         "ext-curl": "*",
+        "cakephp/chronos": "2.4.*",
         "arkaitzgarro/elastic-apm-laravel": "^5.0",
         "aws/aws-sdk-php": "^3.241",
         "barryvdh/laravel-dompdf": "^1.0",
@@ -35,7 +36,8 @@
         "setbc/qr-code": "*",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "torann/geoip": "^3.0",
-        "wire-elements/modal": "^1.0"
+        "wire-elements/modal": "^1.0",
+        "setbc/export-cooperative": "*"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^2.0",
@@ -105,6 +107,10 @@
         "1": {
             "type": "path",
             "url": "./nova-components/Ai"
+        },
+        "2": {
+            "type": "path",
+            "url": "./nova-components/ExportCooperative"
         }
     }
 }

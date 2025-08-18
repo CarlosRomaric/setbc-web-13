@@ -31,6 +31,7 @@ use App\Http\Controllers\API\SimboxController;
 use App\Http\Controllers\API\StatsController;
 use App\Http\Controllers\API\WebhookController;
 use App\Http\Controllers\API\MobileStatisticsController;
+use App\Http\Controllers\API\ReclamationController;
 use Illuminate\Http\Request;
 //use Mail;
 
@@ -199,4 +200,10 @@ Route::prefix('v1/')->group(function () {
     });
 
     Route::get('mobile-statistics', [MobileStatisticsController::class, 'index']);
+
+    // Reclamation routes
+    Route::get('reclamations', [ReclamationController::class, 'index']);
+    Route::post('reclamations', [ReclamationController::class, 'store']);
+    Route::get('reclamations/types', [ReclamationController::class, 'types']);
+    Route::get('reclamations/{id}', [ReclamationController::class, 'show']);
 });
