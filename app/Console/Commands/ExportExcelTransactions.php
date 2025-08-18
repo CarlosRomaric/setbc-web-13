@@ -14,7 +14,7 @@ class ExportExcelTransactions extends Command
      *
      * @var string
      */
-    protected $signature = 'excel:transactions';
+    protected $signature = 'excel:transactions {--start= : Starting date (YYYY-MM-DD)} {--end= : Ending date (YYYY-MM-DD)}';
 
     /**
      * The console command description.
@@ -40,11 +40,17 @@ class ExportExcelTransactions extends Command
      */
     public function handle()
     {
-        $starting_date = "2024-10-01 00:00:00";
-        $ending_date = "2026-09-30 23:59:59";
+        $startDate = $this->option('start');
+        $endDate = $this->option('end');
+        
+        // Use provided dates or default values
+        $starting_date = $startDate ? $startDate . " 00:00:00" : "2024-10-01 00:00:00";
+        $ending_date = $endDate ? $endDate . " 23:59:59" : "2026-09-30 23:59:59";
 
-        // Define the CSV file path
-        $csvFilePath = storage_path('transactions.csv');
+        // Define the CSV file path with date range
+        $startFormatted = date('Y-m-d', strtotime($starting_date));
+        $endFormatted = date('Y-m-d', strtotime($ending_date));
+        $csvFilePath = storage_path("transactions_{$startFormatted}_to_{$endFormatted}.csv");
 
         // Open the file for writing
         $file = fopen($csvFilePath, 'w');
@@ -111,11 +117,11 @@ class ExportExcelTransactions extends Command
         $this->info("\nTransactions have been exported to " . $csvFilePath);
 
         // Send the email with the CSV file attached
-        Mail::send([], [], function ($message) use ($csvFilePath) {
+        Mail::send([], [], function ($message) use ($csvFilePath, $starting_date, $ending_date) {
             $message->to([
                 'i.fleifel@panelys.com',
                 'e.botcheme@panelys.com'
-            ])->subject('SETBC | Rapport Transactions')
+            ])->subject('SETBC | Rapport Transactions (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
                 ->attach($csvFilePath);
         });
 

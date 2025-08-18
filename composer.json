@@ -10,10 +10,10 @@
     "require": {
         "php": "^7.3|^8.0",
         "ext-curl": "*",
-        "cakephp/chronos": "2.4.*",
         "arkaitzgarro/elastic-apm-laravel": "^5.0",
         "aws/aws-sdk-php": "^3.241",
         "barryvdh/laravel-dompdf": "^1.0",
+        "cakephp/chronos": "2.4.*",
         "doctrine/dbal": "^3.9",
         "fruitcake/laravel-cors": "^2.0",
         "guzzlehttp/guzzle": "^7.5",
@@ -33,11 +33,12 @@
         "predis/predis": "^2.0",
         "rappasoft/laravel-livewire-tables": "^1.21",
         "setbc/ai": "*",
+        "setbc/export-cooperative": "*",
+        "setbc/export-transaction": "dev-develop2",
         "setbc/qr-code": "*",
         "simplesoftwareio/simple-qrcode": "^4.2",
         "torann/geoip": "^3.0",
-        "wire-elements/modal": "^1.0",
-        "setbc/export-cooperative": "*"
+        "wire-elements/modal": "^1.0"
     },
     "require-dev": {
         "beyondcode/laravel-er-diagram-generator": "^2.0",
@@ -111,6 +112,10 @@
         "2": {
             "type": "path",
             "url": "./nova-components/ExportCooperative"
+        },
+        "3": {
+            "type": "path",
+            "url": "./nova-components/ExportTransaction"
         }
     }
 }

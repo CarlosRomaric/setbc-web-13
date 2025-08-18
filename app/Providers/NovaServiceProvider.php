@@ -119,6 +119,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     {
         return [
             new \Setbc\ExportCooperative\ExportCooperative,
+            new \Setbc\ExportTransaction\ExportTransaction,
         ];
     }
 
