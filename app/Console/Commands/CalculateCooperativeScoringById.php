@@ -18,14 +18,14 @@ class CalculateCooperativeScoringById extends Command
      *
      * @var string
      */
-    protected $signature = 'cooperative:calculate-scoring-by-id {reference : The reference of the cooperative to calculate scoring for}';
+    protected $signature = 'cooperative:calculate-scoring-by-id {reference : The reference of the cooperative to calculate scoring for} {--telescope : Enable Telescope activity data collection (default: disabled)}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Calculate scoring KPIs for a specific cooperative by its reference and store in Redis';
+    protected $description = 'Calculate scoring KPIs for a specific cooperative by its reference and store in Redis. Use --telescope to enable activity data from Telescope.';
 
     /**
      * Execute the console command.
@@ -93,8 +93,8 @@ class CalculateCooperativeScoringById extends Command
             'first_transaction_date' => $this->getFirstTransactionDate($agribusiness),
             'last_transaction_date' => $this->getLastTransactionDate($agribusiness),
             
-            // Activity calendar data from Telescope
-            'activity_calendar' => $this->getActivityCalendar($agribusiness),
+            // Activity calendar data from Telescope (disabled by default)
+            'activity_calendar' => $this->option('telescope') ? $this->getActivityCalendar($agribusiness) : [],
         ];
         
         // Display calculated KPIs
