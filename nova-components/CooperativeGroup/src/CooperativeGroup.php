@@ -27,4 +27,16 @@ class CooperativeGroup extends Tool
     {
         return view('cooperative-group::navigation');
     }
+
+    /**
+     * Determine if the given request can access this tool.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return bool
+     */
+    public function authorize($request)
+    {
+        // Allow access to authenticated Nova users
+        return true;
+    }
 }

@@ -14,16 +14,14 @@ use Setbc\CooperativeGroup\Http\Controllers\GroupController;
 |
 */
 
-Route::prefix('cooperative-group')->group(function () {
-    Route::get('/groups', [GroupController::class, 'index']);
-    Route::post('/groups', [GroupController::class, 'store']);
-    Route::get('/groups/{groupId}', [GroupController::class, 'show']);
-    Route::delete('/groups/{groupId}', [GroupController::class, 'destroy']);
-    
-    Route::post('/groups/{groupId}/upload-cooperatives', [GroupController::class, 'uploadCooperatives']);
-    Route::post('/groups/{groupId}/add-cooperatives', [GroupController::class, 'addCooperatives']);
-    Route::delete('/groups/{groupId}/remove-cooperatives', [GroupController::class, 'removeCooperatives']);
-    
-    Route::get('/groups/{groupId}/analytics', [GroupController::class, 'analytics']);
-    Route::get('/cooperatives', [GroupController::class, 'availableCooperatives']);
-});
+Route::get('/groups', [GroupController::class, 'index']);
+Route::post('/groups', [GroupController::class, 'store']);
+Route::get('/groups/{groupId}', [GroupController::class, 'show']);
+Route::delete('/groups/{groupId}', [GroupController::class, 'destroy']);
+
+Route::post('/groups/{groupId}/upload-cooperatives', [GroupController::class, 'uploadCooperatives']);
+Route::post('/groups/{groupId}/add-cooperatives', [GroupController::class, 'addCooperatives']);
+Route::delete('/groups/{groupId}/remove-cooperatives', [GroupController::class, 'removeCooperatives']);
+
+Route::get('/groups/{groupId}/analytics', [GroupController::class, 'analytics']);
+Route::get('/cooperatives', [GroupController::class, 'availableCooperatives']);
