@@ -1,34 +1,116 @@
 <template>
   <div class="cooperative-group-tool">
-    <div class="card">
-      <div class="card-header">
-        <h1 class="text-xl font-bold">Groupes de Coopératives</h1>
-        <button @click="showCreateModal = true" class="btn btn-default btn-primary">
-          Créer un Groupe
-        </button>
+    <!-- Header Section -->
+    <div class="header-section">
+      <div class="header-content">
+        <div class="header-info">
+          <h1 class="header-title">
+            <svg class="header-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                    d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+            </svg>
+            Gestion des Groupes de Coopératives
+          </h1>
+          <p class="header-subtitle">
+            Organisez et analysez vos coopératives par groupes pour un meilleur suivi des performances
+          </p>
+        </div>
+        <div class="header-actions">
+          <button @click="showCreateModal = true" class="btn-primary">
+            <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+            </svg>
+            Nouveau Groupe
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Groups Grid -->
+      <div v-if="groups.length === 0" class="empty-state">
+        <div class="empty-state-content">
+          <svg class="empty-state-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" 
+                  d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+          </svg>
+          <h3 class="empty-state-title">Aucun groupe créé</h3>
+          <p class="empty-state-description">Commencez par créer votre premier groupe de coopératives</p>
+          <button @click="showCreateModal = true" class="btn-outline">
+            Créer un groupe
+          </button>
+        </div>
       </div>
 
-      <div class="card-body">
-        <div v-if="groups.length === 0" class="text-center py-8">
-          <p class="text-gray-500">Aucun groupe créé</p>
-        </div>
-
-        <div v-else class="space-y-4">
-          <div v-for="group in groups" :key="group.id" class="border rounded-lg p-4">
-            <div class="flex justify-between items-start">
-              <div>
-                <h3 class="font-semibold text-lg">{{ group.name }}</h3>
-                <p v-if="group.description" class="text-gray-600 mt-1">{{ group.description }}</p>
-                <div class="mt-2 text-sm text-gray-500">
-                  <span>{{ group.cooperatives.length }} coopératives</span>
-                  <span class="ml-4">Créé le {{ formatDate(group.created_at) }}</span>
-                </div>
-              </div>
-              <div class="flex space-x-2">
-                <button @click="viewGroup(group)" class="btn btn-sm btn-default">Voir</button>
-                <button @click="deleteGroup(group.id)" class="btn btn-sm btn-danger">Supprimer</button>
+      <div v-else class="groups-grid">
+        <div v-for="group in groups" :key="group.id" class="group-card">
+          <div class="group-card-header">
+            <div class="group-info">
+              <h3 class="group-title">{{ group.name }}</h3>
+              <p v-if="group.description" class="group-description">{{ group.description }}</p>
+            </div>
+            <div class="group-menu">
+              <button @click="toggleGroupMenu(group.id)" class="menu-button">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01"/>
+                </svg>
+              </button>
+              <div v-if="activeGroupMenu === group.id" class="menu-dropdown">
+                <button @click="viewGroupCooperatives(group)" class="menu-item">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                  </svg>
+                  Voir les coopératives
+                </button>
+                <button @click="manageGroup(group)" class="menu-item">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  Gérer
+                </button>
+                <button @click="viewAnalytics(group)" class="menu-item">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                  </svg>
+                  Analyses
+                </button>
+                <button @click="deleteGroup(group.id)" class="menu-item danger">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                  </svg>
+                  Supprimer
+                </button>
               </div>
             </div>
+          </div>
+
+          <div class="group-stats">
+            <div class="stat-item">
+              <div class="stat-value">{{ group.cooperatives.length }}</div>
+              <div class="stat-label">Coopératives</div>
+            </div>
+            <div class="stat-item">
+              <div class="stat-value">{{ formatDate(group.created_at) }}</div>
+              <div class="stat-label">Créé le</div>
+            </div>
+          </div>
+
+          <div class="group-actions">
+            <button @click="manageGroup(group)" class="btn-secondary">
+              <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 100 4m0-4v2m0-6V4"/>
+              </svg>
+              Gérer
+            </button>
+            <button @click="viewGroupCooperatives(group)" class="btn-outline">
+              <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+              </svg>
+              Voir ({{ group.cooperatives.length }})
+            </button>
           </div>
         </div>
       </div>
@@ -36,125 +118,284 @@
 
     <!-- Create Group Modal -->
     <div v-if="showCreateModal" class="modal-overlay" @click="showCreateModal = false">
-      <div class="modal-content" @click.stop>
-        <h2 class="text-lg font-semibold mb-4">Créer un Nouveau Groupe</h2>
+      <div class="modal" @click.stop>
+        <div class="modal-header">
+          <h2 class="modal-title">Créer un nouveau groupe</h2>
+          <button @click="showCreateModal = false" class="modal-close">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
         
-        <form @submit.prevent="createGroup">
-          <div class="mb-4">
-            <label class="block text-sm font-medium mb-2">Nom du Groupe</label>
-            <input v-model="newGroup.name" type="text" required class="form-control w-full" />
+        <form @submit.prevent="createGroup" class="modal-body">
+          <div class="form-group">
+            <label class="form-label">Nom du groupe</label>
+            <input v-model="newGroup.name" type="text" required class="form-input" 
+                   placeholder="Ex: Coopératives Zone Nord"/>
           </div>
           
-          <div class="mb-4">
-            <label class="block text-sm font-medium mb-2">Description</label>
-            <textarea v-model="newGroup.description" class="form-control w-full" rows="3"></textarea>
-          </div>
-          
-          <div class="flex justify-end space-x-2">
-            <button type="button" @click="showCreateModal = false" class="btn btn-default">Annuler</button>
-            <button type="submit" :disabled="loading" class="btn btn-primary">
-              {{ loading ? 'Création...' : 'Créer' }}
-            </button>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea v-model="newGroup.description" class="form-textarea" rows="3" 
+                      placeholder="Description optionnelle du groupe..."></textarea>
           </div>
         </form>
+        
+        <div class="modal-footer">
+          <button type="button" @click="showCreateModal = false" class="btn-secondary">
+            Annuler
+          </button>
+          <button @click="createGroup" :disabled="loading" class="btn-primary">
+            <span v-if="loading" class="loading-spinner"></span>
+            {{ loading ? 'Création...' : 'Créer le groupe' }}
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Group Details Modal -->
-    <div v-if="selectedGroup" class="modal-overlay" @click="selectedGroup = null">
-      <div class="modal-content large" @click.stop>
-        <div class="flex justify-between items-start mb-4">
-          <h2 class="text-lg font-semibold">{{ selectedGroup.name }}</h2>
-          <button @click="selectedGroup = null" class="text-gray-500 hover:text-gray-700">×</button>
+    <!-- Group Cooperatives View Modal -->
+    <div v-if="showCooperativesView" class="modal-overlay" @click="showCooperativesView = false">
+      <div class="modal large" @click.stop>
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">{{ selectedGroup && selectedGroup.name }}</h2>
+            <p class="modal-subtitle">{{ cooperativeDetails.length }} coopératives assignées</p>
+          </div>
+          <button @click="showCooperativesView = false" class="modal-close">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
+        </div>
+        
+        <div class="modal-body">
+          <div v-if="cooperativeDetails.length === 0" class="empty-state-small">
+            <svg class="empty-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+            </svg>
+            <h3>Aucune coopérative assignée</h3>
+            <p>Ce groupe ne contient pas encore de coopératives</p>
+            <button @click="manageGroup(selectedGroup)" class="btn-primary">
+              Ajouter des coopératives
+            </button>
+          </div>
+
+          <div v-else class="cooperatives-table-container">
+            <div class="table-header">
+              <div class="table-search">
+                <svg class="search-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+                <input v-model="cooperativeSearch" type="text" placeholder="Rechercher une coopérative..." 
+                       class="search-input"/>
+              </div>
+              <button @click="manageGroup(selectedGroup)" class="btn-secondary">
+                <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                </svg>
+                Ajouter
+              </button>
+            </div>
+
+            <div class="cooperatives-table">
+              <div class="table-row table-header-row">
+                <div class="table-cell">Nom</div>
+                <div class="table-cell">Référence</div>
+                <div class="table-cell">Délégation</div>
+                <div class="table-cell">Actions</div>
+              </div>
+
+              <div v-for="coop in filteredCooperatives" :key="coop.id" class="table-row">
+                <div class="table-cell">
+                  <div class="cooperative-info">
+                    <div class="cooperative-avatar">
+                      {{ coop.name.charAt(0).toUpperCase() }}
+                    </div>
+                    <div>
+                      <div class="cooperative-name">{{ coop.name }}</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="table-cell">
+                  <span class="reference-badge">{{ coop.reference }}</span>
+                </div>
+                <div class="table-cell">
+                  <span class="delegation-name">{{ (coop.delegation && coop.delegation.name) || 'N/A' }}</span>
+                </div>
+                <div class="table-cell">
+                  <button @click="removeCooperativeFromGroup(coop.id)" class="btn-danger-small">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Management Modal -->
+    <div v-if="selectedGroup && !showCooperativesView" class="modal-overlay" @click="selectedGroup = null">
+      <div class="modal large" @click.stop>
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title">{{ selectedGroup.name }}</h2>
+            <p class="modal-subtitle">Gestion du groupe</p>
+          </div>
+          <button @click="selectedGroup = null" class="modal-close">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+          </button>
         </div>
 
-        <div class="tabs">
-          <button @click="activeTab = 'upload'" class="tab" :class="{ active: activeTab === 'upload' }">
+        <div class="modal-tabs">
+          <button @click="activeTab = 'upload'" :class="['tab', { active: activeTab === 'upload' }]">
+            <svg class="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
             Import Excel
           </button>
-          <button @click="activeTab = 'analytics'" class="tab" :class="{ active: activeTab === 'analytics' }">
+          <button @click="activeTab = 'analytics'" :class="['tab', { active: activeTab === 'analytics' }]">
+            <svg class="tab-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
             Analyses
           </button>
         </div>
 
         <!-- Upload Tab -->
-        <div v-if="activeTab === 'upload'" class="tab-content">
-          <div class="space-y-4">
-            <div>
-              <h4 class="font-semibold mb-2">Importer des Coopératives via Excel</h4>
-              <p class="text-sm text-gray-600 mb-4">
-                Le fichier Excel doit contenir les codes ou IDs des coopératives dans la première colonne.
-              </p>
+        <div v-if="activeTab === 'upload'" class="modal-body">
+          <div class="upload-section">
+            <div class="upload-info">
+              <h4>Importer des coopératives via Excel</h4>
+              <p>Le fichier Excel doit contenir les références des coopératives dans la première colonne.</p>
             </div>
             
-            <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+            <div class="upload-area" :class="{ 'drag-over': isDragOver }" 
+                 @dragover.prevent="isDragOver = true" 
+                 @dragleave.prevent="isDragOver = false"
+                 @drop.prevent="handleFileDrop">
               <input ref="fileInput" type="file" accept=".xlsx,.xls,.csv" @change="handleFileSelect" class="hidden" />
               
-              <div v-if="!selectedFile">
-                <button @click="$refs.fileInput.click()" class="btn btn-primary">
-                  Choisir un fichier Excel
+              <div v-if="!selectedFile" class="upload-prompt">
+                <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                <p class="upload-title">Glissez votre fichier ici ou cliquez pour sélectionner</p>
+                <p class="upload-subtitle">Formats acceptés: .xlsx, .xls, .csv (max 10MB)</p>
+                <button @click="$refs.fileInput.click()" class="btn-primary">
+                  Sélectionner un fichier
                 </button>
-                <p class="text-sm text-gray-500 mt-2">Formats acceptés: .xlsx, .xls, .csv</p>
               </div>
               
-              <div v-else>
-                <p class="mb-2">Fichier sélectionné: {{ selectedFile.name }}</p>
-                <div class="space-x-2">
-                  <button @click="uploadFile" :disabled="uploading" class="btn btn-primary">
+              <div v-else class="file-selected">
+                <div class="file-info">
+                  <svg class="file-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                  </svg>
+                  <div>
+                    <p class="file-name">{{ selectedFile.name }}</p>
+                    <p class="file-size">{{ formatFileSize(selectedFile.size) }}</p>
+                  </div>
+                </div>
+                <div class="file-actions">
+                  <button @click="uploadFile" :disabled="uploading" class="btn-primary">
+                    <span v-if="uploading" class="loading-spinner"></span>
                     {{ uploading ? 'Upload...' : 'Importer' }}
                   </button>
-                  <button @click="selectedFile = null" class="btn btn-default">Annuler</button>
+                  <button @click="selectedFile = null" class="btn-secondary">Annuler</button>
                 </div>
               </div>
             </div>
             
-            <div v-if="uploadResult" class="mt-4">
-              <div v-if="uploadResult.success" class="alert alert-success">{{ uploadResult.message }}</div>
-              <div v-if="uploadResult.errors && uploadResult.errors.length" class="mt-2">
-                <h5 class="font-semibold text-red-600">Erreurs:</h5>
-                <ul class="text-sm text-red-600 mt-1">
-                  <li v-for="error in uploadResult.errors" :key="error">{{ error }}</li>
-                </ul>
+            <div v-if="uploadResult" class="upload-result">
+              <div v-if="uploadResult.success" class="alert alert-success">
+                <svg class="alert-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                {{ uploadResult.message }}
+              </div>
+              <div v-if="uploadResult.errors && uploadResult.errors.length" class="alert alert-error">
+                <svg class="alert-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <div>
+                  <p>Erreurs détectées:</p>
+                  <ul class="error-list">
+                    <li v-for="error in uploadResult.errors" :key="error">{{ error }}</li>
+                  </ul>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
         <!-- Analytics Tab -->
-        <div v-if="activeTab === 'analytics'" class="tab-content">
-          <div v-if="analytics" class="space-y-6">
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div class="stat-card">
-                <h3 class="stat-title">Achats en Espèces</h3>
-                <p class="stat-value">{{ formatCurrency(analytics.total_purchases_cash) }}</p>
+        <div v-if="activeTab === 'analytics'" class="modal-body">
+          <div v-if="analytics" class="analytics-section">
+            <div class="analytics-grid">
+              <div class="metric-card">
+                <div class="metric-icon metric-icon-primary">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/>
+                  </svg>
+                </div>
+                <div class="metric-content">
+                  <div class="metric-value">{{ formatCurrency(analytics.total_purchases_cash) }}</div>
+                  <div class="metric-label">Achats en Espèces</div>
+                </div>
               </div>
-              <div class="stat-card">
-                <h3 class="stat-title">Nombre d'Achats</h3>
-                <p class="stat-value">{{ analytics.total_purchases_count }}</p>
+
+              <div class="metric-card">
+                <div class="metric-icon metric-icon-success">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                  </svg>
+                </div>
+                <div class="metric-content">
+                  <div class="metric-value">{{ analytics.total_purchases_count }}</div>
+                  <div class="metric-label">Nombre d'Achats</div>
+                </div>
               </div>
-              <div class="stat-card">
-                <h3 class="stat-title">Coopératives</h3>
-                <p class="stat-value">{{ analytics.total_cooperatives }}</p>
+
+              <div class="metric-card">
+                <div class="metric-icon metric-icon-info">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+                  </svg>
+                </div>
+                <div class="metric-content">
+                  <div class="metric-value">{{ analytics.total_cooperatives }}</div>
+                  <div class="metric-label">Coopératives</div>
+                </div>
               </div>
             </div>
 
-            <div v-if="analytics.cooperative_breakdown && analytics.cooperative_breakdown.length">
-              <h4 class="font-semibold mb-3">Répartition par Coopérative</h4>
-              <div class="space-y-2">
-                <div v-for="item in analytics.cooperative_breakdown" :key="item.cooperative_id"
-                     class="flex justify-between items-center p-3 bg-gray-50 rounded">
-                  <span>{{ item.cooperative_name }}</span>
-                  <div class="text-right">
-                    <div class="font-medium">{{ formatCurrency(item.total_amount) }}</div>
-                    <div class="text-sm text-gray-500">{{ item.count }} achats</div>
+            <div v-if="analytics.cooperative_breakdown && analytics.cooperative_breakdown.length" class="breakdown-section">
+              <h4 class="breakdown-title">Répartition par Coopérative</h4>
+              <div class="breakdown-table">
+                <div v-for="item in analytics.cooperative_breakdown" :key="item.cooperative_id" class="breakdown-row">
+                  <div class="breakdown-info">
+                    <div class="breakdown-name">{{ item.cooperative_name }}</div>
+                    <div class="breakdown-count">{{ item.count }} achats</div>
                   </div>
+                  <div class="breakdown-amount">{{ formatCurrency(item.total_amount) }}</div>
                 </div>
               </div>
             </div>
           </div>
           
-          <div v-else class="text-center py-8">
-            <button @click="loadAnalytics" class="btn btn-primary">Charger les Analyses</button>
+          <div v-else class="analytics-empty">
+            <svg class="analytics-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+            </svg>
+            <h3>Analyses des performances</h3>
+            <p>Cliquez pour charger les données analytiques de ce groupe</p>
+            <button @click="loadAnalytics" class="btn-primary">Charger les analyses</button>
           </div>
         </div>
       </div>
@@ -169,12 +410,17 @@ export default {
       groups: [],
       selectedGroup: null,
       showCreateModal: false,
+      showCooperativesView: false,
       activeTab: 'upload',
+      activeGroupMenu: null,
       loading: false,
       uploading: false,
       selectedFile: null,
       uploadResult: null,
       analytics: null,
+      cooperativeDetails: [],
+      cooperativeSearch: '',
+      isDragOver: false,
       newGroup: {
         name: '',
         description: ''
@@ -182,8 +428,26 @@ export default {
     }
   },
   
+  computed: {
+    filteredCooperatives: function() {
+      if (!this.cooperativeSearch) {
+        return this.cooperativeDetails
+      }
+      var search = this.cooperativeSearch.toLowerCase()
+      return this.cooperativeDetails.filter(function(coop) {
+        return coop.name.toLowerCase().includes(search) || 
+               coop.reference.toLowerCase().includes(search)
+      })
+    }
+  },
+  
   mounted: function() {
     this.loadGroups()
+    document.addEventListener('click', this.closeMenus)
+  },
+  
+  beforeDestroy: function() {
+    document.removeEventListener('click', this.closeMenus)
   },
   
   methods: {
@@ -230,10 +494,46 @@ export default {
         })
     },
     
-    viewGroup: function(group) {
+    manageGroup: function(group) {
       this.selectedGroup = group
       this.activeTab = 'upload'
       this.analytics = null
+      this.showCooperativesView = false
+      this.activeGroupMenu = null
+    },
+    
+    viewGroupCooperatives: function(group) {
+      this.selectedGroup = group
+      this.showCooperativesView = true
+      this.activeGroupMenu = null
+      this.loadCooperativeDetails()
+    },
+    
+    viewAnalytics: function(group) {
+      this.selectedGroup = group
+      this.activeTab = 'analytics'
+      this.showCooperativesView = false
+      this.activeGroupMenu = null
+      this.loadAnalytics()
+    },
+    
+    loadCooperativeDetails: function() {
+      var self = this
+      if (!this.selectedGroup.cooperatives.length) {
+        this.cooperativeDetails = []
+        return
+      }
+      
+      Nova.request().get('/nova-vendor/cooperative-group/cooperatives')
+        .then(function(response) {
+          var allCooperatives = response.data.cooperatives
+          self.cooperativeDetails = allCooperatives.filter(function(coop) {
+            return self.selectedGroup.cooperatives.includes(coop.id)
+          })
+        })
+        .catch(function(error) {
+          console.error('Error loading cooperative details:', error)
+        })
     },
     
     loadAnalytics: function() {
@@ -247,9 +547,46 @@ export default {
         })
     },
     
+    removeCooperativeFromGroup: function(cooperativeId) {
+      var self = this
+      if (!confirm('Retirer cette coopérative du groupe ?')) return
+      
+      Nova.request().delete('/nova-vendor/cooperative-group/groups/' + this.selectedGroup.id + '/remove-cooperatives', {
+        data: { cooperative_ids: [cooperativeId] }
+      })
+      .then(function(response) {
+        self.$toasted.success('Coopérative retirée du groupe')
+        self.selectedGroup.cooperatives = self.selectedGroup.cooperatives.filter(function(id) {
+          return id !== cooperativeId
+        })
+        self.loadCooperativeDetails()
+        self.loadGroups()
+      })
+      .catch(function(error) {
+        self.$toasted.error('Erreur lors de la suppression')
+      })
+    },
+    
+    toggleGroupMenu: function(groupId) {
+      this.activeGroupMenu = this.activeGroupMenu === groupId ? null : groupId
+    },
+    
+    closeMenus: function() {
+      this.activeGroupMenu = null
+    },
+    
     handleFileSelect: function(event) {
       this.selectedFile = event.target.files[0]
       this.uploadResult = null
+    },
+    
+    handleFileDrop: function(event) {
+      this.isDragOver = false
+      var files = event.dataTransfer.files
+      if (files.length > 0) {
+        this.selectedFile = files[0]
+        this.uploadResult = null
+      }
     },
     
     uploadFile: function() {
@@ -260,15 +597,9 @@ export default {
       var formData = new FormData()
       formData.append('file', this.selectedFile)
       
-      Nova.request().post(
-        '/nova-vendor/cooperative-group/groups/' + this.selectedGroup.id + '/upload-cooperatives',
-        formData,
-        {
-          headers: {
-            'Content-Type': 'multipart/form-data'
-          }
-        }
-      )
+      Nova.request().post('/nova-vendor/cooperative-group/groups/' + this.selectedGroup.id + '/upload-cooperatives', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
       .then(function(response) {
         self.uploadResult = response.data
         self.selectedFile = null
@@ -299,6 +630,14 @@ export default {
         style: 'currency',
         currency: 'XOF'
       }).format(amount)
+    },
+    
+    formatFileSize: function(bytes) {
+      if (bytes === 0) return '0 Bytes'
+      var k = 1024
+      var sizes = ['Bytes', 'KB', 'MB', 'GB']
+      var i = Math.floor(Math.log(bytes) / Math.log(k))
+      return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
     }
   }
 }
