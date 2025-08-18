@@ -642,3 +642,388 @@ export default {
   }
 }
 </script>
+
+<style scoped>
+/* Base Container */
+.cooperative-group-tool {
+  @apply font-sans;
+}
+
+/* Header Section */
+.header-section {
+  @apply bg-white border-b border-gray-200 mb-6;
+}
+
+.header-content {
+  @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex items-center justify-between;
+}
+
+.header-info .header-title {
+  @apply text-2xl font-bold text-gray-900 flex items-center gap-3;
+}
+
+.header-icon {
+  @apply w-8 h-8 text-blue-600;
+}
+
+.header-subtitle {
+  @apply text-sm text-gray-600 mt-1;
+}
+
+.btn-primary {
+  @apply inline-flex items-center px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors;
+}
+
+.btn-icon {
+  @apply w-4 h-4 mr-2;
+}
+
+/* Main Content */
+.main-content {
+  @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+}
+
+/* Empty State */
+.empty-state {
+  @apply text-center py-12;
+}
+
+.empty-state-content {
+  @apply max-w-md mx-auto;
+}
+
+.empty-state-icon {
+  @apply w-16 h-16 text-gray-400 mx-auto mb-4;
+}
+
+.empty-state-title {
+  @apply text-lg font-medium text-gray-900 mb-2;
+}
+
+.empty-state-description {
+  @apply text-gray-600 mb-6;
+}
+
+.btn-outline {
+  @apply inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 bg-white text-sm font-medium rounded-lg hover:bg-gray-50 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors;
+}
+
+/* Groups Grid */
+.groups-grid {
+  @apply grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6;
+}
+
+.group-card {
+  @apply bg-white rounded-lg border border-gray-200 hover:shadow-md transition-shadow;
+}
+
+.group-card-header {
+  @apply p-6 flex items-start justify-between;
+}
+
+.group-title {
+  @apply text-lg font-semibold text-gray-900 mb-1;
+}
+
+.group-description {
+  @apply text-sm text-gray-600 mb-3;
+}
+
+.group-stats {
+  @apply text-xs text-gray-500;
+}
+
+.group-actions {
+  @apply relative;
+}
+
+.btn-menu {
+  @apply p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors;
+}
+
+.btn-menu svg {
+  @apply w-5 h-5;
+}
+
+.dropdown-menu {
+  @apply absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 py-1 z-50;
+}
+
+.dropdown-item {
+  @apply block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors;
+}
+
+.dropdown-item.danger {
+  @apply text-red-700 hover:bg-red-50;
+}
+
+.group-card-body {
+  @apply px-6 pb-6;
+}
+
+.btn-secondary {
+  @apply inline-flex items-center px-3 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors;
+}
+
+.btn-secondary svg {
+  @apply w-4 h-4 mr-1;
+}
+
+.btn-success {
+  @apply inline-flex items-center px-3 py-2 text-sm font-medium text-green-700 bg-green-100 rounded-lg hover:bg-green-200 transition-colors;
+}
+
+.btn-success svg {
+  @apply w-4 h-4 mr-1;
+}
+
+/* Modal */
+.modal-overlay {
+  @apply fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50;
+}
+
+.modal {
+  @apply bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-full overflow-y-auto;
+}
+
+.modal.large {
+  @apply max-w-4xl;
+}
+
+.modal-header {
+  @apply flex items-center justify-between p-6 border-b border-gray-200;
+}
+
+.modal-title {
+  @apply text-xl font-semibold text-gray-900;
+}
+
+.modal-subtitle {
+  @apply text-sm text-gray-600 mt-1;
+}
+
+.modal-close {
+  @apply p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors;
+}
+
+.modal-close svg {
+  @apply w-5 h-5;
+}
+
+.modal-body {
+  @apply p-6;
+}
+
+.form-group {
+  @apply mb-4;
+}
+
+.form-label {
+  @apply block text-sm font-medium text-gray-700 mb-2;
+}
+
+.form-input {
+  @apply block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors;
+}
+
+/* Tabs */
+.modal-tabs {
+  @apply flex border-b border-gray-200;
+}
+
+.tab {
+  @apply flex items-center px-6 py-3 text-sm font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-50 border-b-2 border-transparent transition-colors;
+}
+
+.tab.active {
+  @apply text-blue-600 border-blue-600 bg-blue-50;
+}
+
+.tab-icon {
+  @apply w-4 h-4 mr-2;
+}
+
+/* Upload Section */
+.upload-section {
+  @apply space-y-6;
+}
+
+.upload-info h4 {
+  @apply text-lg font-medium text-gray-900 mb-2;
+}
+
+.upload-info p {
+  @apply text-sm text-gray-600;
+}
+
+.upload-area {
+  @apply border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-gray-400 transition-colors;
+}
+
+.upload-area.drag-over {
+  @apply border-blue-500 bg-blue-50;
+}
+
+.hidden {
+  @apply hidden;
+}
+
+.upload-prompt {
+  @apply space-y-4;
+}
+
+.upload-icon {
+  @apply w-12 h-12 text-gray-400 mx-auto;
+}
+
+.upload-title {
+  @apply text-lg font-medium text-gray-900;
+}
+
+.upload-subtitle {
+  @apply text-sm text-gray-600;
+}
+
+.file-selected {
+  @apply space-y-4;
+}
+
+.file-info {
+  @apply flex items-center justify-center space-x-3;
+}
+
+.file-icon {
+  @apply w-8 h-8 text-blue-600;
+}
+
+.file-details h5 {
+  @apply font-medium text-gray-900;
+}
+
+.file-details p {
+  @apply text-sm text-gray-600;
+}
+
+.file-actions {
+  @apply flex justify-center space-x-3;
+}
+
+.btn-danger {
+  @apply inline-flex items-center px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 focus:ring-2 focus:ring-red-500 focus:ring-offset-2 transition-colors;
+}
+
+.btn-danger svg {
+  @apply w-4 h-4 mr-1;
+}
+
+/* Analytics */
+.analytics-grid {
+  @apply grid grid-cols-1 md:grid-cols-3 gap-6 mb-8;
+}
+
+.stat-card {
+  @apply bg-gradient-to-r from-blue-500 to-blue-600 rounded-lg p-6 text-white;
+}
+
+.stat-value {
+  @apply text-3xl font-bold mb-1;
+}
+
+.stat-title {
+  @apply text-blue-100 text-sm;
+}
+
+/* Cooperatives View */
+.cooperatives-header {
+  @apply mb-6;
+}
+
+.search-input {
+  @apply block w-full max-w-md px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-colors;
+}
+
+.cooperatives-table {
+  @apply bg-white rounded-lg border border-gray-200 overflow-hidden;
+}
+
+.table-row {
+  @apply grid grid-cols-4 gap-4 p-4 border-b border-gray-100 last:border-b-0;
+}
+
+.table-header-row {
+  @apply bg-gray-50 font-medium text-gray-700;
+}
+
+.table-cell {
+  @apply flex items-center;
+}
+
+.cooperative-info {
+  @apply flex items-center space-x-3;
+}
+
+.cooperative-avatar {
+  @apply w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center text-sm font-medium;
+}
+
+.cooperative-name {
+  @apply font-medium text-gray-900;
+}
+
+.reference-badge {
+  @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800;
+}
+
+.delegation-name {
+  @apply text-sm text-gray-600;
+}
+
+.btn-danger-small {
+  @apply p-1 text-red-600 hover:text-red-800 hover:bg-red-100 rounded transition-colors;
+}
+
+.btn-danger-small svg {
+  @apply w-4 h-4;
+}
+
+/* Alerts */
+.alert {
+  @apply p-4 rounded-lg mb-4;
+}
+
+.alert-success {
+  @apply bg-green-50 border border-green-200 text-green-800;
+}
+
+.alert-error {
+  @apply bg-red-50 border border-red-200 text-red-800;
+}
+
+/* Loading and Disabled States */
+.loading {
+  @apply opacity-50 pointer-events-none;
+}
+
+.btn:disabled {
+  @apply opacity-50 cursor-not-allowed;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .header-content {
+    @apply flex-col space-y-4;
+  }
+  
+  .groups-grid {
+    @apply grid-cols-1;
+  }
+  
+  .modal {
+    @apply m-4;
+  }
+  
+  .table-row {
+    @apply grid-cols-2 gap-2;
+  }
+}
+</style>
