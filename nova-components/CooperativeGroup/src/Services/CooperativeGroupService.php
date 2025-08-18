@@ -173,7 +173,7 @@ class CooperativeGroupService
     private function getCooperativeDetails(array $cooperativeIds): array
     {
         return Agribusiness::whereIn('id', $cooperativeIds)
-            ->select('id', 'name', 'code', 'delegation_id')
+            ->select('id', 'name', 'reference', 'delegation_id')
             ->with('delegation:id,name')
             ->get()
             ->toArray();

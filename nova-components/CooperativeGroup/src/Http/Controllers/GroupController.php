@@ -118,8 +118,8 @@ class GroupController extends Controller
                     continue;
                 }
 
-                // Try to find cooperative by code or ID
-                $cooperative = Agribusiness::where('code', $reference)
+                // Try to find cooperative by reference or ID
+                $cooperative = Agribusiness::where('reference', $reference)
                     ->orWhere('id', $reference)
                     ->first();
 
@@ -215,7 +215,7 @@ class GroupController extends Controller
      */
     public function availableCooperatives(): JsonResponse
     {
-        $cooperatives = Agribusiness::select('id', 'name', 'code', 'delegation_id')
+        $cooperatives = Agribusiness::select('id', 'name', 'reference', 'delegation_id')
             ->with('delegation:id,name')
             ->orderBy('name')
             ->get();
