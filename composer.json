@@ -57,7 +57,8 @@
             "App\\": "app/",
             "Panelys\\": "app/Panelys",
             "Database\\Factories\\": "database/factories/",
-            "Database\\Seeders\\": "database/seeders/"
+            "Database\\Seeders\\": "database/seeders/",
+            "Setbc\\CooperativeGroup\\": "nova-components/CooperativeGroup/src/"
         }
     },
     "autoload-dev": {
