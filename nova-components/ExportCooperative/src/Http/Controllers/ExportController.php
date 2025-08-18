@@ -22,13 +22,12 @@ class ExportController
         // Run the artisan command in the background
         Artisan::queue('excel:cooperative', [
             '--start' => $request->start_date,
-            '--end' => $request->end_date,
-            '--email' => $email
+            '--end' => $request->end_date
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'L\'export a été lancé. Vous recevrez le rapport par email à l\'adresse: ' . $email
+            'message' => 'L\'export a été lancé. Vous recevrez le rapport par email si une adresse email a été fournie.',
         ]);
     }
 }
