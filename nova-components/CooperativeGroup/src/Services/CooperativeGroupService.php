@@ -148,7 +148,7 @@ class CooperativeGroupService
         
         // Get purchases for all cooperatives in the group
         $query = Purchase::whereIn('agribusiness_id', $cooperativeIds)
-            ->where('type_purchase', 'cash'); // Assuming 'cash' is the cash type
+            ->where('cash_amount', '>',0); // Assuming 'cash' is the cash type
         
         // Apply date filters if provided
         if ($fromDate) {
@@ -169,8 +169,6 @@ class CooperativeGroupService
                 'from' => $purchases->min('created_at'),
                 'to' => $purchases->max('created_at'),
             ],
-            'monthly_breakdown' => $this->getMonthlyBreakdown($purchases),
-            'cooperative_breakdown' => $this->getCooperativeBreakdown($purchases),
         ];
 
         return $analytics;
@@ -188,36 +186,6 @@ class CooperativeGroupService
             ->toArray();
     }
 
-    /**
-     * Get monthly breakdown of purchases
-     */
-    private function getMonthlyBreakdown($purchases): array
-    {
-        return $purchases->groupBy(function ($purchase) {
-            return Carbon::parse($purchase->created_at)->format('Y-m');
-        })->map(function ($monthPurchases) {
-            return [
-                'count' => $monthPurchases->count(),
-                'total_amount' => $monthPurchases->sum('total_amount'),
-            ];
-        })->toArray();
-    }
-
-    /**
-     * Get cooperative-wise breakdown
-     */
-    private function getCooperativeBreakdown($purchases): array
-    {
-        return $purchases->groupBy('agribusiness_id')->map(function ($cooperativePurchases) {
-            $agribusiness = $cooperativePurchases->first()->agribusiness;
-            return [
-                'cooperative_id' => $agribusiness->id,
-                'cooperative_name' => $agribusiness->name,
-                'count' => $cooperativePurchases->count(),
-                'total_amount' => $cooperativePurchases->sum('total_amount'),
-            ];
-        })->values()->toArray();
-    }
 
     /**
      * Calculate total cash payments for a group

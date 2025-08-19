@@ -441,19 +441,6 @@
                 </div>
               </div>
             </div>
-
-            <div v-if="analytics.cooperative_breakdown && analytics.cooperative_breakdown.length" class="breakdown-section">
-              <h4 class="breakdown-title">Répartition par Coopérative</h4>
-              <div class="breakdown-table">
-                <div v-for="item in analytics.cooperative_breakdown" :key="item.cooperative_id" class="breakdown-row">
-                  <div class="breakdown-info">
-                    <div class="breakdown-name">{{ item.cooperative_name }}</div>
-                    <div class="breakdown-count">{{ item.count }} achats</div>
-                  </div>
-                  <div class="breakdown-amount">{{ formatCurrency(item.total_amount) }}</div>
-                </div>
-              </div>
-            </div>
           </div>
           
           <div v-else class="analytics-empty">
@@ -1588,52 +1575,6 @@ export default {
 .metric-label {
   font-size: 0.875rem;
   opacity: 0.9;
-}
-
-.breakdown-section {
-  background-color: white;
-  border-radius: 0.5rem;
-  border: 1px solid #e5e7eb;
-  overflow: hidden;
-}
-
-.breakdown-title {
-  font-size: 1.125rem;
-  font-weight: 600;
-  color: #111827;
-  padding: 1.5rem 1.5rem 0;
-  margin-bottom: 1rem;
-}
-
-.breakdown-table {
-  padding: 0 1.5rem 1.5rem;
-}
-
-.breakdown-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid #f3f4f6;
-}
-
-.breakdown-row:last-child {
-  border-bottom: none;
-}
-
-.breakdown-name {
-  font-weight: 500;
-  color: #111827;
-}
-
-.breakdown-count {
-  font-size: 0.875rem;
-  color: #6b7280;
-}
-
-.breakdown-amount {
-  font-weight: 600;
-  color: #111827;
 }
 
 /* Date Controls */
