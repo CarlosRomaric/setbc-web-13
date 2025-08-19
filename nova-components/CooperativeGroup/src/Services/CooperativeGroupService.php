@@ -165,7 +165,7 @@ class CooperativeGroupService
         $query = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
             ->whereIn('users.agribusiness_id', $cooperativeIds)
             ->where('purchases.cash_amount', '>', 0)
-            ->select('purchases.*');
+            ->select('purchases.*', 'users.agribusiness_id');
         
         // Apply date filters if provided
         if ($fromDate) {
@@ -189,11 +189,19 @@ class CooperativeGroupService
             'first_purchase' => $purchases->first()
         ]);
 
+        // Get unique agribusiness IDs from the purchases (cooperatives that actually have purchases)
+        $cooperativesWithPurchases = $purchases->pluck('agribusiness_id')->unique()->values()->toArray();
+        
+        Log::info('CooperativeGroup Analytics - Cooperatives with purchases', [
+            'cooperatives_with_purchases' => $cooperativesWithPurchases,
+            'count' => count($cooperativesWithPurchases)
+        ]);
+        
         $analytics = [
             'total_purchases_cash' => $purchases->sum('cash_amount'),
             'total_purchases_count' => $purchases->count(),
-            'total_cooperatives' => count($cooperativeIds),
-            'cooperatives' => $this->getCooperativeDetails($cooperativeIds),
+            'total_cooperatives' => count($cooperativesWithPurchases),
+            'cooperatives' => $this->getCooperativeDetails($cooperativesWithPurchases),
             'date_range' => [
                 'from' => $purchases->min('created_at'),
                 'to' => $purchases->max('created_at'),
