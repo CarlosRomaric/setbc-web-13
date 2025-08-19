@@ -146,16 +146,18 @@ class CooperativeGroupService
 
         $cooperativeIds = $group['cooperatives'];
         
-        // Get purchases for all cooperatives in the group
-        $query = Purchase::whereIn('agribusiness_id', $cooperativeIds)
-            ->where('cash_amount', '>',0); // Assuming 'cash' is the cash type
+        // Get purchases for all cooperatives in the group by joining with users table
+        $query = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
+            ->whereIn('users.agribusiness_id', $cooperativeIds)
+            ->where('purchases.cash_amount', '>', 0)
+            ->select('purchases.*');
         
         // Apply date filters if provided
         if ($fromDate) {
-            $query->whereDate('created_at', '>=', $fromDate);
+            $query->whereDate('purchases.created_at', '>=', $fromDate);
         }
         if ($toDate) {
-            $query->whereDate('created_at', '<=', $toDate);
+            $query->whereDate('purchases.created_at', '<=', $toDate);
         }
         
         $purchases = $query->get();
@@ -199,19 +201,20 @@ class CooperativeGroupService
 
         $cooperativeIds = $group['cooperatives'];
         
-        // Build query for purchases paid in cash
-        $query = Purchase::whereIn('agribusiness_id', $cooperativeIds)
-            ->where('type_purchase', 'cash');
+        // Build query for purchases paid in cash by joining with users table
+        $query = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
+            ->whereIn('users.agribusiness_id', $cooperativeIds)
+            ->where('purchases.type_purchase', 'cash');
         
         // Apply date filters if provided
         if ($fromDate) {
-            $query->whereDate('created_at', '>=', $fromDate);
+            $query->whereDate('purchases.created_at', '>=', $fromDate);
         }
         if ($toDate) {
-            $query->whereDate('created_at', '<=', $toDate);
+            $query->whereDate('purchases.created_at', '<=', $toDate);
         }
         
         // Sum the total amount
-        return $query->sum('total_amount') ?: 0;
+        return $query->sum('purchases.total_amount') ?: 0;
     }
 }
