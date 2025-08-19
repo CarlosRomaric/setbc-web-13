@@ -3,6 +3,7 @@
 namespace Setbc\CooperativeGroup\Services;
 
 use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use App\Models\Agribusiness;
 use App\Models\Purchase;
@@ -134,8 +135,18 @@ class CooperativeGroupService
      */
     public function getGroupAnalytics(string $groupId, ?string $fromDate = null, ?string $toDate = null): array
     {
+        Log::info('CooperativeGroup Analytics Request', [
+            'group_id' => $groupId,
+            'from_date' => $fromDate,
+            'to_date' => $toDate
+        ]);
+
         $group = $this->getGroup($groupId);
         if (!$group || empty($group['cooperatives'])) {
+            Log::warning('CooperativeGroup Analytics - No group or cooperatives found', [
+                'group_id' => $groupId,
+                'group' => $group
+            ]);
             return [
                 'total_purchases_cash' => 0,
                 'total_purchases_count' => 0,
@@ -145,6 +156,10 @@ class CooperativeGroupService
         }
 
         $cooperativeIds = $group['cooperatives'];
+        Log::info('CooperativeGroup Analytics - Cooperative IDs', [
+            'cooperative_ids' => $cooperativeIds,
+            'count' => count($cooperativeIds)
+        ]);
         
         // Get purchases for all cooperatives in the group by joining with users table
         $query = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
@@ -154,16 +169,28 @@ class CooperativeGroupService
         
         // Apply date filters if provided
         if ($fromDate) {
+            Log::info('Applying from_date filter', ['from_date' => $fromDate]);
             $query->whereDate('purchases.created_at', '>=', $fromDate);
         }
         if ($toDate) {
+            Log::info('Applying to_date filter', ['to_date' => $toDate]);
             $query->whereDate('purchases.created_at', '<=', $toDate);
         }
         
+        // Log the SQL query
+        Log::info('CooperativeGroup Analytics SQL Query', [
+            'sql' => $query->toSql(),
+            'bindings' => $query->getBindings()
+        ]);
+        
         $purchases = $query->get();
+        Log::info('CooperativeGroup Analytics - Purchases found', [
+            'count' => $purchases->count(),
+            'first_purchase' => $purchases->first()
+        ]);
 
         $analytics = [
-            'total_purchases_cash' => $purchases->sum('total_amount'),
+            'total_purchases_cash' => $purchases->sum('cash_amount'),
             'total_purchases_count' => $purchases->count(),
             'total_cooperatives' => count($cooperativeIds),
             'cooperatives' => $this->getCooperativeDetails($cooperativeIds),
@@ -172,6 +199,12 @@ class CooperativeGroupService
                 'to' => $purchases->max('created_at'),
             ],
         ];
+
+        Log::info('CooperativeGroup Analytics Result', [
+            'total_cash' => $analytics['total_purchases_cash'],
+            'total_count' => $analytics['total_purchases_count'],
+            'date_range' => $analytics['date_range']
+        ]);
 
         return $analytics;
     }
@@ -194,12 +227,26 @@ class CooperativeGroupService
      */
     public function calculateCashPayments(string $groupId, ?string $fromDate = null, ?string $toDate = null): float
     {
+        Log::info('CooperativeGroup Cash Payments Request', [
+            'group_id' => $groupId,
+            'from_date' => $fromDate,
+            'to_date' => $toDate
+        ]);
+
         $group = $this->getGroup($groupId);
         if (!$group || empty($group['cooperatives'])) {
+            Log::warning('CooperativeGroup Cash Payments - No group or cooperatives found', [
+                'group_id' => $groupId,
+                'group' => $group
+            ]);
             return 0;
         }
 
         $cooperativeIds = $group['cooperatives'];
+        Log::info('CooperativeGroup Cash Payments - Cooperative IDs', [
+            'cooperative_ids' => $cooperativeIds,
+            'count' => count($cooperativeIds)
+        ]);
         
         // Build query for purchases paid in cash by joining with users table
         $query = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
@@ -208,13 +255,27 @@ class CooperativeGroupService
         
         // Apply date filters if provided
         if ($fromDate) {
+            Log::info('Cash Payments - Applying from_date filter', ['from_date' => $fromDate]);
             $query->whereDate('purchases.created_at', '>=', $fromDate);
         }
         if ($toDate) {
+            Log::info('Cash Payments - Applying to_date filter', ['to_date' => $toDate]);
             $query->whereDate('purchases.created_at', '<=', $toDate);
         }
         
+        // Log the SQL query
+        Log::info('CooperativeGroup Cash Payments SQL Query', [
+            'sql' => $query->toSql(),
+            'bindings' => $query->getBindings()
+        ]);
+        
         // Sum the total amount
-        return $query->sum('purchases.total_amount') ?: 0;
+        $total = $query->sum('purchases.total_amount') ?: 0;
+        
+        Log::info('CooperativeGroup Cash Payments Result', [
+            'total_amount' => $total
+        ]);
+        
+        return $total;
     }
 }
