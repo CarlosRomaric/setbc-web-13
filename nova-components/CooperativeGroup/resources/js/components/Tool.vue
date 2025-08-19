@@ -155,14 +155,14 @@
     </div>
 
     <!-- Group Cooperatives View Modal -->
-    <div v-if="showCooperativesView" class="modal-overlay" @click="showCooperativesView = false">
+    <div v-if="showCooperativesView" class="modal-overlay" @click="closeCooperativesView">
       <div class="modal large" @click.stop>
         <div class="modal-header">
           <div>
             <h2 class="modal-title">{{ selectedGroup && selectedGroup.name }}</h2>
             <p class="modal-subtitle">{{ cooperativeDetails.length }} coopératives assignées</p>
           </div>
-          <button @click="showCooperativesView = false" class="modal-close">
+          <button @click="closeCooperativesView" class="modal-close">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
             </svg>
@@ -176,7 +176,7 @@
             </svg>
             <h3>Aucune coopérative assignée</h3>
             <p>Ce groupe ne contient pas encore de coopératives</p>
-            <button @click="manageGroup(selectedGroup)" class="btn-primary">
+            <button @click="closeCooperativesViewAndManage()" class="btn-primary">
               Ajouter des coopératives
             </button>
           </div>
@@ -190,7 +190,7 @@
                 <input v-model="cooperativeSearch" type="text" placeholder="Rechercher une coopérative..." 
                        class="search-input"/>
               </div>
-              <button @click="manageGroup(selectedGroup)" class="btn-secondary">
+              <button @click="closeCooperativesViewAndManage()" class="btn-secondary">
                 <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
                 </svg>
@@ -221,7 +221,7 @@
                   <span class="reference-badge">{{ coop.reference }}</span>
                 </div>
                 <div class="table-cell">
-                  <span class="delegation-name">{{ (coop.delegation && coop.delegation.name) || 'N/A' }}</span>
+                  <span class="delegation-name">{{ (coop.delegation && coop.delegation.delegation_name) || 'N/A' }}</span>
                 </div>
                 <div class="table-cell">
                   <button @click="removeCooperativeFromGroup(coop.id)" class="btn-danger-small">
@@ -507,6 +507,18 @@ export default {
       this.showCooperativesView = true
       this.activeGroupMenu = null
       this.loadCooperativeDetails()
+    },
+    
+    closeCooperativesView: function() {
+      this.showCooperativesView = false
+      this.selectedGroup = null
+    },
+    
+    closeCooperativesViewAndManage: function() {
+      this.showCooperativesView = false
+      this.activeTab = 'upload'
+      this.analytics = null
+      this.activeGroupMenu = null
     },
     
     viewAnalytics: function(group) {
