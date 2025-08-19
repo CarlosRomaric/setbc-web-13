@@ -43,6 +43,7 @@
     use App\Http\Controllers\Tools\AuthentificationLogController;
     use App\Http\Controllers\ReclamationController;
     use App\Http\Controllers\ScoringDashboardController;
+    use App\Http\Controllers\FarmerScoringDashboardController;
 
     /*
 |--------------------------------------------------------------------------
@@ -111,6 +112,11 @@
             Route::get('/scoring-dashboard', [ScoringDashboardController::class, 'index'])->name('scoring.dashboard');
             Route::get('/scoring-dashboard/data', [ScoringDashboardController::class, 'getData'])->name('scoring.data');
             Route::post('/scoring-dashboard/calculate', [ScoringDashboardController::class, 'calculateScoring'])->name('scoring.calculate');
+            
+            // Farmer Scoring Dashboard Routes
+            Route::get('/farmer-scoring-dashboard', [FarmerScoringDashboardController::class, 'index'])->name('farmer.scoring.dashboard');
+            Route::get('/farmer-scoring-dashboard/data', [FarmerScoringDashboardController::class, 'getData'])->name('farmer.scoring.data');
+            Route::get('/farmer-scoring-dashboard/farmer/{farmerId}', [FarmerScoringDashboardController::class, 'getFarmerDetail'])->name('farmer.scoring.detail');
 
 
             Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
