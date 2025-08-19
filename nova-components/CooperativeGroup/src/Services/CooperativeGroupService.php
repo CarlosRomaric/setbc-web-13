@@ -174,7 +174,7 @@ class CooperativeGroupService
     {
         return Agribusiness::whereIn('id', $cooperativeIds)
             ->select('id', 'name', 'reference', 'delegation_id')
-            ->with('delegation:id,name')
+            ->with('delegation:id,delegation_name')
             ->get()
             ->toArray();
     }

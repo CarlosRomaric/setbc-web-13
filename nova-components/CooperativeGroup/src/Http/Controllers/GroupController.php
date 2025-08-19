@@ -216,7 +216,7 @@ class GroupController extends Controller
     public function availableCooperatives(): JsonResponse
     {
         $cooperatives = Agribusiness::select('id', 'name', 'reference', 'delegation_id')
-            ->with('delegation:id,name')
+            ->with('delegation:id,delegation_name')
             ->orderBy('name')
             ->get();
 
