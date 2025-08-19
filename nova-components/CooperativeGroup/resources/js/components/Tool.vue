@@ -336,6 +336,32 @@
 
         <!-- Analytics Tab -->
         <div v-if="activeTab === 'analytics'" class="modal-body">
+          <!-- Date Range Controls -->
+          <div class="date-controls">
+            <div class="date-control-group">
+              <label class="date-label">Date de début</label>
+              <input v-model="dateRange.from" type="date" class="date-input" 
+                     placeholder="Sélectionner une date"/>
+            </div>
+            <div class="date-control-group">
+              <label class="date-label">Date de fin</label>
+              <input v-model="dateRange.to" type="date" class="date-input" 
+                     placeholder="Sélectionner une date"/>
+            </div>
+            <button @click="applyDateFilter" class="btn-primary date-apply">
+              <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+              </svg>
+              Filtrer
+            </button>
+            <button @click="clearDateFilter" class="btn-secondary date-clear">
+              <svg class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+              Effacer
+            </button>
+          </div>
+          
           <div v-if="analytics" class="analytics-section">
             <div class="analytics-grid">
               <div class="metric-card">
@@ -425,6 +451,10 @@ export default {
       newGroup: {
         name: '',
         description: ''
+      },
+      dateRange: {
+        from: '',
+        to: ''
       }
     }
   },
@@ -559,13 +589,35 @@ export default {
     
     loadAnalytics: function() {
       var self = this
-      Nova.request().get('/nova-vendor/cooperative-group/groups/' + this.selectedGroup.id + '/analytics')
+      var params = {}
+      if (this.dateRange.from) params.from_date = this.dateRange.from
+      if (this.dateRange.to) params.to_date = this.dateRange.to
+      
+      Nova.request().get('/nova-vendor/cooperative-group/groups/' + this.selectedGroup.id + '/analytics', { params: params })
         .then(function(response) {
           self.analytics = response.data.analytics
         })
         .catch(function(error) {
           self.$toasted.error('Erreur lors du chargement des analyses')
         })
+    },
+    
+    applyDateFilter: function() {
+      if (!this.dateRange.from && !this.dateRange.to) {
+        this.$toasted.error('Veuillez sélectionner au moins une date')
+        return
+      }
+      if (this.dateRange.from && this.dateRange.to && this.dateRange.from > this.dateRange.to) {
+        this.$toasted.error('La date de début doit être antérieure à la date de fin')
+        return
+      }
+      this.loadAnalytics()
+    },
+    
+    clearDateFilter: function() {
+      this.dateRange.from = ''
+      this.dateRange.to = ''
+      this.loadAnalytics()
     },
     
     removeCooperativeFromGroup: function(cooperativeId) {
@@ -1517,6 +1569,52 @@ export default {
 .breakdown-amount {
   font-weight: 600;
   color: #111827;
+}
+
+/* Date Controls */
+.date-controls {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  padding: 1rem;
+  background-color: #f9fafb;
+  border-radius: 0.5rem;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.date-control-group {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 150px;
+}
+
+.date-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+.date-input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  transition: all 0.2s;
+  background-color: white;
+}
+
+.date-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.date-apply, .date-clear {
+  height: fit-content;
+  align-self: flex-end;
 }
 
 .analytics-empty {

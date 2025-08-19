@@ -203,9 +203,12 @@ class GroupController extends Controller
     /**
      * Get group analytics
      */
-    public function analytics(string $groupId): JsonResponse
+    public function analytics(Request $request, string $groupId): JsonResponse
     {
-        $analytics = $this->groupService->getGroupAnalytics($groupId);
+        $fromDate = $request->input('from_date');
+        $toDate = $request->input('to_date');
+        
+        $analytics = $this->groupService->getGroupAnalytics($groupId, $fromDate, $toDate);
         
         return response()->json(['analytics' => $analytics]);
     }

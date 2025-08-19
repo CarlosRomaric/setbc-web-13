@@ -132,7 +132,7 @@ class CooperativeGroupService
     /**
      * Get analytics for a group
      */
-    public function getGroupAnalytics(string $groupId): array
+    public function getGroupAnalytics(string $groupId, ?string $fromDate = null, ?string $toDate = null): array
     {
         $group = $this->getGroup($groupId);
         if (!$group || empty($group['cooperatives'])) {
@@ -147,9 +147,18 @@ class CooperativeGroupService
         $cooperativeIds = $group['cooperatives'];
         
         // Get purchases for all cooperatives in the group
-        $purchases = Purchase::whereIn('agribusiness_id', $cooperativeIds)
-            ->where('type_purchase', 'cash') // Assuming 'cash' is the cash type
-            ->get();
+        $query = Purchase::whereIn('agribusiness_id', $cooperativeIds)
+            ->where('type_purchase', 'cash'); // Assuming 'cash' is the cash type
+        
+        // Apply date filters if provided
+        if ($fromDate) {
+            $query->whereDate('created_at', '>=', $fromDate);
+        }
+        if ($toDate) {
+            $query->whereDate('created_at', '<=', $toDate);
+        }
+        
+        $purchases = $query->get();
 
         $analytics = [
             'total_purchases_cash' => $purchases->sum('total_amount'),
