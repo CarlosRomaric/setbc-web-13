@@ -401,6 +401,47 @@
               </div>
             </div>
 
+            <!-- Cash Payment Calculation Section -->
+            <div class="cash-payment-section">
+              <div class="cash-payment-card">
+                <div class="cash-payment-header">
+                  <h4 class="cash-payment-title">
+                    <svg class="cash-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+                    </svg>
+                    Calcul des Paiements en Espèces
+                  </h4>
+                  <p class="cash-payment-description">
+                    Calculer le montant total des achats payés en espèces pour toutes les coopératives du groupe
+                  </p>
+                </div>
+                
+                <div class="cash-payment-body">
+                  <button @click="calculateCashPayments" :disabled="loadingCashPayment" class="btn-primary cash-calculate-btn">
+                    <span v-if="loadingCashPayment" class="loading-spinner"></span>
+                    <svg v-else class="btn-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                    </svg>
+                    {{ loadingCashPayment ? 'Calcul en cours...' : 'Calculer le Total' }}
+                  </button>
+                  
+                  <div v-if="cashPaymentTotal !== null" class="cash-payment-result">
+                    <div class="cash-payment-result-label">Montant Total Payé en Espèces</div>
+                    <div class="cash-payment-result-value">{{ formatCurrency(cashPaymentTotal) }}</div>
+                    <div v-if="dateRange.from || dateRange.to" class="cash-payment-period">
+                      <svg class="period-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                      </svg>
+                      <span>
+                        {{ dateRange.from ? 'Du ' + formatDate(dateRange.from) : '' }}
+                        {{ dateRange.to ? ' au ' + formatDate(dateRange.to) : '' }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div v-if="analytics.cooperative_breakdown && analytics.cooperative_breakdown.length" class="breakdown-section">
               <h4 class="breakdown-title">Répartition par Coopérative</h4>
               <div class="breakdown-table">
@@ -455,7 +496,9 @@ export default {
       dateRange: {
         from: '',
         to: ''
-      }
+      },
+      cashPaymentTotal: null,
+      loadingCashPayment: false
     }
   },
   
@@ -617,7 +660,29 @@ export default {
     clearDateFilter: function() {
       this.dateRange.from = ''
       this.dateRange.to = ''
+      this.cashPaymentTotal = null
       this.loadAnalytics()
+    },
+    
+    calculateCashPayments: function() {
+      var self = this
+      this.loadingCashPayment = true
+      
+      var params = {}
+      if (this.dateRange.from) params.from_date = this.dateRange.from
+      if (this.dateRange.to) params.to_date = this.dateRange.to
+      
+      Nova.request().get('/nova-vendor/cooperative-group/groups/' + this.selectedGroup.id + '/cash-payments', { params: params })
+        .then(function(response) {
+          self.cashPaymentTotal = response.data.total_cash_payments
+          self.$toasted.success('Calcul terminé avec succès')
+        })
+        .catch(function(error) {
+          self.$toasted.error('Erreur lors du calcul des paiements')
+        })
+        .finally(function() {
+          self.loadingCashPayment = false
+        })
     },
     
     removeCooperativeFromGroup: function(cooperativeId) {
@@ -1615,6 +1680,100 @@ export default {
 .date-apply, .date-clear {
   height: fit-content;
   align-self: flex-end;
+}
+
+/* Cash Payment Section */
+.cash-payment-section {
+  margin-top: 2rem;
+  margin-bottom: 2rem;
+}
+
+.cash-payment-card {
+  background-color: white;
+  border-radius: 0.5rem;
+  border: 1px solid #e5e7eb;
+  overflow: hidden;
+}
+
+.cash-payment-header {
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #f9fafb, #f3f4f6);
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.cash-payment-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #111827;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.cash-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: #2563eb;
+}
+
+.cash-payment-description {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.cash-payment-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.cash-calculate-btn {
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+}
+
+.cash-payment-result {
+  text-align: center;
+  padding: 1.5rem;
+  background: linear-gradient(135deg, #eff6ff, #dbeafe);
+  border-radius: 0.5rem;
+  width: 100%;
+  max-width: 400px;
+}
+
+.cash-payment-result-label {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.cash-payment-result-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: #1e40af;
+  margin-bottom: 1rem;
+}
+
+.cash-payment-period {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  color: #64748b;
+  padding-top: 1rem;
+  border-top: 1px solid #cbd5e1;
+}
+
+.period-icon {
+  width: 1rem;
+  height: 1rem;
 }
 
 .analytics-empty {

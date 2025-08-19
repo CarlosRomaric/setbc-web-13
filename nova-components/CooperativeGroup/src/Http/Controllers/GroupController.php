@@ -214,6 +214,19 @@ class GroupController extends Controller
     }
 
     /**
+     * Get cash payments total for a group
+     */
+    public function cashPayments(Request $request, string $groupId): JsonResponse
+    {
+        $fromDate = $request->input('from_date');
+        $toDate = $request->input('to_date');
+        
+        $totalCashPayments = $this->groupService->calculateCashPayments($groupId, $fromDate, $toDate);
+        
+        return response()->json(['total_cash_payments' => $totalCashPayments]);
+    }
+
+    /**
      * Get available cooperatives (for adding to groups)
      */
     public function availableCooperatives(): JsonResponse

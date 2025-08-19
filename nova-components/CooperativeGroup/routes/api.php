@@ -24,4 +24,5 @@ Route::post('/groups/{groupId}/add-cooperatives', [GroupController::class, 'addC
 Route::delete('/groups/{groupId}/remove-cooperatives', [GroupController::class, 'removeCooperatives']);
 
 Route::get('/groups/{groupId}/analytics', [GroupController::class, 'analytics']);
+Route::get('/groups/{groupId}/cash-payments', [GroupController::class, 'cashPayments']);
 Route::get('/cooperatives', [GroupController::class, 'availableCooperatives']);

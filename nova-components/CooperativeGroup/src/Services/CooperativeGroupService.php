@@ -218,4 +218,32 @@ class CooperativeGroupService
             ];
         })->values()->toArray();
     }
+
+    /**
+     * Calculate total cash payments for a group
+     */
+    public function calculateCashPayments(string $groupId, ?string $fromDate = null, ?string $toDate = null): float
+    {
+        $group = $this->getGroup($groupId);
+        if (!$group || empty($group['cooperatives'])) {
+            return 0;
+        }
+
+        $cooperativeIds = $group['cooperatives'];
+        
+        // Build query for purchases paid in cash
+        $query = Purchase::whereIn('agribusiness_id', $cooperativeIds)
+            ->where('type_purchase', 'cash');
+        
+        // Apply date filters if provided
+        if ($fromDate) {
+            $query->whereDate('created_at', '>=', $fromDate);
+        }
+        if ($toDate) {
+            $query->whereDate('created_at', '<=', $toDate);
+        }
+        
+        // Sum the total amount
+        return $query->sum('total_amount') ?: 0;
+    }
 }
