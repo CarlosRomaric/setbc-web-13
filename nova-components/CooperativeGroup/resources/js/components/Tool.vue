@@ -238,14 +238,14 @@
     </div>
 
     <!-- Management Modal -->
-    <div v-if="selectedGroup && !showCooperativesView" class="modal-overlay" @click="selectedGroup = null">
+    <div v-if="showManageModal" class="modal-overlay" @click="closeManageModal">
       <div class="modal large" @click.stop>
         <div class="modal-header">
           <div>
             <h2 class="modal-title">{{ selectedGroup.name }}</h2>
             <p class="modal-subtitle">Gestion du groupe</p>
           </div>
-          <button @click="selectedGroup = null" class="modal-close">
+          <button @click="closeManageModal" class="modal-close">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
             </svg>
@@ -411,6 +411,7 @@ export default {
       selectedGroup: null,
       showCreateModal: false,
       showCooperativesView: false,
+      showManageModal: false,
       activeTab: 'upload',
       activeGroupMenu: null,
       loading: false,
@@ -499,7 +500,13 @@ export default {
       this.activeTab = 'upload'
       this.analytics = null
       this.showCooperativesView = false
+      this.showManageModal = true
       this.activeGroupMenu = null
+    },
+    
+    closeManageModal: function() {
+      this.showManageModal = false
+      this.selectedGroup = null
     },
     
     viewGroupCooperatives: function(group) {
@@ -516,6 +523,7 @@ export default {
     
     closeCooperativesViewAndManage: function() {
       this.showCooperativesView = false
+      this.showManageModal = true
       this.activeTab = 'upload'
       this.analytics = null
       this.activeGroupMenu = null
@@ -525,6 +533,7 @@ export default {
       this.selectedGroup = group
       this.activeTab = 'analytics'
       this.showCooperativesView = false
+      this.showManageModal = true
       this.activeGroupMenu = null
       this.loadAnalytics()
     },
