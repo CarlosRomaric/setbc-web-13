@@ -23,13 +23,11 @@ class CreateAgribusinessSealedsTable extends Migration
 
             $table->foreign('agribusiness_id')
                 ->references('id')
-                ->on('agribusinesses')
-                ->onDelete('restrict');
+                ->on('agribusinesses');
 
             $table->foreign('sealed_id')
                 ->references('id')
-                ->on('sealeds')
-                ->onDelete('restrict');
+                ->on('sealeds');
 
             $table->foreign('assigned_by')
                 ->references('id')
