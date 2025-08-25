@@ -14,10 +14,10 @@ class CreateAgribusinessSealedsTable extends Migration
     public function up()
     {
         Schema::create('agribusiness_sealeds', function (Blueprint $table) {
-            $table->uuid('id')->primary();
-            $table->uuid('agribusiness_id')->index();
-            $table->uuid('sealed_id')->index();
-            $table->uuid('assigned_by')->nullable();
+            $table->char('id', 36)->primary();
+            $table->char('agribusiness_id', 36)->index();
+            $table->char('sealed_id', 36)->index();
+            $table->char('assigned_by', 36)->nullable();
             $table->timestamp('assigned_at')->nullable();
             $table->timestamps();
 
