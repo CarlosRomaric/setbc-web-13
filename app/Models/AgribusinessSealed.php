@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
+
+class AgribusinessSealed extends Model
+{
+    protected $table = 'agribusiness_sealeds';
+    
+    public $incrementing = false;
+    protected $keyType = 'string';
+
+    protected $fillable = [
+        'agribusiness_id',
+        'sealed_id',
+        'assigned_by',
+        'assigned_at',
+    ];
+
+    protected $dates = [
+        'assigned_at',
+        'created_at',
+        'updated_at',
+    ];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($model) {
+            if (empty($model->id)) {
+                $model->id = (string) Str::uuid();
+            }
+        });
+    }
+
+    public function agribusiness()
+    {
+        return $this->belongsTo(Agribusiness::class);
+    }
+
+    public function sealed()
+    {
+        return $this->belongsTo(Sealed::class);
+    }
+
+    public function assignedBy()
+    {
+        return $this->belongsTo(User::class, 'assigned_by');
+    }
+}

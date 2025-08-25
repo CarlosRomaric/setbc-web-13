@@ -179,6 +179,8 @@ Route::prefix('v1/')->group(function () {
     Route::get('agribusinesses', [AgribusinessController::class, 'index']);
     Route::post('update-pos-id', [AgribusinessController::class, 'updatePosId']);
     Route::post('create-coop', [AgribusinessController::class, 'createAgribusiness']);
+    Route::post('agribusinesses/{agribusiness_id}/sealeds', [AgribusinessController::class, 'bulkCreateSealeds']);
+    Route::get('agribusiness/sealeds', [AgribusinessController::class, 'getAgribusinessSealeds']);
 
     Route::post('create-delegue', [UserController::class, 'createDelegue']);
     Route::post('update-status-rechargement', [RechargementController::class, 'updateStatus']);

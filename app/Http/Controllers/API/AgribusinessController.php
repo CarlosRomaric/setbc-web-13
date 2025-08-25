@@ -6,13 +6,18 @@ use App\Http\Controllers\Controller;
 use App\Models\Agribusiness;
 use App\Models\User;
 use App\Models\AgribusinessSign;
+use App\Models\AgribusinessSealed;
 use App\Models\Departement;
 use App\Models\Role;
+use App\Models\Lot;
+use App\Models\Sealed;
 use Illuminate\Http\Request;
 use App\Http\Requests\API\PosIdUpdateRequest;
 use App\Utilities\OSms;
 use Panelys\Sms\Sms;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Carbon\Carbon;
 
 class AgribusinessController extends Controller
@@ -236,6 +241,292 @@ class AgribusinessController extends Controller
 		return response()->json([
 			'success' => true,
 			'data' => $agribusinesses
+		], 200);
+	}
+
+	/**
+	 * Bulk create sealeds for an agribusiness
+	 *
+	 * @param Request $request
+	 * @param string $agribusiness_id
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function bulkCreateSealeds(Request $request, $agribusiness_id)
+	{
+		// Validate request
+		$validator = Validator::make($request->all(), [
+			'sealeds' => 'required|array|min:1',
+			'sealeds.*.from' => 'required|string',
+			'sealeds.*.to' => 'required|string',
+		]);
+
+		if ($validator->fails()) {
+			return response()->json([
+				'status' => 'error',
+				'message' => 'Validation failed',
+				'errors' => $validator->errors()
+			], 422);
+		}
+
+		// Check if agribusiness exists by reference
+		$agribusiness = Agribusiness::where('reference', $agribusiness_id)->first();
+		if (!$agribusiness) {
+			return response()->json([
+				'status' => 'error',
+				'message' => 'Agribusiness not found'
+			], 404);
+		}
+
+		// Check user permissions
+		if (!$request->user()->isAdmin() && !$request->user()->isPartner()) {
+			return response()->json([
+				'status' => 'error',
+				'message' => 'Unauthorized access'
+			], 403);
+		}
+
+		$createdCount = 0;
+		$skippedCount = 0;
+		$errors = [];
+		$userId = $request->user()->id;
+
+		// First, check if all sealeds exist and collect missing ones
+		$missingSealeds = [];
+		$sealedIdsToLink = [];
+		
+		foreach ($request->sealeds as $sealedRange) {
+			$from = $sealedRange['from'];
+			$to = $sealedRange['to'];
+
+			// Extract parts from the codes - support both formats: PREFIX123 and 123456
+			$fromIsNumeric = preg_match('/^\d+$/', $from);
+			$toIsNumeric = preg_match('/^\d+$/', $to);
+			
+			$prefix = '';
+			$numberLength = 0;
+			
+			if ($fromIsNumeric && $toIsNumeric) {
+				// Pure numeric format (e.g., 01232400000900)
+				$prefix = '';
+				$startNum = intval($from);
+				$endNum = intval($to);
+				$numberLength = strlen($from);
+			} else {
+				// Alphanumeric format (e.g., SCELL001)
+				preg_match('/([A-Z]+)(\d+)/', $from, $fromMatches);
+				preg_match('/([A-Z]+)(\d+)/', $to, $toMatches);
+				
+				if (empty($fromMatches) || empty($toMatches)) {
+					$errors[] = "Invalid format for range: {$from} - {$to}";
+					continue;
+				}
+				
+				$prefix = $fromMatches[1];
+				$toPrefix = $toMatches[1];
+				
+				if ($prefix !== $toPrefix) {
+					$errors[] = "Prefix mismatch in range: {$from} - {$to}";
+					continue;
+				}
+				
+				$startNum = intval($fromMatches[2]);
+				$endNum = intval($toMatches[2]);
+				$numberLength = strlen($fromMatches[2]);
+			}
+
+			if ($startNum > $endNum) {
+				$errors[] = "Invalid range: {$from} - {$to} (start > end)";
+				continue;
+			}
+
+			// Check for missing sealeds in this range
+			for ($i = $startNum; $i <= $endNum; $i++) {
+				if ($prefix === '') {
+					// Pure numeric format - preserve leading zeros
+					$code = str_pad($i, $numberLength, '0', STR_PAD_LEFT);
+				} else {
+					// Alphanumeric format
+					$code = $prefix . str_pad($i, $numberLength, '0', STR_PAD_LEFT);
+				}
+				$sealed = Sealed::where('code', $code)->first();
+				
+				if (!$sealed) {
+					$missingSealeds[] = $code;
+				} else {
+					$sealedIdsToLink[$code] = $sealed->id;
+				}
+			}
+		}
+
+		// If any sealeds don't exist, return error
+		if (!empty($missingSealeds)) {
+			return response()->json([
+				'status' => 'error',
+				'message' => 'Certains scellés n\'existent pas dans la base de données',
+				'data' => [
+					'missing_sealeds' => array_slice($missingSealeds, 0, 10), // Show max 10 examples
+					'total_missing' => count($missingSealeds)
+				]
+			], 400);
+		}
+
+		// If validation errors exist, return them
+		if (!empty($errors)) {
+			return response()->json([
+				'status' => 'error',
+				'message' => 'Validation failed',
+				'errors' => $errors
+			], 422);
+		}
+
+		// If no sealeds to link, return error
+		if (empty($sealedIdsToLink)) {
+			return response()->json([
+				'status' => 'error',
+				'message' => 'No sealeds to link'
+			], 400);
+		}
+
+		DB::beginTransaction();
+		try {
+			$agribusinessSealedsToInsert = [];
+			
+			foreach ($sealedIdsToLink as $code => $sealedId) {
+				// Check if already linked to this agribusiness
+				$alreadyLinked = AgribusinessSealed::where('agribusiness_id', $agribusiness->id)
+					->where('sealed_id', $sealedId)
+					->exists();
+				
+				if ($alreadyLinked) {
+					$skippedCount++;
+					continue;
+				}
+				
+				// Create agribusiness_sealed relationship
+				$agribusinessSealedsToInsert[] = [
+					'id' => \Illuminate\Support\Str::uuid(),
+					'agribusiness_id' => $agribusiness->id,
+					'sealed_id' => $sealedId,
+					'assigned_by' => $userId,
+					'assigned_at' => now(),
+					'created_at' => now(),
+					'updated_at' => now(),
+				];
+				
+				// Insert in batches of 500 to avoid memory issues
+				if (count($agribusinessSealedsToInsert) >= 500) {
+					AgribusinessSealed::insert($agribusinessSealedsToInsert);
+					$createdCount += count($agribusinessSealedsToInsert);
+					$agribusinessSealedsToInsert = [];
+				}
+			}
+			
+			// Insert remaining relationships
+			if (!empty($agribusinessSealedsToInsert)) {
+				AgribusinessSealed::insert($agribusinessSealedsToInsert);
+				$createdCount += count($agribusinessSealedsToInsert);
+			}
+
+			DB::commit();
+
+			return response()->json([
+				'status' => 'success',
+				'message' => 'Scellés ajoutés avec succès',
+				'data' => [
+					'created_count' => $createdCount,
+					'skipped_count' => $skippedCount,
+					'errors' => $errors
+				]
+			], 200);
+
+		} catch (\Exception $e) {
+			DB::rollBack();
+			
+			return response()->json([
+				'status' => 'error',
+				'message' => 'An error occurred while creating sealeds',
+				'error' => $e->getMessage()
+			], 500);
+		}
+	}
+
+	/**
+	 * Get sealeds assigned to the cooperative of the logged-in user
+	 *
+	 * @param Request $request
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function getAgribusinessSealeds(Request $request)
+	{
+		$user = $request->user();
+		
+		// Check if user has an associated agribusiness
+		if (!$user->agribusiness_id) {
+			return response()->json([
+				'status' => 'error',
+				'message' => 'User is not associated with any agribusiness'
+			], 403);
+		}
+
+		// Get the agribusiness
+		$agribusiness = Agribusiness::find($user->agribusiness_id);
+		if (!$agribusiness) {
+			return response()->json([
+				'status' => 'error',
+				'message' => 'Associated agribusiness not found'
+			], 404);
+		}
+
+		// Get pagination parameters
+		$perPage = $request->get('per_page', 10000);
+		$page = $request->get('page', 1);
+		$search = $request->get('search', '');
+		$statut = $request->get('statut', ''); // Filter by statut (USED, NO USED)
+
+		// Build query for sealeds assigned to this agribusiness
+		$query = AgribusinessSealed::where('agribusiness_id', $agribusiness->id)
+			->with(['sealed', 'assignedBy']);
+
+		// Add search filter if provided
+		if (!empty($search)) {
+			$query->whereHas('sealed', function($q) use ($search) {
+				$q->where('code', 'LIKE', '%' . $search . '%');
+			});
+		}
+
+		// Add statut filter if provided
+		if (!empty($statut)) {
+			$query->whereHas('sealed', function($q) use ($statut) {
+				$q->where('statut', $statut);
+			});
+		}
+
+		// Get paginated results
+		$agribusinessSealeds = $query->orderBy('assigned_at', 'desc')
+			->paginate($perPage);
+
+		// Transform the data - only return code and statut
+		$sealedsData = $agribusinessSealeds->map(function ($item) {
+			return [
+				'code' => $item->sealed->code,
+				'statut' => $item->sealed->statut
+			];
+		});
+
+		return response()->json([
+			'status' => 'success',
+			'message' => 'Sealeds retrieved successfully',
+			'data' => [
+				'sealeds' => $sealedsData,
+				'pagination' => [
+					'total' => $agribusinessSealeds->total(),
+					'per_page' => $agribusinessSealeds->perPage(),
+					'current_page' => $agribusinessSealeds->currentPage(),
+					'last_page' => $agribusinessSealeds->lastPage(),
+					'from' => $agribusinessSealeds->firstItem(),
+					'to' => $agribusinessSealeds->lastItem()
+				]
+			]
 		], 200);
 	}
 }

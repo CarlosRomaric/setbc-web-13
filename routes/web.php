@@ -338,6 +338,23 @@
                 Route::delete('/{agribusiness}', [AgribusinessController::class, 'destroy'])->name('agribusinesses.delete');
             });
 
+            Route::prefix('gestion-scelles')->group(function () {
+                Route::get('/', function () {
+                    $user = auth()->user();
+                    if (!$user->isDeveloper() && !$user->isDelegation()) {
+                        abort(403, 'Accès non autorisé');
+                    }
+                    return view('admin.sealeds.index');
+                })->name('sealeds.index');
+                Route::get('/{agribusiness}/gerer', function ($agribusiness) {
+                    $user = auth()->user();
+                    if (!$user->isDeveloper() && !$user->isDelegation()) {
+                        abort(403, 'Accès non autorisé');
+                    }
+                    return view('admin.sealeds.manage', ['agribusinessId' => $agribusiness]);
+                })->name('sealeds.manage');
+            });
+
             Route::prefix('users')->name('users.')->group(function () {
                 Route::get('/', [UserController::class, 'index'])->name('index');
                 Route::get('/create', [UserController::class, 'create'])->name('create');
