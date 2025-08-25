@@ -32,7 +32,23 @@ class DeviceInfoController extends Controller
         ]);
 
         try {
+            $user = $request->user();
+
+            // Automatically add user context
+            $validatedData['user_id'] = $user->id;
+            $validatedData['agribusiness_id'] = $user->agribusiness_id;
+            
+            // Get delegation_id from user's agribusiness if not directly associated
+            if ($user->delegation_id) {
+                $validatedData['delegation_id'] = $user->delegation_id;
+            } elseif ($user->agribusiness && $user->agribusiness->delegation_id) {
+                $validatedData['delegation_id'] = $user->agribusiness->delegation_id;
+            }
+
             $deviceInfo = DeviceInfo::create($validatedData);
+
+            // Load relationships for response
+            $deviceInfo->load(['user', 'agribusiness', 'delegation']);
 
             return response()->json([
                 'success' => true,
@@ -51,7 +67,11 @@ class DeviceInfoController extends Controller
     public function index(Request $request): JsonResponse
     {
         try {
-            $query = DeviceInfo::query();
+            $user = $request->user();
+            $query = DeviceInfo::query()->with(['user', 'agribusiness', 'delegation']);
+
+            // Filter by user's context - user can only see their own device info
+            $query->where('user_id', $user->id);
 
             if ($request->has('device_model')) {
                 $query->where('device_model', 'like', '%' . $request->device_model . '%');
@@ -76,10 +96,13 @@ class DeviceInfoController extends Controller
         }
     }
 
-    public function show(string $id): JsonResponse
+    public function show(Request $request, string $id): JsonResponse
     {
         try {
-            $deviceInfo = DeviceInfo::findOrFail($id);
+            $user = $request->user();
+            $deviceInfo = DeviceInfo::with(['user', 'agribusiness', 'delegation'])
+                ->where('user_id', $user->id)
+                ->findOrFail($id);
 
             return response()->json([
                 'success' => true,

@@ -14,6 +14,9 @@ class DeviceInfo extends Model
     protected $keyType = 'string';
 
     protected $fillable = [
+        'user_id',
+        'agribusiness_id',
+        'delegation_id',
         'device_model',
         'device_serial_number',
         'device_system',
@@ -46,5 +49,20 @@ class DeviceInfo extends Model
                 $model->id = (string) Str::uuid();
             }
         });
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function agribusiness()
+    {
+        return $this->belongsTo(Agribusiness::class);
+    }
+
+    public function delegation()
+    {
+        return $this->belongsTo(Delegation::class);
     }
 }

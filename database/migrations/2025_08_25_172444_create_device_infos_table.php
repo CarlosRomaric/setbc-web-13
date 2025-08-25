@@ -15,6 +15,9 @@ class CreateDeviceInfosTable extends Migration
     {
         Schema::create('device_infos', function (Blueprint $table) {
             $table->char('id', 36)->primary();
+            $table->char('user_id', 36)->nullable()->index();
+            $table->char('agribusiness_id', 36)->nullable()->index();
+            $table->char('delegation_id', 36)->nullable()->index();
             $table->string('device_model')->nullable();
             $table->string('device_serial_number')->nullable();
             $table->string('device_system')->nullable();
@@ -32,6 +35,19 @@ class CreateDeviceInfosTable extends Migration
             $table->bigInteger('device_available_storage')->nullable();
             $table->bigInteger('device_total_storage')->nullable();
             $table->timestamps();
+
+            $table->foreign('user_id')
+                ->references('id')
+                ->on('users')
+                ->onDelete('set null');
+
+            $table->foreign('agribusiness_id')
+                ->references('id')
+                ->on('agribusinesses');
+
+            $table->foreign('delegation_id')
+                ->references('id')
+                ->on('delegations');
         });
     }
 
