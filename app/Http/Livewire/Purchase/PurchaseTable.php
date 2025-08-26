@@ -200,12 +200,16 @@ class PurchaseTable extends DataTableComponent
 
                         $nameTwo = "Consulter";
                         $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
-                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
+                        $nameSix = "Reclamation";
+                        $linkSix = "Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '" . $row->id . "' })";
+                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row', 'nameSix', 'linkSix'));
                     }
                     return null;
                 })
         ];
     }
+
+
 
     public function filters(): array
     {

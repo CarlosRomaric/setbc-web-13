@@ -3,10 +3,12 @@
 namespace App\Http\Livewire\FarmerImpacted;
 
 use App\Models\Year;
+use App\Models\Farmer;
 use Livewire\Component;
 use App\Models\Purchase;
 use Dflydev\DotAccessData\Data;
 use App\Actions\GetSelectedYear;
+use Illuminate\Support\Facades\DB;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
@@ -153,18 +155,68 @@ class FarmerImpactedTable extends DataTableComponent
         return $data;
     }
 
+    // public function query()
+    // {
+    //     $this->year = (new GetSelectedYear())->run();
+    //     $year = Year::find($this->year->id);
+
+    //     $startDate = $year->year_start_at;
+    //     $endDate = date('Y-m-d'); // ou $year->year_end_at si vous voulez la fin de l'année
+
+    //     $farmerIds = Purchase::whereBetween('created_at', [$startDate, $endDate])
+    //         ->select('farmer_id')
+    //         ->distinct()
+    //         ->pluck('farmer_id');
+
+    //     $baseQuery = Farmer::query()
+    //         ->leftJoin('delegations', 'farmers.delegation', '=', 'delegations.delegation_name')
+    //         ->whereIn('farmers.id', $farmerIds)
+    //         ->select([
+    //             'farmers.*',
+    //             'delegations.delegation_name as delegation_name'
+    //         ])
+    //         ->when($this->getFilter('search'), function ($query, $search) {
+    //             $query->where('farmers.identifier', 'like', '%' . $search . '%')
+    //                 ->orWhere('farmers.phone', 'like', '%' . $search . '%')
+    //                 ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
+    //                 ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+    //                 ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+    //                 ->orWhere('delegations.delegation_name', 'like', '%' . $search . '%');
+    //         });
+
+    //     return $baseQuery;
+    // }
+
     public function query()
     {
         $this->year = (new GetSelectedYear())->run();
         $year = Year::find($this->year->id);
-        $user = auth()->user();
 
         $startDate = $year->year_start_at;
-        $endDate = date('Y-m-d'); // ou $year->year_end_at si vous voulez la fin de l'année
+        $endDate = date('Y-m-d');
 
-        $baseQuery =  Purchase::whereBetween('created_at', [$startDate, $endDate])
+        // Sous-requête pour les farmers avec achats
+        $farmerSubquery = Purchase::whereBetween('created_at', [$startDate, $endDate])
             ->select('farmer_id')
-            ->groupBy('farmer_id');
+            ->distinct();
+
+        $baseQuery = Farmer::query()
+            ->leftJoin('delegations', 'farmers.delegation', '=', 'delegations.delegation_name')
+            ->whereIn('farmers.id', $farmerSubquery)
+            ->select([
+                'farmers.*',
+                'delegations.delegation_name as delegation_name'
+            ])
+            ->when($this->getFilter('search'), function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('farmers.identifier', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.phone', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                        ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                        ->orWhere('delegations.delegation_name', 'like', '%' . $search . '%');
+                });
+            });
 
         return $baseQuery;
     }
