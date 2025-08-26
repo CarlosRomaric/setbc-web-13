@@ -39,6 +39,7 @@
     use App\Http\Controllers\Admin\PaiementFailedController;
     use App\Http\Controllers\Admin\RechargeRequestController;
     use App\Http\Controllers\Admin\TpeController;
+    use App\Http\Controllers\Admin\MonitoringDashboardController;
     use App\Http\Controllers\OpenAIController;
 
     use App\Http\Controllers\Tools\AuthentificationLogController;
@@ -118,6 +119,9 @@
             Route::get('/farmer-scoring-dashboard', [FarmerScoringDashboardController::class, 'index'])->name('farmer.scoring.dashboard');
             Route::get('/farmer-scoring-dashboard/data', [FarmerScoringDashboardController::class, 'getData'])->name('farmer.scoring.data');
             Route::get('/farmer-scoring-dashboard/farmer/{farmerId}', [FarmerScoringDashboardController::class, 'getFarmerDetail'])->name('farmer.scoring.detail');
+            
+            // Monitoring Dashboard Routes
+            Route::get('/monitoring-dashboard', [MonitoringDashboardController::class, 'index'])->name('monitoring.dashboard');
 
 
             Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
