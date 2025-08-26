@@ -32,7 +32,7 @@ class DeviceInfoController extends Controller
         ]);
 
         try {
-            $user = $request->user();
+            $user = auth()->user();
 
             // Automatically add user context
             $validatedData['user_id'] = $user->id;
