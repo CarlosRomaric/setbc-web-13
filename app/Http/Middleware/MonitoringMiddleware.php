@@ -128,19 +128,19 @@ class MonitoringMiddleware
 
     protected function determineApiActivityType(string $path, string $method): ?string
     {
-        if (str_contains($path, 'auth/login')) {
+        if (str_contains($path, 'login') || str_contains($path, 'auth/login')) {
             return MonitoringService::CONNECTION_DELEGUE;
         }
 
-        if (str_contains($path, 'sync/farmers')) {
+        if (str_contains($path, 'farmers/sync') || str_contains($path, 'sync/farmers')) {
             return MonitoringService::SYNC_FARMERS;
         }
 
-        if (str_contains($path, 'sync/payments')) {
+        if (str_contains($path, 'payments/sync') || str_contains($path, 'sync/payments')) {
             return MonitoringService::SYNC_PAYMENTS;
         }
 
-        if (str_contains($path, 'sync/sealeds')) {
+        if (str_contains($path, 'sealeds/sync') || str_contains($path, 'sync/sealeds')) {
             return MonitoringService::SYNC_SEALEDS;
         }
 
@@ -154,6 +154,11 @@ class MonitoringMiddleware
 
         if (str_contains($path, 'payments') && $method === 'POST') {
             return MonitoringService::PENDING_PAYMENTS_PAID;
+        }
+
+        // System ping/heartbeat
+        if (str_contains($path, 'ping') || str_contains($path, 'heartbeat') || str_contains($path, 'health')) {
+            return MonitoringService::SYSTEM_PING;
         }
 
         return null;
