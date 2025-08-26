@@ -46,12 +46,12 @@ class Index extends Component
                 DB::raw('MAX(device_system) as device_system'),
                 DB::raw('MAX(created_at) as last_seen'),
                 DB::raw('COUNT(*) as total_reports'),
-                DB::raw('(SELECT device_battery_level FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC LIMIT 1) as latest_battery_level'),
-                DB::raw('(SELECT device_location_lat FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC LIMIT 1) as latest_location_lat'),
-                DB::raw('(SELECT device_location_long FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC LIMIT 1) as latest_location_long'),
-                DB::raw('(SELECT user_id FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC LIMIT 1) as user_id'),
-                DB::raw('(SELECT agribusiness_id FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC LIMIT 1) as agribusiness_id'),
-                DB::raw('(SELECT delegation_id FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC LIMIT 1) as delegation_id'),
+                DB::raw('(SELECT TOP 1 device_battery_level FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC) as latest_battery_level'),
+                DB::raw('(SELECT TOP 1 device_location_lat FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC) as latest_location_lat'),
+                DB::raw('(SELECT TOP 1 device_location_long FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC) as latest_location_long'),
+                DB::raw('(SELECT TOP 1 user_id FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC) as user_id'),
+                DB::raw('(SELECT TOP 1 agribusiness_id FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC) as agribusiness_id'),
+                DB::raw('(SELECT TOP 1 delegation_id FROM device_infos di WHERE di.device_serial_number = device_infos.device_serial_number ORDER BY created_at DESC) as delegation_id'),
             ])
             ->whereNotNull('device_serial_number')
             ->groupBy('device_serial_number');
