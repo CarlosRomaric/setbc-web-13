@@ -33,19 +33,19 @@ class MonitoringService
     const PAYMENT_DEPOT_SALE = 'PAYMENT_DEPOT_SALE';
     const GENERIC_API_REQUEST = 'GENERIC_API_REQUEST';
     const GENERIC_WEB_REQUEST = 'GENERIC_WEB_REQUEST';
-    
+
     // Archive endpoints
     const VIEW_SEALEDS_ARCHIVE = 'VIEW_SEALEDS_ARCHIVE';
     const VIEW_FARMERS_ARCHIVE = 'VIEW_FARMERS_ARCHIVE';
     const VIEW_SEALEDS_SERIES_INFO = 'VIEW_SEALEDS_SERIES_INFO';
     const VIEW_SEALEDS_SERIES = 'VIEW_SEALEDS_SERIES';
-    
+
     // User and system endpoints
     const VIEW_USER_PROFILE = 'VIEW_USER_PROFILE';
     const VIEW_BALANCE = 'VIEW_BALANCE';
     const VIEW_YEARS = 'VIEW_YEARS';
     const VIEW_CERTIFICATIONS = 'VIEW_CERTIFICATIONS';
-    
+
     // Device and depot endpoints
     const SIMBOX_OPERATION = 'SIMBOX_OPERATION';
     const VIEW_DEPOT_LIMITE = 'VIEW_DEPOT_LIMITE';
