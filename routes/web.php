@@ -38,6 +38,7 @@
     use App\Http\Controllers\Admin\ChargementItemController;
     use App\Http\Controllers\Admin\PaiementFailedController;
     use App\Http\Controllers\Admin\RechargeRequestController;
+    use App\Http\Controllers\Admin\TpeController;
     use App\Http\Controllers\OpenAIController;
 
     use App\Http\Controllers\Tools\AuthentificationLogController;
@@ -342,6 +343,23 @@
                 Route::delete('/{agribusiness}', [AgribusinessController::class, 'destroy'])->name('agribusinesses.delete');
             });
 
+            Route::prefix('gestion-scelles')->group(function () {
+                Route::get('/', function () {
+                    $user = auth()->user();
+                    if (!$user->isDeveloper() && !$user->isDelegation()) {
+                        abort(403, 'Accès non autorisé');
+                    }
+                    return view('admin.sealeds.index');
+                })->name('sealeds.index');
+                Route::get('/{agribusiness}/gerer', function ($agribusiness) {
+                    $user = auth()->user();
+                    if (!$user->isDeveloper() && !$user->isDelegation()) {
+                        abort(403, 'Accès non autorisé');
+                    }
+                    return view('admin.sealeds.manage', ['agribusinessId' => $agribusiness]);
+                })->name('sealeds.manage');
+            });
+
             Route::prefix('users')->name('users.')->group(function () {
                 Route::get('/', [UserController::class, 'index'])->name('index');
                 Route::get('/create', [UserController::class, 'create'])->name('create');
@@ -381,6 +399,11 @@
                 Route::get('/{permission}/edit', [PermissionController::class, 'edit'])->name('permissions.edit');
                 Route::post('/{permission}/update', [PermissionController::class, 'update'])->name('permissions.update');
                 Route::delete('/{permission}', [PermissionController::class, 'destroy'])->name('permissions.delete');
+            });
+
+            Route::prefix('tpe')->name('tpe.')->group(function () {
+                Route::get('/', [TpeController::class, 'index'])->name('index');
+                Route::get('/{serialNumber}/historique', [TpeController::class, 'history'])->name('history');
             });
 
             Route::get('/authentification-logs', [AuthentificationLogController::class, 'index'])->name('logs.authentification');

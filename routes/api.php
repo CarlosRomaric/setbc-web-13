@@ -26,6 +26,7 @@ use App\Http\Controllers\API\PanelysController;
 use App\Http\Controllers\API\YearController;
 use App\Http\Controllers\API\AgribusinessController;
 use App\Http\Controllers\API\DepotventeController;
+use App\Http\Controllers\API\DeviceInfoController;
 use App\Http\Controllers\API\RegisterController;
 use App\Http\Controllers\API\SimboxController;
 use App\Http\Controllers\API\StatsController;
@@ -179,6 +180,8 @@ Route::prefix('v1/')->group(function () {
     Route::get('agribusinesses', [AgribusinessController::class, 'index']);
     Route::post('update-pos-id', [AgribusinessController::class, 'updatePosId']);
     Route::post('create-coop', [AgribusinessController::class, 'createAgribusiness']);
+    Route::post('agribusinesses/{agribusiness_id}/sealeds', [AgribusinessController::class, 'bulkCreateSealeds']);
+    Route::get('agribusiness/sealeds', [AgribusinessController::class, 'getAgribusinessSealeds']);
 
     Route::post('create-delegue', [UserController::class, 'createDelegue']);
     Route::post('update-status-rechargement', [RechargementController::class, 'updateStatus']);
@@ -206,4 +209,9 @@ Route::prefix('v1/')->group(function () {
     Route::post('reclamations', [ReclamationController::class, 'store']);
     Route::get('reclamations/types', [ReclamationController::class, 'types']);
     Route::get('reclamations/{id}', [ReclamationController::class, 'show']);
+
+    // Device info routes
+    Route::post('device-info', [DeviceInfoController::class, 'store']);
+    Route::get('device-info', [DeviceInfoController::class, 'index']);
+    Route::get('device-info/{id}', [DeviceInfoController::class, 'show']);
 });

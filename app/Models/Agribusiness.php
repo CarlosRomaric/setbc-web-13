@@ -8,6 +8,11 @@ use DB;
 class Agribusiness extends Model
 {
 
+    public function agribusinessSealeds()
+    {
+        return $this->hasMany(AgribusinessSealed::class);
+    }
+
     public function deleguePurchases()
     {
         return $this->hasManyThrough(Purchase::class, User::class)
