@@ -215,7 +215,7 @@
                                         @endif
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                        <a href="{{ route('tpe.history', $device->device_serial_number) }}" 
+                                        <a href="{{ route('backend.tpe.history', $device->device_serial_number) }}" 
                                            class="inline-flex items-center px-3 py-1 border border-transparent text-xs leading-4 font-medium rounded-md text-indigo-700 bg-indigo-100 hover:bg-indigo-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
                                             <i class="fas fa-history mr-1"></i>
                                             Historique
