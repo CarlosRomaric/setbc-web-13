@@ -1,0 +1,241 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use App\Services\MonitoringService;
+use Symfony\Component\HttpFoundation\Response;
+
+class MonitoringMiddleware
+{
+    protected $monitoringService;
+
+    public function __construct(MonitoringService $monitoringService)
+    {
+        $this->monitoringService = $monitoringService;
+    }
+
+    /**
+     * Handle an incoming request.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @param  \Closure(\Illuminate\Http\Request): (\Illuminate\Http\Response|\Illuminate\Http\RedirectResponse)  $next
+     * @return \Illuminate\Http\Response|\Illuminate\Http\RedirectResponse
+     */
+    public function handle(Request $request, Closure $next)
+    {
+        $startTime = microtime(true);
+        
+        $response = $next($request);
+        
+        $endTime = microtime(true);
+        $processingTime = ($endTime - $startTime) * 1000; // Convert to milliseconds
+
+        if (Auth::check()) {
+            $this->logActivity($request, $response, $processingTime);
+        }
+
+        return $response;
+    }
+
+    protected function logActivity(Request $request, Response $response, float $processingTime): void
+    {
+        try {
+            $user = Auth::user();
+            $routeName = $request->route()?->getName();
+            $method = $request->method();
+            $path = $request->path();
+            
+            // Skip logging for certain routes
+            if ($this->shouldSkipLogging($routeName, $path)) {
+                return;
+            }
+
+            $activityType = $this->determineActivityType($routeName, $method, $path);
+            
+            if (!$activityType) {
+                return; // Skip if we can't determine the activity type
+            }
+
+            $input = [
+                'route' => $routeName,
+                'method' => $method,
+                'path' => $path,
+                'parameters' => $this->sanitizeParameters($request->all()),
+            ];
+
+            $output = [
+                'status_code' => $response->getStatusCode(),
+                'processing_time_ms' => round($processingTime, 2),
+                'success' => $response->getStatusCode() < 400,
+            ];
+
+            $status = $response->getStatusCode() < 400 ? 'success' : 'failed';
+
+            $this->monitoringService->log($activityType, $input, $output, $status, $user);
+
+        } catch (\Exception $e) {
+            // Log silently to avoid interrupting the application flow
+            logger()->error('Monitoring middleware error: ' . $e->getMessage());
+        }
+    }
+
+    protected function shouldSkipLogging(?string $routeName, string $path): bool
+    {
+        $skipRoutes = [
+            'nova.*',
+            '*.heartbeat',
+            '*.ping',
+            'telescope.*',
+            'horizon.*',
+        ];
+
+        $skipPaths = [
+            'assets',
+            'css',
+            'js',
+            'images',
+            'fonts',
+            '_debugbar',
+        ];
+
+        // Skip Nova routes
+        if ($routeName && str_starts_with($routeName, 'nova.')) {
+            return true;
+        }
+
+        // Skip asset paths
+        foreach ($skipPaths as $skipPath) {
+            if (str_contains($path, $skipPath)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function determineActivityType(?string $routeName, string $method, string $path): ?string
+    {
+        // API Routes
+        if (str_starts_with($path, 'api/')) {
+            return $this->determineApiActivityType($path, $method);
+        }
+
+        // Web Routes
+        return $this->determineWebActivityType($routeName, $method, $path);
+    }
+
+    protected function determineApiActivityType(string $path, string $method): ?string
+    {
+        if (str_contains($path, 'auth/login')) {
+            return MonitoringService::CONNECTION_DELEGUE;
+        }
+
+        if (str_contains($path, 'sync/farmers')) {
+            return MonitoringService::SYNC_FARMERS;
+        }
+
+        if (str_contains($path, 'sync/payments')) {
+            return MonitoringService::SYNC_PAYMENTS;
+        }
+
+        if (str_contains($path, 'sync/sealeds')) {
+            return MonitoringService::SYNC_SEALEDS;
+        }
+
+        if (str_contains($path, 'purchases') && $method === 'POST') {
+            return MonitoringService::PURCHASE_ONLINE;
+        }
+
+        if (str_contains($path, 'payments') && $method === 'GET') {
+            return MonitoringService::PENDING_PAYMENTS_VIEW;
+        }
+
+        if (str_contains($path, 'payments') && $method === 'POST') {
+            return MonitoringService::PENDING_PAYMENTS_PAID;
+        }
+
+        return null;
+    }
+
+    protected function determineWebActivityType(?string $routeName, string $method, string $path): ?string
+    {
+        if ($routeName === 'login' && $method === 'POST') {
+            return MonitoringService::CONNECTION_BO;
+        }
+
+        if (str_contains($path, 'purchases') && $method === 'POST') {
+            return MonitoringService::PURCHASE_ONLINE;
+        }
+
+        if (str_contains($path, 'payments/pending')) {
+            return $method === 'GET' ? MonitoringService::PENDING_PAYMENTS_VIEW : MonitoringService::PENDING_PAYMENTS_PAID;
+        }
+
+        if (str_contains($path, 'recharge') && $method === 'POST') {
+            if (str_contains($path, 'delegue')) {
+                return MonitoringService::RECHARGE_DELEGUE;
+            }
+            if (str_contains($path, 'cooperative')) {
+                return MonitoringService::RECHARGE_COOPERATIVE;
+            }
+            if (str_contains($path, 'bank')) {
+                return MonitoringService::RECHARGE_BANK;
+            }
+            if (str_contains($path, 'pos')) {
+                return MonitoringService::RECHARGE_POS;
+            }
+        }
+
+        if (str_contains($path, 'withdrawal') && str_contains($path, 'delegue')) {
+            return MonitoringService::WITHDRAWAL_DELEGUE;
+        }
+
+        if (str_contains($path, 'loading')) {
+            if ($method === 'POST') {
+                return MonitoringService::CREATE_LOADING;
+            }
+            if ($method === 'PUT' || $method === 'PATCH') {
+                if (str_contains($path, 'finish')) {
+                    return MonitoringService::FINISH_LOADING;
+                }
+                return MonitoringService::LOAD_BAGS;
+            }
+        }
+
+        if (str_contains($path, 'complaint') && $method === 'POST') {
+            return MonitoringService::SEND_COMPLAINT;
+        }
+
+        if (str_contains($path, 'depot/sale') && $method === 'POST') {
+            return MonitoringService::PAYMENT_DEPOT_SALE;
+        }
+
+        return null;
+    }
+
+    protected function sanitizeParameters(array $parameters): array
+    {
+        $sensitiveFields = ['password', 'password_confirmation', 'token', 'api_key', 'secret'];
+        
+        foreach ($sensitiveFields as $field) {
+            if (isset($parameters[$field])) {
+                $parameters[$field] = '***HIDDEN***';
+            }
+        }
+
+        // Limit parameter size
+        $sanitized = [];
+        foreach ($parameters as $key => $value) {
+            if (is_string($value) && strlen($value) > 500) {
+                $sanitized[$key] = substr($value, 0, 500) . '...';
+            } else {
+                $sanitized[$key] = $value;
+            }
+        }
+
+        return $sanitized;
+    }
+}
