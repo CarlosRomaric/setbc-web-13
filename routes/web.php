@@ -38,6 +38,7 @@
     use App\Http\Controllers\Admin\ChargementItemController;
     use App\Http\Controllers\Admin\PaiementFailedController;
     use App\Http\Controllers\Admin\RechargeRequestController;
+    use App\Http\Controllers\Admin\TpeController;
     use App\Http\Controllers\OpenAIController;
 
     use App\Http\Controllers\Tools\AuthentificationLogController;
@@ -394,6 +395,11 @@
                 Route::get('/{permission}/edit', [PermissionController::class, 'edit'])->name('permissions.edit');
                 Route::post('/{permission}/update', [PermissionController::class, 'update'])->name('permissions.update');
                 Route::delete('/{permission}', [PermissionController::class, 'destroy'])->name('permissions.delete');
+            });
+
+            Route::prefix('tpe')->name('tpe.')->group(function () {
+                Route::get('/', [TpeController::class, 'index'])->name('index');
+                Route::get('/{serialNumber}/historique', [TpeController::class, 'history'])->name('history');
             });
 
             Route::get('/authentification-logs', [AuthentificationLogController::class, 'index'])->name('logs.authentification');
