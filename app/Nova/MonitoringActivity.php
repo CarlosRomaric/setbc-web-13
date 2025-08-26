@@ -197,6 +197,6 @@ class MonitoringActivity extends Resource
      */
     public static function availableForNavigation(Request $request)
     {
-        return $request->user()->can('view_monitoring_activities');
+        return $request->user()->hasPermission('MONITORING LISTE');
     }
 }
