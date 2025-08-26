@@ -17,6 +17,11 @@
                             <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                                 {{ $devices->total() }} TPE{{ $devices->total() > 1 ? 's' : '' }} enregistré{{ $devices->total() > 1 ? 's' : '' }}
                             </span>
+                            {{-- Debug info - remove this later --}}
+                            <div class="text-xs text-gray-500 mt-1">
+                                Debug: Total DeviceInfo records = {{ \App\Models\DeviceInfo::count() }}, 
+                                With serials = {{ \App\Models\DeviceInfo::whereNotNull('device_serial_number')->count() }}
+                            </div>
                         </div>
                     </div>
                 </div>

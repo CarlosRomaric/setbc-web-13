@@ -38,6 +38,14 @@ class Index extends Component
 
     public function getUniqueDevicesProperty()
     {
+        // Debug: Check if we have any data at all
+        $totalRecords = DeviceInfo::count();
+        $recordsWithSerial = DeviceInfo::whereNotNull('device_serial_number')->count();
+        
+        // Log debug info (you can remove this later)
+        \Log::info("TPE Debug - Total DeviceInfo records: {$totalRecords}");
+        \Log::info("TPE Debug - Records with serial: {$recordsWithSerial}");
+        
         $query = DB::table('device_infos')
             ->select([
                 'device_serial_number',
