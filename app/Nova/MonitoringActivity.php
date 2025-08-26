@@ -72,33 +72,29 @@ class MonitoringActivity extends Resource
 
             Text::make('Activity Type', 'activity_type')
                 ->sortable()
-                ->displayUsing(function ($value) {
-                    $labels = [
-                        'DELEGUE_LOGIN' => 'Connexion Délégué',
-                        'BO_LOGIN' => 'Connexion BO',
-                        'SYSTEM_PING' => 'Ping Système',
-                        'SYNC_FARMERS' => 'Sync Producteurs',
-                        'SYNC_PAYMENTS' => 'Sync Paiements',
-                        'SYNC_SEALEDS' => 'Sync Scellés',
-                        'PURCHASE_ONLINE' => 'Achat Online',
-                        'PURCHASE_OFFLINE' => 'Achat Offline',
-                        'PURCHASE_SMS' => 'Achat SMS',
-                        'PENDING_PAYMENTS_VIEW' => 'Vue Paiements En Attente',
-                        'PENDING_PAYMENTS_PAID' => 'Paiements Payés',
-                        'RECHARGE_DELEGUE' => 'Rechargement Délégué',
-                        'WITHDRAWAL_DELEGUE' => 'Retrait Délégué',
-                        'RECHARGE_COOPERATIVE' => 'Rechargement Coopérative',
-                        'RECHARGE_BANK' => 'Rechargement Banque',
-                        'RECHARGE_POS' => 'Rechargement POS',
-                        'CREATE_LOADING' => 'Création Chargement',
-                        'LOAD_BAGS' => 'Chargement Sacs',
-                        'FINISH_LOADING' => 'Fin Chargement',
-                        'SEND_COMPLAINT' => 'Envoi Réclamation',
-                        'PAYMENT_DEPOT_SALE' => 'Paiement Dépôt Vente',
-                    ];
-                    
-                    return $labels[$value] ?? $value;
-                }),
+                ->displayUsingLabels([
+                    'DELEGUE_LOGIN' => 'Connexion Délégué',
+                    'BO_LOGIN' => 'Connexion BO',
+                    'SYSTEM_PING' => 'Ping Système',
+                    'SYNC_FARMERS' => 'Sync Producteurs',
+                    'SYNC_PAYMENTS' => 'Sync Paiements',
+                    'SYNC_SEALEDS' => 'Sync Scellés',
+                    'PURCHASE_ONLINE' => 'Achat Online',
+                    'PURCHASE_OFFLINE' => 'Achat Offline',
+                    'PURCHASE_SMS' => 'Achat SMS',
+                    'PENDING_PAYMENTS_VIEW' => 'Vue Paiements En Attente',
+                    'PENDING_PAYMENTS_PAID' => 'Paiements Payés',
+                    'RECHARGE_DELEGUE' => 'Rechargement Délégué',
+                    'WITHDRAWAL_DELEGUE' => 'Retrait Délégué',
+                    'RECHARGE_COOPERATIVE' => 'Rechargement Coopérative',
+                    'RECHARGE_BANK' => 'Rechargement Banque',
+                    'RECHARGE_POS' => 'Rechargement POS',
+                    'CREATE_LOADING' => 'Création Chargement',
+                    'LOAD_BAGS' => 'Chargement Sacs',
+                    'FINISH_LOADING' => 'Fin Chargement',
+                    'SEND_COMPLAINT' => 'Envoi Réclamation',
+                    'PAYMENT_DEPOT_SALE' => 'Paiement Dépôt Vente',
+                ]),
 
             Badge::make('Status')
                 ->map([
@@ -201,6 +197,6 @@ class MonitoringActivity extends Resource
      */
     public static function availableForNavigation(Request $request)
     {
-        return $request->user()->can('MONITORING LISTE');
+        return $request->user()->can('view_monitoring_activities');
     }
 }

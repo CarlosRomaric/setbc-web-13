@@ -18,7 +18,6 @@ class MonitoringService
     const PURCHASE_ONLINE = 'PURCHASE_ONLINE';
     const PURCHASE_OFFLINE = 'PURCHASE_OFFLINE';
     const PURCHASE_SMS = 'PURCHASE_SMS';
-    const VIEW_PURCHASE_ITEMS = 'VIEW_PURCHASE_ITEMS';
     const PENDING_PAYMENTS_VIEW = 'PENDING_PAYMENTS_VIEW';
     const PENDING_PAYMENTS_PAID = 'PENDING_PAYMENTS_PAID';
     const RECHARGE_DELEGUE = 'RECHARGE_DELEGUE';
@@ -31,24 +30,6 @@ class MonitoringService
     const FINISH_LOADING = 'FINISH_LOADING';
     const SEND_COMPLAINT = 'SEND_COMPLAINT';
     const PAYMENT_DEPOT_SALE = 'PAYMENT_DEPOT_SALE';
-    const GENERIC_API_REQUEST = 'GENERIC_API_REQUEST';
-    const GENERIC_WEB_REQUEST = 'GENERIC_WEB_REQUEST';
-    
-    // Archive endpoints
-    const VIEW_SEALEDS_ARCHIVE = 'VIEW_SEALEDS_ARCHIVE';
-    const VIEW_FARMERS_ARCHIVE = 'VIEW_FARMERS_ARCHIVE';
-    const VIEW_SEALEDS_SERIES_INFO = 'VIEW_SEALEDS_SERIES_INFO';
-    const VIEW_SEALEDS_SERIES = 'VIEW_SEALEDS_SERIES';
-    
-    // User and system endpoints
-    const VIEW_USER_PROFILE = 'VIEW_USER_PROFILE';
-    const VIEW_BALANCE = 'VIEW_BALANCE';
-    const VIEW_YEARS = 'VIEW_YEARS';
-    const VIEW_CERTIFICATIONS = 'VIEW_CERTIFICATIONS';
-    
-    // Device and depot endpoints
-    const SIMBOX_OPERATION = 'SIMBOX_OPERATION';
-    const VIEW_DEPOT_LIMITE = 'VIEW_DEPOT_LIMITE';
 
     protected $request;
 
@@ -65,94 +46,33 @@ class MonitoringService
         ?User $user = null,
         ?string $departement = null,
         ?string $agribusinessId = null
-    ): ?MonitoringActivity {
+    ): MonitoringActivity {
         $user = $user ?: Auth::user();
-        
-        // Log to file for debugging
-        logger()->info('MonitoringService::log called', [
+
+        if (!$user) {
+            throw new \InvalidArgumentException('User is required for activity logging');
+        }
+
+        $departement = $departement ?: ($user->departement ?? null);
+        $agribusinessId = $agribusinessId ?: ($user->agribusiness_id ?? null);
+
+        return MonitoringActivity::create([
+            'user_id' => $user->id,
             'activity_type' => $activityType,
-            'has_user' => $user ? true : false,
-            'user_id' => $user ? $user->id : null,
+            'activity_input' => $input,
+            'activity_output' => $output,
             'status' => $status,
+            'departement' => $departement,
+            'agribusiness_id' => $agribusinessId,
             'ip_address' => $this->request->ip(),
-            'path' => $this->request->path(),
-            'method' => $this->request->method(),
+            'user_agent' => $this->request->userAgent(),
         ]);
-        
-        // Allow logging without user for certain activity types
-        $allowWithoutUser = [
-            self::SYSTEM_PING,
-            self::CONNECTION_DELEGUE,
-            self::CONNECTION_BO,
-            self::SYNC_FARMERS,
-            self::SYNC_PAYMENTS,
-            self::SYNC_SEALEDS,
-            self::PURCHASE_ONLINE,
-            self::PURCHASE_OFFLINE,
-            self::PURCHASE_SMS,
-            self::VIEW_PURCHASE_ITEMS,
-            self::PENDING_PAYMENTS_VIEW,
-            self::PENDING_PAYMENTS_PAID,
-            self::VIEW_SEALEDS_ARCHIVE,
-            self::VIEW_FARMERS_ARCHIVE,
-            self::VIEW_SEALEDS_SERIES_INFO,
-            self::VIEW_SEALEDS_SERIES,
-            self::VIEW_USER_PROFILE,
-            self::VIEW_BALANCE,
-            self::VIEW_YEARS,
-            self::VIEW_CERTIFICATIONS,
-            self::SIMBOX_OPERATION,
-            self::VIEW_DEPOT_LIMITE,
-            self::GENERIC_API_REQUEST,
-            self::GENERIC_WEB_REQUEST,
-        ];
-        
-        if (!$user && !in_array($activityType, $allowWithoutUser)) {
-            logger()->warning('Activity logging skipped - no user and activity type requires user', [
-                'activity_type' => $activityType,
-                'ip_address' => $this->request->ip(),
-                'path' => $this->request->path(),
-            ]);
-            return null;
-        }
-
-        $departement = $departement ?: ($user ? ($user->departement ?? null) : null);
-        $agribusinessId = $agribusinessId ?: ($user ? ($user->agribusiness_id ?? null) : null);
-
-        try {
-            $activity = MonitoringActivity::create([
-                'user_id' => $user ? $user->id : null,
-                'activity_type' => $activityType,
-                'activity_input' => $input,
-                'activity_output' => $output,
-                'status' => $status,
-                'departement' => $departement,
-                'agribusiness_id' => $agribusinessId,
-                'ip_address' => $this->request->ip(),
-                'user_agent' => $this->request->userAgent(),
-            ]);
-            
-            logger()->info('Activity logged successfully', [
-                'activity_id' => $activity->id,
-                'activity_type' => $activityType,
-                'user_id' => $user ? $user->id : null,
-            ]);
-            
-            return $activity;
-        } catch (\Exception $e) {
-            logger()->error('Failed to log activity', [
-                'activity_type' => $activityType,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
-            return null;
-        }
     }
 
     public function logLogin(User $user, string $loginMethod = 'web', array $additionalData = []): MonitoringActivity
     {
         $activityType = $user->type === 'DELEGUE' ? self::CONNECTION_DELEGUE : self::CONNECTION_BO;
-        
+
         $input = array_merge([
             'login_method' => $loginMethod,
             'user_type' => $user->type,
@@ -311,34 +231,34 @@ class MonitoringService
     protected function getBrowser(): string
     {
         $userAgent = $this->request->userAgent();
-        
+
         if (strpos($userAgent, 'Chrome') !== false) return 'Chrome';
         if (strpos($userAgent, 'Firefox') !== false) return 'Firefox';
         if (strpos($userAgent, 'Safari') !== false) return 'Safari';
         if (strpos($userAgent, 'Edge') !== false) return 'Edge';
-        
+
         return 'Unknown';
     }
 
     protected function getDeviceType(): string
     {
         $userAgent = $this->request->userAgent();
-        
+
         if (preg_match('/Mobile|Android|iPhone|iPad/', $userAgent)) {
             return 'mobile';
         }
-        
+
         if (preg_match('/Tablet|iPad/', $userAgent)) {
             return 'tablet';
         }
-        
+
         return 'desktop';
     }
 
     public function getDailyStats(User $user, ?\DateTime $date = null): array
     {
         $date = $date ?: new \DateTime();
-        
+
         $activities = MonitoringActivity::where('user_id', $user->id)
             ->whereDate('created_at', $date->format('Y-m-d'))
             ->get();
