@@ -51,6 +51,7 @@
                                 Informations du Terminal
                             </h3>
                             <dl class="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2">
+                                <!-- Device Identity -->
                                 <div>
                                     <dt class="text-sm font-medium text-gray-500">Numéro de série</dt>
                                     <dd class="mt-1 text-sm text-gray-900 font-mono">{{ $device->device_serial_number ?: 'N/A' }}</dd>
@@ -67,11 +68,120 @@
                                     <dt class="text-sm font-medium text-gray-500">Système</dt>
                                     <dd class="mt-1 text-sm text-gray-900">{{ $device->device_system ?: 'N/A' }}</dd>
                                 </div>
+
+                                <!-- Current Status -->
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Niveau de batterie</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">
+                                        @if($device->device_battery_level !== null)
+                                            <div class="flex items-center">
+                                                <div class="w-16 bg-gray-200 rounded-full h-2 mr-2">
+                                                    <div class="h-2 rounded-full {{ $device->device_battery_level <= 15 ? 'bg-red-500' : ($device->device_battery_level <= 30 ? 'bg-yellow-500' : 'bg-green-500') }}" 
+                                                         style="width: {{ min(100, $device->device_battery_level) }}%"></div>
+                                                </div>
+                                                <span class="text-sm font-medium">{{ $device->device_battery_level }}%</span>
+                                            </div>
+                                        @else
+                                            <span class="text-gray-400">N/A</span>
+                                        @endif
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Type de connexion</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">{{ $device->device_connextion_type ?: 'N/A' }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Puissance du signal</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">
+                                        {{ $device->device_signal_power ? $device->device_signal_power . ' dBm' : 'N/A' }}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Opérateurs</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">{{ $device->device_operators ?: 'N/A' }}</dd>
+                                </div>
+
+                                <!-- Location -->
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Localisation</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">
+                                        @if($device->device_location_lat && $device->device_location_long)
+                                            <div>
+                                                <div>Latitude: {{ number_format($device->device_location_lat, 6) }}°</div>
+                                                <div>Longitude: {{ number_format($device->device_location_long, 6) }}°</div>
+                                                @if($device->location_precision)
+                                                    <div class="text-xs text-gray-500">Précision: {{ $device->location_precision }}m</div>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <span class="text-gray-400">N/A</span>
+                                        @endif
+                                    </dd>
+                                </div>
+
+                                <!-- Storage -->
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Stockage</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">
+                                        @if($device->device_available_storage && $device->device_total_storage)
+                                            <div>
+                                                <div>Disponible: {{ round($device->device_available_storage / 1024 / 1024 / 1024, 2) }} GB</div>
+                                                <div>Total: {{ round($device->device_total_storage / 1024 / 1024 / 1024, 2) }} GB</div>
+                                                <div class="w-16 bg-gray-200 rounded-full h-2 mt-1">
+                                                    @php
+                                                        $usedPercentage = (($device->device_total_storage - $device->device_available_storage) / $device->device_total_storage) * 100;
+                                                    @endphp
+                                                    <div class="h-2 rounded-full {{ $usedPercentage > 85 ? 'bg-red-500' : ($usedPercentage > 70 ? 'bg-yellow-500' : 'bg-green-500') }}" 
+                                                         style="width: {{ $usedPercentage }}%"></div>
+                                                </div>
+                                                <div class="text-xs text-gray-500 mt-1">{{ round($usedPercentage, 1) }}% utilisé</div>
+                                            </div>
+                                        @else
+                                            <span class="text-gray-400">N/A</span>
+                                        @endif
+                                    </dd>
+                                </div>
+
+                                <!-- Phone Numbers -->
+                                @if($device->device_phone_numbers && is_array($device->device_phone_numbers) && count($device->device_phone_numbers) > 0)
+                                <div class="sm:col-span-2">
+                                    <dt class="text-sm font-medium text-gray-500">Numéros de téléphone</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">
+                                        <div class="flex flex-wrap gap-2">
+                                            @foreach($device->device_phone_numbers as $phone)
+                                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                    {{ $phone }}
+                                                </span>
+                                            @endforeach
+                                        </div>
+                                    </dd>
+                                </div>
+                                @endif
+
+                                <!-- Time Information -->
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Date/Heure appareil</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">
+                                        {{ $device->device_date_time ? $device->device_date_time->format('d/m/Y H:i:s') : 'N/A' }}
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Fuseau horaire</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">{{ $device->device_time_zone ?: 'N/A' }}</dd>
+                                </div>
+
+                                <!-- Associations -->
                                 <div>
                                     <dt class="text-sm font-medium text-gray-500">Utilisateur actuel</dt>
                                     <dd class="mt-1 text-sm text-gray-900">
                                         @if($device->user)
-                                            {{ $device->user->lastname }} {{ $device->user->firstname }}
+                                            <div>
+                                                <div class="font-medium">{{ $device->user->lastname }} {{ $device->user->firstname }}</div>
+                                                <div class="text-xs text-gray-500">{{ $device->user->username }} ({{ $device->user->type }})</div>
+                                                @if($device->user->phone)
+                                                    <div class="text-xs text-gray-500">{{ $device->user->phone }}</div>
+                                                @endif
+                                            </div>
                                         @else
                                             <span class="text-gray-400">N/A</span>
                                         @endif
@@ -81,7 +191,12 @@
                                     <dt class="text-sm font-medium text-gray-500">Coopérative</dt>
                                     <dd class="mt-1 text-sm text-gray-900">
                                         @if($device->agribusiness)
-                                            {{ $device->agribusiness->name }}
+                                            <div>
+                                                <div class="font-medium">{{ $device->agribusiness->name }}</div>
+                                                @if($device->agribusiness->reference)
+                                                    <div class="text-xs text-gray-500">Réf: {{ $device->agribusiness->reference }}</div>
+                                                @endif
+                                            </div>
                                         @else
                                             <span class="text-gray-400">N/A</span>
                                         @endif
@@ -90,17 +205,24 @@
                                 @if($device->delegation)
                                 <div>
                                     <dt class="text-sm font-medium text-gray-500">Délégation</dt>
-                                    <dd class="mt-1 text-sm text-gray-900">{{ $device->delegation->name }}</dd>
-                                </div>
-                                @endif
-                                @if($device->device_location_lat && $device->device_location_long)
-                                <div>
-                                    <dt class="text-sm font-medium text-gray-500">Dernière localisation</dt>
                                     <dd class="mt-1 text-sm text-gray-900">
-                                        {{ number_format($device->device_location_lat, 6) }}, {{ number_format($device->device_location_long, 6) }}
+                                        <div class="font-medium">{{ $device->delegation->name }}</div>
+                                        @if($device->delegation->code)
+                                            <div class="text-xs text-gray-500">Code: {{ $device->delegation->code }}</div>
+                                        @endif
                                     </dd>
                                 </div>
                                 @endif
+
+                                <!-- System Information -->
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">ID du rapport</dt>
+                                    <dd class="mt-1 text-sm text-gray-900 font-mono">{{ $device->id }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-sm font-medium text-gray-500">Dernière mise à jour</dt>
+                                    <dd class="mt-1 text-sm text-gray-900">{{ $device->created_at->format('d/m/Y H:i:s') }}</dd>
+                                </div>
                             </dl>
                         </div>
                     </div>
@@ -200,6 +322,12 @@
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                     Stockage
                                 </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Connexion
+                                </th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    Détails
+                                </th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
@@ -262,10 +390,39 @@
                                             <span class="text-gray-400">N/A</span>
                                         @endif
                                     </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        <div class="text-xs">
+                                            @if($record->device_connextion_type)
+                                                <div>{{ $record->device_connextion_type }}</div>
+                                            @endif
+                                            @if($record->device_operators)
+                                                <div class="text-gray-400">{{ $record->device_operators }}</div>
+                                            @endif
+                                            @if(!$record->device_connextion_type && !$record->device_operators)
+                                                <span class="text-gray-400">N/A</span>
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-sm text-gray-500">
+                                        <div class="text-xs space-y-1">
+                                            @if($record->device_date_time)
+                                                <div><span class="font-medium">Date appareil:</span> {{ $record->device_date_time->format('d/m/Y H:i') }}</div>
+                                            @endif
+                                            @if($record->device_time_zone)
+                                                <div><span class="font-medium">Fuseau:</span> {{ $record->device_time_zone }}</div>
+                                            @endif
+                                            @if($record->device_phone_numbers && is_array($record->device_phone_numbers) && count($record->device_phone_numbers) > 0)
+                                                <div><span class="font-medium">Tel:</span> {{ implode(', ', array_slice($record->device_phone_numbers, 0, 2)) }}{{ count($record->device_phone_numbers) > 2 ? '...' : '' }}</div>
+                                            @endif
+                                            @if($record->id)
+                                                <div><span class="font-medium">ID:</span> <span class="font-mono">{{ substr($record->id, 0, 8) }}...</span></div>
+                                            @endif
+                                        </div>
+                                    </td>
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="7" class="px-6 py-12 text-center text-sm text-gray-500">
+                                    <td colspan="9" class="px-6 py-12 text-center text-sm text-gray-500">
                                         <div class="flex flex-col items-center">
                                             <i class="fas fa-inbox text-4xl text-gray-300 mb-4"></i>
                                             <p class="text-lg font-medium text-gray-900 mb-1">Aucun historique trouvé</p>
