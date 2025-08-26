@@ -9,6 +9,14 @@ use Illuminate\Http\JsonResponse;
 
 class DeviceInfoController extends Controller
 {
+    /**
+     * DeviceInfoController constructor.
+     */
+    public function __construct()
+    {
+        $this->middleware('auth:api');
+    }
+
     public function store(Request $request): JsonResponse
     {
         $validatedData = $request->validate([
@@ -31,7 +39,7 @@ class DeviceInfoController extends Controller
             'device_total_storage' => 'nullable|integer|min:0',
         ]);
 
-        //try {
+        try {
             $user = auth()->user();
 
             // Automatically add user context
@@ -55,13 +63,13 @@ class DeviceInfoController extends Controller
                 'message' => 'Device information collected successfully',
                 'data' => $deviceInfo
             ], 201);
-        // } catch (\Exception $e) {
-        //     return response()->json([
-        //         'success' => false,
-        //         'message' => 'Failed to store device information',
-        //         'error' => $e->getMessage()
-        //     ], 500);
-        // }
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to store device information',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     public function index(Request $request): JsonResponse
