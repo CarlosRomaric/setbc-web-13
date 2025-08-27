@@ -38,6 +38,7 @@ class MonitoringService
     const VIEW_SEALEDS_ARCHIVE = 'VIEW_SEALEDS_ARCHIVE';
     const VIEW_FARMERS_ARCHIVE = 'VIEW_FARMERS_ARCHIVE';
     const VIEW_SEALEDS_SERIES_INFO = 'VIEW_SEALEDS_SERIES_INFO';
+    const VIEW_SEALEDS_SERIES = 'VIEW_SEALEDS_SERIES';
     
     // User and system endpoints
     const VIEW_USER_PROFILE = 'VIEW_USER_PROFILE';
@@ -90,11 +91,13 @@ class MonitoringService
             self::PURCHASE_ONLINE,
             self::PURCHASE_OFFLINE,
             self::PURCHASE_SMS,
+            self::VIEW_PURCHASE_ITEMS,
             self::PENDING_PAYMENTS_VIEW,
             self::PENDING_PAYMENTS_PAID,
             self::VIEW_SEALEDS_ARCHIVE,
             self::VIEW_FARMERS_ARCHIVE,
             self::VIEW_SEALEDS_SERIES_INFO,
+            self::VIEW_SEALEDS_SERIES,
             self::VIEW_USER_PROFILE,
             self::VIEW_BALANCE,
             self::VIEW_YEARS,
