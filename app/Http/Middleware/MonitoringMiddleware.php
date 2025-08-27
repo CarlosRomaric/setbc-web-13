@@ -326,18 +326,18 @@ class MonitoringMiddleware
         return $sanitized;
     }
 
-    protected function limitResponseSize($data, int $maxDepth = 3, int $currentDepth = 0): mixed
+    protected function limitResponseSize($data, int $maxDepth = 5, int $currentDepth = 0): mixed
     {
         if ($currentDepth >= $maxDepth) {
-            return '***TRUNCATED***';
+            return '***TRUNCATED_DEPTH***';
         }
 
         if (is_array($data)) {
             $limited = [];
             $count = 0;
             foreach ($data as $key => $value) {
-                if ($count >= 100) {
-                    $limited['***TRUNCATED***'] = 'Array has more items...';
+                if ($count >= 200) {
+                    $limited['***TRUNCATED***'] = 'Array has more than 200 items...';
                     break;
                 }
                 $limited[$key] = $this->limitResponseSize($value, $maxDepth, $currentDepth + 1);
@@ -351,8 +351,8 @@ class MonitoringMiddleware
             return $this->limitResponseSize($array, $maxDepth, $currentDepth);
         }
 
-        if (is_string($data) && strlen($data) > 1000) {
-            return substr($data, 0, 1000) . '...***TRUNCATED***';
+        if (is_string($data) && strlen($data) > 5000) {
+            return substr($data, 0, 5000) . '...***TRUNCATED_STRING***';
         }
 
         return $data;
