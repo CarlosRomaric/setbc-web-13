@@ -218,7 +218,11 @@ class MonitoringMiddleware
             return MonitoringService::SYNC_SEALEDS;
         }
 
-        // Archive endpoints
+        // Archive and series endpoints
+        if (str_contains($path, 'scelles-series/infos') || str_contains($path, 'sealeds-series/infos')) {
+            return MonitoringService::VIEW_SEALEDS_SERIES_INFO;
+        }
+        
         if (str_contains($path, 'scelles-archive') || str_contains($path, 'sealeds-archive')) {
             return MonitoringService::VIEW_SEALEDS_ARCHIVE;
         }
