@@ -33,7 +33,8 @@ class MonitoringMiddleware
         $endTime = microtime(true);
         $processingTime = ($endTime - $startTime) * 1000; // Convert to milliseconds
 
-        if (Auth::check()) {
+        // Check both web and api guards
+        if (Auth::guard('web')->check() || Auth::guard('api')->check()) {
             $this->logActivity($request, $response, $processingTime);
         }
 
@@ -43,7 +44,8 @@ class MonitoringMiddleware
     protected function logActivity(Request $request, Response $response, float $processingTime): void
     {
         try {
-            $user = Auth::user();
+            // Get user from the appropriate guard
+            $user = Auth::guard('api')->check() ? Auth::guard('api')->user() : Auth::guard('web')->user();
             $routeName = $request->route()?->getName();
             $method = $request->method();
             $path = $request->path();
