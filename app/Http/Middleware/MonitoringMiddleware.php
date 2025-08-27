@@ -33,10 +33,8 @@ class MonitoringMiddleware
         $endTime = microtime(true);
         $processingTime = ($endTime - $startTime) * 1000; // Convert to milliseconds
 
-        // Check both web and api guards
-        if (Auth::guard('web')->check() || Auth::guard('api')->check()) {
-            $this->logActivity($request, $response, $processingTime);
-        }
+        // Always log activity, regardless of authentication status
+        $this->logActivity($request, $response, $processingTime);
 
         return $response;
     }
@@ -44,8 +42,14 @@ class MonitoringMiddleware
     protected function logActivity(Request $request, Response $response, float $processingTime): void
     {
         try {
-            // Get user from the appropriate guard
-            $user = Auth::guard('api')->check() ? Auth::guard('api')->user() : Auth::guard('web')->user();
+            // Get user from the appropriate guard if authenticated, null otherwise
+            $user = null;
+            if (Auth::guard('api')->check()) {
+                $user = Auth::guard('api')->user();
+            } elseif (Auth::guard('web')->check()) {
+                $user = Auth::guard('web')->user();
+            }
+            
             $routeName = $request->route()?->getName();
             $method = $request->method();
             $path = $request->path();
@@ -61,21 +65,37 @@ class MonitoringMiddleware
                 return; // Skip if we can't determine the activity type
             }
 
+            // Capture request input data
             $input = [
                 'route' => $routeName,
                 'method' => $method,
                 'path' => $path,
                 'parameters' => $this->sanitizeParameters($request->all()),
+                'headers' => $this->sanitizeHeaders($request->headers->all()),
+                'ip' => $request->ip(),
+                'user_agent' => $request->userAgent(),
             ];
+
+            // Capture response output data
+            $responseContent = null;
+            if ($response instanceof \Illuminate\Http\JsonResponse) {
+                $responseContent = $response->getData(true);
+                // Limit response size
+                if (is_array($responseContent) || is_object($responseContent)) {
+                    $responseContent = $this->limitResponseSize($responseContent);
+                }
+            }
 
             $output = [
                 'status_code' => $response->getStatusCode(),
                 'processing_time_ms' => round($processingTime, 2),
                 'success' => $response->getStatusCode() < 400,
+                'response_data' => $responseContent,
             ];
 
             $status = $response->getStatusCode() < 400 ? 'success' : 'failed';
 
+            // Log with or without user
             $this->monitoringService->log($activityType, $input, $output, $status, $user);
         } catch (\Exception $e) {
             // Log silently to avoid interrupting the application flow
@@ -243,5 +263,55 @@ class MonitoringMiddleware
         }
 
         return $sanitized;
+    }
+
+    protected function sanitizeHeaders(array $headers): array
+    {
+        $sensitiveHeaders = ['authorization', 'cookie', 'x-api-key', 'x-auth-token'];
+        $sanitized = [];
+        
+        foreach ($headers as $key => $values) {
+            $lowerKey = strtolower($key);
+            if (in_array($lowerKey, $sensitiveHeaders)) {
+                $sanitized[$key] = ['***HIDDEN***'];
+            } else {
+                // Headers are arrays in Laravel, take first value for simplicity
+                $sanitized[$key] = is_array($values) ? ($values[0] ?? '') : $values;
+            }
+        }
+        
+        return $sanitized;
+    }
+
+    protected function limitResponseSize($data, int $maxDepth = 3, int $currentDepth = 0): mixed
+    {
+        if ($currentDepth >= $maxDepth) {
+            return '***TRUNCATED***';
+        }
+
+        if (is_array($data)) {
+            $limited = [];
+            $count = 0;
+            foreach ($data as $key => $value) {
+                if ($count >= 100) {
+                    $limited['***TRUNCATED***'] = 'Array has more items...';
+                    break;
+                }
+                $limited[$key] = $this->limitResponseSize($value, $maxDepth, $currentDepth + 1);
+                $count++;
+            }
+            return $limited;
+        }
+
+        if (is_object($data)) {
+            $array = (array) $data;
+            return $this->limitResponseSize($array, $maxDepth, $currentDepth);
+        }
+
+        if (is_string($data) && strlen($data) > 1000) {
+            return substr($data, 0, 1000) . '...***TRUNCATED***';
+        }
+
+        return $data;
     }
 }
