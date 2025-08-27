@@ -30,6 +30,8 @@ class MonitoringService
     const FINISH_LOADING = 'FINISH_LOADING';
     const SEND_COMPLAINT = 'SEND_COMPLAINT';
     const PAYMENT_DEPOT_SALE = 'PAYMENT_DEPOT_SALE';
+    const GENERIC_API_REQUEST = 'GENERIC_API_REQUEST';
+    const GENERIC_WEB_REQUEST = 'GENERIC_WEB_REQUEST';
 
     protected $request;
 
@@ -73,6 +75,8 @@ class MonitoringService
             self::PURCHASE_SMS,
             self::PENDING_PAYMENTS_VIEW,
             self::PENDING_PAYMENTS_PAID,
+            self::GENERIC_API_REQUEST,
+            self::GENERIC_WEB_REQUEST,
         ];
         
         if (!$user && !in_array($activityType, $allowWithoutUser)) {
