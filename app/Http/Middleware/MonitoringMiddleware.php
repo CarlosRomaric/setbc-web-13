@@ -46,24 +46,53 @@ class MonitoringMiddleware
             $user = null;
             if (Auth::guard('api')->check()) {
                 $user = Auth::guard('api')->user();
+                logger()->debug('MonitoringMiddleware: API user authenticated', ['user_id' => $user->id]);
             } elseif (Auth::guard('web')->check()) {
                 $user = Auth::guard('web')->user();
+                logger()->debug('MonitoringMiddleware: Web user authenticated', ['user_id' => $user->id]);
+            } else {
+                logger()->debug('MonitoringMiddleware: No authenticated user', [
+                    'path' => $request->path(),
+                    'has_bearer' => $request->bearerToken() ? 'yes' : 'no',
+                ]);
             }
-            
+
             $routeName = $request->route()?->getName();
             $method = $request->method();
             $path = $request->path();
 
+            logger()->info('MonitoringMiddleware: Processing request', [
+                'path' => $path,
+                'method' => $method,
+                'route_name' => $routeName,
+                'has_user' => $user ? true : false,
+                'status_code' => $response->getStatusCode(),
+                'processing_time_ms' => round($processingTime, 2),
+            ]);
+
             // Skip logging for certain routes
             if ($this->shouldSkipLogging($routeName, $path)) {
+                logger()->debug('MonitoringMiddleware: Skipping logging for route', [
+                    'route_name' => $routeName,
+                    'path' => $path,
+                ]);
                 return;
             }
 
             $activityType = $this->determineActivityType($routeName, $method, $path);
 
             if (!$activityType) {
+                logger()->warning('MonitoringMiddleware: Could not determine activity type', [
+                    'route_name' => $routeName,
+                    'method' => $method,
+                    'path' => $path,
+                ]);
                 return; // Skip if we can't determine the activity type
             }
+
+            logger()->debug('MonitoringMiddleware: Activity type determined', [
+                'activity_type' => $activityType,
+            ]);
 
             // Capture request input data
             $input = [
@@ -95,11 +124,28 @@ class MonitoringMiddleware
 
             $status = $response->getStatusCode() < 400 ? 'success' : 'failed';
 
+            logger()->info('MonitoringMiddleware: Calling monitoring service', [
+                'activity_type' => $activityType,
+                'has_user' => $user ? true : false,
+                'status' => $status,
+            ]);
+
             // Log with or without user
-            $this->monitoringService->log($activityType, $input, $output, $status, $user);
+            $result = $this->monitoringService->log($activityType, $input, $output, $status, $user);
+
+            if ($result) {
+                logger()->info('MonitoringMiddleware: Activity logged successfully', [
+                    'activity_id' => $result->id,
+                ]);
+            } else {
+                logger()->warning('MonitoringMiddleware: Activity logging returned null');
+            }
         } catch (\Exception $e) {
             // Log silently to avoid interrupting the application flow
-            logger()->error('Monitoring middleware error: ' . $e->getMessage());
+            logger()->error('MonitoringMiddleware: Exception caught', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
         }
     }
 
@@ -269,7 +315,7 @@ class MonitoringMiddleware
     {
         $sensitiveHeaders = ['authorization', 'cookie', 'x-api-key', 'x-auth-token'];
         $sanitized = [];
-        
+
         foreach ($headers as $key => $values) {
             $lowerKey = strtolower($key);
             if (in_array($lowerKey, $sensitiveHeaders)) {
@@ -279,7 +325,7 @@ class MonitoringMiddleware
                 $sanitized[$key] = is_array($values) ? ($values[0] ?? '') : $values;
             }
         }
-        
+
         return $sanitized;
     }
 
