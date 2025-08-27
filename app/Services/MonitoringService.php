@@ -46,27 +46,75 @@ class MonitoringService
         ?User $user = null,
         ?string $departement = null,
         ?string $agribusinessId = null
-    ): MonitoringActivity {
+    ): ?MonitoringActivity {
         $user = $user ?: Auth::user();
         
-        if (!$user) {
-            throw new \InvalidArgumentException('User is required for activity logging');
+        // Log to file for debugging
+        logger()->info('MonitoringService::log called', [
+            'activity_type' => $activityType,
+            'has_user' => $user ? true : false,
+            'user_id' => $user ? $user->id : null,
+            'status' => $status,
+            'ip_address' => $this->request->ip(),
+            'path' => $this->request->path(),
+            'method' => $this->request->method(),
+        ]);
+        
+        // Allow logging without user for certain activity types
+        $allowWithoutUser = [
+            self::SYSTEM_PING,
+            self::CONNECTION_DELEGUE,
+            self::CONNECTION_BO,
+            self::SYNC_FARMERS,
+            self::SYNC_PAYMENTS,
+            self::SYNC_SEALEDS,
+            self::PURCHASE_ONLINE,
+            self::PURCHASE_OFFLINE,
+            self::PURCHASE_SMS,
+            self::PENDING_PAYMENTS_VIEW,
+            self::PENDING_PAYMENTS_PAID,
+        ];
+        
+        if (!$user && !in_array($activityType, $allowWithoutUser)) {
+            logger()->warning('Activity logging skipped - no user and activity type requires user', [
+                'activity_type' => $activityType,
+                'ip_address' => $this->request->ip(),
+                'path' => $this->request->path(),
+            ]);
+            return null;
         }
 
-        $departement = $departement ?: ($user->departement ?? null);
-        $agribusinessId = $agribusinessId ?: ($user->agribusiness_id ?? null);
+        $departement = $departement ?: ($user ? ($user->departement ?? null) : null);
+        $agribusinessId = $agribusinessId ?: ($user ? ($user->agribusiness_id ?? null) : null);
 
-        return MonitoringActivity::create([
-            'user_id' => $user->id,
-            'activity_type' => $activityType,
-            'activity_input' => $input,
-            'activity_output' => $output,
-            'status' => $status,
-            'departement' => $departement,
-            'agribusiness_id' => $agribusinessId,
-            'ip_address' => $this->request->ip(),
-            'user_agent' => $this->request->userAgent(),
-        ]);
+        try {
+            $activity = MonitoringActivity::create([
+                'user_id' => $user ? $user->id : null,
+                'activity_type' => $activityType,
+                'activity_input' => $input,
+                'activity_output' => $output,
+                'status' => $status,
+                'departement' => $departement,
+                'agribusiness_id' => $agribusinessId,
+                'ip_address' => $this->request->ip(),
+                'user_agent' => $this->request->userAgent(),
+            ]);
+            
+            logger()->info('Activity logged successfully', [
+                'activity_id' => $activity->id,
+                'activity_type' => $activityType,
+                'user_id' => $user ? $user->id : null,
+            ]);
+            
+            return $activity;
+        } catch (\Exception $e) {
+            logger()->error('Failed to log activity', [
+                'activity_type' => $activityType,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return null;
+        }
     }
 
     public function logLogin(User $user, string $loginMethod = 'web', array $additionalData = []): MonitoringActivity
