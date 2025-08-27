@@ -81,17 +81,11 @@ class MonitoringMiddleware
 
             $activityType = $this->determineActivityType($routeName, $method, $path);
 
-            if (!$activityType) {
-                logger()->warning('MonitoringMiddleware: Could not determine activity type', [
-                    'route_name' => $routeName,
-                    'method' => $method,
-                    'path' => $path,
-                ]);
-                return; // Skip if we can't determine the activity type
-            }
-
             logger()->debug('MonitoringMiddleware: Activity type determined', [
                 'activity_type' => $activityType,
+                'route_name' => $routeName,
+                'method' => $method,
+                'path' => $path,
             ]);
 
             // Capture request input data
@@ -229,7 +223,8 @@ class MonitoringMiddleware
             return MonitoringService::SYSTEM_PING;
         }
 
-        return null;
+        // Return generic API request type for all other API endpoints
+        return MonitoringService::GENERIC_API_REQUEST;
     }
 
     protected function determineWebActivityType(?string $routeName, string $method, string $path): ?string
@@ -285,7 +280,8 @@ class MonitoringMiddleware
             return MonitoringService::PAYMENT_DEPOT_SALE;
         }
 
-        return null;
+        // Return generic web request type for all other web endpoints
+        return MonitoringService::GENERIC_WEB_REQUEST;
     }
 
     protected function sanitizeParameters(array $parameters): array
