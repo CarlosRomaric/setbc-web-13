@@ -173,6 +173,11 @@ class MonitoringMiddleware
             return true;
         }
 
+        // Skip admin resources paths
+        if (str_contains($path, 'admin/resources')) {
+            return true;
+        }
+
         // Skip asset paths and other excluded paths
         foreach ($skipPaths as $skipPath) {
             if (str_contains($path, $skipPath)) {
