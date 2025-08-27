@@ -274,7 +274,8 @@ class FarmerPreRegisterTable extends DataTableComponent
             ->with([
                 'agribusiness',
             ])
-            ->select('farmers.*');
+            ->select('farmers.*')
+            ->orderBy('farmers.created_at', 'desc');
 
         // Application des filtres selon le type d'utilisateur
         if ($user->type == "DELEGATION") {

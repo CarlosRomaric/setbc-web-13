@@ -105,9 +105,13 @@ class PurchaseTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Ref / Date')
+            Column::make('Reférence', 'reference')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.reference', compact('row'));
+                }),
+            Column::make('Date de paiement')
+                ->format(function ($value, $column, $row) {
+                    return $row->created_at ? date('d-m-Y', strtotime($row->created_at)) : 'N/A';
                 }),
             Column::make('Quantité achetée', 'id')
                 ->format(function ($value, $column, $row) {
