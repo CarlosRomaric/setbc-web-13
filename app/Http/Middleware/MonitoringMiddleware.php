@@ -218,6 +218,41 @@ class MonitoringMiddleware
             return MonitoringService::SYNC_SEALEDS;
         }
 
+        // Archive endpoints
+        if (str_contains($path, 'scelles-archive') || str_contains($path, 'sealeds-archive')) {
+            return MonitoringService::VIEW_SEALEDS_ARCHIVE;
+        }
+
+        if (str_contains($path, 'farmers-archive')) {
+            return MonitoringService::VIEW_FARMERS_ARCHIVE;
+        }
+
+        // User and system endpoints
+        if (str_contains($path, '/me') || str_ends_with($path, 'me')) {
+            return MonitoringService::VIEW_USER_PROFILE;
+        }
+
+        if (str_contains($path, 'balance')) {
+            return MonitoringService::VIEW_BALANCE;
+        }
+
+        if (str_contains($path, 'years')) {
+            return MonitoringService::VIEW_YEARS;
+        }
+
+        if (str_contains($path, 'certifications')) {
+            return MonitoringService::VIEW_CERTIFICATIONS;
+        }
+
+        // Device and depot endpoints
+        if (str_contains($path, 'simbox')) {
+            return MonitoringService::SIMBOX_OPERATION;
+        }
+
+        if (str_contains($path, 'depotvente/limite') || str_contains($path, 'depot/limite')) {
+            return MonitoringService::VIEW_DEPOT_LIMITE;
+        }
+
         if (str_contains($path, 'purchases') && $method === 'POST') {
             return MonitoringService::PURCHASE_ONLINE;
         }
