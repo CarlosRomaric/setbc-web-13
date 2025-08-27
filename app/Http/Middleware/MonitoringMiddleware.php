@@ -223,6 +223,10 @@ class MonitoringMiddleware
             return MonitoringService::VIEW_SEALEDS_SERIES_INFO;
         }
         
+        if (str_contains($path, 'scelles-series') || str_contains($path, 'sealeds-series')) {
+            return MonitoringService::VIEW_SEALEDS_SERIES;
+        }
+        
         if (str_contains($path, 'scelles-archive') || str_contains($path, 'sealeds-archive')) {
             return MonitoringService::VIEW_SEALEDS_ARCHIVE;
         }
@@ -257,6 +261,11 @@ class MonitoringMiddleware
             return MonitoringService::VIEW_DEPOT_LIMITE;
         }
 
+        // Purchase endpoints
+        if (str_contains($path, 'purchase-items')) {
+            return MonitoringService::VIEW_PURCHASE_ITEMS;
+        }
+        
         if (str_contains($path, 'purchases') && $method === 'POST') {
             return MonitoringService::PURCHASE_ONLINE;
         }
