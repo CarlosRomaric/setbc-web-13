@@ -66,6 +66,7 @@ class MonitoringService
         ?string $departement = null,
         ?string $agribusinessId = null
     ): ?MonitoringActivity {
+    ): ?MonitoringActivity {
         $user = $user ?: Auth::user();
 
         // Log to file for debugging
@@ -90,21 +91,8 @@ class MonitoringService
             self::PURCHASE_ONLINE,
             self::PURCHASE_OFFLINE,
             self::PURCHASE_SMS,
-            self::VIEW_PURCHASE_ITEMS,
             self::PENDING_PAYMENTS_VIEW,
             self::PENDING_PAYMENTS_PAID,
-            self::VIEW_SEALEDS_ARCHIVE,
-            self::VIEW_FARMERS_ARCHIVE,
-            self::VIEW_SEALEDS_SERIES_INFO,
-            self::VIEW_SEALEDS_SERIES,
-            self::VIEW_USER_PROFILE,
-            self::VIEW_BALANCE,
-            self::VIEW_YEARS,
-            self::VIEW_CERTIFICATIONS,
-            self::SIMBOX_OPERATION,
-            self::VIEW_DEPOT_LIMITE,
-            self::GENERIC_API_REQUEST,
-            self::GENERIC_WEB_REQUEST,
         ];
 
         if (!$user && !in_array($activityType, $allowWithoutUser)) {
@@ -116,6 +104,8 @@ class MonitoringService
             return null;
         }
 
+        $departement = $departement ?: ($user ? ($user->departement ?? null) : null);
+        $agribusinessId = $agribusinessId ?: ($user ? ($user->agribusiness_id ?? null) : null);
         $departement = $departement ?: ($user ? ($user->departement ?? null) : null);
         $agribusinessId = $agribusinessId ?: ($user ? ($user->agribusiness_id ?? null) : null);
 
