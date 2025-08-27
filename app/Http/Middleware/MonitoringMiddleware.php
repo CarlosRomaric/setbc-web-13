@@ -160,14 +160,20 @@ class MonitoringMiddleware
             'images',
             'fonts',
             '_debugbar',
+            'nova-api',
         ];
 
-        // Skip Nova routes
+        // Skip Nova routes by route name
         if ($routeName && str_starts_with($routeName, 'nova.')) {
             return true;
         }
 
-        // Skip asset paths
+        // Skip Nova API paths
+        if (str_contains($path, 'nova-api/')) {
+            return true;
+        }
+
+        // Skip asset paths and other excluded paths
         foreach ($skipPaths as $skipPath) {
             if (str_contains($path, $skipPath)) {
                 return true;
