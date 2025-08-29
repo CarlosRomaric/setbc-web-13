@@ -11,6 +11,8 @@ use App\Models\Rechargement;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Redis;
+use Setbc\CooperativeGroup\Services\CooperativeGroupService;
 
 class ExportExcelCooperative extends Command
 {
@@ -53,7 +55,11 @@ class ExportExcelCooperative extends Command
         $starting_date = $startDate ? $startDate . " 00:00:00" : "2024-10-01 00:00:00";
         $ending_date = $endDate ? $endDate . " 23:59:59" : "2026-09-30 23:59:59";
 
-        $agribusinesses = Agribusiness::all();
+        // Get cooperatives to exclude from "Cooperative Test de Panelys" group
+        $cooperativesToExclude = $this->getTestCooperativesToExclude();
+        
+        // Get all agribusinesses excluding the test cooperatives
+        $agribusinesses = Agribusiness::whereNotIn('id', $cooperativesToExclude)->get();
 
         // Define the CSV file path with date range
         $startFormatted = date('Y-m-d', strtotime($starting_date));
@@ -193,5 +199,38 @@ class ExportExcelCooperative extends Command
         });
 
         return 0;
+    }
+
+    /**
+     * Get cooperatives that belong to "Cooperative Test de Panelys" group
+     */
+    private function getTestCooperativesToExclude()
+    {
+        try {
+            $cooperativeGroupService = new CooperativeGroupService();
+            
+            // Get all groups
+            $groups = $cooperativeGroupService->getAllGroups();
+            
+            // Find the "Cooperative Test de Panelys" group
+            $testGroup = null;
+            foreach ($groups as $group) {
+                if ($group['name'] === 'Cooperative Test de Panelys') {
+                    $testGroup = $group;
+                    break;
+                }
+            }
+            
+            // Return the cooperative IDs if the group exists, otherwise empty array
+            if ($testGroup && isset($testGroup['cooperatives'])) {
+                $this->info('Excluding ' . count($testGroup['cooperatives']) . ' test cooperatives from export.');
+                return $testGroup['cooperatives'];
+            }
+            
+            return [];
+        } catch (\Exception $e) {
+            $this->warn('Could not retrieve test cooperatives group: ' . $e->getMessage());
+            return [];
+        }
     }
 }
