@@ -190,16 +190,12 @@ body {
     0%,
     100% {
         opacity: 1;
-        color: #dc2626;
     }
     50% {
         opacity: 0.3;
-        color: #ef4444;
     }
 }
 
-.blinking-danger {
+.blink {
     animation: blink 1.5s ease-in-out infinite;
-    font-size: 1.2rem;
-    display: inline-block;
 }
