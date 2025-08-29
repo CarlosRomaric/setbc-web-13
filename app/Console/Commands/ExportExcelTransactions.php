@@ -6,6 +6,8 @@ use Illuminate\Console\Command;
 use App\Models\Purchase;
 use Illuminate\Support\Facades\Mail;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Redis;
+use Setbc\CooperativeGroup\Services\CooperativeGroupService;
 
 class ExportExcelTransactions extends Command
 {
@@ -47,6 +49,9 @@ class ExportExcelTransactions extends Command
         $starting_date = $startDate ? $startDate . " 00:00:00" : "2024-10-01 00:00:00";
         $ending_date = $endDate ? $endDate . " 23:59:59" : "2026-09-30 23:59:59";
 
+        // Get cooperatives to exclude from "Cooperative Test de Panelys" group
+        $cooperativesToExclude = $this->getTestCooperativesToExclude();
+
         // Define the CSV file path with date range
         $startFormatted = date('Y-m-d', strtotime($starting_date));
         $endFormatted = date('Y-m-d', strtotime($ending_date));
@@ -73,16 +78,25 @@ class ExportExcelTransactions extends Command
             'DR'
         ]);
 
+        // Build the base query excluding test cooperatives
+        $purchaseQuery = Purchase::with('farmer', 'purchaseItems', 'user', 'user.agribusiness')
+            ->where('created_at', '>=', $starting_date)
+            ->where('created_at', '<', $ending_date);
+        
+        // Exclude purchases from test cooperatives
+        if (!empty($cooperativesToExclude)) {
+            $purchaseQuery->whereHas('user', function ($query) use ($cooperativesToExclude) {
+                $query->whereNotIn('agribusiness_id', $cooperativesToExclude);
+            });
+        }
+
         // Count total purchases for the progress bar
-        $totalPurchases = Purchase::where('created_at', '>=', $starting_date)->where('created_at', '<', $ending_date)->count();
+        $totalPurchases = $purchaseQuery->count();
         $bar = $this->output->createProgressBar($totalPurchases);
         $bar->start();
 
         // Process purchases in chunks
-        Purchase::with('farmer', 'purchaseItems', 'user', 'user.agribusiness')
-            ->where('created_at', '>=', $starting_date)
-            ->where('created_at', '<', $ending_date)
-            ->chunk(1000, function ($purchases) use ($file, $bar) {
+        $purchaseQuery->chunk(1000, function ($purchases) use ($file, $bar) {
                 foreach ($purchases as $purchase) {
                     $obj = [];
                     $obj['code'] = (!is_null($purchase->farmer->matricule_fixed) && strpos($purchase->farmer->matricule, '15') === 0) ? $purchase->farmer->matricule_fixed : $purchase->farmer->identifier;
@@ -126,5 +140,38 @@ class ExportExcelTransactions extends Command
         });
 
         return 0;
+    }
+
+    /**
+     * Get cooperatives that belong to "Cooperative Test de Panelys" group
+     */
+    private function getTestCooperativesToExclude()
+    {
+        try {
+            $cooperativeGroupService = new CooperativeGroupService();
+            
+            // Get all groups
+            $groups = $cooperativeGroupService->getAllGroups();
+            
+            // Find the "Cooperative Test de Panelys" group
+            $testGroup = null;
+            foreach ($groups as $group) {
+                if ($group['name'] === 'Cooperative Test de Panelys') {
+                    $testGroup = $group;
+                    break;
+                }
+            }
+            
+            // Return the cooperative IDs if the group exists, otherwise empty array
+            if ($testGroup && isset($testGroup['cooperatives'])) {
+                $this->info('Excluding ' . count($testGroup['cooperatives']) . ' test cooperatives from export.');
+                return $testGroup['cooperatives'];
+            }
+            
+            return [];
+        } catch (\Exception $e) {
+            $this->warn('Could not retrieve test cooperatives group: ' . $e->getMessage());
+            return [];
+        }
     }
 }
