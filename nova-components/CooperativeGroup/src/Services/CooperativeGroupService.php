@@ -7,6 +7,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use App\Models\Agribusiness;
 use App\Models\Purchase;
+use App\Models\PaiementFailed;
+use App\Models\Depotvente;
+use App\Models\Farmer;
 use Carbon\Carbon;
 
 class CooperativeGroupService
@@ -197,6 +200,9 @@ class CooperativeGroupService
             'count' => count($cooperativesWithPurchases)
         ]);
         
+        // Calculate additional metrics
+        $additionalMetrics = $this->calculateAdditionalMetrics($cooperativeIds, $fromDate, $toDate);
+        
         $analytics = [
             'total_purchases_cash' => $purchases->sum('cash_amount'),
             'total_purchases_count' => $purchases->count(),
@@ -206,6 +212,11 @@ class CooperativeGroupService
                 'from' => $purchases->min('created_at'),
                 'to' => $purchases->max('created_at'),
             ],
+            // New metrics
+            'impacted_farmers' => $additionalMetrics['impacted_farmers'],
+            'sum_payment_on_push' => $additionalMetrics['sum_payment_on_push'],
+            'sum_failed_payments' => $additionalMetrics['sum_failed_payments'],
+            'sum_depot_vente_payment' => $additionalMetrics['sum_depot_vente_payment'],
         ];
 
         Log::info('CooperativeGroup Analytics Result', [
@@ -285,5 +296,72 @@ class CooperativeGroupService
         ]);
         
         return $total;
+    }
+
+    /**
+     * Calculate additional metrics for cooperative group analytics
+     */
+    private function calculateAdditionalMetrics(array $cooperativeIds, ?string $fromDate = null, ?string $toDate = null): array
+    {
+        $dateQuery = function ($query) use ($fromDate, $toDate) {
+            if ($fromDate) {
+                $query->whereDate('created_at', '>=', $fromDate);
+            }
+            if ($toDate) {
+                $query->whereDate('created_at', '<=', $toDate);
+            }
+        };
+
+        // 1. Impacted Farmers - Get unique farmers from purchases
+        $impactedFarmersQuery = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
+            ->whereIn('users.agribusiness_id', $cooperativeIds)
+            ->where(function ($query) use ($dateQuery) {
+                $dateQuery($query);
+            });
+        
+        $impactedFarmers = $impactedFarmersQuery->distinct('purchases.farmer_id')->count('purchases.farmer_id');
+
+        // 2. Sum Payment on Push - Total amount_push from purchases
+        $sumPaymentOnPushQuery = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
+            ->whereIn('users.agribusiness_id', $cooperativeIds)
+            ->where(function ($query) use ($dateQuery) {
+                $dateQuery($query);
+            });
+        
+        $sumPaymentOnPush = $sumPaymentOnPushQuery->sum('purchases.amount_push') ?: 0;
+
+        // 3. Sum of Failed Payments - Total amount from paiement_failed table
+        $sumFailedPaymentsQuery = PaiementFailed::join('users', 'paiement_failed.user_id', '=', 'users.id')
+            ->whereIn('users.agribusiness_id', $cooperativeIds)
+            ->where('paiement_failed.status', 'IMPAYE')
+            ->where(function ($query) use ($dateQuery) {
+                $dateQuery($query);
+            });
+        
+        $sumFailedPayments = $sumFailedPaymentsQuery->sum('paiement_failed.amount') ?: 0;
+
+        // 4. Sum of depot vente payment - Total purchase amounts from depot vente
+        $sumDepotVentePaymentQuery = Depotvente::join('purchases', 'depotventes.purchase_id', '=', 'purchases.id')
+            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->whereIn('depotventes.agribusiness_id', $cooperativeIds)
+            ->where(function ($query) use ($dateQuery) {
+                $dateQuery($query);
+            });
+        
+        $sumDepotVentePayment = $sumDepotVentePaymentQuery->sum('purchase_items.amount') ?: 0;
+
+        Log::info('CooperativeGroup Additional Metrics', [
+            'impacted_farmers' => $impactedFarmers,
+            'sum_payment_on_push' => $sumPaymentOnPush,
+            'sum_failed_payments' => $sumFailedPayments,
+            'sum_depot_vente_payment' => $sumDepotVentePayment,
+        ]);
+
+        return [
+            'impacted_farmers' => $impactedFarmers,
+            'sum_payment_on_push' => $sumPaymentOnPush,
+            'sum_failed_payments' => $sumFailedPayments,
+            'sum_depot_vente_payment' => $sumDepotVentePayment,
+        ];
     }
 }
