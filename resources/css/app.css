@@ -188,3 +188,21 @@ body {
 .tabs-custom:focus {
     @apply outline-none ring-2 ring-green-500;
 }
+
+/* Blinking danger indicator for payments exceeding 6 months */
+@keyframes blink {
+    0%, 100% {
+        opacity: 1;
+        color: #dc2626;
+    }
+    50% {
+        opacity: 0.3;
+        color: #ef4444;
+    }
+}
+
+.blinking-danger {
+    animation: blink 1.5s ease-in-out infinite;
+    font-size: 1.2rem;
+    display: inline-block;
+}

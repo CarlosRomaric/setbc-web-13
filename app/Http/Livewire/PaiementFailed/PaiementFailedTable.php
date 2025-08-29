@@ -142,8 +142,18 @@ class PaiementFailedTable extends DataTableComponent
                 return [
                     Column::make('Date')
                         ->format(function ($value, $column, $row) {
-                            return date('d-m-Y H:i:s', strtotime($row->created_at));
-                        }),
+                            $date = date('d-m-Y H:i:s', strtotime($row->created_at));
+                            $sixMonthsAgo = Carbon::now()->subMonths(6);
+                            $paymentDate = Carbon::parse($row->created_at);
+                            
+                            if ($paymentDate->lt($sixMonthsAgo)) {
+                                return '<div class="flex items-center gap-2">
+                                    <span class="blinking-danger">⚠️</span>
+                                    <span>' . $date . '</span>
+                                </div>';
+                            }
+                            return $date;
+                        })->html(),
                     Column::make('Reference', 'reference'),
                     Column::make('Mode de paiement')
                         ->format(function ($value, $column, $row) {
@@ -201,8 +211,18 @@ class PaiementFailedTable extends DataTableComponent
                 return [
                     Column::make('Date')
                         ->format(function ($value, $column, $row) {
-                            return date('d-m-Y H:i:s', strtotime($row->created_at));
-                        }),
+                            $date = date('d-m-Y H:i:s', strtotime($row->created_at));
+                            $sixMonthsAgo = Carbon::now()->subMonths(6);
+                            $paymentDate = Carbon::parse($row->created_at);
+                            
+                            if ($paymentDate->lt($sixMonthsAgo)) {
+                                return '<div class="flex items-center gap-2">
+                                    <span class="blinking-danger">⚠️</span>
+                                    <span>' . $date . '</span>
+                                </div>';
+                            }
+                            return $date;
+                        })->html(),
                     Column::make('Reference', 'reference'),
                     Column::make('Mode de paiement', 'type')
                         ->format(function ($value, $column, $row) {
