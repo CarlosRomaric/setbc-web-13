@@ -305,10 +305,10 @@ class CooperativeGroupService
     {
         $dateQuery = function ($query) use ($fromDate, $toDate) {
             if ($fromDate) {
-                $query->whereDate('created_at', '>=', $fromDate);
+                $query->whereDate('purchases.created_at', '>=', $fromDate);
             }
             if ($toDate) {
-                $query->whereDate('created_at', '<=', $toDate);
+                $query->whereDate('purchases.created_at', '<=', $toDate);
             }
         };
 
@@ -333,20 +333,28 @@ class CooperativeGroupService
         // 3. Sum of Failed Payments - Total amount from paiement_failed table
         $sumFailedPaymentsQuery = PaiementFailed::join('users', 'paiement_failed.user_id', '=', 'users.id')
             ->whereIn('users.agribusiness_id', $cooperativeIds)
-            ->where('paiement_failed.status', 'IMPAYE')
-            ->where(function ($query) use ($dateQuery) {
-                $dateQuery($query);
-            });
+            ->where('paiement_failed.status', 'IMPAYE');
+        
+        if ($fromDate) {
+            $sumFailedPaymentsQuery->whereDate('paiement_failed.created_at', '>=', $fromDate);
+        }
+        if ($toDate) {
+            $sumFailedPaymentsQuery->whereDate('paiement_failed.created_at', '<=', $toDate);
+        }
         
         $sumFailedPayments = $sumFailedPaymentsQuery->sum('paiement_failed.amount') ?: 0;
 
         // 4. Sum of depot vente payment - Total purchase amounts from depot vente
         $sumDepotVentePaymentQuery = Depotvente::join('purchases', 'depotventes.purchase_id', '=', 'purchases.id')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->whereIn('depotventes.agribusiness_id', $cooperativeIds)
-            ->where(function ($query) use ($dateQuery) {
-                $dateQuery($query);
-            });
+            ->whereIn('depotventes.agribusiness_id', $cooperativeIds);
+        
+        if ($fromDate) {
+            $sumDepotVentePaymentQuery->whereDate('depotventes.created_at', '>=', $fromDate);
+        }
+        if ($toDate) {
+            $sumDepotVentePaymentQuery->whereDate('depotventes.created_at', '<=', $toDate);
+        }
         
         $sumDepotVentePayment = $sumDepotVentePaymentQuery->sum('purchase_items.amount') ?: 0;
 
