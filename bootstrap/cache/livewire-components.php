@@ -61,6 +61,7 @@
   'depot-vente.depot-vente-excel' => 'App\\Http\\Livewire\\DepotVente\\DepotVenteExcel',
   'depot-vente.depotvente-table' => 'App\\Http\\Livewire\\DepotVente\\DepotventeTable',
   'depot-vente.paiement-depot-vente' => 'App\\Http\\Livewire\\DepotVente\\PaiementDepotVente',
+  'farmer-impacted.farmer-impacted-excel' => 'App\\Http\\Livewire\\FarmerImpacted\\FarmerImpactedExcel',
   'farmer-impacted.farmer-impacted-table' => 'App\\Http\\Livewire\\FarmerImpacted\\FarmerImpactedTable',
   'farmer-ko.create' => 'App\\Http\\Livewire\\FarmerKo\\Create',
   'farmer-ko.edit' => 'App\\Http\\Livewire\\FarmerKo\\Edit',

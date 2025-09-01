@@ -21,6 +21,11 @@ class FarmerImpactedTable extends DataTableComponent
 
     protected $listeners = ['refreshList' => 'query'];
 
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+
+    ];
+
     public function filters(): array
     {
         return [
@@ -29,6 +34,14 @@ class FarmerImpactedTable extends DataTableComponent
             'end_date' => Filter::make('Date de fin')
                 ->date([])
         ];
+    }
+
+    public function exportSelected()
+    {
+
+        $userId = auth()->user()->id;
+
+        $this->emit('openModal', 'farmer-impacted.farmer-impacted-excel', ['userId' => $userId, 'yearId' => $this->year->id]);
     }
 
     public function columns(): array
@@ -121,11 +134,11 @@ class FarmerImpactedTable extends DataTableComponent
                     ->sortable(),
 
 
-                // Column::make('Cooperative',)
-                //     ->format(function ($value, $column, $row) {
+                Column::make('Cooperative',)
+                    ->format(function ($value, $column, $row) {
 
-                //         return $row->agribusiness->name;
-                //     }),
+                        return $row->agribusiness->name ?? 'N/A';
+                    }),
 
                 Column::make('Actions', 'id')
                     ->format(function ($value, $column, $row) {
@@ -189,6 +202,7 @@ class FarmerImpactedTable extends DataTableComponent
 
     public function query()
     {
+        $user = auth()->user();
         $this->year = (new GetSelectedYear())->run();
         $year = Year::find($this->year->id);
 
@@ -201,23 +215,35 @@ class FarmerImpactedTable extends DataTableComponent
             ->distinct();
 
         $baseQuery = Farmer::query()
+            ->with(['agribusiness'])
             ->leftJoin('delegations', 'farmers.delegation', '=', 'delegations.delegation_name')
             ->whereIn('farmers.id', $farmerSubquery)
             ->select([
                 'farmers.*',
                 'delegations.delegation_name as delegation_name'
-            ])
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->where(function ($q) use ($search) {
-                    $q->where('farmers.identifier', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.phone', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                        ->orWhere('delegations.delegation_name', 'like', '%' . $search . '%');
-                });
-            });
+            ]);
 
-        return $baseQuery;
+        if ($user->type == "DELEGATION") {
+            $baseQuery->whereHas('agribusiness', function ($query) use ($user) {
+                $query->where('delegation_id', $user->delegation_id);
+            });
+        } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+            $baseQuery->where('agribusiness_id', $user->agribusiness_id);
+        }
+
+        return $baseQuery->when($this->getFilter('search'), function ($query, $search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('farmers.identifier', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                    ->orWhere('delegations.delegation_name', 'like', '%' . $search . '%');
+            })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('farmers.created_at', '>=', $startDate);
+            })->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('farmers.created_at', '<=', $endDate);
+            });
+        });
     }
 }
