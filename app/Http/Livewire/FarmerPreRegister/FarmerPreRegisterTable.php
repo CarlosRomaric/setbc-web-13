@@ -206,67 +206,6 @@ class FarmerPreRegisterTable extends DataTableComponent
     }
 
 
-    /*
-    public function query(): Builder
-    {
-        $baseQuery = Farmer::where('kyc', '=', '-2')
-            ->with(['agribusiness', 'purchases.user', 'syncUsers'])
-            ->select('farmers.*')
-            // Jointure pour la recherche sur le nom de l'utilisateur
-            ->leftJoin('farmer_syncs', 'farmers.id', '=', 'farmer_syncs.farmer_id')
-            ->leftJoin('users', 'farmer_syncs.user_id', '=', 'users.id');
-
-        // Filtres par type d'utilisateur
-        if (auth()->user()->type == "DELEGATION") {
-            $baseQuery->whereHas('purchases.user.agribusiness', function ($query) {
-                $query->where('delegation_id', auth()->user()->delegation_id);
-            });
-        } elseif (auth()->user()->isAdmin()) {
-            $users_id = User::where('type', 'DELEGUE')->pluck('id');
-            $baseQuery->whereHas('purchases.user', function ($query) use ($users_id) {
-                $query->whereIn('id', $users_id);
-            });
-        } elseif (!auth()->user()->isDeveloper()) {
-            $agribusinessId = auth()->user()->agribusiness_id;
-            $baseQuery->whereHas('purchases.user', function ($query) use ($agribusinessId) {
-                $query->where('agribusiness_id', $agribusinessId);
-            });
-        }
-
-        // Gestion de la recherche
-        return $baseQuery->when($this->getFilter('search'), function ($query, $search) {
-            $query->where(function ($q) use ($search) {
-                // Recherche sur les champs du farmer
-                $q->where('farmers.identifier', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.other_phone', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.civility', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                    // Recherche sur le nom de l'utilisateur qui a synchronisé
-                    ->orWhere(function ($q) use ($search) {
-                        $q->where('users.firstname', 'like', '%' . $search . '%')
-                            ->orWhere('users.lastname', 'like', '%' . $search . '%')
-                            ->orWhereRaw("CONCAT(users.firstname, ' ', users.lastname) like ?", ['%' . $search . '%']);
-                    })
-                    // Recherche sur le nom de l'agribusiness
-                    ->orWhereHas('agribusiness', function ($q) use ($search) {
-                        $q->where('name', 'like', '%' . $search . '%');
-                    });
-            });
-        })
-            ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('farmers.created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('farmers.created_at', '<=', $endDate);
-            })
-            // Éviter les doublons dus aux jointures
-            ->groupBy('farmers.id');
-    }
-    */
-
     public function query(): Builder
     {
         $user = auth()->user();
@@ -330,98 +269,11 @@ class FarmerPreRegisterTable extends DataTableComponent
                     }
                 });
             });
+        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('farmers.created_at', '>=', $startDate);
         })
-            ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('farmers.created_at', '>=', $startDate);
-            })
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('farmers.created_at', '<=', $endDate);
             });
     }
-
-
-
-
-    /*
-    public function query(): Builder
-    {
-        $baseQuery = Farmer::query()
-            // Solution universelle pour la comparaison kyc = -2 avec gestion des NULL
-            ->where(function ($query) {
-                if (config('database.default') === 'sqlsrv') {
-                    // Syntaxe SQL Server
-                    $query->whereRaw('TRY_CONVERT(INT, kyc) = ?', [-2])
-                        ->orWhereNull('kyc');
-                } else {
-                    // Syntaxe MySQL
-                    $query->where('kyc', -2)
-                        ->orWhereNull('kyc');
-                }
-            })
-            // Chargement optimisé des relations (compatible les deux SGBD)
-            ->with([
-                'agribusiness:id,name',
-                'purchases.user:id,firstname,lastname,agribusiness_id,delegation_id',
-                'syncUsers:id,firstname,lastname'
-            ])
-            ->select('farmers.*');
-
-        // Filtres par type d'utilisateur (compatible les deux SGBD)
-        $userType = auth()->user()->type;
-        if ($userType === "DELEGATION") {
-            $baseQuery->whereHas('purchases.user.agribusiness', function ($query) {
-                $query->where('delegation_id', auth()->user()->delegation_id);
-            });
-        } elseif (auth()->user()->isAdmin()) {
-            $users_id = User::where('type', 'DELEGUE')->pluck('id');
-            $baseQuery->whereHas('purchases.user', function ($query) use ($users_id) {
-                $query->whereIn('id', $users_id);
-            });
-        } elseif (!auth()->user()->isDeveloper()) {
-            $baseQuery->whereHas('purchases.user', function ($query) {
-                $query->where('agribusiness_id', auth()->user()->agribusiness_id);
-            });
-        }
-
-        // Gestion de la recherche multi-SGBD
-        return $baseQuery->when($this->getFilter('search'), function ($query, $search) {
-            $query->where(function ($q) use ($search) {
-                $q->where('farmers.identifier', 'like', "%{$search}%")
-                    ->orWhere('farmers.phone', 'like', "%{$search}%")
-                    ->orWhere('farmers.other_phone', 'like', "%{$search}%")
-                    ->orWhere('farmers.civility', 'like', "%{$search}%")
-                    ->orWhere('farmers.firstname', 'like', "%{$search}%")
-                    ->orWhere('farmers.lastname', 'like', "%{$search}%")
-                    ->orWhere('farmers.residence', 'like', "%{$search}%")
-                    ->orWhereHas('syncUsers', function ($q) use ($search) {
-                        if (config('database.default') === 'sqlsrv') {
-                            $q->where('firstname', 'like', "%{$search}%")
-                                ->orWhere('lastname', 'like', "%{$search}%")
-                                ->orWhereRaw("firstname + ' ' + lastname LIKE ?", ["%{$search}%"]);
-                        } else {
-                            $q->where('firstname', 'like', "%{$search}%")
-                                ->orWhere('lastname', 'like', "%{$search}%")
-                                ->orWhereRaw("CONCAT(firstname, ' ', lastname) LIKE ?", ["%{$search}%"]);
-                        }
-                    })
-                    ->orWhereHas('agribusiness', function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%");
-                    });
-            });
-        })
-            ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('farmers.created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('farmers.created_at', '<=', $endDate);
-            })
-            // Solution multi-SGBD pour éviter les doublons
-            ->when(config('database.default') === 'sqlsrv', function ($query) {
-                $query->groupBy('farmers.id');
-            }, function ($query) {
-                $query->distinct();
-            });
-    }
-
-    */
 }

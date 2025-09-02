@@ -145,7 +145,7 @@ class PaiementFailedTable extends DataTableComponent
                             $date = date('d-m-Y H:i:s', strtotime($row->created_at));
                             $sixMonthsAgo = Carbon::now()->subMonths(6);
                             $paymentDate = Carbon::parse($row->created_at);
-                            
+
                             if ($paymentDate->lt($sixMonthsAgo)) {
                                 return view('backend.paiement-failed.date-with-warning', compact('date'));
                             }
@@ -199,7 +199,8 @@ class PaiementFailedTable extends DataTableComponent
                             $nameTwo = "Consulter";
                             $purchaseId = Purchase::where('reference', $row->reference)->value('id') ?? '';
                             $linkTwo = (!empty($purchaseId)) ? route('backend.purchases.show', $purchaseId) : "";
-                            return view('backend.paiement-failed.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                            $nameFour = "Reclamation";
+                            return view('backend.paiement-failed.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameFour', 'row'));
                         })
                 ];
                 break;
@@ -211,7 +212,7 @@ class PaiementFailedTable extends DataTableComponent
                             $date = date('d-m-Y H:i:s', strtotime($row->created_at));
                             $sixMonthsAgo = Carbon::now()->subMonths(6);
                             $paymentDate = Carbon::parse($row->created_at);
-                            
+
                             if ($paymentDate->lt($sixMonthsAgo)) {
                                 return view('backend.paiement-failed.date-with-warning', compact('date'));
                             }
@@ -265,7 +266,8 @@ class PaiementFailedTable extends DataTableComponent
                             $nameTwo = "Consulter";
                             $purchaseId = Purchase::where('reference', $row->reference)->first()->id;
                             $linkTwo = route('backend.purchases.show', $purchaseId);
-                            return view('backend.paiement-failed.actions', compact('nameTwo', 'linkTwo', 'row'));
+                            $nameFour = "Reclamation";
+                            return view('backend.paiement-failed.actions', compact('nameTwo', 'linkTwo', 'nameFour',  'row'));
                         })
                 ];
                 break;
