@@ -44,14 +44,28 @@ class CreateFarmersZipByDepartment extends Command
         $departmentDr = $department->delegation_id;
         $departments = Departement::where('delegation_id', $departmentDr)->pluck('name')->toArray();
 
-        $farmers = Farmer::whereHas('departementRelation', function ($query) use ($departments) {
-            $query->whereIn('name', $departments);
-        })->get();
-
         $dr = Delegation::where('identifier', $departmentDr)->get()->first();
         $delegationName = $dr->delegation_name;
-        (new CreateZipFileFromQuery())->run($farmers, $delegationName, "zip-files/farmers");
-        $this->info("Farmers of $delegationName zipped file was created successfully.");
+        
+        $allFarmers = [];
+        $chunkSize = 1000; // Process 1000 farmers at a time
+        $totalProcessed = 0;
+        
+        // Process farmers in chunks to avoid memory issues
+        Farmer::whereHas('departementRelation', function ($query) use ($departments) {
+            $query->whereIn('name', $departments);
+        })->chunk($chunkSize, function ($farmers) use (&$allFarmers, &$totalProcessed) {
+            foreach ($farmers as $farmer) {
+                $allFarmers[] = $farmer;
+                $totalProcessed++;
+            }
+            
+            $this->info("Processed {$totalProcessed} farmers...");
+        });
+        
+        // Use the existing CreateZipFileFromQuery action to create the zip
+        (new CreateZipFileFromQuery())->run($allFarmers, $delegationName, "zip-files/farmers");
+        $this->info("Farmers of {$delegationName} zipped file was created successfully. Total farmers: {$totalProcessed}");
     }
 
 }
