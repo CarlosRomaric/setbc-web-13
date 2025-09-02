@@ -20,9 +20,23 @@ class PreventSameRequest
      */
     public function handle(Request $request, Closure $next)
     {
-        // Check for optional hash parameter first
-        if ($request->has('hash')) {
-            $hash = $request->input('hash');
+        // Check for hash - either directly or extracted from date field
+        $hash = $request->input('hash');
+        
+        // If hash is empty, check date field for hash value
+        if (empty($hash)) {
+            // Check date field for | or # separator
+            $dateField = $request->input('sms.body.date');
+            if ($dateField && (strpos($dateField, '|') !== false || strpos($dateField, '#') !== false)) {
+                $parts = preg_split('/[|#]/', $dateField);
+                if (count($parts) > 1) {
+                    $hash = $parts[1];
+                }
+            }
+        }
+        
+        // Process hash if found
+        if (!empty($hash)) {
             $hashKey = 'hash:' . $hash;
             
             if (Redis::exists($hashKey)) {
