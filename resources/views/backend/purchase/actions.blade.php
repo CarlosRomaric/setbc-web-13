@@ -17,6 +17,7 @@
             <span class="inline-block px-4 py-2 mx-1 font-semibold text-gray-800 bg-white border border-gray-400 rounded shadow outline-none btn-green hover:bg-gray-100 focus:shadow-outline">{{ $nameFour }} <i class='fa fa-print' ></i></span>
         </a>
     @endif
+
     @if(isset($nameOne) && !empty($nameOne))
         @if($nameOne !== "Modifier")
             <a href="{{ isset($linkOne) ? $linkOne : ''}}" class="flex items-center mx-1 my-2 text-center">

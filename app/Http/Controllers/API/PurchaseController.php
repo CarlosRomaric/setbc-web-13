@@ -286,6 +286,7 @@ class PurchaseController extends Controller
             $purchase = Purchase::find($purchase->id);
             $purchase->reference = $reference;
             $purchase->status = 'PAYE';
+            $purchase->date_paiement = Carbon::now()->format('Ymd H:0:0');
             $purchase->updated_at = Carbon::now()->format('Ymd H:0:0');
             $purchase->save();
 

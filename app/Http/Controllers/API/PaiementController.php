@@ -107,7 +107,8 @@ class PaiementController extends Controller
                     'reference' => $reference,
                     'status' => 'PAYE',
                     'amount_push' => $amount,
-                    'cash_amount' => $cash
+                    'cash_amount' => $cash,
+                    'date_paiement' => Carbon::now()->format('Ymd H:0:0')
                 ]);
 
                 // Update the associated PurchaseSms record if the payment type is OFFLINE

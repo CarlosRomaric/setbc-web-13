@@ -136,7 +136,7 @@ class PurchaseTable extends DataTableComponent
                 }),
             Column::make('Date de paiement', 'created_at')
                 ->format(function ($value, $column, $row) {
-                    return date('d-m-Y', strtotime($row->created_at));
+                    return (!empty($row->date_paiement)) ? date('d-m-Y', strtotime($row->created_at)) : 'N/A';
                 }),
             Column::make('Quantité achetée (Kg)', 'id')
                 ->format(function ($value, $column, $row) {
