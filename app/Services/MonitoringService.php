@@ -49,6 +49,7 @@ class MonitoringService
     // Device and depot endpoints
     const SIMBOX_OPERATION = 'SIMBOX_OPERATION';
     const VIEW_DEPOT_LIMITE = 'VIEW_DEPOT_LIMITE';
+    const DEVICE_INFO_UPDATE = 'DEVICE_INFO_UPDATE';
 
     protected $request;
 
@@ -103,6 +104,7 @@ class MonitoringService
             self::VIEW_CERTIFICATIONS,
             self::SIMBOX_OPERATION,
             self::VIEW_DEPOT_LIMITE,
+            self::DEVICE_INFO_UPDATE,
             self::GENERIC_API_REQUEST,
             self::GENERIC_WEB_REQUEST,
         ];
