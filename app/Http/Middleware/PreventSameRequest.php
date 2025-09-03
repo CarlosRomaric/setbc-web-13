@@ -42,7 +42,7 @@ class PreventSameRequest
             if (Redis::exists($hashKey)) {
                 return response()->json(['error' => 'Duplicate request hash'], 429);
             } else {
-                Redis::set($hashKey, 'processed', 'EX', 43200);
+                Redis::set($hashKey, 'processed');
             }
         }
 

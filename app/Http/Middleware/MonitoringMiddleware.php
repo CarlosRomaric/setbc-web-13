@@ -274,6 +274,10 @@ class MonitoringMiddleware
         }
 
         // Device and depot endpoints
+        if (str_contains($path, 'device-info') && $method === 'POST') {
+            return MonitoringService::DEVICE_INFO_UPDATE;
+        }
+        
         if (str_contains($path, 'simbox')) {
             return MonitoringService::SIMBOX_OPERATION;
         }
