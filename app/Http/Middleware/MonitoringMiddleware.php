@@ -186,8 +186,13 @@ class MonitoringMiddleware
             return true;
         }
 
-        // Skip admin resources paths
+        // Skip admin paths
         if (str_contains($path, 'admin/resources')) {
+            return true;
+        }
+        
+        // Skip admin login
+        if (str_contains($path, 'admin/login')) {
             return true;
         }
 
