@@ -162,7 +162,19 @@ class MonitoringMiddleware
             'fonts',
             '_debugbar',
             'nova-api',
+            'telescope',
+            'telescope-api',
         ];
+
+        // Skip Telescope routes by route name
+        if ($routeName && str_starts_with($routeName, 'telescope.')) {
+            return true;
+        }
+
+        // Skip Telescope paths
+        if (str_contains($path, 'telescope/') || str_starts_with($path, 'telescope')) {
+            return true;
+        }
 
         // Skip Nova routes by route name
         if ($routeName && str_starts_with($routeName, 'nova.')) {
@@ -176,6 +188,11 @@ class MonitoringMiddleware
 
         // Skip admin resources paths
         if (str_contains($path, 'admin/resources')) {
+            return true;
+        }
+
+        // Skip Horizon paths
+        if (str_contains($path, 'horizon/') || str_starts_with($path, 'horizon')) {
             return true;
         }
 
@@ -264,6 +281,10 @@ class MonitoringMiddleware
         // Purchase endpoints
         if (str_contains($path, 'purchase-items')) {
             return MonitoringService::VIEW_PURCHASE_ITEMS;
+        }
+        
+        if (str_contains($path, 'purchase/store') && $method === 'POST') {
+            return MonitoringService::PURCHASE_ONLINE;
         }
         
         if (str_contains($path, 'purchases') && $method === 'POST') {
