@@ -85,7 +85,7 @@ class CooperativeGroupService
 
         // Validate cooperatives exist
         $validCooperatives = Agribusiness::whereIn('id', $cooperativeIds)->pluck('id')->toArray();
-        
+
         // Merge with existing cooperatives (avoid duplicates)
         $existingCooperatives = $group['cooperatives'] ?? [];
         $group['cooperatives'] = array_unique(array_merge($existingCooperatives, $validCooperatives));
@@ -163,13 +163,13 @@ class CooperativeGroupService
             'cooperative_ids' => $cooperativeIds,
             'count' => count($cooperativeIds)
         ]);
-        
+
         // Get purchases for all cooperatives in the group by joining with users table
         $query = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
             ->whereIn('users.agribusiness_id', $cooperativeIds)
             ->where('purchases.cash_amount', '>', 0)
             ->select('purchases.*', 'users.agribusiness_id');
-        
+
         // Apply date filters if provided
         if ($fromDate) {
             Log::info('Applying from_date filter', ['from_date' => $fromDate]);
@@ -179,13 +179,13 @@ class CooperativeGroupService
             Log::info('Applying to_date filter', ['to_date' => $toDate]);
             $query->whereDate('purchases.created_at', '<=', $toDate);
         }
-        
+
         // Log the SQL query
         Log::info('CooperativeGroup Analytics SQL Query', [
             'sql' => $query->toSql(),
             'bindings' => $query->getBindings()
         ]);
-        
+
         $purchases = $query->get();
         Log::info('CooperativeGroup Analytics - Purchases found', [
             'count' => $purchases->count(),
@@ -194,15 +194,15 @@ class CooperativeGroupService
 
         // Get unique agribusiness IDs from the purchases (cooperatives that actually have purchases)
         $cooperativesWithPurchases = $purchases->pluck('agribusiness_id')->unique()->values()->toArray();
-        
+
         Log::info('CooperativeGroup Analytics - Cooperatives with purchases', [
             'cooperatives_with_purchases' => $cooperativesWithPurchases,
             'count' => count($cooperativesWithPurchases)
         ]);
-        
+
         // Calculate additional metrics
         $additionalMetrics = $this->calculateAdditionalMetrics($cooperativeIds, $fromDate, $toDate);
-        
+
         $analytics = [
             'total_purchases_cash' => $purchases->sum('cash_amount'),
             'total_purchases_count' => $purchases->count(),
@@ -266,12 +266,12 @@ class CooperativeGroupService
             'cooperative_ids' => $cooperativeIds,
             'count' => count($cooperativeIds)
         ]);
-        
+
         // Build query for purchases paid in cash by joining with users table
         $query = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
             ->whereIn('users.agribusiness_id', $cooperativeIds)
             ->where('purchases.type_purchase', 'cash');
-        
+
         // Apply date filters if provided
         if ($fromDate) {
             Log::info('Cash Payments - Applying from_date filter', ['from_date' => $fromDate]);
@@ -281,20 +281,20 @@ class CooperativeGroupService
             Log::info('Cash Payments - Applying to_date filter', ['to_date' => $toDate]);
             $query->whereDate('purchases.created_at', '<=', $toDate);
         }
-        
+
         // Log the SQL query
         Log::info('CooperativeGroup Cash Payments SQL Query', [
             'sql' => $query->toSql(),
             'bindings' => $query->getBindings()
         ]);
-        
+
         // Sum the total amount
         $total = $query->sum('purchases.total_amount') ?: 0;
-        
+
         Log::info('CooperativeGroup Cash Payments Result', [
             'total_amount' => $total
         ]);
-        
+
         return $total;
     }
 
@@ -318,7 +318,7 @@ class CooperativeGroupService
             ->where(function ($query) use ($dateQuery) {
                 $dateQuery($query);
             });
-        
+
         $impactedFarmers = $impactedFarmersQuery->distinct('purchases.farmer_id')->count('purchases.farmer_id');
 
         // 2. Sum Payment on Push - Total amount_push from purchases
@@ -327,35 +327,35 @@ class CooperativeGroupService
             ->where(function ($query) use ($dateQuery) {
                 $dateQuery($query);
             });
-        
+
         $sumPaymentOnPush = $sumPaymentOnPushQuery->sum('purchases.amount_push') ?: 0;
 
         // 3. Sum of Failed Payments - Total amount from paiement_failed table
         $sumFailedPaymentsQuery = PaiementFailed::join('users', 'paiement_failed.user_id', '=', 'users.id')
             ->whereIn('users.agribusiness_id', $cooperativeIds)
             ->where('paiement_failed.status', 'IMPAYE');
-        
+
         if ($fromDate) {
             $sumFailedPaymentsQuery->whereDate('paiement_failed.created_at', '>=', $fromDate);
         }
         if ($toDate) {
             $sumFailedPaymentsQuery->whereDate('paiement_failed.created_at', '<=', $toDate);
         }
-        
+
         $sumFailedPayments = $sumFailedPaymentsQuery->sum('paiement_failed.amount') ?: 0;
 
         // 4. Sum of depot vente payment - Total purchase amounts from depot vente
         $sumDepotVentePaymentQuery = Depotvente::join('purchases', 'depotventes.purchase_id', '=', 'purchases.id')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->whereIn('depotventes.agribusiness_id', $cooperativeIds);
-        
+
         if ($fromDate) {
             $sumDepotVentePaymentQuery->whereDate('depotventes.created_at', '>=', $fromDate);
         }
         if ($toDate) {
             $sumDepotVentePaymentQuery->whereDate('depotventes.created_at', '<=', $toDate);
         }
-        
+
         $sumDepotVentePayment = $sumDepotVentePaymentQuery->sum('purchase_items.amount') ?: 0;
 
         Log::info('CooperativeGroup Additional Metrics', [

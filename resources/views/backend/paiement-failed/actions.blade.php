@@ -22,4 +22,14 @@
             </a>
         @endif
     @endif
+
+
+    @if(isset($nameFour) && !empty($nameFour))
+             <a href="#" class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'reclamation.reclamation-paiement-failed', {{ json_encode(['purchaseId' => $row->id]) }})">
+                <span class="bg-white btn-green hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 cursor-pointer outline-none focus:shadow-outline rounded shadow mx-1">
+                    {{ $nameFour }} <span class="fa fa-exclamation-circle"></span>
+                </span>
+            </a>
+    @endif
+
 </div>

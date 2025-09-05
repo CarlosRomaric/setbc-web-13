@@ -1,3 +1,3 @@
-<div class="text-md font-bold bg-red-600 text-gray-50 p-2 rounded-lg blink">
+<div class="p-2 font-bold bg-red-600 rounded-lg text-md text-gray-50 blink">
     {{ $date }}
 </div>

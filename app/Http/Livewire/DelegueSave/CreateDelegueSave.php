@@ -25,7 +25,7 @@ class CreateDelegueSave extends ModalComponent
             'delegue_save.reference' => [
                 'required',
                 'string',
-                'max:8',
+                'max:15',
                 function ($attribute, $value, $fail) {
 
                     $matriculeDelegate = User::where('reference', $value)
