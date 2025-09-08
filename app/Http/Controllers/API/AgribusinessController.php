@@ -116,6 +116,7 @@ class AgribusinessController extends Controller
 			$agribusiness->manager = $agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname;
 			$agribusiness->pos_id = $request->get('posId');
 			$agribusiness->status = 1;
+			$agribusiness->idSetbcCoop = Agribusiness::generateIdSetbcCoop();
 			$agribusiness->created_at = Carbon::now();
 			$agribusiness->updated_at = Carbon::now();
 			$agribusiness->save();
