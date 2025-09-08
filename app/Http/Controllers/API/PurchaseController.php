@@ -409,11 +409,11 @@ class PurchaseController extends Controller
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
         $checkPurchase = Purchase::where('reference_synchro', '=', $request->get('id'))->first();
         if (!is_null($checkPurchase)) {
-            //if the purchase does not have purchase items, then use the data from the request to update it
-            //create pruchase items from the request
-            //update purchase information from the rquestion
+            //if the purchase does not have purchase items, or if the purchase status is 'IMPAYE', then use the data from the request to update it
+            //create purchase items from the request
+            //update purchase information from the request
 
-            if ($checkPurchase->purchaseItems()->count() == 0) {
+            if ($checkPurchase->purchaseItems()->count() == 0 || $checkPurchase->status == 'IMPAYE') {
 
                 $quantity = 0;
                 $amount = 0;
@@ -554,7 +554,11 @@ class PurchaseController extends Controller
         $amountPush = (int) $request->get('amount_push');
 
         if ($amountPush == 0) {
-            Purchase::find($purchase->id)->update(['status' => 'PAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i')]);
+            Purchase::find($purchase->id)->update([
+                'status' => 'PAYE', 
+                'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
+                'updated_at' => Carbon::now()->format('Y-m-d H:i')
+            ]);
             return;
         }
 
@@ -564,6 +568,7 @@ class PurchaseController extends Controller
             if ($purchaseSms->reference_panelys && $purchaseSms->status == 'PAYE') {
                 Purchase::find($purchase->id)->update([
                     'status' => 'PAYE',
+                    'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
                     'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
 
                 ]);
@@ -577,7 +582,12 @@ class PurchaseController extends Controller
 
             if (is_array($result) && $result['success']) {
                 $reference = $result['data']['transactionId'];
-                Purchase::find($purchase->id)->update(['reference' => $reference, 'status' => 'PAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')]);
+                Purchase::find($purchase->id)->update([
+                    'reference' => $reference, 
+                    'status' => 'PAYE', 
+                    'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
+                    'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
+                ]);
 
                 $paiementFailed = PaiementFailed::where('reference', '=', $reference)->first();
                 if ($paiementFailed) {
