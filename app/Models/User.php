@@ -521,4 +521,21 @@ class User extends Authenticatable
             ->withPivot('action', 'synced_at')
             ->withTimestamps();
     }
+
+    /**
+     * Génère un ID de délégué au format base36 sur 2 caractères
+     *
+     * @return string
+     */
+    public static function generateIdSetbcDelegue()
+    {
+        // Compter le nombre de délégués existants
+        $count = self::where('type', 'DELEGUE')->count();
+        
+        // Convertir l'index suivant en base 36
+        $base36 = strtoupper(base_convert($count + 1, 10, 36));
+        
+        // Formater sur 2 caractères avec des 0 à gauche
+        return str_pad($base36, 2, '0', STR_PAD_LEFT);
+    }
 }

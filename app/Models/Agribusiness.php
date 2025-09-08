@@ -143,4 +143,21 @@ class Agribusiness extends Model
         return $this->hasMany(Reclamation::class);
     }
 
+    /**
+     * Génère un ID de coopérative au format base36 sur 3 caractères
+     *
+     * @return string
+     */
+    public static function generateIdSetbcCoop()
+    {
+        // Compter le nombre de coopératives existantes
+        $count = self::count();
+        
+        // Convertir l'index suivant en base 36
+        $base36 = strtoupper(base_convert($count + 1, 10, 36));
+        
+        // Formater sur 3 caractères avec des 0 à gauche
+        return str_pad($base36, 3, '0', STR_PAD_LEFT);
+    }
+
 }

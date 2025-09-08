@@ -124,6 +124,7 @@ class UserController extends Controller
         $user->first_activation = 1;
         $user->is_active = 1;
 	    $user->last_password_change_date = "2023-01-01 00:00:00";
+        $user->idSetbcDelegue = User::generateIdSetbcDelegue();
         $user->save();
          //le status 2 correspond au délégués qui on été validés par le BO de de PUSH
          $delegue_save->status = 2;
