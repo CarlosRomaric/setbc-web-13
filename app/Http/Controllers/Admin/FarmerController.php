@@ -164,4 +164,10 @@ class FarmerController extends Controller
     {
         return view('backend.farmer-pre-register.index');
     }
+
+
+    public function farmerImpacted()
+    {
+        return view('backend.farmer-impacted.index');
+    }
 }

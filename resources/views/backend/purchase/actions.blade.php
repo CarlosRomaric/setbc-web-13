@@ -17,6 +17,7 @@
             <span class="inline-block px-4 py-2 mx-1 font-semibold text-gray-800 bg-white border border-gray-400 rounded shadow outline-none btn-green hover:bg-gray-100 focus:shadow-outline">{{ $nameFour }} <i class='fa fa-print' ></i></span>
         </a>
     @endif
+
     @if(isset($nameOne) && !empty($nameOne))
         @if($nameOne !== "Modifier")
             <a href="{{ isset($linkOne) ? $linkOne : ''}}" class="flex items-center mx-1 my-2 text-center">
@@ -36,6 +37,14 @@
             <a class="flex items-center mx-1 my-2 text-center" onclick="Livewire.emit('openModal','year.purchase-print', {{ json_encode(['purchaseId' => $row->id]) }})">
                 <span class="px-4 py-2 mx-1 font-semibold text-gray-800 bg-white border border-gray-400 rounded shadow outline-none cursor-pointer btn-green hover:bg-gray-100 focus:shadow-outline">
                     {{ $nameFive }} <i class='fa fa-print' ></i>
+                </span>
+            </a>
+    @endif
+
+    @if(isset($nameSix) && !empty($nameSix))
+            <a class="flex items-center mx-1 my-2 text-center" onclick="Livewire.emit('openModal', 'reclamation.reclamation-component', {{ json_encode(['purchaseId' => $row->id]) }})">
+                <span class="px-4 py-2 mx-1 font-semibold text-gray-800 bg-white border border-gray-400 rounded shadow outline-none cursor-pointer btn-green hover:bg-gray-100 focus:shadow-outline">
+                    {{ $nameSix }} <i class='fa fa-exclamation-circle' ></i>
                 </span>
             </a>
     @endif

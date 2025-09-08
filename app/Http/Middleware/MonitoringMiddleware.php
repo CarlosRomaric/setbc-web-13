@@ -27,9 +27,9 @@ class MonitoringMiddleware
     public function handle(Request $request, Closure $next)
     {
         $startTime = microtime(true);
-        
+
         $response = $next($request);
-        
+
         $endTime = microtime(true);
         $processingTime = ($endTime - $startTime) * 1000; // Convert to milliseconds
 
@@ -56,11 +56,11 @@ class MonitoringMiddleware
                     'has_bearer' => $request->bearerToken() ? 'yes' : 'no',
                 ]);
             }
-            
+
             $routeName = $request->route()?->getName();
             $method = $request->method();
             $path = $request->path();
-            
+
             logger()->info('MonitoringMiddleware: Processing request', [
                 'path' => $path,
                 'method' => $method,
@@ -69,7 +69,7 @@ class MonitoringMiddleware
                 'status_code' => $response->getStatusCode(),
                 'processing_time_ms' => round($processingTime, 2),
             ]);
-            
+
             // Skip logging for certain routes
             if ($this->shouldSkipLogging($routeName, $path)) {
                 logger()->debug('MonitoringMiddleware: Skipping logging for route', [
@@ -80,7 +80,7 @@ class MonitoringMiddleware
             }
 
             $activityType = $this->determineActivityType($routeName, $method, $path);
-            
+
             logger()->debug('MonitoringMiddleware: Activity type determined', [
                 'activity_type' => $activityType,
                 'route_name' => $routeName,
@@ -126,7 +126,7 @@ class MonitoringMiddleware
 
             // Log with or without user
             $result = $this->monitoringService->log($activityType, $input, $output, $status, $user);
-            
+
             if ($result) {
                 logger()->info('MonitoringMiddleware: Activity logged successfully', [
                     'activity_id' => $result->id,
@@ -134,7 +134,6 @@ class MonitoringMiddleware
             } else {
                 logger()->warning('MonitoringMiddleware: Activity logging returned null');
             }
-
         } catch (\Exception $e) {
             // Log silently to avoid interrupting the application flow
             logger()->error('MonitoringMiddleware: Exception caught', [
@@ -190,7 +189,7 @@ class MonitoringMiddleware
         if (str_contains($path, 'admin/resources')) {
             return true;
         }
-        
+
         // Skip admin login
         if (str_contains($path, 'admin/login')) {
             return true;
@@ -244,11 +243,11 @@ class MonitoringMiddleware
         if (str_contains($path, 'scelles-series/infos') || str_contains($path, 'sealeds-series/infos')) {
             return MonitoringService::VIEW_SEALEDS_SERIES_INFO;
         }
-        
+
         if (str_contains($path, 'scelles-series') || str_contains($path, 'sealeds-series')) {
             return MonitoringService::VIEW_SEALEDS_SERIES;
         }
-        
+
         if (str_contains($path, 'scelles-archive') || str_contains($path, 'sealeds-archive')) {
             return MonitoringService::VIEW_SEALEDS_ARCHIVE;
         }
@@ -278,7 +277,7 @@ class MonitoringMiddleware
         if (str_contains($path, 'device-info') && $method === 'POST') {
             return MonitoringService::DEVICE_INFO_UPDATE;
         }
-        
+
         if (str_contains($path, 'simbox')) {
             return MonitoringService::SIMBOX_OPERATION;
         }
@@ -291,11 +290,11 @@ class MonitoringMiddleware
         if (str_contains($path, 'purchase-items')) {
             return MonitoringService::VIEW_PURCHASE_ITEMS;
         }
-        
+
         if (str_contains($path, 'purchase/store') && $method === 'POST') {
             return MonitoringService::PURCHASE_ONLINE;
         }
-        
+
         if (str_contains($path, 'purchases') && $method === 'POST') {
             return MonitoringService::PURCHASE_ONLINE;
         }
@@ -377,7 +376,7 @@ class MonitoringMiddleware
     protected function sanitizeParameters(array $parameters): array
     {
         $sensitiveFields = ['password', 'password_confirmation', 'token', 'api_key', 'secret'];
-        
+
         foreach ($sensitiveFields as $field) {
             if (isset($parameters[$field])) {
                 $parameters[$field] = '***HIDDEN***';
@@ -401,7 +400,7 @@ class MonitoringMiddleware
     {
         $sensitiveHeaders = ['authorization', 'cookie', 'x-api-key', 'x-auth-token'];
         $sanitized = [];
-        
+
         foreach ($headers as $key => $values) {
             $lowerKey = strtolower($key);
             if (in_array($lowerKey, $sensitiveHeaders)) {
@@ -411,7 +410,7 @@ class MonitoringMiddleware
                 $sanitized[$key] = is_array($values) ? ($values[0] ?? '') : $values;
             }
         }
-        
+
         return $sanitized;
     }
 

@@ -109,12 +109,12 @@
             Route::get('/tableau-bord', DashboardController::class)->name('dashboard');
             Route::get('/{year}/campagne', [DashboardController::class, 'year_stat'])->name('dashboard.year');
             Route::get('/dashboard-speculation', [DashboardController::class, 'dashboard_speculation']);
-            
+
             // Scoring Dashboard Routes
             Route::get('/scoring-dashboard', [ScoringDashboardController::class, 'index'])->name('scoring.dashboard');
             Route::get('/scoring-dashboard/data', [ScoringDashboardController::class, 'getData'])->name('scoring.data');
             Route::post('/scoring-dashboard/calculate', [ScoringDashboardController::class, 'calculateScoring'])->name('scoring.calculate');
-            
+
             // Farmer Scoring Dashboard Routes
             Route::get('/farmer-scoring-dashboard', [FarmerScoringDashboardController::class, 'index'])->name('farmer.scoring.dashboard');
             Route::get('/farmer-scoring-dashboard/data', [FarmerScoringDashboardController::class, 'getData'])->name('farmer.scoring.data');
@@ -297,6 +297,10 @@
 
             Route::prefix('producteurs-pre-enregistrer')->group(function () {
                 Route::get('/', [FarmerController::class, 'farmerPreRegister'])->name('farmers-pre-register.index');
+            });
+
+            Route::prefix('producteurs-impactes')->group(function () {
+                Route::get('/', [FarmerController::class, 'farmerImpacted'])->name('farmers-impacted.index');
             });
 
             Route::prefix('producteurs-importation')->group(function () {

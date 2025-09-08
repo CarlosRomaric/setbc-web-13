@@ -130,9 +130,13 @@ class PurchaseTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Ref / Date')
+            Column::make('Reférence', 'reference')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.reference', compact('row'));
+                }),
+            Column::make('Date de paiement', 'created_at')
+                ->format(function ($value, $column, $row) {
+                    return (!empty($row->date_paiement)) ? date('d-m-Y', strtotime($row->created_at)) : 'N/A';
                 }),
             Column::make('Quantité achetée (Kg)', 'id')
                 ->format(function ($value, $column, $row) {
@@ -200,12 +204,16 @@ class PurchaseTable extends DataTableComponent
 
                         $nameTwo = "Consulter";
                         $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
-                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
+                        $nameSix = "Reclamation";
+                        $linkSix = "Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '" . $row->id . "' })";
+                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row', 'nameSix', 'linkSix'));
                     }
                     return null;
                 })
         ];
     }
+
+
 
     public function filters(): array
     {
