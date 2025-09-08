@@ -67,7 +67,6 @@ class MonitoringService
         ?string $departement = null,
         ?string $agribusinessId = null
     ): ?MonitoringActivity {
-    ): ?MonitoringActivity {
         $user = $user ?: Auth::user();
 
         // Log to file for debugging
