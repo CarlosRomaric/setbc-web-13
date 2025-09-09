@@ -10,6 +10,7 @@ use Panelys\Push\Facades\Push as PanelysPush;
 use Exception;
 use Log;
 use Symfony\Polyfill\Intl\Idn\Info;
+use Carbon\Carbon;
 
 class PaiementDepotVente extends ModalComponent
 {
@@ -160,7 +161,7 @@ class PaiementDepotVente extends ModalComponent
                     $purchase->cash_amount = str_replace(' ', '', $this->cashAmount);
                     $purchase->status = "PAYE";
                     $purchase->reference = $this->result['data']['transactionId'];
-
+                    $purchase->date_paiement = Carbon::now()->format('Ymd H:0:0');
                     $purchase->save();
                     $this->alert('success', 'Rechargement effectué avec succès');
                     $this->closeModal();
