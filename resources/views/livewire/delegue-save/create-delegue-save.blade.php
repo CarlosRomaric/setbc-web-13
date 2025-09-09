@@ -45,11 +45,15 @@
                         class="del_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('delegue_save.reference') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model="delegue_save.reference"
-                        name="reference" id="reference" type="text" placeholder="Matricule">
+                        name="reference" id="reference" type="text" placeholder="Matricule" minlength="8" maxlength="15">
+                    <div class="mt-1 text-sm text-gray-500">
+
+                    </div>
                     @error('delegue_save.reference')
                     <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
+
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="lastname">
                         Nom
