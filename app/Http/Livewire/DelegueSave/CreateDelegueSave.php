@@ -25,6 +25,7 @@ class CreateDelegueSave extends ModalComponent
             'delegue_save.reference' => [
                 'required',
                 'string',
+                'min:8',
                 'max:15',
                 function ($attribute, $value, $fail) {
 
@@ -78,7 +79,8 @@ class CreateDelegueSave extends ModalComponent
     public function messages()
     {
         return [
-            'delegue_save.reference.max' => 'Le matricule doit contenir 8 caractères obligatoire.',
+            'delegue_save.reference.min' => 'Le matricule doit contenir au minimum 8 caractères.',
+            'delegue_save.reference.max' => 'Le matricule ne doit pas dépasser 15 caractères.',
         ];
     }
 
