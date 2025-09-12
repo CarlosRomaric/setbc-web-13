@@ -222,8 +222,17 @@ class FarmerController extends Controller
 
                 $existingFarmer = Farmer::where('identifier', $farmerData['identifier'])->first();
 
+                // Vérifier si les numéros existent déjà dans PUSH
+                $comment = '';
+                if (checkCustomerExistsPush($farmerData['phone'])) {
+                    $comment .= 'Le numéro de téléphone principal existe déjà dans PUSH. ';
+                }
+                if (!empty($farmerData['other_phone']) && checkCustomerExistsPush($farmerData['other_phone'])) {
+                    $comment .= 'Le numéro de téléphone secondaire existe déjà dans PUSH. ';
+                }
+
                 if ($existingFarmer) {
-                    $toUpdate[] = [
+                    $updateData = [
                         'id' => $existingFarmer->id,
                         'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
                         'lastname' => $farmerData['lastname'],
@@ -239,6 +248,13 @@ class FarmerController extends Controller
                         'kyc' => "-2",
                         'updated_at' => now(),
                     ];
+                    
+                    // Ajouter le commentaire s'il y a des numéros existants dans PUSH
+                    if (!empty($comment)) {
+                        $updateData['comment'] = $comment;
+                    }
+                    
+                    $toUpdate[] = $updateData;
 
                     $syncRecords[] = [
                         'id' => Str::uuid(),
@@ -266,7 +282,12 @@ class FarmerController extends Controller
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
-
+                    
+                    // Ajouter le commentaire s'il y a des numéros existants dans PUSH
+                    if (!empty($comment)) {
+                        $farmer['comment'] = $comment;
+                    }
+                    
                     $toInsert[] = $farmer;
                     $newFarmers[] = $farmer;
 
