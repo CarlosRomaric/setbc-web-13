@@ -129,30 +129,53 @@ class PreventSameRequestSync
 
     public function sendEmail(Request $request)
     {
+        // Récupération de l'utilisateur
         $user = User::find($request->user_id);
         if (is_null($user)) {
             $user = auth()->user();
         }
-        $farmer = Farmer::where('id',$request->farmer_id)->orWhere('identifier', $request->farmer_id)->first();
-        $cooperative = $user->agribusiness;
+        
+        // Récupération du producteur avec toutes les conditions possibles
+        // Comme dans la méthode storeFromSms du PurchaseController
+        $farmer = Farmer::where('id', $request->farmer_id)
+            ->orWhere('identifier', $request->farmer_id)
+            ->orWhere('phone', $request->phone ?? '')
+            ->first();
+        
+        // Vérification que les objets existent avant d'accéder à leurs propriétés
+        $userData = 'Utilisateur inconnu';
+        if ($user) {
+            $userData = $user->firstname . ' ' . $user->lastname . ' | ' . $user->username;
+        }
+        
+        $farmerData = 'Producteur inconnu';
+        if ($farmer) {
+            $farmerData = $farmer->firstname . ' ' . $farmer->lastname . ' | ' . $farmer->phone;
+        }
+        
+        $cooperativeName = 'Coopérative inconnue';
+        if ($user && $user->agribusiness) {
+            $cooperativeName = $user->agribusiness->name;
+        }
 
         $sealeds = '';
-
         $weights = $request->weights;
         if (is_string($weights)) {
             $weights = json_decode($weights, true);
         }
 
-        foreach ($weights as $weight) {
-            $sealeds = $sealeds . ' ' . $weight['code'];
+        if (is_array($weights)) {
+            foreach ($weights as $weight) {
+                $sealeds = $sealeds . ' ' . ($weight['code'] ?? '');
+            }
         }
 
         $data = [
             'channel' => 'synchronisation',
-            'cooperative' => $cooperative->name,
-            'user' => $user->firstname . ' ' . $user->lastname . ' | ' . $user->username,
-            'farmer' => $farmer->firstname . ' ' . $farmer->lastname . ' | ' . $farmer->phone,
-            'amount' => $request->amount_push,
+            'cooperative' => $cooperativeName,
+            'user' => $userData,
+            'farmer' => $farmerData,
+            'amount' => $request->amount_push ?? 0,
             'sealeds' => $sealeds
         ];
 
