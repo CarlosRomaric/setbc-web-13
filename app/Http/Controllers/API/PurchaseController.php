@@ -165,7 +165,7 @@ class PurchaseController extends Controller
             $speculation = Speculation::where('speculation_name', 'Cacao')->get()->first();
         }
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
-        $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id',$request->get('farmer_id'))->first();
+        $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
 
         if (is_null($farmer)) {
             return response()->json([
@@ -403,13 +403,14 @@ class PurchaseController extends Controller
         $reference = $this->generateRef();
 
         $user = $request->user();
-        $farmer = Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first();
+        //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first();
+        $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
 
         $speculation = Speculation::where('speculation_name', $request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
         $checkPurchase = Purchase::where('reference_synchro', '=', $request->get('id'))->first();
         if (!is_null($checkPurchase)) {
-            //if the purchase does not have purchase items, or if the purchase status is 'IMPAYE', then use the data from the request to update it
+            //if the purchase doecds not have purchase items, or if the purchase status is 'IMPAYE', then use the data from the request to update it
             //create purchase items from the request
             //update purchase information from the request
 
@@ -555,7 +556,7 @@ class PurchaseController extends Controller
 
         if ($amountPush == 0) {
             Purchase::find($purchase->id)->update([
-                'status' => 'PAYE', 
+                'status' => 'PAYE',
                 'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
                 'updated_at' => Carbon::now()->format('Y-m-d H:i')
             ]);
@@ -583,8 +584,8 @@ class PurchaseController extends Controller
             if (is_array($result) && $result['success']) {
                 $reference = $result['data']['transactionId'];
                 Purchase::find($purchase->id)->update([
-                    'reference' => $reference, 
-                    'status' => 'PAYE', 
+                    'reference' => $reference,
+                    'status' => 'PAYE',
                     'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
                     'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
                 ]);
