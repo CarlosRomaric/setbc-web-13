@@ -278,6 +278,9 @@
                 <div id="chart" style="height:400px"></div>
             </div>
         </div>
+         <p>
+               <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
+        </p>
 
         @if(auth()->user()->type == 'CONSEIL' || auth()->user()->type == 'AUTRES')
             <div><div id="chart-3" style="height:550px"></div></div>

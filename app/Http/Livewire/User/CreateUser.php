@@ -129,6 +129,12 @@ class CreateUser extends ModalComponent
     public function mount()
     {
         $this->user = new User();
+
+        if (auth()->user()->type === 'DELEGATION') {
+            $this->type = 'DELEGATION';
+            $this->user->delegation_id = auth()->user()->delegation_id;
+            $this->updatedType($this->type);
+        }
     }
 
     public function save()

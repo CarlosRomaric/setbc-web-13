@@ -111,8 +111,8 @@
             }
         }
 
-        
-        
+
+
 
     </style>
     @stack('styles')
@@ -181,7 +181,7 @@
         font-size: 1em;
     }
 </style>
-<div class="flex relative" x-data="{navOpen: false}">
+<div class="relative flex" x-data="{navOpen: false}">
 <?php
  use Panelys\Sms\Sms;
 // if (auth()->user()->isDeveloper() || auth()->user()->isAdmin() || auth()->user()->isPanelysAgent()) {
@@ -189,7 +189,7 @@
 //         $sms = new Sms();
 //         $balance_sms = json_decode($sms->balance());
 //     } catch (\Exception $e){
-    
+
 //         //echo 'Une erreur est survenue lors de la récupération du solde SMS : ' . $e->getMessage();
 //         $balance_sms = 'service insponible';
 //     }
@@ -198,7 +198,7 @@
 
 
 
-   
+
 ?>
     @if(isset($campagne))
         @include('backend.partials.campagne')
@@ -206,18 +206,18 @@
          @include('backend.partials.sidebar')
     @endif
     <!-- PAGE CONTENT -->
-    <main class="flex-1 h-screen overflow-y-scroll overflow-x-hidden">
-        <div class="md:hidden justify-between items-center bg-black text-white flex">
-            <h1 class="text-2xl font-bold px-4">SETBC</h1>
-            <button @click="navOpen = !navOpen" class="btn p-4 focus:outline-none hover:bg-gray-800">
+    <main class="flex-1 h-screen overflow-x-hidden overflow-y-scroll">
+        <div class="flex items-center justify-between text-white bg-black md:hidden">
+            <h1 class="px-4 text-2xl font-bold">SETBC</h1>
+            <button @click="navOpen = !navOpen" class="p-4 btn focus:outline-none hover:bg-gray-800">
                 <!-- <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="24" height="24" alt="Emblème Côte d'Ivoire"> -->
                 <svg class="w-6 h-6 fill-current" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
             </button>
         </div>
         <!-- max-w-7xl -->
-        <section class="w-full mx-auto py-4 px-5">
-            <div class="flex justify-between items-center border-b border-gray-300">
-                <h1 class="text-2xl font-semibold pt-2 pb-6">
+        <section class="w-full px-5 py-4 mx-auto">
+            <div class="flex items-center justify-between border-b border-gray-300">
+                <h1 class="pt-2 pb-6 text-2xl font-semibold">
                     @if (count(explode('/',url()->current()))>4)
                         <button onclick="go_back()" class="btn btn-primary btn-sm"> <i class="fa fa-arrow-left"></i> </button>
                     @endif
@@ -225,31 +225,30 @@
                 </h1>
                 <div class="items-center">
                     @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue() || auth()->user()->isAgribusinessAdminSupervieur())
-                        <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                        <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                     @endif
                     @if (auth()->user()->isAgribusinessAdg())
-                        <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                        <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                     @endif
                     @if (auth()->user()->isBuyerAdmin() || auth()->user()->isPisteur())
-                        <h1 class="text-base font-semibold pt-2 pb-6 uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
+                        <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
                     @endif
                     @if (auth()->user()->isAdmin())
-                        <h1 class="text-base font-semibold pt-2 pb-6" style="text-align: center;padding:0px" ></h1> <div><img style="width:200px; transform: scaleX(1.5);" class="pr-5" src="{{asset('assets/images/banner-hm-3.png')}}" alt="banner"></div>
+                        <h1 class="pt-2 pb-6 text-base font-semibold" style="text-align: center;padding:0px" ></h1> <div><img style="width:200px; transform: scaleX(1.5);" class="pr-5" src="{{asset('assets/images/banner-hm-3.png')}}" alt="banner"></div>
                     @endif
                     @if (auth()->user()->isPanelysAgent())
-                        <h1 class="text-base font-semibold pt-2 pb-6">PANELYS</h1>
+                        <h1 class="pt-2 pb-6 text-base font-semibold">PANELYS</h1>
                     @endif
                     @if (auth()->user()->isDeveloper())
-                        <h1 class="text-base font-semibold pt-2 pb-6">DEVELOPERS</h1>
+                        <h1 class="pt-2 pb-6 text-base font-semibold">DEVELOPERS</h1>
                     @endif
-                   
+                    @if (auth()->user()->type=="DELEGATION")
+                        <h1 class="pt-2 pb-6 text-base font-semibold">DELEGATION REGIONALE  {{ auth()->user()->delegation ? auth()->user()->delegation->delegation_name : "N/A" }}</h1>
+                    @endif
+
                 </div>
-                
-               
-                
+
             </div>
-            
-            
 
 			@php
 				$link = explode('/',url()->current())[5] ?? '';
@@ -262,13 +261,13 @@
 			@if(!in_array($link, $link_array) && !in_array($link2, $link2_array) && !in_array($link3, $link3_array))
             @if(!isset($campagne))
             <p style="padding-top: 10px;font-weight: 700;">Sélectionner le produit</p>
-			<select id="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
-                   
+			<select id="speculation" style="width:250px;margin-top:10px" class="block w-full px-4 py-3 mb-1 leading-tight text-gray-700 bg-gray-100 border rounded appearance-none focus:outline-none focus:bg-white">
+
 				@foreach(App\Models\Speculation::All() as $speculation)
     				<option value="{{ $speculation->id }}"class="uppercase" {{session()->get('speculation_id') == $speculation->id ? 'selected' : ''}}>{{ $speculation->speculation_name }}</option>
    				 @endforeach
                     <option value="tout" class="uppercase" {{session()->get('speculation_id') == 'tout' ? 'selected' : ''}}>TOUT</option>
-                   
+
   			</select>
             @endif
 			@endif
