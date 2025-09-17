@@ -216,7 +216,7 @@ class FarmerController extends Controller
                         'duplicate_numbers' => array_values($duplicateNumbers)
                     ];
 
-                    $redisKey = "Farmer:sync:{$farmerData['phone']}";
+                    $redisKey = "Farmer:sync:{$farmerData['identifier']}";
                     \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
 
                     Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
