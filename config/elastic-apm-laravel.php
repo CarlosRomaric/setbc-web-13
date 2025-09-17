@@ -16,7 +16,7 @@ return [
         'appName' => preg_replace('/[^a-zA-Z0-9 _-]/', '-', env('APM_APP_NAME', env('ELASTIC_APM_SERVICE_NAME', 'Laravel'))),
 
         // The version of your app
-        'appVersion' => env('APM_APP_VERSION', env('ELASTIC_APM_SERVICE_VERSION')),
+        'serviceVersion' => env('APM_APP_VERSION', env('ELASTIC_APM_SERVICE_VERSION')),
     ],
 
     'env' => [
