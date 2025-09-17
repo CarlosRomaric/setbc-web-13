@@ -194,6 +194,8 @@ return [
         App\Providers\TelescopeServiceProvider::class,
         App\Providers\NovaServiceProvider::class,
         Setbc\CooperativeGroup\ToolServiceProvider::class,
+        Setbc\ExportCooperative\ToolServiceProvider::class,
+        Setbc\ExportTransaction\ToolServiceProvider::class,
 
 
     ],

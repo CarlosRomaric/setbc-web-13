@@ -108,39 +108,43 @@
                                 class="block appearance-none w-full bg-gray-200 border
                                 text-gray-700 py-3 px-4 pr-8 rounded leading-tight focus:outline-none focus:bg-white
                                 focus:border-gray-500 {{ $errors->has('type') ? ' border-red-500' : '' }}" name="type"
-                                id="type">
+                                id="type"
+                                @if(auth()->user()->type === 'DELEGATION') disabled @endif>
                                 <option value="">Sélectionner le type d'utilisateur</option>
-                                @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isDelegue())
-                                    <option value="ACHETEUR">ACHETEUR</option>
-                                @endif
-                                @if (!auth()->user()->isBuyerAdmin() && !auth()->user()->isPisteur() && !auth()->user()->isDelegue())
-                                    <option value="DELEGUE">DELEGUE</option>
-                                    <option value="ADG">ADG</option>
+                                @if(auth()->user()->type === 'DELEGATION')
+                                    <option value="DELEGATION" selected>DELEGATION</option>
+                                @else
+                                    @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isDelegue())
+                                        <option value="ACHETEUR">ACHETEUR</option>
+                                    @endif
+                                    @if (!auth()->user()->isBuyerAdmin() && !auth()->user()->isPisteur() && !auth()->user()->isDelegue())
+                                        <option value="DELEGUE">DELEGUE</option>
+                                        <option value="ADG">ADG</option>
 
+                                    @endif
+                                    @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isPisteur() && !auth()->user()->isDelegue())
+                                        <option value="PISTEUR">PISTEUR</option>
+                                    @endif
+                                    @if (auth()->user()->type!=='CONSEIL' && !auth()->user()->isDelegue() && !auth()->user()->isPisteur())
+                                        <option value="MAGASINIER">MAGASINIER</option>
+                                    @endif
+                                    @if (auth()->user()->isDeveloper())
+                                        <option value="AUTRES">AUTRES</option>
+                                    @endif
+                                    @if (!auth()->user()->isBuyerAdmin() && !auth()->user()->isPisteur() && !auth()->user()->isAgribusinessAdmin() && !auth()->user()->isDelegue())
+                                        <option value="CONSEIL">CONSEIL</option>
+                                    @endif
+                                    @if (!auth()->user()->isBuyerAdmin() && !auth()->user()->isPisteur() && !auth()->user()->isAgribusinessAdmin())
+                                        <option value="ADG">ADG</option>
+                                        <option value="DELEGATION">DELEGATION</option>
+                                        <option value="COOPERATIVE">COOPERATIVE</option>
+                                        <option value="COOPERATIVE-SUPERVISEUR">SUPERVISEUR COOPERATIVE </option>
+                                    @endif
+                                    @if (auth()->user()->isPanelysAgent() || auth()->user()->isDeveloper())
+                                        <option value="PANELYS">PANELYS</option>
+                                        <option value="PARTNER">PARTNER</option>
+                                    @endif
                                 @endif
-                                @if (!auth()->user()->isAgribusinessAdmin() && !auth()->user()->isPisteur() && !auth()->user()->isDelegue())
-                                    <option value="PISTEUR">PISTEUR</option>
-                                @endif
-                                @if (auth()->user()->type!=='CONSEIL' && !auth()->user()->isDelegue() && !auth()->user()->isPisteur())
-                                    <option value="MAGASINIER">MAGASINIER</option>
-                                @endif
-                                @if (auth()->user()->isDeveloper())
-                                    <option value="AUTRES">AUTRES</option>
-                                @endif
-                                @if (!auth()->user()->isBuyerAdmin() && !auth()->user()->isPisteur() && !auth()->user()->isAgribusinessAdmin() && !auth()->user()->isDelegue())
-                                    <option value="CONSEIL">CONSEIL</option>
-                                @endif
-                                @if (!auth()->user()->isBuyerAdmin() && !auth()->user()->isPisteur() && !auth()->user()->isAgribusinessAdmin())
-                                    <option value="ADG">ADG</option>
-                                    <option value="DELEGATION">DELEGATION</option>
-                                    <option value="COOPERATIVE">COOPERATIVE</option>
-                                    <option value="COOPERATIVE-SUPERVISEUR">SUPERVISEUR COOPERATIVE </option>
-                                @endif
-                                @if (auth()->user()->isPanelysAgent() || auth()->user()->isDeveloper())
-                                    <option value="PANELYS">PANELYS</option>
-                                    <option value="PARTNER">PARTNER</option>
-                                @endif
-
                             </select>
 
 
@@ -222,11 +226,16 @@
                         <div class="relative">
                             <select
                                 wire:model.lazy="user.delegation_id"
-                                class="block w-full px-4 py-3 pr-8 leading-tight text-gray-700 bg-gray-200 border rounded appearance-none focus:outline-none focus:bg-white focus:border-gray-500 ">
+                                class="block w-full px-4 py-3 pr-8 leading-tight text-gray-700 bg-gray-200 border rounded appearance-none focus:outline-none focus:bg-white focus:border-gray-500 "
+                                @if(auth()->user()->type === 'DELEGATION') disabled @endif>
                                 <option value="">Sélectionner une delegation</option>
-                                @foreach($delegations as $delegation)
-                                    <option value="{{ $delegation->id }}">{{ $delegation->delegation_name }}</option>
-                                @endforeach
+                                @if(auth()->user()->type === 'DELEGATION')
+                                    <option value="{{ auth()->user()->delegation_id }}" selected>{{ auth()->user()->delegation->delegation_name }}</option>
+                                @else
+                                    @foreach($delegations as $delegation)
+                                        <option value="{{ $delegation->id }}">{{ $delegation->delegation_name }}</option>
+                                    @endforeach
+                                @endif
                             </select>
                             <div class="absolute inset-y-0 right-0 flex items-center px-2 text-gray-700 pointer-events-none">
                                 <svg class="w-4 h-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
