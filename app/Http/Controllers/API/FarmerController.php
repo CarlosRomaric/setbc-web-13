@@ -232,6 +232,10 @@ class FarmerController extends Controller
                 }
 
                 if ($existingFarmer) {
+                    // Track the duplicate farmer in Redis
+                    $redisKey = "Farmer:sync:{$existingFarmer->id}";
+                    \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
+                    
                     $updateData = [
                         'id' => $existingFarmer->id,
                         'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,

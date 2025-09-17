@@ -405,6 +405,17 @@ class PurchaseController extends Controller
         $user = $request->user();
         //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first();
         $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
+        
+        // If farmer not found by phone or ID, check Redis for synced farmer
+        if (!$farmer && $request->get('farmer_id')) {
+            $redisKey = "Farmer:sync:{$request->get('farmer_id')}";
+            $phoneFromRedis = \Illuminate\Support\Facades\Redis::get($redisKey);
+            
+            if ($phoneFromRedis) {
+                // Try to find farmer by the phone number from Redis
+                $farmer = Farmer::where('phone', $phoneFromRedis)->first();
+            }
+        }
 
         $speculation = Speculation::where('speculation_name', $request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
