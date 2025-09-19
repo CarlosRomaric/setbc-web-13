@@ -405,12 +405,12 @@ class PurchaseController extends Controller
         $user = $request->user();
         //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first();
         $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
-        
+
         // If farmer not found by phone or ID, check Redis for synced farmer
         if (!$farmer && $request->get('farmer_id')) {
             $redisKey = "Farmer:sync:{$request->get('farmer_id')}";
             $phoneFromRedis = \Illuminate\Support\Facades\Redis::get($redisKey);
-            
+
             if ($phoneFromRedis) {
                 // Try to find farmer by the phone number from Redis
                 $farmer = Farmer::where('phone', $phoneFromRedis)->first();
@@ -421,59 +421,109 @@ class PurchaseController extends Controller
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
         $checkPurchase = Purchase::where('reference_synchro', '=', $request->get('id'))->first();
         if (!is_null($checkPurchase)) {
-            //if the purchase doecds not have purchase items, or if the purchase status is 'IMPAYE', then use the data from the request to update it
-            //create purchase items from the request
-            //update purchase information from the request
+            // Vérifier si l'achat est lié au bon producteur
+            if ($checkPurchase->farmer_id != $farmer->id) {
+                // L'achat existe mais est lié à un mauvais producteur
+                // Mettre à jour avec le bon producteur
+                $checkPurchase->update(['farmer_id' => $farmer->id]);
+                
+                // Si l'achat n'a pas d'items ou est IMPAYE, le mettre à jour complètement
+                if ($checkPurchase->purchaseItems()->count() == 0 || $checkPurchase->status == 'IMPAYE') {
+                    // Mettre à jour l'achat incomplet
+                    $quantity = 0;
+                    $amount = 0;
+                    $total = 0;
+                    foreach ($request->get('weights') as $item) {
+                        $total += $year->price * ($item['weight']);
 
-            if ($checkPurchase->purchaseItems()->count() == 0 || $checkPurchase->status == 'IMPAYE') {
+                        $purchaseItem = PurchaseItem::create([
+                            'purchase_id' => $checkPurchase->id,
+                            'code' => $item['code'],
+                            'weight' => number_format((float) ($item['weight']), 2, '.', ''),
+                            'amount' => $year->price * ($item['weight'])
+                        ]);
 
-                $quantity = 0;
-                $amount = 0;
-                $total = 0;
-                foreach ($request->get('weights') as $item) {
+                        $this->createSealed($user, $item['code'], $purchaseItem);
 
-                    $total += $year->price * ($item['weight']);
+                        $quantity += ($item['weight']);
+                        $amount += $year->price * ($item['weight']);
+                    }
 
-                    $purchaseItem = PurchaseItem::create([
-                        'purchase_id' => $checkPurchase->id,
-                        'code' => $item['code'],
-                        'weight' => number_format((float) ($item['weight']), 2, '.', ''),
-                        'amount' => $year->price * ($item['weight'])
+                    $amountPush = (int) $request->get('amount_push');
+                    $cash_amount = $total - $amountPush;
+
+                    $checkPurchase->update([
+                        'latitude' => $request->get('latitude'),
+                        'longitude' => $request->get('longitude'),
+                        'cash_amount' => $cash_amount,
+                        'type' => $request->get('type'),
+                        'certifications' => $request->get('certifications'),
+                        'setbc_reference' => $reference,
+                        'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
                     ]);
 
-                    $this->createSealed($user, $item['code'], $purchaseItem);
-
-                    $quantity += ($item['weight']);
-                    $amount += $year->price * ($item['weight']);
+                    return response()->json([
+                        'success' => true,
+                        'message' => "La mise a jour de l'achat a bien été effectué.",
+                        'meta' => []
+                    ], 200);
+                } else {
+                    // L'achat est complet mais on a corrigé le producteur
+                    return response()->json([
+                        'success' => true,
+                        'message' => "L'achat a été mis à jour avec le bon producteur.",
+                        'meta' => []
+                    ], 200);
                 }
-
-                $amountPush = (int) $request->get('amount_push');
-                $cash_amount = $total - $amountPush;
-
-
-
-                $checkPurchase->update([
-                    'latitude' => $request->get('latitude'),
-                    'longitude' => $request->get('longitude'),
-                    'cash_amount' => $cash_amount,
-                    'type' => $request->get('type'),
-                    'certifications' => $request->get('certifications'),
-                    'setbc_reference' => $reference,
-                    'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
-                ]);
-
-                return response()->json([
-                    'success' => true,
-                    'message' => "La mise a jour de l'achat a bien été effectué.",
-                    'meta' => []
-                ], 200);
             } else {
+                // L'achat est déjà lié au bon producteur
+                if ($checkPurchase->purchaseItems()->count() == 0 || $checkPurchase->status == 'IMPAYE') {
+                    // Mettre à jour l'achat incomplet
+                    $quantity = 0;
+                    $amount = 0;
+                    $total = 0;
+                    foreach ($request->get('weights') as $item) {
+                        $total += $year->price * ($item['weight']);
 
-                return response()->json([
-                    'success' => true,
-                    'message' => 'L\'achat a déjà été effectué.',
-                    'meta' => []
-                ], 200);
+                        $purchaseItem = PurchaseItem::create([
+                            'purchase_id' => $checkPurchase->id,
+                            'code' => $item['code'],
+                            'weight' => number_format((float) ($item['weight']), 2, '.', ''),
+                            'amount' => $year->price * ($item['weight'])
+                        ]);
+
+                        $this->createSealed($user, $item['code'], $purchaseItem);
+
+                        $quantity += ($item['weight']);
+                        $amount += $year->price * ($item['weight']);
+                    }
+
+                    $amountPush = (int) $request->get('amount_push');
+                    $cash_amount = $total - $amountPush;
+
+                    $checkPurchase->update([
+                        'latitude' => $request->get('latitude'),
+                        'longitude' => $request->get('longitude'),
+                        'cash_amount' => $cash_amount,
+                        'type' => $request->get('type'),
+                        'certifications' => $request->get('certifications'),
+                        'setbc_reference' => $reference,
+                        'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
+                    ]);
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => "La mise a jour de l'achat a bien été effectué.",
+                        'meta' => []
+                    ], 200);
+                } else {
+                    // L'achat est complet avec le bon producteur
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'L\'achat a déjà été effectué.',
+                        'meta' => []
+                    ], 200);
+                }
             }
         }
 
