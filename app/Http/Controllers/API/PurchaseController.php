@@ -404,7 +404,21 @@ class PurchaseController extends Controller
 
         $user = $request->user();
         //$farmer = Farmer::where('id', '=', $request->get('farmer_id'))->orWhere('identifier', '=', $request->get('farmer_id'))->first();
-        $farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
+        //$farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
+
+        $farmerPhone = Farmer::where('phone', $request->get('phone'))->first();
+        $farmerId = Farmer::where('id', $request->get('farmer_id'))->first();
+
+        if (!is_null($farmerPhone)) {
+            $farmer = $farmerPhone;
+        } elseif (!is_null($farmerId)) {
+            $farmer = $farmerId;
+        } else {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ce producteur n\'existe pas',
+            ]);
+        }
 
         // If farmer not found by phone or ID, check Redis for synced farmer
         if (!$farmer && $request->get('farmer_id')) {
@@ -426,7 +440,7 @@ class PurchaseController extends Controller
                 // L'achat existe mais est lié à un mauvais producteur
                 // Mettre à jour avec le bon producteur
                 $checkPurchase->update(['farmer_id' => $farmer->id]);
-                
+
                 // Si l'achat n'a pas d'items ou est IMPAYE, le mettre à jour complètement
                 if ($checkPurchase->purchaseItems()->count() == 0 || $checkPurchase->status == 'IMPAYE') {
                     // Mettre à jour l'achat incomplet
