@@ -106,7 +106,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     protected function dashboards()
     {
         return [
-            new \App\Nova\Dashboards\ScoringDashboard,
+            // new \App\Nova\Dashboards\ScoringDashboard,
         ];
     }
 
