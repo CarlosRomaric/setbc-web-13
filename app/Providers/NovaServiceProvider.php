@@ -63,7 +63,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
     {
         Gate::define('viewNova', function ($user) {
             return in_array($user->username,[
-                'kone','eric','selma','nadou','cto'
+                'kone','eric','selma','nadou','cto','conseilcc'
             ]);
             return true;
         });
