@@ -8,7 +8,9 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Passport\Passport;
 use App\Models\Model;
+use App\Models\Year;
 use App\Policies\ResourcePolicy;
+use App\Policies\YearPolicy;
 
 class AuthServiceProvider extends ServiceProvider
 {
@@ -19,7 +21,8 @@ class AuthServiceProvider extends ServiceProvider
      */
     protected $policies = [
         // 'App\Models\Model' => 'App\Policies\ModelPolicy',
-        Model::class => ResourcePolicy::class
+        Model::class => ResourcePolicy::class,
+        Year::class => YearPolicy::class
     ];
 
     /**
