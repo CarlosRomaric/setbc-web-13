@@ -4,11 +4,28 @@ namespace App\Nova;
 
 use Laravel\Nova\Http\Requests\NovaRequest;
 use Laravel\Nova\Resource as NovaResource;
+use Illuminate\Http\Request;
 use Log;
 use App\Policies\ResourcePolicy;
 
 abstract class Resource extends NovaResource
 {
+    /**
+     * Determine if the resource should be available for the given request.
+     */
+    public static function authorizedToViewAny(Request $request)
+    {
+        // List of users who should only see Year resource
+        $yearOnlyUsers = ['conseilcc']; // Add specific usernames here
+        
+        // If user is year-only and this is not the Year resource, hide it
+        if (in_array($request->user()->username, $yearOnlyUsers) && 
+            static::class !== \App\Nova\Year::class) {
+            return false;
+        }
+        
+        return parent::authorizedToViewAny($request);
+    }
     /**
      * Build an "index" query for the given resource.
      *

@@ -16,6 +16,13 @@ use Carbon\Carbon;
 class Year extends Resource
 {
     /**
+     * Override the policy for this resource
+     */
+    public static function policy()
+    {
+        return \App\Policies\YearPolicy::class;
+    }
+    /**
      * The model the resource corresponds to.
      *
      * @var string
