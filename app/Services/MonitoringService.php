@@ -69,17 +69,6 @@ class MonitoringService
     ): ?MonitoringActivity {
         $user = $user ?: Auth::user();
 
-        // Log to file for debugging
-        logger()->info('MonitoringService::log called', [
-            'activity_type' => $activityType,
-            'has_user' => $user ? true : false,
-            'user_id' => $user ? $user->id : null,
-            'status' => $status,
-            'ip_address' => $this->request->ip(),
-            'path' => $this->request->path(),
-            'method' => $this->request->method(),
-        ]);
-
         // Allow logging without user for certain activity types
         $allowWithoutUser = [
             self::SYSTEM_PING,
@@ -110,11 +99,6 @@ class MonitoringService
         ];
 
         if (!$user && !in_array($activityType, $allowWithoutUser)) {
-            logger()->warning('Activity logging skipped - no user and activity type requires user', [
-                'activity_type' => $activityType,
-                'ip_address' => $this->request->ip(),
-                'path' => $this->request->path(),
-            ]);
             return null;
         }
 
@@ -136,19 +120,8 @@ class MonitoringService
                 'user_agent' => $this->request->userAgent(),
             ]);
 
-            logger()->info('Activity logged successfully', [
-                'activity_id' => $activity->id,
-                'activity_type' => $activityType,
-                'user_id' => $user ? $user->id : null,
-            ]);
-
             return $activity;
         } catch (\Exception $e) {
-            logger()->error('Failed to log activity', [
-                'activity_type' => $activityType,
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString(),
-            ]);
             return null;
         }
     }
