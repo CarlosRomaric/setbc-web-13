@@ -407,7 +407,7 @@ class PurchaseController extends Controller
         //$farmer = Farmer::where('phone', '=', $request->get('phone'))->orWhere('id', $request->get('farmer_id'))->first();
 
         $farmerPhone = Farmer::where('phone', $request->get('phone'))->first();
-        $farmerId = Farmer::where('id', $request->get('farmer_id'))->first();
+        $farmerId = Farmer::where('identifier', $request->get('farmer_id'))->orWhere('id', $request->get('farmer_id'))->first();
 
         if (!is_null($farmerPhone)) {
             $farmer = $farmerPhone;
