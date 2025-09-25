@@ -522,6 +522,12 @@ class User extends Authenticatable
             ->withTimestamps();
     }
 
+    public function monitoringActivities()
+    {
+        return $this->hasMany(MonitoringActivity::class, 'user_id')
+            ->orderBy('created_at', 'desc');
+    }
+
     /**
      * Génère un ID de délégué au format base36 sur 2 caractères
      *
