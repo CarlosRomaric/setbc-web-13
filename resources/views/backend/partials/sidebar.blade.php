@@ -282,6 +282,26 @@
                 	</a>
             	@endcanany
             @endif
+            @canany(['PISTEUR LISTE', 'PISTEUR AJOUT', 'PISTEUR EDITION', 'PISTEUR SUPPRESSION'])
+
+                @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])
+                    ||
+
+                    (
+                         in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG']) &&
+                         !str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC')
+                    )
+                )
+
+                <a href="{{ route('backend.pisteurs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('pisteurs*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                    <span>Pisteurs</span>
+                </a>
+
+                @endif
+            @endcanany
             @canany(['MAGASIN LISTE', 'MAGASIN AJOUT', 'MAGASIN EDITION', 'MAGASIN SUPPRESSION'])
                 <a href="{{ route('backend.storages.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('magasins*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -312,26 +332,7 @@
                     <span>Historique de Chargements</span>
                 </a>
             @endcanany
-            @canany(['PISTEUR LISTE', 'PISTEUR AJOUT', 'PISTEUR EDITION', 'PISTEUR SUPPRESSION'])
 
-                @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])
-                    ||
-
-                    (
-                         in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG']) &&
-                         !str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC')
-                    )
-                )
-
-                <a href="{{ route('backend.pisteurs.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('pisteurs*')) ? ' bg-customPrimary-light' : '' }}">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                    </svg>
-                    <span>Pisteurs</span>
-                </a>
-
-                @endif
-            @endcanany
             @canany(['PRODUCTEUR LISTE', 'PRODUCTEUR AJOUT', 'PRODUCTEUR EDITION', 'PRODUCTEUR SUPPRESSION'])
                 <a href="{{ route('backend.farmers.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('producteurs')) ? ' bg-customPrimary-light' : '' }}">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">

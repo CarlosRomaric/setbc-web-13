@@ -27,9 +27,9 @@ class PurchaseUserTable extends DataTableComponent
     public $delegueId;
 
     protected $listeners = [
-            'refreshList' => 'query',
-            'getTypePurchase',
-        ];
+        'refreshList' => 'query',
+        'getTypePurchase',
+    ];
 
     public array $sortNames = [
         'created_at' => 'Crée le',
@@ -59,7 +59,7 @@ class PurchaseUserTable extends DataTableComponent
 
 
         $queryPurchase = [
-            'userId'=> auth()->user()->id,
+            'userId' => auth()->user()->id,
             'year_id' => $this->year_id,
             'purchase_type' => $this->selectedTypePurchase,
         ];
@@ -71,49 +71,49 @@ class PurchaseUserTable extends DataTableComponent
 
 
         $this->emit('openModal', 'purchase.purchase-excel', ['queryPurchase' => $queryPurchase]);
-
     }
 
-    public function getDataForExcel(){
-            $data = [];
+    public function getDataForExcel()
+    {
+        $data = [];
 
-            if($this->query()->get()->count()>0){
-                foreach ($this->query()->get() as $row) {
-                    if($row->status == 'PAYE'){
-                        $status = 'PAIEMENT EFFECTUÉ';
-                    }else{
-                        $status = 'PAIEMENT EN ATTENTE';
-                    }
-                    $data[]=[
-                        'Ref/Date'=>$row->reference.' / '. date_format_fr($row->created_at),
-                        'Quantité achetée (Kg)'=>$row->purchaseItems->reduce(function ($total, $item) {
-                            return $total + $item->weight;
-                        }, 0),
-                        'Type d\'achat/statut'=>$row->origin.' - '.$status,
-                        'Coût (FCFA)'=>format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                            return $total + $item->amount;
-                        }, 0)),
-                        'Montant réglé : carte / espèce (FCFA)'=>format_amount($row->amount_push).' / '.format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                            return $total + $item->amount;
-                        }, 0) - $row->amount_push),
-                        'Producteur'=>$row->farmer->lastname.' '.$row->farmer->firstname.' '.$row->farmer->phone,
-                        'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-                    ];
+        if ($this->query()->get()->count() > 0) {
+            foreach ($this->query()->get() as $row) {
+                if ($row->status == 'PAYE') {
+                    $status = 'PAIEMENT EFFECTUÉ';
+                } else {
+                    $status = 'PAIEMENT EN ATTENTE';
                 }
-            }else{
-                $data[]=[
-                    'Ref/Date'=>'',
-                    'Quantité achetée (Kg)'=>'',
-                    'Type d\'achat/statut'=>'',
-                    'Coût (FCFA)'=>'',
-                    'Montant réglé : carte / espèce (FCFA)'=>'',
-                    'Producteur'=>'',
-                    'Délégué'=>'',
+                $data[] = [
+                    'Ref/Date' => $row->reference . ' / ' . date_format_fr($row->created_at),
+                    'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->weight;
+                    }, 0),
+                    'Type d\'achat/statut' => $row->origin . ' - ' . $status,
+                    'Coût (FCFA)' => format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->amount;
+                    }, 0)),
+                    'Montant réglé : carte / espèce (FCFA)' => format_amount($row->amount_push) . ' / ' . format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                        return $total + $item->amount;
+                    }, 0) - $row->amount_push),
+                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
+                    'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
                 ];
             }
-        
-        
-            return $data;
+        } else {
+            $data[] = [
+                'Ref/Date' => '',
+                'Quantité achetée (Kg)' => '',
+                'Type d\'achat/statut' => '',
+                'Coût (FCFA)' => '',
+                'Montant réglé : carte / espèce (FCFA)' => '',
+                'Producteur' => '',
+                'Délégué' => '',
+            ];
+        }
+
+
+        return $data;
     }
 
     public function destroySelected()
@@ -126,7 +126,6 @@ class PurchaseUserTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -151,9 +150,9 @@ class PurchaseUserTable extends DataTableComponent
                     return view('backend.actions.html', compact('data'));
                 }),
             Column::make("Type d'achat/statut", 'origin')
-            ->format(function ($value, $column, $row) {
-                return view('backend.purchase.origin', compact('row'));
-            }),
+                ->format(function ($value, $column, $row) {
+                    return view('backend.purchase.origin', compact('row'));
+                }),
 
             Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
@@ -167,17 +166,17 @@ class PurchaseUserTable extends DataTableComponent
                     return view('backend.purchase.amount', compact('row'));
                 }),
             Column::make('Producteur', 'id')
-            ->format(function ($value, $column, $row) {
-                return view('backend.purchase.fullname', compact('row'));
-            })
-            ->asHtml(),
-            Column::make('Délégué', 'id')
                 ->format(function ($value, $column, $row) {
-                    //return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
-                    return view('backend.purchase.fullnameDelegue', compact('row'));
-                }),
+                    return view('backend.purchase.fullname', compact('row'));
+                })
+                ->asHtml(),
+            // Column::make('Délégué', 'id')
+            //     ->format(function ($value, $column, $row) {
+            //         //return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
+            //         return view('backend.purchase.fullnameDelegue', compact('row'));
+            //     }),
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
+                ->format(function ($value, $column, $row) {
                     $nameOne = "";
                     $linkOne = "";
                     $nameTwo = "";
@@ -194,7 +193,7 @@ class PurchaseUserTable extends DataTableComponent
         ];
     }
 
-    
+
     public function query(): Builder
     {
         $user_type = auth()->user()->type;
@@ -294,7 +293,7 @@ class PurchaseUserTable extends DataTableComponent
 
     private function handleDelegationType($year_purchase_id): Builder
     {
-        $delegation = auth()->user()->delegation->identifier; 
+        $delegation = auth()->user()->delegation->identifier;
         $departements = Departement::where('delegation_id', $delegation)->pluck('name');
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
@@ -353,7 +352,7 @@ class PurchaseUserTable extends DataTableComponent
         }
 
         if (!is_array($year_purchase_id)) {
-           // $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
+            // $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
             $purchases = Purchase::query()
                 ->with('user', 'farmer', 'purchaseItems', 'year')
                 ->latest('created_at')
@@ -457,7 +456,7 @@ class PurchaseUserTable extends DataTableComponent
     {
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
-            ->where('user_id',$this->delegueId)
+            ->where('user_id', $this->delegueId)
             ->latest('created_at')
             ->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);
@@ -513,24 +512,24 @@ class PurchaseUserTable extends DataTableComponent
             // Pas de filtre, on retourne tous les éléments
             return $query;
         }
-    
+
         if ($this->selectedTypePurchase === 'VENTE DIRECTE') {
             // Transactions sans "depotventes"
             $query->whereDoesntHave('depotventes');
         }
-    
+
         if ($this->selectedTypePurchase === 'DEPOT VENTE') {
             // Transactions ayant "depotventes"
             $query->whereHas('depotventes');
         }
-    
+
         if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
             // Statut "IMPAYE" ou NULL (attente de paiement)
             $query->where(function ($subQuery) {
                 $subQuery->where('status', 'IMPAYE');
             });
         }
-    
+
         if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
             // Statut "PAYE"
             $query->where('status', 'PAYE');

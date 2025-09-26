@@ -126,7 +126,7 @@ class FarmerTable extends DataTableComponent
                     return view('backend.farmer.department', compact('row'));
                 })
                 ->sortable(),
-            Column::make('Quantité vendue /Quota')
+            Column::make('Quantité vendue (kg) ')
                 ->format(function ($value, $column, $row) {
                     $year = (new GetSelectedYear())->run();
 
@@ -135,7 +135,7 @@ class FarmerTable extends DataTableComponent
                             return $t + $item->weight;
                         }, 0));
                     }, 0);
-                    return $weight . ' / ' . $row->getQuotaFarmers();
+                    return $weight;
                 }),
             Column::make('Montant réglé (FCFA)')
                 ->format(function ($value, $column, $row) {
