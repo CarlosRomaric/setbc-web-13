@@ -112,7 +112,7 @@ class DepotventeController extends Controller
             'agribusiness_id' => $user->agribusiness->id,
             'farmer_id' => $farmer->id,
             'purchase_id' => $purchase->id,
-            'due_date' => $request->get('due_date')
+            'due_date' => Carbon::now()->addMonth()->format('Y-m-d')
         ]);
 
         if (!$purchase) {
@@ -202,7 +202,7 @@ class DepotventeController extends Controller
             'agribusiness_id' => $user->agribusiness->id,
             'farmer_id' => $farmer->id,
             'purchase_id' => $purchase->id,
-            'due_date' => $request->get('due_date')
+            'due_date' => Carbon::now()->addMonth()->format('Y-m-d')
         ]);
 
         try {
