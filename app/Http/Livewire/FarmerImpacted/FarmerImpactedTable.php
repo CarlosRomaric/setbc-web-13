@@ -221,7 +221,7 @@ class FarmerImpactedTable extends DataTableComponent
             ->select([
                 'farmers.*',
                 'delegations.delegation_name as delegation_name'
-            ]);
+            ])->orderBy('created_at', 'desc');
 
         if ($user->type == "DELEGATION") {
             $baseQuery->whereHas('agribusiness', function ($query) use ($user) {

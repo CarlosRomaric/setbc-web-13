@@ -145,6 +145,11 @@ class MagasinierTable extends DataTableComponent
                         return !is_null($row->agribusiness) ? $row->agribusiness->sigle : '';
                     })
                     ->sortable(),
+                Column::make('Delegation Regionale', 'delegation')
+                    ->format(function ($value, $column, $row) {
+                        return !is_null($row->agribusiness) && !is_null($row->agribusiness->delegation) ? $row->agribusiness->delegation->delegation_name : '';
+                    })
+                    ->sortable(),
 
                 Column::make('Contacts', 'phone')
                     ->format(function ($value, $column, $row) {

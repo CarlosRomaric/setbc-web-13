@@ -29,7 +29,7 @@ $(document).ready(function() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('.result-bags-container').html(data.result);
+            $('.result-bags-container').html(Number(data.result).toLocaleString('fr-FR'));
 
             // Masquer le message de chargement
             $('.loading-message-bags').hide();
@@ -71,7 +71,7 @@ $(document).ready(function() {
         dataType: 'json',
         success: function(data) {
             // Mettre à jour le conteneur du résultat avec les données reçues
-            $('.result-container-total-purchases').html(data.result);
+            $('.result-container-total-purchases').html(Number(data.result).toLocaleString('fr-FR'));
 
             // Masquer le message de chargement
             $('.loading-messages-total-purchases').hide();

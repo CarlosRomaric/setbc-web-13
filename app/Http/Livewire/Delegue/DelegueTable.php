@@ -166,7 +166,7 @@ class DelegueTable extends DataTableComponent
                         // $nameSix = "Reclamation";
                         // $linkSix = 'delegue.reclamation';
 
-                        if (auth()->user()->type = "CONSEIL") {
+                        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR") {
                             $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                             $linkThree = route('backend.users.status', ['user' => $value]);
                         }
@@ -384,99 +384,103 @@ class DelegueTable extends DataTableComponent
         if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "AUTRES") {
 
             return User::query()
-                ->where('type', '=', 'DELEGUE')  // Ajout de cette condition pour filtrer par type
-                ->where(function ($query) {
-                    $query->where('reference', 'not like', 'PA%')
-                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('users.type', '=', 'DELEGUE')
+                ->where(function($query) {
+                    $query->where('agribusinesses.reference', 'not like', 'A%')
+                          ->orWhereNull('agribusinesses.reference');
                 })
+                ->select('users.*')
                 ->with('agribusiness')
-                ->orderByDesc('created_at')
+                ->orderByDesc('users.created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function ($subquery) use ($search) {
-                        $subquery->where('type', '=', 'DELEGUE');  // Ajout de cette condition pour filtrer par type
-                        $subquery->where('reference', 'like', '%' . $search . '%');
-                        $subquery->orWhere('lastname', 'like', '%' . $search . '%');
-                        $subquery->orWhere('firstname', 'like', '%' . $search . '%');
-                        $subquery->orWhere('email', 'like', '%' . $search . '%');
+                        $subquery->where('users.type', '=', 'DELEGUE');
+                        $subquery->where('users.reference', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.lastname', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.firstname', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.email', 'like', '%' . $search . '%');
                         $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
                             $query->where('sigle', 'like', '%' . $search . '%');
                         });
-                        $subquery->orWhere('phone', 'like', '%' . $search . '%');
-                        $subquery->orWhere('username', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.phone', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.username', 'like', '%' . $search . '%');
                     });
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
+                    $query->whereDate('users.created_at', '>=', $startDate);
                 })
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
+                    $query->whereDate('users.created_at', '<=', $endDate);
                 });
         }
 
         if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR") {
             return User::query()
-                ->where('type', '=', 'DELEGUE')
-                ->where(function ($query) {
-                    $query->where('reference', 'not like', 'PA%')
-                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('users.type', '=', 'DELEGUE')
+                ->where(function($query) {
+                    $query->where('agribusinesses.reference', 'not like', 'A%')
+                          ->orWhereNull('agribusinesses.reference');
                 })
+                ->select('users.*')
                 ->with('agribusiness')
-                ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
-                ->orderByDesc('created_at')
+                ->where('users.agribusiness_id', '=', auth()->user()->agribusiness_id)
+                ->orderByDesc('users.created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function ($subquery) use ($search) {
-                        $subquery->where('type', '=', 'DELEGUE')
-                            ->where('reference', 'like', '%' . $search . '%')
-                            ->orWhere('lastname', 'like', '%' . $search . '%')
-                            ->orWhere('firstname', 'like', '%' . $search . '%')
-                            ->orWhere('email', 'like', '%' . $search . '%')
+                        $subquery->where('users.type', '=', 'DELEGUE')
+                            ->where('users.reference', 'like', '%' . $search . '%')
+                            ->orWhere('users.lastname', 'like', '%' . $search . '%')
+                            ->orWhere('users.firstname', 'like', '%' . $search . '%')
+                            ->orWhere('users.email', 'like', '%' . $search . '%')
                             ->orWhereHas('agribusiness', function ($query) use ($search) {
                                 $query->where('sigle', 'like', '%' . $search . '%');
                             })
-                            ->orWhere('phone', 'like', '%' . $search . '%')
-                            ->orWhere('username', 'like', '%' . $search . '%');
+                            ->orWhere('users.phone', 'like', '%' . $search . '%')
+                            ->orWhere('users.username', 'like', '%' . $search . '%');
                     });
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
+                    $query->whereDate('users.created_at', '>=', $startDate);
                 })
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
+                    $query->whereDate('users.created_at', '<=', $endDate);
                 });;
         }
 
         if (auth()->user()->type == "DELEGATION") {
             $delegation = auth()->user()->delegation->identifier;
             $departements = Departement::where('delegation_id', $delegation)->pluck('name');
-            //dd(auth()->user()->delegation_id);
-            $delegue =  User::query()
-                ->where('type', '=', 'DELEGUE')
-                ->where(function ($query) {
-                    $query->where('reference', 'not like', 'PA%')
-                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
+
+            return User::query()
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('users.type', '=', 'DELEGUE')
+                ->where(function($query) {
+                    $query->where('agribusinesses.reference', 'not like', 'A%')
+                          ->orWhereNull('agribusinesses.reference');
                 })
+                ->select('users.*')
                 ->with('agribusiness')
-                ->whereIn('departement', $departements)
-                ->orderByDesc('created_at')
+                ->whereIn('users.departement', $departements)
+                ->orderByDesc('users.created_at')
                 ->when($this->getFilter('search'), function ($query, $search) {
                     $query->where(function ($subquery) use ($search) {
-                        $subquery->where('type', '=', 'DELEGUE');  // Ajout de cette condition pour filtrer par type
-                        $subquery->where('reference', 'like', '%' . $search . '%');
-                        $subquery->orWhere('lastname', 'like', '%' . $search . '%');
-                        $subquery->orWhere('firstname', 'like', '%' . $search . '%');
-                        $subquery->orWhere('email', 'like', '%' . $search . '%');
+                        $subquery->where('users.type', '=', 'DELEGUE');
+                        $subquery->where('users.reference', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.lastname', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.firstname', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.email', 'like', '%' . $search . '%');
                         $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
                             $query->where('sigle', 'like', '%' . $search . '%');
                         });
-                        $subquery->orWhere('phone', 'like', '%' . $search . '%');
-                        $subquery->orWhere('username', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.phone', 'like', '%' . $search . '%');
+                        $subquery->orWhere('users.username', 'like', '%' . $search . '%');
                     });
                 })->when($this->getFilter('start_date'), function ($query, $startDate) {
-                    $query->whereDate('created_at', '>=', $startDate);
+                    $query->whereDate('users.created_at', '>=', $startDate);
                 })
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                    $query->whereDate('created_at', '<=', $endDate);
+                    $query->whereDate('users.created_at', '<=', $endDate);
                 });
-
-            return $delegue;
         }
     }
 
