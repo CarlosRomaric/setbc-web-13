@@ -6,7 +6,11 @@
         footerClasses="px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse"
     >
         <x-slot name="title">
-            <span class="px-3">{{ __('Demande de création d\'un délégué / Pisteur') }}</span>
+             @if(auth()->user()->agribusiness && str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC'))
+                <span class="px-3">{{ __('Demande de création d\'un délégué') }}</span>
+            @else
+                <span class="px-3">{{ __('Demande de création d\'un pisteur') }}</span>
+            @endif
         </x-slot>
 
         <x-slot name="content">
@@ -37,19 +41,23 @@
                     @enderror
                 </div>
                 @endif
-                <div class="w-full px-3 mb-6 md:mb-0">
+                <div class="w-full px-3 mb-6 md:mb-0"  x-data="{ mask: '0000000000000' }" x-init="IMask($refs.reference, { mask })">
                     <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="reference">
                         Matricule
                     </label>
-                    <input
-                        class="del_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('delegue_save.reference') ? ' border-red-500' : '' }} rounded
-                             py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model="delegue_save.reference"
-                        name="reference" id="reference" type="text" placeholder="Matricule" minlength="8" maxlength="15">
-                    <div class="mt-1 text-sm text-gray-500">
-
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 font-bold text-gray-700">AX</span>
+                        <input
+                            class="del_mask appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('reference_suffix') ? ' border-red-500' : '' }} rounded
+                                 py-3 px-8 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                            x-ref="reference"
+                            wire:model="reference_suffix"
+                            name="reference" id="reference" type="text" placeholder="Saisir 13 chiffres" minlength="13" maxlength="13" pattern="\d*">
                     </div>
-                    @error('delegue_save.reference')
+                    <div class="mt-1 text-sm text-gray-500">
+                        veuillez saisir les 13 chiffres de votre matricule
+                    </div>
+                    @error('reference_suffix')
                     <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>

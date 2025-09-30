@@ -17,21 +17,29 @@ class CreateDelegueSave extends ModalComponent
     public $delegue_save;
     public $agribusiness_id;
     public $loading = false;
+    public $reference_suffix = '';
 
     protected function rules()
     {
 
         return [
-            'delegue_save.reference' => [
+            'reference_suffix' => [
                 'required',
                 'string',
-                'min:8',
-                'max:15',
+                'size:13',
+                'regex:/^\d{13}$/',
                 function ($attribute, $value, $fail) {
 
-                    $matriculeDelegate = User::where('reference', $value)
+                    // Vérifier que la valeur est bien composée de 13 chiffres
+                    if (!ctype_digit($value) || strlen($value) != 13) {
+                        $fail('La référence doit être composée de 13 chiffres.');
+                    }
+                    
+                    // Vérifier si le matricule (avec AX ajouté) existe déjà
+                    $fullReference = 'AX' . $value;
+                    $matriculeDelegate = User::where('reference', $fullReference)
                         ->exists();
-                    $matriculeDelegateSave = DelegueSave::where('reference', $value)
+                    $matriculeDelegateSave = DelegueSave::where('reference', $fullReference)
                         ->where('status', '<>', '3')
                         ->exists();
 
@@ -79,8 +87,8 @@ class CreateDelegueSave extends ModalComponent
     public function messages()
     {
         return [
-            'delegue_save.reference.min' => 'Le matricule doit contenir au minimum 8 caractères.',
-            'delegue_save.reference.max' => 'Le matricule ne doit pas dépasser 15 caractères.',
+            'reference_suffix.size' => 'Le matricule doit contenir exactement 13 chiffres.',
+            'reference_suffix.regex' => 'Le matricule ne doit contenir que des chiffres.',
         ];
     }
 
@@ -90,6 +98,7 @@ class CreateDelegueSave extends ModalComponent
     {
 
         $this->delegue_save = new DelegueSave();
+        $this->reference_suffix = '';
     }
 
     public function save()
@@ -103,10 +112,8 @@ class CreateDelegueSave extends ModalComponent
 
         $this->agribusiness_id = auth()->user()->agribusiness_id;
 
-        // Vérifier si la référence dépasse 15 caractères et la tronquer si nécessaire
-        if (strlen($this->delegue_save->reference) > 15) {
-            $this->delegue_save->reference = substr($this->delegue_save->reference, 0, 15);
-        }
+        // Construire la référence finale en ajoutant AX devant la partie numérique
+        $this->delegue_save->reference = 'AX' . $this->reference_suffix;
 
 
         $this->delegue_save->user_id = auth()->user()->id;
