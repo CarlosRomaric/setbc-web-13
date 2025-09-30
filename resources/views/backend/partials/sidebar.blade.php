@@ -145,20 +145,12 @@
                         <a href="{{ route('backend.rechargements.show') }}" class="block px-2 py-2 text-white rounded hover:bg-customPrimary-light hover:text-white">
                             Banque
 
-                            @if($banque > 0)
-                             	<span style="background: #f63a03; width: 19px; height: 19px; display: inline-block; border-radius: 50%;padding-left: 6px; font-size: 11px;"  class="blink">{{ $banque }}</span>
-                            @else
-                                <span style="width: 19px; height: 19px; display: inline-block; border-radius: 50%;padding-left: 6px; font-size: 11px;"  class="bg-green-800">{{ $banque }}</span>
-                            @endif
+
 
                         </a>
                         <a href="{{ route('backend.rechargements.rechargement_pos') }}" class="block px-2 py-2 text-white rounded hover:bg-customPrimary-light hover:text-white">
                             Points de vente PUSH
-                                @if($pos > 0)
-                             	    <span style="background: #f63a03; width: 19px; height: 19px; display: inline-block; border-radius: 50%; padding-left: 6px; font-size: 11px;" class=" blink">{{ $pos }}</span>
-                                @else
-                                    <span style=" width: 19px; height: 19px; display: inline-block; border-radius: 50%; padding-left: 6px; font-size: 11px;" class="bg-green-800 ">{{ $pos }}</span>
-                                @endif
+
                         </a>
 
                     </div>
@@ -240,7 +232,13 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                     </svg>
-                    <span>Demande création délégué / pisteur</span>
+                    <span>
+                        @if(auth()->user()->agribusiness && str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC'))
+                            Demande de création délégué
+                        @else
+                            Demande de création pisteur
+                        @endif
+                    </span>
                 </a>
 
             @endcanany
@@ -268,7 +266,13 @@
                         <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                         </svg>
-                    <span>Historique débit - crédit délégué / pisteur</span>
+                    <span>
+                        @if(auth()->user()->agribusiness && str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC'))
+                            Historique débit - crédit délégué
+                        @else
+                            Historique débit - crédit pisteur
+                        @endif
+                    </span>
                 </a>
             @endcanany
 
@@ -286,7 +290,6 @@
 
                 @if( !in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])
                     ||
-
                     (
                          in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG']) &&
                          !str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC')
