@@ -86,6 +86,8 @@ class User extends Resource
 
             BelongsTo::make('Agribusiness', 'agribusiness', 'App\Nova\Agribusiness')->nullable(),
 
+            BelongsTo::make('Delegation Regional', 'delegation', DelegationRegional::class)->nullable()->searchable(),
+
             Text::make('Departement')->sortable()->nullable(),
 
             Boolean::make('Is Active'),
