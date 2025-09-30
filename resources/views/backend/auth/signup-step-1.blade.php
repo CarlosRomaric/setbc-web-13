@@ -265,7 +265,7 @@
                                 <div class="col-md-6 producers_file">
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".pdf, .xlsx, .xls, .csv, .xlsl">
+                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".pdf, .xlsx, .xls, .csv">
                                         <label for="producers_file" class="text-white border-0 input-group-text bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés xls, csv, xlsx (Taille Maximale 2 Mo)</small>
@@ -316,64 +316,79 @@
         };
     }
 
-        //verification de la taille du fichier des DFE
-        $('#producers_file').change(function(event){
-
-            const fileDfe = event.target.files[0];
-            const maxSizeDfe = 2 * 1024 *1024;
-
-            if (fileDfe.size > maxSizeDfe) {
-                $('.producers_file').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="errorproducers_file">La taille maximale du fichier doit être de  2M</div>');
-                // Optionally, you can clear the input field after showing the alert
-                $('#producers_file').val('');
-                $("#valider").attr("disabled", "disabled");
-            }else {
-                // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
-                if ($('#errorproducers_file').length) {
-                    $('#errorproducers_file').remove();
-                    $("#valider").removeAttr("disabled");
-                }
+        // Fonction pour ajouter un message d'erreur
+        function addError(fieldName, errorMessage) {
+            const errorId = 'error' + fieldName;
+            if ($('#' + errorId).length === 0) {
+                $('.' + fieldName).after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="' + errorId + '">' + errorMessage + '</div>');
+            } else {
+                $('#' + errorId).text(errorMessage);
             }
-        });
+        }
 
-        //verification de la taille du fichier des DFE
-        $('#photo_dfe').change(function(event){
+        // Fonction pour supprimer un message d'erreur
+        function removeError(fieldName) {
+            const errorId = 'error' + fieldName;
+            $('#' + errorId).remove();
+        }
 
-           const fileDfe = event.target.files[0];
-           const maxSizeDfe = 2 * 1024 *1024;
-
-           if (fileDfe.size > maxSizeDfe) {
-               $('.photo_dfe').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="errorphoto_dfe">La taille maximale du fichier doit être de  2M</div>');
-               // Optionally, you can clear the input field after showing the alert
-               $('#photo_dfe').val('');
-               $("#valider").attr("disabled", "disabled");
-           }else {
-               // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
-               if ($('#errorphoto_dfe').length) {
-                   $('#errorphoto_dfe').remove();
-                   $("#valider").removeAttr("disabled");
-               }
-           }
-       });
-
-        //verification de la taille du fichier des produceturs
-        $('#photo_commercial_register').change(function(event){
-            const filePhotoCommercialRegister = event.target.files[0];
-            const maxSizePhotoCommercialRegister = 2 * 1024 *1024;
-            if (filePhotoCommercialRegister.size > maxSizePhotoCommercialRegister) {
-
-                $('.photo_commercial_register').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="errorphoto_commercial_register">La taille maximale du fichier doit être de  2M</div>');
-                // Optionally, you can clear the input field after showing the alert
-                $('#photo_commercial_register').val('');
+        // Fonction pour vérifier et mettre à jour l'état du bouton de validation
+        function checkAndToggleSubmitButton() {
+            const hasErrors = $('[id^=error]').length > 0;
+            if (!hasErrors) {
+                $("#valider").removeAttr("disabled");
+            } else {
                 $("#valider").attr("disabled", "disabled");
-            }else{
-                  // Si la taille est inférieure à la limite, vérifie si le message d'erreur est affiché et le supprime
-                if ($('#errorphoto_commercial_register').length) {
-                    $('#errorphoto_commercial_register').remove();
-                    $("#valider").removeAttr("disabled");
-                }
             }
-        });
+        }
+
+        // Fonction de validation des fichiers (taille et extension)
+        function validateFileInput(inputId, maxSize, allowedExtensions, errorDivClass, fieldName) {
+            $(inputId).change(function(event){
+                const file = event.target.files[0];
+                
+                if (file) {
+                    // Validation de l'extension
+                    const fileExtension = file.name.split('.').pop().toLowerCase();
+                    const isExtensionValid = allowedExtensions.includes(fileExtension);
+                    
+                    // Message d'erreur spécifique pour l'extension
+                    const extensionErrorMsg = 'Les extensions autorisées sont : ' + allowedExtensions.join(', ');
+                    const sizeErrorMsg = 'La taille maximale du fichier doit être de  2M';
+                    
+                    // Si l'extension n'est pas valide
+                    if (!isExtensionValid) {
+                        removeError(fieldName); // Supprimer l'erreur précédente si elle existe
+                        addError(fieldName, extensionErrorMsg);
+                        $(inputId).val(''); // Effacer le fichier invalide
+                        checkAndToggleSubmitButton(); // Mettre à jour l'état du bouton
+                    } 
+                    // Si l'extension est valide mais la taille dépasse la limite
+                    else if (file.size > maxSize) {
+                        removeError(fieldName); // Supprimer l'erreur précédente si elle existe
+                        addError(fieldName, sizeErrorMsg);
+                        $(inputId).val(''); // Effacer le fichier invalide
+                        checkAndToggleSubmitButton(); // Mettre à jour l'état du bouton
+                    } 
+                    // Si le fichier est valide
+                    else {
+                        removeError(fieldName); // Supprimer l'erreur si elle existe
+                        checkAndToggleSubmitButton(); // Mettre à jour l'état du bouton
+                    }
+                } else {
+                    // L'utilisateur a effacé le fichier, supprimer l'erreur
+                    removeError(fieldName);
+                    checkAndToggleSubmitButton(); // Mettre à jour l'état du bouton
+                }
+            });
+        }
+
+        // Validation pour les fichiers avec extensions images et PDF
+        validateFileInput('#photo_dfe', 2 * 1024 * 1024, ['pdf', 'png', 'jpeg', 'jpg'], '.photo_dfe', 'photo_dfe');
+        validateFileInput('#photo_commercial_register', 2 * 1024 * 1024, ['pdf', 'png', 'jpeg', 'jpg'], '.photo_commercial_register', 'photo_commercial_register');
+        
+        // Validation pour le fichier des producteurs avec extensions spécifiques
+        validateFileInput('#producers_file', 2 * 1024 * 1024, ['pdf', 'xlsx', 'xls', 'csv'], '.producers_file', 'producers_file');
 
     // Event handler
     function handleDataInput() {
@@ -405,7 +420,13 @@
                 $.ajax({
                     url: '/api/checkSession/' + matriculeValue,
                     type: 'GET',
-                    data: { matricule: matriculeValue },
+                    data: { 
+                        matricule: matriculeValue,
+                        _token: $('meta[name="csrf-token"]').attr('content')  // Inclusion explicite du jeton CSRF
+                    },
+                    headers: {
+                        'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')  // En-tête CSRF supplémentaire pour plus de sécurité
+                    },
                     success: function(response) {
                         if (response === true) {
                             window.location = "/inscription_?matricule=formCoop:" + matriculeValue;
@@ -424,6 +445,19 @@
                         //         }
                         //     });
                         // }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Erreur lors de la vérification du matricule:', error);
+                        // Gérer l'erreur CSRF si nécessaire
+                        if (xhr.status === 419) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Session expirée',
+                                text: 'Votre session a expiré. Veuillez recharger la page.',
+                            }).then(() => {
+                                location.reload();
+                            });
+                        }
                     }
                 });
             } else {
@@ -445,9 +479,6 @@
 
         $('.select2').select2({
             sorter: data => data.sort((a, b) => a.text.localeCompare(b.text)),
-        });
-        $('.bank-multiple').select2({
-            maximumSelectionLength: 3
         });
 
         $(".ci-phone").inputmask("99 99 99 99 99",{placeholder:""});
@@ -524,8 +555,10 @@
                 }
         });
 
+        // Variables pour gérer les requêtes AJAX
+        let xhr;
+        
         $('#delegation_id').on('change', function(e) {
-
             $.ajaxSetup({
                 headers: {
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
@@ -535,22 +568,37 @@
             var delegation_id = $(this).val();
             var _url = "{{ route('backend.auth.ajax_departement') }}";
 
-           $.ajax({
-               url: _url,
-               type: "POST",
-               timeout: 0,
-               data: {
-                "_token": "{{ csrf_token() }}",
-                "delegation_id": delegation_id
-               },
-               success: function(data) {
-                   $('#departement_id').empty();
-                   //$('#departement_id').append('<option value="">Choisissez un departement</option>');
-                   $.each(data, function(index, departement) {
-                       $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
-                   })
-               }
-           })
+            // Annuler la requête précédente si elle existe
+            if (xhr && xhr.readyState !== 4) {
+                xhr.abort();
+            }
+
+            // Afficher un indicateur de chargement dans le select des départements
+            $('#departement_id').empty().append('<option value="">Chargement en cours...</option>').prop('disabled', true);
+
+            xhr = $.ajax({
+                url: _url,
+                type: "POST",
+                data: {
+                    "_token": "{{ csrf_token() }}",
+                    "delegation_id": delegation_id
+                },
+                success: function(data) {
+                    $('#departement_id').empty().prop('disabled', false);
+                    $('#departement_id').append('<option value="">Choisissez un département</option>');
+                    $.each(data, function(index, departement) {
+                        $('#departement_id').append('<option value="' + departement.id + '">' + departement.name + '</option>');
+                    })
+                },
+                error: function(xhr, status, error) {
+                    // Gestion de l'erreur
+                    if (xhr.statusText !== 'abort') { // Ne pas afficher l'erreur si la requête a été volontairement annulée
+                        $('#departement_id').empty().prop('disabled', false);
+                        $('#departement_id').append('<option value="">Erreur de chargement</option>');
+                        console.error('Erreur lors du chargement des départements:', error);
+                    }
+                }
+            });
         });
 
                 $("#valider").click(function(){
@@ -680,22 +728,32 @@
                 $('#input-back-identity-delegue').show();
             }
         });
-    });
-
-
-
-
-
-    var inputSectionNumber = $('#sections_number');
-
-    // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
-    inputSectionNumber.on('keypress', function(event) {
-        var charCode = (event.which) ? event.which : event.keyCode;
-        // Vérifiez si le caractère saisi est un chiffre (0-9)
-        if (charCode < 48 || charCode > 57) {
-        event.preventDefault(); // Empêche la saisie du caractère
+        
+        // Fonction pour effacer les erreurs spécifiques d'un champ
+        function clearFieldError(fieldName) {
+            // Enlever les crochets du nom de champ pour la correspondance avec l'erreur AJAX
+            const cleanFieldName = fieldName.replace(/\[\]/g, '');
+            const errorId = 'error' + cleanFieldName;
+            if ($('#' + errorId).length > 0) {
+                $('#' + errorId).remove();
+                checkAndToggleSubmitButton(); // Vérifier si le bouton doit être réactivé
+            }
         }
+
+        // Gestion des erreurs pour les champs texte - effacer l'erreur lors de la saisie
+        $('#matriculeInput, input[name="name"], input[name="sigle"], input[name="sous_prefecture"], input[name="area"], input[name="address"], input[name="sections_number"], input[name="delegue_number"], input[name="producers_number"]').on('input', function() {
+            const fieldName = $(this).attr('name') || $(this).attr('id');
+            clearFieldError(fieldName);
+        });
+
+        // Gestion des erreurs pour les champs select classiques - effacer l'erreur lors de la modification
+        $('#delegation_id, #departement_id').on('change', function() {
+            const fieldName = $(this).attr('name') || $(this).attr('id');
+            clearFieldError(fieldName);
+        });
     });
+
+
 
 
 
@@ -704,49 +762,61 @@
         return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
     }
 
-     var inputProducersNumber = $('#producers_number');
+    // Fonction commune pour gérer les champs numériques
+    // Assure une validation cohérente pour tous les champs numériques
+    function setupNumericField(fieldId, maxLength = null) {
+        var inputField = $(fieldId);
+        
+        // Empêche la saisie de caractères non numériques
+        inputField.on('keypress', function(event) {
+            var charCode = (event.which) ? event.which : event.keyCode;
+            if (charCode < 48 || charCode > 57) {
+                event.preventDefault();
+                return false;
+            }
+            
+            // Vérifie la longueur maximale avant d'ajouter
+            if (maxLength && inputField.val().length >= maxLength) {
+                event.preventDefault();
+                return false;
+            }
+        });
 
-    // // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
-    // inputProducersNumber.on('keypress', function(event) {
-    //     var charCode = (event.which) ? event.which : event.keyCode;
-    //     // Vérifiez si le caractère saisi est un chiffre (0-9)
-    //     if (charCode < 48 || charCode > 57) {
-    //     event.preventDefault(); // Empêche la saisie du caractère
-    //     }
-    // });
+        // Gestion du formatage avec séparateurs de milliers
+        inputField.on('input', function() {
+            // Supprime tous les caractères non numériques
+            var numericValue = $(this).val().replace(/\D/g, '');
+            
+            // Limite la longueur si maxLength est spécifié
+            if (maxLength) {
+                numericValue = numericValue.substring(0, maxLength);
+            }
 
-    inputProducersNumber.on('input', function() {
-        // Supprimez tous les caractères non numériques
-        var numericValue = $(this).val().replace(/\D/g, '');
+            // Formatage avec séparateur de milliers
+            var formattedValue = numberWithCommas(numericValue);
 
-        // Formatez avec le séparateur de milliers
-        var formattedValue = numberWithCommas(numericValue);
+            // Met à jour la valeur du champ
+            $(this).val(formattedValue);
+        });
+        
+        // Permettre les touches de navigation
+        inputField.on('keydown', function(event) {
+            // Autoriser: backspace, delete, tab, escape, enter, flèches, ctrl+A, ctrl+C, ctrl+V, ctrl+X
+            if (event.keyCode == 46 || event.keyCode == 8 || event.keyCode == 9 || 
+                event.keyCode == 27 || event.keyCode == 13 || 
+                (event.keyCode == 65 && event.ctrlKey === true) || 
+                (event.keyCode == 67 && event.ctrlKey === true) || 
+                (event.keyCode == 86 && event.ctrlKey === true) || 
+                (event.keyCode == 88 && event.ctrlKey === true) ||
+                (event.keyCode >= 35 && event.keyCode <= 39)) {
+                return;
+            }
+        });
+    }
 
-        // Mettez à jour la valeur du champ
-        $(this).val(formattedValue);
-    });
-
-    var inputDelegueNumber = $('#delegue_number');
-
-    // // Ajoutez un gestionnaire d'événements pour l'événement "keypress"
-    // inputDelegueNumber.on('keypress', function(event) {
-    //     var charCode = (event.which) ? event.which : event.keyCode;
-    //     // Vérifiez si le caractère saisi est un chiffre (0-9)
-    //     if (charCode < 48 || charCode > 57) {
-    //     event.preventDefault(); // Empêche la saisie du caractère
-    //     }
-    // });
-
-    inputDelegueNumber.on('input', function() {
-        // Supprimez tous les caractères non numériques
-        var numericValue = $(this).val().replace(/\D/g, '');
-
-        // Formatez avec le séparateur de milliers
-        var formattedValue = numberWithCommas(numericValue);
-
-        // Mettez à jour la valeur du champ
-        $(this).val(formattedValue);
-    });
+    setupNumericField('#sections_number', 3);
+    setupNumericField('#delegue_number', 5);
+    setupNumericField('#producers_number', 7);
 
     $('#coopemail').on('input', function() {
         var email = $(this).val();
@@ -855,8 +925,47 @@
             onInitialize    : eventHandler('onInitialize'),
         });
 
-        $('#select-bank').selectize({ maxItems: 3 });
-        $('#select-certification').selectize({ maxItems: 3 });
+        // CORRECTION POINT 3.2 - Initialisation des composants
+        // Initialisation des champs multiples avec limites de sélection
+        // Suppression de l'initialisation inutile de '.bank-multiple' qui n'est pas utilisé dans le HTML
+        var bankSelectize = $('#select-bank').selectize({ 
+            maxItems: 3, // Limite à 3 banques
+            placeholder: 'Sélectionnez jusqu\'à 3 banques'
+        });
+        
+        var certificationSelectize = $('#select-certification').selectize({ 
+            maxItems: 3, // Limite à 3 certifications
+            placeholder: 'Sélectionnez jusqu\'à 3 certifications'
+        });
+        
+        // Récupérer les instances Selectize pour attacher les événements de gestion des erreurs
+        var bankControl = bankSelectize[0].selectize;
+        var certificationControl = certificationSelectize[0].selectize;
+        
+        // Fonction spéciale pour effacer les erreurs des champs Selectize
+        // Le nom de l'erreur côté client est "error" + nom du champ (ex: "errorchoice_bank")
+        function clearSelectizeError(fieldName) {
+            const errorId = 'error' + fieldName;
+            if ($('#' + errorId).length > 0) {
+                $('#' + errorId).remove();
+                checkAndToggleSubmitButton(); // Vérifier si le bouton doit être réactivé
+            }
+        }
+        
+        // Gestion des erreurs pour les champs Selectize
+        bankControl.on('change', function() {
+            // Vérifier s'il y a des éléments sélectionnés
+            if (bankControl.items.length > 0) {
+                clearSelectizeError('choice_bank');  // Le nom exact comme utilisé dans l'erreur AJAX
+            }
+        });
+        
+        certificationControl.on('change', function() {
+            // Vérifier s'il y a des éléments sélectionnés
+            if (certificationControl.items.length > 0) {
+                clearSelectizeError('certification_id');  // Le nom exact comme utilisé dans l'erreur AJAX
+            }
+        });
 
         function updateFilename(input) {
             var filename = input.value.split("\\").pop(); // Récupère uniquement le nom du fichier

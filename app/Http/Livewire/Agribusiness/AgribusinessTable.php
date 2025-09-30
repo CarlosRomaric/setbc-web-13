@@ -128,11 +128,11 @@ class AgribusinessTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return view('backend.user.phone-splitter', compact('row'));
                 }),
-            Column::make('Qté en stock (Kg)', 'id')
-                ->format(function ($value, $column, $row) {
-                    $data = "<b>" . format_amount(Stock::agribusinessVerifiedStockQuery($value)) . "</b>";
-                    return view('backend.actions.html', compact('data'));
-                }),
+            // Column::make('Qté en stock (Kg)', 'id')
+            //     ->format(function ($value, $column, $row) {
+            //         $data = "<b>" . format_amount(Stock::agribusinessVerifiedStockQuery($value)) . "</b>";
+            //         return view('backend.actions.html', compact('data'));
+            //     }),
             Column::make('Qté achetée (Kg)', 'id')
                 ->format(function ($value, $column, $row) {
                     $data = "<b>" . format_amount(Agribusiness::agribusinessBuyQuery($value)) . "</b>";

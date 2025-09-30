@@ -30,17 +30,13 @@ class DelegueSaveTable extends DataTableComponent
         //'destroySelected' => 'Suppression',
     ];
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
 
@@ -49,26 +45,27 @@ class DelegueSaveTable extends DataTableComponent
     public function exportSelected()
     {
         $userId = auth()->user()->id;
-        $this->emit('openModal', 'delegue-save.delegue-save-excel',['userId'=>$userId]);
+        $this->emit('openModal', 'delegue-save.delegue-save-excel', ['userId' => $userId]);
     }
 
-    public function getForDataExcel(){
+    public function getForDataExcel()
+    {
         $data = [];
 
         foreach ($this->query()->get() as $row) {
-            if($row->status==0):
+            if ($row->status == 0):
                 $status = 'En attente de validation CCC';
-            elseif($row->status==1):
-                $status = User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
-            elseif($row->status==3):
+            elseif ($row->status == 1):
+                $status = User::where('username_panelys', '=', $row->username)->count() == 1 ? "Délégué créé" : "Validation PUSH en attente";
+            elseif ($row->status == 3):
                 $satus = 'Création de compte refusé';
             endif;
-            $data[]=[
-                'Matricule'=>''.$row->reference.'',
-                'Nom et Prénoms'=>$row->lastname.' '.$row->firstname,
-                'Contact'=>$row->phone,
-                'statut'=>$status,
-                'Date de creation'=>date('Y-m-d', strtotime($row->created_at)),
+            $data[] = [
+                'Matricule' => '' . $row->reference . '',
+                'Nom et Prénoms' => $row->lastname . ' ' . $row->firstname,
+                'Contact' => $row->phone,
+                'statut' => $status,
+                'Date de creation' => date('Y-m-d', strtotime($row->created_at)),
             ];
         }
         return $data;
@@ -84,7 +81,6 @@ class DelegueSaveTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -96,7 +92,7 @@ class DelegueSaveTable extends DataTableComponent
 
     public function columns(): array
     {
-        if(auth()->user()->type=='COOPERATIVE' || auth()->user()->type=='COOPERATIVE-SUPERVISEUR'){
+        if (auth()->user()->type == 'COOPERATIVE' || auth()->user()->type == 'COOPERATIVE-SUPERVISEUR') {
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
@@ -107,24 +103,24 @@ class DelegueSaveTable extends DataTableComponent
                     }),
                 // Column::make('Email', 'email'),
                 Column::make('Contacts', 'phone')
-                    ->format(function($value, $column, $row){
+                    ->format(function ($value, $column, $row) {
                         return view('backend.user.phone-splitter', compact('row'));
                     }),
                 Column::make('Statut')
                     ->format(function ($value, $column, $row) {
 
-                        if($row->status==0):
+                        if ($row->status == 0):
                             $data = '<div class="text-red-500">En attente de validation CCC</div>';
-                        elseif($row->status==1):
-                            $data =  User::where('username_panelys', '=', $row->username)->count()==1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation PUSH</div>';
-                        elseif($row->status==3):
-                            $data= '<div class="text-red-500 blink">Création de compte refusé</div">';
+                        elseif ($row->status == 1):
+                            $data =  User::where('username_panelys', '=', $row->username)->count() == 1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation PUSH</div>';
+                        elseif ($row->status == 3):
+                            $data = '<div class="text-red-500 blink">Création de compte refusé</div">';
                         endif;
                         return view('backend.actions.html', compact('data'));
                     }),
                 Column::make('Date de création')
-                    ->format(function ($value, $column, $row){
-                        return date('Y-m-d',strtotime($row->created_at));
+                    ->format(function ($value, $column, $row) {
+                        return date('d-m-Y', strtotime($row->created_at));
                     })
                 // Column::make('Actions', 'id')
                 //     ->format(function($value, $column, $row) {
@@ -137,8 +133,8 @@ class DelegueSaveTable extends DataTableComponent
                 //         }
                 //         return null;
                 //     })
-                ];
-        }else{
+            ];
+        } else {
             return [
                 Column::make('Matricule', 'reference')
                     ->sortable(),
@@ -148,51 +144,48 @@ class DelegueSaveTable extends DataTableComponent
                     }),
                 // Column::make('Email', 'email'),
                 Column::make('Contacts', 'phone')
-                    ->format(function($value, $column, $row){
+                    ->format(function ($value, $column, $row) {
                         return view('backend.user.phone-splitter', compact('row'));
                     }),
                 Column::make('Statut')
                     ->format(function ($value, $column, $row) {
 
-                        if($row->status==0):
+                        if ($row->status == 0):
                             $data = '<div class="text-red-500">En attente de validation CCC</div>';
-                        elseif($row->status==1):
-                            $data =  User::where('username_panelys', '=', $row->username)->count()==1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation</div>';
-                        elseif($row->status==3):
-                            $data= '<div class="text-red-500 blink">Création de compte refusé</div">';
+                        elseif ($row->status == 1):
+                            $data =  User::where('username_panelys', '=', $row->username)->count() == 1 ? '<div class="text-green-500">Délégué validé</div>' : '<div class="text-blue-500">En attente de validation</div>';
+                        elseif ($row->status == 3):
+                            $data = '<div class="text-red-500 blink">Création de compte refusé</div">';
                         endif;
                         return view('backend.actions.html', compact('data'));
-
                     }),
                 Column::make('Date de création')
-                ->format(function ($value, $column, $row){
-                    return date('Y-m-d',strtotime($row->created_at));
-                }),
-                
+                    ->format(function ($value, $column, $row) {
+                        return date('Y-m-d', strtotime($row->created_at));
+                    }),
+
                 Column::make('Actions', 'id')
-                    ->format(function($value, $column, $row) {
+                    ->format(function ($value, $column, $row) {
                         // dump($value);
                         $nameThree = "";
                         $linkThree = "";
-                        if (Gate::check('DELEGUE DEMANDE VALIDATION') && $row->status==0) {
+                        if (Gate::check('DELEGUE DEMANDE VALIDATION') && $row->status == 0) {
                             $nameThree = "Traiter la demande";
                             $linkThree = route('backend.delegue-saves.status', ['delegue_save' => $value]);
-                            return view('backend.delegue-save.actions', compact('linkThree','nameThree','row'));
+                            return view('backend.delegue-save.actions', compact('linkThree', 'nameThree', 'row'));
                         }
                         return null;
                     }),
-                   
-                    
-                ];
+
+
+            ];
         }
-
-
     }
 
     public function query(): Builder
     {
 
-    	if(auth()->user()->type=="COOPERATIVE" || auth()->user()->type=="COOPERATIVE-SUPERVISEUR"){
+        if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR") {
 
             // return DelegueSave::query()
             //     ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
@@ -230,7 +223,7 @@ class DelegueSaveTable extends DataTableComponent
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
                     $query->whereDate('created_at', '<=', $endDate);
                 });
-        }else{
+        } else {
             return DelegueSave::query()
                 ->where('status', '<>', 2)
                 ->orderByDesc('created_at')
@@ -256,7 +249,5 @@ class DelegueSaveTable extends DataTableComponent
                     $query->whereDate('created_at', '<=', $endDate);
                 });
         }
-
-       
     }
 }
