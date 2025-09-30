@@ -24,27 +24,12 @@ class CreateAdg extends ModalComponent
     public $agribusiness_id;
     public $agribusinessS;
     public $loading = false;
+    public $generated_reference = '';
 
     protected function rules()
     {
         return   [
-            'user.reference' => [
-                'required',
-                'numeric',
-                'digits:5',
-                function ($attribute, $value, $fail) {
-                    //dd($value);
-                    // Vérifier si la référence existe déjà dans la base de données
-                    $agribusiness = Agribusiness::where('id', auth()->user()->agribusiness_id)->first();
-                    $matricule = 'GES-' . $agribusiness->reference . '-' . $value;
 
-                    $matriculeCount = User::where('reference', $matricule)->count();
-
-                    if ($matriculeCount > 0) {
-                        $fail('Le matricule saisi existe déjà dans notre système');
-                    }
-                },
-            ],
             'user.lastname' => 'required|string',
             'user.firstname' => 'required|string',
             'user.email' => 'required|email|unique:users,email|nullable',
@@ -103,6 +88,25 @@ class CreateAdg extends ModalComponent
     public function mount()
     {
         $this->user = new User();
+        $this->updateGeneratedReference();
+    }
+    
+    public function updateGeneratedReference()
+    {
+        // Récupérer l'agribusiness_id actuel
+        $currentAgribusinessId = request()->user()->agribusiness_id;
+        $agribusiness = Agribusiness::find($currentAgribusinessId);
+        
+        if ($agribusiness) {
+            // Compter le nombre de gestionnaires de chargements existants pour la coopérative
+            $existingAdgCount = User::where('type', 'ADG')
+                                   ->where('agribusiness_id', $currentAgribusinessId)
+                                   ->count();
+            $increment = str_pad($existingAdgCount + 1, 5, '0', STR_PAD_LEFT); // Format sur 5 chiffres
+            $this->generated_reference = 'GES-' . $agribusiness->reference . '-' . $increment;
+        } else {
+            $this->generated_reference = 'GES-XXX-XXXXX'; // Valeur par défaut si l'agribusiness n'est pas trouvé
+        }
     }
 
     public function save()
@@ -121,7 +125,14 @@ class CreateAdg extends ModalComponent
         $this->user->departement = $agribusiness->departement;
         $this->user->first_activation = 0;
         $this->user->is_active = 1;
-        $this->user->reference = 'GES-' . $agribusiness->reference . '-' . $this->user->reference;
+        
+        // Générer automatiquement la référence au format GES-<référence de la coopérative>-<incrément>
+        $existingAdgCount = User::where('type', 'ADG')
+                               ->where('agribusiness_id', $this->user->agribusiness_id)
+                               ->count();
+        $increment = str_pad($existingAdgCount + 1, 5, '0', STR_PAD_LEFT); // Format sur 5 chiffres
+        $this->user->reference = 'GES-' . $agribusiness->reference . '-' . $increment;
+        
         $this->user->save();
 
         //$sms = new OSms();
