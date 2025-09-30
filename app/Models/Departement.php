@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model as EloquentModel;
+use Illuminate\Support\Str;
 
 class Departement extends Model
 {
@@ -14,12 +14,19 @@ class Departement extends Model
     public $incrementing = true;
 
     /**
-     * Override the parent boot method to prevent UUID generation
+     * Override the parent boot method to prevent UUID generation for this model
      */
     public static function boot()
     {
-        // Call Eloquent's boot, not our custom Model's boot which adds UUID
-        EloquentModel::boot();
+        parent::boot();
+        
+        // Remove the creating event listener that adds UUID
+        static::getEventDispatcher()->forget('eloquent.creating: ' . static::class);
+        
+        // Re-register without UUID generation
+        static::creating(function ($model) {
+            // Do nothing - let the database handle the auto-increment ID
+        });
     }
 
     public function farmers()
