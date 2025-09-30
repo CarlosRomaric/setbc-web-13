@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Model as EloquentModel;
+
 class Departement extends Model
 {
     /**
@@ -14,9 +16,10 @@ class Departement extends Model
     /**
      * Override the parent boot method to prevent UUID generation
      */
-    protected static function booted()
+    public static function boot()
     {
-        // Don't call parent boot to avoid UUID generation
+        // Call Eloquent's boot, not our custom Model's boot which adds UUID
+        EloquentModel::boot();
     }
 
     public function farmers()
