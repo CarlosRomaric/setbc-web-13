@@ -35,6 +35,8 @@
 - **Correction** : Corriger "accept=".pdf, .xlsx, .xls, .csv, .xlsl" (xlsl n'existe pas) [TRAITE]
 - **Problème** : Mauvaise gestion des erreurs et activation du bouton de validation
 - **Correction** : Améliorer la gestion des erreurs pour afficher les erreurs spécifiques et activer/désactiver le bouton de validation en fonction de l'ensemble des erreurs [TRAITE]
+- **Problème** : Les messages d'erreur ne s'affichent pas immédiatement quand un utilisateur sélectionne un fichier au mauvais format
+- **Correction** : Améliorer la fonction validateFileInput pour garantir l'affichage immédiat des messages d'erreur et la mise à jour correcte de l'état du bouton de validation [TRAITE]
 
 ### 2.5. Gestion des erreurs de saisie
 - **Problème** : Les messages d'erreur ne disparaissent pas automatiquement lorsqu'un utilisateur corrige sa saisie
