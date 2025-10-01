@@ -251,7 +251,7 @@
                     <tr>
                         <td class="content-block aligncenter">
                             <br/>
-                            <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="60" height="60">
+                            <img src="https://setbc.ci/assets/images/embleme_civ.png" alt="banner" width="60" height="60">
                             <h1 class="m-0">{{ strtoupper(config('app.name')) }}</h1>
                         </td>
                     </tr>
@@ -283,7 +283,13 @@
                                 </tr>
                                 <tr>
                                     <td class="aligncenter" style="padding: 20px 0;">
-                                        <img src="{{ config('app.url') }}/setbc_sync.png" alt="Synchronisation SETBC" width="400" style="max-width: 100%; height: auto;">
+                                        <a href="https://setbc.ci/setbc_sync.png" target="_blank">
+                                            <img src="https://setbc.ci/setbc_sync.png" alt="Synchronisation SETBC" width="400" style="max-width: 100%; height: auto;">
+                                        </a>
+                                        <br/>
+                                        <small style="color: #666; font-size: 12px;">
+                                            Si l'image ne s'affiche pas, <a href="https://setbc.ci/setbc_sync.png" target="_blank" style="color: #348eda;">cliquez ici pour la voir</a>
+                                        </small>
                                     </td>
                                 </tr>
                                 <tr>
