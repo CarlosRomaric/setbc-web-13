@@ -51,7 +51,7 @@ class GenerateSetbcCoopIds extends Command
 
         // Récupère le dernier ID généré pour continuer la séquence
         $lastAgribusiness = Agribusiness::whereNotNull('idSetbcCoop')
-            ->orderByRaw('LENGTH(idSetbcCoop) DESC')
+            ->orderByRaw('LEN(idSetbcCoop) DESC')
             ->orderBy('idSetbcCoop', 'DESC')
             ->first();
 

@@ -56,7 +56,7 @@ class GenerateSetbcDelegueIds extends Command
         // Récupère le dernier ID généré pour continuer la séquence
         $lastDelegue = User::where('type', 'DELEGUE')
             ->whereNotNull('idSetbcDelegue')
-            ->orderByRaw('LENGTH(idSetbcDelegue) DESC')
+            ->orderByRaw('LEN(idSetbcDelegue) DESC')
             ->orderBy('idSetbcDelegue', 'DESC')
             ->first();
 
