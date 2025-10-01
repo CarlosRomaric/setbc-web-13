@@ -265,7 +265,7 @@
                                 <div class="col-md-6 producers_file">
                                     <div class="input-group ">
                                         <input type="text" class="input-custom form-control" placeholder="Choisir un fichier" readonly>
-                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".pdf, .xlsx, .xls, .csv">
+                                        <input type="file" name="producers_file"  id="producers_file" class="hidden-file-input" onchange="updateFilename(this)" data-max-file-size="2M" accept=".xlsx, .xls, .csv">
                                         <label for="producers_file" class="text-white border-0 input-group-text bg-gray file-input-button"  id="basic-addon2">Parcourir</label>
                                     </div>
                                     <small class="text-gray">Fichiers autorisés xls, csv, xlsx (Taille Maximale 2 Mo)</small>
@@ -346,33 +346,37 @@
         function validateFileInput(inputId, maxSize, allowedExtensions, errorDivClass, fieldName) {
             $(inputId).change(function(event){
                 const file = event.target.files[0];
-                
+
+                // Toujours vérifier s'il y a une erreur existante et la supprimer avant de valider
+                removeError(fieldName);
+
                 if (file) {
                     // Validation de l'extension
-                    const fileExtension = file.name.split('.').pop().toLowerCase();
+                    const fileName = file.name.toLowerCase();
+                    const fileExtension = fileName.split('.').pop();
                     const isExtensionValid = allowedExtensions.includes(fileExtension);
-                    
+
                     // Message d'erreur spécifique pour l'extension
                     const extensionErrorMsg = 'Les extensions autorisées sont : ' + allowedExtensions.join(', ');
                     const sizeErrorMsg = 'La taille maximale du fichier doit être de  2M';
-                    
+
                     // Si l'extension n'est pas valide
                     if (!isExtensionValid) {
-                        removeError(fieldName); // Supprimer l'erreur précédente si elle existe
                         addError(fieldName, extensionErrorMsg);
                         $(inputId).val(''); // Effacer le fichier invalide
                         checkAndToggleSubmitButton(); // Mettre à jour l'état du bouton
-                    } 
+                        return; // Sortir immédiatement après affichage de l'erreur
+                    }
                     // Si l'extension est valide mais la taille dépasse la limite
                     else if (file.size > maxSize) {
-                        removeError(fieldName); // Supprimer l'erreur précédente si elle existe
                         addError(fieldName, sizeErrorMsg);
                         $(inputId).val(''); // Effacer le fichier invalide
                         checkAndToggleSubmitButton(); // Mettre à jour l'état du bouton
-                    } 
+                        return; // Sortir immédiatement après affichage de l'erreur
+                    }
                     // Si le fichier est valide
                     else {
-                        removeError(fieldName); // Supprimer l'erreur si elle existe
+                        removeError(fieldName); // S'assurer que l'erreur est supprimée si tout est correct
                         checkAndToggleSubmitButton(); // Mettre à jour l'état du bouton
                     }
                 } else {
@@ -386,7 +390,7 @@
         // Validation pour les fichiers avec extensions images et PDF
         validateFileInput('#photo_dfe', 2 * 1024 * 1024, ['pdf', 'png', 'jpeg', 'jpg'], '.photo_dfe', 'photo_dfe');
         validateFileInput('#photo_commercial_register', 2 * 1024 * 1024, ['pdf', 'png', 'jpeg', 'jpg'], '.photo_commercial_register', 'photo_commercial_register');
-        
+
         // Validation pour le fichier des producteurs avec extensions spécifiques
         validateFileInput('#producers_file', 2 * 1024 * 1024, ['pdf', 'xlsx', 'xls', 'csv'], '.producers_file', 'producers_file');
 
@@ -420,7 +424,7 @@
                 $.ajax({
                     url: '/api/checkSession/' + matriculeValue,
                     type: 'GET',
-                    data: { 
+                    data: {
                         matricule: matriculeValue,
                         _token: $('meta[name="csrf-token"]').attr('content')  // Inclusion explicite du jeton CSRF
                     },
@@ -557,7 +561,7 @@
 
         // Variables pour gérer les requêtes AJAX
         let xhr;
-        
+
         $('#delegation_id').on('change', function(e) {
             $.ajaxSetup({
                 headers: {
@@ -728,7 +732,7 @@
                 $('#input-back-identity-delegue').show();
             }
         });
-        
+
         // Fonction pour effacer les erreurs spécifiques d'un champ
         function clearFieldError(fieldName) {
             // Enlever les crochets du nom de champ pour la correspondance avec l'erreur AJAX
@@ -736,7 +740,9 @@
             const errorId = 'error' + cleanFieldName;
             if ($('#' + errorId).length > 0) {
                 $('#' + errorId).remove();
-                checkAndToggleSubmitButton(); // Vérifier si le bouton doit être réactivé
+                setTimeout(function() {
+                    checkAndToggleSubmitButton(); // Vérifier si le bouton doit être réactivé avec un léger délai pour s'assurer que DOM est mis à jour
+                }, 10);
             }
         }
 
@@ -766,7 +772,7 @@
     // Assure une validation cohérente pour tous les champs numériques
     function setupNumericField(fieldId, maxLength = null) {
         var inputField = $(fieldId);
-        
+
         // Empêche la saisie de caractères non numériques
         inputField.on('keypress', function(event) {
             var charCode = (event.which) ? event.which : event.keyCode;
@@ -774,7 +780,7 @@
                 event.preventDefault();
                 return false;
             }
-            
+
             // Vérifie la longueur maximale avant d'ajouter
             if (maxLength && inputField.val().length >= maxLength) {
                 event.preventDefault();
@@ -786,7 +792,7 @@
         inputField.on('input', function() {
             // Supprime tous les caractères non numériques
             var numericValue = $(this).val().replace(/\D/g, '');
-            
+
             // Limite la longueur si maxLength est spécifié
             if (maxLength) {
                 numericValue = numericValue.substring(0, maxLength);
@@ -798,15 +804,15 @@
             // Met à jour la valeur du champ
             $(this).val(formattedValue);
         });
-        
+
         // Permettre les touches de navigation
         inputField.on('keydown', function(event) {
             // Autoriser: backspace, delete, tab, escape, enter, flèches, ctrl+A, ctrl+C, ctrl+V, ctrl+X
-            if (event.keyCode == 46 || event.keyCode == 8 || event.keyCode == 9 || 
-                event.keyCode == 27 || event.keyCode == 13 || 
-                (event.keyCode == 65 && event.ctrlKey === true) || 
-                (event.keyCode == 67 && event.ctrlKey === true) || 
-                (event.keyCode == 86 && event.ctrlKey === true) || 
+            if (event.keyCode == 46 || event.keyCode == 8 || event.keyCode == 9 ||
+                event.keyCode == 27 || event.keyCode == 13 ||
+                (event.keyCode == 65 && event.ctrlKey === true) ||
+                (event.keyCode == 67 && event.ctrlKey === true) ||
+                (event.keyCode == 86 && event.ctrlKey === true) ||
                 (event.keyCode == 88 && event.ctrlKey === true) ||
                 (event.keyCode >= 35 && event.keyCode <= 39)) {
                 return;
@@ -928,20 +934,20 @@
         // CORRECTION POINT 3.2 - Initialisation des composants
         // Initialisation des champs multiples avec limites de sélection
         // Suppression de l'initialisation inutile de '.bank-multiple' qui n'est pas utilisé dans le HTML
-        var bankSelectize = $('#select-bank').selectize({ 
+        var bankSelectize = $('#select-bank').selectize({
             maxItems: 3, // Limite à 3 banques
             placeholder: 'Sélectionnez jusqu\'à 3 banques'
         });
-        
-        var certificationSelectize = $('#select-certification').selectize({ 
+
+        var certificationSelectize = $('#select-certification').selectize({
             maxItems: 3, // Limite à 3 certifications
             placeholder: 'Sélectionnez jusqu\'à 3 certifications'
         });
-        
+
         // Récupérer les instances Selectize pour attacher les événements de gestion des erreurs
         var bankControl = bankSelectize[0].selectize;
         var certificationControl = certificationSelectize[0].selectize;
-        
+
         // Fonction spéciale pour effacer les erreurs des champs Selectize
         // Le nom de l'erreur côté client est "error" + nom du champ (ex: "errorchoice_bank")
         function clearSelectizeError(fieldName) {
@@ -951,7 +957,7 @@
                 checkAndToggleSubmitButton(); // Vérifier si le bouton doit être réactivé
             }
         }
-        
+
         // Gestion des erreurs pour les champs Selectize
         bankControl.on('change', function() {
             // Vérifier s'il y a des éléments sélectionnés
@@ -959,7 +965,7 @@
                 clearSelectizeError('choice_bank');  // Le nom exact comme utilisé dans l'erreur AJAX
             }
         });
-        
+
         certificationControl.on('change', function() {
             // Vérifier s'il y a des éléments sélectionnés
             if (certificationControl.items.length > 0) {
