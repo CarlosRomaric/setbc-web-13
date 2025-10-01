@@ -19,7 +19,8 @@ class SendCampaignSyncEmail extends Command
      */
     protected $signature = 'email:send-campaign-sync 
                             {--test : Send test email only to i.fleifel@push-ci.com}
-                            {--dry-run : Show email addresses without sending}';
+                            {--dry-run : Show email addresses without sending}
+                            {--batch-size=45 : Number of BCC recipients per email (max 50 minus TO and CC)}';
 
     /**
      * The console command description.
@@ -83,28 +84,71 @@ class SendCampaignSyncEmail extends Command
                 $emailAddresses = ['test@example.com']; // This will be in BCC but won't receive in test mode
             }
             
-            // Send the email
-            $this->info('📧 Sending email...');
+            // Calculate batch size (max 50 recipients total, minus TO and CC)
+            // TO = 1, CC = 3, so max BCC = 50 - 1 - 3 = 46
+            $batchSize = min($this->option('batch-size'), 45); // Safety limit at 45 to be safe
+            
+            // Split email addresses into batches
+            $batches = array_chunk($emailAddresses, $batchSize);
+            $totalBatches = count($batches);
+            
+            $this->info('📧 Sending emails in ' . $totalBatches . ' batch(es) of max ' . $batchSize . ' BCC recipients each...');
             $this->line('  To: ' . $mainRecipient);
             $this->line('  CC: ' . implode(', ', $ccRecipients));
-            $this->line('  BCC: ' . count($emailAddresses) . ' recipients');
             
-            // Create and send the email
-            Mail::to($mainRecipient)
-                ->cc($ccRecipients)
-                ->bcc($emailAddresses)
-                ->send(new CampaignSynchronizationMail());
+            $successCount = 0;
+            $failedBatches = [];
             
-            $this->info('✅ Email sent successfully!');
-            $this->info('📬 Summary:');
+            foreach ($batches as $batchNumber => $batchEmails) {
+                $currentBatch = $batchNumber + 1;
+                $this->info('');
+                $this->info('📬 Sending batch ' . $currentBatch . '/' . $totalBatches . ' (' . count($batchEmails) . ' recipients)...');
+                
+                try {
+                    // Create and send the email for this batch
+                    Mail::to($mainRecipient)
+                        ->cc($ccRecipients)
+                        ->bcc($batchEmails)
+                        ->send(new CampaignSynchronizationMail());
+                    
+                    $successCount++;
+                    $this->line('  ✅ Batch ' . $currentBatch . ' sent successfully');
+                    
+                    // Add a small delay between batches to avoid overwhelming the mail server
+                    if ($currentBatch < $totalBatches) {
+                        $this->line('  ⏳ Waiting 2 seconds before next batch...');
+                        sleep(2);
+                    }
+                    
+                } catch (\Exception $batchException) {
+                    $failedBatches[] = $currentBatch;
+                    $this->error('  ❌ Failed to send batch ' . $currentBatch . ': ' . $batchException->getMessage());
+                    
+                    // Continue with next batch even if one fails
+                    continue;
+                }
+            }
+            
+            // Summary
+            $this->info('');
+            $this->info('📊 Summary:');
             $this->line('  • Main recipient: ' . $mainRecipient);
             $this->line('  • CC recipients: ' . count($ccRecipients));
-            $this->line('  • BCC recipients: ' . count($emailAddresses));
+            $this->line('  • Total BCC recipients: ' . count($emailAddresses));
+            $this->line('  • Total batches: ' . $totalBatches);
+            $this->line('  • Successful batches: ' . $successCount);
             
+            if (!empty($failedBatches)) {
+                $this->warn('  • Failed batches: ' . implode(', ', $failedBatches));
+                $this->warn('⚠️ Some batches failed. Please review and retry if needed.');
+                return Command::FAILURE;
+            }
+            
+            $this->info('✅ All emails sent successfully!');
             return Command::SUCCESS;
             
         } catch (\Exception $e) {
-            $this->error('❌ Failed to send email: ' . $e->getMessage());
+            $this->error('❌ Fatal error: ' . $e->getMessage());
             $this->error('Stack trace: ' . $e->getTraceAsString());
             return Command::FAILURE;
         }
