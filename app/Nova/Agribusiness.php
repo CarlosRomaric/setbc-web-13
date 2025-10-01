@@ -83,6 +83,11 @@ class Agribusiness extends Resource
 
             Number::make('Status')->sortable(),
 
+            Text::make('ID SETBC Coop', 'idSetbcCoop')
+                ->sortable()
+                ->rules('nullable', 'string', 'max:255')
+                ->help('Unique identifier for SETBC cooperative'),
+
             BelongsTo::make('DelegationRegional','delegation'),
 
             Text::make('Created At', 'created_at')

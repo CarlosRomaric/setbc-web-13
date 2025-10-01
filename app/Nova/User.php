@@ -88,6 +88,11 @@ class User extends Resource
 
             BelongsTo::make('Delegation Regional', 'delegation', DelegationRegional::class)->nullable()->searchable(),
 
+            Text::make('ID SETBC Delegue', 'idSetbcDelegue')
+                ->sortable()
+                ->rules('nullable', 'string', 'max:255')
+                ->help('Unique identifier for SETBC delegate'),
+
             Text::make('Departement')->sortable()->nullable(),
 
             Boolean::make('Is Active'),

@@ -35,6 +35,10 @@ class Kernel extends ConsoleKernel
         $schedule->command('dv:notify')->daily()->at('07:00');
         $schedule->command('excel:cooperative')->weekly()->sundays()->at('12:00');
         $schedule->command('excel:transactions')->weekly()->sundays()->at('12:05');
+        
+        // Generate SETBC IDs for new cooperatives and delegates
+        $schedule->command('generate:setbc-coop-ids')->hourly();
+        $schedule->command('generate:setbc-delegue-ids')->hourly();
 
         // $schedule->command('inspire')->hourly();
     }
