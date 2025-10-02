@@ -326,8 +326,8 @@ class PurchaseController extends Controller
                 'reference' => $reference,
                 'reason' => (is_array($result) && is_array($result['data']) && array_key_exists('msg', $result['data'])) ? $result['data']['msg'] : json_encode($errorReason),
                 'user_id' => $user->id,
-                'created_at' => Carbon::now()->format('Y-m-d H:i:s'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
+                'created_at' => Carbon::now()->format('Ymd H:i:s'),
+                'updated_at' => Carbon::now()->format('Ymd H:i:s')
             ]);
 
             $purchase = Purchase::find($purchase->id);
@@ -522,7 +522,7 @@ class PurchaseController extends Controller
                         'type' => $request->get('type'),
                         'certifications' => $request->get('certifications'),
                         'setbc_reference' => $reference,
-                        'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
+                        'updated_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('updated_at')),
                     ]);
 
                     return response()->json([
@@ -564,8 +564,8 @@ class PurchaseController extends Controller
             'type' => $request->get('type'),
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
-            'created_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('created_at')),
-            'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
+            'created_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('created_at')),
+            'updated_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('updated_at')),
             'setbc_reference' => $reference
         ]);
 
@@ -633,7 +633,7 @@ class PurchaseController extends Controller
             Purchase::find($purchase->id)->update([
                 'status' => 'PAYE',
                 'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
-                'updated_at' => Carbon::now()->format('Y-m-d H:i')
+                'updated_at' => Carbon::now()->format('Ymd H:i')
             ]);
             return;
         }
@@ -645,7 +645,7 @@ class PurchaseController extends Controller
                 Purchase::find($purchase->id)->update([
                     'status' => 'PAYE',
                     'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
-                    'updated_at' => Carbon::now()->format('Y-m-d H:i:s'),
+                    'updated_at' => Carbon::now()->format('Ymd H:i:s'),
 
                 ]);
             }
@@ -662,16 +662,16 @@ class PurchaseController extends Controller
                     'reference' => $reference,
                     'status' => 'PAYE',
                     'date_paiement' => Carbon::now()->format('Ymd H:0:0'),
-                    'updated_at' => Carbon::now()->format('Y-m-d H:i:s')
+                    'updated_at' => Carbon::now()->format('Ymd H:i:s')
                 ]);
 
                 $paiementFailed = PaiementFailed::where('reference', '=', $reference)->first();
                 if ($paiementFailed) {
-                    PaiementFailed::find($paiementFailed->id)->update(['status' => 'PAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')]);
+                    PaiementFailed::find($paiementFailed->id)->update(['status' => 'PAYE', 'updated_at' => Carbon::now()->format('Ymd H:i:s')]);
                     $paiementFailed->delete();
                 }
 
-                $date = Carbon::now()->format('d/m/Y H:i');
+                $date = Carbon::now()->format('Ymd H:i');
 
                 try {
                     $addresses = [$farmer->phone, '0710245525'];
@@ -700,7 +700,7 @@ class PurchaseController extends Controller
                     'status' => 'EN ATTENTE'
                 ]);
 
-                Purchase::find($purchase->id)->update(['status' => 'IMPAYE', 'updated_at' => Carbon::now()->format('Y-m-d H:i:s')]);
+                Purchase::find($purchase->id)->update(['status' => 'IMPAYE', 'updated_at' => Carbon::now()->format('Ymd H:i:s')]);
 
                 $this->sendPurchasePaymentFailedSms($quantity, $amountPush, $farmer, $user, $year, $result);
             }
