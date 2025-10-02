@@ -40,22 +40,45 @@ class GenerateSetbcDelegueIds extends Command
 
     public function handle()
     {
-        // 1. Récupère uniquement les users DELEGUE triés par ID
-        $delegues = User::where('type', 'DELEGUE')->orderBy('id')->get();
+        // Récupère uniquement les users DELEGUE sans idSetbcDelegue
+        $deleguesWithoutId = User::where('type', 'DELEGUE')
+            ->whereNull('idSetbcDelegue')
+            ->orderBy('id')
+            ->get();
 
-        $this->info("Début de la génération des ID pour les DELEGUES...");
+        if ($deleguesWithoutId->isEmpty()) {
+            $this->info("Tous les délégués ont déjà un idSetbcDelegue.");
+            return 0;
+        }
+
+        $this->info("Début de la génération des ID pour {$deleguesWithoutId->count()} DELEGUES...");
+
+        // Récupère le dernier ID généré pour continuer la séquence
+        $lastDelegue = User::where('type', 'DELEGUE')
+            ->whereNotNull('idSetbcDelegue')
+            ->orderByRaw('LEN(idSetbcDelegue) DESC')
+            ->orderBy('idSetbcDelegue', 'DESC')
+            ->first();
+
+        $lastIndex = 0;
+        if ($lastDelegue && $lastDelegue->idSetbcDelegue) {
+            // Convertit de base 36 vers décimal
+            $lastIndex = intval(base_convert($lastDelegue->idSetbcDelegue, 36, 10));
+        }
 
         DB::beginTransaction();
 
         try {
-            foreach ($delegues as $index => $user) {
-                // 2. Convertit l'index (+1) en base 36 (ex: 10 → 'A')
-                $base36 = strtoupper(base_convert($index + 1, 10, 36));
+            foreach ($deleguesWithoutId as $user) {
+                $lastIndex++;
+                
+                // Convertit en base 36
+                $base36 = strtoupper(base_convert($lastIndex, 10, 36));
 
-                // 3. Formate sur 2 caractères avec des 0 à gauche (ex: 'A' → '0A')
+                // Formate sur 2 caractères avec des 0 à gauche
                 $padded = str_pad($base36, 2, '0', STR_PAD_LEFT);
 
-                // 4. Met à jour le user
+                // Met à jour le user
                 $user->idSetbcDelegue = $padded;
                 $user->save();
 

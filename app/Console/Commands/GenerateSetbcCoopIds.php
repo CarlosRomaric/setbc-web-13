@@ -39,17 +39,36 @@ class GenerateSetbcCoopIds extends Command
      */
     public function handle()
     {
-        // Récupère tous les agribusinesses triés par leur ID (ou autre champ approprié)
-        $agribusinesses = Agribusiness::orderBy('id')->get();
+        // Récupère uniquement les agribusinesses sans idSetbcCoop
+        $agribusinessesWithoutId = Agribusiness::whereNull('idSetbcCoop')->orderBy('id')->get();
 
-        $this->info("Début de la génération des ID SetbcCoop...");
+        if ($agribusinessesWithoutId->isEmpty()) {
+            $this->info("Tous les agribusinesses ont déjà un idSetbcCoop.");
+            return 0;
+        }
+
+        $this->info("Début de la génération des ID SetbcCoop pour {$agribusinessesWithoutId->count()} agribusinesses...");
+
+        // Récupère le dernier ID généré pour continuer la séquence
+        $lastAgribusiness = Agribusiness::whereNotNull('idSetbcCoop')
+            ->orderByRaw('LEN(idSetbcCoop) DESC')
+            ->orderBy('idSetbcCoop', 'DESC')
+            ->first();
+
+        $lastIndex = 0;
+        if ($lastAgribusiness && $lastAgribusiness->idSetbcCoop) {
+            // Convertit de base 36 vers décimal
+            $lastIndex = intval(base_convert($lastAgribusiness->idSetbcCoop, 36, 10));
+        }
 
         DB::beginTransaction();
 
         try {
-            foreach ($agribusinesses as $index => $agribusiness) {
-                // Convertit l'index (en commençant à 1) en base 36
-                $base36 = strtoupper(base_convert($index + 1, 10, 36));
+            foreach ($agribusinessesWithoutId as $agribusiness) {
+                $lastIndex++;
+                
+                // Convertit en base 36
+                $base36 = strtoupper(base_convert($lastIndex, 10, 36));
 
                 // Pad à gauche avec des 0 pour avoir 3 caractères
                 $padded = str_pad($base36, 3, '0', STR_PAD_LEFT);
