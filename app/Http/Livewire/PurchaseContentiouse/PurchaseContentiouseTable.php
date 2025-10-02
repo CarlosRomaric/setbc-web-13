@@ -36,7 +36,7 @@ class PurchaseContentiouseTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-'.date('d-m-Y-H-m').'.xlsx');
+        return Excel::download(new ExportExcel($this->query()->get()), 'document-' . date('d-m-Y-H-m') . '.xlsx');
     }
 
     public function destroySelected()
@@ -49,7 +49,6 @@ class PurchaseContentiouseTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -59,17 +58,13 @@ class PurchaseContentiouseTable extends DataTableComponent
         $this->resetAll();
     }
 
-    public function filters():array 
+    public function filters(): array
     {
         return [
-            'start_date'=>Filter::make('Date de début')
-                                ->date([
-                                    
-                                ]),
-            'end_date'=>Filter::make('Date de fin')
-                              ->date([
-                                
-                            ])
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
         ];
     }
 
@@ -80,21 +75,21 @@ class PurchaseContentiouseTable extends DataTableComponent
                 ->sortable(),
             Column::make("Date d'achat", 'created_at')
                 ->format(function ($value, $column, $row) {
-                    return date_format_fr($row->created_at);
+                    return date('d-m-Y H:i:s', strtotime($row->created_at));
                 })
                 ->sortable(),
             Column::make("Quantité")
                 ->format(function ($value, $column, $row) {
-                	PurchaseItem::where('code','=',$row->code)->first()->weight;
+                    PurchaseItem::where('code', '=', $row->code)->first()->weight;
                 })
                 ->sortable(),
-            Column::make("Délégué", 'created_at')
+            Column::make("Délégué",)
                 ->format(function ($value, $column, $row) {
-                    return $row->user->lastname.' '.$row->user->firstname;
+                    return $row->user->lastname . ' ' . $row->user->firstname;
                 })
                 ->sortable(),
             Column::make('Actions', 'id')
-                ->format(function($value, $column, $row) {
+                ->format(function ($value, $column, $row) {
                     $nameOne = "";
                     $linkOne = "";
                     $nameTwo = "";
@@ -103,7 +98,7 @@ class PurchaseContentiouseTable extends DataTableComponent
                     $linkThree = "";
                     if (Gate::check('ACHAT DETAIL')) {
                         $nameTwo = "Détail";
-                        $linkTwo = route('backend.purchases.show', ['purchase' => PurchaseItem::where('code','=',$row->code)->first()->purchase_id]);
+                        $linkTwo = route('backend.purchases.show', ['purchase' => PurchaseItem::where('code', '=', $row->code)->first()->purchase_id]);
                         return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row'));
                     }
                     return null;
@@ -113,31 +108,31 @@ class PurchaseContentiouseTable extends DataTableComponent
 
     public function query(): Builder
     {
-        
+
 
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             return PurchaseContentious::query()
-            ->latest('created_at')
-            ->with('user')
-            ->when($this->getFilter('search'), function ($query, $search) {
-                 $query->where('code', 'like', '%'.$search.'%');
-            }) ->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+                ->latest('created_at')
+                ->with('user')
+                ->when($this->getFilter('search'), function ($query, $search) {
+                    $query->where('code', 'like', '%' . $search . '%');
+                })->when($this->getFilter('start_date'), function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
         }
 
-        
-       return PurchaseContentious::query()
+
+        return PurchaseContentious::query()
             ->latest('created_at')
             ->with('user')
             ->whereHas('user', function ($query) {
                 $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
             })
             ->when($this->getFilter('search'), function ($query, $search) {
-                 $query->where('code', 'like', '%'.$search.'%');
+                $query->where('code', 'like', '%' . $search . '%');
             })->when($this->getFilter('start_date'), function ($query, $startDate) {
                 $query->whereDate('created_at', '>=', $startDate);
             })

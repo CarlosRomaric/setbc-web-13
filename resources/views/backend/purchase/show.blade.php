@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title')
-    <a href="{{ route('backend.purchases.index') }}" class="text-customPrimary-normal hover:text-customPrimary-light uppercase">Historique des achats /</a>
+    <a href="{{ route('backend.purchases.index') }}" class="uppercase text-customPrimary-normal hover:text-customPrimary-light">Historique des achats /</a>
    <b class="uppercase"> Details</b>
 @endsection
 @push('styles')
@@ -15,10 +15,10 @@
     </style>
 @endpush
 @section('content')
-    <div class="bg-white rounded shadow overflow-hidden max-w-7xl my-4 flex justify-center">
+    <div class="flex justify-center my-4 overflow-hidden bg-white rounded shadow max-w-7xl">
         <div class="w-full p-10">
             <div class="flex flex-row">
-                <div class="w-4/12 flex gray-400">
+                <div class="flex w-4/12 gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
                         <h1 class="text-xl font-bold">Informations du producteur</h1>
                         <hr>
@@ -26,38 +26,38 @@
                             @if ($purchase->farmer && $purchase->farmer->picture)
                                 <img class="w-24 h-30" src='{{ asset("storage/{$purchase->farmer->picture}") }}' alt="Photo du producteur">
                             @endif
-                            <div class="flex flex-col bg-white p-2 mt-2">
+                            <div class="flex flex-col p-2 mt-2 bg-white">
                                 @if ($purchase->farmer && $purchase->farmer->agribusiness_id)
-                                    <div class="text-md font-bold">COOPERATIVE</div>
+                                    <div class="font-bold text-md">COOPERATIVE</div>
                                     <div class="text-md">{{ $purchase->farmer->agribusiness ? $purchase->farmer->agribusiness->sigle : "" }}</div>
                                 @endif
                                 @if ($purchase->farmer && $purchase->farmer->buyer_id)
-                                    <div class="text-md font-bold">ACHETEUR</div>
+                                    <div class="font-bold text-md">ACHETEUR</div>
                                     <div class="text-md">{{ $purchase->farmer && $purchase->farmer->buyer ? ($purchase->farmer->buyer->name ?: "{$purchase->farmer->buyer->lastname} {$purchase->farmer->buyer->firstname}") : "" }}</div>
                                 @endif
                             </div>
-                            <div class="flex flex-col bg-gray-100 p-2 mt-2">
-                                <h1 class="text-md font-bold">Matricule</h1>
+                            <div class="flex flex-col p-2 mt-2 bg-gray-100">
+                                <h1 class="font-bold text-md">Matricule</h1>
                                 <h1 class="text-md">{{ $purchase->farmer ? $purchase->farmer->identifier : "" }}</h1>
                             </div>
-                            <div class="flex flex-col bg-white p-2 mt-2">
-                                <h1 class="text-md font-bold">Nom et prénoms</h1>
-                                <h1 class="text-md">{{ $purchase->farmer ? "{$purchase->farmer->civility}. {$purchase->farmer->lastname} {$purchase->farmer->firstname}" : "" }}</h1>
+                            <div class="flex flex-col p-2 mt-2 bg-white">
+                                <h1 class="font-bold text-md">Nom et prénoms</h1>
+                                <h1 class="text-md">{{ $purchase->farmer ? "{$purchase->farmer->civility} {$purchase->farmer->lastname} {$purchase->farmer->firstname}" : "" }}</h1>
                             </div>
-                            <div class="flex flex-col bg-gray-100 p-2 mt-2">
-                                <h1 class="text-md font-bold">Contact</h1>
+                            <div class="flex flex-col p-2 mt-2 bg-gray-100">
+                                <h1 class="font-bold text-md">Contact</h1>
                                 <h1 class="text-md">{{ $purchase->farmer ? $purchase->farmer->phone : "" }}</h1>
                             </div>
-                            <div class="flex flex-col bg-white p-2 mt-2">
-                                <h1 class="text-md font-bold">Date et lieu de naissance</h1>
+                            <div class="flex flex-col p-2 mt-2 bg-white">
+                                <h1 class="font-bold text-md">Date et lieu de naissance</h1>
                                 <h1 class="text-md">{{ $purchase->farmer ? date('d-m-Y',strtotime($purchase->farmer->birthday))." à {$purchase->farmer->birth_place}" : "" }}</h1>
                             </div>
-                            <div class="flex flex-col bg-gray-100 p-2 mt-2">
-                                <h1 class="text-md font-bold">Résidence / Délégation</h1>
+                            <div class="flex flex-col p-2 mt-2 bg-gray-100">
+                                <h1 class="font-bold text-md">Résidence / Délégation</h1>
                                 <h1 class="text-md">{{ $purchase->farmer ? "{$purchase->farmer->residence} / {$purchase->farmer->delegation}" : "" }}</h1>
                             </div>
-                            <div class="flex flex-col bg-white p-2 mt-2">
-                                <h1 class="text-md font-bold">Type d'achat</h1>
+                            <div class="flex flex-col p-2 mt-2 bg-white">
+                                <h1 class="font-bold text-md">Type d'achat</h1>
                                 <h1 class="text-md">
                                     @if($purchase->origin=="ONLINE")
                                         EN LIGNE
@@ -67,15 +67,15 @@
                                 </h1>
                                 @switch($purchase->status)
                                     @case('PAYE')
-                                            <div class="uppercase text-green-600 font-bold">
+                                            <div class="font-bold text-green-600 uppercase">
                                                 PAIEMENT EFFECTUÉ
                                             </div>
                                         @if(!empty($purchase->depotventes->toArray()))
-                                            <div class="uppercase text-yellow-600 font-bold">
+                                            <div class="font-bold text-yellow-600 uppercase">
                                                 DEPOT VENTE
                                             </div>
                                         @else
-                                            <div class="uppercase text-blue-600 font-bold">
+                                            <div class="font-bold text-blue-600 uppercase">
                                                 VENTE DIRECTE
                                             </div>
                                         @endif
@@ -84,36 +84,36 @@
                                     @case('IMPAYE')
 
                                         @if(!empty($purchase->depotventes->toArray()))
-                                            <div class="uppercase text-red-600 font-bold">
+                                            <div class="font-bold text-red-600 uppercase">
                                                 PAIEMENT NON EFFECTUÉ
                                             </div>
-                                            <div class="uppercase text-yellow-600 font-bold">
+                                            <div class="font-bold text-yellow-600 uppercase">
                                                 DEPOT VENTE
                                             </div>
                                         @endif
                                         @if(!empty($purchase->paiementFaileds->toArray()))
-                                            <div class="uppercase text-red-600 font-bold">
+                                            <div class="font-bold text-red-600 uppercase">
                                                 PAIEMENT EN ATTENTE
                                             </div>
-                                            <div class="uppercase text-blue-600 font-bold">
+                                            <div class="font-bold text-blue-600 uppercase">
                                                 VENTE DIRECTE
                                             </div>
                                         @else
-                                            <div class="uppercase text-red-600 font-bold">
+                                            <div class="font-bold text-red-600 uppercase">
                                                 PAIEMENT EN ATTENTE
                                             </div>
-                                            <div class="uppercase text-blue-600 font-bold">
+                                            <div class="font-bold text-blue-600 uppercase">
                                                 VENTE DIRECTE
                                             </div>
                                         @endif
                                     @break
 
                                     @case(NULL)
-                                        <div class="uppercase text-red-600 font-bold">
+                                        <div class="font-bold text-red-600 uppercase">
                                             PAIEMENT NON EFFECTUÉ
                                         </div>
 
-                                        <div class="uppercase text-yellow-600 font-bold">
+                                        <div class="font-bold text-yellow-600 uppercase">
                                             DEPOT VENTE
                                         </div>
 
@@ -126,36 +126,36 @@
                                     @if($purchase->status == 'PAYE')
 
                                         @if(!empty($purchase->depotventes->toArray()))
-                                        <div class="uppercase text-green-600 font-bold">
+                                        <div class="font-bold text-green-600 uppercase">
                                             Vente Directe
                                         </div>
                                         @endif
-                                        <div class="uppercase text-green-600 font-bold">
+                                        <div class="font-bold text-green-600 uppercase">
                                             PAIEMENT EFFECTUÉ
                                         </div>
                                     @elseif(!empty($purchase->depotventes->toArray()))
 
-                                        <div class="uppercase text-red-600 font-bold">
+                                        <div class="font-bold text-red-600 uppercase">
                                             DEPOT VENTE
                                         </div>
 
                                     @else
-                                        <div class="uppercase text-red-600 font-bold">
+                                        <div class="font-bold text-red-600 uppercase">
                                             PAIEMENT EN ATTENTE
                                         </div>
                                     @endif
                                 --}}
                             </div>
-                            <div class="flex flex-col bg-gray-100 p-2 mt-2">
-                                <h1 class="text-md font-bold">Produit</h1>
+                            <div class="flex flex-col p-2 mt-2 bg-gray-100">
+                                <h1 class="font-bold text-md">Produit</h1>
                                 <h1 class="text-md">{{ $purchase->year->speculation->speculation_name }}</h1>
                             </div>
                             <div class="flex flex-col p-2 mt-2">
-                                <h1 class="text-md font-bold">Certification</h1>
+                                <h1 class="font-bold text-md">Certification</h1>
                                 <h1 class="text-md">{{ $purchase->certifications }}</h1>
                             </div>
-                            <div class="flex flex-col  p-2 mt-2 text-center">
-                                <a onclick="Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '{{ $purchase->id }}' })" class="btn bg-customPrimary-light text-white py-2 rounded cursor-pointer">
+                            <div class="flex flex-col p-2 mt-2 text-center">
+                                <a onclick="Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '{{ $purchase->id }}' })" class="py-2 text-white rounded cursor-pointer btn bg-customPrimary-light">
                                     Réclamation
 
                                 </a>
@@ -163,48 +163,48 @@
                         </div>
                     </div>
                 </div>
-                <div class="w-8/12 flex flex-col gray-400">
+                <div class="flex flex-col w-8/12 gray-400">
                     <h1 class="text-xl font-bold">Details de la transaction</h1>
                     <hr>
                     <div class="w-full py-2">
                         <table class="w-full whitespace-nowrap">
                             <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Date de la transaction</div>
+                                <td class="w-full px-6 py-4 border-t">
+                                    <div class="font-bold text-md">Date de la transaction</div>
                                 </td>
-                                <td class="border-t w-full px-6 py-4">
+                                <td class="w-full px-6 py-4 border-t">
                                     {{ date('d-m-Y H:i:s', strtotime($purchase->created_at)) }}
                                 </td>
                             </tr>
                             <tr class="bg-white">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Référence de la transaction</div>
+                                <td class="w-full px-6 py-4 border-t">
+                                    <div class="font-bold text-md">Référence de la transaction</div>
                                 </td>
-                                <td class="border-t w-full px-6 py-4">
+                                <td class="w-full px-6 py-4 border-t">
                                     {{ $purchase->reference }}
                                 </td>
                             </tr>
                             <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Quantité totale (Kg)</div>
+                                <td class="w-full px-6 py-4 border-t">
+                                    <div class="font-bold text-md">Quantité totale (Kg)</div>
                                 </td>
-                                <td class="border-t w-full px-6 py-4">
+                                <td class="w-full px-6 py-4 border-t">
                                     {{ $purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0) }}
                                 </td>
                             </tr>
                             <tr class="bg-white">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Montant réglé via PUSH (FCFA)</div>
+                                <td class="w-full px-6 py-4 border-t">
+                                    <div class="font-bold text-md">Montant réglé via PUSH (FCFA)</div>
                                 </td>
-                                <td class="border-t w-full px-6 py-4">
+                                <td class="w-full px-6 py-4 border-t">
                                     {{ format_amount($purchase->amount_push) }}
                                 </td>
                             </tr>
                             <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
-                            <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Montant Espèce (FCFA)</div>
+                            <td class="w-full px-6 py-4 border-t">
+                                    <div class="font-bold text-md">Montant Espèce (FCFA)</div>
                                 </td>
-                                <td class="border-t w-full px-6 py-4">
+                                <td class="w-full px-6 py-4 border-t">
                                 @if($purchase->depotVentes->first())
                                     {{ format_amount($purchase->cash_amount) }}
                                 @else
@@ -215,31 +215,31 @@
                             </tr>
                             <tr class="bg-white">
 
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Montant total (FCFA)</div>
+                                <td class="w-full px-6 py-4 border-t">
+                                    <div class="font-bold text-md">Montant total (FCFA)</div>
                                 </td>
-                                <td class="border-t w-full px-6 py-4">
+                                <td class="w-full px-6 py-4 border-t">
                                     {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)) }}
                                 </td>
                             </tr>
                             <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
-                                <td class="border-t w-full px-6 py-4">
-                                    <div class="text-md font-bold">Opération effectuée par</div>
+                                <td class="w-full px-6 py-4 border-t">
+                                    <div class="font-bold text-md">Opération effectuée par</div>
                                 </td>
-                                <td class="border-t w-full px-6 py-4">
+                                <td class="w-full px-6 py-4 border-t">
                                     {{ $purchase->user ? "{$purchase->user->lastname} {$purchase->user->firstname}" : "" }}
                                 </td>
                             </tr>
                         </table>
                         <div class="flex flex-col p-2 mt-5">
-                            <h1 class="text-md font-bold">Détails de la pesée des sacs</h1>
+                            <h1 class="font-bold text-md">Détails de la pesée des sacs</h1>
                             <hr>
                         </div>
-                        <div class="flex flex-col bg-white p-2 mt-2">
+                        <div class="flex flex-col p-2 mt-2 bg-white">
                             @if($purchase->purchaseItems->count() > 0)
                                 <table class="w-full whitespace-nowrap">
                                     <thead>
-                                    <tr class="text-left font-bold">
+                                    <tr class="font-bold text-left">
                                         <th class="px-6 pt-5 pb-4">Scellé(s)</th>
                                         <th class="px-6 pt-5 pb-4">Poids (Kg)</th>
                                         <th class="px-6 pt-5 pb-4">Montant (FCFA)</th>
@@ -250,16 +250,16 @@
                                         @foreach($purchase->purchaseItems as $item)
                                             <tr class="hover:bg-gray-100 focus-within:bg-gray-100">
                                                 @if(isset($code) && $item->code==$code)
-                                                    <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ $item->code }}</td>
-                                                    <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ number_format($item->weight,2) }}</td>
-                                                    <td class="border-t w-full px-6 py-4 text-red-500 text-gray-100">{{ format_amount($item->amount) }}</td>
+                                                    <td class="w-full px-6 py-4 text-gray-100 text-red-500 border-t">{{ $item->code }}</td>
+                                                    <td class="w-full px-6 py-4 text-gray-100 text-red-500 border-t">{{ number_format($item->weight,2) }}</td>
+                                                    <td class="w-full px-6 py-4 text-gray-100 text-red-500 border-t">{{ format_amount($item->amount) }}</td>
                                                 @else
-                                                    <td class="border-t w-full px-6 py-4 ">{{ $item->code }}</td>
-                                                    <td class="border-t w-full px-6 py-4">{{ number_format($item->weight,2) }}</td>
-                                                    <td class="border-t w-full px-6 py-4">{{ format_amount($item->amount) }}</td>
+                                                    <td class="w-full px-6 py-4 border-t ">{{ $item->code }}</td>
+                                                    <td class="w-full px-6 py-4 border-t">{{ number_format($item->weight,2) }}</td>
+                                                    <td class="w-full px-6 py-4 border-t">{{ format_amount($item->amount) }}</td>
                                                 @endif
 
-                                                <!-- <td class="border-t w-full px-6 py-4">{{ count($item->verifiedPurchaseItem()->get())==1 ? 'RECEPTIONNÉ' : 'NON RECEPTIONNÉ' }}</td> -->
+                                                <!-- <td class="w-full px-6 py-4 border-t">{{ count($item->verifiedPurchaseItem()->get())==1 ? 'RECEPTIONNÉ' : 'NON RECEPTIONNÉ' }}</td> -->
                                             </tr>
                                         @endforeach
                                     </tbody>

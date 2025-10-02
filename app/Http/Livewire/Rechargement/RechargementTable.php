@@ -67,20 +67,15 @@ class RechargementTable extends DataTableComponent
                 $item->save();
             }
         }, 0));
-
     }
 
     public function filters(): array
     {
         return [
             'start_date' => Filter::make('Date de début')
-                ->date([
-
-                ]),
+                ->date([]),
             'end_date' => Filter::make('Date de fin')
-                ->date([
-
-                ])
+                ->date([])
         ];
     }
 
@@ -90,8 +85,6 @@ class RechargementTable extends DataTableComponent
 
         $queryRechargement = $this->query()->get();
         $this->emit('openModal', 'rechargement.rechargement-export-excel', ['queryRechargement' => $queryRechargement]);
-
-
     }
 
     public function getDataForExcel()
@@ -125,7 +118,6 @@ class RechargementTable extends DataTableComponent
 
 
         return $data;
-
     }
 
     public function destroySelected()
@@ -138,7 +130,6 @@ class RechargementTable extends DataTableComponent
                 'text' => '',
                 'width' => '300',
             ]);
-
         } else {
             DB::table($this->tableName)
                 ->whereIn('id', $this->selectedKeys())
@@ -214,14 +205,14 @@ class RechargementTable extends DataTableComponent
 
             Column::make('Date de la demande', 'created_at')
                 ->format(function ($value, $column, $row) {
-                    return date('Y-m-d H:i:s', strtotime($value));
+                    return date('d-m-Y H:i:s', strtotime($value));
                 })
                 ->sortable(),
 
             Column::make('Date de Traitement', 'updated_at')
                 ->format(function ($value, $column, $row) {
                     if ($row->status <> 'PENDING') {
-                        return date('Y-m-d H:i:s', strtotime($value));
+                        return date('d-m-Y H:i:s', strtotime($value));
                     }
                 })
                 ->sortable(),

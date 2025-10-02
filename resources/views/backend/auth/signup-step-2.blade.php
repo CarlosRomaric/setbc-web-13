@@ -563,6 +563,64 @@
             }
         });
 
+        // Gestion des événements pour la disparition automatique des erreurs
+        $('input, select, textarea').on('input change', function() {
+            let fieldName = $(this).attr('name');
+            let errorId = '#error' + fieldName.charAt(0).toUpperCase() + fieldName.slice(1);
+            let errorClass = '.' + fieldName;
+            
+            // Supprimer message d'erreur spécifique
+            $(errorId).remove();
+            
+            // Supprimer message d'erreur générique
+            $(errorClass).next('.text-danger').remove();
+            
+            // Supprimer message d'erreur générique
+            $(errorClass).find('.text-danger').remove();
+            
+            // Réactiver le bouton de soumission s'il était désactivé
+            $("#valider").prop("disabled", false);
+        });
+
+        // Spécifique pour les champs de téléphone
+        $("#phonecoop, #phone_pca").on('input', function() {
+            let errorContainer = $(this).closest('.form-group').find('.text-danger');
+            if (errorContainer.length > 0) {
+                errorContainer.remove();
+            }
+        });
+
+        // Spécifique pour les champs email
+        $("#coopemail, #email_pca, #delegueemail").on('input', function() {
+            let errorContainer = $(this).closest('.form-group').find('.text-danger');
+            if (errorContainer.length > 0) {
+                errorContainer.remove();
+            }
+        });
+
+        // Spécifique pour les champs de fichier
+        $("input[type='file']").on('change', function() {
+            let fieldName = $(this).attr('name');
+            let errorSelector = '#error' + fieldName.charAt(0).toUpperCase() + fieldName.slice(1);
+            $(errorSelector).remove();
+            
+            // Vérification du type de fichier
+            const file = this.files[0];
+            if (file) {
+                const fileName = file.name.toLowerCase();
+                const allowedExtensions = ['.png', '.jpeg', '.jpg'];
+                const hasValidExtension = allowedExtensions.some(ext => fileName.endsWith(ext));
+                
+                if (!hasValidExtension) {
+                    // Afficher un message d'erreur spécifique
+                    const errorId = 'error' + fieldName.charAt(0).toUpperCase() + fieldName.slice(1);
+                    $(this).closest('.form-group').append('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="' + errorId + '">Veuillez télécharger un fichier au format PNG ou JPEG</div>');
+                    $(this).val(''); // Réinitialiser le champ
+                    $("#valider").attr("disabled", "disabled");
+                }
+            }
+        });
+
         $("#phone_pca").on('input', function () {
             let formatted = $(this).val(); // ex: "01 23 45 67 89"
             let raw = formatted.replace(/\s/g, ''); // supprime les espaces → "0123456789"
@@ -846,8 +904,9 @@
                     $("#valider").prop("disabled", false);
                     $("#btn-text").text("Terminer");
                     $("#loader").hide(); // Afficher le loader
+                    
                     try {
-                        var err = eval("(" + xhr.responseText + ")");
+                        var err = JSON.parse(xhr.responseText); // Utilisation de JSON.parse au lieu de eval()
 
                         // Si les données ont expirées
 
@@ -888,17 +947,35 @@
                             return; // Arrêter ici
                         }
 
+                        // Vider les anciens messages d'erreur
+                        $('.text-danger').not('.help-block').text('');
+                        $('.text-danger').not('.help-block').each(function() {
+                            if($(this).attr('id') && $(this).attr('id').startsWith('error')) {
+                                $(this).remove();
+                            }
+                        });
+
                         $.each(err.errors, function (index, value) {
                             Swal.fire(
                                 'Erreur',
                                 'Veuillez renseigner correctement les champs obligatoires du formulaire.',
                                 'error'
                             );
-                            var errorDiv = $('#error' + index);
+                            
+                            // Nettoyer le nom du champ pour correspondre aux classes/ID
+                            let fieldName = index.charAt(0).toUpperCase() + index.slice(1);
+                            let errorDiv = $('#error' + fieldName);
+                            
                             if (errorDiv.length > 0) {
                                 errorDiv.text(value);
                             } else {
-                                $('.' + index + '').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="error' + index + '">' + value + '</div>');
+                                // Trouver le champ parent approprié pour ajouter l'erreur
+                                let inputField = $('[name="' + index + '"]');
+                                if (inputField.length > 0) {
+                                    inputField.closest('.form-group').append('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="error' + fieldName + '">' + value + '</div>');
+                                } else {
+                                    $('.' + index + '').after('<div class="my-2 text-center text-danger offset-md-6 col-md-6" id="error' + fieldName + '">' + value + '</div>');
+                                }
                             }
 
                             window.scrollTo(0, 0); // Faites défiler la page vers le haut
