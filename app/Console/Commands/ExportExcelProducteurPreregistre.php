@@ -88,10 +88,11 @@ class ExportExcelProducteurPreregistre extends Command
         $bar->start();
 
         foreach ($farmers as $farmer) {
-            // Get the user who created the farmer from the farmer_sync pivot table
-            $farmerSync = DB::table('farmer_sync')
+            // Get the user who created the farmer from the farmer_syncs pivot table
+            $farmerSync = DB::table('farmer_syncs')
                 ->where('farmer_id', $farmer->id)
-                ->orderBy('created_at', 'asc')
+                ->where('action', 'created')
+                ->orderBy('synced_at', 'asc')
                 ->first();
 
             $creatorUser = null;
@@ -102,6 +103,9 @@ class ExportExcelProducteurPreregistre extends Command
                 if ($creatorUser && $creatorUser->agribusiness_id) {
                     $agribusiness = Agribusiness::find($creatorUser->agribusiness_id);
                 }
+            } elseif ($farmer->agribusiness_id) {
+                // Fallback to farmer's agribusiness if no sync record
+                $agribusiness = Agribusiness::find($farmer->agribusiness_id);
             }
 
             $obj = [
