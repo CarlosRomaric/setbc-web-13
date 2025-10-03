@@ -120,8 +120,8 @@ class ExportExcelProducteurPreregistre extends Command
                 'delegation' => $farmer->delegation ?? '',
                 'departement' => $farmer->departement ?? '',
                 'sub_prefecture' => $farmer->sub_prefecture ?? '',
-                'nom_utilisateur_createur' => $creatorUser->last_name ?? 'N/A',
-                'prenom_utilisateur_createur' => $creatorUser->first_name ?? 'N/A',
+                'nom_utilisateur_createur' => $creatorUser->lastname ?? 'N/A',
+                'prenom_utilisateur_createur' => $creatorUser->firstname ?? 'N/A',
                 'telephone_utilisateur_createur' => $creatorUser->phone ?? 'N/A',
                 'cooperative' => $agribusiness->name ?? 'N/A',
                 'code_cooperative' => $agribusiness->reference ?? 'N/A'
