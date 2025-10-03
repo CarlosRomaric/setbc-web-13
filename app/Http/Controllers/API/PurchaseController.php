@@ -290,7 +290,7 @@ class PurchaseController extends Controller
             $purchase->updated_at = Carbon::now()->format('Ymd H:0:0');
             $purchase->save();
 
-            $date = Carbon::now()->format('d/m/Y H:i');
+            $date = Carbon::now()->format('Ymd H:i');
 
             try {
 
@@ -473,7 +473,7 @@ class PurchaseController extends Controller
                         'type' => $request->get('type'),
                         'certifications' => $request->get('certifications'),
                         'setbc_reference' => $reference,
-                        'updated_at' => Carbon::createFromFormat('d/m/Y H:i:s', $request->get('updated_at')),
+                        'updated_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('updated_at')),
                     ]);
 
                     return response()->json([

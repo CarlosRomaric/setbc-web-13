@@ -187,7 +187,7 @@ class PurchaseTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     if (!empty($row->depotventes->toArray())) {
                         $depotvente = Depotvente::where('purchase_id', $row->id)->first();
-                        return $depotvente->due_date;
+                        return date('d-m-Y', strtotime($depotvente->due_date));
                     } else {
                         return "";
                     }
