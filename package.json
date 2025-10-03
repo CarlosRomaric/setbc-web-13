@@ -13,7 +13,9 @@
         "build-ai": "cd nova-components/Ai && npm run dev",
         "build-ai-prod": "cd nova-components/Ai && npm run prod",
         "build-export-cooperative": "cd nova-components/ExportCooperative && npm run dev",
-        "build-export-cooperative-prod": "cd nova-components/ExportCooperative && npm run prod"
+        "build-export-cooperative-prod": "cd nova-components/ExportCooperative && npm run prod",
+        "build-export-producteur": "cd nova-components/ExportProducteurPreregistre && npm run dev",
+        "build-export-producteur-prod": "cd nova-components/ExportProducteurPreregistre && npm run prod"
     },
     "devDependencies": {
         "@tailwindcss/aspect-ratio": "^0.2.1",

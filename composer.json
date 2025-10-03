@@ -60,7 +60,8 @@
             "Database\\Seeders\\": "database/seeders/",
             "Setbc\\CooperativeGroup\\": "nova-components/CooperativeGroup/src/",
             "Setbc\\ExportCooperative\\": "nova-components/ExportCooperative/src/",
-            "Setbc\\ExportTransaction\\": "nova-components/ExportTransaction/src/"
+            "Setbc\\ExportTransaction\\": "nova-components/ExportTransaction/src/",
+            "Setbc\\ExportProducteurPreregistre\\": "nova-components/ExportProducteurPreregistre/src/"
         }
     },
     "autoload-dev": {
@@ -119,6 +120,10 @@
         "3": {
             "type": "path",
             "url": "./nova-components/ExportTransaction"
+        },
+        "4": {
+            "type": "path",
+            "url": "./nova-components/ExportProducteurPreregistre"
         }
     }
 }
