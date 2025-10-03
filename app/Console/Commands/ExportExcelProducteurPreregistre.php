@@ -53,7 +53,6 @@ class ExportExcelProducteurPreregistre extends Command
         // Get farmers with KYC = -2 within the date range
         $farmers = Farmer::where('kyc', -2)
             ->whereBetween('created_at', [$starting_date, $ending_date])
-            ->with(['region', 'department', 'subdepartment', 'locality'])
             ->get();
 
         // Define the CSV file path with date range
@@ -75,10 +74,9 @@ class ExportExcelProducteurPreregistre extends Command
             'Téléphone',
             'Date Enregistrement',
             'Statut KYC',
-            'Région',
+            'Délégation',
             'Département',
-            'Sous-département',
-            'Localité',
+            'Sous-préfecture',
             'Utilisateur Créateur',
             'Email Créateur',
             'Coopérative',
@@ -108,15 +106,14 @@ class ExportExcelProducteurPreregistre extends Command
 
             $obj = [
                 'id' => $farmer->id,
-                'nom' => $farmer->last_name ?? '',
-                'prenom' => $farmer->first_name ?? '',
-                'telephone' => $farmer->phone_1 ?? $farmer->phone_2 ?? '',
+                'nom' => $farmer->lastname ?? '',
+                'prenom' => $farmer->firstname ?? '',
+                'telephone' => $farmer->phone ?? '',
                 'date_enregistrement' => $farmer->created_at->format('Y-m-d H:i:s'),
                 'kyc_status' => 'Pré-enregistré',
-                'region' => $farmer->region->region_name ?? '',
-                'department' => $farmer->department->department_name ?? '',
-                'subdepartment' => $farmer->subdepartment->subdepartment_name ?? '',
-                'locality' => $farmer->locality->locality_name ?? '',
+                'delegation' => $farmer->delegation ?? '',
+                'departement' => $farmer->departement ?? '',
+                'sub_prefecture' => $farmer->sub_prefecture ?? '',
                 'utilisateur_createur' => $creatorUser ? ($creatorUser->last_name . ' ' . $creatorUser->first_name) : 'N/A',
                 'email_createur' => $creatorUser->email ?? 'N/A',
                 'cooperative' => $agribusiness->name ?? 'N/A',
