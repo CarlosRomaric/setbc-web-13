@@ -196,6 +196,7 @@ return [
         Setbc\CooperativeGroup\ToolServiceProvider::class,
         Setbc\ExportCooperative\ToolServiceProvider::class,
         Setbc\ExportTransaction\ToolServiceProvider::class,
+        Setbc\ExportProducteurPreregistre\ToolServiceProvider::class,
 
 
     ],
