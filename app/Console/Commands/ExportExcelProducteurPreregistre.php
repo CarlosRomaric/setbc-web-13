@@ -155,7 +155,10 @@ class ExportExcelProducteurPreregistre extends Command
                     <p>Cordialement,<br>SETBC</p>',
                     'text/html'
                 )
-                ->attach($csvFilePath);
+                ->attach($csvFilePath, [
+                    'as' => 'producteurs_preregistres_' . date('Y-m-d', strtotime($starting_date)) . '_' . date('Y-m-d', strtotime($ending_date)) . '.csv',
+                    'mime' => 'text/csv'
+                ]);
         });
 
         $this->info("Email sent to: " . implode(', ', $recipients));
