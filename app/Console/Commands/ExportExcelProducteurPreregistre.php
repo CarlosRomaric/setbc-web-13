@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Agribusiness;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class ExportExcelProducteurPreregistre extends Command
 {
@@ -113,7 +114,7 @@ class ExportExcelProducteurPreregistre extends Command
                 'nom' => $farmer->lastname ?? '',
                 'prenom' => $farmer->firstname ?? '',
                 'telephone' => $farmer->phone ?? '',
-                'date_enregistrement' => $farmer->created_at->format('Y-m-d H:i:s'),
+                'date_enregistrement' => Carbon::parse($farmer->created_at)->format('Y-m-d H:i:s'),
                 'kyc_status' => 'Pré-enregistré',
                 'delegation' => $farmer->delegation ?? '',
                 'departement' => $farmer->departement ?? '',
