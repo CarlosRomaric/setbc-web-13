@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use App\Models\Farmer;
+use App\Models\User;
+use App\Models\Agribusiness;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\DB;
+
+class ExportExcelProducteurPreregistre extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'excel:producteur-preregistre {--start= : Starting date (YYYY-MM-DD)} {--end= : Ending date (YYYY-MM-DD)} {--email= : Email address to send the report}';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Export pre-registered farmers (KYC = -2) data to a CSV file.';
+
+    /**
+     * Create a new command instance.
+     *
+     * @return void
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Execute the console command.
+     *
+     * @return int
+     */
+    public function handle()
+    {
+        $startDate = $this->option('start');
+        $endDate = $this->option('end');
+        $email = $this->option('email');
+        
+        // Use provided dates or default values
+        $starting_date = $startDate ? $startDate . " 00:00:00" : date('Y-m-01 00:00:00');
+        $ending_date = $endDate ? $endDate . " 23:59:59" : date('Y-m-t 23:59:59');
+
+        // Get farmers with KYC = -2 within the date range
+        $farmers = Farmer::where('kyc', -2)
+            ->whereBetween('created_at', [$starting_date, $ending_date])
+            ->with(['region', 'department', 'subdepartment', 'locality'])
+            ->get();
+
+        // Define the CSV file path with date range
+        $startFormatted = date('Y-m-d', strtotime($starting_date));
+        $endFormatted = date('Y-m-d', strtotime($ending_date));
+        $csvFilePath = storage_path("producteurs_preregistres_{$startFormatted}_to_{$endFormatted}.csv");
+
+        // Open the file for writing
+        $file = fopen($csvFilePath, 'w');
+
+        // Add UTF-8 BOM for Excel compatibility with French characters
+        fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
+
+        // Write the header row
+        fputcsv($file, [
+            'ID Producteur',
+            'Nom',
+            'Prénom',
+            'Téléphone',
+            'Date Enregistrement',
+            'Statut KYC',
+            'Région',
+            'Département',
+            'Sous-département',
+            'Localité',
+            'Utilisateur Créateur',
+            'Email Créateur',
+            'Coopérative',
+            'Code Coopérative'
+        ]);
+
+        // Start the progress bar
+        $bar = $this->output->createProgressBar($farmers->count());
+        $bar->start();
+
+        foreach ($farmers as $farmer) {
+            // Get the user who created the farmer from the farmer_sync pivot table
+            $farmerSync = DB::table('farmer_sync')
+                ->where('farmer_id', $farmer->id)
+                ->orderBy('created_at', 'asc')
+                ->first();
+
+            $creatorUser = null;
+            $agribusiness = null;
+
+            if ($farmerSync) {
+                $creatorUser = User::find($farmerSync->user_id);
+                if ($creatorUser && $creatorUser->agribusiness_id) {
+                    $agribusiness = Agribusiness::find($creatorUser->agribusiness_id);
+                }
+            }
+
+            $obj = [
+                'id' => $farmer->id,
+                'nom' => $farmer->last_name ?? '',
+                'prenom' => $farmer->first_name ?? '',
+                'telephone' => $farmer->phone_1 ?? $farmer->phone_2 ?? '',
+                'date_enregistrement' => $farmer->created_at->format('Y-m-d H:i:s'),
+                'kyc_status' => 'Pré-enregistré',
+                'region' => $farmer->region->region_name ?? '',
+                'department' => $farmer->department->department_name ?? '',
+                'subdepartment' => $farmer->subdepartment->subdepartment_name ?? '',
+                'locality' => $farmer->locality->locality_name ?? '',
+                'utilisateur_createur' => $creatorUser ? ($creatorUser->last_name . ' ' . $creatorUser->first_name) : 'N/A',
+                'email_createur' => $creatorUser->email ?? 'N/A',
+                'cooperative' => $agribusiness->name ?? 'N/A',
+                'code_cooperative' => $agribusiness->reference ?? 'N/A'
+            ];
+
+            // Write the data row to the CSV file
+            fputcsv($file, $obj);
+
+            // Advance the progress bar
+            $bar->advance();
+        }
+
+        // Close the file
+        fclose($file);
+
+        // Finish the progress bar
+        $bar->finish();
+
+        $this->info("\nPre-registered farmers data has been exported to " . $csvFilePath);
+        $this->info("Total farmers exported: " . $farmers->count());
+
+        // Send email if provided
+        if ($email) {
+            $recipients = [$email];
+            
+            Mail::send([], [], function ($message) use ($csvFilePath, $recipients, $starting_date, $ending_date, $farmers) {
+                $message->to($recipients)
+                    ->subject('SETBC | Export Producteurs Pré-enregistrés (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
+                    ->setBody(
+                        '<p>Bonjour,</p>
+                        <p>Veuillez trouver ci-joint le rapport des producteurs pré-enregistrés (KYC = -2) pour la période du ' . 
+                        date('d/m/Y', strtotime($starting_date)) . ' au ' . date('d/m/Y', strtotime($ending_date)) . '.</p>
+                        <p>Nombre total de producteurs : <strong>' . $farmers->count() . '</strong></p>
+                        <p>Cordialement,<br>SETBC</p>',
+                        'text/html'
+                    )
+                    ->attach($csvFilePath);
+            });
+
+            $this->info("Email sent to: " . $email);
+        }
+
+        return 0;
+    }
+}

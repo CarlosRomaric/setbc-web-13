@@ -121,6 +121,7 @@ class NovaServiceProvider extends NovaApplicationServiceProvider
             new \Setbc\ExportCooperative\ExportCooperative,
             new \Setbc\ExportTransaction\ExportTransaction,
             new \Setbc\CooperativeGroup\CooperativeGroup,
+            new \Setbc\ExportProducteurPreregistre\ExportProducteurPreregistre,
         ];
     }
 
