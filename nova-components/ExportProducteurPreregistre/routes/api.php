@@ -2,7 +2,7 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use Setbc\ExportCooperative\Http\Controllers\ExportController;
+use Setbc\ExportProducteurPreregistre\Http\Controllers\ExportController;
 
 /*
 |--------------------------------------------------------------------------
