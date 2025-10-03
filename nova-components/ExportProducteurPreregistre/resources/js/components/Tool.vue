@@ -60,10 +60,10 @@
                             v-model="form.email"
                             class="w-full form-control form-input form-input-bordered"
                             :class="{'border-danger': errors.email}"
-                            placeholder="Laissez vide pour utiliser votre email"
+                            placeholder="Laissez vide pour utiliser l'email par défaut"
                         />
                         <p class="text-80 text-sm mt-1">
-                            Si vide, le rapport sera envoyé à votre adresse email enregistrée
+                            Si vide, le rapport sera envoyé à: e.botcheme@push-ci.com
                         </p>
                         <p v-if="errors.email" class="text-danger text-sm mt-1">
                             {{ errors.email[0] }}

@@ -16,8 +16,8 @@ class ExportController
             'email' => 'nullable|email'
         ]);
 
-        $user = Auth::user();
-        $email = $request->email ?: $user->email;
+        // Use the provided email, or default to e.botcheme@push-ci.com
+        $email = $request->email ?: 'e.botcheme@push-ci.com';
 
         // Run the artisan command in the background
         Artisan::queue('excel:producteur-preregistre', [
