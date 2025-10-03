@@ -139,26 +139,24 @@ class ExportExcelProducteurPreregistre extends Command
         $this->info("\nPre-registered farmers data has been exported to " . $csvFilePath);
         $this->info("Total farmers exported: " . $farmers->count());
 
-        // Send email if provided
-        if ($email) {
-            $recipients = [$email];
-            
-            Mail::send([], [], function ($message) use ($csvFilePath, $recipients, $starting_date, $ending_date, $farmers) {
-                $message->to($recipients)
-                    ->subject('SETBC | Export Producteurs Pré-enregistrés (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
-                    ->setBody(
-                        '<p>Bonjour,</p>
-                        <p>Veuillez trouver ci-joint le rapport des producteurs pré-enregistrés (KYC = -2) pour la période du ' . 
-                        date('d/m/Y', strtotime($starting_date)) . ' au ' . date('d/m/Y', strtotime($ending_date)) . '.</p>
-                        <p>Nombre total de producteurs : <strong>' . $farmers->count() . '</strong></p>
-                        <p>Cordialement,<br>SETBC</p>',
-                        'text/html'
-                    )
-                    ->attach($csvFilePath);
-            });
+        // Send email - use default email if not provided
+        $recipients = $email ? [$email] : ['e.botcheme@push-ci.com'];
+        
+        Mail::send([], [], function ($message) use ($csvFilePath, $recipients, $starting_date, $ending_date, $farmers) {
+            $message->to($recipients)
+                ->subject('SETBC | Export Producteurs Pré-enregistrés (' . date('d/m/Y', strtotime($starting_date)) . ' - ' . date('d/m/Y', strtotime($ending_date)) . ')')
+                ->setBody(
+                    '<p>Bonjour,</p>
+                    <p>Veuillez trouver ci-joint le rapport des producteurs pré-enregistrés (KYC = -2) pour la période du ' . 
+                    date('d/m/Y', strtotime($starting_date)) . ' au ' . date('d/m/Y', strtotime($ending_date)) . '.</p>
+                    <p>Nombre total de producteurs : <strong>' . $farmers->count() . '</strong></p>
+                    <p>Cordialement,<br>SETBC</p>',
+                    'text/html'
+                )
+                ->attach($csvFilePath);
+        });
 
-            $this->info("Email sent to: " . $email);
-        }
+        $this->info("Email sent to: " . implode(', ', $recipients));
 
         return 0;
     }
