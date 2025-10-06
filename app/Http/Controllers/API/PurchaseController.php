@@ -79,8 +79,8 @@ class PurchaseController extends Controller
 
         if (
             Purchase::query()->where('reference', '=', $code)
-            ->orWhere('setbc_reference', '=', $code)
-            ->exists()
+                ->orWhere('setbc_reference', '=', $code)
+                ->exists()
         ) {
             return $this->generateRef(); // Recursive call if the code exists
         }
@@ -394,6 +394,43 @@ class PurchaseController extends Controller
     }
 
     /**
+     * Parse date from multiple possible formats
+     * 
+     * @param string $dateString
+     * @return Carbon
+     */
+    private function parseDateFromMultipleFormats($dateString)
+    {
+        $formats = [
+            'd/m/Y H:i:s',
+            'd\/m\/Y H:i:s',
+            'd-m-Y H:i:s',
+            'Y-m-d H:i:s',
+            'd/m/Y H:i',
+            'd\/m\/Y H:i',
+            'd-m-Y H:i',
+            'Y-m-d H:i'
+        ];
+
+        foreach ($formats as $format) {
+            try {
+                return Carbon::createFromFormat($format, $dateString);
+            } catch (\Exception $e) {
+                continue;
+            }
+        }
+
+        // If no format matches, try Carbon's parse method as fallback
+        try {
+            return Carbon::parse($dateString);
+        } catch (\Exception $e) {
+            // If all fails, return current time
+            Log::error('Unable to parse date: ' . $dateString);
+            return Carbon::now();
+        }
+    }
+
+    /**
      * @param Request $request
      * @return JsonResponse
      * @throws Exception
@@ -522,7 +559,7 @@ class PurchaseController extends Controller
                         'type' => $request->get('type'),
                         'certifications' => $request->get('certifications'),
                         'setbc_reference' => $reference,
-                        'updated_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('updated_at')),
+                        'updated_at' => $this->parseDateFromMultipleFormats($request->get('updated_at')),
                     ]);
 
                     return response()->json([
@@ -564,8 +601,8 @@ class PurchaseController extends Controller
             'type' => $request->get('type'),
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
-            'created_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('created_at')),
-            'updated_at' => Carbon::createFromFormat('Ymd H:i:s', $request->get('updated_at')),
+            'created_at' => $this->parseDateFromMultipleFormats($request->get('created_at')),
+            'updated_at' => $this->parseDateFromMultipleFormats($request->get('updated_at')),
             'setbc_reference' => $reference
         ]);
 
