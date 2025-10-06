@@ -23,31 +23,15 @@ class CreateMagasinier extends ModalComponent
     public $storage_id;
     public $agribusiness_id = null;
     public $loading = false;
+    public $generated_reference = '';
 
 
     protected function rules()
     {
         return [
-            'user.reference' => [
-                'required',
-                'numeric',
-                'digits:5',
-                function ($attribute, $value, $fail) {
-                    //dd($value);
-                    // Vérifier si la référence existe déjà dans la base de données
-                    $agribusiness = Agribusiness::where('id', auth()->user()->agribusiness_id)->first();
-                    $matricule = 'MAG-' . $agribusiness->reference . '-' . $value;
-                    Log::info('Validation started for reference: ' . $matricule);
-                    $matriculeCount = User::where('reference', $matricule)->count();
-                    Log::info('Matricule count in the database: ' . $matriculeCount);
-                    if ($matriculeCount > 0) {
-                        $fail('Le matricule saisi existe déjà dans notre système');
-                    }
-                },
-            ],
             'user.lastname' => 'required|string',
             'user.firstname' => 'required|string',
-            //'user.email' => 'email|unique:users,email|nullable',
+            'user.email' => 'email|unique:users,email|nullable',
             //'user.username' => 'required|unique:users,username',
             'user.phone' => [
                 'required',
@@ -97,9 +81,28 @@ class CreateMagasinier extends ModalComponent
         $this->validateOnly($propertyName);
     }
 
+    public function updateGeneratedReference()
+    {
+        // Récupérer l'agribusiness_id actuel
+        $currentAgribusinessId = request()->user()->agribusiness_id;
+        $agribusiness = Agribusiness::find($currentAgribusinessId);
+        
+        if ($agribusiness) {
+            // Compter le nombre de magasiniers existants pour la coopérative
+            $existingMagasinierCount = User::where('type', 'MAGASINIER')
+                                           ->where('agribusiness_id', $currentAgribusinessId)
+                                           ->count();
+            $increment = str_pad($existingMagasinierCount + 1, 5, '0', STR_PAD_LEFT); // Format sur 5 chiffres
+            $this->generated_reference = 'MAG-' . $agribusiness->reference . '-' . $increment;
+        } else {
+            $this->generated_reference = 'MAG-XXX-XXXXX'; // Valeur par défaut si l'agribusiness n'est pas trouvé
+        }
+    }
+
     public function mount()
     {
         $this->user = new User();
+        $this->updateGeneratedReference();
     }
 
     public function save()
@@ -118,15 +121,21 @@ class CreateMagasinier extends ModalComponent
         $this->user->buyer_id = request()->user()->buyer_id ?: null;
         $this->user->is_active = 1;
 
-
+        // Récupérer l'agribusiness actuel
+        $agribusiness = Agribusiness::find($this->user->agribusiness_id);
+        
+        // Compter le nombre de magasiniers existants pour la coopérative
+        $existingMagasinierCount = User::where('type', 'MAGASINIER')
+                                       ->where('agribusiness_id', $this->user->agribusiness_id)
+                                       ->count();
+        $increment = str_pad($existingMagasinierCount + 1, 5, '0', STR_PAD_LEFT); // Format sur 5 chiffres
+        $this->user->reference = 'MAG-' . $agribusiness->reference . '-' . $increment;
 
         if (is_null($this->agribusiness_id)) {
-            $agribusiness = Agribusiness::find($this->user->agribusiness_id);
             $this->user->departement = $agribusiness->departement;
         } else {
             $this->user->departement = request()->user()->agribusiness_id;
         }
-        $this->user->reference = 'MAG-' . $agribusiness->reference . '-' . $this->user->reference;
         // dd($this->user);
         $this->user->save();
 
