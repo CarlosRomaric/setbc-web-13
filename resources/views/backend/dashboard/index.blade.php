@@ -160,6 +160,7 @@
                                 </svg>
 
                             </div>
+
                             <div class="space-y-2">
                                 <p class="text-xs text-gray-400 uppercase g-sd">Producteurs impactés </p>
                                 <div class="flex items-center space-x-2">
