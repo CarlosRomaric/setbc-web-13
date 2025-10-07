@@ -254,12 +254,24 @@ class FarmerController extends Controller
                 $existingFarmer = $existingFarmers->get($farmerData['identifier']);
 
                 // Verifier si les numeros existent deja dans PUSH (using batch results)
-                $comment = '';
-                if (in_array($farmerData['phone'], $existingInPush)) {
-                    $comment .= 'Le numero de telephone principal existe deja dans PUSH. ';
-                }
-                if (!empty($farmerData['other_phone']) && in_array($farmerData['other_phone'], $existingInPush)) {
-                    $comment .= 'Le numero de telephone secondaire existe deja dans PUSH. ';
+                // If phone exists in PUSH, skip this farmer entirely
+                if (in_array($farmerData['phone'], $existingInPush) ||
+                    (!empty($farmerData['other_phone']) && in_array($farmerData['other_phone'], $existingInPush))) {
+
+                    $duplicateFarmers[] = [
+                        'identifier' => $farmerData['identifier'],
+                        'name' => $farmerData['firstname'] . ' ' . $farmerData['lastname'],
+                        'phone' => $farmerData['phone'],
+                        'other_phone' => $farmerData['other_phone'] ?? null,
+                        'reason' => 'Numero existe deja dans PUSH'
+                    ];
+
+                    try {
+                        Log::warning("Numero PUSH en double pour le producteur: " . $farmerData['identifier']);
+                    } catch (\Exception $e) {
+                        // Ignore logging errors
+                    }
+                    continue;
                 }
 
                 if ($existingFarmer) {
@@ -287,11 +299,6 @@ class FarmerController extends Controller
                         'kyc' => "-2",
                         'updated_at' => now(),
                     ];
-                    
-                    // Ajouter le commentaire s'il y a des num�ros existants dans PUSH
-                    if (!empty($comment)) {
-                        $updateData['comment'] = $comment;
-                    }
                     
                     $toUpdate[] = $updateData;
 
@@ -321,11 +328,6 @@ class FarmerController extends Controller
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
-                    
-                    // Ajouter le commentaire s'il y a des num�ros existants dans PUSH
-                    if (!empty($comment)) {
-                        $farmer['comment'] = $comment;
-                    }
                     
                     $toInsert[] = $farmer;
                     $newFarmers[] = $farmer;
