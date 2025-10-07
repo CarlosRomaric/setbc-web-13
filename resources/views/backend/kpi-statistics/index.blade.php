@@ -3,6 +3,19 @@
 @section('content')
 
 <div class="bg-white shadow-md rounded-lg p-6">
+    <!-- Delegation Filter -->
+    <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+        <div class="flex items-center gap-4">
+            <label for="delegation-filter" class="text-sm font-medium text-gray-700 whitespace-nowrap">Filtrer par délégation:</label>
+            <select id="delegation-filter" class="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+                <option value="">Toutes les délégations</option>
+                @foreach($delegations as $delegation)
+                    <option value="{{ $delegation->id }}">{{ $delegation->delegation_name }}</option>
+                @endforeach
+            </select>
+        </div>
+    </div>
+
     <!-- Tabs Navigation -->
     <div class="mb-6 border-b border-gray-200">
         <nav class="flex flex-wrap items-center justify-between" id="tabs">
@@ -298,6 +311,19 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize with today's data
     loadStatistics('today');
 
+    // Setup delegation filter change handler
+    document.getElementById('delegation-filter').addEventListener('change', function() {
+        // Reload statistics with current period and new delegation filter
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
+
+        if (currentPeriod === 'custom' && startDate && endDate) {
+            loadStatistics(currentPeriod, startDate, endDate);
+        } else {
+            loadStatistics(currentPeriod);
+        }
+    });
+
     // Setup tab click handlers
     document.querySelectorAll('.tab-button').forEach(button => {
         button.addEventListener('click', function() {
@@ -352,6 +378,12 @@ function loadStatistics(period, startDate = null, endDate = null) {
     let apiUrl = '/api/v1/mobile-statistics?period=' + period;
     if (period === 'custom' && startDate && endDate) {
         apiUrl += '&start_date=' + startDate + '&end_date=' + endDate;
+    }
+
+    // Add delegation filter if selected
+    const delegationId = document.getElementById('delegation-filter').value;
+    if (delegationId) {
+        apiUrl += '&delegation_id=' + delegationId;
     }
 
     // Fetch statistics from API
