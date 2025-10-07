@@ -217,7 +217,8 @@ class FarmerController extends Controller
                 // Sanitize UTF-8 encoding for all string fields
                 foreach ($farmerData as $key => $value) {
                     if (is_string($value)) {
-                        $farmerData[$key] = mb_convert_encoding($value, 'UTF-8', 'UTF-8');
+                        // More aggressive UTF-8 cleaning
+                        $farmerData[$key] = iconv('UTF-8', 'UTF-8//IGNORE', $value);
                     }
                 }
 
@@ -369,13 +370,20 @@ class FarmerController extends Controller
 
             DB::commit();
 
+            // Sanitize duplicate farmers data to prevent JSON encoding errors
+            $sanitizedDuplicates = array_map(function($dup) {
+                return array_map(function($val) {
+                    return is_string($val) ? iconv('UTF-8', 'UTF-8//IGNORE', $val) : $val;
+                }, $dup);
+            }, $duplicateFarmers);
+
             $response = [
                 'status' => 'success',
                 'message' => 'Synchronisation terminée avec succès',
                 'data' => [
                     'created' => count($toInsert),
                     'updated' => count($toUpdate),
-                    'duplicates' => $duplicateFarmers,
+                    'duplicates' => $sanitizedDuplicates,
                     'duplicates_count' => count($duplicateFarmers)
                 ]
             ];
@@ -389,12 +397,20 @@ class FarmerController extends Controller
             return response()->json($response);
         } catch (\Exception $e) {
             DB::rollBack();
-            Log::error("Error syncing farmers: " . $e->getMessage());
+
+            // Clean the error message to prevent UTF-8 encoding issues in JSON response
+            $errorMessage = iconv('UTF-8', 'UTF-8//IGNORE', $e->getMessage());
+
+            try {
+                Log::error("Error syncing farmers: " . $errorMessage);
+            } catch (\Exception $logError) {
+                // Ignore logging errors
+            }
 
             return response()->json([
                 'status' => 'error',
                 'message' => 'Une erreur est survenue lors de la synchronisation',
-                'error_details' => $e->getMessage()
+                'error_details' => $errorMessage ?: 'Unknown error'
             ], 500);
         }
     }
