@@ -39,7 +39,7 @@ class SyncFarmersDB extends Command
      */
     public function handle()
     {
-        $filePath = storage_path('farmers_kyc_dec_2.csv');
+        $filePath = storage_path('farmers_sync_oct_1.csv');
 
         $delegations = Delegation::all()->pluck('delegation_name', 'identifier')->toArray();
 
@@ -87,7 +87,10 @@ class SyncFarmersDB extends Command
             // Convert associative array to object
             $rowObject = (object) $row;
             // Search for the farmer in the database
+
+
             $farmer = Farmer::where('identifier', $rowObject->matricule)->first();
+
             try {
                 if ($farmer === null) {
 
