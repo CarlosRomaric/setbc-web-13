@@ -40,6 +40,7 @@
     use App\Http\Controllers\Admin\RechargeRequestController;
     use App\Http\Controllers\Admin\TpeController;
     use App\Http\Controllers\Admin\MonitoringDashboardController;
+    use App\Http\Controllers\Admin\KpiStatisticsController;
     use App\Http\Controllers\OpenAIController;
 
     use App\Http\Controllers\Tools\AuthentificationLogController;
@@ -122,6 +123,9 @@
             
             // Monitoring Dashboard Routes
             Route::get('/monitoring-dashboard', [MonitoringDashboardController::class, 'index'])->name('monitoring.dashboard');
+
+            // KPI Statistics Routes
+            Route::get('/kpi-statistics', [KpiStatisticsController::class, 'index'])->name('kpi.statistics');
 
 
             Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
