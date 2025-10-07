@@ -229,8 +229,8 @@ class FarmerController extends Controller
                 // Sanitize UTF-8 encoding for all string fields
                 foreach ($farmerData as $key => $value) {
                     if (is_string($value)) {
-                        // More aggressive UTF-8 cleaning
-                        $farmerData[$key] = iconv('UTF-8', 'UTF-8//IGNORE', $value);
+                        // Fix UTF-8 encoding while preserving French characters
+                        $farmerData[$key] = mb_convert_encoding($value, 'UTF-8', 'UTF-8');
                     }
                 }
 
@@ -270,12 +270,15 @@ class FarmerController extends Controller
 
                 $existingFarmer = $existingFarmers->get($farmerData['identifier']);
 
+                // Verifier si les numeros existent deja dans PUSH (using batch results)
                 // Vérifier si les numéros existent déjà dans PUSH (using batch results)
                 $comment = '';
                 if (in_array($farmerData['phone'], $existingInPush)) {
+                    $comment .= 'Le numero de telephone principal existe deja dans PUSH. ';
                     $comment .= 'Le numéro de téléphone principal existe déjà dans PUSH. ';
                 }
                 if (!empty($farmerData['other_phone']) && in_array($farmerData['other_phone'], $existingInPush)) {
+                    $comment .= 'Le numero de telephone secondaire existe deja dans PUSH. ';
                     $comment .= 'Le numéro de téléphone secondaire existe déjà dans PUSH. ';
                 }
 
