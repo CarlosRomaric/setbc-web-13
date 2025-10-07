@@ -149,7 +149,7 @@ class FarmerController extends Controller
 
     //     return response()->json([
     //         'status' => 'queued',
-    //         'message' => 'Synchronisation en arrière-plan. Les données seront traitées très bientôt.'
+    //         'message' => 'Synchronisation en arriï¿½re-plan. Les donnï¿½es seront traitï¿½es trï¿½s bientï¿½t.'
     //     ]);
     // }
 
@@ -217,8 +217,8 @@ class FarmerController extends Controller
                 // Sanitize UTF-8 encoding for all string fields
                 foreach ($farmerData as $key => $value) {
                     if (is_string($value)) {
-                        // More aggressive UTF-8 cleaning
-                        $farmerData[$key] = iconv('UTF-8', 'UTF-8//IGNORE', $value);
+                        // Fix UTF-8 encoding while preserving French characters
+                        $farmerData[$key] = mb_convert_encoding($value, 'UTF-8', 'UTF-8');
                     }
                 }
 
@@ -227,7 +227,7 @@ class FarmerController extends Controller
                     $farmerData['other_phone'] ?? null
                 ]);
 
-                // Vérification des numéros en double
+                // Vï¿½rification des numï¿½ros en double
                 $duplicateNumbers = array_intersect($existingPhoneNumbers, $currentNumbers);
                 $hasDuplicates = count($duplicateNumbers) > 0;
 
@@ -243,7 +243,7 @@ class FarmerController extends Controller
                     try {
                         $redisKey = "Farmer:sync:{$farmerData['identifier']}";
                         \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
-                        Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
+                        Log::warning("Numï¿½ro en double dï¿½tectï¿½ pour le producteur: " . $farmerData['identifier']);
                         Log::warning("NumÃ©ro en double dÃ©tectÃ© pour le producteur: " . $farmerData['identifier']);
                     } catch (\Exception $e) {
                         // Ignore Redis/logging errors
@@ -253,13 +253,13 @@ class FarmerController extends Controller
 
                 $existingFarmer = $existingFarmers->get($farmerData['identifier']);
 
-                // Vérifier si les numéros existent déjà dans PUSH (using batch results)
+                // Verifier si les numeros existent deja dans PUSH (using batch results)
                 $comment = '';
                 if (in_array($farmerData['phone'], $existingInPush)) {
-                    $comment .= 'Le numéro de téléphone principal existe déjà dans PUSH. ';
+                    $comment .= 'Le numero de telephone principal existe deja dans PUSH. ';
                 }
                 if (!empty($farmerData['other_phone']) && in_array($farmerData['other_phone'], $existingInPush)) {
-                    $comment .= 'Le numéro de téléphone secondaire existe déjà dans PUSH. ';
+                    $comment .= 'Le numero de telephone secondaire existe deja dans PUSH. ';
                 }
 
                 if ($existingFarmer) {
@@ -288,7 +288,7 @@ class FarmerController extends Controller
                         'updated_at' => now(),
                     ];
                     
-                    // Ajouter le commentaire s'il y a des numéros existants dans PUSH
+                    // Ajouter le commentaire s'il y a des numï¿½ros existants dans PUSH
                     if (!empty($comment)) {
                         $updateData['comment'] = $comment;
                     }
@@ -322,7 +322,7 @@ class FarmerController extends Controller
                         'updated_at' => now(),
                     ];
                     
-                    // Ajouter le commentaire s'il y a des numéros existants dans PUSH
+                    // Ajouter le commentaire s'il y a des numï¿½ros existants dans PUSH
                     if (!empty($comment)) {
                         $farmer['comment'] = $comment;
                     }
@@ -385,7 +385,7 @@ class FarmerController extends Controller
 
             $response = [
                 'status' => 'success',
-                'message' => 'Synchronisation terminée avec succès',
+                'message' => 'Synchronisation terminï¿½e avec succï¿½s',
                 'data' => [
                     'created' => count($toInsert),
                     'updated' => count($toUpdate),
@@ -397,7 +397,7 @@ class FarmerController extends Controller
             // Si des doublons existent, on change le statut en "partial_success"
             if (count($duplicateFarmers) > 0) {
                 $response['status'] = 'partial_success';
-                $response['message'] = 'Synchronisation terminée avec des numéros en double';
+                $response['message'] = 'Synchronisation terminï¿½e avec des numï¿½ros en double';
             }
 
             // Final JSON encoding safety check
@@ -466,15 +466,15 @@ class FarmerController extends Controller
                     array_filter([$farmer['phone'], $farmer['other_phone'] ?? null])
                 );
 
-                $content = "Bonjour {$farmer['firstname']}, votre enregistrement a été effectué avec succès. " .
-                    "Coopérative: {$user->agribusiness->name}\n" .
-                    "Délégué: {$user->firstname} {$user->lastname}\n" .
+                $content = "Bonjour {$farmer['firstname']}, votre enregistrement a ï¿½tï¿½ effectuï¿½ avec succï¿½s. " .
+                    "Coopï¿½rative: {$user->agribusiness->name}\n" .
+                    "Dï¿½lï¿½guï¿½: {$user->firstname} {$user->lastname}\n" .
                     "Matricule: {$farmer['identifier']}\n";
 
                 // Si vous voulez toujours envoyer les SMS via un job
                 SendSmsJob::dispatch($numbers, $content)->onQueue('sms');
 
-                // Ou si vous voulez envoyer directement (attention aux temps de réponse)
+                // Ou si vous voulez envoyer directement (attention aux temps de rï¿½ponse)
                 // $this->sendSms($numbers, $content);
             } catch (\Exception $e) {
                 Log::error("SMS sending failed for {$farmer['phone']}: " . $e->getMessage());
