@@ -804,8 +804,8 @@ class PurchaseController extends Controller
 
         $chargementItem = ChargementItem::where('sealed_id', $sealed->first()->id)->get();
 
-        Log::info("chargemetnItemREsult");
-        Log::info(json_encode($chargementItem));
+        // Log::info("chargemetnItemREsult");
+        // Log::info(json_encode($chargementItem));
 
         if (sizeof($chargementItem) > 0) {
             return response()->json([
@@ -836,7 +836,7 @@ class PurchaseController extends Controller
                 //get all the sealeds from redis
                 $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
 
-                Log::info("sealeds: " . json_encode($sealeds));
+                // Log::info("sealeds: " . json_encode($sealeds));
                 $itemsWeight = PurchaseItem::whereIn('code', $sealeds)->sum('weight');
 
                 $scelle = PurchaseItem::where('code', $code)->first();
@@ -853,7 +853,7 @@ class PurchaseController extends Controller
                     $itemsWeight >= $totalWeight * 0.9 && $itemsWeight <= $totalWeight * 1.1 // Within ±10%
                 ) {
 
-                    Log::info("inside if statement");
+                    // Log::info("inside if statement");
                     Redis::zadd('chrg:' . request()->get('reference'), $code, $code);
                     $chargement->status = "Démarré";
                     $chargement->save();

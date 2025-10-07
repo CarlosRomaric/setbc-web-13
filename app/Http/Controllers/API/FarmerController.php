@@ -149,7 +149,7 @@ class FarmerController extends Controller
 
     //     return response()->json([
     //         'status' => 'queued',
-    //         'message' => 'Synchronisation en arriÃ¨re-plan. Les donnÃ©es seront traitÃ©es trÃ¨s bientÃ´t.'
+    //         'message' => 'Synchronisation en arrière-plan. Les données seront traitées très bientôt.'
     //     ]);
     // }
 
@@ -185,37 +185,50 @@ class FarmerController extends Controller
         }
 
         $farmers = $request->input('farmers');
+        $existingPhoneNumbers = $this->getAllExistingPhoneNumbers($farmers);
         $delegation = Delegation::where('id', $user->agribusiness->delegation_id)->first();
 
-        $newFarmers = [];
-        $processedCount = 0;
-        $updatedCount = 0;
-        $duplicateFarmers = [];
-        $errorFarmers = [];
-        
-        // Get all existing phone numbers in the system
-        $allExistingPhoneNumbers = Farmer::all()
-            ->flatMap(fn($farmer) => [
-                $farmer->phone,
-                $farmer->other_phone
-            ])
-            ->filter()
-            ->unique()
-            ->values()
-            ->toArray();
+        DB::beginTransaction();
 
-        // Process each farmer individually
-        foreach ($farmers as $farmerData) {
-            try {
-                DB::beginTransaction();
+        try {
+            $newFarmers = [];
+            $toInsert = [];
+            $toUpdate = [];
+            $syncRecords = [];
+            $duplicateFarmers = [];
+
+            // Load all existing farmers at once to prevent N+1 queries
+            $identifiers = array_column($farmers, 'identifier');
+            $existingFarmers = Farmer::whereIn('identifier', $identifiers)
+                ->get()
+                ->keyBy('identifier');
+
+            // Batch check all phone numbers in PUSH to avoid N queries
+            $allPhonesToCheck = [];
+            foreach ($farmers as $farmerData) {
+                $allPhonesToCheck[] = $farmerData['phone'];
+                if (!empty($farmerData['other_phone'])) {
+                    $allPhonesToCheck[] = $farmerData['other_phone'];
+                }
+            }
+            $existingInPush = $this->batchCheckCustomerExistsPush($allPhonesToCheck);
+
+            foreach ($farmers as $farmerData) {
+                // Sanitize UTF-8 encoding for all string fields
+                foreach ($farmerData as $key => $value) {
+                    if (is_string($value)) {
+                        // More aggressive UTF-8 cleaning
+                        $farmerData[$key] = iconv('UTF-8', 'UTF-8//IGNORE', $value);
+                    }
+                }
 
                 $currentNumbers = array_filter([
                     $farmerData['phone'],
                     $farmerData['other_phone'] ?? null
                 ]);
 
-                // VÃ©rification des numÃ©ros en double avec les numÃ©ros existants dans la base
-                $duplicateNumbers = array_intersect($allExistingPhoneNumbers, $currentNumbers);
+                // Vérification des numéros en double
+                $duplicateNumbers = array_intersect($existingPhoneNumbers, $currentNumbers);
                 $hasDuplicates = count($duplicateNumbers) > 0;
 
                 if ($hasDuplicates) {
@@ -227,32 +240,38 @@ class FarmerController extends Controller
                         'duplicate_numbers' => array_values($duplicateNumbers)
                     ];
 
-                    $redisKey = "Farmer:sync:{$farmerData['identifier']}";
-                    \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
-
-                    Log::warning("NumÃ©ro en double dÃ©tectÃ© pour le producteur: " . $farmerData['identifier']);
-                    
-                    DB::commit();
+                    try {
+                        $redisKey = "Farmer:sync:{$farmerData['identifier']}";
+                        \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
+                        Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
+                    } catch (\Exception $e) {
+                        // Ignore Redis/logging errors
+                    }
                     continue;
                 }
 
-                $existingFarmer = Farmer::where('identifier', $farmerData['identifier'])->first();
+                $existingFarmer = $existingFarmers->get($farmerData['identifier']);
 
-                // VÃ©rifier si les numÃ©ros existent dÃ©jÃ  dans PUSH
+                // Vérifier si les numéros existent déjà dans PUSH (using batch results)
                 $comment = '';
-                if (checkCustomerExistsPush($farmerData['phone'])) {
-                    $comment .= 'Le numÃ©ro de tÃ©lÃ©phone principal existe dÃ©jÃ  dans PUSH. ';
+                if (in_array($farmerData['phone'], $existingInPush)) {
+                    $comment .= 'Le numéro de téléphone principal existe déjà dans PUSH. ';
                 }
-                if (!empty($farmerData['other_phone']) && checkCustomerExistsPush($farmerData['other_phone'])) {
-                    $comment .= 'Le numÃ©ro de tÃ©lÃ©phone secondaire existe dÃ©jÃ  dans PUSH. ';
+                if (!empty($farmerData['other_phone']) && in_array($farmerData['other_phone'], $existingInPush)) {
+                    $comment .= 'Le numéro de téléphone secondaire existe déjà dans PUSH. ';
                 }
 
                 if ($existingFarmer) {
                     // Track the duplicate farmer in Redis
-                    $redisKey = "Farmer:sync:{$existingFarmer->id}";
-                    \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
+                    try {
+                        $redisKey = "Farmer:sync:{$existingFarmer->id}";
+                        \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
+                    } catch (\Exception $e) {
+                        // Ignore Redis errors
+                    }
                     
                     $updateData = [
+                        'id' => $existingFarmer->id,
                         'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
                         'lastname' => $farmerData['lastname'],
                         'firstname' => $farmerData['firstname'],
@@ -268,24 +287,20 @@ class FarmerController extends Controller
                         'updated_at' => now(),
                     ];
                     
-                    // Ajouter le commentaire s'il y a des numÃ©ros existants dans PUSH
+                    // Ajouter le commentaire s'il y a des numéros existants dans PUSH
                     if (!empty($comment)) {
                         $updateData['comment'] = $comment;
                     }
                     
-                    // Update the existing farmer
-                    $existingFarmer->update($updateData);
+                    $toUpdate[] = $updateData;
 
-                    // Log sync operation
-                    DB::table('farmer_syncs')->insert([
+                    $syncRecords[] = [
                         'id' => Str::uuid(),
                         'user_id' => $user->id,
                         'farmer_id' => $existingFarmer->id,
                         'action' => 'updated',
                         'synced_at' => now()
-                    ]);
-
-                    $updatedCount++;
+                    ];
                 } else {
                     $farmer = [
                         'id' => $farmerData['identifier'],
@@ -306,71 +321,119 @@ class FarmerController extends Controller
                         'updated_at' => now(),
                     ];
                     
-                    // Ajouter le commentaire s'il y a des numÃ©ros existants dans PUSH
+                    // Ajouter le commentaire s'il y a des numéros existants dans PUSH
                     if (!empty($comment)) {
                         $farmer['comment'] = $comment;
                     }
                     
-                    // Create new farmer
-                    Farmer::create($farmer);
+                    $toInsert[] = $farmer;
                     $newFarmers[] = $farmer;
 
-                    // Log sync operation
-                    DB::table('farmer_syncs')->insert([
+                    $syncRecords[] = [
                         'id' => Str::uuid(),
                         'user_id' => $user->id,
                         'farmer_id' => $farmerData['identifier'],
                         'action' => 'created',
                         'synced_at' => now()
-                    ]);
-
-                    $processedCount++;
+                    ];
                 }
 
-                // Add new numbers to the global list to check for duplicates in next iterations
-                $allExistingPhoneNumbers = array_merge($allExistingPhoneNumbers, $currentNumbers);
-                $allExistingPhoneNumbers = array_unique($allExistingPhoneNumbers);
-
-                DB::commit();
-            } catch (\Exception $e) {
-                DB::rollBack();
-                Log::error("Error processing farmer: " . $farmerData['identifier'] . " - " . $e->getMessage());
-
-                // Add to error farmers but continue with the others
-                $errorFarmers[] = [
-                    'identifier' => $farmerData['identifier'],
-                    'name' => $farmerData['firstname'] . ' ' . $farmerData['lastname'],
-                    'phone' => $farmerData['phone'],
-                    'error' => $e->getMessage()
-                ];
+                // Add new numbers to the existing list
+                $existingPhoneNumbers = array_merge($existingPhoneNumbers, $currentNumbers);
+                $existingPhoneNumbers = array_unique($existingPhoneNumbers);
             }
-        }
 
-        // Send SMS to new farmers after processing all of them
-        if (!empty($newFarmers)) {
+            // Mass insert new farmers
+            if (!empty($toInsert)) {
+                Farmer::insert($toInsert);
+            }
+
+            // Mass update existing farmers - use individual updates for SQL Server compatibility
+            if (!empty($toUpdate)) {
+                // Chunk updates to avoid long-running transactions
+                foreach (array_chunk($toUpdate, 100) as $chunk) {
+                    foreach ($chunk as $data) {
+                        $id = $data['id'];
+                        unset($data['id']);
+                        Farmer::where('id', $id)->update($data);
+                    }
+                }
+            }
+
+            // Log sync operations
+            if (!empty($syncRecords)) {
+                DB::table('farmer_syncs')->insert($syncRecords);
+            }
+
+            // Send SMS to new farmers
             $this->sendRegistrationSms($newFarmers, $user);
+
+            DB::commit();
+
+            // Sanitize duplicate farmers data to prevent JSON encoding errors
+            $sanitizedDuplicates = array_map(function($dup) {
+                return array_map(function($val) {
+                    if (is_string($val)) {
+                        // Remove any invalid UTF-8 characters
+                        $clean = @iconv('UTF-8', 'UTF-8//IGNORE', $val);
+                        return $clean !== false ? $clean : '';
+                    }
+                    return $val;
+                }, $dup);
+            }, $duplicateFarmers);
+
+            $response = [
+                'status' => 'success',
+                'message' => 'Synchronisation terminée avec succès',
+                'data' => [
+                    'created' => count($toInsert),
+                    'updated' => count($toUpdate),
+                    'duplicates' => $sanitizedDuplicates,
+                    'duplicates_count' => count($duplicateFarmers)
+                ]
+            ];
+
+            // Si des doublons existent, on change le statut en "partial_success"
+            if (count($duplicateFarmers) > 0) {
+                $response['status'] = 'partial_success';
+                $response['message'] = 'Synchronisation terminée avec des numéros en double';
+            }
+
+            // Final JSON encoding safety check
+            return response()->json($response, 200, [], JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            // Get detailed error information
+            $errorClass = get_class($e);
+            $errorFile = $e->getFile();
+            $errorLine = $e->getLine();
+            $errorMessage = $e->getMessage();
+
+            // Try to log with full details
+            try {
+                Log::error("Error syncing farmers", [
+                    'class' => $errorClass,
+                    'message' => $errorMessage,
+                    'file' => $errorFile,
+                    'line' => $errorLine,
+                    'trace' => $e->getTraceAsString()
+                ]);
+            } catch (\Exception $logError) {
+                // Ignore logging errors
+            }
+
+            // Clean the error message for JSON response
+            $cleanMessage = mb_convert_encoding($errorMessage, 'UTF-8', 'UTF-8');
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Une erreur est survenue lors de la synchronisation',
+                'error_details' => $cleanMessage,
+                'error_class' => $errorClass,
+                'error_location' => $errorFile . ':' . $errorLine
+            ], 500);
         }
-
-        $response = [
-            'status' => 'success',
-            'message' => 'Synchronisation terminÃ©e avec succÃ¨s',
-            'data' => [
-                'created' => $processedCount,
-                'updated' => $updatedCount,
-                'duplicates' => $duplicateFarmers,
-                'duplicates_count' => count($duplicateFarmers),
-                'errors' => $errorFarmers,
-                'errors_count' => count($errorFarmers)
-            ]
-        ];
-
-        // Si des doublons ou erreurs existent, on change le statut
-        if (count($duplicateFarmers) > 0 || count($errorFarmers) > 0) {
-            $response['status'] = 'partial_success';
-            $response['message'] = 'Synchronisation terminÃ©e avec des anomalies';
-        }
-
-        return response()->json($response);
     }
 
     protected function getAllExistingPhoneNumbers(array $farmers): array
@@ -380,13 +443,13 @@ class FarmerController extends Controller
             array_filter(array_column($farmers, 'other_phone'))
         );
 
-        return Farmer::whereIn('phone', $allPhones)
+        // Use DB query to get only phone numbers, avoiding loading full Eloquent models
+        $phones = DB::table('farmers')
+            ->whereIn('phone', $allPhones)
             ->orWhereIn('other_phone', $allPhones)
-            ->get()
-            ->flatMap(fn($farmer) => [
-                $farmer->phone,
-                $farmer->other_phone
-            ])
+            ->get(['phone', 'other_phone']);
+
+        return $phones->flatMap(fn($f) => [$f->phone, $f->other_phone])
             ->filter()
             ->unique()
             ->values()
@@ -402,19 +465,78 @@ class FarmerController extends Controller
                     array_filter([$farmer['phone'], $farmer['other_phone'] ?? null])
                 );
 
-                $content = "Bonjour {$farmer['firstname']}, votre enregistrement a Ã©tÃ© effectuÃ© avec succÃ¨s. " .
-                    "CoopÃ©rative: {$user->agribusiness->name}\n" .
-                    "DÃ©lÃ©guÃ©: {$user->firstname} {$user->lastname}\n" .
+                $content = "Bonjour {$farmer['firstname']}, votre enregistrement a été effectué avec succès. " .
+                    "Coopérative: {$user->agribusiness->name}\n" .
+                    "Délégué: {$user->firstname} {$user->lastname}\n" .
                     "Matricule: {$farmer['identifier']}\n";
 
                 // Si vous voulez toujours envoyer les SMS via un job
                 SendSmsJob::dispatch($numbers, $content)->onQueue('sms');
 
-                // Ou si vous voulez envoyer directement (attention aux temps de rÃ©ponse)
+                // Ou si vous voulez envoyer directement (attention aux temps de réponse)
                 // $this->sendSms($numbers, $content);
             } catch (\Exception $e) {
                 Log::error("SMS sending failed for {$farmer['phone']}: " . $e->getMessage());
             }
         }
     }
+
+    /**
+     * Batch check if phone numbers exist in PUSH system
+     * Returns array of phone numbers that exist
+     */
+    protected function batchCheckCustomerExistsPush(array $phoneNumbers): array
+    {
+        if (empty($phoneNumbers)) {
+            return [];
+        }
+
+        // Clean phone numbers
+        $cleanNumbers = array_map(fn($n) => str_replace(" ", "", $n), $phoneNumbers);
+        $existingNumbers = [];
+
+        // Check in AgribusinessSign (both phone and phone_pca)
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('agribusiness_signs')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray(),
+            DB::table('agribusiness_signs')
+                ->whereIn('phone_pca', $cleanNumbers)
+                ->pluck('phone_pca')
+                ->toArray()
+        );
+
+        // Check in DelegueSave
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('delegue_saves')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Check in Agribusiness
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('agribusinesses')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Check in Users
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('users')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Return unique phone numbers that exist
+        return array_unique(array_filter($existingNumbers));
+    }
 }
+
