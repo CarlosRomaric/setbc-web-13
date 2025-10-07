@@ -33,7 +33,7 @@ if (file_exists(__DIR__.'/../storage/framework/maintenance.php')) {
 | into the script here so we don't need to manually load our classes.
 |
 */
-
+ini_set('max_execution_time', 60);
 require __DIR__.'/../vendor/autoload.php';
 
 /*
