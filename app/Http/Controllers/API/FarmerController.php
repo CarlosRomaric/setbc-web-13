@@ -214,6 +214,13 @@ class FarmerController extends Controller
             $existingInPush = $this->batchCheckCustomerExistsPush($allPhonesToCheck);
 
             foreach ($farmers as $farmerData) {
+                // Sanitize UTF-8 encoding for all string fields
+                foreach ($farmerData as $key => $value) {
+                    if (is_string($value)) {
+                        $farmerData[$key] = mb_convert_encoding($value, 'UTF-8', 'UTF-8');
+                    }
+                }
+
                 $currentNumbers = array_filter([
                     $farmerData['phone'],
                     $farmerData['other_phone'] ?? null
@@ -232,10 +239,13 @@ class FarmerController extends Controller
                         'duplicate_numbers' => array_values($duplicateNumbers)
                     ];
 
-                    $redisKey = "Farmer:sync:{$farmerData['identifier']}";
-                    \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
-
-                    Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
+                    try {
+                        $redisKey = "Farmer:sync:{$farmerData['identifier']}";
+                        \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
+                        Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
+                    } catch (\Exception $e) {
+                        // Ignore Redis/logging errors
+                    }
                     continue;
                 }
 
@@ -252,8 +262,12 @@ class FarmerController extends Controller
 
                 if ($existingFarmer) {
                     // Track the duplicate farmer in Redis
-                    $redisKey = "Farmer:sync:{$existingFarmer->id}";
-                    \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
+                    try {
+                        $redisKey = "Farmer:sync:{$existingFarmer->id}";
+                        \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
+                    } catch (\Exception $e) {
+                        // Ignore Redis errors
+                    }
                     
                     $updateData = [
                         'id' => $existingFarmer->id,
@@ -333,41 +347,14 @@ class FarmerController extends Controller
                 Farmer::insert($toInsert);
             }
 
-            // Mass update existing farmers using upsert (more efficient than individual updates)
+            // Mass update existing farmers - use individual updates for SQL Server compatibility
             if (!empty($toUpdate)) {
-                // Use a case-based batch update to avoid N queries
-                foreach (array_chunk($toUpdate, 500) as $chunk) {
-                    $cases = [];
-                    $ids = [];
-                    $params = [];
-
+                // Chunk updates to avoid long-running transactions
+                foreach (array_chunk($toUpdate, 100) as $chunk) {
                     foreach ($chunk as $data) {
-                        $ids[] = $data['id'];
-                        foreach (['lastname', 'firstname', 'phone', 'other_phone', 'residence', 'departement', 'delegation', 'agribusiness_id', 'birth_place', 'birthday', 'kyc', 'numPieceIdentite', 'comment'] as $field) {
-                            if (isset($data[$field])) {
-                                if (!isset($cases[$field])) {
-                                    $cases[$field] = [];
-                                }
-                                $cases[$field][] = "WHEN id = ? THEN ?";
-                                $params[] = $data['id'];
-                                $params[] = $data[$field];
-                            }
-                        }
-                    }
-
-                    if (!empty($cases)) {
-                        $sql = "UPDATE farmers SET ";
-                        $setParts = [];
-                        foreach ($cases as $field => $whenClauses) {
-                            $setParts[] = "`$field` = CASE " . implode(' ', $whenClauses) . " ELSE `$field` END";
-                        }
-                        $sql .= implode(', ', $setParts);
-                        $sql .= ", updated_at = ? WHERE id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")";
-
-                        $params[] = now();
-                        $params = array_merge($params, $ids);
-
-                        DB::update($sql, $params);
+                        $id = $data['id'];
+                        unset($data['id']);
+                        Farmer::where('id', $id)->update($data);
                     }
                 }
             }
