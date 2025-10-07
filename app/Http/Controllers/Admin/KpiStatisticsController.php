@@ -9,7 +9,7 @@ class KpiStatisticsController extends Controller
 {
     public function index()
     {
-        $this->authorize('TABLEAU DE BORD');
+        $this->authorize('STATISTIQUES KPI');
 
         return view('backend.kpi-statistics.index');
     }
