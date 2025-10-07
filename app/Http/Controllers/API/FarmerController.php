@@ -244,6 +244,7 @@ class FarmerController extends Controller
                         $redisKey = "Farmer:sync:{$farmerData['identifier']}";
                         \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
                         Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
+                        Log::warning("NumÃ©ro en double dÃ©tectÃ© pour le producteur: " . $farmerData['identifier']);
                     } catch (\Exception $e) {
                         // Ignore Redis/logging errors
                     }
