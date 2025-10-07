@@ -398,19 +398,34 @@ class FarmerController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
 
-            // Clean the error message to prevent UTF-8 encoding issues in JSON response
-            $errorMessage = iconv('UTF-8', 'UTF-8//IGNORE', $e->getMessage());
+            // Get detailed error information
+            $errorClass = get_class($e);
+            $errorFile = $e->getFile();
+            $errorLine = $e->getLine();
+            $errorMessage = $e->getMessage();
 
+            // Try to log with full details
             try {
-                Log::error("Error syncing farmers: " . $errorMessage);
+                Log::error("Error syncing farmers", [
+                    'class' => $errorClass,
+                    'message' => $errorMessage,
+                    'file' => $errorFile,
+                    'line' => $errorLine,
+                    'trace' => $e->getTraceAsString()
+                ]);
             } catch (\Exception $logError) {
                 // Ignore logging errors
             }
 
+            // Clean the error message for JSON response
+            $cleanMessage = mb_convert_encoding($errorMessage, 'UTF-8', 'UTF-8');
+
             return response()->json([
                 'status' => 'error',
                 'message' => 'Une erreur est survenue lors de la synchronisation',
-                'error_details' => $errorMessage ?: 'Unknown error'
+                'error_details' => $cleanMessage,
+                'error_class' => $errorClass,
+                'error_location' => $errorFile . ':' . $errorLine
             ], 500);
         }
     }
