@@ -20,6 +20,7 @@ class MobileStatisticsController extends Controller
         $period = $request->get('period', 'today');
         $customStartDate = $request->get('start_date');
         $customEndDate = $request->get('end_date');
+        $delegationId = $request->get('delegation_id'); // Optional delegation filter
 
         [$startDate, $endDate] = $this->getDateRange($period, $customStartDate, $customEndDate);
 
@@ -29,12 +30,12 @@ class MobileStatisticsController extends Controller
                 'start' => $startDate->format('Y-m-d H:i:s'),
                 'end' => $endDate->format('Y-m-d H:i:s')
             ],
-            'purchases' => $this->getPurchaseStats($startDate, $endDate),
-            'cooperatives' => $this->getCooperativeStats($startDate, $endDate),
-            'farmers' => $this->getFarmerStats($startDate, $endDate),
-            'payments' => $this->getPaymentStats($startDate, $endDate),
-            'rechargements' => $this->getRechargementStats($startDate, $endDate),
-            'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate)
+            'purchases' => $this->getPurchaseStats($startDate, $endDate, $delegationId),
+            'cooperatives' => $this->getCooperativeStats($startDate, $endDate, $delegationId),
+            'farmers' => $this->getFarmerStats($startDate, $endDate, $delegationId),
+            'payments' => $this->getPaymentStats($startDate, $endDate, $delegationId),
+            'rechargements' => $this->getRechargementStats($startDate, $endDate, $delegationId),
+            'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate, $delegationId)
         ];
 
         return response()->json([
@@ -80,50 +81,82 @@ class MobileStatisticsController extends Controller
         }
     }
 
-    private function getPurchaseStats($startDate, $endDate)
+    private function getPurchaseStats($startDate, $endDate, $delegationId = null)
     {
-        $totalPurchases = Purchase::whereBetween('created_at', [$startDate, $endDate])->count();
+        $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
+
+        if ($delegationId) {
+            $query->join('users', 'purchases.user_id', '=', 'users.id')
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                  ->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $totalPurchases = $query->count();
 
         return [
             'total_count' => $totalPurchases
         ];
     }
 
-    private function getCooperativeStats($startDate, $endDate)
+    private function getCooperativeStats($startDate, $endDate, $delegationId = null)
     {
-        $uniqueCooperatives = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+        $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
             ->join('users', 'purchases.user_id', '=', 'users.id')
-            ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-            ->distinct()
-            ->count('agribusinesses.id');
+            ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+        if ($delegationId) {
+            $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $uniqueCooperatives = $query->distinct()->count('agribusinesses.id');
 
         return [
             'unique_transacted' => $uniqueCooperatives
         ];
     }
 
-    private function getFarmerStats($startDate, $endDate)
+    private function getFarmerStats($startDate, $endDate, $delegationId = null)
     {
-        $uniqueFarmers = Purchase::whereBetween('created_at', [$startDate, $endDate])
-            ->distinct()
-            ->count('farmer_id');
+        $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
+
+        if ($delegationId) {
+            $query->join('users', 'purchases.user_id', '=', 'users.id')
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                  ->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $uniqueFarmers = $query->distinct()->count('purchases.farmer_id');
 
         return [
             'unique_transacted' => $uniqueFarmers
         ];
     }
 
-    private function getPaymentStats($startDate, $endDate)
+    private function getPaymentStats($startDate, $endDate, $delegationId = null)
     {
-        $totalAmount = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-            ->whereBetween('purchases.created_at', [$startDate, $endDate])
-            ->sum('purchase_items.amount');
+        $totalAmountQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->whereBetween('purchases.created_at', [$startDate, $endDate]);
 
-        $pushAmount = Purchase::whereBetween('created_at', [$startDate, $endDate])
-            ->sum('amount_push');
+        $pushQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
+        $cashQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
 
-        $cashAmount = Purchase::whereBetween('created_at', [$startDate, $endDate])
-            ->sum('cash_amount');
+        if ($delegationId) {
+            $totalAmountQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', $delegationId);
+
+            $pushQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', $delegationId);
+
+            $cashQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $totalAmount = $totalAmountQuery->sum('purchase_items.amount');
+        $pushAmount = $pushQuery->sum('amount_push');
+        $cashAmount = $cashQuery->sum('cash_amount');
 
         return [
             'total_amount' => $totalAmount,
@@ -132,18 +165,29 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getRechargementStats($startDate, $endDate)
+    private function getRechargementStats($startDate, $endDate, $delegationId = null)
     {
-        $totalRechargement = Rechargement::whereBetween('created_at', [$startDate, $endDate])
-            ->sum('amount');
+        $totalQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate]);
+        $bankQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate])->where('rechargements.type', '!=', 'POS');
+        $posQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate])->where('rechargements.type', '=', 'POS');
 
-        $bankRechargement = Rechargement::whereBetween('created_at', [$startDate, $endDate])
-            ->where('type', '!=', 'POS')
-            ->sum('amount');
+        if ($delegationId) {
+            $totalQuery->join('users', 'rechargements.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', $delegationId);
 
-        $posRechargement = Rechargement::whereBetween('created_at', [$startDate, $endDate])
-            ->where('type', '=', 'POS')
-            ->sum('amount');
+            $bankQuery->join('users', 'rechargements.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', $delegationId);
+
+            $posQuery->join('users', 'rechargements.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $totalRechargement = $totalQuery->sum('rechargements.amount');
+        $bankRechargement = $bankQuery->sum('rechargements.amount');
+        $posRechargement = $posQuery->sum('rechargements.amount');
 
         return [
             'total_amount' => $totalRechargement,
@@ -152,16 +196,20 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getTopCooperatives($startDate, $endDate)
+    private function getTopCooperatives($startDate, $endDate, $delegationId = null)
     {
-        
-        $topCooperatives = DB::table('agribusinesses')
+        $query = DB::table('agribusinesses')
             ->join('users', 'agribusinesses.id', '=', 'users.agribusiness_id')
             ->join('purchases', 'users.id', '=', 'purchases.user_id')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
-            ->whereBetween('purchases.created_at', [$startDate, $endDate])
-            ->select(
+            ->whereBetween('purchases.created_at', [$startDate, $endDate]);
+
+        if ($delegationId) {
+            $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $topCooperatives = $query->select(
                 'agribusinesses.id',
                 'agribusinesses.name',
                 'delegations.delegation_name',

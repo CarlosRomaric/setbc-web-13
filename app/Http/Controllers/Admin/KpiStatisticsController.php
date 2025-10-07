@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Delegation;
 use Illuminate\Http\Request;
 
 class KpiStatisticsController extends Controller
@@ -12,6 +13,8 @@ class KpiStatisticsController extends Controller
 
         $this->authorize('STATISTIQUES KPI');
 
-        return view('backend.kpi-statistics.index');
+        $delegations = Delegation::orderBy('delegation_name')->get();
+
+        return view('backend.kpi-statistics.index', compact('delegations'));
     }
 }
