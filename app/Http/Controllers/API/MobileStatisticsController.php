@@ -18,20 +18,23 @@ class MobileStatisticsController extends Controller
     public function index(Request $request)
     {
         $period = $request->get('period', 'today');
-        [$startDate, $endDate] = $this->getDateRange($period);
-        
+        $customStartDate = $request->get('start_date');
+        $customEndDate = $request->get('end_date');
+
+        [$startDate, $endDate] = $this->getDateRange($period, $customStartDate, $customEndDate);
+
         $data = [
             'period' => $period,
             'date_range' => [
                 'start' => $startDate->format('Y-m-d H:i:s'),
                 'end' => $endDate->format('Y-m-d H:i:s')
             ],
-            'purchases' => $this->getPurchaseStats($period),
-            'cooperatives' => $this->getCooperativeStats($period),
-            'farmers' => $this->getFarmerStats($period),
-            'payments' => $this->getPaymentStats($period),
-            'rechargements' => $this->getRechargementStats($period),
-            'top_cooperatives' => $this->getTopCooperatives($period)
+            'purchases' => $this->getPurchaseStats($startDate, $endDate),
+            'cooperatives' => $this->getCooperativeStats($startDate, $endDate),
+            'farmers' => $this->getFarmerStats($startDate, $endDate),
+            'payments' => $this->getPaymentStats($startDate, $endDate),
+            'rechargements' => $this->getRechargementStats($startDate, $endDate),
+            'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate)
         ];
 
         return response()->json([
@@ -40,10 +43,22 @@ class MobileStatisticsController extends Controller
         ]);
     }
 
-    private function getDateRange($period)
+    private function getDateRange($period, $customStartDate = null, $customEndDate = null)
     {
         $now = Carbon::now();
-        
+
+        // Handle custom date range
+        if ($period === 'custom' && $customStartDate && $customEndDate) {
+            try {
+                $start = Carbon::parse($customStartDate)->startOfDay();
+                $end = Carbon::parse($customEndDate)->endOfDay();
+                return [$start, $end];
+            } catch (\Exception $e) {
+                // If parsing fails, default to today
+                return [$now->copy()->startOfDay(), $now->copy()->endOfDay()];
+            }
+        }
+
         switch ($period) {
             case 'today':
                 return [$now->copy()->startOfDay(), $now->copy()->endOfDay()];
@@ -65,59 +80,51 @@ class MobileStatisticsController extends Controller
         }
     }
 
-    private function getPurchaseStats($period)
+    private function getPurchaseStats($startDate, $endDate)
     {
-        [$startDate, $endDate] = $this->getDateRange($period);
-        
         $totalPurchases = Purchase::whereBetween('created_at', [$startDate, $endDate])->count();
-        
+
         return [
             'total_count' => $totalPurchases
         ];
     }
 
-    private function getCooperativeStats($period)
+    private function getCooperativeStats($startDate, $endDate)
     {
-        [$startDate, $endDate] = $this->getDateRange($period);
-        
         $uniqueCooperatives = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
             ->distinct()
             ->count('agribusinesses.id');
-        
+
         return [
             'unique_transacted' => $uniqueCooperatives
         ];
     }
 
-    private function getFarmerStats($period)
+    private function getFarmerStats($startDate, $endDate)
     {
-        [$startDate, $endDate] = $this->getDateRange($period);
-        
         $uniqueFarmers = Purchase::whereBetween('created_at', [$startDate, $endDate])
             ->distinct()
             ->count('farmer_id');
-        
+
         return [
             'unique_transacted' => $uniqueFarmers
         ];
     }
 
-    private function getPaymentStats($period)
+    private function getPaymentStats($startDate, $endDate)
     {
-        [$startDate, $endDate] = $this->getDateRange($period);
-        
         $totalAmount = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate])
             ->sum('purchase_items.amount');
-        
+
         $pushAmount = Purchase::whereBetween('created_at', [$startDate, $endDate])
             ->sum('amount_push');
-        
+
         $cashAmount = Purchase::whereBetween('created_at', [$startDate, $endDate])
             ->sum('cash_amount');
-        
+
         return [
             'total_amount' => $totalAmount,
             'push_amount' => $pushAmount,
@@ -125,21 +132,19 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getRechargementStats($period)
+    private function getRechargementStats($startDate, $endDate)
     {
-        [$startDate, $endDate] = $this->getDateRange($period);
-        
         $totalRechargement = Rechargement::whereBetween('created_at', [$startDate, $endDate])
             ->sum('amount');
-        
+
         $bankRechargement = Rechargement::whereBetween('created_at', [$startDate, $endDate])
             ->where('type', '!=', 'POS')
             ->sum('amount');
-        
+
         $posRechargement = Rechargement::whereBetween('created_at', [$startDate, $endDate])
             ->where('type', '=', 'POS')
             ->sum('amount');
-        
+
         return [
             'total_amount' => $totalRechargement,
             'bank_amount' => $bankRechargement,
@@ -147,9 +152,8 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getTopCooperatives($period)
+    private function getTopCooperatives($startDate, $endDate)
     {
-        [$startDate, $endDate] = $this->getDateRange($period);
         
         $topCooperatives = DB::table('agribusinesses')
             ->join('users', 'agribusinesses.id', '=', 'users.agribusiness_id')

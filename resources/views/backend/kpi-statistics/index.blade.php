@@ -5,20 +5,44 @@
 <div class="bg-white shadow-md rounded-lg p-6">
     <!-- Tabs Navigation -->
     <div class="mb-6 border-b border-gray-200">
-        <nav class="flex space-x-4" id="tabs">
-            <button class="tab-button px-4 py-2 text-sm font-medium border-b-2 border-green-600 text-green-600 focus:outline-none" data-period="today">
-                Aujourd'hui
-            </button>
-            <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="yesterday">
-                Hier
-            </button>
-            <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="last_week">
-                Semaine Dernière
-            </button>
-            <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="last_month">
-                Mois Dernier
-            </button>
+        <nav class="flex flex-wrap items-center justify-between" id="tabs">
+            <div class="flex space-x-4 mb-4 md:mb-0">
+                <button class="tab-button px-4 py-2 text-sm font-medium border-b-2 border-green-600 text-green-600 focus:outline-none" data-period="today">
+                    Aujourd'hui
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="yesterday">
+                    Hier
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="last_week">
+                    Semaine Dernière
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="last_month">
+                    Mois Dernier
+                </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="custom" id="custom-tab">
+                    Personnalisé
+                </button>
+            </div>
         </nav>
+    </div>
+
+    <!-- Custom Date Range Picker -->
+    <div id="custom-date-picker" class="hidden mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+                <label for="start-date" class="block text-sm font-medium text-gray-700 mb-2">Date de début</label>
+                <input type="date" id="start-date" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+            </div>
+            <div>
+                <label for="end-date" class="block text-sm font-medium text-gray-700 mb-2">Date de fin</label>
+                <input type="date" id="end-date" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+            </div>
+            <div>
+                <button id="apply-custom-dates" class="w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Appliquer
+                </button>
+            </div>
+        </div>
     </div>
 
     <!-- Loading State -->
@@ -287,21 +311,51 @@ document.addEventListener('DOMContentLoaded', function() {
             this.classList.remove('border-transparent', 'text-gray-500');
             this.classList.add('border-green-600', 'text-green-600');
 
-            // Load statistics
-            loadStatistics(period);
+            // Show/hide custom date picker
+            if (period === 'custom') {
+                document.getElementById('custom-date-picker').classList.remove('hidden');
+            } else {
+                document.getElementById('custom-date-picker').classList.add('hidden');
+                // Load statistics for predefined periods
+                loadStatistics(period);
+            }
         });
+    });
+
+    // Setup custom date apply button
+    document.getElementById('apply-custom-dates').addEventListener('click', function() {
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
+
+        if (!startDate || !endDate) {
+            alert('Veuillez sélectionner les deux dates');
+            return;
+        }
+
+        if (new Date(startDate) > new Date(endDate)) {
+            alert('La date de début doit être antérieure à la date de fin');
+            return;
+        }
+
+        loadStatistics('custom', startDate, endDate);
     });
 });
 
-function loadStatistics(period) {
+function loadStatistics(period, startDate = null, endDate = null) {
     currentPeriod = period;
 
     // Show loading state
     document.getElementById('loading-state').classList.remove('hidden');
     document.getElementById('content-container').classList.add('hidden');
 
+    // Build API URL
+    let apiUrl = '/api/v1/mobile-statistics?period=' + period;
+    if (period === 'custom' && startDate && endDate) {
+        apiUrl += '&start_date=' + startDate + '&end_date=' + endDate;
+    }
+
     // Fetch statistics from API
-    fetch('/api/v1/mobile-statistics?period=' + period)
+    fetch(apiUrl)
         .then(response => response.json())
         .then(data => {
             if (data.status) {
@@ -327,7 +381,8 @@ function displayStatistics(data) {
         'today': "Aujourd'hui",
         'yesterday': 'Hier',
         'last_week': 'Semaine Dernière',
-        'last_month': 'Mois Dernier'
+        'last_month': 'Mois Dernier',
+        'custom': 'Période Personnalisée'
     };
     document.getElementById('period-display').textContent = periodLabels[data.period] || data.period;
 
