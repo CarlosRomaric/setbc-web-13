@@ -185,26 +185,37 @@ class FarmerController extends Controller
         }
 
         $farmers = $request->input('farmers');
-        $existingPhoneNumbers = $this->getAllExistingPhoneNumbers($farmers);
         $delegation = Delegation::where('id', $user->agribusiness->delegation_id)->first();
 
-        DB::beginTransaction();
+        $newFarmers = [];
+        $processedCount = 0;
+        $updatedCount = 0;
+        $duplicateFarmers = [];
+        $errorFarmers = [];
+        
+        // Get all existing phone numbers in the system
+        $allExistingPhoneNumbers = Farmer::all()
+            ->flatMap(fn($farmer) => [
+                $farmer->phone,
+                $farmer->other_phone
+            ])
+            ->filter()
+            ->unique()
+            ->values()
+            ->toArray();
 
-        try {
-            $newFarmers = [];
-            $toInsert = [];
-            $toUpdate = [];
-            $syncRecords = [];
-            $duplicateFarmers = [];
+        // Process each farmer individually
+        foreach ($farmers as $farmerData) {
+            try {
+                DB::beginTransaction();
 
-            foreach ($farmers as $farmerData) {
                 $currentNumbers = array_filter([
                     $farmerData['phone'],
                     $farmerData['other_phone'] ?? null
                 ]);
 
-                // Vérification des numéros en double
-                $duplicateNumbers = array_intersect($existingPhoneNumbers, $currentNumbers);
+                // Vérification des numéros en double avec les numéros existants dans la base
+                $duplicateNumbers = array_intersect($allExistingPhoneNumbers, $currentNumbers);
                 $hasDuplicates = count($duplicateNumbers) > 0;
 
                 if ($hasDuplicates) {
@@ -220,6 +231,8 @@ class FarmerController extends Controller
                     \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
 
                     Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
+                    
+                    DB::commit();
                     continue;
                 }
 
@@ -240,7 +253,6 @@ class FarmerController extends Controller
                     \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
                     
                     $updateData = [
-                        'id' => $existingFarmer->id,
                         'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
                         'lastname' => $farmerData['lastname'],
                         'firstname' => $farmerData['firstname'],
@@ -261,15 +273,19 @@ class FarmerController extends Controller
                         $updateData['comment'] = $comment;
                     }
                     
-                    $toUpdate[] = $updateData;
+                    // Update the existing farmer
+                    $existingFarmer->update($updateData);
 
-                    $syncRecords[] = [
+                    // Log sync operation
+                    DB::table('farmer_syncs')->insert([
                         'id' => Str::uuid(),
                         'user_id' => $user->id,
                         'farmer_id' => $existingFarmer->id,
                         'action' => 'updated',
                         'synced_at' => now()
-                    ];
+                    ]);
+
+                    $updatedCount++;
                 } else {
                     $farmer = [
                         'id' => $farmerData['identifier'],
@@ -295,71 +311,66 @@ class FarmerController extends Controller
                         $farmer['comment'] = $comment;
                     }
                     
-                    $toInsert[] = $farmer;
+                    // Create new farmer
+                    Farmer::create($farmer);
                     $newFarmers[] = $farmer;
 
-                    $syncRecords[] = [
+                    // Log sync operation
+                    DB::table('farmer_syncs')->insert([
                         'id' => Str::uuid(),
                         'user_id' => $user->id,
                         'farmer_id' => $farmerData['identifier'],
                         'action' => 'created',
                         'synced_at' => now()
-                    ];
+                    ]);
+
+                    $processedCount++;
                 }
 
-                // Add new numbers to the existing list
-                $existingPhoneNumbers = array_merge($existingPhoneNumbers, $currentNumbers);
-                $existingPhoneNumbers = array_unique($existingPhoneNumbers);
+                // Add new numbers to the global list to check for duplicates in next iterations
+                $allExistingPhoneNumbers = array_merge($allExistingPhoneNumbers, $currentNumbers);
+                $allExistingPhoneNumbers = array_unique($allExistingPhoneNumbers);
+
+                DB::commit();
+            } catch (\Exception $e) {
+                DB::rollBack();
+                Log::error("Error processing farmer: " . $farmerData['identifier'] . " - " . $e->getMessage());
+
+                // Add to error farmers but continue with the others
+                $errorFarmers[] = [
+                    'identifier' => $farmerData['identifier'],
+                    'name' => $farmerData['firstname'] . ' ' . $farmerData['lastname'],
+                    'phone' => $farmerData['phone'],
+                    'error' => $e->getMessage()
+                ];
             }
-
-            // Mass insert new farmers
-            if (!empty($toInsert)) {
-                Farmer::insert($toInsert);
-            }
-
-            // Mass update existing farmers
-            foreach ($toUpdate as $data) {
-                Farmer::where('id', $data['id'])->update($data);
-            }
-
-            // Log sync operations
-            if (!empty($syncRecords)) {
-                DB::table('farmer_syncs')->insert($syncRecords);
-            }
-
-            // Send SMS to new farmers
-            $this->sendRegistrationSms($newFarmers, $user);
-
-            DB::commit();
-
-            $response = [
-                'status' => 'success',
-                'message' => 'Synchronisation terminée avec succès',
-                'data' => [
-                    'created' => count($toInsert),
-                    'updated' => count($toUpdate),
-                    'duplicates' => $duplicateFarmers,
-                    'duplicates_count' => count($duplicateFarmers)
-                ]
-            ];
-
-            // Si des doublons existent, on change le statut en "partial_success"
-            if (count($duplicateFarmers) > 0) {
-                $response['status'] = 'partial_success';
-                $response['message'] = 'Synchronisation terminée avec des numéros en double';
-            }
-
-            return response()->json($response);
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error("Error syncing farmers: " . $e->getMessage());
-
-            return response()->json([
-                'status' => 'error',
-                'message' => 'Une erreur est survenue lors de la synchronisation',
-                'error_details' => $e->getMessage()
-            ], 500);
         }
+
+        // Send SMS to new farmers after processing all of them
+        if (!empty($newFarmers)) {
+            $this->sendRegistrationSms($newFarmers, $user);
+        }
+
+        $response = [
+            'status' => 'success',
+            'message' => 'Synchronisation terminée avec succès',
+            'data' => [
+                'created' => $processedCount,
+                'updated' => $updatedCount,
+                'duplicates' => $duplicateFarmers,
+                'duplicates_count' => count($duplicateFarmers),
+                'errors' => $errorFarmers,
+                'errors_count' => count($errorFarmers)
+            ]
+        ];
+
+        // Si des doublons ou erreurs existent, on change le statut
+        if (count($duplicateFarmers) > 0 || count($errorFarmers) > 0) {
+            $response['status'] = 'partial_success';
+            $response['message'] = 'Synchronisation terminée avec des anomalies';
+        }
+
+        return response()->json($response);
     }
 
     protected function getAllExistingPhoneNumbers(array $farmers): array
