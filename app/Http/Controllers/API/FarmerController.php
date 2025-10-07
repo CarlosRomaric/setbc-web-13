@@ -209,6 +209,23 @@ class FarmerController extends Controller
             try {
                 DB::beginTransaction();
 
+            // Load all existing farmers at once to prevent N+1 queries
+            $identifiers = array_column($farmers, 'identifier');
+            $existingFarmers = Farmer::whereIn('identifier', $identifiers)
+                ->get()
+                ->keyBy('identifier');
+
+            // Batch check all phone numbers in PUSH to avoid N queries
+            $allPhonesToCheck = [];
+            foreach ($farmers as $farmerData) {
+                $allPhonesToCheck[] = $farmerData['phone'];
+                if (!empty($farmerData['other_phone'])) {
+                    $allPhonesToCheck[] = $farmerData['other_phone'];
+                }
+            }
+            $existingInPush = $this->batchCheckCustomerExistsPush($allPhonesToCheck);
+
+            foreach ($farmers as $farmerData) {
                 $currentNumbers = array_filter([
                     $farmerData['phone'],
                     $farmerData['other_phone'] ?? null
@@ -236,14 +253,14 @@ class FarmerController extends Controller
                     continue;
                 }
 
-                $existingFarmer = Farmer::where('identifier', $farmerData['identifier'])->first();
+                $existingFarmer = $existingFarmers->get($farmerData['identifier']);
 
-                // Vérifier si les numéros existent déjà dans PUSH
+                // Vérifier si les numéros existent déjà dans PUSH (using batch results)
                 $comment = '';
-                if (checkCustomerExistsPush($farmerData['phone'])) {
+                if (in_array($farmerData['phone'], $existingInPush)) {
                     $comment .= 'Le numéro de téléphone principal existe déjà dans PUSH. ';
                 }
-                if (!empty($farmerData['other_phone']) && checkCustomerExistsPush($farmerData['other_phone'])) {
+                if (!empty($farmerData['other_phone']) && in_array($farmerData['other_phone'], $existingInPush)) {
                     $comment .= 'Le numéro de téléphone secondaire existe déjà dans PUSH. ';
                 }
 
@@ -344,6 +361,88 @@ class FarmerController extends Controller
                     'error' => $e->getMessage()
                 ];
             }
+
+            // Mass insert new farmers
+            if (!empty($toInsert)) {
+                Farmer::insert($toInsert);
+            }
+
+            // Mass update existing farmers using upsert (more efficient than individual updates)
+            if (!empty($toUpdate)) {
+                // Use a case-based batch update to avoid N queries
+                foreach (array_chunk($toUpdate, 500) as $chunk) {
+                    $cases = [];
+                    $ids = [];
+                    $params = [];
+
+                    foreach ($chunk as $data) {
+                        $ids[] = $data['id'];
+                        foreach (['lastname', 'firstname', 'phone', 'other_phone', 'residence', 'departement', 'delegation', 'agribusiness_id', 'birth_place', 'birthday', 'kyc', 'numPieceIdentite', 'comment'] as $field) {
+                            if (isset($data[$field])) {
+                                if (!isset($cases[$field])) {
+                                    $cases[$field] = [];
+                                }
+                                $cases[$field][] = "WHEN id = ? THEN ?";
+                                $params[] = $data['id'];
+                                $params[] = $data[$field];
+                            }
+                        }
+                    }
+
+                    if (!empty($cases)) {
+                        $sql = "UPDATE farmers SET ";
+                        $setParts = [];
+                        foreach ($cases as $field => $whenClauses) {
+                            $setParts[] = "`$field` = CASE " . implode(' ', $whenClauses) . " ELSE `$field` END";
+                        }
+                        $sql .= implode(', ', $setParts);
+                        $sql .= ", updated_at = ? WHERE id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")";
+
+                        $params[] = now();
+                        $params = array_merge($params, $ids);
+
+                        DB::update($sql, $params);
+                    }
+                }
+            }
+
+            // Log sync operations
+            if (!empty($syncRecords)) {
+                DB::table('farmer_syncs')->insert($syncRecords);
+            }
+
+            // Send SMS to new farmers
+            $this->sendRegistrationSms($newFarmers, $user);
+
+            DB::commit();
+
+            $response = [
+                'status' => 'success',
+                'message' => 'Synchronisation terminée avec succès',
+                'data' => [
+                    'created' => count($toInsert),
+                    'updated' => count($toUpdate),
+                    'duplicates' => $duplicateFarmers,
+                    'duplicates_count' => count($duplicateFarmers)
+                ]
+            ];
+
+            // Si des doublons existent, on change le statut en "partial_success"
+            if (count($duplicateFarmers) > 0) {
+                $response['status'] = 'partial_success';
+                $response['message'] = 'Synchronisation terminée avec des numéros en double';
+            }
+
+            return response()->json($response);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error("Error syncing farmers: " . $e->getMessage());
+
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Une erreur est survenue lors de la synchronisation',
+                'error_details' => $e->getMessage()
+            ], 500);
         }
 
         // Send SMS to new farmers after processing all of them
@@ -380,13 +479,13 @@ class FarmerController extends Controller
             array_filter(array_column($farmers, 'other_phone'))
         );
 
-        return Farmer::whereIn('phone', $allPhones)
+        // Use DB query to get only phone numbers, avoiding loading full Eloquent models
+        $phones = DB::table('farmers')
+            ->whereIn('phone', $allPhones)
             ->orWhereIn('other_phone', $allPhones)
-            ->get()
-            ->flatMap(fn($farmer) => [
-                $farmer->phone,
-                $farmer->other_phone
-            ])
+            ->get(['phone', 'other_phone']);
+
+        return $phones->flatMap(fn($f) => [$f->phone, $f->other_phone])
             ->filter()
             ->unique()
             ->values()
@@ -416,5 +515,63 @@ class FarmerController extends Controller
                 Log::error("SMS sending failed for {$farmer['phone']}: " . $e->getMessage());
             }
         }
+    }
+
+    /**
+     * Batch check if phone numbers exist in PUSH system
+     * Returns array of phone numbers that exist
+     */
+    protected function batchCheckCustomerExistsPush(array $phoneNumbers): array
+    {
+        if (empty($phoneNumbers)) {
+            return [];
+        }
+
+        // Clean phone numbers
+        $cleanNumbers = array_map(fn($n) => str_replace(" ", "", $n), $phoneNumbers);
+        $existingNumbers = [];
+
+        // Check in AgribusinessSign (both phone and phone_pca)
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('agribusiness_signs')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray(),
+            DB::table('agribusiness_signs')
+                ->whereIn('phone_pca', $cleanNumbers)
+                ->pluck('phone_pca')
+                ->toArray()
+        );
+
+        // Check in DelegueSave
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('delegue_saves')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Check in Agribusiness
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('agribusinesses')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Check in Users
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('users')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Return unique phone numbers that exist
+        return array_unique(array_filter($existingNumbers));
     }
 }
