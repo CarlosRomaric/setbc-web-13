@@ -182,7 +182,7 @@ class MonitoringMiddleware
             return MonitoringService::CONNECTION_DELEGUE;
         }
 
-        if (str_contains($path, 'farmers/sync') || str_contains($path, 'sync/farmers')) {
+        if (str_contains($path, 'farmers/sync') || str_contains($path, 'sync/farmers') || str_contains($path, 'farmers-synchronisation')) {
             return MonitoringService::SYNC_FARMERS;
         }
 
