@@ -1,0 +1,446 @@
+@extends('backend.layouts.app')
+@section('section-title') <b class="uppercase">Statistiques KPI</b> @endsection
+@section('content')
+
+<div class="bg-white shadow-md rounded-lg p-6">
+    <!-- Tabs Navigation -->
+    <div class="mb-6 border-b border-gray-200">
+        <nav class="flex space-x-4" id="tabs">
+            <button class="tab-button px-4 py-2 text-sm font-medium border-b-2 border-green-600 text-green-600 focus:outline-none" data-period="today">
+                Aujourd'hui
+            </button>
+            <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="yesterday">
+                Hier
+            </button>
+            <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="last_week">
+                Semaine Dernière
+            </button>
+            <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="last_month">
+                Mois Dernier
+            </button>
+        </nav>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loading-state" class="text-center py-12">
+        <svg class="animate-spin h-12 w-12 mx-auto text-green-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        <p class="mt-4 text-gray-600">Chargement des statistiques...</p>
+    </div>
+
+    <!-- Content Container -->
+    <div id="content-container" class="hidden">
+        <!-- Date Range Display -->
+        <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-medium text-gray-700">Période</h3>
+                    <p class="text-lg font-semibold text-gray-900" id="period-display">-</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500" id="date-range-display">-</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Statistics Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <!-- Total Purchases -->
+            <div class="bg-gradient-to-br from-blue-500 to-blue-600 shadow rounded-lg p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm uppercase opacity-90">Total Achats</p>
+                        <h3 class="text-3xl font-bold mt-2" id="total-purchases">-</h3>
+                    </div>
+                    <div class="text-blue-200">
+                        <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unique Cooperatives -->
+            <div class="bg-gradient-to-br from-green-500 to-green-600 shadow rounded-lg p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm uppercase opacity-90">Coopératives Uniques Impactées</p>
+                        <h3 class="text-3xl font-bold mt-2" id="unique-cooperatives">-</h3>
+                    </div>
+                    <div class="text-green-200">
+                        <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Unique Farmers -->
+            <div class="bg-gradient-to-br from-yellow-500 to-yellow-600 shadow rounded-lg p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm uppercase opacity-90">Producteurs Uniques Impactés</p>
+                        <h3 class="text-3xl font-bold mt-2" id="unique-farmers">-</h3>
+                    </div>
+                    <div class="text-yellow-200">
+                        <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Total Amount -->
+            <div class="bg-gradient-to-br from-purple-500 to-purple-600 shadow rounded-lg p-6 text-white">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm uppercase opacity-90">Montant Total</p>
+                        <h3 class="text-3xl font-bold mt-2" id="total-amount">-</h3>
+                        <p class="text-sm mt-1 opacity-90">FCFA</p>
+                    </div>
+                    <div class="text-purple-200">
+                        <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/>
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Payment Statistics -->
+        <div class="mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Statistiques de Paiement</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 uppercase">Paiement Push</p>
+                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="push-amount">-</h4>
+                            <p class="text-sm text-gray-500 mt-1">FCFA</p>
+                        </div>
+                        <div class="text-green-500">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M2 3a1 1 0 011-1h2.153a1 1 0 01.986.836l.74 4.435a1 1 0 01-.54 1.06l-1.548.773a11.037 11.037 0 006.105 6.105l.774-1.548a1 1 0 011.059-.54l4.435.74a1 1 0 01.836.986V17a1 1 0 01-1 1h-2C7.82 18 2 12.18 2 5V3z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 uppercase">Paiement Espèces</p>
+                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="cash-amount">-</h4>
+                            <p class="text-sm text-gray-500 mt-1">FCFA</p>
+                        </div>
+                        <div class="text-yellow-500">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 uppercase">Pourcentage Push</p>
+                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="push-percentage">-</h4>
+                            <p class="text-sm text-gray-500 mt-1">%</p>
+                        </div>
+                        <div class="text-blue-500">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rechargement Statistics -->
+        <div class="mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Statistiques de Rechargement</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 uppercase">Total Rechargement</p>
+                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="total-rechargement">-</h4>
+                            <p class="text-sm text-gray-500 mt-1">FCFA</p>
+                        </div>
+                        <div class="text-indigo-500">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 uppercase">Rechargement Banque</p>
+                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="bank-rechargement">-</h4>
+                            <p class="text-sm text-gray-500 mt-1">FCFA</p>
+                        </div>
+                        <div class="text-cyan-500">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/>
+                                <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 uppercase">Rechargement POS</p>
+                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="pos-rechargement">-</h4>
+                            <p class="text-sm text-gray-500 mt-1">FCFA</p>
+                        </div>
+                        <div class="text-teal-500">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Cooperatives -->
+        <div class="mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Top 10 Coopératives</h3>
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Coopérative</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Délégation</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Total</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Producteurs</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top-cooperatives-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Data will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal for Farmers List -->
+<div id="farmers-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden overflow-y-auto h-full w-full z-50">
+    <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-gray-900" id="modal-title">Producteurs</h3>
+            <button onclick="closeFarmersModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="max-h-96 overflow-y-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50 sticky top-0">
+                    <tr>
+                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Nom</th>
+                        <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Identifiant</th>
+                    </tr>
+                </thead>
+                <tbody id="farmers-modal-body" class="bg-white divide-y divide-gray-200">
+                    <!-- Data will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentPeriod = 'today';
+let statisticsData = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize with today's data
+    loadStatistics('today');
+
+    // Setup tab click handlers
+    document.querySelectorAll('.tab-button').forEach(button => {
+        button.addEventListener('click', function() {
+            const period = this.dataset.period;
+
+            // Update active tab
+            document.querySelectorAll('.tab-button').forEach(btn => {
+                btn.classList.remove('border-green-600', 'text-green-600');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+            this.classList.remove('border-transparent', 'text-gray-500');
+            this.classList.add('border-green-600', 'text-green-600');
+
+            // Load statistics
+            loadStatistics(period);
+        });
+    });
+});
+
+function loadStatistics(period) {
+    currentPeriod = period;
+
+    // Show loading state
+    document.getElementById('loading-state').classList.remove('hidden');
+    document.getElementById('content-container').classList.add('hidden');
+
+    // Fetch statistics from API
+    fetch('/api/v1/mobile-statistics?period=' + period)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status) {
+                statisticsData = data.data;
+                displayStatistics(data.data);
+            } else {
+                showError('Erreur lors du chargement des statistiques');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showError('Erreur de connexion au serveur');
+        });
+}
+
+function displayStatistics(data) {
+    // Hide loading, show content
+    document.getElementById('loading-state').classList.add('hidden');
+    document.getElementById('content-container').classList.remove('hidden');
+
+    // Display period
+    const periodLabels = {
+        'today': "Aujourd'hui",
+        'yesterday': 'Hier',
+        'last_week': 'Semaine Dernière',
+        'last_month': 'Mois Dernier'
+    };
+    document.getElementById('period-display').textContent = periodLabels[data.period] || data.period;
+
+    // Display date range
+    const startDate = new Date(data.date_range.start).toLocaleDateString('fr-FR');
+    const endDate = new Date(data.date_range.end).toLocaleDateString('fr-FR');
+    document.getElementById('date-range-display').textContent = `${startDate} - ${endDate}`;
+
+    // Main statistics
+    document.getElementById('total-purchases').textContent = formatNumber(data.purchases.total_count);
+    document.getElementById('unique-cooperatives').textContent = formatNumber(data.cooperatives.unique_transacted);
+    document.getElementById('unique-farmers').textContent = formatNumber(data.farmers.unique_transacted);
+    document.getElementById('total-amount').textContent = formatAmount(data.payments.total_amount);
+
+    // Payment statistics
+    document.getElementById('push-amount').textContent = formatAmount(data.payments.push_amount);
+    document.getElementById('cash-amount').textContent = formatAmount(data.payments.cash_amount);
+
+    // Calculate push percentage
+    const pushPercentage = data.payments.total_amount > 0
+        ? ((data.payments.push_amount / data.payments.total_amount) * 100).toFixed(1)
+        : 0;
+    document.getElementById('push-percentage').textContent = pushPercentage;
+
+    // Rechargement statistics
+    document.getElementById('total-rechargement').textContent = formatAmount(data.rechargements.total_amount);
+    document.getElementById('bank-rechargement').textContent = formatAmount(data.rechargements.bank_amount);
+    document.getElementById('pos-rechargement').textContent = formatAmount(data.rechargements.pos_amount);
+
+    // Top cooperatives
+    displayTopCooperatives(data.top_cooperatives);
+}
+
+function displayTopCooperatives(cooperatives) {
+    const tbody = document.getElementById('top-cooperatives-body');
+
+    if (cooperatives.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Aucune donnée disponible</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = cooperatives.map((coop, index) => `
+        <tr class="hover:bg-gray-50">
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${index + 1}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${coop.cooperative_name}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${coop.delegation_regional}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">${formatAmount(coop.total_amount)} FCFA</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatNumber(coop.unique_farmers_count)}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                <button onclick="showFarmers('${coop.cooperative_name}', ${index})" class="text-blue-600 hover:text-blue-800 font-medium">
+                    Voir producteurs
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showFarmers(cooperativeName, index) {
+    const farmers = statisticsData.top_cooperatives[index].farmers;
+
+    document.getElementById('modal-title').textContent = `Producteurs - ${cooperativeName}`;
+
+    const tbody = document.getElementById('farmers-modal-body');
+
+    if (farmers.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="px-4 py-2 text-center text-gray-500">Aucun producteur</td></tr>';
+    } else {
+        tbody.innerHTML = farmers.map(farmer => `
+            <tr>
+                <td class="px-4 py-2 text-sm text-gray-900">${farmer.name}</td>
+                <td class="px-4 py-2 text-sm text-gray-500">${farmer.identifier}</td>
+            </tr>
+        `).join('');
+    }
+
+    document.getElementById('farmers-modal').classList.remove('hidden');
+}
+
+function closeFarmersModal() {
+    document.getElementById('farmers-modal').classList.add('hidden');
+}
+
+function formatAmount(amount) {
+    return new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    }).format(amount || 0);
+}
+
+function formatNumber(num) {
+    return new Intl.NumberFormat('fr-FR').format(num || 0);
+}
+
+function showError(message) {
+    document.getElementById('loading-state').innerHTML = `
+        <div class="text-center py-12">
+            <svg class="w-16 h-16 mx-auto text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <p class="mt-4 text-red-600 font-medium">${message}</p>
+            <button onclick="loadStatistics(currentPeriod)" class="mt-4 px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700">
+                Réessayer
+            </button>
+        </div>
+    `;
+}
+
+// Close modal when clicking outside
+document.getElementById('farmers-modal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeFarmersModal();
+    }
+});
+</script>
+
+@endsection
