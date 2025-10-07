@@ -407,7 +407,12 @@ class FarmerController extends Controller
             // Sanitize duplicate farmers data to prevent JSON encoding errors
             $sanitizedDuplicates = array_map(function($dup) {
                 return array_map(function($val) {
-                    return is_string($val) ? iconv('UTF-8', 'UTF-8//IGNORE', $val) : $val;
+                    if (is_string($val)) {
+                        // Remove any invalid UTF-8 characters
+                        $clean = @iconv('UTF-8', 'UTF-8//IGNORE', $val);
+                        return $clean !== false ? $clean : '';
+                    }
+                    return $val;
                 }, $dup);
             }, $duplicateFarmers);
 
@@ -428,7 +433,8 @@ class FarmerController extends Controller
                 $response['message'] = 'Synchronisation terminée avec des numéros en double';
             }
 
-            return response()->json($response);
+            // Final JSON encoding safety check
+            return response()->json($response, 200, [], JSON_INVALID_UTF8_SUBSTITUTE);
         } catch (\Exception $e) {
             DB::rollBack();
 
