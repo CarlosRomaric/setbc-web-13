@@ -433,8 +433,8 @@ class StatsController extends Controller
                     $speculationCondition
                 ";
 
-            Log::info($query);
-            Log::info($params);
+            // Log::info($query);
+            // Log::info($params);
 
             $result = DB::select($query, $params);
             $total_purchases_weight = $result[0]->TotalWeight ?? 0;
