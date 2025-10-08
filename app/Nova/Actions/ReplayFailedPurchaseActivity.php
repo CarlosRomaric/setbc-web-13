@@ -112,19 +112,15 @@ class ReplayFailedPurchaseActivity extends Action
 
             // 8. Make internal API call
             try {
-                // Use HTTP to prodccc.setbc.ci (Apache will handle it on port 80)
-                // This avoids all SSL certificate issues
-                // Ensure path has no leading slash and build full URL
+                // Use localhost with Host header to hit correct VirtualHost
                 $cleanPath = ltrim($path, '/');
-
-                // Make sure we're using the public folder path since Apache DocumentRoot is public_html/public
-                $fullUrl = 'http://prodccc.setbc.ci/' . $cleanPath;
+                $fullUrl = 'http://127.0.0.1/' . $cleanPath;
 
                 Log::info("Replay action - URL construction", [
                     'original_path' => $path,
                     'cleaned_path' => $cleanPath,
                     'full_url' => $fullUrl,
-                    'note' => 'If 404, check if path needs /api prefix or DocumentRoot'
+                    'host_header' => 'prodccc.setbc.ci'
                 ]);
 
                 // Log detailed request information
@@ -151,6 +147,7 @@ class ReplayFailedPurchaseActivity extends Action
 
                 $response = Http::withToken($token)
                     ->withHeaders([
+                        'Host' => 'prodccc.setbc.ci', // Ensure Apache routes to correct VirtualHost
                         'X-Replay-Action' => 'true', // Skip monitoring middleware
                         'Accept' => 'application/json',
                         'Content-Type' => 'application/json',
