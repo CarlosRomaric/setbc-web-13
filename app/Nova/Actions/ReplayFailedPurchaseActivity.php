@@ -112,11 +112,12 @@ class ReplayFailedPurchaseActivity extends Action
 
             // 8. Make internal API call
             try {
-                // Always use internal IP address for server-to-server calls to avoid routing issues
+                // Use localhost on port 8000 to bypass Apache redirects
+                // Run: php artisan serve --host=127.0.0.1 --port=8000
                 $cleanPath = ltrim($path, '/');
-                $fullUrl = 'http://10.20.30.11/' . $cleanPath;
+                $fullUrl = 'http://127.0.0.1:8000/' . $cleanPath;
 
-                Log::info("Replay action - Using internal IP", [
+                Log::info("Replay action - Using localhost:8000", [
                     'original_path' => $path,
                     'internal_url' => $fullUrl
                 ]);
