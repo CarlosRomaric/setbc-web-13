@@ -105,18 +105,32 @@ class ReplayFailedPurchaseActivities extends Command
             }
 
             // Extract parameters from activity input
-            $params = $activity->activity_input ?? [];
+            // Parameters can be directly in activity_input or nested in activity_input['parameters']
+            $activityInput = $activity->activity_input ?? [];
+            $params = $activityInput['parameters'] ?? $activityInput;
 
-            // Find farmer
-            $farmerId = $params['farmer_id'] ?? null;
-            $farmer = Farmer::where('identifier', $farmerId)
-                ->orWhere('id', $farmerId)
-                ->first();
+            // Find farmer by identifier (prioritize identifier lookup)
+            $farmerIdentifier = $params['farmer_id'] ?? null;
+
+            if (!$farmerIdentifier) {
+                return [
+                    'success' => false,
+                    'message' => "No farmer_id found in activity parameters"
+                ];
+            }
+
+            // Try to find farmer by identifier first, then by UUID
+            $farmer = Farmer::where('identifier', $farmerIdentifier)->first();
+
+            if (!$farmer) {
+                // If not found by identifier, try by UUID (in case it's actually a UUID)
+                $farmer = Farmer::find($farmerIdentifier);
+            }
 
             if (!$farmer) {
                 return [
                     'success' => false,
-                    'message' => "Farmer not found (ID: {$farmerId})"
+                    'message' => "Farmer not found with identifier or ID: {$farmerIdentifier}"
                 ];
             }
 
