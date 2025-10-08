@@ -163,9 +163,19 @@ class ReplayFailedPurchaseActivities extends Command
             // Generate reference
             $reference = $this->generateReference();
 
+            // Get user for pos_id and sender
+            $user = \App\Models\User::find($userId);
+            if (!$user) {
+                return [
+                    'success' => false,
+                    'message' => "User not found (ID: {$userId})"
+                ];
+            }
+
             // Extract purchase data
-            $posId = $params['pos_id'] ?? null;
-            $senderNumber = $params['sender_number'] ?? null;
+            // Get pos_id and sender from user's agribusiness relationship
+            $posId = $params['pos_id'] ?? $user->agribusiness->pos_id ?? null;
+            $senderNumber = $params['sender_number'] ?? $user->username_panelys ?? 'SYSTEM';
             $amountPush = floatval($params['amount_push'] ?? 0);
             $total = floatval($params['total'] ?? 0);
             $latitude = $params['latitude'] ?? null;
