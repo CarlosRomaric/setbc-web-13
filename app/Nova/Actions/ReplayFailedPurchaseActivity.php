@@ -110,55 +110,53 @@ class ReplayFailedPurchaseActivity extends Action
                 continue;
             }
 
-            // 8. Make internal API call
+            // 8. Make API call via external proxy service
             try {
-                // Apache forces HTTPS redirect, so use HTTPS directly with SSL verification disabled
                 $cleanPath = ltrim($path, '/');
-                $fullUrl = 'https://10.20.30.11/' . $cleanPath;
+                $targetUrl = 'https://setbc.ci/' . $cleanPath;
+                $proxyUrl = config('services.replay.url') . '/api/replay-purchase';
+                $apiKey = config('services.replay.api_key');
 
-                Log::info("Replay action - URL construction", [
+                Log::info("Replay action - Using proxy service", [
                     'original_path' => $path,
-                    'cleaned_path' => $cleanPath,
-                    'full_url' => $fullUrl,
-                    'host_header' => 'prodccc.setbc.ci',
-                    'note' => 'Using HTTPS with SSL verification disabled'
+                    'target_url' => $targetUrl,
+                    'proxy_url' => $proxyUrl,
+                    'activity_id' => $activity->id,
+                    'note' => 'Calling external proxy service to replay request'
                 ]);
 
                 // Log detailed request information
                 Log::info("Replay action - Request details", [
                     'activity_id' => $activity->id,
-                    'url' => $fullUrl,
+                    'target_url' => $targetUrl,
+                    'proxy_url' => $proxyUrl,
                     'method' => 'POST',
                     'user_id' => $userId,
                     'farmer_id' => $params['farmer_id'] ?? null,
                     'amount_push' => $params['amount_push'] ?? null,
                     'weights_count' => count($params['weights'] ?? []),
                     'request_payload' => $params,
-                    'headers' => [
-                        'X-Replay-Action' => 'true',
-                        'Accept' => 'application/json',
-                        'Content-Type' => 'application/json',
-                        'Authorization' => 'Bearer [HIDDEN]'
-                    ],
                     'replayed_by' => auth()->user()->id,
                     'replayed_by_name' => auth()->user()->firstname . ' ' . auth()->user()->lastname,
                     'replay_notes' => $fields->get('notes'),
                     'timestamp' => now()->toDateTimeString()
                 ]);
 
-                $response = Http::withToken($token)
-                    ->withHeaders([
-                        'Host' => 'prodccc.setbc.ci', // Ensure Apache routes to correct VirtualHost
-                        'X-Replay-Action' => 'true', // Skip monitoring middleware
+                $response = Http::withHeaders([
+                        'X-API-Key' => $apiKey,
                         'Accept' => 'application/json',
-                        'Content-Type' => 'application/json',
                     ])
-                    ->withOptions([
-                        'verify' => false, // Disable SSL verification for internal calls
-                        'allow_redirects' => false, // Don't follow redirects to avoid http->https conversion
-                    ])
-                    ->timeout(60)
-                    ->post($fullUrl, $params);
+                    ->timeout(180)
+                    ->post($proxyUrl, [
+                        'url' => $targetUrl,
+                        'method' => 'POST',
+                        'headers' => [
+                            'X-Replay-Action' => 'true',
+                        ],
+                        'payload' => $params,
+                        'token' => $token,
+                        'activity_id' => $activity->id,
+                    ]);
 
                 // Log detailed response information
                 Log::info("Replay action - Response details", [
