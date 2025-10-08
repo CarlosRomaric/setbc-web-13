@@ -112,7 +112,17 @@ class ReplayFailedPurchaseActivity extends Action
 
             // 8. Make internal API call
             try {
-                $fullUrl = url($path);
+                // Use internal server IP for server-to-server calls to avoid routing issues
+                // Check if we're on production server
+                $isProduction = env('APP_ENV') === 'production';
+
+                if ($isProduction) {
+                    // Use internal IP address for production server
+                    $fullUrl = 'http://10.20.30.11/' . ltrim($path, '/');
+                } else {
+                    // Use regular URL helper for local/staging
+                    $fullUrl = url($path);
+                }
 
                 // Log detailed request information
                 Log::info("Replay action - Request details", [
