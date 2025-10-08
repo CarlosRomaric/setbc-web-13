@@ -100,6 +100,11 @@ class MonitoringMiddleware
 
     protected function shouldSkipLogging(?string $routeName, string $path): bool
     {
+        // Skip logging for replay actions to avoid recursive logging
+        if (request()->hasHeader('X-Replay-Action')) {
+            return true;
+        }
+
         $skipRoutes = [
             'nova.*',
             '*.heartbeat',

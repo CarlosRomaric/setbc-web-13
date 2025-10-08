@@ -95,6 +95,9 @@ class MonitoringActivity extends Resource
                         'FINISH_LOADING' => 'Fin Chargement',
                         'SEND_COMPLAINT' => 'Envoi Réclamation',
                         'PAYMENT_DEPOT_SALE' => 'Paiement Dépôt Vente',
+                        'SCAN_SEALED' => 'Scan Scellé',
+                        'REPLAY_SUCCESS' => 'Rejeu Réussi',
+                        'REPLAY_FAILED' => 'Rejeu Échoué',
                     ];
                     
                     return $labels[$value] ?? $value;
@@ -176,6 +179,8 @@ class MonitoringActivity extends Resource
             new Filters\ActivityFarmerIdFilter,
             new Filters\ActivityUserIdFilter,
             new Filters\ActivityDeviceSerialFilter,
+            new Filters\ActivityAmountPushFilter,
+            new Filters\ActivityAmountPushValueFilter,
         ];
     }
 
@@ -198,7 +203,20 @@ class MonitoringActivity extends Resource
      */
     public function actions(Request $request)
     {
-        return [];
+        return [
+            (new Actions\ReplayFailedPurchaseActivity)
+                ->canSee(function ($request) {
+                    // Only show for failed activities
+                    return $request instanceof \Laravel\Nova\Http\Requests\NovaRequest;
+                })
+                ->canRun(function ($request, $model) {
+                    // Only allow running on failed activities
+                    return $model->status === 'failed';
+                })
+                ->confirmText('This will delete the Redis duplicate prevention key and retry the purchase. Are you sure?')
+                ->confirmButtonText('Replay Purchase')
+                ->cancelButtonText('Cancel'),
+        ];
     }
 
     /**
