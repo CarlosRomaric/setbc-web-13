@@ -155,7 +155,7 @@ class ReplayFailedPurchaseActivity extends Action
                         ],
                         'payload' => $params,
                         'token' => $token,
-                        'activity_id' => $activity->id,
+                        'activity_id' => (string) $activity->id,
                     ]);
 
                 // Log detailed response information
@@ -242,7 +242,7 @@ class ReplayFailedPurchaseActivity extends Action
                         'error_json' => $response->json(),
                         'response_headers' => $response->headers(),
                         'original_request' => [
-                            'url' => $fullUrl,
+                            'url' => $targetUrl,
                             'farmer_id' => $params['farmer_id'] ?? null,
                             'amount_push' => $params['amount_push'] ?? null,
                             'user_id' => $userId
@@ -262,7 +262,7 @@ class ReplayFailedPurchaseActivity extends Action
                     'line' => $e->getLine(),
                     'trace' => $e->getTraceAsString(),
                     'original_request' => [
-                        'url' => $fullUrl ?? null,
+                        'url' => $targetUrl ?? null,
                         'farmer_id' => $params['farmer_id'] ?? null,
                         'amount_push' => $params['amount_push'] ?? null,
                         'user_id' => $userId
