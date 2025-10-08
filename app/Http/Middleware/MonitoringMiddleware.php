@@ -246,6 +246,11 @@ class MonitoringMiddleware
             return MonitoringService::VIEW_PURCHASE_ITEMS;
         }
 
+        // Scan sealed QR code endpoint (GET api/v1/purchase/{code})
+        if (preg_match('#api/v\d+/purchase/[^/]+$#', $path) && $method === 'GET') {
+            return MonitoringService::SCAN_SEALED;
+        }
+
         if (str_contains($path, 'purchase/store') && $method === 'POST') {
             return MonitoringService::PURCHASE_ONLINE;
         }

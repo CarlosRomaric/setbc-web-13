@@ -13,6 +13,18 @@ class PaiementFailed extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function agribusiness()
+    {
+        return $this->hasOneThrough(
+            Agribusiness::class,
+            User::class,
+            'id',              // Foreign key on users table
+            'id',              // Foreign key on agribusinesses table
+            'user_id',         // Local key on paiement_failed table
+            'agribusiness_id'  // Local key on users table
+        );
+    }
+
 	public function scopeIsUnPaid(Builder $builder)
     {
     	return $builder->where('status', '=', 'IMPAYE');
