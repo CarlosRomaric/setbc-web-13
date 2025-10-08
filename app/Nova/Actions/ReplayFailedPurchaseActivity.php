@@ -112,14 +112,14 @@ class ReplayFailedPurchaseActivity extends Action
 
             // 8. Make internal API call
             try {
-                // Use localhost on port 8000 to bypass Apache redirects
-                // Run: php artisan serve --host=127.0.0.1 --port=8000
+                // Use prodccc.setbc.ci hostname with SSL verification disabled for self-signed cert
                 $cleanPath = ltrim($path, '/');
-                $fullUrl = 'http://127.0.0.1:8000/' . $cleanPath;
+                $fullUrl = 'https://prodccc.setbc.ci/' . $cleanPath;
 
-                Log::info("Replay action - Using localhost:8000", [
+                Log::info("Replay action - Using prodccc.setbc.ci", [
                     'original_path' => $path,
-                    'internal_url' => $fullUrl
+                    'full_url' => $fullUrl,
+                    'ssl_verify' => false
                 ]);
 
                 // Log detailed request information
