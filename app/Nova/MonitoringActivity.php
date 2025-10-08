@@ -200,13 +200,16 @@ class MonitoringActivity extends Resource
      *
      * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
      * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  string|null  $search
+     * @param  array  $filters
+     * @param  array  $orderings
+     * @param  string  $withTrashed
      * @return \Illuminate\Database\Eloquent\Builder
      */
-    public static function buildIndexQuery(NovaRequest $request, $query)
+    public static function buildIndexQuery(NovaRequest $request, $query, $search = null, array $filters = [], array $orderings = [], $withTrashed = \Laravel\Nova\TrashedStatus::DEFAULT)
     {
-        // Check if there's a search term
-        if ($search = $request->get('search')) {
-            // Apply JSON search on activity_input and activity_output for MSSQL
+        // Apply custom JSON search if search term exists
+        if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 // Standard fields search
                 $q->where('id', 'like', "%{$search}%")
@@ -224,11 +227,9 @@ class MonitoringActivity extends Resource
                         ->orWhere('email', 'like', "%{$search}%");
                 });
             });
-
-            return $query;
         }
 
-        return parent::buildIndexQuery($request, $query);
+        return parent::buildIndexQuery($request, $query, $search, $filters, $orderings, $withTrashed);
     }
 
     /**
