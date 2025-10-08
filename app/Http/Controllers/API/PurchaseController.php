@@ -469,7 +469,28 @@ class PurchaseController extends Controller
         }
 
         $speculation = Speculation::where('speculation_name', $request->get('speculation_name'))->first(); //send specualation_name instead of year_id from mobile
+
+        // If no speculation found, use Cacao as default
+        if (!$speculation) {
+            $speculation = Speculation::where('speculation_name', 'Cacao')->first();
+        }
+
+        // If still no speculation found, return error
+        if (!$speculation) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune spéculation trouvée.',
+            ], 400);
+        }
+
         $year = Year::where('speculation_id', $speculation->id)->where('state', '1')->first();
+
+        if (!$year) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Aucune année active trouvée pour la spéculation ' . $speculation->speculation_name . '.',
+            ], 400);
+        }
         $checkPurchase = Purchase::where('reference_synchro', '=', $request->get('id'))->first();
         if (!is_null($checkPurchase)) {
             // Vérifier si l'achat est lié au bon producteur
