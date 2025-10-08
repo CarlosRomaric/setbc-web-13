@@ -168,6 +168,8 @@ class MonitoringActivity extends Resource
             new Filters\ActivityTypeFilter,
             new Filters\ActivityStatusFilter,
             new Filters\DepartementFilter,
+            new Filters\DateFromFilter,
+            new Filters\DateToFilter,
         ];
     }
 
