@@ -196,6 +196,42 @@ class MonitoringActivity extends Resource
     }
 
     /**
+     * Build an "index" query for the given resource.
+     *
+     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public static function buildIndexQuery(NovaRequest $request, $query)
+    {
+        // Check if there's a search term
+        if ($search = $request->get('search')) {
+            // Apply JSON search on activity_input and activity_output for MSSQL
+            $query->where(function ($q) use ($search) {
+                // Standard fields search
+                $q->where('id', 'like', "%{$search}%")
+                    ->orWhere('activity_type', 'like', "%{$search}%")
+                    ->orWhere('departement', 'like', "%{$search}%");
+
+                // Search in JSON fields using MSSQL syntax
+                // MSSQL stores JSON as text, so we can use LIKE
+                $q->orWhereRaw("CAST(activity_input AS NVARCHAR(MAX)) LIKE ?", ["%{$search}%"])
+                    ->orWhereRaw("CAST(activity_output AS NVARCHAR(MAX)) LIKE ?", ["%{$search}%"]);
+
+                // Search in related user
+                $q->orWhereHas('user', function ($userQuery) use ($search) {
+                    $userQuery->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            });
+
+            return $query;
+        }
+
+        return parent::buildIndexQuery($request, $query);
+    }
+
+    /**
      * Determine if the resource should be available for the given request.
      *
      * @param  \Illuminate\Http\Request  $request
