@@ -112,17 +112,16 @@ class ReplayFailedPurchaseActivity extends Action
 
             // 8. Make internal API call
             try {
-                // Use 10.20.30.11 (IP Apache is listening on) with Host header
-                // Apache VirtualHost config shows: <VirtualHost 10.20.30.11:80>
+                // Apache forces HTTPS redirect, so use HTTPS directly with SSL verification disabled
                 $cleanPath = ltrim($path, '/');
-                $fullUrl = 'http://10.20.30.11/' . $cleanPath;
+                $fullUrl = 'https://10.20.30.11/' . $cleanPath;
 
                 Log::info("Replay action - URL construction", [
                     'original_path' => $path,
                     'cleaned_path' => $cleanPath,
                     'full_url' => $fullUrl,
                     'host_header' => 'prodccc.setbc.ci',
-                    'note' => 'Using Apache listening IP with Host header'
+                    'note' => 'Using HTTPS with SSL verification disabled'
                 ]);
 
                 // Log detailed request information
