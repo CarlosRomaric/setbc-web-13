@@ -112,14 +112,14 @@ class ReplayFailedPurchaseActivity extends Action
 
             // 8. Make internal API call
             try {
-                // Use prodccc.setbc.ci hostname with SSL verification disabled for self-signed cert
+                // Use HTTP to prodccc.setbc.ci (Apache will handle it on port 80)
+                // This avoids all SSL certificate issues
                 $cleanPath = ltrim($path, '/');
-                $fullUrl = 'https://prodccc.setbc.ci/' . $cleanPath;
+                $fullUrl = 'http://prodccc.setbc.ci/' . $cleanPath;
 
-                Log::info("Replay action - Using prodccc.setbc.ci", [
+                Log::info("Replay action - Using HTTP to prodccc.setbc.ci", [
                     'original_path' => $path,
-                    'full_url' => $fullUrl,
-                    'ssl_verify' => false
+                    'full_url' => $fullUrl
                 ]);
 
                 // Log detailed request information
