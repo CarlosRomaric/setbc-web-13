@@ -11,10 +11,20 @@ use Laravel\Nova\Fields\Boolean;
 use Laravel\Nova\Fields\Textarea;
 use App\Models\User;
 use App\Models\MonitoringActivity;
+use App\Models\Purchase;
+use App\Models\PurchaseItem;
+use App\Models\PaiementFailed;
+use App\Models\PurchaseSms;
+use App\Models\Sealed;
+use App\Models\Farmer;
+use App\Models\Year;
+use App\Models\Speculation;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Carbon\Carbon;
 
 class ReplayFailedPurchaseActivity extends Action
 {
@@ -101,7 +111,34 @@ class ReplayFailedPurchaseActivity extends Action
                 continue;
             }
 
-            // 7. Create personal access token for API call
+            // 7. Check amount_push to determine replay strategy
+            $amountPush = (int) ($params['amount_push'] ?? 0);
+
+            if ($amountPush > 0) {
+                // For purchases with payment, use direct database insertion
+                try {
+                    $result = $this->replayDirectDatabaseInsertion($activity, $params, $user, $fields);
+
+                    if ($result['success']) {
+                        $successCount++;
+                    } else {
+                        $errors[] = "Activity #{$activity->id}: " . $result['message'];
+                        $failCount++;
+                    }
+                } catch (\Exception $e) {
+                    Log::error('Replay action - DATABASE INSERTION EXCEPTION', [
+                        'activity_id' => $activity->id,
+                        'exception_class' => get_class($e),
+                        'error_message' => $e->getMessage(),
+                        'trace' => $e->getTraceAsString(),
+                    ]);
+                    $errors[] = "Activity #{$activity->id}: Exception - " . $e->getMessage();
+                    $failCount++;
+                }
+                continue; // Skip API call for this activity
+            }
+
+            // 8. For purchases without payment (amount_push = 0), create token and make internal API call
             try {
                 $token = $user->createToken('replay-action-' . time())->accessToken;
             } catch (\Exception $e) {
@@ -110,26 +147,20 @@ class ReplayFailedPurchaseActivity extends Action
                 continue;
             }
 
-            // 8. Make API call via external proxy service
+            // 9. Make internal API call directly to the controller
             try {
                 $cleanPath = ltrim($path, '/');
-                $targetUrl = 'https://setbc.ci/' . $cleanPath;
-                $proxyUrl = 'https://pushsprints.xpertbot.online/api/replay-purchase';
-                $apiKey = 'S7EVSzo04L7NXWHQ7gBZnvT+erTx5ArWPtoakMLbkD4=';
 
-                Log::info("Replay action - Using proxy service", [
+                Log::info("Replay action - Making internal API call", [
                     'original_path' => $path,
-                    'target_url' => $targetUrl,
-                    'proxy_url' => $proxyUrl,
                     'activity_id' => $activity->id,
-                    'note' => 'Calling external proxy service to replay request'
+                    'note' => 'Calling API controller directly'
                 ]);
 
                 // Log detailed request information
                 Log::info("Replay action - Request details", [
                     'activity_id' => $activity->id,
-                    'target_url' => $targetUrl,
-                    'proxy_url' => $proxyUrl,
+                    'path' => $path,
                     'method' => 'POST',
                     'user_id' => $userId,
                     'farmer_id' => $params['farmer_id'] ?? null,
@@ -142,35 +173,40 @@ class ReplayFailedPurchaseActivity extends Action
                     'timestamp' => now()->toDateTimeString()
                 ]);
 
-                $response = Http::withHeaders([
-                        'X-API-Key' => $apiKey,
-                        'Accept' => 'application/json',
-                    ])
-                    ->timeout(180)
-                    ->post($proxyUrl, [
-                        'url' => $targetUrl,
-                        'method' => 'POST',
-                        'headers' => [
-                            'X-Replay-Action' => 'true',
-                        ],
-                        'payload' => $params,
-                        'token' => $token,
-                        'activity_id' => (string) $activity->id,
-                    ]);
+                // Create internal request
+                $request = \Illuminate\Http\Request::create(
+                    '/' . $cleanPath,
+                    'POST',
+                    $params,
+                    [], // cookies
+                    [], // files
+                    [
+                        'HTTP_AUTHORIZATION' => 'Bearer ' . $token,
+                        'HTTP_ACCEPT' => 'application/json',
+                        'HTTP_CONTENT_TYPE' => 'application/json',
+                        'HTTP_X_REPLAY_ACTION' => 'true',
+                    ]
+                );
+
+                // Dispatch the request through the application
+                $response = app()->handle($request);
+
+                // Get response data
+                $statusCode = $response->getStatusCode();
+                $responseContent = $response->getContent();
+                $responseData = json_decode($responseContent, true);
 
                 // Log detailed response information
                 Log::info("Replay action - Response details", [
                     'activity_id' => $activity->id,
-                    'status_code' => $response->status(),
-                    'success' => $response->successful(),
-                    'response_body' => $response->json(),
-                    'response_headers' => $response->headers(),
-                    'response_time_ms' => $response->handlerStats()['total_time'] ?? null,
+                    'status_code' => $statusCode,
+                    'success' => $statusCode >= 200 && $statusCode < 300,
+                    'response_body' => $responseData,
                     'timestamp' => now()->toDateTimeString()
                 ]);
 
                 // 9. Log replay result
-                if ($response->successful()) {
+                if ($statusCode >= 200 && $statusCode < 300) {
                     // Update original activity status to success
                     $activity->update([
                         'status' => 'success',
@@ -179,7 +215,7 @@ class ReplayFailedPurchaseActivity extends Action
                             [
                                 'replayed_at' => now()->toDateTimeString(),
                                 'replayed_by' => auth()->user()->id,
-                                'replay_response' => $response->json()
+                                'replay_response' => $responseData
                             ]
                         )
                     ]);
@@ -195,7 +231,7 @@ class ReplayFailedPurchaseActivity extends Action
                             'replayed_at' => now()->toDateTimeString(),
                             'notes' => $fields->get('notes')
                         ],
-                        'activity_output' => $response->json(),
+                        'activity_output' => $responseData,
                         'status' => 'success',
                         'departement' => $activity->departement,
                         'agribusiness_id' => $activity->agribusiness_id,
@@ -207,9 +243,9 @@ class ReplayFailedPurchaseActivity extends Action
                         'activity_id' => $activity->id,
                         'original_status' => 'failed',
                         'new_status' => 'success',
-                        'response_status' => $response->status(),
-                        'response_message' => $response->json()['message'] ?? null,
-                        'response_data' => $response->json()['data'] ?? null,
+                        'response_status' => $statusCode,
+                        'response_message' => $responseData['message'] ?? null,
+                        'response_data' => $responseData['data'] ?? null,
                         'timestamp' => now()->toDateTimeString()
                     ]);
                 } else {
@@ -224,25 +260,24 @@ class ReplayFailedPurchaseActivity extends Action
                             'notes' => $fields->get('notes')
                         ],
                         'activity_output' => [
-                            'status_code' => $response->status(),
-                            'body' => $response->body()
+                            'status_code' => $statusCode,
+                            'body' => $responseContent
                         ],
                         'status' => 'failed',
                         'departement' => $activity->departement,
                         'agribusiness_id' => $activity->agribusiness_id,
                     ]);
 
-                    $errors[] = "Activity #{$activity->id}: API call failed - " . $response->body();
+                    $errors[] = "Activity #{$activity->id}: API call failed - " . $responseContent;
                     $failCount++;
 
                     Log::error("Replay action - FAILED", [
                         'activity_id' => $activity->id,
-                        'status_code' => $response->status(),
-                        'error_body' => $response->body(),
-                        'error_json' => $response->json(),
-                        'response_headers' => $response->headers(),
+                        'status_code' => $statusCode,
+                        'error_body' => $responseContent,
+                        'error_json' => $responseData,
                         'original_request' => [
-                            'url' => $targetUrl,
+                            'path' => $path,
                             'farmer_id' => $params['farmer_id'] ?? null,
                             'amount_push' => $params['amount_push'] ?? null,
                             'user_id' => $userId
@@ -262,7 +297,7 @@ class ReplayFailedPurchaseActivity extends Action
                     'line' => $e->getLine(),
                     'trace' => $e->getTraceAsString(),
                     'original_request' => [
-                        'url' => $targetUrl ?? null,
+                        'path' => $path ?? null,
                         'farmer_id' => $params['farmer_id'] ?? null,
                         'amount_push' => $params['amount_push'] ?? null,
                         'user_id' => $userId
@@ -372,6 +407,321 @@ class ReplayFailedPurchaseActivity extends Action
     }
 
     /**
+     * Replay purchase by direct database insertion (for amount_push > 0)
+     *
+     * @param MonitoringActivity $activity
+     * @param array $params
+     * @param User $user
+     * @param ActionFields $fields
+     * @return array
+     */
+    private function replayDirectDatabaseInsertion($activity, $params, $user, $fields)
+    {
+        Log::info("Replay action - Using direct database insertion", [
+            'activity_id' => $activity->id,
+            'farmer_id' => $params['farmer_id'] ?? null,
+            'amount_push' => $params['amount_push'] ?? null,
+            'note' => 'Inserting purchase directly to database with failed payment'
+        ]);
+
+        DB::beginTransaction();
+
+        try {
+            // 1. Find farmer
+            $farmerId = $params['farmer_id'] ?? null;
+            $farmer = Farmer::where('identifier', $farmerId)
+                ->orWhere('id', $farmerId)
+                ->first();
+
+            if (!$farmer) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => "Farmer not found (ID: {$farmerId})"
+                ];
+            }
+
+            // 2. Find speculation and year
+            $speculationName = $params['speculation_name'] ?? 'Cacao';
+            $speculation = Speculation::where('speculation_name', $speculationName)->first();
+
+            if (!$speculation) {
+                $speculation = Speculation::where('speculation_name', 'Cacao')->first();
+            }
+
+            if (!$speculation) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => "No speculation found"
+                ];
+            }
+
+            $year = Year::where('speculation_id', $speculation->id)
+                ->where('state', '1')
+                ->first();
+
+            if (!$year) {
+                DB::rollBack();
+                return [
+                    'success' => false,
+                    'message' => "No active year found for speculation {$speculation->speculation_name}"
+                ];
+            }
+
+            // 3. Generate reference
+            $reference = $this->generateReference();
+
+            // 4. Create purchase
+            $amountPush = (int) ($params['amount_push'] ?? 0);
+            $createdAt = isset($params['created_at']) ? $this->parseDateString($params['created_at']) : Carbon::now();
+            $updatedAt = isset($params['updated_at']) ? $this->parseDateString($params['updated_at']) : Carbon::now();
+
+            $purchase = Purchase::create([
+                'reference' => $reference,
+                'reference_synchro' => $params['id'] ?? null,
+                'farmer_id' => $farmer->id,
+                'user_id' => $user->id,
+                'amount_push' => $amountPush,
+                'latitude' => $params['latitude'] ?? null,
+                'longitude' => $params['longitude'] ?? null,
+                'origin' => $params['origin'] ?? 'OFFLINE',
+                'type' => $params['type'] ?? 'INDIVIDUELLE',
+                'year_id' => $year->id,
+                'certifications' => $params['certifications'] ?? null,
+                'status' => 'IMPAYE',
+                'setbc_reference' => $reference,
+                'created_at' => $createdAt,
+                'updated_at' => $updatedAt,
+            ]);
+
+            // 5. Create purchase items and sealed items
+            $total = 0;
+            $weights = $params['weights'] ?? [];
+
+            foreach ($weights as $item) {
+                $weight = (float) ($item['weight'] ?? 0);
+                $code = $item['code'] ?? '';
+                $itemAmount = $year->price * $weight;
+                $total += $itemAmount;
+
+                $purchaseItem = PurchaseItem::create([
+                    'purchase_id' => $purchase->id,
+                    'code' => $code,
+                    'weight' => number_format($weight, 2, '.', ''),
+                    'amount' => $itemAmount
+                ]);
+
+                // Create sealed item for traceability
+                $this->createSealedItem($user, $code, $purchaseItem);
+            }
+
+            // 6. Update cash_amount
+            $cashAmount = $total - $amountPush;
+            $purchase->update(['cash_amount' => $cashAmount]);
+
+            // 7. Create PaiementFailed record
+            $posId = $user->agribusiness->pos_id ?? '';
+            $senderNumber = $user->username_panelys ?? '';
+
+            PaiementFailed::create([
+                'pos_id' => $posId,
+                'sender' => $senderNumber,
+                'receiver' => $farmer->phone,
+                'amount' => $amountPush,
+                'type' => $params['origin'] ?? 'OFFLINE',
+                'reference' => $reference,
+                'reason' => 'Replay from failed activity #' . $activity->id . ($fields->get('notes') ? ': ' . $fields->get('notes') : ''),
+                'user_id' => $user->id,
+            ]);
+
+            // 8. Create PurchaseSms record
+            PurchaseSms::create([
+                'reference' => $reference,
+                'purchase_id' => $purchase->id,
+                'status' => 'EN ATTENTE'
+            ]);
+
+            // 9. Update monitoring activity to success
+            $activity->update([
+                'status' => 'success',
+                'activity_output' => array_merge(
+                    $activity->activity_output ?? [],
+                    [
+                        'replayed_at' => now()->toDateTimeString(),
+                        'replayed_by' => auth()->user()->id,
+                        'replay_method' => 'direct_database_insertion',
+                        'purchase_id' => $purchase->id,
+                        'purchase_reference' => $reference,
+                        'purchase_status' => 'IMPAYE',
+                        'payment_failed_created' => true,
+                    ]
+                )
+            ]);
+
+            // 10. Create monitoring activity for replay success
+            MonitoringActivity::create([
+                'user_id' => $user->id,
+                'activity_type' => 'REPLAY_SUCCESS',
+                'activity_input' => [
+                    'original_activity_id' => $activity->id,
+                    'path' => $activity->activity_input['path'] ?? '',
+                    'replayed_by' => auth()->user()->id,
+                    'replayed_at' => now()->toDateTimeString(),
+                    'replay_method' => 'direct_database_insertion',
+                    'notes' => $fields->get('notes')
+                ],
+                'activity_output' => [
+                    'purchase_id' => $purchase->id,
+                    'reference' => $reference,
+                    'status' => 'IMPAYE',
+                    'farmer_id' => $farmer->id,
+                    'amount_push' => $amountPush,
+                    'total_amount' => $total,
+                ],
+                'status' => 'success',
+                'departement' => $activity->departement,
+                'agribusiness_id' => $activity->agribusiness_id,
+            ]);
+
+            DB::commit();
+
+            Log::info("Replay action - DATABASE INSERTION SUCCESS", [
+                'activity_id' => $activity->id,
+                'purchase_id' => $purchase->id,
+                'reference' => $reference,
+                'farmer_id' => $farmer->id,
+                'amount_push' => $amountPush,
+                'total_amount' => $total,
+                'status' => 'IMPAYE',
+            ]);
+
+            return [
+                'success' => true,
+                'message' => "Purchase created successfully with reference {$reference}",
+                'purchase_id' => $purchase->id,
+            ];
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+
+            Log::error("Replay action - DATABASE INSERTION FAILED", [
+                'activity_id' => $activity->id,
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+
+            // Create monitoring activity for replay failure
+            MonitoringActivity::create([
+                'user_id' => $user->id,
+                'activity_type' => 'REPLAY_FAILED',
+                'activity_input' => [
+                    'original_activity_id' => $activity->id,
+                    'path' => $activity->activity_input['path'] ?? '',
+                    'replayed_by' => auth()->user()->id,
+                    'replayed_at' => now()->toDateTimeString(),
+                    'replay_method' => 'direct_database_insertion',
+                    'notes' => $fields->get('notes')
+                ],
+                'activity_output' => [
+                    'error' => $e->getMessage(),
+                ],
+                'status' => 'failed',
+                'departement' => $activity->departement,
+                'agribusiness_id' => $activity->agribusiness_id,
+            ]);
+
+            return [
+                'success' => false,
+                'message' => "Database error: " . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Generate a unique purchase reference
+     *
+     * @return string
+     */
+    private function generateReference()
+    {
+        $firstPrefix = random_int(100, 999);
+        $secondPrefix = random_int(100, 999);
+        $code = "P-{$firstPrefix}-{$secondPrefix}";
+
+        // Check if reference exists
+        if (Purchase::where('reference', $code)->orWhere('setbc_reference', $code)->exists()) {
+            return $this->generateReference(); // Recursive call
+        }
+
+        return $code;
+    }
+
+    /**
+     * Create sealed item for traceability
+     *
+     * @param User $user
+     * @param string $code
+     * @param PurchaseItem $purchaseItem
+     * @return void
+     */
+    private function createSealedItem($user, $code, $purchaseItem)
+    {
+        try {
+            $agribusinessId = $user->agribusiness_id ?? null;
+
+            Sealed::firstOrCreate(['code' => $code], [
+                'purchase_item_id' => $purchaseItem->id,
+                'agribusiness_id' => $agribusinessId,
+            ]);
+        } catch (\Exception $e) {
+            Log::warning("Failed to create sealed item", [
+                'code' => $code,
+                'purchase_item_id' => $purchaseItem->id,
+                'error' => $e->getMessage()
+            ]);
+        }
+    }
+
+    /**
+     * Parse date string from multiple formats
+     *
+     * @param string $dateString
+     * @return Carbon
+     */
+    private function parseDateString($dateString)
+    {
+        $formats = [
+            'd/m/Y H:i:s',
+            'd\/m\/Y H:i:s',
+            'd-m-Y H:i:s',
+            'Y-m-d H:i:s',
+            'd/m/Y H:i',
+            'd\/m\/Y H:i',
+            'd-m-Y H:i',
+            'Y-m-d H:i',
+            'Ymd H:i:s',
+            'Ymd H:i',
+        ];
+
+        foreach ($formats as $format) {
+            try {
+                return Carbon::createFromFormat($format, $dateString);
+            } catch (\Exception $e) {
+                continue;
+            }
+        }
+
+        // Fallback to Carbon parse
+        try {
+            return Carbon::parse($dateString);
+        } catch (\Exception $e) {
+            Log::warning('Unable to parse date: ' . $dateString);
+            return Carbon::now();
+        }
+    }
+
+    /**
      * Get the fields available on the action.
      *
      * @return array
@@ -380,13 +730,13 @@ class ReplayFailedPurchaseActivity extends Action
     {
         return [
             Boolean::make('Confirm Replay', 'confirm')
-                ->help('This will delete the Redis duplicate prevention key and retry the purchase API call')
+                ->help('For purchases with amount_push > 0: Creates purchase directly in database with failed payment. For amount_push = 0: Calls API. Deletes Redis duplicate prevention key.')
                 ->default(false)
                 ->required()
                 ->rules('accepted'),
 
             Textarea::make('Notes', 'notes')
-                ->help('Optional notes about why this activity is being replayed')
+                ->help('Optional notes about why this activity is being replayed (will be included in paiement_failed reason)')
                 ->nullable()
                 ->rows(3)
         ];
