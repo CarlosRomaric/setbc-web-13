@@ -319,16 +319,7 @@ class ReplayFailedPurchaseActivity extends Action
             'note' => 'Inserting purchase directly to database with failed payment'
         ]);
 
-        // Check if there's already an active transaction (MSSQL doesn't support nested transactions)
-        $transactionLevel = DB::transactionLevel();
-        $startedTransaction = false;
-
         try {
-            // Only start transaction if not already in one
-            if ($transactionLevel === 0) {
-                DB::beginTransaction();
-                $startedTransaction = true;
-            }
             // 1. Find farmer
             $farmerId = $params['farmer_id'] ?? null;
             $farmer = Farmer::where('identifier', $farmerId)
@@ -336,9 +327,6 @@ class ReplayFailedPurchaseActivity extends Action
                 ->first();
 
             if (!$farmer) {
-                if ($startedTransaction) {
-                    DB::rollBack();
-                }
                 return [
                     'success' => false,
                     'message' => "Farmer not found (ID: {$farmerId})"
@@ -354,9 +342,6 @@ class ReplayFailedPurchaseActivity extends Action
             }
 
             if (!$speculation) {
-                if ($startedTransaction) {
-                    DB::rollBack();
-                }
                 return [
                     'success' => false,
                     'message' => "No speculation found"
@@ -368,9 +353,6 @@ class ReplayFailedPurchaseActivity extends Action
                 ->first();
 
             if (!$year) {
-                if ($startedTransaction) {
-                    DB::rollBack();
-                }
                 return [
                     'success' => false,
                     'message' => "No active year found for speculation {$speculation->speculation_name}"
@@ -499,11 +481,6 @@ class ReplayFailedPurchaseActivity extends Action
                 'agribusiness_id' => $activity->agribusiness_id,
             ]);
 
-            // Only commit if we started the transaction
-            if ($startedTransaction) {
-                DB::commit();
-            }
-
             Log::info("Replay action - DATABASE INSERTION SUCCESS", [
                 'activity_id' => $activity->id,
                 'purchase_id' => $purchase->id,
@@ -521,11 +498,6 @@ class ReplayFailedPurchaseActivity extends Action
             ];
 
         } catch (\Exception $e) {
-            // Only rollback if we started the transaction
-            if ($startedTransaction) {
-                DB::rollBack();
-            }
-
             Log::error("Replay action - DATABASE INSERTION FAILED", [
                 'activity_id' => $activity->id,
                 'error' => $e->getMessage(),
