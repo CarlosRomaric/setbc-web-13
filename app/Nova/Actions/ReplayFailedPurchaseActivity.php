@@ -38,14 +38,8 @@ class ReplayFailedPurchaseActivity extends Action
     public $name = 'Replay Failed Purchase';
 
     /**
-     * Indicates if this action should be available to run against the entire resource.
-     *
-     * @var bool
-     */
-    public $standalone = true;
-
-    /**
      * The number of models that should be included in each chunk.
+     * Set to 1 to process records one at a time to prevent memory issues
      *
      * @var int
      */
@@ -71,17 +65,37 @@ class ReplayFailedPurchaseActivity extends Action
         ]);
 
         foreach ($models as $activity) {
+            // Log each activity being processed
+            Log::info("Replay action - Processing activity", [
+                'activity_id' => $activity->id,
+                'status' => $activity->status,
+                'activity_type' => $activity->activity_type ?? 'unknown',
+                'path' => $activity->activity_input['path'] ?? 'no path',
+            ]);
+
             // 1. Validate activity is replayable
             if ($activity->status !== 'failed') {
-                $errors[] = "Activity #{$activity->id}: Only failed activities can be replayed";
+                $errorMsg = "Only failed activities can be replayed (current status: {$activity->status})";
+                $errors[] = "Activity #{$activity->id}: {$errorMsg}";
                 $failCount++;
+                Log::warning("Replay action - Validation failed", [
+                    'activity_id' => $activity->id,
+                    'reason' => 'wrong_status',
+                    'current_status' => $activity->status
+                ]);
                 continue;
             }
 
             $path = $activity->activity_input['path'] ?? '';
             if (!str_contains($path, 'purchase/sms/store') && !str_contains($path, 'purchase/store')) {
-                $errors[] = "Activity #{$activity->id}: This activity type is not supported for replay";
+                $errorMsg = "This activity type is not supported for replay (path: {$path})";
+                $errors[] = "Activity #{$activity->id}: {$errorMsg}";
                 $failCount++;
+                Log::warning("Replay action - Validation failed", [
+                    'activity_id' => $activity->id,
+                    'reason' => 'unsupported_path',
+                    'path' => $path
+                ]);
                 continue;
             }
 
@@ -89,8 +103,14 @@ class ReplayFailedPurchaseActivity extends Action
             $params = $activity->activity_input['parameters'] ?? [];
 
             if (empty($params)) {
-                $errors[] = "Activity #{$activity->id}: No parameters found in activity input";
+                $errorMsg = "No parameters found in activity input";
+                $errors[] = "Activity #{$activity->id}: {$errorMsg}";
                 $failCount++;
+                Log::warning("Replay action - Validation failed", [
+                    'activity_id' => $activity->id,
+                    'reason' => 'no_parameters',
+                    'activity_input' => $activity->activity_input
+                ]);
                 continue;
             }
 
@@ -356,14 +376,21 @@ class ReplayFailedPurchaseActivity extends Action
         ]);
 
         // Return appropriate message
+        if ($totalCount === 0) {
+            return Action::danger("No activities were selected for replay.");
+        }
+
         if ($successCount > 0 && $failCount === 0) {
             return Action::message("{$successCount} of {$totalCount} purchase(s) replayed successfully!");
         } elseif ($successCount > 0 && $failCount > 0) {
             $errorSummary = count($errors) > 3 ? implode('; ', array_slice($errors, 0, 3)) . "... (and " . (count($errors) - 3) . " more)" : implode('; ', $errors);
             return Action::danger("{$successCount} succeeded, {$failCount} failed out of {$totalCount}. First errors: " . $errorSummary);
         } else {
+            if (empty($errors)) {
+                return Action::danger("All {$totalCount} replays failed. Check logs for details (no error messages captured).");
+            }
             $errorSummary = count($errors) > 3 ? implode('; ', array_slice($errors, 0, 3)) . "... (and " . (count($errors) - 3) . " more)" : implode('; ', $errors);
-            return Action::danger("All {$totalCount} replays failed. First errors: " . $errorSummary);
+            return Action::danger("All {$totalCount} replays failed. Errors: " . $errorSummary);
         }
     }
 
