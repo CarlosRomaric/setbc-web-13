@@ -263,21 +263,32 @@ class ReplayFailedPurchaseActivity extends Action
 
                 // 9. Log replay result
                 if ($statusCode >= 200 && $statusCode < 300) {
-                    // Update original activity status to success
-                    $activity->update([
-                        'status' => 'success',
-                        'activity_output' => array_merge(
-                            $activity->activity_output ?? [],
-                            [
-                                'replayed_at' => now()->toDateTimeString(),
-                                'replayed_by' => auth()->user()->id,
-                                'replay_response' => $responseData
-                            ]
-                        )
-                    ]);
+                    // Wrap updates in try-catch to handle ODBC "Function sequence error"
+                    // This error happens after successful replay on SQL Server/ODBC
+                    try {
+                        // Update original activity status to success
+                        $activity->update([
+                            'status' => 'success',
+                            'activity_output' => array_merge(
+                                $activity->activity_output ?? [],
+                                [
+                                    'replayed_at' => now()->toDateTimeString(),
+                                    'replayed_by' => auth()->user()->id,
+                                    'replay_response' => $responseData
+                                ]
+                            )
+                        ]);
+                    } catch (\PDOException $e) {
+                        // Log but don't fail - the purchase was already created successfully
+                        Log::warning("Could not update monitoring activity (purchase was created successfully)", [
+                            'activity_id' => $activity->id,
+                            'error' => $e->getMessage()
+                        ]);
+                    }
 
                     // Create new monitoring activity for the replay
-                    MonitoringActivity::create([
+                    try {
+                        MonitoringActivity::create([
                         'user_id' => $userId,
                         'activity_type' => 'REPLAY_SUCCESS',
                         'activity_input' => [
@@ -292,6 +303,13 @@ class ReplayFailedPurchaseActivity extends Action
                         'departement' => $activity->departement,
                         'agribusiness_id' => $activity->agribusiness_id,
                     ]);
+                    } catch (\PDOException $e) {
+                        // Log but don't fail - the purchase was already created successfully
+                        Log::warning("Could not create REPLAY_SUCCESS monitoring activity (purchase was created successfully)", [
+                            'activity_id' => $activity->id,
+                            'error' => $e->getMessage()
+                        ]);
+                    }
 
                     $successCount++;
 
@@ -305,7 +323,8 @@ class ReplayFailedPurchaseActivity extends Action
                         'timestamp' => now()->toDateTimeString()
                     ]);
                 } else {
-                    MonitoringActivity::create([
+                    try {
+                        MonitoringActivity::create([
                         'user_id' => $userId,
                         'activity_type' => 'REPLAY_FAILED',
                         'activity_input' => [
@@ -323,6 +342,12 @@ class ReplayFailedPurchaseActivity extends Action
                         'departement' => $activity->departement,
                         'agribusiness_id' => $activity->agribusiness_id,
                     ]);
+                    } catch (\PDOException $e) {
+                        Log::warning("Could not create REPLAY_FAILED monitoring activity", [
+                            'activity_id' => $activity->id,
+                            'error' => $e->getMessage()
+                        ]);
+                    }
 
                     $errors[] = "Activity #{$activity->id}: API call failed - " . $responseContent;
                     $failCount++;
