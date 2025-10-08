@@ -168,39 +168,60 @@ class ReplayFailedPurchaseActivities extends Command
             $senderNumber = $params['sender_number'] ?? null;
             $amountPush = floatval($params['amount_push'] ?? 0);
             $total = floatval($params['total'] ?? 0);
+            $latitude = $params['latitude'] ?? null;
+            $longitude = $params['longitude'] ?? null;
             $origin = $params['origin'] ?? 'OFFLINE';
+            $type = $params['type'] ?? null;
+            $certifications = $params['certifications'] ?? null;
+            $referenceSync = $params['id'] ?? null;
 
             // Smart status handling
             $purchaseStatus = $amountPush > 0 ? 'IMPAYE' : 'PAYE';
-            $datePaiement = $amountPush == 0 ? Carbon::now()->format('Ymd H:0:0') : null;
 
-            // Create purchase
+            // Create purchase (using actual table columns)
             $purchase = Purchase::create([
                 'reference' => $reference,
                 'farmer_id' => $farmer->id,
-                'speculation_id' => $speculation->id,
                 'year_id' => $year->id,
-                'amount' => $total,
-                'status' => $purchaseStatus,
-                'date_paiement' => $datePaiement,
-                'pos_id' => $posId,
+                'amount_push' => $amountPush,
+                'latitude' => $latitude,
+                'longitude' => $longitude,
                 'origin' => $origin,
+                'type' => $type,
+                'status' => $purchaseStatus,
+                'certifications' => $certifications,
+                'reference_synchro' => $referenceSync,
+                'setbc_reference' => $reference,
                 'user_id' => $userId,
+                'created_at' => Carbon::now()->format('Ymd H:i'),
+                'updated_at' => Carbon::now()->format('Ymd H:i'),
             ]);
 
             // Create purchase items (sacs)
+            // PurchaseItem columns: purchase_id, code, weight, amount
             $items = $params['items'] ?? [];
+            $cashAmount = 0; // Will be calculated as total - amount_push
+
             foreach ($items as $itemData) {
-                $sealed = Sealed::where('qr_code', $itemData['qr_code'] ?? '')->first();
+                $itemWeight = floatval($itemData['weight'] ?? 0);
+                $itemAmount = floatval($itemData['amount'] ?? ($itemWeight * $year->price));
 
                 PurchaseItem::create([
                     'purchase_id' => $purchase->id,
-                    'sealed_id' => $sealed?->id,
-                    'qr_code' => $itemData['qr_code'] ?? '',
-                    'weight' => floatval($itemData['weight'] ?? 0),
-                    'price' => floatval($itemData['price'] ?? 0),
-                    'total' => floatval($itemData['total'] ?? 0),
+                    'code' => $itemData['qr_code'] ?? $itemData['code'] ?? '',
+                    'weight' => number_format($itemWeight, 2, '.', ''),
+                    'amount' => $itemAmount,
+                    'created_at' => Carbon::now()->format('Ymd H:i'),
+                    'updated_at' => Carbon::now()->format('Ymd H:i'),
                 ]);
+
+                $cashAmount += $itemAmount;
+            }
+
+            // Update cash_amount (total - amount_push)
+            if ($cashAmount > 0) {
+                $finalCashAmount = $cashAmount - $amountPush;
+                DB::update("UPDATE purchases SET cash_amount = ? WHERE id = ?", [$finalCashAmount, $purchase->id]);
             }
 
             // Only create PaiementFailed if amount_push > 0
