@@ -54,6 +54,10 @@ class MonitoringService
     // Sealed scanning endpoint
     const SCAN_SEALED = 'SCAN_SEALED';
 
+    // Replay actions
+    const REPLAY_SUCCESS = 'REPLAY_SUCCESS';
+    const REPLAY_FAILED = 'REPLAY_FAILED';
+
     protected $request;
 
     public function __construct(Request $request = null)
@@ -98,6 +102,8 @@ class MonitoringService
             self::VIEW_DEPOT_LIMITE,
             self::DEVICE_INFO_UPDATE,
             self::SCAN_SEALED,
+            self::REPLAY_SUCCESS,
+            self::REPLAY_FAILED,
             self::GENERIC_API_REQUEST,
             self::GENERIC_WEB_REQUEST,
         ];
