@@ -46,17 +46,17 @@ class ProcessPurchaseVerification implements ShouldQueue
     
         // Gather all codes from items
         $codes = collect($items)->pluck('code')->unique()->toArray();
-        Log::info("number of received codes");
-        Log::info(count($codes));
+        // Log::info("number of received codes");
+        // Log::info(count($codes));
 
         // Fetch all sealed items
         $sealedItems = Sealed::whereIn('code', $codes)->get()->keyBy('code');
-        Log::info("Get All Sealeds");
-        Log::info(count($sealedItems));
+        // Log::info("Get All Sealeds");
+        // Log::info(count($sealedItems));
         // Fetch all purchase items
         $purchaseItems = PurchaseItem::whereIn('code', $codes)->get()->keyBy('code');
-        Log::info("purchase items");
-        Log::info(count($purchaseItems))
+        // Log::info("purchase items");
+        // Log::info(count($purchaseItems))
         ;
         foreach ($items as $item) {
             try {
