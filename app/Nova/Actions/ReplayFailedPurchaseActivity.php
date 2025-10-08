@@ -114,10 +114,26 @@ class ReplayFailedPurchaseActivity extends Action
             try {
                 $fullUrl = url($path);
 
-                Log::info("Replay action - Making API call", [
+                // Log detailed request information
+                Log::info("Replay action - Request details", [
                     'activity_id' => $activity->id,
                     'url' => $fullUrl,
-                    'user_id' => $userId
+                    'method' => 'POST',
+                    'user_id' => $userId,
+                    'farmer_id' => $params['farmer_id'] ?? null,
+                    'amount_push' => $params['amount_push'] ?? null,
+                    'weights_count' => count($params['weights'] ?? []),
+                    'request_payload' => $params,
+                    'headers' => [
+                        'X-Replay-Action' => 'true',
+                        'Accept' => 'application/json',
+                        'Content-Type' => 'application/json',
+                        'Authorization' => 'Bearer [HIDDEN]'
+                    ],
+                    'replayed_by' => auth()->user()->id,
+                    'replayed_by_name' => auth()->user()->firstname . ' ' . auth()->user()->lastname,
+                    'replay_notes' => $fields->get('notes'),
+                    'timestamp' => now()->toDateTimeString()
                 ]);
 
                 $response = Http::withToken($token)
@@ -128,6 +144,17 @@ class ReplayFailedPurchaseActivity extends Action
                     ])
                     ->timeout(60)
                     ->post($fullUrl, $params);
+
+                // Log detailed response information
+                Log::info("Replay action - Response details", [
+                    'activity_id' => $activity->id,
+                    'status_code' => $response->status(),
+                    'success' => $response->successful(),
+                    'response_body' => $response->json(),
+                    'response_headers' => $response->headers(),
+                    'response_time_ms' => $response->handlerStats()['total_time'] ?? null,
+                    'timestamp' => now()->toDateTimeString()
+                ]);
 
                 // 9. Log replay result
                 if ($response->successful()) {
@@ -162,9 +189,15 @@ class ReplayFailedPurchaseActivity extends Action
                     ]);
 
                     $successCount++;
-                    Log::info("Replay action successful", [
+
+                    Log::info("Replay action - SUCCESS", [
                         'activity_id' => $activity->id,
-                        'response' => $response->json()
+                        'original_status' => 'failed',
+                        'new_status' => 'success',
+                        'response_status' => $response->status(),
+                        'response_message' => $response->json()['message'] ?? null,
+                        'response_data' => $response->json()['data'] ?? null,
+                        'timestamp' => now()->toDateTimeString()
                     ]);
                 } else {
                     MonitoringActivity::create([
@@ -189,18 +222,40 @@ class ReplayFailedPurchaseActivity extends Action
                     $errors[] = "Activity #{$activity->id}: API call failed - " . $response->body();
                     $failCount++;
 
-                    Log::error("Replay action failed", [
+                    Log::error("Replay action - FAILED", [
                         'activity_id' => $activity->id,
-                        'status' => $response->status(),
-                        'body' => $response->body()
+                        'status_code' => $response->status(),
+                        'error_body' => $response->body(),
+                        'error_json' => $response->json(),
+                        'response_headers' => $response->headers(),
+                        'original_request' => [
+                            'url' => $fullUrl,
+                            'farmer_id' => $params['farmer_id'] ?? null,
+                            'amount_push' => $params['amount_push'] ?? null,
+                            'user_id' => $userId
+                        ],
+                        'replayed_by' => auth()->user()->id,
+                        'timestamp' => now()->toDateTimeString()
                     ]);
                 }
 
             } catch (\Exception $e) {
-                Log::error('Replay action exception', [
+                Log::error('Replay action - EXCEPTION', [
                     'activity_id' => $activity->id,
-                    'error' => $e->getMessage(),
-                    'trace' => $e->getTraceAsString()
+                    'exception_class' => get_class($e),
+                    'error_message' => $e->getMessage(),
+                    'error_code' => $e->getCode(),
+                    'file' => $e->getFile(),
+                    'line' => $e->getLine(),
+                    'trace' => $e->getTraceAsString(),
+                    'original_request' => [
+                        'url' => $fullUrl ?? null,
+                        'farmer_id' => $params['farmer_id'] ?? null,
+                        'amount_push' => $params['amount_push'] ?? null,
+                        'user_id' => $userId
+                    ],
+                    'replayed_by' => auth()->user()->id,
+                    'timestamp' => now()->toDateTimeString()
                 ]);
 
                 $errors[] = "Activity #{$activity->id}: Exception - " . $e->getMessage();
