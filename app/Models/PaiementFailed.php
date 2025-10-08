@@ -25,6 +25,18 @@ class PaiementFailed extends Model
         );
     }
 
+    public function delegation()
+    {
+        return $this->hasOneThrough(
+            Delegation::class,
+            User::class,
+            'id',            // Foreign key on users table
+            'id',            // Foreign key on delegations table
+            'user_id',       // Local key on paiement_failed table
+            'delegation_id'  // Local key on users table
+        );
+    }
+
 	public function scopeIsUnPaid(Builder $builder)
     {
     	return $builder->where('status', '=', 'IMPAYE');
