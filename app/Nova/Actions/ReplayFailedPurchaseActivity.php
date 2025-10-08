@@ -149,6 +149,10 @@ class ReplayFailedPurchaseActivity extends Action
                         'Accept' => 'application/json',
                         'Content-Type' => 'application/json',
                     ])
+                    ->withOptions([
+                        'verify' => false, // Disable SSL verification for internal calls
+                        'allow_redirects' => false, // Don't follow redirects to avoid http->https conversion
+                    ])
                     ->timeout(60)
                     ->post($fullUrl, $params);
 
