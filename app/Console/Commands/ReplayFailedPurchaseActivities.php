@@ -254,12 +254,13 @@ class ReplayFailedPurchaseActivities extends Command
                 ]);
             }
 
-            // Update original monitoring activity to mark as replayed
+            // Update original monitoring activity to track replay (keep status as 'failed')
+            // Valid statuses: 'success', 'failed', 'pending'
             $activity->update([
-                'status' => 'replayed',
                 'activity_output' => array_merge($activity->activity_output ?? [], [
                     'replayed_at' => now()->toDateTimeString(),
                     'replayed_by' => $userId,
+                    'replayed_success' => true,
                     'new_purchase_id' => $purchase->id,
                     'new_reference' => $reference,
                 ])
