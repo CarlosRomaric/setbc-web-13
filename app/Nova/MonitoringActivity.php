@@ -170,6 +170,12 @@ class MonitoringActivity extends Resource
             new Filters\DepartementFilter,
             new Filters\DateFromFilter,
             new Filters\DateToFilter,
+            new Filters\ActivityPathFilter,
+            new Filters\ActivityMethodFilter,
+            new Filters\ActivityOriginFilter,
+            new Filters\ActivityFarmerIdFilter,
+            new Filters\ActivityUserIdFilter,
+            new Filters\ActivityDeviceSerialFilter,
         ];
     }
 
@@ -193,45 +199,6 @@ class MonitoringActivity extends Resource
     public function actions(Request $request)
     {
         return [];
-    }
-
-    /**
-     * Build an "index" query for the given resource.
-     *
-     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
-     * @param  \Illuminate\Database\Eloquent\Builder  $query
-     * @param  string|null  $search
-     * @param  array  $filters
-     * @param  array  $orderings
-     * @param  string  $withTrashed
-     * @return \Illuminate\Database\Eloquent\Builder
-     */
-    public static function buildIndexQuery(NovaRequest $request, $query, $search = null, array $filters = [], array $orderings = [], $withTrashed = \Laravel\Nova\TrashedStatus::DEFAULT)
-    {
-        // Apply custom JSON search if search term exists
-        if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
-                // Standard fields search
-                $q->where('id', 'like', "%{$search}%")
-                    ->orWhere('activity_type', 'like', "%{$search}%")
-                    ->orWhere('departement', 'like', "%{$search}%");
-
-                // Search in JSON fields using MSSQL syntax
-                // MSSQL stores JSON as text, so we can use LIKE
-                $q->orWhereRaw("CAST(activity_input AS NVARCHAR(MAX)) LIKE ?", ["%{$search}%"])
-                    ->orWhereRaw("CAST(activity_output AS NVARCHAR(MAX)) LIKE ?", ["%{$search}%"]);
-
-                // Search in related user
-                $q->orWhereHas('user', function ($userQuery) use ($search) {
-                    $userQuery->where('lastname', 'like', "%{$search}%")
-                        ->orWhere('firstname', 'like', "%{$search}%")
-                        ->orWhere('username', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
-                });
-            });
-        }
-
-        return parent::buildIndexQuery($request, $query, $search, $filters, $orderings, $withTrashed);
     }
 
     /**
