@@ -117,8 +117,15 @@ class ReplayFailedPurchaseActivity extends Action
                 $isProduction = env('APP_ENV') === 'production';
 
                 if ($isProduction) {
-                    // Use internal IP address for production server
-                    $fullUrl = 'http://10.20.30.11/' . ltrim($path, '/');
+                    // Use internal IP address for production server (avoid external DNS/SSL routing)
+                    // Strip any leading slash and build internal URL
+                    $cleanPath = ltrim($path, '/');
+                    $fullUrl = 'http://10.20.30.11/' . $cleanPath;
+
+                    Log::info("Replay action - Using internal IP", [
+                        'original_path' => $path,
+                        'internal_url' => $fullUrl
+                    ]);
                 } else {
                     // Use regular URL helper for local/staging
                     $fullUrl = url($path);
