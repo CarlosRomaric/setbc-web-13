@@ -47,4 +47,15 @@ class ActivityFarmerIdFilter extends Filter
             [$value]
         );
     }
+
+    /**
+     * Get the filter's available options.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function options(Request $request)
+    {
+        return [];
+    }
 }
