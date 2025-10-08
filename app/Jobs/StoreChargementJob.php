@@ -53,8 +53,8 @@ class StoreChargementJob implements ShouldQueue
         if(1==1)
         {
             $totalWeight = array_reduce($items, fn ($total, $item) => $total + $item['weight'], 0);
-            Log::info("total weight");
-            Log::info($totalWeight);
+            // Log::info("total weight");
+            // Log::info($totalWeight);
 
             $chargement = Chargement::find($items[0]['chargement_id']);
             
@@ -112,13 +112,13 @@ class StoreChargementJob implements ShouldQueue
 
             // Extract all the codes from $items
             $itemCodes = collect($items)->pluck('code')->toArray();
-            Log::info("chargement iteCodes");
-            Log::info(count($itemCodes));
+            // Log::info("chargement iteCodes");
+            // Log::info(count($itemCodes));
 
             // Retrieve all sealed items with codes in $itemCodes
             $sealedItems = Sealed::whereIn('code', $itemCodes)->get()->keyBy('code');
-            Log::info("chargement sealeds");
-            Log::info(count($sealedItems));
+            // Log::info("chargement sealeds");
+            // Log::info(count($sealedItems));
 
             // Retrieve all verified purchases with items having codes in $itemCodes
             $verifiedPurchases = VerifiedPurchase::with('items')
@@ -129,8 +129,8 @@ class StoreChargementJob implements ShouldQueue
                 ->keyBy(function ($purchase) use($itemCodes) {
                     return $purchase->items->pluck('code')->intersect($itemCodes)->first();
                 });
-            Log::info("check verified Purchases");
-            Log::info(count($verifiedPurchases));
+            // Log::info("check verified Purchases");
+            // Log::info(count($verifiedPurchases));
 
 
 
