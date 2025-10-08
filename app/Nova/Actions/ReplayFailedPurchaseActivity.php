@@ -112,15 +112,17 @@ class ReplayFailedPurchaseActivity extends Action
 
             // 8. Make internal API call
             try {
-                // Use localhost with Host header to hit correct VirtualHost
+                // Use 10.20.30.11 (IP Apache is listening on) with Host header
+                // Apache VirtualHost config shows: <VirtualHost 10.20.30.11:80>
                 $cleanPath = ltrim($path, '/');
-                $fullUrl = 'http://127.0.0.1/' . $cleanPath;
+                $fullUrl = 'http://10.20.30.11/' . $cleanPath;
 
                 Log::info("Replay action - URL construction", [
                     'original_path' => $path,
                     'cleaned_path' => $cleanPath,
                     'full_url' => $fullUrl,
-                    'host_header' => 'prodccc.setbc.ci'
+                    'host_header' => 'prodccc.setbc.ci',
+                    'note' => 'Using Apache listening IP with Host header'
                 ]);
 
                 // Log detailed request information
