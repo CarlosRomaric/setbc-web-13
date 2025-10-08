@@ -114,12 +114,17 @@ class ReplayFailedPurchaseActivity extends Action
             try {
                 // Use HTTP to prodccc.setbc.ci (Apache will handle it on port 80)
                 // This avoids all SSL certificate issues
+                // Ensure path has no leading slash and build full URL
                 $cleanPath = ltrim($path, '/');
+
+                // Make sure we're using the public folder path since Apache DocumentRoot is public_html/public
                 $fullUrl = 'http://prodccc.setbc.ci/' . $cleanPath;
 
-                Log::info("Replay action - Using HTTP to prodccc.setbc.ci", [
+                Log::info("Replay action - URL construction", [
                     'original_path' => $path,
-                    'full_url' => $fullUrl
+                    'cleaned_path' => $cleanPath,
+                    'full_url' => $fullUrl,
+                    'note' => 'If 404, check if path needs /api prefix or DocumentRoot'
                 ]);
 
                 // Log detailed request information
