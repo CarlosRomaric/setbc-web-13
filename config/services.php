@@ -30,4 +30,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'replay' => [
+        'url' => 'https://pushsprints.xpertbot.online',
+        'api_key' => 'S7EVSzo04L7NXWHQ7gBZnvT+erTx5ArWPtoakMLbkD4=',
+    ],
+
 ];
