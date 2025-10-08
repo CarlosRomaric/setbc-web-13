@@ -38,6 +38,20 @@ class ReplayFailedPurchaseActivity extends Action
     public $name = 'Replay Failed Purchase';
 
     /**
+     * Indicates if this action should be available to run against the entire resource.
+     *
+     * @var bool
+     */
+    public $standalone = true;
+
+    /**
+     * The number of models that should be included in each chunk.
+     *
+     * @var int
+     */
+    public static $chunkCount = 1;
+
+    /**
      * Perform the action on the given models.
      *
      * @param  \Laravel\Nova\Fields\ActionFields  $fields
@@ -46,9 +60,15 @@ class ReplayFailedPurchaseActivity extends Action
      */
     public function handle(ActionFields $fields, Collection $models)
     {
+        $totalCount = $models->count();
         $successCount = 0;
         $failCount = 0;
         $errors = [];
+
+        Log::info("Replay action - Starting batch replay", [
+            'total_activities' => $totalCount,
+            'replayed_by' => auth()->user()->id ?? 'unknown',
+        ]);
 
         foreach ($models as $activity) {
             // 1. Validate activity is replayable
@@ -117,22 +137,38 @@ class ReplayFailedPurchaseActivity extends Action
             if ($amountPush > 0) {
                 // For purchases with payment, use direct database insertion
                 try {
+                    set_time_limit(60); // Give each replay 60 seconds max
+
                     $result = $this->replayDirectDatabaseInsertion($activity, $params, $user, $fields);
 
                     if ($result['success']) {
                         $successCount++;
+                        Log::info("Replay batch progress", [
+                            'activity_id' => $activity->id,
+                            'progress' => "{$successCount}/{$totalCount}",
+                            'status' => 'success'
+                        ]);
                     } else {
-                        $errors[] = "Activity #{$activity->id}: " . $result['message'];
+                        $errorMsg = $result['message'];
+                        $errors[] = "Activity #{$activity->id}: " . $errorMsg;
                         $failCount++;
+                        Log::warning("Replay batch progress", [
+                            'activity_id' => $activity->id,
+                            'progress' => "{$failCount}/{$totalCount}",
+                            'status' => 'failed',
+                            'error' => $errorMsg
+                        ]);
                     }
                 } catch (\Exception $e) {
+                    $errorMsg = $e->getMessage();
                     Log::error('Replay action - DATABASE INSERTION EXCEPTION', [
                         'activity_id' => $activity->id,
                         'exception_class' => get_class($e),
-                        'error_message' => $e->getMessage(),
-                        'trace' => $e->getTraceAsString(),
+                        'error_message' => $errorMsg,
+                        'file' => $e->getFile(),
+                        'line' => $e->getLine(),
                     ]);
-                    $errors[] = "Activity #{$activity->id}: Exception - " . $e->getMessage();
+                    $errors[] = "Activity #{$activity->id}: Exception - " . $errorMsg;
                     $failCount++;
                 }
                 continue; // Skip API call for this activity
@@ -311,13 +347,23 @@ class ReplayFailedPurchaseActivity extends Action
             }
         }
 
+        // Log final batch results
+        Log::info("Replay action - Batch replay completed", [
+            'total_activities' => $totalCount,
+            'successful' => $successCount,
+            'failed' => $failCount,
+            'replayed_by' => auth()->user()->id ?? 'unknown',
+        ]);
+
         // Return appropriate message
         if ($successCount > 0 && $failCount === 0) {
-            return Action::message("{$successCount} purchase(s) replayed successfully!");
+            return Action::message("{$successCount} of {$totalCount} purchase(s) replayed successfully!");
         } elseif ($successCount > 0 && $failCount > 0) {
-            return Action::danger("{$successCount} succeeded, {$failCount} failed. Errors: " . implode('; ', $errors));
+            $errorSummary = count($errors) > 3 ? implode('; ', array_slice($errors, 0, 3)) . "... (and " . (count($errors) - 3) . " more)" : implode('; ', $errors);
+            return Action::danger("{$successCount} succeeded, {$failCount} failed out of {$totalCount}. First errors: " . $errorSummary);
         } else {
-            return Action::danger("All replays failed. Errors: " . implode('; ', $errors));
+            $errorSummary = count($errors) > 3 ? implode('; ', array_slice($errors, 0, 3)) . "... (and " . (count($errors) - 3) . " more)" : implode('; ', $errors);
+            return Action::danger("All {$totalCount} replays failed. First errors: " . $errorSummary);
         }
     }
 
@@ -417,16 +463,15 @@ class ReplayFailedPurchaseActivity extends Action
      */
     private function replayDirectDatabaseInsertion($activity, $params, $user, $fields)
     {
-        Log::info("Replay action - Using direct database insertion", [
-            'activity_id' => $activity->id,
-            'farmer_id' => $params['farmer_id'] ?? null,
-            'amount_push' => $params['amount_push'] ?? null,
-            'note' => 'Inserting purchase directly to database with failed payment'
-        ]);
-
-        DB::beginTransaction();
-
         try {
+            DB::beginTransaction();
+
+            Log::info("Replay action - Using direct database insertion", [
+                'activity_id' => $activity->id,
+                'farmer_id' => $params['farmer_id'] ?? null,
+                'amount_push' => $params['amount_push'] ?? null,
+                'note' => 'Inserting purchase directly to database with failed payment'
+            ]);
             // 1. Find farmer
             $farmerId = $params['farmer_id'] ?? null;
             $farmer = Farmer::where('identifier', $farmerId)
