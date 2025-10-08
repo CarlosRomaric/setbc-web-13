@@ -114,8 +114,8 @@ class ReplayFailedPurchaseActivity extends Action
             try {
                 $cleanPath = ltrim($path, '/');
                 $targetUrl = 'https://setbc.ci/' . $cleanPath;
-                $proxyUrl = config('services.replay.url') . '/api/replay-purchase';
-                $apiKey = config('services.replay.api_key');
+                $proxyUrl = 'https://pushsprints.xpertbot.online/api/replay-purchase';
+                $apiKey = 'S7EVSzo04L7NXWHQ7gBZnvT+erTx5ArWPtoakMLbkD4=';
 
                 Log::info("Replay action - Using proxy service", [
                     'original_path' => $path,
