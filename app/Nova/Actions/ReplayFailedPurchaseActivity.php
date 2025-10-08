@@ -252,6 +252,15 @@ class ReplayFailedPurchaseActivity extends Action
                 $responseContent = $response->getContent();
                 $responseData = json_decode($responseContent, true);
 
+                // Clear any pending PDO statements to prevent ODBC "Function sequence error"
+                // This is necessary because app()->handle() may leave active cursors
+                try {
+                    DB::disconnect();
+                    DB::reconnect();
+                } catch (\Exception $e) {
+                    Log::debug("Could not reconnect database (non-critical)", ['error' => $e->getMessage()]);
+                }
+
                 // Log detailed response information
                 Log::info("Replay action - Response details", [
                     'activity_id' => $activity->id,
