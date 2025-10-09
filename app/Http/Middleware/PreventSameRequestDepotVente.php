@@ -24,7 +24,7 @@ class PreventSameRequestDepotVente
     public function handle(Request $request, Closure $next)
     {
 
-        Log::info("Received at: " . Carbon::now());
+        // Log::info("Received at: " . Carbon::now());
         $ref = $this->generateRef($request);
         $request['id'] = $ref;
         $randomNumber = mt_rand(1, 99) / 100;
@@ -38,7 +38,7 @@ class PreventSameRequestDepotVente
         $codes = array_column($weight, 'code');
         sort($codes);
         $codesStr = implode(',', $codes);
-        Log::info("codesStr: " . $codesStr);
+        // Log::info("codesStr: " . $codesStr);
         // Determine the DBMS and adjust the query accordingly
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
         $dbms = 'sql';
