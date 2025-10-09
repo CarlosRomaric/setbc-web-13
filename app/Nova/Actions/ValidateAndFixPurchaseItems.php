@@ -212,31 +212,45 @@ class ValidateAndFixPurchaseItems extends Action
         }
 
         // Recalculate and update cash_amount
-        $newTotalAmount = $purchase->purchaseItems()->sum('amount');
+        // Force refresh purchase items from database to include newly created items
+        $purchase->load('purchaseItems');
+        $newTotalAmount = $purchase->purchaseItems->sum('amount');
         $newCashAmount = $newTotalAmount - $purchase->amount_push;
 
         // Update cash_amount in database
         $oldCashAmount = $purchase->cash_amount;
 
-        $updated = \DB::table('purchases')
+        // Use raw DB update to ensure it bypasses any issues
+        $updated = DB::table('purchases')
             ->where('id', $purchase->id)
-            ->update(['cash_amount' => $newCashAmount]);
+            ->update([
+                'cash_amount' => $newCashAmount,
+                'updated_at' => now()
+            ]);
+
+        // Verify the update worked by reading it back
+        $verifyPurchase = DB::table('purchases')
+            ->where('id', $purchase->id)
+            ->select('cash_amount')
+            ->first();
 
         Log::info('ValidateAndFixPurchaseItems - Updated cash_amount', [
             'purchase_id' => $purchase->id,
             'reference' => $purchase->reference,
             'old_cash_amount' => $oldCashAmount,
             'new_cash_amount' => $newCashAmount,
+            'verified_cash_amount' => $verifyPurchase->cash_amount ?? 'NULL',
             'total_items_amount' => $newTotalAmount,
             'amount_push' => $purchase->amount_push,
             'items_created' => $itemsCreated,
-            'updated' => $updated
+            'updated_rows' => $updated
         ]);
 
         return [
             'status' => 'fixed',
             'message' => "Purchase #{$purchase->reference}: Created {$itemsCreated} missing items, updated cash_amount from " .
-                        number_format($oldCashAmount, 2) . " to " . number_format($newCashAmount, 2)
+                        number_format($oldCashAmount, 2) . " to " . number_format($newCashAmount, 2) .
+                        " (verified: " . number_format($verifyPurchase->cash_amount ?? 0, 2) . ")"
         ];
     }
 
