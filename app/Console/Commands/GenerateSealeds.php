@@ -66,6 +66,16 @@ class GenerateSealeds extends Command
         $lot = $this->createLot($departmentCode, $lotType);
         $this->info("Created lot #: {$lot->num} (Type: {$lot->type})");
 
+        // Get all existing codes in this range to check for duplicates (MUCH faster than individual queries)
+        $this->info("Checking for existing sealeds...");
+        $existingCodes = Sealed::whereBetween('code', [
+            $prefix . str_pad($from, 6, "0", STR_PAD_LEFT),
+            $prefix . str_pad($to, 6, "0", STR_PAD_LEFT)
+        ])->pluck('code')->toArray();
+
+        $existingCodesSet = array_flip($existingCodes); // Convert to hash map for O(1) lookup
+        $this->info("Found " . count($existingCodes) . " existing sealeds");
+
         // Progress bar
         $bar = $this->output->createProgressBar($total);
         $bar->start();
@@ -73,13 +83,24 @@ class GenerateSealeds extends Command
         $sealedBadgeId = null;
         $created = 0;
         $skipped = 0;
+        $batch = [];
+        $batchSize = 1000; // Insert 1000 at a time
+
+        $now = Carbon::now();
 
         for ($i = $from; $i <= $to; $i++) {
             // Create a new sealed badge every 101 codes or at the start
             if ($i % 101 == 0 || $i == $from) {
+                // Flush current batch before creating new badge
+                if (!empty($batch)) {
+                    Sealed::insert($batch);
+                    $created += count($batch);
+                    $batch = [];
+                }
+
                 $sealedBadge = SealedBadge::create([
-                    'created_at' => Carbon::now(),
-                    'updated_at' => Carbon::now(),
+                    'created_at' => $now,
+                    'updated_at' => $now,
                 ]);
                 $sealedBadgeId = $sealedBadge->id;
             }
@@ -88,25 +109,38 @@ class GenerateSealeds extends Command
             $paddedNumber = str_pad($i, 6, "0", STR_PAD_LEFT);
             $code = $prefix . $paddedNumber;
 
-            // Check if sealed already exists
-            if (Sealed::where('code', $code)->exists()) {
+            // Check if sealed already exists (O(1) lookup in hash map)
+            if (isset($existingCodesSet[$code])) {
                 $skipped++;
                 $bar->advance();
                 continue;
             }
 
-            // Create sealed
-            Sealed::create([
+            // Add to batch
+            $batch[] = [
+                'id' => \Illuminate\Support\Str::uuid(),
                 'code' => $code,
                 'sealed_badge_id' => $sealedBadgeId,
                 'statut' => 'NO USED',
                 'lot_id' => $lot->id,
-                'created_at' => Carbon::now(),
-                'updated_at' => Carbon::now(),
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
 
-            $created++;
+            // Insert batch when it reaches batch size
+            if (count($batch) >= $batchSize) {
+                Sealed::insert($batch);
+                $created += count($batch);
+                $batch = [];
+            }
+
             $bar->advance();
+        }
+
+        // Insert remaining batch
+        if (!empty($batch)) {
+            Sealed::insert($batch);
+            $created += count($batch);
         }
 
         $bar->finish();
