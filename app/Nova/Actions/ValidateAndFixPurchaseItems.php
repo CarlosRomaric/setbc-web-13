@@ -13,6 +13,7 @@ use App\Models\PurchaseItem;
 use App\Models\Year;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 class ValidateAndFixPurchaseItems extends Action
 {
@@ -68,11 +69,20 @@ class ValidateAndFixPurchaseItems extends Action
      */
     private function validateAndFixPurchase($purchase)
     {
+        Log::info('ValidateAndFixPurchaseItems - START', [
+            'purchase_id' => $purchase->id,
+            'reference' => $purchase->reference
+        ]);
+
         // Get request data from Redis
         $redisKey = 'achats:' . $purchase->id;
         $requestData = Redis::get($redisKey);
 
         if (!$requestData) {
+            Log::warning('ValidateAndFixPurchaseItems - No Redis data', [
+                'purchase_id' => $purchase->id,
+                'redis_key' => $redisKey
+            ]);
             return [
                 'status' => 'error',
                 'message' => "Purchase #{$purchase->reference}: No request data found in Redis"
@@ -80,6 +90,13 @@ class ValidateAndFixPurchaseItems extends Action
         }
 
         $data = json_decode($requestData, true);
+
+        Log::info('ValidateAndFixPurchaseItems - Redis data retrieved', [
+            'purchase_id' => $purchase->id,
+            'has_parameters' => isset($data['parameters']),
+            'has_id' => isset($data['id']),
+            'data_keys' => array_keys($data)
+        ]);
 
         // Handle nested structure - data might be at root or in 'parameters' key
         // Check multiple possible locations for the data
@@ -123,6 +140,13 @@ class ValidateAndFixPurchaseItems extends Action
         // Get expected cash amount
         $expectedCashAmount = floatval($params['amount_cash'] ?? 0);
 
+        Log::info('ValidateAndFixPurchaseItems - Parsed weights', [
+            'purchase_id' => $purchase->id,
+            'expected_weights_count' => count($expectedWeights),
+            'expected_cash_amount' => $expectedCashAmount,
+            'weights' => $expectedWeights
+        ]);
+
         // Get actual purchase items
         $actualItems = $purchase->purchaseItems;
 
@@ -144,11 +168,23 @@ class ValidateAndFixPurchaseItems extends Action
 
         // Check if valid
         if (empty($missingCodes) && abs($actualCashAmount - $expectedCashAmount) < 0.01) {
+            Log::info('ValidateAndFixPurchaseItems - Already valid', [
+                'purchase_id' => $purchase->id,
+                'reference' => $purchase->reference
+            ]);
             return [
                 'status' => 'valid',
                 'message' => "Purchase #{$purchase->reference}: Already valid ✓"
             ];
         }
+
+        Log::info('ValidateAndFixPurchaseItems - Needs fixing', [
+            'purchase_id' => $purchase->id,
+            'missing_codes_count' => count($missingCodes),
+            'missing_codes' => $missingCodes,
+            'actual_cash_amount' => $actualCashAmount,
+            'expected_cash_amount' => $expectedCashAmount
+        ]);
 
         // Fix: Create missing items
         $itemsCreated = 0;
