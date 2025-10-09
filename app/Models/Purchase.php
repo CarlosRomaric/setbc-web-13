@@ -194,6 +194,8 @@ class Purchase extends Model
     /**
      * Fetch the related monitoring activity on-demand.
      * Use this method explicitly when needed to avoid performance issues.
+     *
+     * Looks for GENERIC_API_REQUEST activities with path api/v1/purchase/sms/store or api/v1/purchase/store
      */
     public function findMonitoringActivity()
     {
@@ -201,7 +203,11 @@ class Purchase extends Model
             return null;
         }
 
-        return MonitoringActivity::whereIn('activity_type', ['purchase_sms', 'purchase'])
+        return MonitoringActivity::where('activity_type', 'GENERIC_API_REQUEST')
+            ->where(function ($query) {
+                $query->where('activity_input->path', 'like', '%api/v1/purchase/sms/store%')
+                      ->orWhere('activity_input->path', 'like', '%api/v1/purchase/store%');
+            })
             ->where('activity_input->parameters->id', $this->reference_synchro)
             ->first();
     }
