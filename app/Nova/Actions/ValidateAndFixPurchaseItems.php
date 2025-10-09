@@ -164,13 +164,21 @@ class ValidateAndFixPurchaseItems extends Action
         $expectedCodes = array_column($expectedWeights, 'code');
 
         $missingCodes = array_diff($expectedCodes, $actualCodes);
-        $actualCashAmount = $actualItems->sum('amount');
+        $actualItemsTotal = $actualItems->sum('amount');
+        $actualCashAmount = $purchase->cash_amount; // The value stored in DB
+        $expectedCalculatedCashAmount = $actualItemsTotal - $purchase->amount_push;
 
-        // Check if valid
-        if (empty($missingCodes) && abs($actualCashAmount - $expectedCashAmount) < 0.01) {
+        // Check if valid: items exist AND cash_amount is correct
+        $itemsValid = empty($missingCodes);
+        $cashAmountValid = abs($actualCashAmount - $expectedCalculatedCashAmount) < 0.01;
+
+        if ($itemsValid && $cashAmountValid) {
             Log::info('ValidateAndFixPurchaseItems - Already valid', [
                 'purchase_id' => $purchase->id,
-                'reference' => $purchase->reference
+                'reference' => $purchase->reference,
+                'items_total' => $actualItemsTotal,
+                'cash_amount_db' => $actualCashAmount,
+                'calculated_cash' => $expectedCalculatedCashAmount
             ]);
             return [
                 'status' => 'valid',
@@ -180,10 +188,14 @@ class ValidateAndFixPurchaseItems extends Action
 
         Log::info('ValidateAndFixPurchaseItems - Needs fixing', [
             'purchase_id' => $purchase->id,
+            'items_valid' => $itemsValid,
+            'cash_amount_valid' => $cashAmountValid,
             'missing_codes_count' => count($missingCodes),
             'missing_codes' => $missingCodes,
-            'actual_cash_amount' => $actualCashAmount,
-            'expected_cash_amount' => $expectedCashAmount
+            'items_total' => $actualItemsTotal,
+            'cash_amount_db' => $actualCashAmount,
+            'calculated_cash' => $expectedCalculatedCashAmount,
+            'amount_push' => $purchase->amount_push
         ]);
 
         // Fix: Create missing items
