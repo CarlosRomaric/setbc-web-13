@@ -81,28 +81,47 @@ class ValidateAndFixPurchaseItems extends Action
 
         $data = json_decode($requestData, true);
 
+        // Handle nested structure - data might be at root or in 'parameters' key
+        // Check multiple possible locations for the data
+        if (isset($data['parameters'])) {
+            // Data is nested in parameters
+            $params = $data['parameters'];
+        } elseif (isset($data['id'])) {
+            // Data is at root level
+            $params = $data;
+        } else {
+            // Fallback to data itself
+            $params = $data;
+        }
+
         // Extract weights from request data
-        $weightsJson = $data['weights'] ?? $data['parameters']['weights'] ?? null;
+        $weightsJson = $params['weights'] ?? null;
 
         if (!$weightsJson) {
             return [
                 'status' => 'error',
-                'message' => "Purchase #{$purchase->reference}: No weights data found"
+                'message' => "Purchase #{$purchase->reference}: No weights data found in request data"
             ];
         }
 
-        // Parse weights
-        $expectedWeights = json_decode($weightsJson, true);
+        // Parse weights - handle both JSON string and array
+        if (is_string($weightsJson)) {
+            $expectedWeights = json_decode($weightsJson, true);
+        } elseif (is_array($weightsJson)) {
+            $expectedWeights = $weightsJson;
+        } else {
+            $expectedWeights = null;
+        }
 
-        if (!is_array($expectedWeights)) {
+        if (!is_array($expectedWeights) || empty($expectedWeights)) {
             return [
                 'status' => 'error',
-                'message' => "Purchase #{$purchase->reference}: Invalid weights format"
+                'message' => "Purchase #{$purchase->reference}: Invalid or empty weights format"
             ];
         }
 
         // Get expected cash amount
-        $expectedCashAmount = floatval($data['amount_cash'] ?? $data['parameters']['amount_cash'] ?? 0);
+        $expectedCashAmount = floatval($params['amount_cash'] ?? 0);
 
         // Get actual purchase items
         $actualItems = $purchase->purchaseItems;
@@ -160,14 +179,28 @@ class ValidateAndFixPurchaseItems extends Action
         $newTotalAmount = $purchase->purchaseItems()->sum('amount');
         $newCashAmount = $newTotalAmount - $purchase->amount_push;
 
-        $purchase->update([
-            'cash_amount' => $newCashAmount
+        // Update cash_amount in database
+        $oldCashAmount = $purchase->cash_amount;
+
+        $updated = \DB::table('purchases')
+            ->where('id', $purchase->id)
+            ->update(['cash_amount' => $newCashAmount]);
+
+        Log::info('ValidateAndFixPurchaseItems - Updated cash_amount', [
+            'purchase_id' => $purchase->id,
+            'reference' => $purchase->reference,
+            'old_cash_amount' => $oldCashAmount,
+            'new_cash_amount' => $newCashAmount,
+            'total_items_amount' => $newTotalAmount,
+            'amount_push' => $purchase->amount_push,
+            'items_created' => $itemsCreated,
+            'updated' => $updated
         ]);
 
         return [
             'status' => 'fixed',
             'message' => "Purchase #{$purchase->reference}: Created {$itemsCreated} missing items, updated cash_amount from " .
-                        number_format($actualCashAmount, 2) . " to " . number_format($newCashAmount, 2)
+                        number_format($oldCashAmount, 2) . " to " . number_format($newCashAmount, 2)
         ];
     }
 
