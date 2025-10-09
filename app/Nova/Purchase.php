@@ -107,36 +107,24 @@ class Purchase extends Resource
 
             Text::make('Reference Synchro')->nullable()->hideFromIndex(),
 
-            // PERFORMANCE NOTE: Commented out to avoid expensive JSON queries on monitoring_activities table
-            // Even on detail pages, searching JSON fields with millions of records causes performance issues
-            // To find related monitoring activity manually:
-            // SELECT * FROM monitoring_activities
-            // WHERE activity_type = 'GENERIC_API_REQUEST'
-            // AND JSON_EXTRACT(activity_input, '$.path') LIKE '%api/v1/purchase%store%'
-            // AND JSON_EXTRACT(activity_input, '$.parameters.id') = '<reference_synchro>';
+            Text::make('Monitoring Activity', function () {
+                // Fast lookup using Redis index (run: php artisan monitoring:index-purchases --fresh)
+                if (!$this->reference_synchro) {
+                    return '<span style="color: #999;">N/A</span>';
+                }
 
-            // Text::make('Monitoring Activity', function () {
-            //     // Only fetch monitoring activity when viewing detail page
-            //     // This prevents performance issues from loading activity for all purchases
-            //     $monitoring = $this->findMonitoringActivity();
-            //
-            //     if (!$monitoring) {
-            //         return '<span style="color: #999;">N/A</span>';
-            //     }
-            //
-            //     $statusColors = [
-            //         'success' => '#10b981',
-            //         'failed' => '#ef4444',
-            //         'pending' => '#f59e0b'
-            //     ];
-            //
-            //     $color = $statusColors[$monitoring->status] ?? '#6b7280';
-            //     $url = '/nova/resources/monitoring-activities/' . $monitoring->id;
-            //
-            //     return '<a href="' . $url . '" class="no-underline dim" style="color: ' . $color . '; font-weight: 500;">' .
-            //            ucfirst($monitoring->activity_type) . ' - ' . ucfirst($monitoring->status) .
-            //            '</a>';
-            // })->asHtml()->onlyOnDetail(),
+                $activityId = Redis::get("activity_purchase:{$this->reference_synchro}");
+
+                if (!$activityId) {
+                    return '<span style="color: #999;">Not Found</span>';
+                }
+
+                $url = '/nova/resources/monitoring-activities/' . $activityId;
+
+                return '<a href="' . $url . '" class="no-underline dim" style="color: #3b82f6; font-weight: 600;">' .
+                       'View Activity #' . $activityId .
+                       '</a>';
+            })->asHtml()->onlyOnDetail(),
 
             Text::make('Status')->nullable(),
 
