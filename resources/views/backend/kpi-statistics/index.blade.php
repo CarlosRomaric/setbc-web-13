@@ -71,13 +71,21 @@
     <div id="content-container" class="hidden">
         <!-- Date Range Display -->
         <div class="mb-6 p-4 bg-gray-50 rounded-lg">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between flex-wrap gap-4">
                 <div>
                     <h3 class="text-sm font-medium text-gray-700">Période</h3>
                     <p class="text-lg font-semibold text-gray-900" id="period-display">-</p>
                 </div>
-                <div>
+                <div class="text-right">
                     <p class="text-sm text-gray-500" id="date-range-display">-</p>
+                    <div class="flex items-center gap-2 mt-1">
+                        <span id="cache-indicator" class="inline-flex items-center gap-1 text-xs text-gray-600">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"/>
+                            </svg>
+                            <span id="cache-timestamp">-</span>
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -150,7 +158,7 @@
         <!-- Payment Statistics -->
         <div class="mb-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4">Statistiques de Paiement</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
                     <div class="flex items-center justify-between">
                         <div>
@@ -177,6 +185,22 @@
                         <div class="text-yellow-500">
                             <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600 uppercase">Dépôt Vente</p>
+                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="depot-vente-amount">-</h4>
+                            <p class="text-sm text-gray-500 mt-1">FCFA</p>
+                        </div>
+                        <div class="text-orange-500">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M4 3a2 2 0 100 4h12a2 2 0 100-4H4z"/>
+                                <path fill-rule="evenodd" d="M3 8h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm5 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clip-rule="evenodd"/>
                             </svg>
                         </div>
                     </div>
@@ -392,7 +416,7 @@ function loadStatistics(period, startDate = null, endDate = null) {
         .then(data => {
             if (data.status) {
                 statisticsData = data.data;
-                displayStatistics(data.data);
+                displayStatistics(data.data, data.cached_at, data.from_cache);
             } else {
                 showError('Erreur lors du chargement des statistiques');
             }
@@ -403,7 +427,7 @@ function loadStatistics(period, startDate = null, endDate = null) {
         });
 }
 
-function displayStatistics(data) {
+function displayStatistics(data, cachedAt = null, fromCache = false) {
     // Hide loading, show content
     document.getElementById('loading-state').classList.add('hidden');
     document.getElementById('content-container').classList.remove('hidden');
@@ -423,6 +447,24 @@ function displayStatistics(data) {
     const endDate = new Date(data.date_range.end).toLocaleDateString('fr-FR');
     document.getElementById('date-range-display').textContent = `${startDate} - ${endDate}`;
 
+    // Display cache timestamp
+    if (cachedAt) {
+        const cacheDate = new Date(cachedAt);
+        const cacheTime = cacheDate.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const cacheText = fromCache ? `Mis en cache à ${cacheTime}` : `Généré à ${cacheTime}`;
+        document.getElementById('cache-timestamp').textContent = cacheText;
+
+        // Add visual indicator for cached data
+        const cacheIndicator = document.getElementById('cache-indicator');
+        if (fromCache) {
+            cacheIndicator.classList.add('text-blue-600');
+            cacheIndicator.classList.remove('text-gray-600');
+        } else {
+            cacheIndicator.classList.add('text-green-600');
+            cacheIndicator.classList.remove('text-gray-600', 'text-blue-600');
+        }
+    }
+
     // Main statistics
     document.getElementById('total-purchases').textContent = formatNumber(data.purchases.total_count);
     document.getElementById('unique-cooperatives').textContent = formatNumber(data.cooperatives.unique_transacted);
@@ -432,6 +474,7 @@ function displayStatistics(data) {
     // Payment statistics
     document.getElementById('push-amount').textContent = formatAmount(data.payments.push_amount);
     document.getElementById('cash-amount').textContent = formatAmount(data.payments.cash_amount);
+    document.getElementById('depot-vente-amount').textContent = formatAmount(data.payments.depot_vente_amount);
 
     // Calculate push percentage
     const pushPercentage = data.payments.total_amount > 0

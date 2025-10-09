@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use App\Nova\Metrics\NewPurchases;
 use App\Nova\Metrics\PurchaseSum;
 use App\Nova\Filters\UnpaidPurchases;
+use App\Nova\Filters\PurchasesWithoutItems;
 use App\Nova\Actions\FailedPendingPaiement;
 use Illuminate\Support\Facades\Redis;
 
@@ -158,7 +159,8 @@ class Purchase extends Resource
     {
         return [
             new PurchaseDate,
-            new UnpaidPurchases
+            new UnpaidPurchases,
+            new PurchasesWithoutItems
         ];
     }
 

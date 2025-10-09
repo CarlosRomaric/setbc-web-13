@@ -9,8 +9,10 @@ use App\Models\Farmer;
 use App\Models\Rechargement;
 use App\Models\PurchaseItem;
 use App\Models\Delegation;
+use App\Models\Depotvente;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Carbon\Carbon;
 
 class MobileStatisticsController extends Controller
@@ -21,6 +23,21 @@ class MobileStatisticsController extends Controller
         $customStartDate = $request->get('start_date');
         $customEndDate = $request->get('end_date');
         $delegationId = $request->get('delegation_id'); // Optional delegation filter
+
+        // Generate cache key based on request parameters
+        $cacheKey = $this->generateCacheKey($period, $customStartDate, $customEndDate, $delegationId);
+
+        // Try to get data from cache
+        $cachedData = Cache::get($cacheKey);
+
+        if ($cachedData) {
+            return response()->json([
+                'status' => true,
+                'data' => $cachedData['data'],
+                'cached_at' => $cachedData['cached_at'],
+                'from_cache' => true
+            ]);
+        }
 
         [$startDate, $endDate] = $this->getDateRange($period, $customStartDate, $customEndDate);
 
@@ -38,10 +55,34 @@ class MobileStatisticsController extends Controller
             'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate, $delegationId)
         ];
 
+        // Cache the data for 5 minutes (300 seconds)
+        $cachedAt = Carbon::now()->format('Y-m-d H:i:s');
+        Cache::put($cacheKey, [
+            'data' => $data,
+            'cached_at' => $cachedAt
+        ], 300);
+
         return response()->json([
             'status' => true,
-            'data' => $data
+            'data' => $data,
+            'cached_at' => $cachedAt,
+            'from_cache' => false
         ]);
+    }
+
+    private function generateCacheKey($period, $startDate, $endDate, $delegationId)
+    {
+        $key = "mobile_statistics_{$period}";
+
+        if ($period === 'custom' && $startDate && $endDate) {
+            $key .= "_{$startDate}_{$endDate}";
+        }
+
+        if ($delegationId) {
+            $key .= "_delegation_{$delegationId}";
+        }
+
+        return $key;
     }
 
     private function getDateRange($period, $customStartDate = null, $customEndDate = null)
@@ -140,6 +181,11 @@ class MobileStatisticsController extends Controller
         $pushQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
         $cashQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
 
+        // Query for depot vente amount
+        $depotVenteQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
+            ->whereBetween('purchases.created_at', [$startDate, $endDate]);
+
         if ($delegationId) {
             $totalAmountQuery->join('users', 'purchases.user_id', '=', 'users.id')
                 ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
@@ -152,16 +198,22 @@ class MobileStatisticsController extends Controller
             $cashQuery->join('users', 'purchases.user_id', '=', 'users.id')
                 ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
                 ->where('agribusinesses.delegation_id', $delegationId);
+
+            $depotVenteQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.delegation_id', $delegationId);
         }
 
         $totalAmount = $totalAmountQuery->sum('purchase_items.amount');
         $pushAmount = $pushQuery->sum('amount_push');
         $cashAmount = $cashQuery->sum('cash_amount');
+        $depotVenteAmount = $depotVenteQuery->sum('purchase_items.amount');
 
         return [
             'total_amount' => $totalAmount,
             'push_amount' => $pushAmount,
-            'cash_amount' => $cashAmount
+            'cash_amount' => $cashAmount,
+            'depot_vente_amount' => $depotVenteAmount
         ];
     }
 
