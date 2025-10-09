@@ -131,6 +131,22 @@ class MonitoringActivity extends Resource
                 ->hideFromIndex()
                 ->onlyOnDetail(),
 
+            Text::make('Related Purchase', function () {
+                // Only fetch purchase when viewing detail page
+                // This prevents performance issues from loading purchases for all activities
+                $purchase = $this->findPurchase();
+
+                if (!$purchase) {
+                    return '<span style="color: #999;">N/A</span>';
+                }
+
+                $url = '/nova/resources/purchases/' . $purchase->id;
+
+                return '<a href="' . $url . '" class="no-underline dim" style="color: #3b82f6; font-weight: 500;">' .
+                       'Purchase #' . $purchase->reference .
+                       '</a>';
+            })->asHtml()->onlyOnDetail(),
+
             Text::make('User Agent', 'user_agent')
                 ->hideFromIndex()
                 ->hideFromDetail()
