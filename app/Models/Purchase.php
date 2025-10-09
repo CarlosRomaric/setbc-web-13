@@ -191,6 +191,21 @@ class Purchase extends Model
         return $this->hasMany(Depotvente::class);
     }
 
+    /**
+     * Fetch the related monitoring activity on-demand.
+     * Use this method explicitly when needed to avoid performance issues.
+     */
+    public function findMonitoringActivity()
+    {
+        if (!$this->reference_synchro) {
+            return null;
+        }
+
+        return MonitoringActivity::whereIn('activity_type', ['purchase_sms', 'purchase'])
+            ->where('activity_input->parameters->id', $this->reference_synchro)
+            ->first();
+    }
+
     public static function statPurchaseAmountByYear($year, $compagne_id, $agribusiness_id = null, $delegation_id = null)
     {
         if (is_null($compagne_id)) {

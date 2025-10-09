@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use App\Models\Purchase;
 
 class MonitoringActivity extends Model
 {
@@ -106,5 +107,24 @@ class MonitoringActivity extends Model
             'ip_address' => request()->ip(),
             'user_agent' => request()->userAgent(),
         ]);
+    }
+
+    /**
+     * Fetch the related purchase on-demand.
+     * Use this method explicitly when needed to avoid performance issues.
+     */
+    public function findPurchase()
+    {
+        if (!in_array($this->activity_type, ['purchase_sms', 'purchase'])) {
+            return null;
+        }
+
+        $referenceSynchro = $this->activity_input['parameters']['id'] ?? null;
+
+        if (!$referenceSynchro) {
+            return null;
+        }
+
+        return Purchase::where('reference_synchro', $referenceSynchro)->first();
     }
 }
