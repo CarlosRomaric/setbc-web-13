@@ -112,10 +112,19 @@ class MonitoringActivity extends Model
     /**
      * Fetch the related purchase on-demand.
      * Use this method explicitly when needed to avoid performance issues.
+     *
+     * Only works for GENERIC_API_REQUEST with purchase-related paths
      */
     public function findPurchase()
     {
-        if (!in_array($this->activity_type, ['purchase_sms', 'purchase'])) {
+        if ($this->activity_type !== 'GENERIC_API_REQUEST') {
+            return null;
+        }
+
+        $path = $this->activity_input['path'] ?? null;
+
+        // Check if this is a purchase-related API call
+        if (!$path || (!str_contains($path, 'api/v1/purchase/sms/store') && !str_contains($path, 'api/v1/purchase/store'))) {
             return null;
         }
 
