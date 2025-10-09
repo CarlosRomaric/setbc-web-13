@@ -16,6 +16,7 @@ use App\Nova\Metrics\PurchaseSum;
 use App\Nova\Filters\UnpaidPurchases;
 use App\Nova\Filters\PurchasesWithoutItems;
 use App\Nova\Actions\FailedPendingPaiement;
+use App\Nova\Actions\ValidateAndFixPurchaseItems;
 use Illuminate\Support\Facades\Redis;
 
 class Purchase extends Resource
@@ -209,7 +210,8 @@ class Purchase extends Resource
        public function actions(Request $request)
        {
            return [
-               new FailedPendingPaiement
+               new FailedPendingPaiement,
+               new ValidateAndFixPurchaseItems
            ];
        }
    }

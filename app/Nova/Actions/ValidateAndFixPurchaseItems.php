@@ -1,0 +1,183 @@
+<?php
+
+namespace App\Nova\Actions;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Collection;
+use Laravel\Nova\Actions\Action;
+use Laravel\Nova\Fields\ActionFields;
+use App\Models\Purchase;
+use App\Models\PurchaseItem;
+use App\Models\Year;
+use Illuminate\Support\Facades\Redis;
+use Illuminate\Support\Facades\Log;
+
+class ValidateAndFixPurchaseItems extends Action
+{
+    use InteractsWithQueue, Queueable;
+
+    public $name = 'Validate & Fix Purchase Items';
+
+    /**
+     * Perform the action on the given models.
+     *
+     * @param  \Laravel\Nova\Fields\ActionFields  $fields
+     * @param  \Illuminate\Support\Collection  $models
+     * @return mixed
+     */
+    public function handle(ActionFields $fields, Collection $models)
+    {
+        $results = [
+            'validated' => 0,
+            'fixed' => 0,
+            'errors' => 0,
+            'details' => []
+        ];
+
+        foreach ($models as $purchase) {
+            try {
+                $result = $this->validateAndFixPurchase($purchase);
+
+                if ($result['status'] === 'valid') {
+                    $results['validated']++;
+                } elseif ($result['status'] === 'fixed') {
+                    $results['fixed']++;
+                }
+
+                $results['details'][] = $result['message'];
+            } catch (\Exception $e) {
+                $results['errors']++;
+                $results['details'][] = "Purchase #{$purchase->reference}: Error - {$e->getMessage()}";
+
+                Log::error('ValidateAndFixPurchaseItems error', [
+                    'purchase_id' => $purchase->id,
+                    'error' => $e->getMessage()
+                ]);
+            }
+        }
+
+        $summary = "✓ Validated: {$results['validated']} | ✓ Fixed: {$results['fixed']} | ✗ Errors: {$results['errors']}";
+
+        return Action::message($summary);
+    }
+
+    /**
+     * Validate and fix a single purchase
+     */
+    private function validateAndFixPurchase($purchase)
+    {
+        // Get request data from Redis
+        $redisKey = 'achats:' . $purchase->id;
+        $requestData = Redis::get($redisKey);
+
+        if (!$requestData) {
+            return [
+                'status' => 'error',
+                'message' => "Purchase #{$purchase->reference}: No request data found in Redis"
+            ];
+        }
+
+        $data = json_decode($requestData, true);
+
+        // Extract weights from request data
+        $weightsJson = $data['weights'] ?? $data['parameters']['weights'] ?? null;
+
+        if (!$weightsJson) {
+            return [
+                'status' => 'error',
+                'message' => "Purchase #{$purchase->reference}: No weights data found"
+            ];
+        }
+
+        // Parse weights
+        $expectedWeights = json_decode($weightsJson, true);
+
+        if (!is_array($expectedWeights)) {
+            return [
+                'status' => 'error',
+                'message' => "Purchase #{$purchase->reference}: Invalid weights format"
+            ];
+        }
+
+        // Get expected cash amount
+        $expectedCashAmount = floatval($data['amount_cash'] ?? $data['parameters']['amount_cash'] ?? 0);
+
+        // Get actual purchase items
+        $actualItems = $purchase->purchaseItems;
+
+        // Get year price
+        $year = $purchase->year;
+        if (!$year) {
+            return [
+                'status' => 'error',
+                'message' => "Purchase #{$purchase->reference}: Year not found"
+            ];
+        }
+
+        // Validate: Check if items match
+        $actualCodes = $actualItems->pluck('code')->toArray();
+        $expectedCodes = array_column($expectedWeights, 'code');
+
+        $missingCodes = array_diff($expectedCodes, $actualCodes);
+        $actualCashAmount = $actualItems->sum('amount');
+
+        // Check if valid
+        if (empty($missingCodes) && abs($actualCashAmount - $expectedCashAmount) < 0.01) {
+            return [
+                'status' => 'valid',
+                'message' => "Purchase #{$purchase->reference}: Already valid ✓"
+            ];
+        }
+
+        // Fix: Create missing items
+        $itemsCreated = 0;
+
+        foreach ($expectedWeights as $weightData) {
+            $code = $weightData['code'] ?? $weightData['qr_code'] ?? '';
+            $weight = floatval($weightData['weight'] ?? 0);
+
+            // Skip if already exists
+            if (in_array($code, $actualCodes)) {
+                continue;
+            }
+
+            // Create missing purchase item
+            $amount = $weight * $year->price;
+
+            PurchaseItem::create([
+                'purchase_id' => $purchase->id,
+                'code' => $code,
+                'weight' => number_format($weight, 2, '.', ''),
+                'amount' => $amount,
+            ]);
+
+            $itemsCreated++;
+        }
+
+        // Recalculate and update cash_amount
+        $newTotalAmount = $purchase->purchaseItems()->sum('amount');
+        $newCashAmount = $newTotalAmount - $purchase->amount_push;
+
+        $purchase->update([
+            'cash_amount' => $newCashAmount
+        ]);
+
+        return [
+            'status' => 'fixed',
+            'message' => "Purchase #{$purchase->reference}: Created {$itemsCreated} missing items, updated cash_amount from " .
+                        number_format($actualCashAmount, 2) . " to " . number_format($newCashAmount, 2)
+        ];
+    }
+
+    /**
+     * Get the fields available on the action.
+     *
+     * @return array
+     */
+    public function fields()
+    {
+        return [];
+    }
+}
