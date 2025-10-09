@@ -95,6 +95,11 @@ class Purchase extends Resource
                 })
                 ->sortable(),
 
+            Text::make('Total Purchase Items Amount', function () {
+                $total = $this->purchaseItems->sum('amount');
+                return number_format($total, 2, ".", " ") . ' FCFA';
+            })->onlyOnDetail(),
+
             Text::make('Latitude')->nullable()->hideFromIndex(),
 
             Text::make('Longitude')->nullable()->hideFromIndex(),
@@ -119,7 +124,7 @@ class Purchase extends Resource
                     return '<span style="color: #999;">Not Found</span>';
                 }
 
-                $url = '/nova/resources/monitoring-activities/' . $activityId;
+                $url = '/admin/resources/monitoring-activities/' . $activityId;
 
                 return '<a href="' . $url . '" class="no-underline dim" style="color: #3b82f6; font-weight: 600;">' .
                        'View Activity #' . $activityId .
