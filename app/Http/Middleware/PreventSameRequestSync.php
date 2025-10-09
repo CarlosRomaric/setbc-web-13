@@ -24,24 +24,24 @@ class PreventSameRequestSync
      */
     public function handle(Request $request, Closure $next)
     {
-        Log::info("Received at: " . Carbon::now());
+        // Log::info("Received at: " . Carbon::now());
         $randomNumber = mt_rand(1, 99) / 100;
         usleep($randomNumber * 100000);
 
         // Generate CRC32 hash from request
         $hash = $this->generateCrc32Hash($request);
-        Log::info("Generated hash: " . $hash);
+        // Log::info("Generated hash: " . $hash);
 
         // Check if hash exists in Redis
         $redisKey = "hash:" . $hash;
         if (Redis::exists($redisKey)) {
-            Log::info("Hash already exists in Redis: " . $hash);
+            // Log::info("Hash already exists in Redis: " . $hash);
             
             // Check if this is a PAYEE purchase with no items that should be allowed to pass
             $shouldAllowUpdate = $this->shouldAllowPurchaseUpdate($request);
             
             if ($shouldAllowUpdate) {
-                Log::info("Allowing PAYEE purchase with no items to proceed for update: " . $hash);
+                // Log::info("Allowing PAYEE purchase with no items to proceed for update: " . $hash);
             } else {
                 $this->sendEmail($request);
                 return response()->json(['error' => 'Too Many Requests'], 200);
@@ -50,11 +50,11 @@ class PreventSameRequestSync
 
         // Store hash in Redis without expiration
         Redis::set($redisKey, 'processed');
-        Log::info("Hash stored in Redis: " . $hash);
+        // Log::info("Hash stored in Redis: " . $hash);
 
         $userId = $request->input('user_id');
-        Log::info("user id is::::");
-        Log::info($userId);
+        // Log::info("user id is::::");
+        // Log::info($userId);
         if (is_null($userId)) {
             $userId = auth()->user()->id;
         }
@@ -66,8 +66,8 @@ class PreventSameRequestSync
         $codes = array_column($weight, 'code');
         sort($codes); // Sort codes to ensure consistency
         $codesStr = implode(',', $codes);
-        Log::info("codesStr");
-        Log::info($codesStr);
+        // Log::info("codesStr");
+        // Log::info($codesStr);
 
         if ($codesStr == '') {
             return response()->json(['error' => 'Too Many Requests'], 200);
@@ -115,8 +115,8 @@ class PreventSameRequestSync
             ]);
         }
 
-        Log::info("exists");
-        Log::info(json_encode($exists));
+        // Log::info("exists");
+        // Log::info(json_encode($exists));
 
 
         if (!empty($exists) && sizeof($weight) > 1) {
@@ -237,7 +237,7 @@ class PreventSameRequestSync
     public function generateCrc32Hash(Request $request)
     {
         $weightObject = $this->generateWeightObject($request);
-        Log::info("Weight Object: " . json_encode($weightObject));
+        // Log::info("Weight Object: " . json_encode($weightObject));
 
         $jsonString = json_encode($weightObject, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
         
@@ -304,7 +304,7 @@ class PreventSameRequestSync
             ->first();
 
         if ($existingPurchase) {
-            Log::info("Found PAYEE purchase with no items, allowing update. Purchase ID: " . $existingPurchase->id);
+            // Log::info("Found PAYEE purchase with no items, allowing update. Purchase ID: " . $existingPurchase->id);
             return true;
         }
 
