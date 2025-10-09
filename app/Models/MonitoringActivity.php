@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Redis;
 use App\Models\Purchase;
 
 class MonitoringActivity extends Model
@@ -135,5 +136,34 @@ class MonitoringActivity extends Model
         }
 
         return Purchase::where('reference_synchro', $referenceSynchro)->first();
+    }
+
+    /**
+     * Index this monitoring activity in Redis if it's a purchase-related activity
+     * This allows fast lookup from purchases without expensive JSON queries
+     */
+    public function indexInRedis()
+    {
+        if ($this->activity_type !== 'GENERIC_API_REQUEST') {
+            return false;
+        }
+
+        $path = $this->activity_input['path'] ?? null;
+
+        // Check if this is a purchase-related API call
+        if (!$path || (!str_contains($path, 'api/v1/purchase/sms/store') && !str_contains($path, 'api/v1/purchase/store'))) {
+            return false;
+        }
+
+        $referenceSynchro = $this->activity_input['parameters']['id'] ?? null;
+
+        if (!$referenceSynchro) {
+            return false;
+        }
+
+        // Store in Redis: activity_purchase:{reference_synchro} => monitoring_activity_id
+        Redis::set("activity_purchase:{$referenceSynchro}", $this->id);
+
+        return true;
     }
 }
