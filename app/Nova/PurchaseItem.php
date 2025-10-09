@@ -54,7 +54,11 @@ class PurchaseItem extends Resource
             BelongsTo::make('Purchase', 'purchase', 'App\Nova\Purchase')->sortable(),
     
             Text::make('Code')->sortable(),
-            QrCode::make('QR')->value($this->code),
+
+            QrCode::make('QR')
+                ->value($this->code)
+                ->exceptOnForms(),
+
             Number::make('Weight')
             ->displayUsing(function($value){
                 return number_format($value,2,"."," ");
