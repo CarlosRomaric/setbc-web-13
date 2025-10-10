@@ -37,6 +37,13 @@ class ChargementItem extends Resource
     ];
 
     /**
+     * The relationships that should be eager loaded on index queries.
+     *
+     * @var array
+     */
+    public static $with = ['chargements', 'storage', 'user', 'sealed'];
+
+    /**
      * Get the fields displayed by the resource.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -58,7 +65,11 @@ class ChargementItem extends Resource
             BelongsTo::make('user'),
             
             BelongsTo::make('Sealed')->searchable(),
-    
+
+            Text::make('Purchase Item Code', function() {
+                return $this->sealed ? $this->sealed->code : '-';
+            })->onlyOnDetail(),
+
             Number::make('Weight', 'weight')
                 ->sortable()
                 ->rules('required', 'numeric'),

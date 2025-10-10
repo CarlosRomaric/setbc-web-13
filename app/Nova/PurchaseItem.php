@@ -39,6 +39,13 @@ class PurchaseItem extends Resource
 
     public static $group = 'Achats';
 
+    /**
+     * The relationships that should be eager loaded on index queries.
+     *
+     * @var array
+     */
+    public static $with = ['purchase', 'sealed.chargementItem'];
+
 
     /**
      * Get the fields displayed by the resource.
@@ -52,12 +59,31 @@ class PurchaseItem extends Resource
             ID::make(__('ID'), 'id')->sortable(),
         
             BelongsTo::make('Purchase', 'purchase', 'App\Nova\Purchase')->sortable(),
-    
+
             Text::make('Code')->sortable(),
 
             QrCode::make('QR')
                 ->value($this->code)
                 ->exceptOnForms(),
+
+            BelongsTo::make('Sealed', 'sealed', 'App\Nova\Sealed')
+                ->nullable()
+                ->onlyOnDetail(),
+
+            Text::make('Chargement Item', function() {
+                if ($this->sealed && $this->sealed->chargementItem) {
+                    return 'ID: ' . $this->sealed->chargementItem->id;
+                }
+                return '-';
+            })->onlyOnDetail(),
+
+            Text::make('Chargement Status', function() {
+                // Use eager loaded relationship - no additional query
+                if ($this->sealed && $this->sealed->chargementItem) {
+                    return '✓ Chargé';
+                }
+                return '✗ Non chargé';
+            })->onlyOnIndex(),
 
             Number::make('Weight')
             ->displayUsing(function($value){

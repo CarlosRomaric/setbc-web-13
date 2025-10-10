@@ -16,6 +16,18 @@ class PurchaseItem extends Model
         return $this->belongsTo(Sealed::class,'code','code');
     }
 
+    public function chargementItem()
+    {
+        return $this->hasOneThrough(
+            ChargementItem::class,
+            Sealed::class,
+            'code',        // Foreign key on Sealed table
+            'sealed_id',   // Foreign key on ChargementItem table
+            'code',        // Local key on PurchaseItem table
+            'id'           // Local key on Sealed table
+        );
+    }
+
 
     public function getTotalWeightAttribute()
     {
