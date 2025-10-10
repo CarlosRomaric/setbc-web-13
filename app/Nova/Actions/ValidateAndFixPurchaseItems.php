@@ -11,6 +11,7 @@ use Laravel\Nova\Fields\ActionFields;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Year;
+use App\Models\MonitoringActivity;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
@@ -79,24 +80,49 @@ class ValidateAndFixPurchaseItems extends Action
         $requestData = Redis::get($redisKey);
 
         if (!$requestData) {
-            Log::warning('ValidateAndFixPurchaseItems - No Redis data', [
+            Log::warning('ValidateAndFixPurchaseItems - No Redis data, checking monitoring activity', [
                 'purchase_id' => $purchase->id,
-                'redis_key' => $redisKey
+                'redis_key' => $redisKey,
+                'reference_synchro' => $purchase->reference_synchro
             ]);
-            return [
-                'status' => 'error',
-                'message' => "Purchase #{$purchase->reference}: No request data found in Redis"
-            ];
+
+            // Try to get data from monitoring activity
+            $monitoringActivity = $purchase->findMonitoringActivity();
+
+            if (!$monitoringActivity || !$monitoringActivity->activity_input) {
+                Log::error('ValidateAndFixPurchaseItems - No data source available', [
+                    'purchase_id' => $purchase->id,
+                    'has_monitoring_activity' => !is_null($monitoringActivity),
+                    'has_activity_input' => $monitoringActivity ? !is_null($monitoringActivity->activity_input) : false
+                ]);
+                return [
+                    'status' => 'error',
+                    'message' => "Purchase #{$purchase->reference}: No request data found in Redis or Monitoring Activity"
+                ];
+            }
+
+            // Use activity_input from monitoring activity
+            $data = is_string($monitoringActivity->activity_input)
+                ? json_decode($monitoringActivity->activity_input, true)
+                : $monitoringActivity->activity_input;
+
+            Log::info('ValidateAndFixPurchaseItems - Monitoring activity data retrieved', [
+                'purchase_id' => $purchase->id,
+                'monitoring_activity_id' => $monitoringActivity->id,
+                'has_parameters' => isset($data['parameters']),
+                'has_id' => isset($data['id']),
+                'data_keys' => array_keys($data)
+            ]);
+        } else {
+            $data = json_decode($requestData, true);
+
+            Log::info('ValidateAndFixPurchaseItems - Redis data retrieved', [
+                'purchase_id' => $purchase->id,
+                'has_parameters' => isset($data['parameters']),
+                'has_id' => isset($data['id']),
+                'data_keys' => array_keys($data)
+            ]);
         }
-
-        $data = json_decode($requestData, true);
-
-        Log::info('ValidateAndFixPurchaseItems - Redis data retrieved', [
-            'purchase_id' => $purchase->id,
-            'has_parameters' => isset($data['parameters']),
-            'has_id' => isset($data['id']),
-            'data_keys' => array_keys($data)
-        ]);
 
         // Handle nested structure - data might be at root or in 'parameters' key
         // Check multiple possible locations for the data
