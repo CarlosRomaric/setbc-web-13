@@ -17,7 +17,7 @@ class CreateSupportTicketsTable extends Migration
         Schema::dropIfExists('support_tickets');
 
         Schema::create('support_tickets', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->char('id', 36)->primary();
             $table->string('ticket_number')->unique(); // Auto-generated ticket number
 
             // Call Information

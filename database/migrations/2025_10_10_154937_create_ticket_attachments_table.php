@@ -14,7 +14,7 @@ class CreateTicketAttachmentsTable extends Migration
     public function up()
     {
         Schema::create('ticket_attachments', function (Blueprint $table) {
-            $table->uuid('id')->primary();
+            $table->char('id', 36)->primary();
             // Use char(36) for SQL Server compatibility with support_tickets.id UUID field
             $table->char('ticket_id', 36);
             $table->foreign('ticket_id')->references('id')->on('support_tickets')->onDelete('cascade');
