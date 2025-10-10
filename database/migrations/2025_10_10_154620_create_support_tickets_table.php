@@ -13,6 +13,9 @@ class CreateSupportTicketsTable extends Migration
      */
     public function up()
     {
+        // Drop table if it exists (in case of partial creation)
+        Schema::dropIfExists('support_tickets');
+
         Schema::create('support_tickets', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('ticket_number')->unique(); // Auto-generated ticket number
