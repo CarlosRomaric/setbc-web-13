@@ -23,7 +23,8 @@ class CreateSupportTicketsTable extends Migration
             // Call Information
             $table->enum('call_type', ['incoming', 'outgoing', 'missed'])->default('incoming');
             $table->string('phone_number');
-            $table->uuid('support_user_id')->nullable();
+            // Use char(36) for SQL Server compatibility with users.id UUID field
+            $table->char('support_user_id', 36)->nullable();
             $table->foreign('support_user_id')->references('id')->on('users')->onDelete('set null');
 
             // Call Timing
