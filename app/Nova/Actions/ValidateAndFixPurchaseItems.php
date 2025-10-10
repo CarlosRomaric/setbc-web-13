@@ -226,13 +226,45 @@ class ValidateAndFixPurchaseItems extends Action
 
         // Fix: Create missing items
         $itemsCreated = 0;
+        $itemsSkipped = 0;
 
         foreach ($expectedWeights as $weightData) {
             $code = $weightData['code'] ?? $weightData['qr_code'] ?? '';
             $weight = floatval($weightData['weight'] ?? 0);
 
-            // Skip if already exists
+            // Skip if code is empty
+            if (empty($code)) {
+                Log::warning('ValidateAndFixPurchaseItems - Empty code in weight data', [
+                    'purchase_id' => $purchase->id,
+                    'weight_data' => $weightData
+                ]);
+                $itemsSkipped++;
+                continue;
+            }
+
+            // Skip if already exists in memory
             if (in_array($code, $actualCodes)) {
+                Log::debug('ValidateAndFixPurchaseItems - Code already exists in memory', [
+                    'purchase_id' => $purchase->id,
+                    'code' => $code
+                ]);
+                $itemsSkipped++;
+                continue;
+            }
+
+            // Double-check: verify code doesn't exist in database for ANY purchase
+            // (sealed codes are unique across all purchases)
+            $existingItem = PurchaseItem::where('code', $code)->first();
+
+            if ($existingItem) {
+                Log::warning('ValidateAndFixPurchaseItems - Code already exists in database', [
+                    'purchase_id' => $purchase->id,
+                    'code' => $code,
+                    'existing_item_id' => $existingItem->id,
+                    'existing_purchase_id' => $existingItem->purchase_id,
+                    'same_purchase' => $existingItem->purchase_id === $purchase->id
+                ]);
+                $itemsSkipped++;
                 continue;
             }
 
@@ -244,6 +276,13 @@ class ValidateAndFixPurchaseItems extends Action
                 'code' => $code,
                 'weight' => number_format($weight, 2, '.', ''),
                 'amount' => $amount,
+            ]);
+
+            Log::info('ValidateAndFixPurchaseItems - Created purchase item', [
+                'purchase_id' => $purchase->id,
+                'code' => $code,
+                'weight' => $weight,
+                'amount' => $amount
             ]);
 
             $itemsCreated++;
@@ -281,14 +320,21 @@ class ValidateAndFixPurchaseItems extends Action
             'total_items_amount' => $newTotalAmount,
             'amount_push' => $purchase->amount_push,
             'items_created' => $itemsCreated,
+            'items_skipped' => $itemsSkipped,
             'updated_rows' => $updated
         ]);
 
+        $message = "Purchase #{$purchase->reference}: Created {$itemsCreated} missing items";
+        if ($itemsSkipped > 0) {
+            $message .= " (skipped {$itemsSkipped} existing)";
+        }
+        $message .= ", updated cash_amount from " .
+                    number_format($oldCashAmount, 2) . " to " . number_format($newCashAmount, 2) .
+                    " (verified: " . number_format($verifyPurchase->cash_amount ?? 0, 2) . ")";
+
         return [
             'status' => 'fixed',
-            'message' => "Purchase #{$purchase->reference}: Created {$itemsCreated} missing items, updated cash_amount from " .
-                        number_format($oldCashAmount, 2) . " to " . number_format($newCashAmount, 2) .
-                        " (verified: " . number_format($verifyPurchase->cash_amount ?? 0, 2) . ")"
+            'message' => $message
         ];
     }
 
