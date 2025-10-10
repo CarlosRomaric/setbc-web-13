@@ -33,6 +33,7 @@ use App\Http\Controllers\API\StatsController;
 use App\Http\Controllers\API\WebhookController;
 use App\Http\Controllers\API\MobileStatisticsController;
 use App\Http\Controllers\API\ReclamationController;
+use App\Http\Controllers\API\SupportTicketController;
 use Illuminate\Http\Request;
 //use Mail;
 
@@ -214,4 +215,16 @@ Route::prefix('v1/')->group(function () {
     Route::post('device-info', [DeviceInfoController::class, 'store']);
     Route::get('device-info', [DeviceInfoController::class, 'index']);
     Route::get('device-info/{id}', [DeviceInfoController::class, 'show']);
+
+    // Support Ticket routes
+    Route::prefix('support-tickets')->group(function () {
+        Route::get('/', [SupportTicketController::class, 'index']);
+        Route::post('/', [SupportTicketController::class, 'store']);
+        Route::get('/statistics', [SupportTicketController::class, 'statistics']);
+        Route::get('/{id}', [SupportTicketController::class, 'show']);
+        Route::put('/{id}', [SupportTicketController::class, 'update']);
+        Route::delete('/{id}', [SupportTicketController::class, 'destroy']);
+        Route::patch('/{id}/status', [SupportTicketController::class, 'updateStatus']);
+        Route::delete('/{ticketId}/attachments/{attachmentId}', [SupportTicketController::class, 'deleteAttachment']);
+    });
 });
