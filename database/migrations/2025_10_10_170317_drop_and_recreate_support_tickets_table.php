@@ -13,6 +13,9 @@ class DropAndRecreateSupportTicketsTable extends Migration
      */
     public function up()
     {
+        // Drop ticket_attachments first (because it has foreign key to support_tickets)
+        Schema::dropIfExists('ticket_attachments');
+
         // Drop the existing support_tickets table that was created with wrong column types
         Schema::dropIfExists('support_tickets');
 
@@ -60,6 +63,24 @@ class DropAndRecreateSupportTicketsTable extends Migration
             $table->index('status');
             $table->index('created_at');
         });
+
+        // Recreate ticket_attachments table with correct char(36) types
+        Schema::create('ticket_attachments', function (Blueprint $table) {
+            $table->char('id', 36)->primary();
+            // Use char(36) for SQL Server compatibility with support_tickets.id UUID field
+            $table->char('ticket_id', 36);
+            $table->foreign('ticket_id')->references('id')->on('support_tickets')->onDelete('cascade');
+
+            $table->string('file_name');
+            $table->string('file_path');
+            $table->string('file_type')->nullable();
+            $table->integer('file_size')->nullable()->comment('File size in bytes');
+
+            $table->timestamps();
+
+            // Indexes
+            $table->index('ticket_id');
+        });
     }
 
     /**
@@ -69,6 +90,7 @@ class DropAndRecreateSupportTicketsTable extends Migration
      */
     public function down()
     {
+        Schema::dropIfExists('ticket_attachments');
         Schema::dropIfExists('support_tickets');
     }
 }
