@@ -75,8 +75,6 @@ class TicketAttachment extends Resource
                 ->disk('public')
                 ->path('support-attachments')
                 ->prunable()
-                ->acceptedTypes('image/*,.pdf,.doc,.docx')
-                ->maxWidth(200)
                 ->rules('required'),
 
             Text::make('File Type', 'file_type')
