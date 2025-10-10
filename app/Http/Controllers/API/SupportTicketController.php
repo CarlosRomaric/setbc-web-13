@@ -85,7 +85,6 @@ class SupportTicketController extends Controller
             $validator = Validator::make($request->all(), [
                 'call_type' => 'required|in:incoming,outgoing,missed',
                 'phone_number' => 'required|string|max:255',
-                'support_user_id' => 'nullable|uuid|exists:users,id',
                 'call_time' => 'required|date',
                 'call_duration' => 'nullable|integer|min:0',
                 'synced_at' => 'nullable|date',
@@ -111,8 +110,11 @@ class SupportTicketController extends Controller
                 ], 422);
             }
 
-            // Create ticket
-            $ticket = SupportTicket::create($request->except('attachments'));
+            // Create ticket with authenticated user as support_user_id
+            $ticketData = $request->except(['attachments', 'support_user_id']);
+            $ticketData['support_user_id'] = auth()->id();
+
+            $ticket = SupportTicket::create($ticketData);
 
             // Handle attachments
             if ($request->hasFile('attachments')) {
