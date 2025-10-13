@@ -190,6 +190,7 @@ class MonitoringActivity extends Resource
             new Filters\DateFromFilter,
             new Filters\DateToFilter,
             new Filters\ActivityPathFilter,
+            new Filters\ActivitySealedNumberFilter,
             new Filters\ActivityMethodFilter,
             new Filters\ActivityOriginFilter,
             new Filters\ActivityFarmerIdFilter,
