@@ -140,20 +140,6 @@ class SupportTicketController extends Controller
                 $ticketData['synced_at'] = now();
             }
 
-            // Parse and format dates to ensure correct timezone
-            if (isset($ticketData['call_time'])) {
-                $ticketData['call_time'] = \Carbon\Carbon::parse($ticketData['call_time'])->format('Y-m-d H:i:s');
-            }
-            if (isset($ticketData['synced_at'])) {
-                $ticketData['synced_at'] = \Carbon\Carbon::parse($ticketData['synced_at'])->format('Y-m-d H:i:s');
-            }
-
-            Log::info('Creating support ticket', [
-                'user_id' => $userId,
-                'call_time_received' => $request->call_time,
-                'call_time_formatted' => $ticketData['call_time'] ?? null,
-            ]);
-
             $ticket = SupportTicket::create($ticketData);
 
             // Handle attachments

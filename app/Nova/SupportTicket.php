@@ -91,12 +91,13 @@ class SupportTicket extends Resource
                 ->searchable()
                 ->withSubtitles(),
 
+            Text::make('Call Time', function() {
+                return $this->call_time ? Carbon::parse($this->call_time)->format('d/m/Y H:i:s') : '-';
+            })->sortable()->onlyOnIndex(),
+
             DateTime::make('Call Time', 'call_time')
-                ->sortable()
                 ->rules('required')
-                ->displayUsing(function ($value) {
-                    return $value ? Carbon::parse($value)->format('d/m/Y H:i:s') : '-';
-                }),
+                ->hideFromIndex(),
 
             Number::make('Duration (sec)', 'call_duration')
                 ->sortable()
@@ -104,12 +105,14 @@ class SupportTicket extends Resource
                 ->hideFromIndex()
                 ->help('Call duration in seconds'),
 
+            Text::make('Synced At', function() {
+                return $this->synced_at ? Carbon::parse($this->synced_at)->format('d/m/Y H:i:s') : '-';
+            })->onlyOnDetail(),
+
             DateTime::make('Synced At', 'synced_at')
                 ->nullable()
                 ->hideFromIndex()
-                ->displayUsing(function ($value) {
-                    return $value ? Carbon::parse($value)->format('d/m/Y H:i:s') : '-';
-                }),
+                ->hideFromDetail(),
 
             Text::make('Fonction Appelant', 'fonction_appelant')
                 ->nullable()
@@ -160,18 +163,13 @@ class SupportTicket extends Resource
 
             HasMany::make('Attachments', 'attachments', 'App\Nova\TicketAttachment'),
 
-            DateTime::make('Created At', 'created_at')
-                ->sortable()
-                ->exceptOnForms()
-                ->displayUsing(function ($value) {
-                    return $value ? Carbon::parse($value)->format('d/m/Y H:i:s') : '-';
-                }),
+            Text::make('Created At', function() {
+                return $this->created_at ? $this->created_at->format('d/m/Y H:i:s') : '-';
+            })->exceptOnForms()->sortable(),
 
-            DateTime::make('Updated At', 'updated_at')
-                ->onlyOnDetail()
-                ->displayUsing(function ($value) {
-                    return $value ? Carbon::parse($value)->format('d/m/Y H:i:s') : '-';
-                }),
+            Text::make('Updated At', function() {
+                return $this->updated_at ? $this->updated_at->format('d/m/Y H:i:s') : '-';
+            })->onlyOnDetail(),
         ];
     }
 
