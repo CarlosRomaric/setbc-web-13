@@ -83,6 +83,7 @@ class SupportTicketController extends Controller
     {
         try {
             $validator = Validator::make($request->all(), [
+                'id' => 'nullable|uuid', // Optional ID from mobile app for sync
                 'call_type' => 'required|in:incoming,outgoing,missed',
                 'phone_number' => 'required|string|max:255',
                 'call_time' => 'required|date',
@@ -110,9 +111,31 @@ class SupportTicketController extends Controller
                 ], 422);
             }
 
+            // Check if ticket with this ID already exists (for sync from mobile)
+            if ($request->has('id') && !empty($request->id)) {
+                $existingTicket = SupportTicket::find($request->id);
+
+                if ($existingTicket) {
+                    // Ticket already exists, return it
+                    $existingTicket->load(['supportUser', 'attachments']);
+
+                    return response()->json([
+                        'success' => true,
+                        'message' => 'Ticket already exists',
+                        'data' => $existingTicket,
+                        'already_synced' => true
+                    ], 200);
+                }
+            }
+
             // Create ticket with authenticated user as support_user_id
             $ticketData = $request->except(['attachments', 'support_user_id']);
             $ticketData['support_user_id'] = auth()->id();
+
+            // Set synced_at to now if not provided
+            if (!isset($ticketData['synced_at'])) {
+                $ticketData['synced_at'] = now();
+            }
 
             $ticket = SupportTicket::create($ticketData);
 
@@ -129,7 +152,8 @@ class SupportTicketController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Ticket created successfully',
-                'data' => $ticket
+                'data' => $ticket,
+                'already_synced' => false
             ], 201);
 
         } catch (\Exception $e) {
