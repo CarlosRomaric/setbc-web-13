@@ -55,14 +55,24 @@ class UpdatePurchaseUserFromMonitoring extends Command
 
         foreach ($purchases as $purchase) {
             try {
-                // Find monitoring activity for this purchase
-                $monitoringActivity = MonitoringActivity::where('purchase_id', $purchase->id)
+                // Find monitoring activity for this purchase using reference_synchro
+                if (!$purchase->reference_synchro) {
+                    $this->newLine();
+                    $this->warn("No reference_synchro for purchase: {$purchase->id}");
+                    $skippedCount++;
+                    $progressBar->advance();
+                    continue;
+                }
+
+                // Search for monitoring activity that contains this purchase's reference_synchro
+                $monitoringActivity = MonitoringActivity::where('activity_type', 'GENERIC_API_REQUEST')
                     ->whereNotNull('activity_input')
+                    ->whereRaw("JSON_VALUE(activity_input, '$.parameters.id') = ?", [$purchase->reference_synchro])
                     ->first();
 
                 if (!$monitoringActivity) {
                     $this->newLine();
-                    $this->warn("No monitoring activity found for purchase: {$purchase->id}");
+                    $this->warn("No monitoring activity found for purchase: {$purchase->id} (ref: {$purchase->reference_synchro})");
                     $skippedCount++;
                     $progressBar->advance();
                     continue;
@@ -75,15 +85,16 @@ class UpdatePurchaseUserFromMonitoring extends Command
                     $activityInput = json_decode($activityInput, true);
                 }
 
-                if (!is_array($activityInput) || !isset($activityInput['user_id'])) {
+                // Get user_id from parameters.user_id in activity_input
+                $newUserId = $activityInput['parameters']['user_id'] ?? null;
+
+                if (!$newUserId) {
                     $this->newLine();
                     $this->warn("No user_id found in monitoring activity for purchase: {$purchase->id}");
                     $skippedCount++;
                     $progressBar->advance();
                     continue;
                 }
-
-                $newUserId = $activityInput['user_id'];
 
                 // Verify that the new user exists in the database
                 $userExists = User::where('id', $newUserId)->exists();
