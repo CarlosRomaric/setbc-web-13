@@ -836,13 +836,13 @@ class PurchaseController extends Controller
             ], 400);
         }
 
-        // if ($data->user->agribusiness_id !== $request->user()->agribusiness_id) {
-        //     return response()->json([
-        //         'success' => false,
-        //         'message' => 'Ce scellé n\'appartient pas à votre périmètre d\'achat.',
-        //         'data' => $data
-        //     ], 400);
-        // }
+        if ($data->user->agribusiness_id !== $request->user()->agribusiness_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Ce scellé n\'appartient pas à votre périmètre d\'achat.',
+                'data' => $data
+            ], 400);
+        }
 
 
 
