@@ -130,12 +130,29 @@ class SupportTicketController extends Controller
 
             // Create ticket with authenticated user as support_user_id
             $ticketData = $request->except(['attachments', 'support_user_id']);
-            $ticketData['support_user_id'] = auth()->id();
+
+            // Get authenticated user ID
+            $userId = auth()->id() ?? auth('api')->id();
+            $ticketData['support_user_id'] = $userId;
 
             // Set synced_at to now if not provided
             if (!isset($ticketData['synced_at'])) {
                 $ticketData['synced_at'] = now();
             }
+
+            // Parse and format dates to ensure correct timezone
+            if (isset($ticketData['call_time'])) {
+                $ticketData['call_time'] = \Carbon\Carbon::parse($ticketData['call_time'])->format('Y-m-d H:i:s');
+            }
+            if (isset($ticketData['synced_at'])) {
+                $ticketData['synced_at'] = \Carbon\Carbon::parse($ticketData['synced_at'])->format('Y-m-d H:i:s');
+            }
+
+            Log::info('Creating support ticket', [
+                'user_id' => $userId,
+                'call_time_received' => $request->call_time,
+                'call_time_formatted' => $ticketData['call_time'] ?? null,
+            ]);
 
             $ticket = SupportTicket::create($ticketData);
 
