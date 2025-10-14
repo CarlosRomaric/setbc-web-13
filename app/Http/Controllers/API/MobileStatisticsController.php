@@ -346,10 +346,18 @@ class MobileStatisticsController extends Controller
                 ->distinct()
                 ->get();
 
+            // Get push amount for this cooperative
+            $pushAmount = DB::table('purchases')
+                ->join('users', 'purchases.user_id', '=', 'users.id')
+                ->where('users.agribusiness_id', $cooperative->id)
+                ->whereBetween('purchases.created_at', [$startDate, $endDate])
+                ->sum('purchases.amount_push');
+
             $result[] = [
                 'cooperative_name' => $cooperative->name,
                 'delegation_regional' => $cooperative->delegation_name,
                 'total_amount' => $cooperative->total_amount,
+                'push_amount' => $pushAmount ?? 0,
                 'unique_farmers_count' => $cooperative->unique_farmers_count,
                 'farmers' => $farmers->map(function ($farmer) {
                     return [

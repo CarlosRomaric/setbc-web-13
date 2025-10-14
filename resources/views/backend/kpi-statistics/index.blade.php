@@ -306,6 +306,7 @@
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Coopérative</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Délégation</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Total</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Push</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Producteurs</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
                             </tr>
@@ -519,7 +520,7 @@ function displayTopCooperatives(cooperatives) {
     const tbody = document.getElementById('top-cooperatives-body');
 
     if (cooperatives.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="px-6 py-4 text-center text-gray-500">Aucune donnée disponible</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="px-6 py-4 text-center text-gray-500">Aucune donnée disponible</td></tr>';
         return;
     }
 
@@ -529,6 +530,7 @@ function displayTopCooperatives(cooperatives) {
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${coop.cooperative_name}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${coop.delegation_regional}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">${formatAmount(coop.total_amount)} FCFA</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600">${formatAmount(coop.push_amount)} FCFA</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatNumber(coop.unique_farmers_count)}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm">
                 <button onclick="showFarmers('${coop.cooperative_name}', ${index})" class="text-blue-600 hover:text-blue-800 font-medium">
