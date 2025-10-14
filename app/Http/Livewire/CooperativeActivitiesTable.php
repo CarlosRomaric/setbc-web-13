@@ -93,7 +93,7 @@ class CooperativeActivitiesTable extends Component
     {
         $query = MonitoringActivity::whereHas('user', function ($q) {
             $q->where('agribusiness_id', $this->agribusinessId);
-        })->with(['user:id,name,email']);
+        })->with(['user:id,firstname,lastname,email']);
 
         // Apply filters
         if ($this->activityType) {
@@ -149,8 +149,9 @@ class CooperativeActivitiesTable extends Component
 
         // Get users for filter dropdown
         $users = User::where('agribusiness_id', $this->agribusinessId)
-            ->select('id', 'name')
-            ->orderBy('name')
+            ->select('id', 'firstname', 'lastname')
+            ->orderBy('firstname')
+            ->orderBy('lastname')
             ->get();
 
         return view('livewire.cooperative-activities-table', [
