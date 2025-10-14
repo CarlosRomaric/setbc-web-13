@@ -92,7 +92,7 @@ function exportActivities() {
     // Get CSRF token
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
-    fetch(`/admin/cooperative/{{ $agribusiness->id }}/monitoring-activities/export`, {
+    fetch(`/cooperative/{{ $agribusiness->id }}/monitoring-activities/export`, {
         method: 'POST',
         headers: {
             'Accept': 'application/json',
