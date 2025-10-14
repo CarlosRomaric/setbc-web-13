@@ -200,20 +200,20 @@ function exportActivities() {
         return;
     }
 
-    const filters = @json([
-        'activity_type' => $activityType,
-        'status' => $status,
-        'departement' => $departement,
-        'date_from' => $dateFrom,
-        'date_to' => $dateTo,
-        'path' => $path,
-        'sealed_number' => $sealedNumber,
-        'method' => $method,
-        'farmer_id' => $farmerId,
-        'user_id' => $userId,
-        'device_serial' => $deviceSerial,
-        'response_message' => $responseMessage,
-    ]);
+    const filters = {
+        activity_type: @json($activityType),
+        status: @json($status),
+        departement: @json($departement),
+        date_from: @json($dateFrom),
+        date_to: @json($dateTo),
+        path: @json($path),
+        sealed_number: @json($sealedNumber),
+        method: @json($method),
+        farmer_id: @json($farmerId),
+        user_id: @json($userId),
+        device_serial: @json($deviceSerial),
+        response_message: @json($responseMessage)
+    };
 
     fetch('/admin/cooperative/{{ $agribusinessId }}/monitoring-activities/export', {
         method: 'POST',
