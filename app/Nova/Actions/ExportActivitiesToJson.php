@@ -78,24 +78,29 @@ class ExportActivitiesToJson extends Action
         // Check if using SQL Server
         $isSqlServer = \DB::connection()->getDriverName() === 'sqlsrv';
 
-        // CRITICAL: For SQL Server, ALWAYS queue to escape Nova's Transaction::run()
+        // CRITICAL: For SQL Server, run export via Artisan command to escape Nova's Transaction::run()
         // Nova 3.x wraps ALL synchronous actions in DB::beginTransaction() at line nova/src/Actions/DispatchAction.php:41
-        // Combined with cursor()->chunks() this creates "New transaction is not allowed" on SQL Server
-        //
-        // There is NO WAY around this in Nova 3.x - the transaction starts BEFORE our code runs
-        // The ONLY solution is to queue the job so it runs outside Nova's transaction context
+        // Running an Artisan command completely exits the transaction context
         if ($isSqlServer && $totalRecords > 10) {
-            dispatch(new \App\Jobs\ExportActivitiesJob(
-                $activityIds,
-                $filename,
-                $includeRelations,
-                auth()->user()->email ?? null
-            ));
+            // Run command in background using exec
+            $userEmail = auth()->user()->email ?? null;
+
+            $command = sprintf(
+                'php %s monitoring:export-activities %s --relations=%s %s --filename=%s > /dev/null 2>&1 &',
+                base_path('artisan'),
+                '--ids=' . implode(' --ids=', $activityIds),
+                escapeshellarg($includeRelations),
+                $userEmail ? '--email=' . escapeshellarg($userEmail) : '',
+                escapeshellarg($filename)
+            );
+
+            exec($command);
 
             return Action::message(
-                "Export queued! {$totalRecords} activities will be exported in the background. " .
-                "You will receive an email with the download link at " . (auth()->user()->email ?? 'your email') . " when complete. " .
-                "The file will also be available at /public/exports/{$filename}"
+                "Export started! {$totalRecords} activities will be exported in the background. " .
+                ($userEmail
+                    ? "You will receive an email with the download link at {$userEmail} when complete."
+                    : "The file will be available at /public/exports/{$filename} when complete.")
             );
         }
 
