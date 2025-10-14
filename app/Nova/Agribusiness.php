@@ -105,6 +105,22 @@ class Agribusiness extends Resource
 
             HasMany::make('Monitoring Activities', 'monitoringActivities', MonitoringActivity::class),
 
+            // Link to dedicated monitoring page (developer only)
+            Text::make('Monitoring Page', function () {
+                if (!auth()->user()->hasRole('developer')) {
+                    return null;
+                }
+
+                $url = route('backend.cooperative.monitoring.index', ['agribusiness' => $this->id]);
+                return '<a href="' . $url . '" class="btn btn-primary btn-sm" target="_blank" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                        <path d="M9.05 4.05a.5.5 0 0 1 .707 0L11.5 5.793l1.743-1.743a.5.5 0 0 1 .707.707L12.207 6.5l1.743 1.743a.5.5 0 0 1-.707.707L11.5 7.207 9.757 8.95a.5.5 0 0 1-.707-.707L10.793 6.5 9.05 4.757a.5.5 0 0 1 0-.707zM3 6.5a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5zm0 3a.5.5 0 0 1 .5-.5h3a.5.5 0 0 1 0 1h-3a.5.5 0 0 1-.5-.5z"/>
+                    </svg>
+                    View All Activities
+                </a>';
+            })->asHtml()->onlyOnDetail(),
+
             // Scoring Panel
             new Panel('Scoring Analytics', $this->scoringFields()),
 
