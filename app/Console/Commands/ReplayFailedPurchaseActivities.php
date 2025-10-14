@@ -26,7 +26,8 @@ class ReplayFailedPurchaseActivities extends Command
     protected $signature = 'purchases:replay-failed
                             {activity_ids* : The IDs of the monitoring activities to replay}
                             {--notes= : Optional notes about why activities are being replayed}
-                            {--user_id= : ID of user performing the replay}';
+                            {--replayed_by= : ID of user performing the replay (for audit)}
+                            {--user_id= : (Deprecated - kept for backward compatibility)}';
 
     /**
      * The console command description.
@@ -44,7 +45,7 @@ class ReplayFailedPurchaseActivities extends Command
     {
         $activityIds = $this->argument('activity_ids');
         $notes = $this->option('notes');
-        $userId = $this->option('user_id');
+        $replayedBy = $this->option('replayed_by') ?? $this->option('user_id'); // Fallback for backward compatibility
 
         if (empty($activityIds)) {
             $this->error('No activity IDs provided');
@@ -60,7 +61,7 @@ class ReplayFailedPurchaseActivities extends Command
         foreach ($activityIds as $activityId) {
             $this->line("Processing activity #{$activityId}...");
 
-            $result = $this->replayActivity($activityId, $notes, $userId);
+            $result = $this->replayActivity($activityId, $notes, $replayedBy);
 
             if ($result['success']) {
                 $successCount++;
@@ -91,8 +92,12 @@ class ReplayFailedPurchaseActivities extends Command
 
     /**
      * Replay a single activity
+     *
+     * @param string $activityId The monitoring activity ID to replay
+     * @param string|null $notes Optional notes about the replay
+     * @param string|null $replayedBy User ID of who is performing the replay (for audit trail)
      */
-    private function replayActivity($activityId, $notes, $userId)
+    private function replayActivity($activityId, $notes, $replayedBy)
     {
         try {
             $activity = MonitoringActivity::find($activityId);
@@ -108,6 +113,17 @@ class ReplayFailedPurchaseActivities extends Command
             // Parameters can be directly in activity_input or nested in activity_input['parameters']
             $activityInput = $activity->activity_input ?? [];
             $params = $activityInput['parameters'] ?? $activityInput;
+
+            // IMPORTANT: Extract the ORIGINAL user_id from the activity input
+            // This is the user who made the original purchase attempt
+            $originalUserId = $params['user_id'] ?? null;
+
+            if (!$originalUserId) {
+                return [
+                    'success' => false,
+                    'message' => 'No user_id found in activity parameters. Cannot determine original user.'
+                ];
+            }
 
             // Find farmer by identifier (prioritize identifier lookup)
             $farmerIdentifier = $params['farmer_id'] ?? null;
@@ -163,19 +179,19 @@ class ReplayFailedPurchaseActivities extends Command
             // Generate reference
             $reference = $this->generateReference();
 
-            // Get user for pos_id and sender
-            $user = \App\Models\User::find($userId);
-            if (!$user) {
+            // Get the ORIGINAL user (from the failed activity)
+            $originalUser = \App\Models\User::find($originalUserId);
+            if (!$originalUser) {
                 return [
                     'success' => false,
-                    'message' => "User not found (ID: {$userId})"
+                    'message' => "Original user not found (ID: {$originalUserId})"
                 ];
             }
 
             // Extract purchase data
-            // Get pos_id and sender from user's agribusiness relationship
-            $posId = $params['pos_id'] ?? $user->agribusiness->pos_id ?? null;
-            $senderNumber = $params['sender_number'] ?? $user->username_panelys ?? 'SYSTEM';
+            // Get pos_id and sender from original user's agribusiness relationship
+            $posId = $params['pos_id'] ?? $originalUser->agribusiness->pos_id ?? null;
+            $senderNumber = $params['sender_number'] ?? $originalUser->username_panelys ?? 'SYSTEM';
             $amountPush = floatval($params['amount_push'] ?? 0);
             $total = floatval($params['total'] ?? 0);
             $latitude = $params['latitude'] ?? null;
@@ -188,7 +204,7 @@ class ReplayFailedPurchaseActivities extends Command
             // Smart status handling
             $purchaseStatus = $amountPush > 0 ? 'IMPAYE' : 'PAYE';
 
-            // Create purchase (using actual table columns)
+            // Create purchase with ORIGINAL user_id (using actual table columns)
             $purchase = Purchase::create([
                 'reference' => $reference,
                 'farmer_id' => $farmer->id,
@@ -202,7 +218,7 @@ class ReplayFailedPurchaseActivities extends Command
                 'certifications' => $certifications,
                 'reference_synchro' => $referenceSync,
                 'setbc_reference' => $reference,
-                'user_id' => $userId,
+                'user_id' => $originalUserId, // Use ORIGINAL user_id from activity
                 'created_at' => Carbon::now()->format('Ymd H:i'),
                 'updated_at' => Carbon::now()->format('Ymd H:i'),
             ]);
@@ -244,7 +260,7 @@ class ReplayFailedPurchaseActivities extends Command
                     'type' => $origin,
                     'reference' => $reference,
                     'reason' => 'Replay from failed activity #' . $activity->id . ($notes ? ': ' . $notes : ''),
-                    'user_id' => $userId,
+                    'user_id' => $originalUserId, // Use original user_id
                 ]);
 
                 PurchaseSms::create([
@@ -260,7 +276,8 @@ class ReplayFailedPurchaseActivities extends Command
                 'status' => 'success',
                 'activity_output' => array_merge($activity->activity_output ?? [], [
                     'replayed_at' => now()->toDateTimeString(),
-                    'replayed_by' => $userId,
+                    'replayed_by' => $replayedBy, // Track who performed the replay
+                    'original_user_id' => $originalUserId, // Track original user
                     'replayed_success' => true,
                     'new_purchase_id' => $purchase->id,
                     'new_reference' => $reference,
@@ -269,12 +286,13 @@ class ReplayFailedPurchaseActivities extends Command
 
             // Create success monitoring activity
             MonitoringActivity::create([
-                'user_id' => $userId,
+                'user_id' => $originalUserId, // Use original user_id
                 'activity_type' => 'REPLAY_SUCCESS',
                 'activity_input' => [
                     'original_activity_id' => $activity->id,
                     'path' => $activity->activity_input['path'] ?? '',
-                    'replayed_by' => $userId,
+                    'replayed_by' => $replayedBy, // Track who performed the replay
+                    'original_user_id' => $originalUserId, // Track original user
                     'replayed_at' => now()->toDateTimeString(),
                     'notes' => $notes
                 ],
@@ -294,6 +312,8 @@ class ReplayFailedPurchaseActivities extends Command
                 'purchase_id' => $purchase->id,
                 'reference' => $reference,
                 'farmer_id' => $farmer->id,
+                'original_user_id' => $originalUserId,
+                'replayed_by' => $replayedBy,
                 'amount_push' => $amountPush,
                 'total_amount' => $total,
                 'status' => $purchaseStatus,
@@ -301,25 +321,33 @@ class ReplayFailedPurchaseActivities extends Command
 
             return [
                 'success' => true,
-                'message' => "Purchase created successfully with reference {$reference}",
+                'message' => "Purchase created successfully with reference {$reference} (original user: {$originalUser->name})",
                 'purchase_id' => $purchase->id,
             ];
 
         } catch (\Exception $e) {
             Log::error("Command replay - FAILED", [
                 'activity_id' => $activityId,
+                'replayed_by' => $replayedBy,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
 
             // Create monitoring activity for replay failure
             try {
+                // Try to get original user_id for the monitoring activity
+                $activity = MonitoringActivity::find($activityId);
+                $activityInput = $activity->activity_input ?? [];
+                $params = $activityInput['parameters'] ?? $activityInput;
+                $originalUserId = $params['user_id'] ?? $replayedBy;
+
                 MonitoringActivity::create([
-                    'user_id' => $userId,
+                    'user_id' => $originalUserId,
                     'activity_type' => 'REPLAY_FAILED',
                     'activity_input' => [
                         'original_activity_id' => $activityId,
-                        'replayed_by' => $userId,
+                        'replayed_by' => $replayedBy,
+                        'original_user_id' => $originalUserId,
                         'replayed_at' => now()->toDateTimeString(),
                         'notes' => $notes
                     ],

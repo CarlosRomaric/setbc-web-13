@@ -48,19 +48,22 @@ class ReplayFailedPurchaseActivity extends Action
             return Action::danger('Only failed activities can be replayed. Please select only failed activities.');
         }
 
+        // For replay, we pass the current user as the "replayed_by" user
+        // The command will extract the original user_id from the activity input
         Log::info("Nova action - Calling replay command", [
             'total_activities' => $totalCount,
             'activity_ids' => $activityIds,
-            'user_id' => auth()->user()->id ?? 'unknown',
+            'replayed_by' => auth()->user()->id ?? 'unknown',
             'notes' => $fields->get('notes'),
         ]);
 
         // Call the Artisan command to handle the replay
+        // Note: We don't pass user_id here - the command will extract it from activity input
         try {
             $exitCode = Artisan::call('purchases:replay-failed', [
                 'activity_ids' => $activityIds,
                 '--notes' => $fields->get('notes'),
-                '--user_id' => auth()->user()->id ?? null,
+                '--replayed_by' => auth()->user()->id ?? null,
             ]);
 
             $output = Artisan::output();
