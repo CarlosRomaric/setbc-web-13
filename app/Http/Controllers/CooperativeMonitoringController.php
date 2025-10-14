@@ -72,6 +72,14 @@ class CooperativeMonitoringController extends Controller
         // Add limit to filters
         $filters['limit'] = min($request->input('limit', 50000), 50000);
 
+        // Log the received filters for debugging
+        \Log::info('Export Cooperative Activities - Controller', [
+            'agribusiness_id' => $agribusinessId,
+            'all_request_data' => $request->all(),
+            'extracted_filters' => $filters,
+            'email' => $request->input('email'),
+        ]);
+
         // Dispatch job to process export in background
         \App\Jobs\ExportCooperativeActivitiesJob::dispatch(
             $agribusinessId,
