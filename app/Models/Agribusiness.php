@@ -143,6 +143,18 @@ class Agribusiness extends Model
         return $this->hasMany(Reclamation::class);
     }
 
+    public function monitoringActivities()
+    {
+        return $this->hasManyThrough(
+            MonitoringActivity::class,
+            User::class,
+            'agribusiness_id', // Foreign key on users table
+            'user_id',          // Foreign key on monitoring_activities table
+            'id',               // Local key on agribusinesses table
+            'id'                // Local key on users table
+        );
+    }
+
     /**
      * Génère un ID de coopérative au format base36 sur 3 caractères
      *
