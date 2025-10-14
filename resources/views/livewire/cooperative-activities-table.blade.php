@@ -194,7 +194,7 @@
 @push('scripts')
 <script>
 function exportActivities() {
-    if (!confirm('Export all filtered activities? You will receive an email when the export is complete.')) {
+    if (!confirm('Export filtered activities as JSON file?')) {
         return;
     }
 
@@ -213,6 +213,12 @@ function exportActivities() {
         response_message: @json($responseMessage)
     };
 
+    // Show loading indicator
+    const exportBtn = document.querySelector('button[onclick="exportActivities()"]');
+    const originalText = exportBtn.innerHTML;
+    exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+    exportBtn.disabled = true;
+
     fetch('/admin/cooperative/{{ $agribusinessId }}/monitoring-activities/export', {
         method: 'POST',
         headers: {
@@ -224,16 +230,45 @@ function exportActivities() {
             include_relations: 'basic'
         })
     })
-    .then(response => response.json())
-    .then(data => {
-        if (data.success) {
-            alert(data.message + '\n\nTotal records: ' + data.total_records);
+    .then(async response => {
+        if (response.ok) {
+            // Get filename from Content-Disposition header
+            const contentDisposition = response.headers.get('Content-Disposition');
+            let filename = 'activities_export.json';
+            if (contentDisposition) {
+                const matches = contentDisposition.match(/filename="([^"]+)"/);
+                if (matches) {
+                    filename = matches[1];
+                }
+            }
+
+            // Get the JSON data
+            const data = await response.json();
+            
+            // Create blob and download
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+
+            alert(`Export completed! Downloaded ${data.export_info.total_records} activities.`);
         } else {
-            alert('Export failed: ' + (data.error || 'Unknown error'));
+            const errorData = await response.json();
+            alert('Export failed: ' + (errorData.error || 'Unknown error'));
         }
     })
     .catch(error => {
         alert('Export failed: ' + error.message);
+    })
+    .finally(() => {
+        // Restore button
+        exportBtn.innerHTML = originalText;
+        exportBtn.disabled = false;
     });
 }
 
