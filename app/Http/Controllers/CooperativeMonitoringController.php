@@ -72,11 +72,16 @@ class CooperativeMonitoringController extends Controller
         // Apply filters
         $this->applyFilters($query, $filters);
 
-        $activities = $query->orderBy('created_at', 'desc')->get();
+        // Get count first for better performance
+        $totalCount = $query->count();
 
-        if ($activities->isEmpty()) {
+        if ($totalCount === 0) {
             return response()->json(['error' => 'No activities found with the selected filters'], 404);
         }
+
+        // Limit export to prevent memory issues (max 10,000 records)
+        $limit = min($request->input('limit', 10000), 10000);
+        $activities = $query->orderBy('created_at', 'desc')->limit($limit)->get();
 
         // Generate filename
         $timestamp = now()->format('Y-m-d_His');
@@ -92,7 +97,9 @@ class CooperativeMonitoringController extends Controller
             'export_info' => [
                 'exported_at' => now()->toISOString(),
                 'exported_by' => $request->user()->email,
-                'total_records' => $activities->count(),
+                'total_matching_records' => $totalCount,
+                'exported_records' => $activities->count(),
+                'limit_applied' => $activities->count() < $totalCount,
                 'filters' => array_filter($filters), // Remove empty filters
             ],
             'activities' => $activities->map(function ($activity) {

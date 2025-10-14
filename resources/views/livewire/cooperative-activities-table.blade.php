@@ -231,42 +231,46 @@ function exportActivities() {
     fetch(`/admin/cooperative/{{ $agribusinessId }}/monitoring-activities/export?${params.toString()}`, {
         method: 'GET',
         headers: {
-            'Accept': 'application/json'
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
         }
     })
     .then(async response => {
-        if (response.ok) {
-            // Get filename from Content-Disposition header
-            const contentDisposition = response.headers.get('Content-Disposition');
-            let filename = 'activities_export.json';
-            if (contentDisposition) {
-                const matches = contentDisposition.match(/filename="([^"]+)"/);
-                if (matches) {
-                    filename = matches[1];
-                }
-            }
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
 
-            // Get the JSON data
-            const data = await response.json();
-            
-            // Create blob and download
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
+        // Get filename from Content-Disposition header or use default
+        const contentDisposition = response.headers.get('Content-Disposition');
+        let filename = 'activities_export.json';
+        if (contentDisposition && contentDisposition.includes('filename=')) {
+            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+            if (filenameMatch && filenameMatch[1]) {
+                filename = filenameMatch[1].replace(/['"]/g, '');
+            }
+        }
+
+        // Get the response as blob for better memory handling
+        const blob = await response.blob();
+
+        // Create download link
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+
+        // Cleanup
+        setTimeout(() => {
             window.URL.revokeObjectURL(url);
             document.body.removeChild(a);
+        }, 100);
 
-            alert(`Export completed! Downloaded ${data.export_info.total_records} activities.`);
-        } else {
-            const errorData = await response.json();
-            alert('Export failed: ' + (errorData.error || 'Unknown error'));
-        }
+        alert('Export completed! File downloaded successfully.');
     })
     .catch(error => {
+        console.error('Export error:', error);
         alert('Export failed: ' + error.message);
     })
     .finally(() => {
