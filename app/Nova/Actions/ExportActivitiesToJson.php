@@ -26,6 +26,22 @@ class ExportActivitiesToJson extends Action
     public $name = 'Export to JSON';
 
     /**
+     * Disable automatic transactions for SQL Server compatibility
+     * Nova's Transaction wrapper causes "New transaction not allowed" errors on SQL Server
+     *
+     * @var bool
+     */
+    public $withoutActionEvents = true;
+
+    /**
+     * Indicates if the action can be run without any models (standalone).
+     * This bypasses Nova's transaction wrapping.
+     *
+     * @var bool
+     */
+    public $standalone = false;
+
+    /**
      * Maximum number of records to process in memory at once
      */
     const CHUNK_SIZE = 500;
@@ -62,25 +78,21 @@ class ExportActivitiesToJson extends Action
         // Check if using SQL Server
         $isSqlServer = \DB::connection()->getDriverName() === 'sqlsrv';
 
-        // CRITICAL: For SQL Server, ALWAYS use job dispatch to escape Nova's transaction context
-        // Nova's action handler keeps transactions open which causes SQL Server errors
+        // CRITICAL: For SQL Server with many records, we MUST use queue to escape Nova's Transaction::run()
+        // Nova wraps ALL synchronous actions in DB::beginTransaction() which conflicts with open cursors
         if ($isSqlServer && $totalRecords > 50) {
-            // Use sync queue to run immediately but outside Nova's transaction
-            $job = new \App\Jobs\ExportActivitiesJob(
-                $activityIds,
-                $filename,
-                $includeRelations,
-                null // No email for sync jobs
-            );
+            // Store export request in cache for processing outside Nova's transaction
+            $exportKey = 'export_request_' . uniqid();
+            \Cache::put($exportKey, [
+                'activity_ids' => $activityIds,
+                'filename' => $filename,
+                'include_relations' => $includeRelations,
+                'user_email' => auth()->user()->email ?? null,
+            ], now()->addMinutes(30));
 
-            // Run synchronously but outside Nova's transaction context
-            dispatch($job)->onConnection('sync');
-
-            // File is ready immediately
-            return Action::download(
-                url("exports/{$filename}"),
-                $filename
-            );
+            // Return a redirect to a separate controller that handles the export
+            // This completely bypasses Nova's transaction wrapping
+            return Action::openInNewTab(route('export.activities.process', ['key' => $exportKey]));
         }
 
         // For large datasets or user-requested queue, use async queue

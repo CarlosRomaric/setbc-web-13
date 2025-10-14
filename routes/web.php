@@ -47,6 +47,7 @@
     use App\Http\Controllers\ReclamationController;
     use App\Http\Controllers\ScoringDashboardController;
     use App\Http\Controllers\FarmerScoringDashboardController;
+    use App\Http\Controllers\ExportActivitiesController;
 
     /*
 |--------------------------------------------------------------------------
@@ -415,5 +416,8 @@
             });
 
             Route::get('/authentification-logs', [AuthentificationLogController::class, 'index'])->name('logs.authentification');
+
+            // Export activities route - outside Nova's transaction context
+            Route::get('/export-activities', [ExportActivitiesController::class, 'process'])->name('export.activities.process');
         });
     });
