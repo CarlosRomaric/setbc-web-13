@@ -105,9 +105,9 @@ class Agribusiness extends Resource
 
             HasMany::make('Monitoring Activities', 'monitoringActivities', MonitoringActivity::class),
 
-            // Link to dedicated monitoring page (developer only)
+            // Link to dedicated monitoring page (DEVELOPER role only)
             Text::make('Monitoring Page', function () {
-                if (!auth()->user()->hasRole('developer')) {
+                if (!auth()->user()->hasRole('DEVELOPER')) {
                     return null;
                 }
 

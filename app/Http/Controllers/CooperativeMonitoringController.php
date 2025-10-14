@@ -17,9 +17,9 @@ class CooperativeMonitoringController extends Controller
      */
     public function index(Request $request, $agribusinessId)
     {
-        // Check if user has developer role
-        if (!$request->user()->hasRole('developer')) {
-            abort(403, 'Access denied. Developer role required.');
+        // Check if user has DEVELOPER role
+        if (!$request->user()->hasRole('DEVELOPER')) {
+            abort(403, 'Access denied. DEVELOPER role required.');
         }
 
         $agribusiness = Agribusiness::findOrFail($agribusinessId);
@@ -38,9 +38,9 @@ class CooperativeMonitoringController extends Controller
      */
     public function export(Request $request, $agribusinessId)
     {
-        // Check if user has developer role
-        if (!$request->user()->hasRole('developer')) {
-            abort(403, 'Access denied. Developer role required.');
+        // Check if user has DEVELOPER role
+        if (!$request->user()->hasRole('DEVELOPER')) {
+            abort(403, 'Access denied. DEVELOPER role required.');
         }
 
         $agribusiness = Agribusiness::findOrFail($agribusinessId);
