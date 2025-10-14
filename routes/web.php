@@ -48,6 +48,7 @@
     use App\Http\Controllers\ScoringDashboardController;
     use App\Http\Controllers\FarmerScoringDashboardController;
     use App\Http\Controllers\ExportActivitiesController;
+    use App\Http\Controllers\CooperativeMonitoringController;
 
     /*
 |--------------------------------------------------------------------------
@@ -420,5 +421,11 @@
             // Export activities route - outside Nova's transaction context
             // Using unique path to avoid conflicts with Nova routes
             Route::get('/monitoring-activities-export', [ExportActivitiesController::class, 'process'])->name('export.activities.process');
+
+            // Cooperative monitoring activities
+            Route::prefix('cooperative/{agribusiness}')->name('cooperative.')->group(function () {
+                Route::get('/monitoring-activities', [CooperativeMonitoringController::class, 'index'])->name('monitoring.index');
+                Route::post('/monitoring-activities/export', [CooperativeMonitoringController::class, 'export'])->name('monitoring.export');
+            });
         });
     });
