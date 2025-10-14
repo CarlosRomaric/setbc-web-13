@@ -54,6 +54,14 @@ class ExportCooperativeActivitiesJob implements ShouldQueue
         try {
             $agribusiness = Agribusiness::findOrFail($this->agribusinessId);
 
+            // Log filters for debugging
+            \Log::info('Export Cooperative Activities - Filters Applied', [
+                'agribusiness_id' => $this->agribusinessId,
+                'agribusiness_name' => $agribusiness->name,
+                'filters' => $this->filters,
+                'email' => $this->userEmail,
+            ]);
+
             // Build query with filters
             $query = MonitoringActivity::whereHas('user', function ($q) {
                 $q->where('agribusiness_id', $this->agribusinessId);
@@ -64,6 +72,11 @@ class ExportCooperativeActivitiesJob implements ShouldQueue
 
             // Get count and activities
             $totalCount = $query->count();
+
+            \Log::info('Export Cooperative Activities - Query Results', [
+                'total_count' => $totalCount,
+                'agribusiness_id' => $this->agribusinessId,
+            ]);
 
             if ($totalCount === 0) {
                 $this->sendNoDataEmail($agribusiness);
