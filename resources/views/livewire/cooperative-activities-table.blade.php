@@ -100,6 +100,55 @@
                     <input type="text" wire:model.debounce.500ms="responseMessage" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm" placeholder="Search in response...">
                 </div>
             </div>
+
+            {{-- Generic JSON Search Section --}}
+            <div class="mt-4 pt-4 border-t border-gray-200">
+                <h6 class="text-sm font-semibold text-gray-700 mb-3">
+                    <i class="fas fa-code"></i> Advanced JSON Search
+                    <span class="text-xs font-normal text-gray-500 ml-2">(Search any key in activity_input or activity_output)</span>
+                </h6>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {{-- Activity Input JSON Search --}}
+                    <div class="bg-blue-50 p-3 rounded border border-blue-200">
+                        <label class="block text-sm font-medium text-blue-900 mb-2">
+                            <i class="fas fa-arrow-right"></i> Search in Activity Input
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <input type="text" wire:model.debounce.500ms="jsonInputKey"
+                                    class="w-full px-3 py-2 border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                    placeholder="JSON Key (e.g., parameters.user_id)">
+                                <p class="text-xs text-gray-600 mt-1">Examples: method, parameters.farmer_id, route</p>
+                            </div>
+                            <div>
+                                <input type="text" wire:model.debounce.500ms="jsonInputValue"
+                                    class="w-full px-3 py-2 border border-blue-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                                    placeholder="Value to search">
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Activity Output JSON Search --}}
+                    <div class="bg-green-50 p-3 rounded border border-green-200">
+                        <label class="block text-sm font-medium text-green-900 mb-2">
+                            <i class="fas fa-arrow-left"></i> Search in Activity Output
+                        </label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <div>
+                                <input type="text" wire:model.debounce.500ms="jsonOutputKey"
+                                    class="w-full px-3 py-2 border border-green-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+                                    placeholder="JSON Key (e.g., error.code)">
+                                <p class="text-xs text-gray-600 mt-1">Examples: message, status_code, error.message</p>
+                            </div>
+                            <div>
+                                <input type="text" wire:model.debounce.500ms="jsonOutputValue"
+                                    class="w-full px-3 py-2 border border-green-300 rounded-md focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+                                    placeholder="Value to search">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
