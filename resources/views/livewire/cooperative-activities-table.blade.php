@@ -199,18 +199,18 @@ function exportActivities() {
     }
 
     const filters = {
-        activity_type: @json($activityType),
-        status: @json($status),
-        departement: @json($departement),
-        date_from: @json($dateFrom),
-        date_to: @json($dateTo),
-        path: @json($path),
-        sealed_number: @json($sealedNumber),
-        method: @json($method),
-        farmer_id: @json($farmerId),
-        user_id: @json($userId),
-        device_serial: @json($deviceSerial),
-        response_message: @json($responseMessage)
+        activity_type: @json($this->activityType),
+        status: @json($this->status),
+        departement: @json($this->departement),
+        date_from: @json($this->dateFrom),
+        date_to: @json($this->dateTo),
+        path: @json($this->path),
+        sealed_number: @json($this->sealedNumber),
+        method: @json($this->method),
+        farmer_id: @json($this->farmerId),
+        user_id: @json($this->userId),
+        device_serial: @json($this->deviceSerial),
+        response_message: @json($this->responseMessage)
     };
 
     // Show loading indicator
