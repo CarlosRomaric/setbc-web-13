@@ -233,6 +233,11 @@ class MonitoringActivity extends Resource
                 ->confirmText('This will delete the Redis duplicate prevention key and retry the purchase. Are you sure?')
                 ->confirmButtonText('Replay Purchase')
                 ->cancelButtonText('Cancel'),
+
+            (new Actions\ExportActivitiesToJson)
+                ->confirmText('Export selected activities to JSON file?')
+                ->confirmButtonText('Export')
+                ->cancelButtonText('Cancel'),
         ];
     }
 
