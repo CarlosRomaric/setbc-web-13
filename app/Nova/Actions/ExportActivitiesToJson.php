@@ -78,21 +78,22 @@ class ExportActivitiesToJson extends Action
         // Check if using SQL Server
         $isSqlServer = \DB::connection()->getDriverName() === 'sqlsrv';
 
-        // CRITICAL: For SQL Server with many records, we MUST use queue to escape Nova's Transaction::run()
-        // Nova wraps ALL synchronous actions in DB::beginTransaction() which conflicts with open cursors
+        // CRITICAL: For SQL Server, ALWAYS queue to escape Nova's Transaction::run()
+        // Nova 3.x wraps ALL synchronous actions in DB::beginTransaction() which conflicts with open cursors
+        // This is the ONLY way to avoid "New transaction is not allowed" errors
         if ($isSqlServer && $totalRecords > 50) {
-            // Store export request in cache for processing outside Nova's transaction
-            $exportKey = 'export_request_' . uniqid();
-            \Cache::put($exportKey, [
-                'activity_ids' => $activityIds,
-                'filename' => $filename,
-                'include_relations' => $includeRelations,
-                'user_email' => auth()->user()->email ?? null,
-            ], now()->addMinutes(30));
+            dispatch(new \App\Jobs\ExportActivitiesJob(
+                $activityIds,
+                $filename,
+                $includeRelations,
+                auth()->user()->email ?? null
+            ));
 
-            // Return a redirect to a separate controller that handles the export
-            // This completely bypasses Nova's transaction wrapping
-            return Action::openInNewTab(route('export.activities.process', ['key' => $exportKey]));
+            return Action::message(
+                "Export queued! {$totalRecords} activities will be exported. " .
+                "The file will be available at /exports/{$filename} when complete. " .
+                "(SQL Server requires background processing for >50 records to avoid database locking)"
+            );
         }
 
         // For large datasets or user-requested queue, use async queue
