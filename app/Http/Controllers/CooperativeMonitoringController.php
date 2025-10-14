@@ -67,6 +67,10 @@ class CooperativeMonitoringController extends Controller
             'amount_push',
             'amount_push_value',
             'response_message',
+            'json_input_key',
+            'json_input_value',
+            'json_output_key',
+            'json_output_value',
         ]);
 
         // Add limit to filters

@@ -71,7 +71,11 @@ function exportActivities() {
         farmer_id: livewireComponent.get('farmerId'),
         user_id: livewireComponent.get('userId'),
         device_serial: livewireComponent.get('deviceSerial'),
-        response_message: livewireComponent.get('responseMessage')
+        response_message: livewireComponent.get('responseMessage'),
+        json_input_key: livewireComponent.get('jsonInputKey'),
+        json_input_value: livewireComponent.get('jsonInputValue'),
+        json_output_key: livewireComponent.get('jsonOutputKey'),
+        json_output_value: livewireComponent.get('jsonOutputValue')
     };
 
     // Debug: Log filters to console
