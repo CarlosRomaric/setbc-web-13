@@ -425,7 +425,7 @@
             // Cooperative monitoring activities
             Route::prefix('cooperative/{agribusiness}')->name('cooperative.')->group(function () {
                 Route::get('/monitoring-activities', [CooperativeMonitoringController::class, 'index'])->name('monitoring.index');
-                Route::post('/monitoring-activities/export', [CooperativeMonitoringController::class, 'export'])->name('monitoring.export');
+                Route::get('/monitoring-activities/export', [CooperativeMonitoringController::class, 'export'])->name('monitoring.export');
             });
         });
     });
