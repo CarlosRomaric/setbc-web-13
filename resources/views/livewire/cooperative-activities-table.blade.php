@@ -223,7 +223,7 @@ function exportActivities() {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf_token"]').content
         },
         body: JSON.stringify({
             ...filters,
