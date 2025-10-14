@@ -124,7 +124,7 @@
 
             <!-- Unique Farmers -->
             <div class="bg-gradient-to-br from-yellow-500 to-yellow-600 shadow rounded-lg p-6 text-white">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between mb-3">
                     <div>
                         <p class="text-sm uppercase opacity-90">Producteurs Uniques Impactés</p>
                         <h3 class="text-3xl font-bold mt-2" id="unique-farmers">-</h3>
@@ -133,6 +133,16 @@
                         <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/>
                         </svg>
+                    </div>
+                </div>
+                <div class="border-t border-yellow-400 pt-3 mt-2">
+                    <div class="flex justify-between items-center text-sm opacity-90 mb-1">
+                        <span>Pré-enregistrés:</span>
+                        <span class="font-semibold" id="pre-registered-farmers">-</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm opacity-90">
+                        <span>Recensés:</span>
+                        <span class="font-semibold" id="registered-farmers">-</span>
                     </div>
                 </div>
             </div>
@@ -469,6 +479,8 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     document.getElementById('total-purchases').textContent = formatNumber(data.purchases.total_count);
     document.getElementById('unique-cooperatives').textContent = formatNumber(data.cooperatives.unique_transacted);
     document.getElementById('unique-farmers').textContent = formatNumber(data.farmers.unique_transacted);
+    document.getElementById('pre-registered-farmers').textContent = formatNumber(data.farmers.pre_registered);
+    document.getElementById('registered-farmers').textContent = formatNumber(data.farmers.registered);
     document.getElementById('total-amount').textContent = formatAmount(data.payments.total_amount);
 
     // Payment statistics
