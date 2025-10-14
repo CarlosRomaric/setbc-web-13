@@ -62,11 +62,29 @@ class ExportActivitiesToJson extends Action
         // Check if using SQL Server
         $isSqlServer = \DB::connection()->getDriverName() === 'sqlsrv';
 
-        // Force queue for SQL Server with >100 records to avoid transaction conflicts
-        // Or if user requested queue, or if large dataset
-        $shouldQueue = $useQueue || $totalRecords > self::QUEUE_THRESHOLD;
+        // CRITICAL: For SQL Server, ALWAYS use job dispatch to escape Nova's transaction context
+        // Nova's action handler keeps transactions open which causes SQL Server errors
+        if ($isSqlServer && $totalRecords > 50) {
+            // Use sync queue to run immediately but outside Nova's transaction
+            $job = new \App\Jobs\ExportActivitiesJob(
+                $activityIds,
+                $filename,
+                $includeRelations,
+                null // No email for sync jobs
+            );
 
-        if ($shouldQueue) {
+            // Run synchronously but outside Nova's transaction context
+            dispatch($job)->onConnection('sync');
+
+            // File is ready immediately
+            return Action::download(
+                url("exports/{$filename}"),
+                $filename
+            );
+        }
+
+        // For large datasets or user-requested queue, use async queue
+        if ($useQueue || $totalRecords > self::QUEUE_THRESHOLD) {
             dispatch(new \App\Jobs\ExportActivitiesJob(
                 $activityIds,
                 $filename,
@@ -85,7 +103,7 @@ class ExportActivitiesToJson extends Action
             );
         }
 
-        // For SQL Server, process in a separate database connection to avoid transaction conflicts
+        // For small datasets on SQL Server (<=50 records), try direct export
         if ($isSqlServer) {
             return $this->processExportSqlServer($activityIds, $filename, $includeRelations, $totalRecords);
         }
