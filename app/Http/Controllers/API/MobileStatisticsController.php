@@ -134,8 +134,37 @@ class MobileStatisticsController extends Controller
 
         $totalPurchases = $query->count();
 
+        // Get purchases that are 100% cash (amount_push = 0 or null)
+        $cashOnlyQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+            ->where(function($q) {
+                $q->where('purchases.amount_push', '=', 0)
+                  ->orWhereNull('purchases.amount_push');
+            });
+
+        if ($delegationId) {
+            $cashOnlyQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                  ->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $cashOnlyPurchases = $cashOnlyQuery->count();
+
+        // Get purchases that contain push payment (amount_push > 0)
+        $withPushQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+            ->where('purchases.amount_push', '>', 0);
+
+        if ($delegationId) {
+            $withPushQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                  ->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $withPushPurchases = $withPushQuery->count();
+
         return [
-            'total_count' => $totalPurchases
+            'total_count' => $totalPurchases,
+            'cash_only' => $cashOnlyPurchases, // 100% espèces
+            'with_push' => $withPushPurchases // Contains amount_push > 0
         ];
     }
 

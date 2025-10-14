@@ -94,7 +94,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <!-- Total Purchases -->
             <div class="bg-gradient-to-br from-blue-500 to-blue-600 shadow rounded-lg p-6 text-white">
-                <div class="flex items-center justify-between">
+                <div class="flex items-center justify-between mb-3">
                     <div>
                         <p class="text-sm uppercase opacity-90">Total Achats</p>
                         <h3 class="text-3xl font-bold mt-2" id="total-purchases">-</h3>
@@ -103,6 +103,16 @@
                         <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
                             <path d="M3 1a1 1 0 000 2h1.22l.305 1.222a.997.997 0 00.01.042l1.358 5.43-.893.892C3.74 11.846 4.632 14 6.414 14H15a1 1 0 000-2H6.414l1-1H14a1 1 0 00.894-.553l3-6A1 1 0 0017 3H6.28l-.31-1.243A1 1 0 005 1H3zM16 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM6.5 18a1.5 1.5 0 100-3 1.5 1.5 0 000 3z"/>
                         </svg>
+                    </div>
+                </div>
+                <div class="border-t border-blue-400 pt-3 mt-2">
+                    <div class="flex justify-between items-center text-sm opacity-90 mb-1">
+                        <span>100% Espèces:</span>
+                        <span class="font-semibold" id="cash-only-purchases">-</span>
+                    </div>
+                    <div class="flex justify-between items-center text-sm opacity-90">
+                        <span>Avec Push:</span>
+                        <span class="font-semibold" id="with-push-purchases">-</span>
                     </div>
                 </div>
             </div>
@@ -477,6 +487,8 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
 
     // Main statistics
     document.getElementById('total-purchases').textContent = formatNumber(data.purchases.total_count);
+    document.getElementById('cash-only-purchases').textContent = formatNumber(data.purchases.cash_only);
+    document.getElementById('with-push-purchases').textContent = formatNumber(data.purchases.with_push);
     document.getElementById('unique-cooperatives').textContent = formatNumber(data.cooperatives.unique_transacted);
     document.getElementById('unique-farmers').textContent = formatNumber(data.farmers.unique_transacted);
     document.getElementById('pre-registered-farmers').textContent = formatNumber(data.farmers.pre_registered);
