@@ -20,29 +20,52 @@ class ExportActivitiesController extends Controller
         $exportKey = $request->get('key');
 
         if (!$exportKey) {
-            abort(400, 'Export key is required');
+            return response()->json([
+                'error' => 'Export key is required',
+                'request_params' => $request->all(),
+                'url' => $request->fullUrl()
+            ], 400);
         }
 
         // Retrieve export data from cache
         $exportData = Cache::get($exportKey);
 
         if (!$exportData) {
-            abort(404, 'Export request not found or expired');
+            return response()->json([
+                'error' => 'Export request not found or expired',
+                'key' => $exportKey,
+                'cache_keys' => Cache::get('export_debug_keys', [])
+            ], 404);
         }
 
         // Clear the cache key
         Cache::forget($exportKey);
 
-        // Execute the export job synchronously
-        $job = new ExportActivitiesJob(
-            $exportData['activity_ids'],
-            $exportData['filename'],
-            $exportData['include_relations'],
-            null // No email needed for direct download
-        );
+        try {
+            // Execute the export job synchronously
+            $job = new ExportActivitiesJob(
+                $exportData['activity_ids'],
+                $exportData['filename'],
+                $exportData['include_relations'],
+                null // No email needed for direct download
+            );
 
-        // Run the job synchronously
-        $job->handle();
+            // Run the job synchronously
+            $job->handle();
+        } catch (\Exception $e) {
+            \Log::error('Export Activities Failed', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+                'filename' => $exportData['filename'],
+                'activity_count' => count($exportData['activity_ids'])
+            ]);
+
+            return response()->json([
+                'error' => 'Export failed',
+                'message' => $e->getMessage(),
+                'filename' => $exportData['filename']
+            ], 500);
+        }
 
         // Check if file was created
         $filePath = public_path("exports/{$exportData['filename']}");
