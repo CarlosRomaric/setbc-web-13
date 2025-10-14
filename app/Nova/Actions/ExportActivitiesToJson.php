@@ -78,22 +78,25 @@ class ExportActivitiesToJson extends Action
         // Check if using SQL Server
         $isSqlServer = \DB::connection()->getDriverName() === 'sqlsrv';
 
-        // CRITICAL: For SQL Server, redirect to external controller to escape Nova's Transaction::run()
-        // Nova 3.x wraps ALL synchronous actions in DB::beginTransaction() which conflicts with open cursors
-        if ($isSqlServer && $totalRecords > 50) {
-            // Store export request in cache for processing outside Nova's transaction
-            $exportKey = 'export_request_' . uniqid();
-            \Cache::put($exportKey, [
-                'activity_ids' => $activityIds,
-                'filename' => $filename,
-                'include_relations' => $includeRelations,
-                'user_email' => auth()->user()->email ?? null,
-            ], now()->addMinutes(30));
+        // CRITICAL: For SQL Server, ALWAYS queue to escape Nova's Transaction::run()
+        // Nova 3.x wraps ALL synchronous actions in DB::beginTransaction() at line nova/src/Actions/DispatchAction.php:41
+        // Combined with cursor()->chunks() this creates "New transaction is not allowed" on SQL Server
+        //
+        // There is NO WAY around this in Nova 3.x - the transaction starts BEFORE our code runs
+        // The ONLY solution is to queue the job so it runs outside Nova's transaction context
+        if ($isSqlServer && $totalRecords > 10) {
+            dispatch(new \App\Jobs\ExportActivitiesJob(
+                $activityIds,
+                $filename,
+                $includeRelations,
+                auth()->user()->email ?? null
+            ));
 
-            $exportUrl = route('export.activities.process', ['key' => $exportKey]);
-
-            // Open in new tab - this bypasses Nova's transaction wrapping completely
-            return Action::openInNewTab($exportUrl);
+            return Action::message(
+                "Export queued! {$totalRecords} activities will be exported in the background. " .
+                "You will receive an email with the download link at " . (auth()->user()->email ?? 'your email') . " when complete. " .
+                "The file will also be available at /public/exports/{$filename}"
+            );
         }
 
         // For large datasets or user-requested queue, use async queue
