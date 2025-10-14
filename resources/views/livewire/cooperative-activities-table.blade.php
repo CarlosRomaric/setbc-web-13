@@ -219,16 +219,20 @@ function exportActivities() {
     exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
     exportBtn.disabled = true;
 
-    fetch('/admin/cooperative/{{ $agribusinessId }}/monitoring-activities/export', {
-        method: 'POST',
+    // Build query parameters
+    const params = new URLSearchParams();
+    Object.keys(filters).forEach(key => {
+        if (filters[key]) {
+            params.append(key, filters[key]);
+        }
+    });
+    params.append('include_relations', 'basic');
+
+    fetch(`/admin/cooperative/{{ $agribusinessId }}/monitoring-activities/export?${params.toString()}`, {
+        method: 'GET',
         headers: {
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf_token"]').content
-        },
-        body: JSON.stringify({
-            ...filters,
-            include_relations: 'basic'
-        })
+            'Accept': 'application/json'
+        }
     })
     .then(async response => {
         if (response.ok) {
