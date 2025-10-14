@@ -27,18 +27,24 @@ class ExportActivitiesController extends Controller
             ], 400);
         }
 
-        // Retrieve export data from cache
-        $exportData = Cache::get($exportKey);
+        // Retrieve export data from file cache (to avoid Redis transaction issues)
+        $exportData = Cache::store('file')->get($exportKey);
 
         if (!$exportData) {
-            return response()->json([
-                'error' => 'Export request not found or expired',
-                'key' => $exportKey,
-                'cache_keys' => Cache::get('export_debug_keys', [])
-            ], 404);
+            // Try default cache as fallback
+            $exportData = Cache::get($exportKey);
+
+            if (!$exportData) {
+                return response()->json([
+                    'error' => 'Export request not found or expired',
+                    'key' => $exportKey,
+                    'message' => 'The export request may have expired. Please try again.'
+                ], 404);
+            }
         }
 
         // Clear the cache key
+        Cache::store('file')->forget($exportKey);
         Cache::forget($exportKey);
 
         try {
