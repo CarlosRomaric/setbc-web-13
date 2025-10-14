@@ -418,6 +418,7 @@
             Route::get('/authentification-logs', [AuthentificationLogController::class, 'index'])->name('logs.authentification');
 
             // Export activities route - outside Nova's transaction context
-            Route::get('/export-activities', [ExportActivitiesController::class, 'process'])->name('export.activities.process');
+            // Using unique path to avoid conflicts with Nova routes
+            Route::get('/monitoring-activities-export', [ExportActivitiesController::class, 'process'])->name('export.activities.process');
         });
     });
