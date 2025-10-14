@@ -201,7 +201,7 @@ class MobileStatisticsController extends Controller
         $preRegisteredQuery = DB::table('purchases')
             ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate])
-            ->where('farmers.kyc', '=', '-2');
+            ->where('farmers.kyc', '=', -2);
 
         if ($delegationId) {
             $preRegisteredQuery->join('users', 'purchases.user_id', '=', 'users.id')
@@ -209,14 +209,14 @@ class MobileStatisticsController extends Controller
                   ->where('agribusinesses.delegation_id', $delegationId);
         }
 
-        $preRegistered = $preRegisteredQuery->distinct()->count('farmers.id');
+        $preRegistered = $preRegisteredQuery->select(DB::raw('COUNT(DISTINCT farmers.id) as count'))->value('count') ?? 0;
 
         // Get breakdown by KYC status - Registered (kyc <> -2 or kyc is null)
         $registeredQuery = DB::table('purchases')
             ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate])
             ->where(function($q) {
-                $q->where('farmers.kyc', '<>', '-2')
+                $q->where('farmers.kyc', '<>', -2)
                   ->orWhereNull('farmers.kyc');
             });
 
@@ -226,7 +226,7 @@ class MobileStatisticsController extends Controller
                   ->where('agribusinesses.delegation_id', $delegationId);
         }
 
-        $registered = $registeredQuery->distinct()->count('farmers.id');
+        $registered = $registeredQuery->select(DB::raw('COUNT(DISTINCT farmers.id) as count'))->value('count') ?? 0;
 
         return [
             'unique_transacted' => $uniqueFarmers,
