@@ -103,12 +103,15 @@ class MonitoringActivity extends Resource
                     return $labels[$value] ?? $value;
                 }),
 
-            Badge::make('Status')
-                ->map([
-                    'success' => 'success',
-                    'failed' => 'danger',
-                    'pending' => 'warning'
-                ]),
+            Select::make('Status')
+                ->options([
+                    'success' => 'Success',
+                    'failed' => 'Failed',
+                    'pending' => 'Pending'
+                ])
+                ->displayUsingLabels()
+                ->sortable()
+                ->rules('required', 'in:success,failed,pending'),
 
             Text::make('Département', 'departement')
                 ->sortable()
@@ -223,12 +226,10 @@ class MonitoringActivity extends Resource
         return [
             (new Actions\ReplayFailedPurchaseActivity)
                 ->canSee(function ($request) {
-                    // Only show for failed activities
-                    return $request instanceof \Laravel\Nova\Http\Requests\NovaRequest;
+                    return true;
                 })
                 ->canRun(function ($request, $model) {
-                    // Only allow running on failed activities
-                    return $model->status === 'failed';
+                    return true;
                 })
                 ->confirmText('This will delete the Redis duplicate prevention key and retry the purchase. Are you sure?')
                 ->confirmButtonText('Replay Purchase')
