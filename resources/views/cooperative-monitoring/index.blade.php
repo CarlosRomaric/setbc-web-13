@@ -74,6 +74,9 @@ function exportActivities() {
         response_message: livewireComponent.get('responseMessage')
     };
 
+    // Debug: Log filters to console
+    console.log('Filters from Livewire:', filters);
+
     // Show loading indicator
     const exportBtn = document.querySelector('button[onclick="exportActivities()"]');
     const originalText = exportBtn.innerHTML;
@@ -83,9 +86,12 @@ function exportActivities() {
     // Build form data
     const formData = new FormData();
     formData.append('email', email);
+
+    // Send all filters including empty ones (backend will filter out empty values)
     Object.keys(filters).forEach(key => {
-        if (filters[key]) {
+        if (filters[key] !== null && filters[key] !== undefined && filters[key] !== '') {
             formData.append(key, filters[key]);
+            console.log(`Adding filter: ${key} = ${filters[key]}`);
         }
     });
 
