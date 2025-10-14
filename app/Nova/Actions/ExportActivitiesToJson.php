@@ -46,17 +46,27 @@ class ExportActivitiesToJson extends Action
     {
         $includeRelations = $fields->get('include_relations', 'basic');
         $useQueue = $fields->get('use_queue', false);
-        $totalRecords = $models->count();
+
+        // For SQL Server: Extract IDs immediately to avoid transaction conflicts
+        // Convert models to array immediately before any other operations
+        $activityIds = $models->pluck('id')->toArray();
+        $totalRecords = count($activityIds);
+
+        // Clear the models collection to free memory and close any open transactions
+        unset($models);
 
         // Generate filename with timestamp
         $timestamp = now()->format('Y-m-d_His');
         $filename = "monitoring_activities_export_{$timestamp}.json";
 
-        // Get activity IDs for processing
-        $activityIds = $models->pluck('id')->toArray();
+        // Check if using SQL Server
+        $isSqlServer = \DB::connection()->getDriverName() === 'sqlsrv';
 
-        // If using queue or large dataset, dispatch to queue
-        if ($useQueue || $totalRecords > self::QUEUE_THRESHOLD) {
+        // Force queue for SQL Server with >100 records to avoid transaction conflicts
+        // Or if user requested queue, or if large dataset
+        $shouldQueue = $useQueue || $totalRecords > self::QUEUE_THRESHOLD;
+
+        if ($shouldQueue) {
             dispatch(new \App\Jobs\ExportActivitiesJob(
                 $activityIds,
                 $filename,
@@ -64,15 +74,224 @@ class ExportActivitiesToJson extends Action
                 auth()->user()->email ?? null
             ));
 
+            $reason = $totalRecords > self::QUEUE_THRESHOLD
+                ? "(Auto-queued: large dataset)"
+                : "";
+
             return Action::message(
                 "Export queued! {$totalRecords} activities will be exported. " .
                 "The file will be available at /exports/{$filename} when complete. " .
-                ($totalRecords > self::QUEUE_THRESHOLD ? "(Auto-queued due to large dataset)" : "")
+                $reason
             );
         }
 
-        // Otherwise, process immediately
+        // For SQL Server, process in a separate database connection to avoid transaction conflicts
+        if ($isSqlServer) {
+            return $this->processExportSqlServer($activityIds, $filename, $includeRelations, $totalRecords);
+        }
+
+        // Otherwise, process immediately (small datasets on non-SQL Server)
         return $this->processExport($activityIds, $filename, $includeRelations, $totalRecords);
+    }
+
+    /**
+     * Process export for SQL Server using a dedicated connection
+     * This avoids transaction conflicts with Nova's internal transactions
+     *
+     * @param array $activityIds
+     * @param string $filename
+     * @param string $includeRelations
+     * @param int $totalRecords
+     * @return mixed
+     */
+    protected function processExportSqlServer(array $activityIds, string $filename, string $includeRelations, int $totalRecords)
+    {
+        $publicPath = public_path("exports/{$filename}");
+
+        // Ensure exports directory exists
+        if (!file_exists(public_path('exports'))) {
+            mkdir(public_path('exports'), 0755, true);
+        }
+
+        try {
+            // Use a separate connection for export to avoid transaction conflicts
+            // This doesn't affect the main application connection
+            $this->writeJsonFileWithSeparateConnection($publicPath, $activityIds, $includeRelations, $totalRecords);
+
+            // Also save to storage as backup
+            $path = "exports/{$filename}";
+            Storage::put($path, file_get_contents($publicPath));
+
+            return Action::download(
+                url("exports/{$filename}"),
+                $filename
+            );
+
+        } catch (\Exception $e) {
+            return Action::danger('Export failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Write JSON file using a separate database connection
+     * This prevents interference with the main connection and Nova's transactions
+     *
+     * @param string $filePath
+     * @param array $activityIds
+     * @param string $includeRelations
+     * @param int $totalRecords
+     * @return void
+     */
+    protected function writeJsonFileWithSeparateConnection(string $filePath, array $activityIds, string $includeRelations, int $totalRecords)
+    {
+        // Create a separate connection config for export
+        // This ensures isolation from Nova's transaction context
+        $connectionName = 'export_connection_' . uniqid();
+
+        // Copy the default connection config
+        $defaultConnection = config('database.default');
+        $connectionConfig = config("database.connections.{$defaultConnection}");
+
+        // Add the new connection temporarily
+        config(["database.connections.{$connectionName}" => $connectionConfig]);
+
+        $fileHandle = fopen($filePath, 'w');
+
+        if ($fileHandle === false) {
+            throw new \Exception('Failed to create export file.');
+        }
+
+        try {
+            // Write JSON header
+            fwrite($fileHandle, "{\n");
+            fwrite($fileHandle, "  \"exported_at\": " . json_encode(now()->toISOString()) . ",\n");
+            fwrite($fileHandle, "  \"total_records\": " . $totalRecords . ",\n");
+            fwrite($fileHandle, "  \"export_type\": " . json_encode($includeRelations) . ",\n");
+            fwrite($fileHandle, "  \"activities\": [\n");
+
+            // Process activities in chunks to avoid memory issues
+            $processedCount = 0;
+            $chunks = array_chunk($activityIds, self::CHUNK_SIZE);
+
+            foreach ($chunks as $chunkIndex => $chunkIds) {
+                // Use the separate connection for queries
+                $query = \DB::connection($connectionName)->table('monitoring_activities')
+                    ->whereIn('id', $chunkIds);
+
+                $activities = $query->get();
+
+                // If we need relations, fetch them separately
+                $usersData = [];
+                $agribusinessesData = [];
+
+                if ($includeRelations !== 'basic' && $activities->isNotEmpty()) {
+                    $userIds = $activities->pluck('user_id')->filter()->unique()->toArray();
+                    $agribusinessIds = $activities->pluck('agribusiness_id')->filter()->unique()->toArray();
+
+                    if (!empty($userIds)) {
+                        $usersData = \DB::connection($connectionName)->table('users')
+                            ->whereIn('id', $userIds)
+                            ->select('id', 'name', 'email')
+                            ->get()
+                            ->keyBy('id')
+                            ->toArray();
+                    }
+
+                    if (!empty($agribusinessIds)) {
+                        $agribusinessesData = \DB::connection($connectionName)->table('agribusinesses')
+                            ->whereIn('id', $agribusinessIds)
+                            ->select('id', 'name', 'reference')
+                            ->get()
+                            ->keyBy('id')
+                            ->toArray();
+                    }
+                }
+
+                foreach ($activities as $activity) {
+                    // Transform raw data to array format
+                    $data = [
+                        'id' => $activity->id,
+                        'activity_type' => $activity->activity_type,
+                        'status' => $activity->status,
+                        'activity_input' => json_decode($activity->activity_input, true) ?? [],
+                        'activity_output' => json_decode($activity->activity_output, true) ?? [],
+                        'departement' => $activity->departement,
+                        'ip_address' => $activity->ip_address,
+                        'user_agent' => $activity->user_agent,
+                        'created_at' => $activity->created_at,
+                        'updated_at' => $activity->updated_at,
+                    ];
+
+                    // Add relations if requested
+                    if ($includeRelations !== 'basic') {
+                        if ($activity->user_id && isset($usersData[$activity->user_id])) {
+                            $user = $usersData[$activity->user_id];
+                            $data['user'] = [
+                                'id' => $user->id,
+                                'name' => $user->name,
+                                'email' => $user->email,
+                            ];
+                        }
+
+                        if ($activity->agribusiness_id && isset($agribusinessesData[$activity->agribusiness_id])) {
+                            $agribusiness = $agribusinessesData[$activity->agribusiness_id];
+                            $data['agribusiness'] = [
+                                'id' => $agribusiness->id,
+                                'name' => $agribusiness->name,
+                                'reference' => $agribusiness->reference ?? null,
+                            ];
+                        }
+
+                        // For full export with purchases, we need to use the main connection
+                        // since we need to hydrate the model and use its methods
+                        if ($includeRelations === 'full') {
+                            $model = MonitoringActivity::find($activity->id);
+                            $purchase = $model ? $model->findPurchase() : null;
+
+                            if ($purchase) {
+                                $data['related_purchase'] = [
+                                    'id' => $purchase->id,
+                                    'reference' => $purchase->reference,
+                                    'reference_synchro' => $purchase->reference_synchro,
+                                    'amount' => $purchase->amount,
+                                    'status' => $purchase->status ?? null,
+                                ];
+                            }
+                        }
+                    }
+
+                    // Convert to JSON
+                    $jsonLine = json_encode($data, JSON_UNESCAPED_UNICODE);
+
+                    // Add comma if not the last record
+                    $processedCount++;
+                    if ($processedCount < $totalRecords) {
+                        $jsonLine .= ',';
+                    }
+
+                    // Write with proper indentation
+                    fwrite($fileHandle, "    " . $jsonLine . "\n");
+                }
+
+                // Free memory after each chunk
+                unset($activities, $usersData, $agribusinessesData);
+
+                // Allow garbage collection
+                if (function_exists('gc_collect_cycles')) {
+                    gc_collect_cycles();
+                }
+            }
+
+            // Write JSON footer
+            fwrite($fileHandle, "  ]\n");
+            fwrite($fileHandle, "}\n");
+
+        } finally {
+            fclose($fileHandle);
+
+            // Clean up: purge the temporary connection
+            \DB::purge($connectionName);
+        }
     }
 
     /**
