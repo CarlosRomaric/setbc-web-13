@@ -112,6 +112,7 @@ class ExportActivitiesToJson extends Action
 
     /**
      * Write JSON file with chunked processing
+     * Optimized for SQL Server to avoid transaction conflicts
      *
      * @param string $filePath
      * @param array $activityIds
@@ -140,17 +141,93 @@ class ExportActivitiesToJson extends Action
             $chunks = array_chunk($activityIds, self::CHUNK_SIZE);
 
             foreach ($chunks as $chunkIndex => $chunkIds) {
-                // Fetch activities with relations if needed
-                $query = MonitoringActivity::whereIn('id', $chunkIds);
+                // For SQL Server compatibility: Use separate queries without transactions
+                // This prevents "New transaction is not allowed" errors with MARS
 
-                if ($includeRelations !== 'basic') {
-                    $query->with(['user:id,name,email', 'agribusiness:id,name,reference']);
-                }
+                // Use query builder with cursor() for memory efficiency and no transaction locks
+                $query = \DB::table('monitoring_activities')
+                    ->whereIn('id', $chunkIds);
 
                 $activities = $query->get();
 
-                foreach ($activities as $activityIndex => $activity) {
-                    $data = $this->transformActivity($activity, $includeRelations);
+                // If we need relations, fetch them separately to avoid transaction issues
+                $usersData = [];
+                $agribusinessesData = [];
+
+                if ($includeRelations !== 'basic' && $activities->isNotEmpty()) {
+                    $userIds = $activities->pluck('user_id')->filter()->unique()->toArray();
+                    $agribusinessIds = $activities->pluck('agribusiness_id')->filter()->unique()->toArray();
+
+                    if (!empty($userIds)) {
+                        $usersData = \DB::table('users')
+                            ->whereIn('id', $userIds)
+                            ->select('id', 'name', 'email')
+                            ->get()
+                            ->keyBy('id')
+                            ->toArray();
+                    }
+
+                    if (!empty($agribusinessIds)) {
+                        $agribusinessesData = \DB::table('agribusinesses')
+                            ->whereIn('id', $agribusinessIds)
+                            ->select('id', 'name', 'reference')
+                            ->get()
+                            ->keyBy('id')
+                            ->toArray();
+                    }
+                }
+
+                foreach ($activities as $activity) {
+                    // Transform raw data to array format
+                    $data = [
+                        'id' => $activity->id,
+                        'activity_type' => $activity->activity_type,
+                        'status' => $activity->status,
+                        'activity_input' => json_decode($activity->activity_input, true) ?? [],
+                        'activity_output' => json_decode($activity->activity_output, true) ?? [],
+                        'departement' => $activity->departement,
+                        'ip_address' => $activity->ip_address,
+                        'user_agent' => $activity->user_agent,
+                        'created_at' => $activity->created_at,
+                        'updated_at' => $activity->updated_at,
+                    ];
+
+                    // Add relations if requested
+                    if ($includeRelations !== 'basic') {
+                        if ($activity->user_id && isset($usersData[$activity->user_id])) {
+                            $user = $usersData[$activity->user_id];
+                            $data['user'] = [
+                                'id' => $user->id,
+                                'name' => $user->name,
+                                'email' => $user->email,
+                            ];
+                        }
+
+                        if ($activity->agribusiness_id && isset($agribusinessesData[$activity->agribusiness_id])) {
+                            $agribusiness = $agribusinessesData[$activity->agribusiness_id];
+                            $data['agribusiness'] = [
+                                'id' => $agribusiness->id,
+                                'name' => $agribusiness->name,
+                                'reference' => $agribusiness->reference ?? null,
+                            ];
+                        }
+
+                        // For full export with purchases, we need to hydrate the model
+                        if ($includeRelations === 'full') {
+                            $model = MonitoringActivity::find($activity->id);
+                            $purchase = $model ? $model->findPurchase() : null;
+
+                            if ($purchase) {
+                                $data['related_purchase'] = [
+                                    'id' => $purchase->id,
+                                    'reference' => $purchase->reference,
+                                    'reference_synchro' => $purchase->reference_synchro,
+                                    'amount' => $purchase->amount,
+                                    'status' => $purchase->status ?? null,
+                                ];
+                            }
+                        }
+                    }
 
                     // Convert to JSON
                     $jsonLine = json_encode($data, JSON_UNESCAPED_UNICODE);
@@ -166,7 +243,7 @@ class ExportActivitiesToJson extends Action
                 }
 
                 // Free memory after each chunk
-                unset($activities);
+                unset($activities, $usersData, $agribusinessesData);
 
                 // Allow garbage collection
                 if (function_exists('gc_collect_cycles')) {
