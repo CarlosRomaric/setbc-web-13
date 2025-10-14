@@ -19,7 +19,8 @@ class ExportMonitoringActivitiesCommand extends Command
                             {--ids=* : Activity IDs to export}
                             {--relations=basic : Include relations (basic|with_relations|full)}
                             {--email= : Email address to send the export to}
-                            {--filename= : Custom filename for the export}';
+                            {--filename= : Custom filename for the export}
+                            {--temp-file= : Path to temporary file containing export parameters}';
 
     /**
      * The console command description.
@@ -40,10 +41,30 @@ class ExportMonitoringActivitiesCommand extends Command
      */
     public function handle()
     {
-        $activityIds = $this->option('ids');
-        $includeRelations = $this->option('relations') ?? 'basic';
-        $userEmail = $this->option('email');
-        $filename = $this->option('filename') ?? 'monitoring_activities_export_' . now()->format('Y-m-d_His') . '.json';
+        // Check if using temp file (for large exports from Nova)
+        $tempFile = $this->option('temp-file');
+
+        if ($tempFile && file_exists($tempFile)) {
+            // Load from temp file
+            $data = json_decode(file_get_contents($tempFile), true);
+            @unlink($tempFile); // Clean up temp file
+
+            if (!$data) {
+                $this->error('Failed to parse temp file: ' . $tempFile);
+                return 1;
+            }
+
+            $activityIds = $data['activity_ids'];
+            $includeRelations = $data['include_relations'] ?? 'basic';
+            $userEmail = $data['user_email'] ?? null;
+            $filename = $data['filename'] ?? 'monitoring_activities_export_' . now()->format('Y-m-d_His') . '.json';
+        } else {
+            // Use command line arguments
+            $activityIds = $this->option('ids');
+            $includeRelations = $this->option('relations') ?? 'basic';
+            $userEmail = $this->option('email');
+            $filename = $this->option('filename') ?? 'monitoring_activities_export_' . now()->format('Y-m-d_His') . '.json';
+        }
 
         if (empty($activityIds)) {
             $this->error('No activity IDs provided');

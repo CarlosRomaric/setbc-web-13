@@ -80,26 +80,30 @@ class ExportActivitiesToJson extends Action
 
         // CRITICAL: For SQL Server, run export via Artisan command to escape Nova's Transaction::run()
         // Nova 3.x wraps ALL synchronous actions in DB::beginTransaction() at line nova/src/Actions/DispatchAction.php:41
-        // Running an Artisan command completely exits the transaction context
+        // We CANNOT use Cache (might use DB), so write directly to a temp file
         if ($isSqlServer && $totalRecords > 10) {
-            // Run command in background using exec
-            $userEmail = auth()->user()->email ?? null;
+            // Write IDs to a temporary file to avoid command line length limit AND avoid database
+            $tempFile = storage_path('app/export_temp_' . uniqid() . '.json');
+            file_put_contents($tempFile, json_encode([
+                'activity_ids' => $activityIds,
+                'include_relations' => $includeRelations,
+                'user_email' => auth()->user()->email ?? null,
+                'filename' => $filename,
+            ]));
 
+            // Run command in background using exec
             $command = sprintf(
-                'php %s monitoring:export-activities %s --relations=%s %s --filename=%s > /dev/null 2>&1 &',
+                'php %s monitoring:export-activities --temp-file=%s > /dev/null 2>&1 &',
                 base_path('artisan'),
-                '--ids=' . implode(' --ids=', $activityIds),
-                escapeshellarg($includeRelations),
-                $userEmail ? '--email=' . escapeshellarg($userEmail) : '',
-                escapeshellarg($filename)
+                escapeshellarg($tempFile)
             );
 
             exec($command);
 
             return Action::message(
                 "Export started! {$totalRecords} activities will be exported in the background. " .
-                ($userEmail
-                    ? "You will receive an email with the download link at {$userEmail} when complete."
+                (auth()->user()->email
+                    ? "You will receive an email with the download link at " . auth()->user()->email . " when complete."
                     : "The file will be available at /public/exports/{$filename} when complete.")
             );
         }
