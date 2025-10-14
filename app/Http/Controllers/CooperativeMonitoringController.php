@@ -30,7 +30,7 @@ class CooperativeMonitoringController extends Controller
     }
 
     /**
-     * Export monitoring activities for a cooperative
+     * Export monitoring activities for a cooperative (async via email)
      *
      * @param Request $request
      * @param int $agribusinessId
@@ -42,6 +42,11 @@ class CooperativeMonitoringController extends Controller
         if (!$request->user()->hasRole('DEVELOPER')) {
             abort(403, 'Access denied. DEVELOPER role required.');
         }
+
+        // Validate email
+        $request->validate([
+            'email' => 'required|email',
+        ]);
 
         $agribusiness = Agribusiness::findOrFail($agribusinessId);
 
@@ -64,67 +69,20 @@ class CooperativeMonitoringController extends Controller
             'response_message',
         ]);
 
-        // Get all activities for this cooperative with filters
-        $query = MonitoringActivity::whereHas('user', function ($q) use ($agribusinessId) {
-            $q->where('agribusiness_id', $agribusinessId);
-        })->with(['user:id,firstname,lastname,email']);
+        // Add limit to filters
+        $filters['limit'] = min($request->input('limit', 50000), 50000);
 
-        // Apply filters
-        $this->applyFilters($query, $filters);
+        // Dispatch job to process export in background
+        \App\Jobs\ExportCooperativeActivitiesJob::dispatch(
+            $agribusinessId,
+            $filters,
+            $request->input('email'),
+            $request->user()->email
+        );
 
-        // Get count first for better performance
-        $totalCount = $query->count();
-
-        if ($totalCount === 0) {
-            return response()->json(['error' => 'No activities found with the selected filters'], 404);
-        }
-
-        // Limit export to prevent memory issues (max 10,000 records)
-        $limit = min($request->input('limit', 10000), 10000);
-        $activities = $query->orderBy('created_at', 'desc')->limit($limit)->get();
-
-        // Generate filename
-        $timestamp = now()->format('Y-m-d_His');
-        $filename = "cooperative_{$agribusiness->reference}_activities_{$timestamp}.json";
-
-        // Prepare export data
-        $exportData = [
-            'cooperative' => [
-                'id' => $agribusiness->id,
-                'name' => $agribusiness->name,
-                'reference' => $agribusiness->reference,
-            ],
-            'export_info' => [
-                'exported_at' => now()->toISOString(),
-                'exported_by' => $request->user()->email,
-                'total_matching_records' => $totalCount,
-                'exported_records' => $activities->count(),
-                'limit_applied' => $activities->count() < $totalCount,
-                'filters' => array_filter($filters), // Remove empty filters
-            ],
-            'activities' => $activities->map(function ($activity) {
-                return [
-                    'id' => $activity->id,
-                    'activity_type' => $activity->activity_type,
-                    'status' => $activity->status,
-                    'departement' => $activity->departement,
-                    'user' => $activity->user ? [
-                        'id' => $activity->user->id,
-                        'name' => $activity->user->name,
-                        'email' => $activity->user->email,
-                    ] : null,
-                    'activity_input' => $activity->activity_input,
-                    'activity_output' => $activity->activity_output,
-                    'created_at' => $activity->created_at->toISOString(),
-                    'updated_at' => $activity->updated_at->toISOString(),
-                ];
-            }),
-        ];
-
-        // Return JSON file as download
-        return response()->json($exportData, 200, [
-            'Content-Type' => 'application/json',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+        return response()->json([
+            'success' => true,
+            'message' => 'Export en cours de traitement. Vous recevrez un email à ' . $request->input('email') . ' avec le lien de téléchargement une fois terminé.',
         ]);
     }
 

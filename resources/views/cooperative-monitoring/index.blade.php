@@ -39,7 +39,18 @@
 @push('scripts')
 <script>
 function exportActivities() {
-    if (!confirm('Export filtered activities as JSON file?')) {
+    // Prompt for email address
+    const userEmail = '{{ auth()->user()->email ?? "" }}';
+    const email = prompt('Entrez l\'adresse email pour recevoir le fichier d\'export:', userEmail);
+
+    if (!email) {
+        return; // User cancelled
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+        alert('Adresse email invalide. Veuillez réessayer.');
         return;
     }
 
@@ -66,62 +77,45 @@ function exportActivities() {
     // Show loading indicator
     const exportBtn = document.querySelector('button[onclick="exportActivities()"]');
     const originalText = exportBtn.innerHTML;
-    exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+    exportBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> En cours...';
     exportBtn.disabled = true;
 
-    // Build query parameters
-    const params = new URLSearchParams();
+    // Build form data
+    const formData = new FormData();
+    formData.append('email', email);
     Object.keys(filters).forEach(key => {
         if (filters[key]) {
-            params.append(key, filters[key]);
+            formData.append(key, filters[key]);
         }
     });
-    params.append('include_relations', 'basic');
 
-    fetch(`/admin/cooperative/{{ $agribusiness->id }}/monitoring-activities/export?${params.toString()}`, {
-        method: 'GET',
+    // Get CSRF token
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+    fetch(`/admin/cooperative/{{ $agribusiness->id }}/monitoring-activities/export`, {
+        method: 'POST',
         headers: {
             'Accept': 'application/json',
-            'X-Requested-With': 'XMLHttpRequest'
-        }
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': csrfToken
+        },
+        body: formData
     })
     .then(async response => {
+        const data = await response.json();
+
         if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
+            throw new Error(data.message || `HTTP error! status: ${response.status}`);
         }
 
-        // Get filename from Content-Disposition header or use default
-        const contentDisposition = response.headers.get('Content-Disposition');
-        let filename = 'activities_export.json';
-        if (contentDisposition && contentDisposition.includes('filename=')) {
-            const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-            if (filenameMatch && filenameMatch[1]) {
-                filename = filenameMatch[1].replace(/['"]/g, '');
-            }
-        }
-
-        // Get the response as blob for better memory handling
-        const blob = await response.blob();
-
-        // Create download link
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-
-        // Cleanup
-        setTimeout(() => {
-            window.URL.revokeObjectURL(url);
-            document.body.removeChild(a);
-        }, 100);
-
-        alert('Export completed! File downloaded successfully.');
+        return data;
+    })
+    .then(data => {
+        alert(data.message || 'Export lancé avec succès! Vous recevrez un email une fois terminé.');
     })
     .catch(error => {
         console.error('Export error:', error);
-        alert('Export failed: ' + error.message);
+        alert('Échec de l\'export: ' + error.message);
     })
     .finally(() => {
         // Restore button
