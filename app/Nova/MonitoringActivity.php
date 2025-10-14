@@ -201,6 +201,7 @@ class MonitoringActivity extends Resource
             new Filters\ActivityDeviceSerialFilter,
             new Filters\ActivityAmountPushFilter,
             new Filters\ActivityAmountPushValueFilter,
+            new Filters\ActivityResponseMessageFilter,
         ];
     }
 
