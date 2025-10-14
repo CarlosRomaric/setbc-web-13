@@ -64,19 +64,17 @@ class CooperativeMonitoringController extends Controller
             'response_message',
         ]);
 
-        $includeRelations = $request->input('include_relations', 'basic');
-
         // Get all activities for this cooperative with filters
         $query = MonitoringActivity::whereHas('user', function ($q) use ($agribusinessId) {
             $q->where('agribusiness_id', $agribusinessId);
-        });
+        })->with(['user:id,firstname,lastname,email']);
 
         // Apply filters
         $this->applyFilters($query, $filters);
 
-        $activityIds = $query->pluck('id')->toArray();
+        $activities = $query->orderBy('created_at', 'desc')->get();
 
-        if (empty($activityIds)) {
+        if ($activities->isEmpty()) {
             return response()->json(['error' => 'No activities found with the selected filters'], 404);
         }
 
@@ -84,29 +82,42 @@ class CooperativeMonitoringController extends Controller
         $timestamp = now()->format('Y-m-d_His');
         $filename = "cooperative_{$agribusiness->reference}_activities_{$timestamp}.json";
 
-        // Write IDs to temp file
-        $tempFile = storage_path('app/export_temp_' . uniqid() . '.json');
-        file_put_contents($tempFile, json_encode([
-            'activity_ids' => $activityIds,
-            'include_relations' => $includeRelations,
-            'user_email' => $request->user()->email,
-            'filename' => $filename,
-        ]));
+        // Prepare export data
+        $exportData = [
+            'cooperative' => [
+                'id' => $agribusiness->id,
+                'name' => $agribusiness->name,
+                'reference' => $agribusiness->reference,
+            ],
+            'export_info' => [
+                'exported_at' => now()->toISOString(),
+                'exported_by' => $request->user()->email,
+                'total_records' => $activities->count(),
+                'filters' => array_filter($filters), // Remove empty filters
+            ],
+            'activities' => $activities->map(function ($activity) {
+                return [
+                    'id' => $activity->id,
+                    'activity_type' => $activity->activity_type,
+                    'status' => $activity->status,
+                    'departement' => $activity->departement,
+                    'user' => $activity->user ? [
+                        'id' => $activity->user->id,
+                        'name' => $activity->user->name,
+                        'email' => $activity->user->email,
+                    ] : null,
+                    'activity_input' => $activity->activity_input,
+                    'activity_output' => $activity->activity_output,
+                    'created_at' => $activity->created_at->toISOString(),
+                    'updated_at' => $activity->updated_at->toISOString(),
+                ];
+            }),
+        ];
 
-        // Run command in background
-        $command = sprintf(
-            'php %s monitoring:export-activities --temp-file=%s > /dev/null 2>&1 &',
-            base_path('artisan'),
-            escapeshellarg($tempFile)
-        );
-
-        exec($command);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Export started! You will receive an email with the download link when complete.',
-            'filename' => $filename,
-            'total_records' => count($activityIds),
+        // Return JSON file as download
+        return response()->json($exportData, 200, [
+            'Content-Type' => 'application/json',
+            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
         ]);
     }
 
