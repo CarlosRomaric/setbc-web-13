@@ -63,13 +63,21 @@ class ExportActivitiesToJson extends Action
         $includeRelations = $fields->get('include_relations', 'basic');
         $useQueue = $fields->get('use_queue', false);
 
-        // For SQL Server: Extract IDs immediately to avoid transaction conflicts
-        // Convert models to array immediately before any other operations
-        $activityIds = $models->pluck('id')->toArray();
-        $totalRecords = count($activityIds);
+        // CRITICAL: For SQL Server, we CANNOT call pluck() because we're inside Nova's cursor loop
+        // The $models collection is just ONE CHUNK - Nova will call this method multiple times
+        // We need to get ALL IDs from the REQUEST before any processing
 
-        // Clear the models collection to free memory and close any open transactions
-        unset($models);
+        // Get IDs from the original request instead of from models
+        $request = request();
+        $resourceIds = $request->input('resources');
+
+        if (empty($resourceIds)) {
+            return Action::danger('No resources selected');
+        }
+
+        // IDs are comma-separated in the request
+        $activityIds = is_array($resourceIds) ? $resourceIds : explode(',', $resourceIds);
+        $totalRecords = count($activityIds);
 
         // Generate filename with timestamp
         $timestamp = now()->format('Y-m-d_His');
