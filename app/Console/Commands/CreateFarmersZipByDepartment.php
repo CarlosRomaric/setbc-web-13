@@ -47,25 +47,60 @@ class CreateFarmersZipByDepartment extends Command
         $dr = Delegation::where('identifier', $departmentDr)->get()->first();
         $delegationName = $dr->delegation_name;
         
-        $allFarmers = [];
-        $chunkSize = 1000; // Process 1000 farmers at a time
+        // Create temporary JSON file
+        $tempJsonFile = storage_path("temp_farmers_{$delegationName}.json");
+        $file = fopen($tempJsonFile, 'w');
+        fwrite($file, '[');
+        
+        $isFirst = true;
+        $chunkSize = 500; // Smaller chunk size to reduce memory usage
         $totalProcessed = 0;
         
-        // Process farmers in chunks to avoid memory issues
+        // Process farmers in chunks and write directly to file
         Farmer::whereHas('departementRelation', function ($query) use ($departments) {
             $query->whereIn('name', $departments);
-        })->chunk($chunkSize, function ($farmers) use (&$allFarmers, &$totalProcessed) {
+        })->chunk($chunkSize, function ($farmers) use ($file, &$isFirst, &$totalProcessed) {
             foreach ($farmers as $farmer) {
-                $allFarmers[] = $farmer;
+                if (!$isFirst) {
+                    fwrite($file, ',');
+                }
+                // Convert to array to reduce memory footprint
+                fwrite($file, json_encode($farmer->toArray()));
+                $isFirst = false;
                 $totalProcessed++;
             }
             
             $this->info("Processed {$totalProcessed} farmers...");
+            
+            // Free memory after each chunk
+            unset($farmers);
         });
         
-        // Use the existing CreateZipFileFromQuery action to create the zip
-        (new CreateZipFileFromQuery())->run($allFarmers, $delegationName, "zip-files/farmers");
-        $this->info("Farmers of {$delegationName} zipped file was created successfully. Total farmers: {$totalProcessed}");
+        fwrite($file, ']');
+        fclose($file);
+        
+        // Create zip file directly from the JSON file without loading into memory
+        $zip = new \ZipArchive();
+        $zipFileName = "{$delegationName}.zip";
+        $zipFilePath = storage_path($zipFileName);
+        
+        if ($zip->open($zipFilePath, \ZipArchive::CREATE) === TRUE) {
+            // Add the JSON file to the zip
+            $zip->addFile($tempJsonFile, "{$delegationName}.json");
+            $zip->close();
+            
+            // Store in Laravel storage
+            \Illuminate\Support\Facades\Storage::put("zip-files/farmers/{$zipFileName}", file_get_contents($zipFilePath));
+            
+            // Clean up temporary files
+            unlink($tempJsonFile);
+            unlink($zipFilePath);
+            
+            $this->info("Farmers of {$delegationName} zipped file was created successfully. Total farmers: {$totalProcessed}");
+        } else {
+            $this->error("Failed to create zip file.");
+            unlink($tempJsonFile);
+        }
     }
 
 }
