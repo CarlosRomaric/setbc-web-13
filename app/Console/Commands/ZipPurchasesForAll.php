@@ -39,27 +39,43 @@ class ZipPurchasesForAll extends Command
      */
     public function handle()
     {
-        // Get all agribusinesses
-        $agribusinesses = Agribusiness::all();
-        
-            try {
-                foreach ($agribusinesses as $agribusiness) {
+        $this->info("Starting to process all cooperatives...");
 
-                    $this->info("Cooperative: ".$agribusiness->name .":");
-    
+        $processedCount = 0;
+        $errorCount = 0;
+
+        try {
+            // Process agribusinesses in chunks of 10 to avoid memory issues
+            Agribusiness::chunk(10, function ($agribusinesses) use (&$processedCount, &$errorCount) {
+                foreach ($agribusinesses as $agribusiness) {
+                    try {
+                        $this->info("Processing cooperative: {$agribusiness->name} ({$agribusiness->reference})");
+
                         Artisan::call('zip:items', [
                             '--coop' => $agribusiness->reference
                         ]);
-                    
-                    $this->info("Purchase Items of Cooperative ".$agribusiness->name ." has been zipped successfully.");
-        
+
+                        $processedCount++;
+                        $this->info("✓ Completed: {$agribusiness->name}");
+                    } catch (\Exception $e) {
+                        $errorCount++;
+                        $this->error("✗ Failed: {$agribusiness->name} - {$e->getMessage()}");
+                    }
                 }
-    
-                $this->info("The zip files for all cooperatives were created successfully.");
-    
-            } catch (\Exception $e) {
-                $this->error("Error: {$e->getMessage()}");
+            });
+
+            $this->info("\n" . str_repeat('=', 50));
+            $this->info("Summary:");
+            $this->info("- Processed: {$processedCount} cooperatives");
+            if ($errorCount > 0) {
+                $this->warn("- Failed: {$errorCount} cooperatives");
             }
-        return 0;
+            $this->info(str_repeat('=', 50));
+
+            return 0;
+        } catch (\Exception $e) {
+            $this->error("Critical error: {$e->getMessage()}");
+            return 1;
+        }
     }
 }
