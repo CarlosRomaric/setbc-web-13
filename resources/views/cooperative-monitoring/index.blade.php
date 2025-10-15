@@ -54,76 +54,64 @@ function exportActivities() {
         return;
     }
 
-    // Get the Livewire component instance
-    const livewireElement = document.querySelector('[wire\\:id]');
-    if (!livewireElement) {
-        alert('Erreur: Composant Livewire introuvable');
-        return;
-    }
+    // Get Livewire component using @this from the component root
+    let livewireComponent = null;
+    const livewireRoot = document.querySelector('[wire\\:id]');
 
-    const componentId = livewireElement.getAttribute('wire:id');
-    const livewireComponent = window.Livewire.find(componentId);
+    if (livewireRoot && livewireRoot.__livewire) {
+        // Livewire 2.x stores component in __livewire
+        livewireComponent = livewireRoot.__livewire;
+    }
 
     if (!livewireComponent) {
-        alert('Erreur: Instance Livewire introuvable');
+        alert('Erreur: Impossible de trouver le composant Livewire. Veuillez rafraîchir la page.');
         return;
     }
 
-    // Helper function to get Livewire property value
-    const getLivewireProperty = (propertyName) => {
-        try {
-            // Livewire 2.x stores data in different ways, try them all
-            let value = null;
-
-            // Try: component.data[property]
-            if (livewireComponent.data && livewireComponent.data.hasOwnProperty(propertyName)) {
-                value = livewireComponent.data[propertyName];
-            }
-            // Try: component[property] direct access
-            else if (livewireComponent.hasOwnProperty(propertyName)) {
-                value = livewireComponent[propertyName];
-            }
-            // Try: component.$wire[property]
-            else if (livewireComponent.$wire && livewireComponent.$wire.hasOwnProperty(propertyName)) {
-                value = livewireComponent.$wire[propertyName];
-            }
-
-            // Return empty string if null/undefined
-            return value || '';
-        } catch (e) {
-            console.error(`Error getting property ${propertyName}:`, e);
-            return '';
+    // Helper function to safely get property value
+    const getProp = (propName) => {
+        // Try different access patterns
+        if (livewireComponent.hasOwnProperty(propName)) {
+            return livewireComponent[propName] || '';
         }
+        if (livewireComponent.data && livewireComponent.data.hasOwnProperty(propName)) {
+            return livewireComponent.data[propName] || '';
+        }
+        // Try via $wire or get method
+        if (livewireComponent.get && typeof livewireComponent.get === 'function') {
+            try {
+                return livewireComponent.get(propName) || '';
+            } catch (e) {
+                console.warn(`Could not get ${propName}:`, e);
+            }
+        }
+        return '';
     };
 
-    // Access Livewire component data
+    // Read filter values from Livewire component
     const filters = {
-        activity_type: getLivewireProperty('activityType'),
-        status: getLivewireProperty('status'),
-        departement: getLivewireProperty('departement'),
-        date_from: getLivewireProperty('dateFrom'),
-        date_to: getLivewireProperty('dateTo'),
-        path: getLivewireProperty('path'),
-        sealed_number: getLivewireProperty('sealedNumber'),
-        method: getLivewireProperty('method'),
-        farmer_id: getLivewireProperty('farmerId'),
-        user_id: getLivewireProperty('userId'),
-        device_serial: getLivewireProperty('deviceSerial'),
-        response_message: getLivewireProperty('responseMessage'),
-        json_input_key: getLivewireProperty('jsonInputKey'),
-        json_input_value: getLivewireProperty('jsonInputValue'),
-        json_output_key: getLivewireProperty('jsonOutputKey'),
-        json_output_value: getLivewireProperty('jsonOutputValue')
+        activity_type: getProp('activityType'),
+        status: getProp('status'),
+        departement: getProp('departement'),
+        date_from: getProp('dateFrom'),
+        date_to: getProp('dateTo'),
+        path: getProp('path'),
+        sealed_number: getProp('sealedNumber'),
+        method: getProp('method'),
+        farmer_id: getProp('farmerId'),
+        user_id: getProp('userId'),
+        device_serial: getProp('deviceSerial'),
+        response_message: getProp('responseMessage'),
+        json_input_key: getProp('jsonInputKey'),
+        json_input_value: getProp('jsonInputValue'),
+        json_output_key: getProp('jsonOutputKey'),
+        json_output_value: getProp('jsonOutputValue')
     };
 
     // Debug: Log filters to console
-    console.log('Livewire Component ID:', componentId);
     console.log('Livewire Component:', livewireComponent);
-    console.log('Livewire Component Keys:', Object.keys(livewireComponent));
-    if (livewireComponent.data) {
-        console.log('Livewire Component Data:', livewireComponent.data);
-    }
-    console.log('Filters from Livewire:', filters);
+    console.log('Component properties:', Object.keys(livewireComponent));
+    console.log('Filters collected:', filters);
 
     // Show loading indicator
     const exportBtn = document.querySelector('button[onclick="exportActivities()"]');
