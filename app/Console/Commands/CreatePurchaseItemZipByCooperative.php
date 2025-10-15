@@ -43,30 +43,26 @@ class CreatePurchaseItemZipByCooperative extends Command
      */
     public function handle()
     {
-        $purchase_items = [];
-        $agribusiness = Agribusiness::where('reference',$this->option('coop'))->get()->first();
-        if(!is_null($agribusiness))
-        {
-            $agribusiness_id = $agribusiness->id;
-            $users = User::where('agribusiness_id',$agribusiness_id)->where('type','delegue')->get()->pluck('id');
-            $purchases = Purchase::whereIn('user_id',$users)->get()->pluck('id');
-            $purchaseItemWeights = PurchaseItem::
-            whereIn('purchase_id', $purchases)
-            ->get(['code','weight','purchase_id']);
+        $agribusiness = Agribusiness::where('reference', $this->option('coop'))->first();
 
-            
-            (new CreateZipFileFromQuery())->run($purchaseItemWeights, $agribusiness->reference, "zip-files/purchases");
-            $this->info($agribusiness->name . " Purchases Zipped File was created Successfully");
-        }else{
+        if (is_null($agribusiness)) {
             $this->error("Agribusiness is not found!");
+            return 1;
         }
 
+        $this->info("Processing purchases for: {$agribusiness->name}");
 
+        // Use a single optimized query with joins instead of multiple queries
+        // Note: Using ->get() because json_encode() in CreateZipFileFromQuery needs the full dataset
+        $purchaseItemWeights = PurchaseItem::select('purchase_items.code', 'purchase_items.weight', 'purchase_items.purchase_id')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusiness->id)
+            ->where('users.type', 'delegue')
+            ->get();
 
-
-
-
-
+        (new CreateZipFileFromQuery())->run($purchaseItemWeights, $agribusiness->reference, "zip-files/purchases");
+        $this->info($agribusiness->name . " Purchases Zipped File was created Successfully");
 
         return 0;
     }
