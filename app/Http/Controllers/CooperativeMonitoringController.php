@@ -24,9 +24,68 @@ class CooperativeMonitoringController extends Controller
 
         $agribusiness = Agribusiness::findOrFail($agribusinessId);
 
+        // Get users for filter dropdown
+        $users = \App\Models\User::where('agribusiness_id', $agribusinessId)
+            ->select('id', 'firstname', 'lastname')
+            ->orderBy('firstname')
+            ->orderBy('lastname')
+            ->get();
+
         return view('cooperative-monitoring.index', [
             'agribusiness' => $agribusiness,
+            'users' => $users,
         ]);
+    }
+
+    /**
+     * Get activities data via API
+     *
+     * @param Request $request
+     * @param int $agribusinessId
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getActivities(Request $request, $agribusinessId)
+    {
+        // Check if user has DEVELOPER role
+        if (!$request->user()->hasRole('DEVELOPER')) {
+            abort(403, 'Access denied. DEVELOPER role required.');
+        }
+
+        $agribusiness = Agribusiness::findOrFail($agribusinessId);
+
+        // Get filters from request
+        $filters = $request->only([
+            'activity_type',
+            'status',
+            'departement',
+            'date_from',
+            'date_to',
+            'path',
+            'sealed_number',
+            'method',
+            'farmer_id',
+            'user_id',
+            'device_serial',
+            'response_message',
+            'json_input_key',
+            'json_input_value',
+            'json_output_key',
+            'json_output_value',
+        ]);
+
+        // Build query
+        $query = MonitoringActivity::whereHas('user', function ($q) use ($agribusinessId) {
+            $q->where('agribusiness_id', $agribusinessId);
+        })->with(['user:id,firstname,lastname,email']);
+
+        // Apply filters
+        $this->applyFilters($query, $filters);
+
+        // Get paginated results
+        $perPage = $request->input('per_page', 25);
+        $activities = $query->orderBy('created_at', 'desc')->paginate($perPage);
+
+        return response()->json($activities);
     }
 
     /**
