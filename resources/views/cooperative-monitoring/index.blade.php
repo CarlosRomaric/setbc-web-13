@@ -99,6 +99,8 @@ function exportActivities() {
         }
     });
 
+    console.log('Export - Total filters being sent:', Array.from(formData.entries()));
+
     // Get CSRF token (note: the meta tag uses csrf_token with underscore, not hyphen)
     const csrfToken = document.querySelector('meta[name="csrf_token"]')?.getAttribute('content') ||
                       document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');

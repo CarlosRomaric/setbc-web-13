@@ -155,5 +155,29 @@ class CooperativeMonitoringController extends Controller
         if (!empty($filters['response_message'])) {
             $query->whereRaw("JSON_VALUE(activity_output, '$.message') LIKE ?", ['%' . $filters['response_message'] . '%']);
         }
+
+        if (!empty($filters['origin'])) {
+            $query->whereRaw("JSON_VALUE(activity_input, '$.parameters.origin') = ?", [$filters['origin']]);
+        }
+
+        if (!empty($filters['amount_push'])) {
+            $query->whereRaw("JSON_VALUE(activity_input, '$.parameters.amount_push') = ?", [$filters['amount_push']]);
+        }
+
+        if (!empty($filters['amount_push_value'])) {
+            $query->whereRaw("JSON_VALUE(activity_input, '$.parameters.amount_push_value') = ?", [$filters['amount_push_value']]);
+        }
+
+        // Generic JSON filters for activity_input (SQL Server compatible)
+        if (!empty($filters['json_input_key']) && !empty($filters['json_input_value'])) {
+            $jsonPath = '$.' . trim($filters['json_input_key'], '.');
+            $query->whereRaw("ISNULL(JSON_VALUE(activity_input, '{$jsonPath}'), '') LIKE ?", ['%' . $filters['json_input_value'] . '%']);
+        }
+
+        // Generic JSON filters for activity_output (SQL Server compatible)
+        if (!empty($filters['json_output_key']) && !empty($filters['json_output_value'])) {
+            $jsonPath = '$.' . trim($filters['json_output_key'], '.');
+            $query->whereRaw("ISNULL(JSON_VALUE(activity_output, '{$jsonPath}'), '') LIKE ?", ['%' . $filters['json_output_value'] . '%']);
+        }
     }
 }
