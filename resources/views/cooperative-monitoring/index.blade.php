@@ -82,7 +82,7 @@ function exportActivities() {
             try {
                 return livewireComponent.get(propName) || '';
             } catch (e) {
-                console.warn(`Could not get ${propName}:`, e);
+                console.warn('Could not get ' + propName + ':', e);
             }
         }
         return '';
