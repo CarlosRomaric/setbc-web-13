@@ -55,30 +55,43 @@ function exportActivities() {
     }
 
     // Get the Livewire component instance
-    const livewireComponent = window.Livewire.find(
-        document.querySelector('[wire\\:id]').getAttribute('wire:id')
-    );
+    const livewireElement = document.querySelector('[wire\\:id]');
+    if (!livewireElement) {
+        alert('Erreur: Composant Livewire introuvable');
+        return;
+    }
 
+    const componentId = livewireElement.getAttribute('wire:id');
+    const livewireComponent = window.Livewire.find(componentId);
+
+    if (!livewireComponent) {
+        alert('Erreur: Instance Livewire introuvable');
+        return;
+    }
+
+    // Access Livewire component data directly
     const filters = {
-        activity_type: livewireComponent.get('activityType'),
-        status: livewireComponent.get('status'),
-        departement: livewireComponent.get('departement'),
-        date_from: livewireComponent.get('dateFrom'),
-        date_to: livewireComponent.get('dateTo'),
-        path: livewireComponent.get('path'),
-        sealed_number: livewireComponent.get('sealedNumber'),
-        method: livewireComponent.get('method'),
-        farmer_id: livewireComponent.get('farmerId'),
-        user_id: livewireComponent.get('userId'),
-        device_serial: livewireComponent.get('deviceSerial'),
-        response_message: livewireComponent.get('responseMessage'),
-        json_input_key: livewireComponent.get('jsonInputKey'),
-        json_input_value: livewireComponent.get('jsonInputValue'),
-        json_output_key: livewireComponent.get('jsonOutputKey'),
-        json_output_value: livewireComponent.get('jsonOutputValue')
+        activity_type: livewireComponent.activityType || livewireComponent.get('activityType') || '',
+        status: livewireComponent.status || livewireComponent.get('status') || '',
+        departement: livewireComponent.departement || livewireComponent.get('departement') || '',
+        date_from: livewireComponent.dateFrom || livewireComponent.get('dateFrom') || '',
+        date_to: livewireComponent.dateTo || livewireComponent.get('dateTo') || '',
+        path: livewireComponent.path || livewireComponent.get('path') || '',
+        sealed_number: livewireComponent.sealedNumber || livewireComponent.get('sealedNumber') || '',
+        method: livewireComponent.method || livewireComponent.get('method') || '',
+        farmer_id: livewireComponent.farmerId || livewireComponent.get('farmerId') || '',
+        user_id: livewireComponent.userId || livewireComponent.get('userId') || '',
+        device_serial: livewireComponent.deviceSerial || livewireComponent.get('deviceSerial') || '',
+        response_message: livewireComponent.responseMessage || livewireComponent.get('responseMessage') || '',
+        json_input_key: livewireComponent.jsonInputKey || livewireComponent.get('jsonInputKey') || '',
+        json_input_value: livewireComponent.jsonInputValue || livewireComponent.get('jsonInputValue') || '',
+        json_output_key: livewireComponent.jsonOutputKey || livewireComponent.get('jsonOutputKey') || '',
+        json_output_value: livewireComponent.jsonOutputValue || livewireComponent.get('jsonOutputValue') || ''
     };
 
     // Debug: Log filters to console
+    console.log('Livewire Component ID:', componentId);
+    console.log('Livewire Component:', livewireComponent);
     console.log('Filters from Livewire:', filters);
 
     // Show loading indicator
