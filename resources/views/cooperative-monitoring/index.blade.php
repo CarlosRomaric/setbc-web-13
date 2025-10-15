@@ -69,29 +69,60 @@ function exportActivities() {
         return;
     }
 
-    // Access Livewire component data directly
+    // Helper function to get Livewire property value
+    const getLivewireProperty = (propertyName) => {
+        try {
+            // Livewire 2.x stores data in different ways, try them all
+            let value = null;
+
+            // Try: component.data[property]
+            if (livewireComponent.data && livewireComponent.data.hasOwnProperty(propertyName)) {
+                value = livewireComponent.data[propertyName];
+            }
+            // Try: component[property] direct access
+            else if (livewireComponent.hasOwnProperty(propertyName)) {
+                value = livewireComponent[propertyName];
+            }
+            // Try: component.$wire[property]
+            else if (livewireComponent.$wire && livewireComponent.$wire.hasOwnProperty(propertyName)) {
+                value = livewireComponent.$wire[propertyName];
+            }
+
+            // Return empty string if null/undefined
+            return value || '';
+        } catch (e) {
+            console.error(`Error getting property ${propertyName}:`, e);
+            return '';
+        }
+    };
+
+    // Access Livewire component data
     const filters = {
-        activity_type: livewireComponent.activityType || livewireComponent.get('activityType') || '',
-        status: livewireComponent.status || livewireComponent.get('status') || '',
-        departement: livewireComponent.departement || livewireComponent.get('departement') || '',
-        date_from: livewireComponent.dateFrom || livewireComponent.get('dateFrom') || '',
-        date_to: livewireComponent.dateTo || livewireComponent.get('dateTo') || '',
-        path: livewireComponent.path || livewireComponent.get('path') || '',
-        sealed_number: livewireComponent.sealedNumber || livewireComponent.get('sealedNumber') || '',
-        method: livewireComponent.method || livewireComponent.get('method') || '',
-        farmer_id: livewireComponent.farmerId || livewireComponent.get('farmerId') || '',
-        user_id: livewireComponent.userId || livewireComponent.get('userId') || '',
-        device_serial: livewireComponent.deviceSerial || livewireComponent.get('deviceSerial') || '',
-        response_message: livewireComponent.responseMessage || livewireComponent.get('responseMessage') || '',
-        json_input_key: livewireComponent.jsonInputKey || livewireComponent.get('jsonInputKey') || '',
-        json_input_value: livewireComponent.jsonInputValue || livewireComponent.get('jsonInputValue') || '',
-        json_output_key: livewireComponent.jsonOutputKey || livewireComponent.get('jsonOutputKey') || '',
-        json_output_value: livewireComponent.jsonOutputValue || livewireComponent.get('jsonOutputValue') || ''
+        activity_type: getLivewireProperty('activityType'),
+        status: getLivewireProperty('status'),
+        departement: getLivewireProperty('departement'),
+        date_from: getLivewireProperty('dateFrom'),
+        date_to: getLivewireProperty('dateTo'),
+        path: getLivewireProperty('path'),
+        sealed_number: getLivewireProperty('sealedNumber'),
+        method: getLivewireProperty('method'),
+        farmer_id: getLivewireProperty('farmerId'),
+        user_id: getLivewireProperty('userId'),
+        device_serial: getLivewireProperty('deviceSerial'),
+        response_message: getLivewireProperty('responseMessage'),
+        json_input_key: getLivewireProperty('jsonInputKey'),
+        json_input_value: getLivewireProperty('jsonInputValue'),
+        json_output_key: getLivewireProperty('jsonOutputKey'),
+        json_output_value: getLivewireProperty('jsonOutputValue')
     };
 
     // Debug: Log filters to console
     console.log('Livewire Component ID:', componentId);
     console.log('Livewire Component:', livewireComponent);
+    console.log('Livewire Component Keys:', Object.keys(livewireComponent));
+    if (livewireComponent.data) {
+        console.log('Livewire Component Data:', livewireComponent.data);
+    }
     console.log('Filters from Livewire:', filters);
 
     // Show loading indicator
