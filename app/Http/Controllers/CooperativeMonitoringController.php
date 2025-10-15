@@ -82,7 +82,7 @@ class CooperativeMonitoringController extends Controller
         $this->applyFilters($query, $filters);
 
         // Get paginated results
-        $perPage = $request->input('per_page', 25);
+        $perPage = $request->input('per_page', 50);
         $activities = $query->orderBy('created_at', 'desc')->paginate($perPage);
 
         return response()->json($activities);

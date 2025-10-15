@@ -317,8 +317,16 @@ function displayActivities(data) {
                             ` + activity.status + `
                         </span>
                     </div>
-                    <div class="text-right text-sm text-gray-500">
-                        ` + new Date(activity.created_at).toLocaleString() + `
+                    <div class="flex items-center gap-3">
+                        <a href="/admin/resources/monitoring-activities/` + activity.id + `"
+                           target="_blank"
+                           class="text-blue-600 hover:text-blue-800"
+                           title="View in Nova">
+                            <i class="fas fa-external-link-alt"></i>
+                        </a>
+                        <div class="text-sm text-gray-500">
+                            ` + new Date(activity.created_at).toLocaleString() + `
+                        </div>
                     </div>
                 </div>
                 <div class="text-sm text-gray-600">
