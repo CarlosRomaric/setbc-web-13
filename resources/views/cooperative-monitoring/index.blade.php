@@ -127,7 +127,7 @@ function exportActivities() {
     Object.keys(filters).forEach(key => {
         if (filters[key] !== null && filters[key] !== undefined && filters[key] !== '') {
             formData.append(key, filters[key]);
-            console.log(`Adding filter: ${key} = ${filters[key]}`);
+            console.log('Adding filter: ' + key + ' = ' + filters[key]);
         }
     });
 
@@ -150,7 +150,7 @@ function exportActivities() {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.message || `HTTP error! status: ${response.status}`);
+            throw new Error(data.message || 'HTTP error! status: ' + response.status);
         }
 
         return data;
