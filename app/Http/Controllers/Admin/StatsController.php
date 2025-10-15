@@ -967,7 +967,7 @@ class StatsController extends Controller
 
         $total_purchases_weight = $result[0]->TotalWeight ?? 0;
 
-        $actual_stock = ($total_purchases_weight - $this->total_stock_loading()) / 1000;
+        $actual_stock = abs(($total_purchases_weight - $this->total_stock_loading()) / 1000);
 
         return response()->json(['result' => number_format($actual_stock, 3)]);
     }
