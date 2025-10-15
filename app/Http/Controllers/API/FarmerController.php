@@ -223,7 +223,8 @@ class FarmerController extends Controller
                     $allPhonesToCheck[] = $farmerData['other_phone'];
                 }
             }
-            $existingInPush = $this->batchCheckCustomerExistsPush($allPhonesToCheck);
+            // $existingInPush = $this->batchCheckCustomerExistsPush($allPhonesToCheck);
+            $existingInPush = []; // Temporarily disable PUSH check for performance 
 
             foreach ($farmers as $farmerData) {
                 // Sanitize UTF-8 encoding for all string fields
