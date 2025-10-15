@@ -39,20 +39,43 @@ class ZipAllSealedsSeries extends Command
      */
     public function handle()
     {
-        $delegations = Delegation::all();
-        foreach ($delegations as $delegation) {
-            try {
-                $this->info($delegation->delegation_name);
-                Artisan::call('zip:series', [
-                    '--dr' => $delegation->delegation_name
-                ]);
-                $this->info("$delegation->delegation_name is zipped successfully");
-            } catch (\Throwable $th) {
-                
-                $this->error("An error occurred while processing $delegation->delegation_name.");
-            }
+        $this->info("Starting to process all delegations...");
 
+        $processedCount = 0;
+        $errorCount = 0;
+
+        try {
+            // Process delegations in chunks of 5 to avoid memory issues
+            Delegation::chunk(5, function ($delegations) use (&$processedCount, &$errorCount) {
+                foreach ($delegations as $delegation) {
+                    try {
+                        $this->info("Processing delegation: {$delegation->delegation_name}");
+
+                        Artisan::call('zip:series', [
+                            '--dr' => $delegation->delegation_name
+                        ]);
+
+                        $processedCount++;
+                        $this->info("✓ Completed: {$delegation->delegation_name}");
+                    } catch (\Throwable $th) {
+                        $errorCount++;
+                        $this->error("✗ Failed: {$delegation->delegation_name} - {$th->getMessage()}");
+                    }
+                }
+            });
+
+            $this->info("\n" . str_repeat('=', 50));
+            $this->info("Summary:");
+            $this->info("- Processed: {$processedCount} delegations");
+            if ($errorCount > 0) {
+                $this->warn("- Failed: {$errorCount} delegations");
+            }
+            $this->info(str_repeat('=', 50));
+
+            return 0;
+        } catch (\Exception $e) {
+            $this->error("Critical error: {$e->getMessage()}");
+            return 1;
         }
-        return 0;
     }
 }
