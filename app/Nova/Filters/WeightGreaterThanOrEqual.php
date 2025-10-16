@@ -12,7 +12,14 @@ class WeightGreaterThanOrEqual extends Filter
      *
      * @var string
      */
-    public $component = 'select-filter';
+    public $component = 'text-filter';
+
+    /**
+     * The filter's name.
+     *
+     * @var string
+     */
+    public $name = 'Weight >=';
 
     /**
      * Apply the filter to the given query.
@@ -24,28 +31,10 @@ class WeightGreaterThanOrEqual extends Filter
      */
     public function apply(Request $request, $query, $value)
     {
-        return $query->where('weight', '>=', $value);
-    }
+        if (is_numeric($value) && $value > 0) {
+            return $query->where('weight', '>=', $value);
+        }
 
-    /**
-     * Get the filter's available options.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return array
-     */
-    public function options(Request $request)
-    {
-        return [
-            '10 kg' => 10,
-            '20 kg' => 20,
-            '30 kg' => 30,
-            '40 kg' => 40,
-            '50 kg' => 50,
-            '60 kg' => 60,
-            '70 kg' => 70,
-            '80 kg' => 80,
-            '90 kg' => 90,
-            '100 kg' => 100,
-        ];
+        return $query;
     }
 }
