@@ -31,21 +31,47 @@ class AnalyzeFailedPurchases extends Command
     {
         $this->info('Starting analysis of failed purchases...');
 
-        // Query monitoring activities with the specific error message
-        // Using LIKE for SQL Server compatibility instead of JSON functions
+        // First, let's check the total count and sample a few records
+        $totalActivities = DB::connection('sqlsrv')
+            ->table('monitoring_activities')
+            ->count();
+
+        $this->info("Total monitoring activities: {$totalActivities}");
+
+        // Try different search patterns
+        $this->info("Searching for activities with error message...");
+
+        // Get all activities and filter in PHP since SQL Server JSON handling might be tricky
         $activities = DB::connection('sqlsrv')
             ->table('monitoring_activities')
-            ->where('activity_output', 'LIKE', '%"success": false%')
-            ->where('activity_output', 'LIKE', '%Ce producteur n\'existe pas%')
+            ->whereNotNull('activity_output')
+            ->where('activity_output', 'LIKE', '%producteur%')
             ->get();
 
-        $this->info("Found {$activities->count()} activities with 'Ce producteur n'existe pas' error");
+        $this->info("Found {$activities->count()} activities containing 'producteur'");
+
+        // Filter more specifically in PHP
+        $filteredActivities = $activities->filter(function($activity) {
+            $output = json_decode($activity->activity_output ?? '{}', true);
+
+            if (isset($output['response_data'])) {
+                $responseData = $output['response_data'];
+                return isset($responseData['success']) &&
+                       $responseData['success'] === false &&
+                       isset($responseData['message']) &&
+                       strpos($responseData['message'], "Ce producteur n'existe pas") !== false;
+            }
+
+            return false;
+        });
+
+        $this->info("Found {$filteredActivities->count()} activities with 'Ce producteur n'existe pas' error");
 
         $failedPurchases = [];
         $processedCount = 0;
         $collectedCount = 0;
 
-        foreach ($activities as $activity) {
+        foreach ($filteredActivities as $activity) {
             $processedCount++;
 
             $activityInput = json_decode($activity->activity_input ?? '{}', true);
