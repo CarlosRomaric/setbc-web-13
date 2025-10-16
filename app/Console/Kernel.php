@@ -28,8 +28,8 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('chargement:statut')->everyThreeMinutes();
-       // $schedule->command('zip:allSealeds')->everyTenMinutes();
-       // $schedule->command('zip:purchasesAll')->everyTenMinutes();
+        $schedule->command('zip:allSealeds')->withoutOverlapping()->everyTenMinutes();
+        $schedule->command('zip:purchasesAll')->withoutOverlapping()->everyTenMinutes();
         $schedule->command('zip:create --type=all')->daily()->at('00:30');
         $schedule->command('bank:rechargements')->daily()->at('06:00');
         $schedule->command('dv:notify')->daily()->at('07:00');
