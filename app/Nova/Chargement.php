@@ -11,6 +11,7 @@ use Laravel\Nova\Fields\Date;
 use Laravel\Nova\Fields\Select;
 use Laravel\Nova\Fields\BelongsTo;
 use Laravel\Nova\Fields\HasMany;
+use Laravel\Nova\Fields\BelongsToMany;
 
 use Carbon\Carbon;
 
@@ -126,7 +127,9 @@ class Chargement extends Resource
                 ->sortable()
                 ->nullable(),
 
-            HasMany::make('ChargementItems')
+            HasMany::make('ChargementItems'),
+
+            BelongsToMany::make('Storages', 'storages', Storage::class)
         ];
     }
 
