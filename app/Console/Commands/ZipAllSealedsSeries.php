@@ -47,6 +47,8 @@ class ZipAllSealedsSeries extends Command
         try {
             // Process delegations in chunks of 5 to avoid memory issues
             Delegation::chunk(5, function ($delegations) use (&$processedCount, &$errorCount) {
+                $this->info("Processing chunk of " . $delegations->count() . " delegations: " . $delegations->pluck('delegation_name')->implode(', '));
+
                 foreach ($delegations as $delegation) {
                     try {
                         $this->info("Processing delegation: {$delegation->delegation_name}");
