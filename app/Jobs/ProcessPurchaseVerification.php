@@ -53,8 +53,13 @@ class ProcessPurchaseVerification implements ShouldQueue
         $sealedItems = Sealed::whereIn('code', $codes)->get()->keyBy('code');
         // Log::info("Get All Sealeds");
         // Log::info(count($sealedItems));
-        // Fetch all purchase items
-        $purchaseItems = PurchaseItem::whereIn('code', $codes)->get()->keyBy('code');
+
+        // Fetch all purchase items - if duplicate codes exist, keep the LATEST one by created_at
+        $purchaseItems = PurchaseItem::whereIn('code', $codes)
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->unique('code')
+            ->keyBy('code');
         // Log::info("purchase items");
         // Log::info(count($purchaseItems))
         ;
