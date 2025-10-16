@@ -161,7 +161,9 @@ class ReplayFailedPurchasesFromJson extends Command
 
                 // Get user's agribusiness info for delegation
                 $agribusiness = $originalUser->agribusiness;
-                $delegation = $agribusiness ? $agribusiness->delegation : null;
+                $delegationName = $agribusiness && $agribusiness->delegation
+                    ? $agribusiness->delegation->delegation_name
+                    : null;
 
                 $farmer = Farmer::create([
                     'identifier' => $farmerIdentifier,
@@ -169,11 +171,10 @@ class ReplayFailedPurchasesFromJson extends Command
                     'firstname' => 'PRODUCTEUR',
                     'birthday' => '1970-01-01',
                     'birth_place' => 'INCONNU',
-                    'phone' => '0000000000',
+                    'phone' => $farmerIdentifier,
                     'other_phone' => null,
                     'residence' => 'INCONNU',
-                    'numPieceIdentite' => null,
-                    'delegation_id' => $delegation ? $delegation->id : null,
+                    'delegation' => $delegationName,
                     'agribusiness_id' => $agribusiness ? $agribusiness->id : null,
                     'created_at' => Carbon::now(),
                     'updated_at' => Carbon::now(),
@@ -186,7 +187,9 @@ class ReplayFailedPurchasesFromJson extends Command
                 $this->info("    Creating farmer from monitoring activity data: {$farmerIdentifier}");
 
                 $agribusiness = $originalUser->agribusiness;
-                $delegation = $agribusiness ? $agribusiness->delegation : null;
+                $delegationName = $agribusiness && $agribusiness->delegation
+                    ? $agribusiness->delegation->delegation_name
+                    : null;
 
                 $farmer = Farmer::create([
                     'identifier' => $farmerIdentifier,
@@ -197,8 +200,7 @@ class ReplayFailedPurchasesFromJson extends Command
                     'phone' => $farmerInfo['phone'] ?? '0000000000',
                     'other_phone' => $farmerInfo['other_phone'] ?? null,
                     'residence' => $farmerInfo['residence'] ?? 'INCONNU',
-                    'numPieceIdentite' => $farmerInfo['numPieceIdentite'] ?? null,
-                    'delegation_id' => $delegation ? $delegation->id : null,
+                    'delegation' => $delegationName,
                     'agribusiness_id' => $agribusiness ? $agribusiness->id : null,
                     'created_at' => Carbon::now(),
                     'updated_at' => Carbon::now(),
@@ -206,10 +208,31 @@ class ReplayFailedPurchasesFromJson extends Command
 
                 $this->info("    ✓ Farmer created from monitoring activity with ID: {$farmer->id}");
             } elseif (!$farmer) {
-                return [
-                    'success' => false,
-                    'message' => "Farmer not found and no farmer_info available: {$farmerIdentifier}"
-                ];
+                // Create anonymous farmer even without farmer_info
+                $this->info("    Creating anonymous farmer (no farmer_info): {$farmerIdentifier}");
+
+                $agribusiness = $originalUser->agribusiness;
+                $delegationName = $agribusiness && $agribusiness->delegation
+                    ? $agribusiness->delegation->delegation_name
+                    : null;
+
+                $farmer = Farmer::create([
+                    'identifier' => $farmerIdentifier,
+                    'lastname' => 'ANONYME',
+                    'firstname' => 'PRODUCTEUR',
+                    'birthday' => '1970-01-01',
+                    'birth_place' => 'INCONNU',
+                    'phone' => $farmerIdentifier,
+                    'other_phone' => null,
+                    'residence' => 'INCONNU',
+                    'delegation' => $delegationName,
+                    'agribusiness_id' => $agribusiness ? $agribusiness->id : null,
+                    'created_at' => Carbon::now(),
+                    'updated_at' => Carbon::now(),
+                ]);
+
+                $anonymousFarmerCreated = true;
+                $this->info("    ✓ Anonymous farmer created with ID: {$farmer->id}");
             }
 
             // Find speculation and year
