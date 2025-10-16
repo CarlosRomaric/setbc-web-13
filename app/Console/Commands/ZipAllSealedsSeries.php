@@ -53,15 +53,24 @@ class ZipAllSealedsSeries extends Command
                     try {
                         $this->info("Processing delegation: {$delegation->delegation_name}");
 
-                        Artisan::call('zip:series', [
+                        $exitCode = Artisan::call('zip:series', [
                             '--dr' => $delegation->delegation_name
                         ]);
 
-                        $processedCount++;
-                        $this->info("✓ Completed: {$delegation->delegation_name}");
+                        $output = Artisan::output();
+
+                        if ($exitCode !== 0) {
+                            $errorCount++;
+                            $this->error("✗ Failed: {$delegation->delegation_name} - Exit code: {$exitCode}");
+                            $this->error("Output: " . $output);
+                        } else {
+                            $processedCount++;
+                            $this->info("✓ Completed: {$delegation->delegation_name}");
+                        }
                     } catch (\Throwable $th) {
                         $errorCount++;
                         $this->error("✗ Failed: {$delegation->delegation_name} - {$th->getMessage()}");
+                        $this->error("Trace: " . $th->getTraceAsString());
                     }
                 }
             });
