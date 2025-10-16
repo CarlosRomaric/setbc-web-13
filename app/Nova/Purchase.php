@@ -186,7 +186,8 @@ class Purchase extends Resource
         return [
             new PurchaseDate,
             new UnpaidPurchases,
-            new PurchasesWithoutItems
+            new PurchasesWithoutItems,
+            new Filters\CashAmountGreaterThan,
         ];
     }
 
