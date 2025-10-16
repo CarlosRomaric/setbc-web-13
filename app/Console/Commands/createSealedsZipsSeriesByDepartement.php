@@ -94,34 +94,51 @@ class createSealedsZipsSeriesByDepartement extends Command
             return 1;
         }
 
-        // Optimized: only select needed columns instead of all columns
-        $sealeds = Sealed::whereIn('lot_id', $lots[$delegationName])
-            ->orderBy('code', 'asc')
+        // Count total records first
+        $totalCount = Sealed::whereIn('lot_id', $lots[$delegationName])
             ->limit(840000)
-            ->get(['statut'])
-            ->toArray();
+            ->count();
 
-        $this->info("Processing " . count($sealeds) . " sealeds...");
+        $this->info("Processing {$totalCount} sealeds...");
 
         $encodedGroups = [];
-        $groups = array_chunk($sealeds, 64);
+        $processedCount = 0;
+        $chunkSize = 10000;
 
-        foreach ($groups as $group) {
-            $binaryString = '';
-            foreach ($group as $sealed) {
-                $binaryString .= ($sealed['statut'] === 'USED') ? '1' : '0';
-            }
+        // Process in chunks to avoid memory issues
+        Sealed::whereIn('lot_id', $lots[$delegationName])
+            ->orderBy('code', 'asc')
+            ->limit(840000)
+            ->select(['statut'])
+            ->chunk($chunkSize, function ($sealeds) use (&$encodedGroups, &$processedCount, $totalCount) {
+                $sealedsArray = $sealeds->pluck('statut')->toArray();
 
-            $binaryString = strrev($binaryString);
-            $value = bindec($binaryString);
+                $groups = array_chunk($sealedsArray, 64);
 
-            // Handle negative values from bindec for large binary strings
-            if ($value < 0) {
-                $value = $value & PHP_INT_MAX;
-            }
+                foreach ($groups as $group) {
+                    $binaryString = '';
+                    foreach ($group as $statut) {
+                        $binaryString .= ($statut === 'USED') ? '1' : '0';
+                    }
 
-            $encodedGroups[] = sprintf('%d', $value);
-        }
+                    $binaryString = strrev($binaryString);
+                    $value = bindec($binaryString);
+
+                    // Handle negative values from bindec for large binary strings
+                    if ($value < 0) {
+                        $value = $value & PHP_INT_MAX;
+                    }
+
+                    $encodedGroups[] = sprintf('%d', $value);
+                }
+
+                $processedCount += count($sealedsArray);
+                $this->info("Processed {$processedCount} / {$totalCount} sealeds...");
+
+                // Free memory
+                unset($sealedsArray, $groups);
+                gc_collect_cycles();
+            });
 
         (new CreateZipFileFromQuery())->run($encodedGroups, $delegationName, "zip-files/sealeds/series");
         $this->info("{$delegationName} Series Zipped File was created Successfully");
