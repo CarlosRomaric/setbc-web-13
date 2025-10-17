@@ -204,6 +204,7 @@ Route::prefix('v1/')->group(function () {
     });
 
     Route::get('mobile-statistics', [MobileStatisticsController::class, 'index']);
+    Route::get('mobile-statistics/time-series', [MobileStatisticsController::class, 'timeSeries']);
 
     // Reclamation routes
     Route::get('reclamations', [ReclamationController::class, 'index']);
