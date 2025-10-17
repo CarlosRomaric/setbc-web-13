@@ -1,5 +1,10 @@
 @extends('backend.layouts.app')
 @section('section-title') <b class="uppercase">Statistiques KPI</b> @endsection
+
+@push('styles')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+@endpush
+
 @section('content')
 
 <div class="bg-white shadow-md rounded-lg p-6">
@@ -36,6 +41,16 @@
                     Personnalisé
                 </button>
             </div>
+            <div class="flex items-center gap-2">
+                <button id="show-graphs-btn" class="px-4 py-2 text-sm font-medium bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                    <span class="inline-flex items-center gap-2">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/>
+                        </svg>
+                        Graphiques
+                    </span>
+                </button>
+            </div>
         </nav>
     </div>
 
@@ -55,6 +70,41 @@
                     Appliquer
                 </button>
             </div>
+        </div>
+    </div>
+
+    <!-- Graphs Modal -->
+    <div id="graphs-modal" class="hidden mb-6 bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-semibold text-gray-800">Évolution des KPIs sur les 30 derniers jours</h3>
+            <button id="close-graphs-btn" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Graph Tabs -->
+        <div class="mb-4 border-b border-gray-200">
+            <nav class="flex space-x-4">
+                <button class="graph-tab-button px-4 py-2 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600 focus:outline-none" data-graph="purchases">
+                    Achats
+                </button>
+                <button class="graph-tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-graph="amounts">
+                    Montants
+                </button>
+                <button class="graph-tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-graph="farmers">
+                    Producteurs
+                </button>
+                <button class="graph-tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-graph="rechargements">
+                    Rechargements
+                </button>
+            </nav>
+        </div>
+
+        <!-- Graph Container -->
+        <div class="bg-gray-50 rounded-lg p-4" style="height: 400px;">
+            <canvas id="kpi-chart"></canvas>
         </div>
     </div>
 
@@ -848,6 +898,212 @@ function toggleDelegations(type) {
         table.classList.add('hidden');
         icon.classList.add('rotate-180');
     }
+}
+
+// Graphs functionality
+let kpiChart = null;
+let timeSeriesData = null;
+
+document.getElementById('show-graphs-btn').addEventListener('click', function() {
+    document.getElementById('graphs-modal').classList.remove('hidden');
+    if (!timeSeriesData) {
+        loadTimeSeriesData();
+    }
+});
+
+document.getElementById('close-graphs-btn').addEventListener('click', function() {
+    document.getElementById('graphs-modal').classList.add('hidden');
+});
+
+// Graph tab switching
+document.querySelectorAll('.graph-tab-button').forEach(button => {
+    button.addEventListener('click', function() {
+        const graphType = this.dataset.graph;
+
+        // Update active tab
+        document.querySelectorAll('.graph-tab-button').forEach(btn => {
+            btn.classList.remove('border-indigo-600', 'text-indigo-600');
+            btn.classList.add('border-transparent', 'text-gray-500');
+        });
+        this.classList.remove('border-transparent', 'text-gray-500');
+        this.classList.add('border-indigo-600', 'text-indigo-600');
+
+        // Render graph
+        renderGraph(graphType);
+    });
+});
+
+function loadTimeSeriesData() {
+    const delegationId = document.getElementById('delegation-filter').value;
+    let apiUrl = '/api/v1/mobile-statistics/time-series?days=30';
+
+    if (delegationId) {
+        apiUrl += '&delegation_id=' + delegationId;
+    }
+
+    fetch(apiUrl)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status) {
+                timeSeriesData = data.data;
+                renderGraph('purchases');
+            }
+        })
+        .catch(error => {
+            console.error('Error loading time series:', error);
+        });
+}
+
+function renderGraph(graphType) {
+    if (!timeSeriesData) return;
+
+    const ctx = document.getElementById('kpi-chart').getContext('2d');
+
+    if (kpiChart) {
+        kpiChart.destroy();
+    }
+
+    const labels = timeSeriesData.map(d => {
+        const date = new Date(d.date);
+        return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    });
+
+    let datasets = [];
+    let title = '';
+
+    switch(graphType) {
+        case 'purchases':
+            title = 'Évolution des Achats';
+            datasets = [{
+                label: 'Nombre d\'achats',
+                data: timeSeriesData.map(d => d.purchases_count),
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                fill: true,
+                tension: 0.4
+            }];
+            break;
+
+        case 'amounts':
+            title = 'Évolution des Montants';
+            datasets = [
+                {
+                    label: 'Montant Total',
+                    data: timeSeriesData.map(d => d.total_amount),
+                    borderColor: 'rgb(147, 51, 234)',
+                    backgroundColor: 'rgba(147, 51, 234, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: 'Paiement Push',
+                    data: timeSeriesData.map(d => d.push_amount),
+                    borderColor: 'rgb(34, 197, 94)',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: 'Paiement Espèces',
+                    data: timeSeriesData.map(d => d.cash_amount),
+                    borderColor: 'rgb(234, 179, 8)',
+                    backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }
+            ];
+            break;
+
+        case 'farmers':
+            title = 'Évolution des Producteurs Uniques';
+            datasets = [{
+                label: 'Producteurs uniques',
+                data: timeSeriesData.map(d => d.unique_farmers),
+                borderColor: 'rgb(234, 179, 8)',
+                backgroundColor: 'rgba(234, 179, 8, 0.1)',
+                fill: true,
+                tension: 0.4
+            }];
+            break;
+
+        case 'rechargements':
+            title = 'Évolution des Rechargements';
+            datasets = [
+                {
+                    label: 'Total Rechargement',
+                    data: timeSeriesData.map(d => d.total_rechargement),
+                    borderColor: 'rgb(99, 102, 241)',
+                    backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: 'Rechargement POS',
+                    data: timeSeriesData.map(d => d.pos_rechargement),
+                    borderColor: 'rgb(20, 184, 166)',
+                    backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                },
+                {
+                    label: 'Rechargement Banque',
+                    data: timeSeriesData.map(d => d.bank_rechargement),
+                    borderColor: 'rgb(6, 182, 212)',
+                    backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }
+            ];
+            break;
+    }
+
+    kpiChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                },
+                title: {
+                    display: true,
+                    text: title,
+                    font: {
+                        size: 16,
+                        weight: 'bold'
+                    }
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(value) {
+                            if (graphType === 'amounts' || graphType === 'rechargements') {
+                                return new Intl.NumberFormat('fr-FR').format(value) + ' FCFA';
+                            }
+                            return value;
+                        }
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
 }
 
 // Close modal when clicking outside

@@ -17,6 +17,67 @@ use Carbon\Carbon;
 
 class MobileStatisticsController extends Controller
 {
+    public function timeSeries(Request $request)
+    {
+        $days = $request->get('days', 30);
+        $delegationId = $request->get('delegation_id');
+
+        $cacheKey = "time_series_stats_{$days}" . ($delegationId ? "_delegation_{$delegationId}" : '');
+
+        $cachedData = Cache::get($cacheKey);
+        if ($cachedData) {
+            return response()->json([
+                'status' => true,
+                'data' => $cachedData['data'],
+                'cached_at' => $cachedData['cached_at'],
+                'from_cache' => true
+            ]);
+        }
+
+        $endDate = Carbon::now()->endOfDay();
+        $startDate = Carbon::now()->subDays($days - 1)->startOfDay();
+
+        $data = [];
+        $currentDate = $startDate->copy();
+
+        while ($currentDate <= $endDate) {
+            $dayStart = $currentDate->copy()->startOfDay();
+            $dayEnd = $currentDate->copy()->endOfDay();
+
+            $purchases = $this->getPurchaseStats($dayStart, $dayEnd, $delegationId);
+            $payments = $this->getPaymentStats($dayStart, $dayEnd, $delegationId);
+            $farmers = $this->getFarmerStats($dayStart, $dayEnd, $delegationId);
+            $rechargements = $this->getRechargementStats($dayStart, $dayEnd, $delegationId);
+
+            $data[] = [
+                'date' => $currentDate->format('Y-m-d'),
+                'purchases_count' => $purchases['total_count'],
+                'total_amount' => $payments['total_amount'],
+                'push_amount' => $payments['push_amount'],
+                'cash_amount' => $payments['cash_amount'],
+                'unique_farmers' => $farmers['unique_transacted'],
+                'total_rechargement' => $rechargements['total_amount'],
+                'pos_rechargement' => $rechargements['pos_amount'],
+                'bank_rechargement' => $rechargements['bank_amount']
+            ];
+
+            $currentDate->addDay();
+        }
+
+        $cachedAt = Carbon::now()->format('Y-m-d H:i:s');
+        Cache::put($cacheKey, [
+            'data' => $data,
+            'cached_at' => $cachedAt
+        ], 300);
+
+        return response()->json([
+            'status' => true,
+            'data' => $data,
+            'cached_at' => $cachedAt,
+            'from_cache' => false
+        ]);
+    }
+
     public function index(Request $request)
     {
         $period = $request->get('period', 'today');
