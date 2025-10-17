@@ -123,10 +123,20 @@ class ReplayFailedPurchaseActivities extends Command
                 $originalUserId = $this->extractUserIdFromToken($activityInput);
             }
 
+            // If still no user_id found, use the user who is performing the replay (replayed_by)
+            // This ensures the replay can proceed even if original user cannot be determined
+            if (!$originalUserId && $replayedBy) {
+                $originalUserId = $replayedBy;
+                Log::info("Using replayed_by user as original user", [
+                    'activity_id' => $activityId,
+                    'replayed_by' => $replayedBy
+                ]);
+            }
+
             if (!$originalUserId) {
                 return [
                     'success' => false,
-                    'message' => 'No user_id found in activity parameters or authorization token. Cannot determine original user.'
+                    'message' => 'No user_id found in activity parameters, authorization token, or replayed_by parameter. Cannot determine user.'
                 ];
             }
 
