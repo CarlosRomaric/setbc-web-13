@@ -164,8 +164,8 @@ function loadActivities(page) {
 
             // Populate table
             const tbody = document.getElementById('activity-table-body');
-            tbody.innerHTML = data.data.map(activity => `
-                <tr class="hover:bg-gray-50">
+            tbody.innerHTML = data.data.map((activity, index) => `
+                <tr class="hover:bg-gray-50" data-activity-index="${index}">
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                         <a href="/admin/resources/monitoring-activities/${activity.id}" target="_blank" class="text-blue-600 hover:text-blue-800">
                             #${activity.id}
@@ -182,12 +182,15 @@ function loadActivities(page) {
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${escapeHtml(activity.departement || 'N/A')}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${activity.created_at}</td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm">
-                        <button onclick='showActivityDetail(${JSON.stringify(activity)})' class="text-blue-600 hover:text-blue-800 font-medium">
+                        <button onclick="showActivityDetail(${index})" class="text-blue-600 hover:text-blue-800 font-medium">
                             View Details
                         </button>
                     </td>
                 </tr>
             `).join('');
+
+            // Store the activities data globally for access by showActivityDetail
+            window.currentActivities = data.data;
 
             // Update pagination
             document.getElementById('showing-from').textContent = data.pagination.from || 0;
@@ -213,7 +216,13 @@ function loadActivities(page) {
         });
 }
 
-function showActivityDetail(activity) {
+function showActivityDetail(index) {
+    const activity = window.currentActivities[index];
+    if (!activity) {
+        alert('Activity not found');
+        return;
+    }
+
     const modalContent = document.getElementById('modal-content');
 
     modalContent.innerHTML = `
