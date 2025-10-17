@@ -127,12 +127,86 @@ class MonitoringActivity extends Resource
             Code::make('Activity Input', 'activity_input')
                 ->json()
                 ->hideFromIndex()
-                ->onlyOnDetail(),
+                ->onlyOnDetail()
+                ->resolveUsing(function ($value) {
+                    // Ensure full data is displayed without truncation
+                    return $value;
+                })
+                ->displayUsing(function ($value) {
+                    // Format as pretty-printed JSON without truncation
+                    return json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                })
+                ->help('Full activity input data (not truncated)'),
 
             Code::make('Activity Output', 'activity_output')
                 ->json()
                 ->hideFromIndex()
-                ->onlyOnDetail(),
+                ->onlyOnDetail()
+                ->resolveUsing(function ($value) {
+                    // Ensure full data is displayed without truncation
+                    return $value;
+                })
+                ->displayUsing(function ($value) {
+                    // Format as pretty-printed JSON without truncation
+                    return json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                })
+                ->help('Full activity output data (not truncated)'),
+
+            Text::make('Purchase Items', function () {
+                $input = $this->activity_input ?? [];
+                $params = $input['parameters'] ?? $input;
+
+                // Check for weights data
+                if (!isset($params['weights'])) {
+                    return '<span style="color: #999;">No weights data</span>';
+                }
+
+                $weightsJson = $params['weights'];
+
+                // Decode weights
+                $items = [];
+                if (is_string($weightsJson)) {
+                    $items = json_decode($weightsJson, true);
+
+                    // Check if double-encoded
+                    if (is_string($items)) {
+                        $items = json_decode($items, true) ?? [];
+                    } elseif (!is_array($items)) {
+                        $items = [];
+                    }
+                } elseif (is_array($weightsJson)) {
+                    $items = $weightsJson;
+                }
+
+                if (empty($items)) {
+                    $error = json_last_error_msg();
+                    return '<span style="color: #ef4444;">Failed to decode: ' . htmlspecialchars($error) . '</span><br>' .
+                           '<span style="color: #999; font-size: 11px;">String length: ' . strlen($weightsJson) . ' chars</span>';
+                }
+
+                $totalWeight = 0;
+                $html = '<div style="font-size: 12px;">';
+                $html .= '<strong style="color: #059669;">' . count($items) . ' items</strong><br><br>';
+
+                foreach ($items as $index => $item) {
+                    $weight = floatval($item['weight'] ?? 0);
+                    $code = $item['code'] ?? 'N/A';
+                    $totalWeight += $weight;
+
+                    $html .= '<div style="padding: 4px 0; border-bottom: 1px solid #f3f4f6;">';
+                    $html .= '<span style="color: #6b7280;">#' . ($index + 1) . '</span> ';
+                    $html .= '<strong>' . number_format($weight, 2) . ' kg</strong> ';
+                    $html .= '<span style="color: #9ca3af;">- ' . htmlspecialchars($code) . '</span>';
+                    $html .= '</div>';
+                }
+
+                $html .= '<div style="margin-top: 12px; padding-top: 8px; border-top: 2px solid #059669;">';
+                $html .= '<strong style="color: #059669;">Total: ' . number_format($totalWeight, 2) . ' kg</strong>';
+                $html .= '</div>';
+                $html .= '</div>';
+
+                return $html;
+            })->asHtml()->onlyOnDetail()->help('Decoded purchase items from weights parameter'),
 
             Text::make('Related Purchase', function () {
                 // Only fetch purchase when viewing detail page
