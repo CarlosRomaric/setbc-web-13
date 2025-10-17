@@ -10,6 +10,7 @@ use App\Models\Rechargement;
 use App\Models\PurchaseItem;
 use App\Models\Delegation;
 use App\Models\Depotvente;
+use App\Models\DailyStatisticsCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Cache;
@@ -21,55 +22,81 @@ class MobileStatisticsController extends Controller
     {
         $delegationId = $request->get('delegation_id');
 
-        $cacheKey = "time_series_stats_campaign_2025" . ($delegationId ? "_delegation_{$delegationId}" : '');
-
-        $cachedData = Cache::get($cacheKey);
-        if ($cachedData) {
-            return response()->json([
-                'status' => true,
-                'data' => $cachedData['data'],
-                'cached_at' => $cachedData['cached_at'],
-                'from_cache' => true
-            ]);
-        }
-
         // Campaign starts on 2025-10-01
         $campaignStartDate = Carbon::parse('2025-10-01')->startOfDay();
-        $endDate = Carbon::now()->endOfDay();
-        $startDate = $campaignStartDate;
+        $today = Carbon::now()->endOfDay();
 
         $data = [];
-        $currentDate = $startDate->copy();
+        $currentDate = $campaignStartDate->copy();
 
-        while ($currentDate <= $endDate) {
-            $dayStart = $currentDate->copy()->startOfDay();
-            $dayEnd = $currentDate->copy()->endOfDay();
+        while ($currentDate <= $today) {
+            $dateString = $currentDate->format('Y-m-d');
 
-            $purchases = $this->getPurchaseStats($dayStart, $dayEnd, $delegationId);
-            $payments = $this->getPaymentStats($dayStart, $dayEnd, $delegationId);
-            $farmers = $this->getFarmerStats($dayStart, $dayEnd, $delegationId);
-            $rechargements = $this->getRechargementStats($dayStart, $dayEnd, $delegationId);
+            // Try to get cached data for this specific day
+            $cachedDay = DailyStatisticsCache::where('date', $dateString)
+                ->where(function($query) use ($delegationId) {
+                    if ($delegationId) {
+                        $query->where('delegation_id', $delegationId);
+                    } else {
+                        $query->whereNull('delegation_id');
+                    }
+                })
+                ->first();
 
-            $data[] = [
-                'date' => $currentDate->format('Y-m-d'),
-                'purchases_count' => $purchases['total_count'],
-                'total_amount' => $payments['total_amount'],
-                'push_amount' => $payments['push_amount'],
-                'cash_amount' => $payments['cash_amount'],
-                'unique_farmers' => $farmers['unique_transacted'],
-                'total_rechargement' => $rechargements['total_amount'],
-                'pos_rechargement' => $rechargements['pos_amount'],
-                'bank_rechargement' => $rechargements['bank_amount']
-            ];
+            // If cached, use it
+            if ($cachedDay) {
+                $data[] = [
+                    'date' => $dateString,
+                    'purchases_count' => $cachedDay->purchases_count,
+                    'total_amount' => $cachedDay->total_amount,
+                    'push_amount' => $cachedDay->push_amount,
+                    'cash_amount' => $cachedDay->cash_amount,
+                    'unique_farmers' => $cachedDay->unique_farmers,
+                    'total_rechargement' => $cachedDay->total_rechargement,
+                    'pos_rechargement' => $cachedDay->pos_rechargement,
+                    'bank_rechargement' => $cachedDay->bank_rechargement
+                ];
+            } else {
+                // Calculate and cache if not found
+                $dayStart = $currentDate->copy()->startOfDay();
+                $dayEnd = $currentDate->copy()->endOfDay();
+
+                $purchases = $this->getPurchaseStats($dayStart, $dayEnd, $delegationId);
+                $payments = $this->getPaymentStats($dayStart, $dayEnd, $delegationId);
+                $farmers = $this->getFarmerStats($dayStart, $dayEnd, $delegationId);
+                $rechargements = $this->getRechargementStats($dayStart, $dayEnd, $delegationId);
+
+                $dayData = [
+                    'date' => $dateString,
+                    'delegation_id' => $delegationId,
+                    'purchases_count' => $purchases['total_count'],
+                    'total_amount' => $payments['total_amount'],
+                    'push_amount' => $payments['push_amount'],
+                    'cash_amount' => $payments['cash_amount'],
+                    'unique_farmers' => $farmers['unique_transacted'],
+                    'total_rechargement' => $rechargements['total_amount'],
+                    'pos_rechargement' => $rechargements['pos_amount'],
+                    'bank_rechargement' => $rechargements['bank_amount']
+                ];
+
+                // Store in database cache (only if not today - today's data changes)
+                if ($currentDate->format('Y-m-d') < Carbon::now()->format('Y-m-d')) {
+                    DailyStatisticsCache::updateOrCreate(
+                        [
+                            'date' => $dateString,
+                            'delegation_id' => $delegationId
+                        ],
+                        $dayData
+                    );
+                }
+
+                $data[] = $dayData;
+            }
 
             $currentDate->addDay();
         }
 
         $cachedAt = Carbon::now()->format('Y-m-d H:i:s');
-        Cache::put($cacheKey, [
-            'data' => $data,
-            'cached_at' => $cachedAt
-        ], 300);
 
         return response()->json([
             'status' => true,
