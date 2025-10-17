@@ -240,7 +240,34 @@ class ReplayFailedPurchaseActivities extends Command
 
             // Create purchase items (sacs)
             // PurchaseItem columns: purchase_id, code, weight, amount
+            // Items can be in 'items' array or 'weights' JSON string
             $items = $params['items'] ?? [];
+
+            // If items is empty, try to get from 'weights' (which is a JSON string)
+            if (empty($items) && isset($params['weights'])) {
+                $weightsJson = $params['weights'];
+
+                // If weights is a string, decode it (handle double encoding)
+                if (is_string($weightsJson)) {
+                    $items = json_decode($weightsJson, true);
+
+                    // Check if it's double-encoded (result is still a string)
+                    if (is_string($items)) {
+                        $items = json_decode($items, true) ?? [];
+                    } elseif (!is_array($items)) {
+                        $items = [];
+                    }
+                } else {
+                    $items = $weightsJson;
+                }
+
+                Log::info("Decoded weights for replay", [
+                    'activity_id' => $activityId,
+                    'items_count' => count($items),
+                    'first_item' => $items[0] ?? null
+                ]);
+            }
+
             $cashAmount = 0; // Will be calculated as total - amount_push
 
             foreach ($items as $itemData) {
