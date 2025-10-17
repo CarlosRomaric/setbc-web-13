@@ -128,7 +128,7 @@
 <script>
 let currentPage = 1;
 let lastPage = 1;
-const sealedId = {{ $sealed->id }};
+const sealedId = '{{ $sealed->id }}';
 
 document.addEventListener('DOMContentLoaded', function() {
     loadActivities(1);
