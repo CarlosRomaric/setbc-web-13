@@ -23,17 +23,24 @@ class FarmerImpactedExcelJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
     public $email, $userId, $yearId, $filename;
+    public $queryFarmerImpacted;
+    public $startDate;
+    public $endDate;
+    
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $yearId, $filename)
+    public function __construct($queryFarmerImpacted, $email, $yearId, $filename, $startDate = null, $endDate = null)
     {
+        $this->queryFarmerImpacted = $queryFarmerImpacted;
         $this->email = $email;
-        $this->userId = $userId;
         $this->yearId = $yearId;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
+        $this->userId = $queryFarmerImpacted['userId'] ?? null;
     }
 
 
@@ -44,20 +51,23 @@ class FarmerImpactedExcelJob implements ShouldQueue
      */
     public function handle()
     {
-        $queryFarmer = $this->query()->get(); // Exécuter la requête
-        $user = User::find($this->userId);
         $data = [];
-
-        if ($queryFarmer->isEmpty()) {
-            // S'il n'y a pas de données, envoyer un email d'information
-            Mail::raw('Aucun producteur impacté n’a été trouvé pour les critères sélectionnés.', function ($message) {
-                $message->to($this->email)
-                    ->subject('SETBC | Aucune donnée à exporter');
-            });
-            return; // Arrêter l'exécution du job
+        
+        $farmerQuery = $this->query();
+        
+        // Filtre par date si les dates sont spécifiées
+        if ($this->startDate) {
+            $farmerQuery->where('farmers.created_at', '>=', $this->startDate . ' 00:00:00');
+        }
+        
+        if ($this->endDate) {
+            $farmerQuery->where('farmers.created_at', '<=', $this->endDate . ' 23:59:59');
         }
 
-        foreach ($queryFarmer as $row) {
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $farmerQuery->with('agribusiness')->lazy(500)->each(function ($row) use (&$data) {
+            $user = User::find($this->userId);
+
             if (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
                 $data[] = [
                     'Matricule' =>   $row->identifier,
@@ -92,6 +102,15 @@ class FarmerImpactedExcelJob implements ShouldQueue
                     'Coopérative' => $row->agribusiness && $row->agribusiness->name ? $row->agribusiness->name : 'N/A',
                 ];
             }
+        });
+
+        if (empty($data)) {
+            // S'il n'y a pas de données, envoyer un email d'information
+            Mail::raw('Aucun producteur impacté n’a été trouvé pour les critères sélectionnés.', function ($message) {
+                $message->to($this->email)
+                    ->subject('SETBC | Aucune donnée à exporter');
+            });
+            return; // Arrêter l'exécution du job
         }
 
         $filePath =  Excel::raw(new SafeExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
@@ -124,7 +143,7 @@ class FarmerImpactedExcelJob implements ShouldQueue
             ->select([
                 'farmers.*',
                 'delegations.delegation_name as delegation_name'
-            ]);
+            ])->orderBy('farmers.created_at', 'desc');
 
         if ($user->type == "DELEGATION") {
             $baseQuery->whereHas('agribusiness', function ($query) use ($user) {
