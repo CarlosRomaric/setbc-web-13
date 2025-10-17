@@ -41,6 +41,8 @@
     use App\Http\Controllers\Admin\TpeController;
     use App\Http\Controllers\Admin\MonitoringDashboardController;
     use App\Http\Controllers\Admin\KpiStatisticsController;
+    use App\Http\Controllers\Admin\PosAlertActivityController;
+    use App\Http\Controllers\Admin\SealedActivityController;
     use App\Http\Controllers\OpenAIController;
 
     use App\Http\Controllers\Tools\AuthentificationLogController;
@@ -128,6 +130,13 @@
 
             // KPI Statistics Routes
             Route::get('/kpi-statistics', [KpiStatisticsController::class, 'index'])->name('kpi.statistics');
+
+            // POS Alert Activity Routes
+            Route::get('/pos-alert-activity', [PosAlertActivityController::class, 'index'])->name('pos.alert.activity');
+
+            // Sealed Activity Routes
+            Route::get('/sealed/{sealedId}/activities', [SealedActivityController::class, 'activities'])->name('sealed.activities.data');
+            Route::get('/sealed/{sealedId}', [SealedActivityController::class, 'index'])->name('sealed.activities');
 
 
             Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
