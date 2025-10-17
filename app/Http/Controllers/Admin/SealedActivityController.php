@@ -22,11 +22,13 @@ class SealedActivityController extends Controller
         $sealed = Sealed::findOrFail($sealedId);
 
         // Search for the sealed code in the activity_input JSON field
-        // Using JSON_SEARCH to find the code anywhere in the JSON
-        // This is MySQL-specific but performant for JSON searches
+        // Using SQL Server's STRING_ESCAPE and LIKE to search within JSON
+        // This searches for the sealed code anywhere in the JSON structure
+        $searchTerm = '%' . $sealed->code . '%';
+
         $activities = MonitoringActivity::whereRaw(
-            "JSON_SEARCH(activity_input, 'one', ?, null, '$') IS NOT NULL",
-            [$sealed->code]
+            "CAST(activity_input AS NVARCHAR(MAX)) LIKE ?",
+            [$searchTerm]
         )
         ->with(['user', 'agribusiness'])
         ->orderBy('created_at', 'desc')
@@ -42,7 +44,9 @@ class SealedActivityController extends Controller
                     'agribusiness' => $activity->agribusiness ? $activity->agribusiness->raison : 'N/A',
                     'departement' => $activity->departement,
                     'ip_address' => $activity->ip_address,
-                    'created_at' => $activity->created_at->format('d/m/Y H:i:s'),
+                    'created_at' => is_string($activity->created_at)
+                        ? $activity->created_at
+                        : $activity->created_at->format('d/m/Y H:i:s'),
                     'activity_input' => $activity->activity_input,
                     'activity_output' => $activity->activity_output,
                 ];
