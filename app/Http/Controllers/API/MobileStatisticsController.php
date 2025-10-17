@@ -62,6 +62,10 @@ class MobileStatisticsController extends Controller
                 'start' => $startDate->format('Y-m-d H:i:s'),
                 'end' => $endDate->format('Y-m-d H:i:s')
             ],
+            'comparison_date_range' => [
+                'start' => $prevStartDate->format('Y-m-d H:i:s'),
+                'end' => $prevEndDate->format('Y-m-d H:i:s')
+            ],
             'purchases' => $this->addComparison($purchases, $prevPurchases),
             'cooperatives' => $this->addComparison($cooperatives, $prevCooperatives),
             'farmers' => $this->addComparison($farmers, $prevFarmers),

@@ -75,6 +75,14 @@
                 <div>
                     <h3 class="text-sm font-medium text-gray-700">Période</h3>
                     <p class="text-lg font-semibold text-gray-900" id="period-display">-</p>
+                    <p class="text-xs text-gray-500 mt-1">
+                        <span class="inline-flex items-center gap-1">
+                            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                            <span>Comparé à: <span id="comparison-period-display" class="font-medium">-</span></span>
+                        </span>
+                    </p>
                 </div>
                 <div class="text-right">
                     <p class="text-sm text-gray-500" id="date-range-display">-</p>
@@ -576,6 +584,13 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     const endDate = new Date(data.date_range.end).toLocaleDateString('fr-FR');
     document.getElementById('date-range-display').textContent = `${startDate} - ${endDate}`;
 
+    // Display comparison period
+    if (data.comparison_date_range) {
+        const compStartDate = new Date(data.comparison_date_range.start).toLocaleDateString('fr-FR');
+        const compEndDate = new Date(data.comparison_date_range.end).toLocaleDateString('fr-FR');
+        document.getElementById('comparison-period-display').textContent = `${compStartDate} - ${compEndDate}`;
+    }
+
     // Display cache timestamp
     if (cachedAt) {
         const cacheDate = new Date(cachedAt);
@@ -772,15 +787,32 @@ function formatWeight(weight) {
 
 function getTrendIndicator(comparison) {
     if (!comparison || comparison.trend === 'stable') {
-        return '';
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/>
+            </svg>
+            0%
+        </span>`;
     }
 
     const isPositive = comparison.trend === 'up';
-    const arrow = isPositive ? '↑' : '↓';
-    const colorClass = isPositive ? 'text-green-300' : 'text-red-300';
     const percent = Math.abs(comparison.change_percent);
 
-    return `<span class="${colorClass}">${arrow} ${percent}%</span>`;
+    if (isPositive) {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M3.293 9.707a1 1 0 010-1.414l6-6a1 1 0 011.414 0l6 6a1 1 0 01-1.414 1.414L11 5.414V17a1 1 0 11-2 0V5.414L4.707 9.707a1 1 0 01-1.414 0z" clip-rule="evenodd"/>
+            </svg>
+            +${percent}%
+        </span>`;
+    } else {
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200">
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M16.707 10.293a1 1 0 010 1.414l-6 6a1 1 0 01-1.414 0l-6-6a1 1 0 111.414-1.414L9 14.586V3a1 1 0 012 0v11.586l4.293-4.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+            </svg>
+            ${percent}%
+        </span>`;
+    }
 }
 
 function updateTrendIndicator(elementId, comparison) {
