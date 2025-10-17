@@ -74,8 +74,8 @@ class Sealed extends Resource
                 }),
 
             Text::make('Activities', function () {
-                $url = url('/admin/sealed/' . $this->id);
-                return '<a href="' . $url . '" target="_blank" class="no-underline dim font-bold" style="color: #3b82f6;">
+                $url = route('backend.sealed.activities', ['sealedId' => $this->id]);
+                return '<a href="' . $url . '" class="no-underline dim font-bold" style="color: #3b82f6;">
                             View Activities →
                         </a>';
             })->asHtml()->onlyOnDetail(),

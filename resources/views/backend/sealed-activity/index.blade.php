@@ -147,7 +147,7 @@ function loadActivities(page) {
     document.getElementById('table-content').classList.add('hidden');
     document.getElementById('no-data-state').classList.add('hidden');
 
-    fetch(`/admin/sealed/${sealedId}/activities?page=${page}`)
+    fetch(`/sealed/${sealedId}/activities?page=${page}`)
         .then(response => response.json())
         .then(data => {
             currentPage = data.pagination.current_page;
