@@ -37,7 +37,7 @@ class PurchasesWithSealedsOver100kg extends Filter
             ->join('sealeds', 'purchase_items.code', '=', 'sealeds.code')
             ->select('purchase_items.purchase_id')
             ->groupBy('purchase_items.purchase_id')
-            ->havingRaw('SUM(sealeds.weight) >= ?', [$value])
+            ->havingRaw('SUM(purchase_items.weight) >= ?', [$value])
             ->pluck('purchase_id');
 
         return $query->whereIn('id', $purchaseIds);
