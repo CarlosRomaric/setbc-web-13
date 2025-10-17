@@ -229,7 +229,11 @@ function showActivityDetail(index) {
         <div class="space-y-4">
             <div>
                 <h4 class="font-semibold text-gray-700">Activity ID:</h4>
-                <p class="text-gray-600">${activity.id}</p>
+                <p class="text-gray-600">
+                    <a href="/admin/resources/monitoring-activities/${activity.id}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium underline">
+                        #${activity.id}
+                    </a>
+                </p>
             </div>
             <div>
                 <h4 class="font-semibold text-gray-700">Activity Type:</h4>
