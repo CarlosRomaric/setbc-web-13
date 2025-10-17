@@ -269,8 +269,13 @@
 
                     <!-- Top 5 Delegations for Total Rechargement -->
                     <div class="border-t border-gray-200 pt-4 mt-4">
-                        <h5 class="text-xs font-semibold text-gray-700 uppercase mb-3">Top 5 Délégations</h5>
-                        <div class="overflow-x-auto">
+                        <button onclick="toggleDelegations('total-rechargement')" class="flex items-center justify-between w-full text-left">
+                            <h5 class="text-xs font-semibold text-gray-700 uppercase">Top 5 Délégations</h5>
+                            <svg id="total-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+                        <div id="total-rechargement-table" class="overflow-x-auto mt-3">
                             <table class="min-w-full text-xs">
                                 <thead class="bg-gray-50">
                                     <tr>
@@ -303,8 +308,13 @@
 
                     <!-- Top 5 Delegations for Bank Rechargement -->
                     <div class="border-t border-gray-200 pt-4 mt-4">
-                        <h5 class="text-xs font-semibold text-gray-700 uppercase mb-3">Top 5 Délégations</h5>
-                        <div class="overflow-x-auto">
+                        <button onclick="toggleDelegations('bank-rechargement')" class="flex items-center justify-between w-full text-left">
+                            <h5 class="text-xs font-semibold text-gray-700 uppercase">Top 5 Délégations</h5>
+                            <svg id="bank-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+                        <div id="bank-rechargement-table" class="overflow-x-auto mt-3">
                             <table class="min-w-full text-xs">
                                 <thead class="bg-gray-50">
                                     <tr>
@@ -337,8 +347,13 @@
 
                     <!-- Top 5 Delegations for POS -->
                     <div class="border-t border-gray-200 pt-4 mt-4">
-                        <h5 class="text-xs font-semibold text-gray-700 uppercase mb-3">Top 5 Délégations</h5>
-                        <div class="overflow-x-auto">
+                        <button onclick="toggleDelegations('pos-rechargement')" class="flex items-center justify-between w-full text-left">
+                            <h5 class="text-xs font-semibold text-gray-700 uppercase">Top 5 Délégations</h5>
+                            <svg id="pos-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+                        <div id="pos-rechargement-table" class="overflow-x-auto mt-3">
                             <table class="min-w-full text-xs">
                                 <thead class="bg-gray-50">
                                     <tr>
@@ -720,6 +735,20 @@ function showError(message) {
             </button>
         </div>
     `;
+}
+
+// Toggle delegations table
+function toggleDelegations(type) {
+    const table = document.getElementById(type + '-table');
+    const icon = document.getElementById(type + '-icon');
+
+    if (table.classList.contains('hidden')) {
+        table.classList.remove('hidden');
+        icon.classList.remove('rotate-180');
+    } else {
+        table.classList.add('hidden');
+        icon.classList.add('rotate-180');
+    }
 }
 
 // Close modal when clicking outside
