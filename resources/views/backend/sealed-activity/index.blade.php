@@ -12,7 +12,7 @@
                 <strong>Sealed ID:</strong> {{ $sealed->id }}<br>
                 <strong>Code:</strong> {{ $sealed->code }}<br>
                 <strong>Status:</strong> {{ $sealed->statut ?? 'N/A' }}<br>
-                <strong>Created:</strong> {{ $sealed->created_at ? $sealed->created_at->format('d/m/Y H:i:s') : 'N/A' }}
+                <strong>Created:</strong> {{ $sealed->created_at ?? 'N/A' }}
             </p>
         </div>
     </div>
