@@ -1,5 +1,6 @@
 <?php
 
+
 namespace App\Http\Livewire\Adg;
 
 
@@ -13,8 +14,18 @@ class AdgExcel extends ModalComponent
 {
     use LivewireAlert;
 
+    public $email, $queryAdg;
     public $userId;
-    public $email;
+    public $startDate = null;
+    public $endDate = null;
+    public $emailError = '';
+    public $dateError = '';
+
+    public function mount()
+    {
+        $this->email = auth()->user()->email;
+    }
+
     public function rules()
     {
         $rules = [
@@ -26,13 +37,34 @@ class AdgExcel extends ModalComponent
 
     public function exportSelected()
     {
+        // Réinitialiser les erreurs
+        $this->emailError = '';
+        $this->dateError = '';
         
-        $this->validate();
+        // Validation de l'email
+        if (empty($this->email)) {
+            $this->emailError = 'Veuillez renseigner l\'email';
+            $this->alert('error', 'Veuillez renseigner l\'email');
+            return;
+        }
         
-        ExportAdgDataJob::dispatch($this->userId, $this->email, 'document-liste-gestionnaire-de-chargement-'.date('d-m-Y-H-m'));
+        // Validation des dates
+        if ($this->startDate && $this->endDate && $this->startDate > $this->endDate) {
+            $this->dateError = 'La date de début doit être antérieure ou égale à la date de fin';
+            $this->alert('error', 'La date de début doit être antérieure ou égale à la date de fin');
+            return;
+        }
+        
+        ExportAdgDataJob::dispatch(
+            $this->queryAdg, 
+            $this->email, 
+            'document-liste-gestionnaire-de-chargement-' . date('d-m-Y-H-m'),
+            $this->startDate,
+            $this->endDate
+        );
        
         $this->closeModal();
-        $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
+        $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt');
         
     }
 
