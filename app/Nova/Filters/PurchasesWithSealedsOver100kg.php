@@ -32,13 +32,12 @@ class PurchasesWithSealedsOver100kg extends Filter
      */
     public function apply(Request $request, $query, $value)
     {
-        // Use subquery to avoid SQL Server's 2100 parameter limit
+        // Filter purchases where at least one purchase item with sealed has weight >= threshold
         return $query->whereIn('id', function ($subquery) use ($value) {
             $subquery->select('purchase_items.purchase_id')
                 ->from('purchase_items')
                 ->join('sealeds', 'purchase_items.code', '=', 'sealeds.code')
-                ->groupBy('purchase_items.purchase_id')
-                ->havingRaw('SUM(purchase_items.weight) >= ?', [$value]);
+                ->where('purchase_items.weight', '>=', $value);
         });
     }
 
