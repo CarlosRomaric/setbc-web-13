@@ -300,6 +300,29 @@
             </div>
         </div>
 
+        <!-- Top POS Delegations -->
+        <div class="mb-6">
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Top 5 Délégations - Rechargement POS</h3>
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Délégation</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Total</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre de Rechargements</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Coopératives</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top-pos-delegations-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Data will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- Top Cooperatives -->
         <div class="mb-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4">Top 10 Coopératives</h3>
@@ -523,8 +546,30 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     document.getElementById('bank-rechargement').textContent = formatAmount(data.rechargements.bank_amount);
     document.getElementById('pos-rechargement').textContent = formatAmount(data.rechargements.pos_amount);
 
+    // Top POS delegations
+    displayTopPosDelegations(data.top_pos_delegations);
+
     // Top cooperatives
     displayTopCooperatives(data.top_cooperatives);
+}
+
+function displayTopPosDelegations(delegations) {
+    const tbody = document.getElementById('top-pos-delegations-body');
+
+    if (!delegations || delegations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Aucune donnée disponible</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = delegations.map((delegation, index) => `
+        <tr class="hover:bg-gray-50">
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${index + 1}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">${delegation.delegation_name}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">${formatAmount(delegation.total_amount)} FCFA</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatNumber(delegation.rechargement_count)}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatNumber(delegation.cooperative_count)}</td>
+        </tr>
+    `).join('');
 }
 
 function displayTopCooperatives(cooperatives) {
