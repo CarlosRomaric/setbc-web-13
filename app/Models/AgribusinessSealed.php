@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
 
 class AgribusinessSealed extends Model
 {
+    use HasFactory;
     protected $table = 'agribusiness_sealeds';
     
     public $incrementing = false;
