@@ -188,6 +188,7 @@ class Purchase extends Resource
             new UnpaidPurchases,
             new PurchasesWithoutItems,
             new Filters\CashAmountGreaterThan,
+            new Filters\PurchasesWithSealedsOver100kg,
         ];
     }
 
