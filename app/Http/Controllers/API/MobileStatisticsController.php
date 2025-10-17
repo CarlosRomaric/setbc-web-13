@@ -52,7 +52,8 @@ class MobileStatisticsController extends Controller
             'farmers' => $this->getFarmerStats($startDate, $endDate, $delegationId),
             'payments' => $this->getPaymentStats($startDate, $endDate, $delegationId),
             'rechargements' => $this->getRechargementStats($startDate, $endDate, $delegationId),
-            'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate, $delegationId)
+            'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate, $delegationId),
+            'top_pos_delegations' => $this->getTopPosDelegations($startDate, $endDate, $delegationId)
         ];
 
         // Cache the data for 5 minutes (300 seconds)
@@ -369,5 +370,40 @@ class MobileStatisticsController extends Controller
         }
 
         return $result;
+    }
+
+    private function getTopPosDelegations($startDate, $endDate, $delegationId = null)
+    {
+        $query = DB::table('rechargements')
+            ->join('users', 'rechargements.user_id', '=', 'users.id')
+            ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+            ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+            ->whereBetween('rechargements.created_at', [$startDate, $endDate])
+            ->where('rechargements.type', '=', 'POS');
+
+        if ($delegationId) {
+            $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        $topDelegations = $query->select(
+                'delegations.id',
+                'delegations.delegation_name',
+                DB::raw('SUM(rechargements.amount) as total_amount'),
+                DB::raw('COUNT(rechargements.id) as rechargement_count'),
+                DB::raw('COUNT(DISTINCT agribusinesses.id) as cooperative_count')
+            )
+            ->groupBy('delegations.id', 'delegations.delegation_name')
+            ->orderBy('total_amount', 'desc')
+            ->limit(5)
+            ->get();
+
+        return $topDelegations->map(function ($delegation) {
+            return [
+                'delegation_name' => $delegation->delegation_name,
+                'total_amount' => $delegation->total_amount,
+                'rechargement_count' => $delegation->rechargement_count,
+                'cooperative_count' => $delegation->cooperative_count
+            ];
+        })->toArray();
     }
 }
