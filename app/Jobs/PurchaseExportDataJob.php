@@ -30,16 +30,20 @@ class PurchaseExportDataJob implements ShouldQueue
     public $filename;
     public $year_id;
     public $user;
+    public $startDate;
+    public $endDate;
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryPurchase, $email, $filename)
+    public function __construct($queryPurchase, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryPurchase = $queryPurchase;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -77,69 +81,70 @@ class PurchaseExportDataJob implements ShouldQueue
         } else {
             $purchaseQuery->where('year_id', $year_id);
         }
+        
+        // Filtre par date si les dates sont spécifiées
+        if ($this->startDate) {
+            $purchaseQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
+        }
+        
+        if ($this->endDate) {
+            $purchaseQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
+        }
 
-        $purchaseQuery->chunk(2000, function ($purchases) use (&$data) {
-            $purchases->load(['farmer', 'purchaseItems']);
-
-            foreach ($purchases as $row) {
-
-                if ($row->status == 'PAYE') {
-
-                    $status = 'PAIEMENT EFFECTUÉ';
-                } else {
-
-                    if (!empty($row->depotventes->toArray())) {
-
-                        $status = 'PAIEMENT NON EFFECTUÉ';
-                    } else {
-                        $status = 'PAIEMENT EN ATTENTE';
-                    }
-                }
-
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $purchaseQuery->with(['farmer', 'purchaseItems', 'user'])->lazy(500)->each(function ($row) use (&$data) {
+            if ($row->status == 'PAYE') {
+                $status = 'PAIEMENT EFFECTUÉ';
+            } else {
                 if (!empty($row->depotventes->toArray())) {
-                    $typeAchat = 'DEPOT VENTE';
+                    $status = 'PAIEMENT NON EFFECTUÉ';
                 } else {
-                    $typeAchat = 'VENTE DIRECTE';
+                    $status = 'PAIEMENT EN ATTENTE';
                 }
-
-
-                if ($row->origin == 'ONLINE') {
-                    $origin = 'EN LIGNE';
-                } else {
-                    $origin = 'HORS LIGNE';
-                }
-
-                if (!empty($row->depotventes->toArray())) {
-                    $depotvente = Depotvente::where('purchase_id', $row->id)->first();
-                    $dueDate = $depotvente->due_date;
-                } else {
-                    $dueDate = '';
-                }
-
-                $data[] = [
-                    'Reférence' => $row->reference,
-                    'Date' => date('d/m/Y', strtotime($row->created_at)),
-                    'Heure' => date('H:i:s', strtotime($row->created_at)),
-                    'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->weight;
-                    }, 0),
-                    'Mode d\'achat' => $origin,
-                    'Type d\'achat' => $typeAchat,
-                    'Statut' => $status,
-                    'Montant (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0)),
-                    'Montant réglé sur carte' => $this->format_amount($row->amount_push),
-                    'Montant réglé en Espèce (FCFA)' => $row->depotventes->first() && $row->depotventes->first()->status == 0 ? 0 : $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0) - $row->amount_push),
-                    'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ',
-                    'Numéro de Téléphone Producteur' => $row->farmer->phone,
-                    'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-                    'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
-                    'Date d\'echeance' => $dueDate
-                ];
             }
+
+            if (!empty($row->depotventes->toArray())) {
+                $typeAchat = 'DEPOT VENTE';
+            } else {
+                $typeAchat = 'VENTE DIRECTE';
+            }
+
+            if ($row->origin == 'ONLINE') {
+                $origin = 'EN LIGNE';
+            } else {
+                $origin = 'HORS LIGNE';
+            }
+
+            if (!empty($row->depotventes->toArray())) {
+                $depotvente = Depotvente::where('purchase_id', $row->id)->first();
+                $dueDate = $depotvente->due_date;
+            } else {
+                $dueDate = '';
+            }
+
+            $data[] = [
+                'Reférence' => $row->reference,
+                'Date' => date('d/m/Y', strtotime($row->created_at)),
+                'Heure' => date('H:i:s', strtotime($row->created_at)),
+                'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->weight;
+                }, 0),
+                'Mode d\'achat' => $origin,
+                'Type d\'achat' => $typeAchat,
+                'Statut' => $status,
+                'Montant (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0)),
+                'Montant réglé sur carte' => $this->format_amount($row->amount_push),
+                'Montant réglé en Espèce (FCFA)' => $row->depotventes->first() && $row->depotventes->first()->status == 0 ? 0 : $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0) - $row->amount_push),
+                'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ',
+                'Numéro de Téléphone Producteur' => $row->farmer->phone,
+                'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
+                'Date d\'echeance' => $dueDate
+            ];
         });
         Log::info('data count: ' . count($data));
         if (empty($data)) {

@@ -29,16 +29,20 @@ class PurchaseFarmerDataJob implements ShouldQueue
     public $filename;
     public $user;
     public $farmer;
+    public $startDate;
+    public $endDate;
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryPurchase, $email, $filename)
+    public function __construct($queryPurchase, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryPurchase = $queryPurchase;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
         $this->user = User::find($this->queryPurchase['user_id']);
         $this->farmer = Farmer::find($this->queryPurchase['farmer_id']);
     }
@@ -117,9 +121,7 @@ class PurchaseFarmerDataJob implements ShouldQueue
 
     private function generateRows()
     {
-        $chunkSize = 500;
-
-        foreach ($this->query()->cursor() as $row) {
+        foreach ($this->query()->with(['user', 'purchaseItems'])->lazy(500) as $row) {
             yield $this->formatRow($row);
         }
     }
@@ -204,12 +206,23 @@ class PurchaseFarmerDataJob implements ShouldQueue
 
     public function query(): Builder
     {
-        return Purchase::query()
+        $query = Purchase::query()
             ->orderByDesc('created_at')
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->where('farmer_id', '=', $this->farmer->id)
             ->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);
             });
+            
+        // Filtre par date si les dates sont spécifiées
+        if ($this->startDate) {
+            $query->where('created_at', '>=', $this->startDate . ' 00:00:00');
+        }
+        
+        if ($this->endDate) {
+            $query->where('created_at', '<=', $this->endDate . ' 23:59:59');
+        }
+        
+        return $query;
     }
 }
