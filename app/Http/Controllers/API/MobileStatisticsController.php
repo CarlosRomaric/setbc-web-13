@@ -40,6 +40,21 @@ class MobileStatisticsController extends Controller
         }
 
         [$startDate, $endDate] = $this->getDateRange($period, $customStartDate, $customEndDate);
+        [$prevStartDate, $prevEndDate] = $this->getPreviousPeriodRange($startDate, $endDate);
+
+        // Current period stats
+        $purchases = $this->getPurchaseStats($startDate, $endDate, $delegationId);
+        $cooperatives = $this->getCooperativeStats($startDate, $endDate, $delegationId);
+        $farmers = $this->getFarmerStats($startDate, $endDate, $delegationId);
+        $payments = $this->getPaymentStats($startDate, $endDate, $delegationId);
+        $rechargements = $this->getRechargementStats($startDate, $endDate, $delegationId);
+
+        // Previous period stats
+        $prevPurchases = $this->getPurchaseStats($prevStartDate, $prevEndDate, $delegationId);
+        $prevCooperatives = $this->getCooperativeStats($prevStartDate, $prevEndDate, $delegationId);
+        $prevFarmers = $this->getFarmerStats($prevStartDate, $prevEndDate, $delegationId);
+        $prevPayments = $this->getPaymentStats($prevStartDate, $prevEndDate, $delegationId);
+        $prevRechargements = $this->getRechargementStats($prevStartDate, $prevEndDate, $delegationId);
 
         $data = [
             'period' => $period,
@@ -47,11 +62,11 @@ class MobileStatisticsController extends Controller
                 'start' => $startDate->format('Y-m-d H:i:s'),
                 'end' => $endDate->format('Y-m-d H:i:s')
             ],
-            'purchases' => $this->getPurchaseStats($startDate, $endDate, $delegationId),
-            'cooperatives' => $this->getCooperativeStats($startDate, $endDate, $delegationId),
-            'farmers' => $this->getFarmerStats($startDate, $endDate, $delegationId),
-            'payments' => $this->getPaymentStats($startDate, $endDate, $delegationId),
-            'rechargements' => $this->getRechargementStats($startDate, $endDate, $delegationId),
+            'purchases' => $this->addComparison($purchases, $prevPurchases),
+            'cooperatives' => $this->addComparison($cooperatives, $prevCooperatives),
+            'farmers' => $this->addComparison($farmers, $prevFarmers),
+            'payments' => $this->addComparison($payments, $prevPayments),
+            'rechargements' => $this->addComparison($rechargements, $prevRechargements),
             'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate, $delegationId),
             'top_pos_delegations' => $this->getTopPosDelegations($startDate, $endDate, $delegationId),
             'top_bank_delegations' => $this->getTopBankDelegations($startDate, $endDate, $delegationId),
@@ -468,5 +483,40 @@ class MobileStatisticsController extends Controller
                 'total_amount' => $delegation->total_amount
             ];
         })->toArray();
+    }
+
+    private function getPreviousPeriodRange($startDate, $endDate)
+    {
+        $diffInDays = $startDate->diffInDays($endDate) + 1;
+
+        $prevEndDate = $startDate->copy()->subDay()->endOfDay();
+        $prevStartDate = $prevEndDate->copy()->subDays($diffInDays - 1)->startOfDay();
+
+        return [$prevStartDate, $prevEndDate];
+    }
+
+    private function addComparison($current, $previous)
+    {
+        $result = $current;
+
+        foreach ($current as $key => $value) {
+            if (is_numeric($value) && isset($previous[$key])) {
+                $prevValue = $previous[$key];
+
+                if ($prevValue > 0) {
+                    $percentChange = (($value - $prevValue) / $prevValue) * 100;
+                } else {
+                    $percentChange = $value > 0 ? 100 : 0;
+                }
+
+                $result[$key . '_comparison'] = [
+                    'previous_value' => $prevValue,
+                    'change_percent' => round($percentChange, 1),
+                    'trend' => $percentChange > 0 ? 'up' : ($percentChange < 0 ? 'down' : 'stable')
+                ];
+            }
+        }
+
+        return $result;
     }
 }
