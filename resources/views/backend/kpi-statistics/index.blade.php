@@ -95,9 +95,12 @@
             <!-- Total Purchases -->
             <div class="bg-gradient-to-br from-blue-500 to-blue-600 shadow rounded-lg p-6 text-white">
                 <div class="flex items-center justify-between mb-3">
-                    <div>
+                    <div class="flex-1">
                         <p class="text-sm uppercase opacity-90">Total Achats</p>
-                        <h3 class="text-3xl font-bold mt-2" id="total-purchases">-</h3>
+                        <div class="flex items-baseline gap-2">
+                            <h3 class="text-3xl font-bold mt-2" id="total-purchases">-</h3>
+                            <span id="total-purchases-trend" class="text-sm font-semibold"></span>
+                        </div>
                     </div>
                     <div class="text-blue-200">
                         <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
@@ -120,9 +123,12 @@
             <!-- Unique Cooperatives -->
             <div class="bg-gradient-to-br from-green-500 to-green-600 shadow rounded-lg p-6 text-white">
                 <div class="flex items-center justify-between">
-                    <div>
+                    <div class="flex-1">
                         <p class="text-sm uppercase opacity-90">Coopératives Uniques Impactées</p>
-                        <h3 class="text-3xl font-bold mt-2" id="unique-cooperatives">-</h3>
+                        <div class="flex items-baseline gap-2">
+                            <h3 class="text-3xl font-bold mt-2" id="unique-cooperatives">-</h3>
+                            <span id="unique-cooperatives-trend" class="text-sm font-semibold"></span>
+                        </div>
                     </div>
                     <div class="text-green-200">
                         <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
@@ -135,9 +141,12 @@
             <!-- Unique Farmers -->
             <div class="bg-gradient-to-br from-yellow-500 to-yellow-600 shadow rounded-lg p-6 text-white">
                 <div class="flex items-center justify-between mb-3">
-                    <div>
+                    <div class="flex-1">
                         <p class="text-sm uppercase opacity-90">Producteurs Uniques Impactés</p>
-                        <h3 class="text-3xl font-bold mt-2" id="unique-farmers">-</h3>
+                        <div class="flex items-baseline gap-2">
+                            <h3 class="text-3xl font-bold mt-2" id="unique-farmers">-</h3>
+                            <span id="unique-farmers-trend" class="text-sm font-semibold"></span>
+                        </div>
                     </div>
                     <div class="text-yellow-200">
                         <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
@@ -160,9 +169,12 @@
             <!-- Total Amount -->
             <div class="bg-gradient-to-br from-purple-500 to-purple-600 shadow rounded-lg p-6 text-white">
                 <div class="flex items-center justify-between mb-3">
-                    <div>
+                    <div class="flex-1">
                         <p class="text-sm uppercase opacity-90">Montant Total</p>
-                        <h3 class="text-3xl font-bold mt-2" id="total-amount">-</h3>
+                        <div class="flex items-baseline gap-2">
+                            <h3 class="text-3xl font-bold mt-2" id="total-amount">-</h3>
+                            <span id="total-amount-trend" class="text-sm font-semibold"></span>
+                        </div>
                         <p class="text-sm mt-1 opacity-90">FCFA</p>
                     </div>
                     <div class="text-purple-200">
@@ -187,9 +199,12 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <div>
+                        <div class="flex-1">
                             <p class="text-sm text-gray-600 uppercase">Paiement Push</p>
-                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="push-amount">-</h4>
+                            <div class="flex items-baseline gap-2">
+                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="push-amount">-</h4>
+                                <span id="push-amount-trend" class="text-sm font-semibold"></span>
+                            </div>
                             <p class="text-sm text-gray-500 mt-1">FCFA</p>
                         </div>
                         <div class="text-green-500">
@@ -203,9 +218,12 @@
 
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <div>
+                        <div class="flex-1">
                             <p class="text-sm text-gray-600 uppercase">Paiement Espèces</p>
-                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="cash-amount">-</h4>
+                            <div class="flex items-baseline gap-2">
+                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="cash-amount">-</h4>
+                                <span id="cash-amount-trend" class="text-sm font-semibold"></span>
+                            </div>
                             <p class="text-sm text-gray-500 mt-1">FCFA</p>
                         </div>
                         <div class="text-yellow-500">
@@ -218,9 +236,12 @@
 
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
                     <div class="flex items-center justify-between">
-                        <div>
+                        <div class="flex-1">
                             <p class="text-sm text-gray-600 uppercase">Dépôt Vente</p>
-                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="depot-vente-amount">-</h4>
+                            <div class="flex items-baseline gap-2">
+                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="depot-vente-amount">-</h4>
+                                <span id="depot-vente-amount-trend" class="text-sm font-semibold"></span>
+                            </div>
                             <p class="text-sm text-gray-500 mt-1">FCFA</p>
                         </div>
                         <div class="text-orange-500">
@@ -255,9 +276,12 @@
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
-                        <div>
+                        <div class="flex-1">
                             <p class="text-sm text-gray-600 uppercase">Total Rechargement</p>
-                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="total-rechargement">-</h4>
+                            <div class="flex items-baseline gap-2">
+                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="total-rechargement">-</h4>
+                                <span id="total-rechargement-trend" class="text-sm font-semibold"></span>
+                            </div>
                             <p class="text-sm text-gray-500 mt-1">FCFA</p>
                         </div>
                         <div class="text-indigo-500">
@@ -294,9 +318,12 @@
 
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
-                        <div>
+                        <div class="flex-1">
                             <p class="text-sm text-gray-600 uppercase">Rechargement Banque</p>
-                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="bank-rechargement">-</h4>
+                            <div class="flex items-baseline gap-2">
+                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="bank-rechargement">-</h4>
+                                <span id="bank-rechargement-trend" class="text-sm font-semibold"></span>
+                            </div>
                             <p class="text-sm text-gray-500 mt-1">FCFA</p>
                         </div>
                         <div class="text-cyan-500">
@@ -333,9 +360,12 @@
 
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
                     <div class="flex items-center justify-between mb-4">
-                        <div>
+                        <div class="flex-1">
                             <p class="text-sm text-gray-600 uppercase">Rechargement POS</p>
-                            <h4 class="text-2xl font-bold text-gray-900 mt-2" id="pos-rechargement">-</h4>
+                            <div class="flex items-baseline gap-2">
+                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="pos-rechargement">-</h4>
+                                <span id="pos-rechargement-trend" class="text-sm font-semibold"></span>
+                            </div>
                             <p class="text-sm text-gray-500 mt-1">FCFA</p>
                         </div>
                         <div class="text-teal-500">
@@ -566,13 +596,20 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
 
     // Main statistics
     document.getElementById('total-purchases').textContent = formatNumber(data.purchases.total_count);
+    updateTrendIndicator('total-purchases-trend', data.purchases.total_count_comparison);
+
     document.getElementById('cash-only-purchases').textContent = formatNumber(data.purchases.cash_only);
     document.getElementById('with-push-purchases').textContent = formatNumber(data.purchases.with_push);
     document.getElementById('unique-cooperatives').textContent = formatNumber(data.cooperatives.unique_transacted);
+    updateTrendIndicator('unique-cooperatives-trend', data.cooperatives.unique_transacted_comparison);
+
     document.getElementById('unique-farmers').textContent = formatNumber(data.farmers.unique_transacted);
+    updateTrendIndicator('unique-farmers-trend', data.farmers.unique_transacted_comparison);
+
     document.getElementById('pre-registered-farmers').textContent = formatNumber(data.farmers.pre_registered);
     document.getElementById('registered-farmers').textContent = formatNumber(data.farmers.registered);
     document.getElementById('total-amount').textContent = formatAmount(data.payments.total_amount);
+    updateTrendIndicator('total-amount-trend', data.payments.total_amount_comparison);
 
     // Calculate weight in tonnes (1kg = 2800 FCFA)
     const weightInKg = data.payments.total_amount / 2800;
@@ -581,8 +618,13 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
 
     // Payment statistics
     document.getElementById('push-amount').textContent = formatAmount(data.payments.push_amount);
+    updateTrendIndicator('push-amount-trend', data.payments.push_amount_comparison);
+
     document.getElementById('cash-amount').textContent = formatAmount(data.payments.cash_amount);
+    updateTrendIndicator('cash-amount-trend', data.payments.cash_amount_comparison);
+
     document.getElementById('depot-vente-amount').textContent = formatAmount(data.payments.depot_vente_amount);
+    updateTrendIndicator('depot-vente-amount-trend', data.payments.depot_vente_amount_comparison);
 
     // Calculate push percentage
     const pushPercentage = data.payments.total_amount > 0
@@ -592,8 +634,13 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
 
     // Rechargement statistics
     document.getElementById('total-rechargement').textContent = formatAmount(data.rechargements.total_amount);
+    updateTrendIndicator('total-rechargement-trend', data.rechargements.total_amount_comparison);
+
     document.getElementById('bank-rechargement').textContent = formatAmount(data.rechargements.bank_amount);
+    updateTrendIndicator('bank-rechargement-trend', data.rechargements.bank_amount_comparison);
+
     document.getElementById('pos-rechargement').textContent = formatAmount(data.rechargements.pos_amount);
+    updateTrendIndicator('pos-rechargement-trend', data.rechargements.pos_amount_comparison);
 
     // Top delegations for rechargements
     displayTopPosDelegations(data.top_pos_delegations);
@@ -721,6 +768,26 @@ function formatWeight(weight) {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     }).format(weight || 0);
+}
+
+function getTrendIndicator(comparison) {
+    if (!comparison || comparison.trend === 'stable') {
+        return '';
+    }
+
+    const isPositive = comparison.trend === 'up';
+    const arrow = isPositive ? '↑' : '↓';
+    const colorClass = isPositive ? 'text-green-300' : 'text-red-300';
+    const percent = Math.abs(comparison.change_percent);
+
+    return `<span class="${colorClass}">${arrow} ${percent}%</span>`;
+}
+
+function updateTrendIndicator(elementId, comparison) {
+    const element = document.getElementById(elementId);
+    if (element && comparison) {
+        element.innerHTML = getTrendIndicator(comparison);
+    }
 }
 
 function showError(message) {
