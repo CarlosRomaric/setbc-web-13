@@ -76,7 +76,10 @@
     <!-- Graphs Modal -->
     <div id="graphs-modal" class="hidden mb-6 bg-white border border-gray-200 rounded-lg shadow-sm p-6">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="text-lg font-semibold text-gray-800">Évolution des KPIs sur les 30 derniers jours</h3>
+            <div>
+                <h3 class="text-lg font-semibold text-gray-800">Évolution des KPIs depuis le début de la campagne</h3>
+                <p class="text-sm text-gray-500 mt-1">Campagne 2025-2026 (depuis le 01/10/2025)</p>
+            </div>
             <button id="close-graphs-btn" class="text-gray-400 hover:text-gray-600">
                 <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -935,10 +938,10 @@ document.querySelectorAll('.graph-tab-button').forEach(button => {
 
 function loadTimeSeriesData() {
     const delegationId = document.getElementById('delegation-filter').value;
-    let apiUrl = '/api/v1/mobile-statistics/time-series?days=30';
+    let apiUrl = '/api/v1/mobile-statistics/time-series';
 
     if (delegationId) {
-        apiUrl += '&delegation_id=' + delegationId;
+        apiUrl += '?delegation_id=' + delegationId;
     }
 
     fetch(apiUrl)

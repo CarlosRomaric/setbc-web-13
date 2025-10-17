@@ -19,10 +19,9 @@ class MobileStatisticsController extends Controller
 {
     public function timeSeries(Request $request)
     {
-        $days = $request->get('days', 30);
         $delegationId = $request->get('delegation_id');
 
-        $cacheKey = "time_series_stats_{$days}" . ($delegationId ? "_delegation_{$delegationId}" : '');
+        $cacheKey = "time_series_stats_campaign_2025" . ($delegationId ? "_delegation_{$delegationId}" : '');
 
         $cachedData = Cache::get($cacheKey);
         if ($cachedData) {
@@ -34,8 +33,10 @@ class MobileStatisticsController extends Controller
             ]);
         }
 
+        // Campaign starts on 2025-10-01
+        $campaignStartDate = Carbon::parse('2025-10-01')->startOfDay();
         $endDate = Carbon::now()->endOfDay();
-        $startDate = Carbon::now()->subDays($days - 1)->startOfDay();
+        $startDate = $campaignStartDate;
 
         $data = [];
         $currentDate = $startDate->copy();
