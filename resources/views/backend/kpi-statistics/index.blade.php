@@ -1,11 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title') <b class="uppercase">Statistiques KPI</b> @endsection
 
-@push('styles')
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
-@endpush
-
 @section('content')
 
 <div class="bg-white shadow-md rounded-lg p-6">
@@ -1248,3 +1243,8 @@ document.getElementById('farmers-modal').addEventListener('click', function(e) {
 </script>
 
 @endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+@endpush
