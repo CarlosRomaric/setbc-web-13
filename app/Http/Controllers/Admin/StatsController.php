@@ -1749,7 +1749,7 @@ class StatsController extends Controller
         $year = Year::find($this->year->id);
 
         $startDate = $year->year_start_at;
-        $endDate = date('Y-m-d'); // ou $year->year_end_at si vous voulez la fin de l'année
+        $endDate = $year->year_end_at; // ou $year->year_end_at si vous voulez la fin de l'année
 
         // Requête Eloquent compatible avec les deux bases de données
         $uniqueFarmers = Purchase::whereBetween('created_at', [$startDate, $endDate])
