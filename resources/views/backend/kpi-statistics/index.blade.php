@@ -284,7 +284,7 @@
                 </div>
 
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between mb-4">
                         <div>
                             <p class="text-sm text-gray-600 uppercase">Rechargement POS</p>
                             <h4 class="text-2xl font-bold text-gray-900 mt-2" id="pos-rechargement">-</h4>
@@ -296,29 +296,25 @@
                             </svg>
                         </div>
                     </div>
-                </div>
-            </div>
-        </div>
 
-        <!-- Top POS Delegations -->
-        <div class="mb-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4">Top 5 Délégations - Rechargement POS</h3>
-            <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Délégation</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Total</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre de Rechargements</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Coopératives</th>
-                            </tr>
-                        </thead>
-                        <tbody id="top-pos-delegations-body" class="bg-white divide-y divide-gray-200">
-                            <!-- Data will be inserted here -->
-                        </tbody>
-                    </table>
+                    <!-- Top 5 Delegations for POS -->
+                    <div class="border-t border-gray-200 pt-4 mt-4">
+                        <h5 class="text-xs font-semibold text-gray-700 uppercase mb-3">Top 5 Délégations</h5>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-xs">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">#</th>
+                                        <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">Délégation</th>
+                                        <th class="px-2 py-1 text-right text-xs font-medium text-gray-500">Montant</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="top-pos-delegations-body" class="divide-y divide-gray-100">
+                                    <!-- Data will be inserted here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -557,17 +553,15 @@ function displayTopPosDelegations(delegations) {
     const tbody = document.getElementById('top-pos-delegations-body');
 
     if (!delegations || delegations.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="px-6 py-4 text-center text-gray-500">Aucune donnée disponible</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="3" class="px-2 py-2 text-center text-gray-400 text-xs">Aucune donnée</td></tr>';
         return;
     }
 
     tbody.innerHTML = delegations.map((delegation, index) => `
         <tr class="hover:bg-gray-50">
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${index + 1}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-medium">${delegation.delegation_name}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">${formatAmount(delegation.total_amount)} FCFA</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatNumber(delegation.rechargement_count)}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatNumber(delegation.cooperative_count)}</td>
+            <td class="px-2 py-1.5 whitespace-nowrap text-xs text-gray-600">${index + 1}</td>
+            <td class="px-2 py-1.5 text-xs text-gray-900">${delegation.delegation_name}</td>
+            <td class="px-2 py-1.5 whitespace-nowrap text-xs text-right font-semibold text-teal-600">${formatAmount(delegation.total_amount)}</td>
         </tr>
     `).join('');
 }
