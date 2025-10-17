@@ -254,7 +254,7 @@
             <h3 class="text-lg font-semibold text-gray-800 mb-4">Statistiques de Rechargement</h3>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between mb-4">
                         <div>
                             <p class="text-sm text-gray-600 uppercase">Total Rechargement</p>
                             <h4 class="text-2xl font-bold text-gray-900 mt-2" id="total-rechargement">-</h4>
@@ -266,10 +266,29 @@
                             </svg>
                         </div>
                     </div>
+
+                    <!-- Top 5 Delegations for Total Rechargement -->
+                    <div class="border-t border-gray-200 pt-4 mt-4">
+                        <h5 class="text-xs font-semibold text-gray-700 uppercase mb-3">Top 5 Délégations</h5>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-xs">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">#</th>
+                                        <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">Délégation</th>
+                                        <th class="px-2 py-1 text-right text-xs font-medium text-gray-500">Montant</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="top-total-rechargement-delegations-body" class="divide-y divide-gray-100">
+                                    <!-- Data will be inserted here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between mb-4">
                         <div>
                             <p class="text-sm text-gray-600 uppercase">Rechargement Banque</p>
                             <h4 class="text-2xl font-bold text-gray-900 mt-2" id="bank-rechargement">-</h4>
@@ -279,6 +298,25 @@
                             <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z"/>
                             </svg>
+                        </div>
+                    </div>
+
+                    <!-- Top 5 Delegations for Bank Rechargement -->
+                    <div class="border-t border-gray-200 pt-4 mt-4">
+                        <h5 class="text-xs font-semibold text-gray-700 uppercase mb-3">Top 5 Délégations</h5>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full text-xs">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">#</th>
+                                        <th class="px-2 py-1 text-left text-xs font-medium text-gray-500">Délégation</th>
+                                        <th class="px-2 py-1 text-right text-xs font-medium text-gray-500">Montant</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="top-bank-delegations-body" class="divide-y divide-gray-100">
+                                    <!-- Data will be inserted here -->
+                                </tbody>
+                            </table>
                         </div>
                     </div>
                 </div>
@@ -542,8 +580,10 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     document.getElementById('bank-rechargement').textContent = formatAmount(data.rechargements.bank_amount);
     document.getElementById('pos-rechargement').textContent = formatAmount(data.rechargements.pos_amount);
 
-    // Top POS delegations
+    // Top delegations for rechargements
     displayTopPosDelegations(data.top_pos_delegations);
+    displayTopBankDelegations(data.top_bank_delegations);
+    displayTopTotalRechargementDelegations(data.top_total_rechargement_delegations);
 
     // Top cooperatives
     displayTopCooperatives(data.top_cooperatives);
@@ -562,6 +602,40 @@ function displayTopPosDelegations(delegations) {
             <td class="px-2 py-1.5 whitespace-nowrap text-xs text-gray-600">${index + 1}</td>
             <td class="px-2 py-1.5 text-xs text-gray-900">${delegation.delegation_name}</td>
             <td class="px-2 py-1.5 whitespace-nowrap text-xs text-right font-semibold text-teal-600">${formatAmount(delegation.total_amount)}</td>
+        </tr>
+    `).join('');
+}
+
+function displayTopBankDelegations(delegations) {
+    const tbody = document.getElementById('top-bank-delegations-body');
+
+    if (!delegations || delegations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="px-2 py-2 text-center text-gray-400 text-xs">Aucune donnée</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = delegations.map((delegation, index) => `
+        <tr class="hover:bg-gray-50">
+            <td class="px-2 py-1.5 whitespace-nowrap text-xs text-gray-600">${index + 1}</td>
+            <td class="px-2 py-1.5 text-xs text-gray-900">${delegation.delegation_name}</td>
+            <td class="px-2 py-1.5 whitespace-nowrap text-xs text-right font-semibold text-cyan-600">${formatAmount(delegation.total_amount)}</td>
+        </tr>
+    `).join('');
+}
+
+function displayTopTotalRechargementDelegations(delegations) {
+    const tbody = document.getElementById('top-total-rechargement-delegations-body');
+
+    if (!delegations || delegations.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="px-2 py-2 text-center text-gray-400 text-xs">Aucune donnée</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = delegations.map((delegation, index) => `
+        <tr class="hover:bg-gray-50">
+            <td class="px-2 py-1.5 whitespace-nowrap text-xs text-gray-600">${index + 1}</td>
+            <td class="px-2 py-1.5 text-xs text-gray-900">${delegation.delegation_name}</td>
+            <td class="px-2 py-1.5 whitespace-nowrap text-xs text-right font-semibold text-indigo-600">${formatAmount(delegation.total_amount)}</td>
         </tr>
     `).join('');
 }
