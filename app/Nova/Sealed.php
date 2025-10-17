@@ -72,6 +72,13 @@ class Sealed extends Resource
                 ->displayUsing(function ($updatedAt) {
                     return $updatedAt ? \Carbon\Carbon::parse($updatedAt)->format('d/m/Y H:i:s') : '';
                 }),
+
+            Text::make('Activities', function () {
+                $url = url('/admin/sealed/' . $this->id);
+                return '<a href="' . $url . '" target="_blank" class="no-underline dim font-bold" style="color: #3b82f6;">
+                            View Activities →
+                        </a>';
+            })->asHtml()->onlyOnDetail(),
         ];
     }
 

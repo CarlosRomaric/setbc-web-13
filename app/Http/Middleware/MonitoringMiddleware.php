@@ -348,11 +348,18 @@ class MonitoringMiddleware
             }
         }
 
+        // Fields that should not be truncated (important for replay)
+        $noTruncateFields = ['weights', 'items', 'purchase_data', 'sealeds'];
+
         // Limit parameter size
         $sanitized = [];
         foreach ($parameters as $key => $value) {
-            if (is_string($value) && strlen($value) > 500) {
-                $sanitized[$key] = substr($value, 0, 500) . '...';
+            // Don't truncate important fields
+            if (in_array($key, $noTruncateFields)) {
+                $sanitized[$key] = $value;
+            } elseif (is_string($value) && strlen($value) > 10000) {
+                // Increased limit from 500 to 10000 for other fields
+                $sanitized[$key] = substr($value, 0, 10000) . '...';
             } else {
                 $sanitized[$key] = $value;
             }

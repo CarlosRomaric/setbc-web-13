@@ -54,6 +54,7 @@ class ActivityPathFilter extends Filter
             'Purchase SMS Store' => 'api/v1/purchase/sms/store',
             'Purchase Store' => 'api/v1/purchase/store',
             'Purchase (Any)' => 'api/v1/purchase/',
+            'Scan Sealed' => 'api/v1/purchase/',
             'Farmers Sync' => 'api/v1/farmers-synchronisation',
             'Payment Offline' => 'api/v1/payment-offline-purchase',
             'Sealeds Sync' => 'api/v1/sync/sealeds',
