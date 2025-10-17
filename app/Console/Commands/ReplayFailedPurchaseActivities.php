@@ -118,10 +118,15 @@ class ReplayFailedPurchaseActivities extends Command
             // This is the user who made the original purchase attempt
             $originalUserId = $params['user_id'] ?? null;
 
+            // If user_id not found in parameters, try to extract from Authorization token in headers
+            if (!$originalUserId) {
+                $originalUserId = $this->extractUserIdFromToken($activityInput);
+            }
+
             if (!$originalUserId) {
                 return [
                     'success' => false,
-                    'message' => 'No user_id found in activity parameters. Cannot determine original user.'
+                    'message' => 'No user_id found in activity parameters or authorization token. Cannot determine original user.'
                 ];
             }
 
@@ -373,5 +378,53 @@ class ReplayFailedPurchaseActivities extends Command
     private function generateReference()
     {
         return 'P-' . rand(100, 999) . '-' . substr(md5(uniqid(rand(), true)), 0, 3);
+    }
+
+    /**
+     * Extract user_id from Bearer token in activity input headers
+     *
+     * @param array $activityInput
+     * @return string|null
+     */
+    private function extractUserIdFromToken($activityInput)
+    {
+        try {
+            // Check if headers exist in activity input
+            $headers = $activityInput['headers'] ?? [];
+
+            // Look for Authorization header (case-insensitive)
+            $authHeader = null;
+            foreach ($headers as $key => $value) {
+                if (strtolower($key) === 'authorization') {
+                    $authHeader = is_array($value) ? $value[0] : $value;
+                    break;
+                }
+            }
+
+            if (!$authHeader) {
+                return null;
+            }
+
+            // Extract token from "Bearer {token}" format
+            if (preg_match('/Bearer\s+(.+)/i', $authHeader, $matches)) {
+                $token = $matches[1];
+
+                // Query the oauth_access_tokens table to get user_id
+                $accessToken = DB::table('oauth_access_tokens')
+                    ->where('id', $token)
+                    ->first();
+
+                if ($accessToken) {
+                    return $accessToken->user_id;
+                }
+            }
+
+            return null;
+        } catch (\Exception $e) {
+            Log::warning("Failed to extract user_id from token", [
+                'error' => $e->getMessage()
+            ]);
+            return null;
+        }
     }
 }
