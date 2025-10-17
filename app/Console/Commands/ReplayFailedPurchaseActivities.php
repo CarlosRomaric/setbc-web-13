@@ -246,15 +246,57 @@ class ReplayFailedPurchaseActivities extends Command
             // If items is empty, try to get from 'weights' (which is a JSON string)
             if (empty($items) && isset($params['weights'])) {
                 $weightsJson = $params['weights'];
+                $weightsStringLength = is_string($weightsJson) ? strlen($weightsJson) : 'N/A';
+                $isTruncated = false;
+                $jsonError = null;
 
                 // If weights is a string, decode it (handle double encoding)
                 if (is_string($weightsJson)) {
+                    // Check if JSON appears truncated (ends with incomplete structure)
+                    if (substr($weightsJson, -3) === '..."' || substr($weightsJson, -2) === '..' || !in_array(substr($weightsJson, -1), [']', '}'])) {
+                        $isTruncated = true;
+                        Log::warning("Weights JSON appears truncated", [
+                            'activity_id' => $activityId,
+                            'string_length' => $weightsStringLength,
+                            'last_20_chars' => substr($weightsJson, -20)
+                        ]);
+                    }
+
+                    // First decode attempt
                     $items = json_decode($weightsJson, true);
+
+                    if (json_last_error() !== JSON_ERROR_NONE) {
+                        $jsonError = json_last_error_msg();
+                        Log::error("First JSON decode failed", [
+                            'activity_id' => $activityId,
+                            'error' => $jsonError,
+                            'string_length' => $weightsStringLength,
+                            'first_50_chars' => substr($weightsJson, 0, 50),
+                            'last_50_chars' => substr($weightsJson, -50)
+                        ]);
+                    }
 
                     // Check if it's double-encoded (result is still a string)
                     if (is_string($items)) {
-                        $items = json_decode($items, true) ?? [];
+                        Log::info("Detected double-encoded JSON, attempting second decode", [
+                            'activity_id' => $activityId
+                        ]);
+
+                        $items = json_decode($items, true);
+
+                        if (json_last_error() !== JSON_ERROR_NONE) {
+                            $jsonError = json_last_error_msg();
+                            Log::error("Second JSON decode failed", [
+                                'activity_id' => $activityId,
+                                'error' => $jsonError
+                            ]);
+                            $items = [];
+                        }
                     } elseif (!is_array($items)) {
+                        Log::warning("JSON decode did not return array", [
+                            'activity_id' => $activityId,
+                            'result_type' => gettype($items)
+                        ]);
                         $items = [];
                     }
                 } else {
@@ -263,13 +305,20 @@ class ReplayFailedPurchaseActivities extends Command
 
                 Log::info("Decoded weights for replay", [
                     'activity_id' => $activityId,
-                    'items_count' => count($items),
-                    'first_item' => $items[0] ?? null
+                    'weights_string_length' => $weightsStringLength,
+                    'is_truncated' => $isTruncated,
+                    'json_valid' => $jsonError === null,
+                    'json_error' => $jsonError,
+                    'items_count' => is_array($items) ? count($items) : 0,
+                    'first_item' => is_array($items) && !empty($items) ? $items[0] : null,
+                    'last_item' => is_array($items) && !empty($items) ? end($items) : null
                 ]);
             }
 
-            $cashAmount = 0; // Will be calculated as total - amount_push
+            // Use amount_cash from params if available (more reliable than calculating from items)
+            $cashAmount = floatval($params['amount_cash'] ?? 0);
 
+            // Create purchase items from decoded weights
             foreach ($items as $itemData) {
                 $itemWeight = floatval($itemData['weight'] ?? 0);
                 $itemAmount = floatval($itemData['amount'] ?? ($itemWeight * $year->price));
@@ -282,11 +331,31 @@ class ReplayFailedPurchaseActivities extends Command
                     'created_at' => Carbon::now()->format('Ymd H:i'),
                     'updated_at' => Carbon::now()->format('Ymd H:i'),
                 ]);
-
-                $cashAmount += $itemAmount;
             }
 
-            // Update cash_amount (total - amount_push)
+            // If no items were created but we have amount_cash, create a summary item
+            if (empty($items) && $cashAmount > 0) {
+                // Calculate approximate weight from amount
+                $estimatedWeight = $cashAmount / $year->price;
+
+                PurchaseItem::create([
+                    'purchase_id' => $purchase->id,
+                    'code' => 'REPLAY-' . $reference,
+                    'weight' => number_format($estimatedWeight, 2, '.', ''),
+                    'amount' => $cashAmount,
+                    'created_at' => Carbon::now()->format('Ymd H:i'),
+                    'updated_at' => Carbon::now()->format('Ymd H:i'),
+                ]);
+
+                Log::info("Created summary purchase item (weights data unavailable)", [
+                    'activity_id' => $activityId,
+                    'purchase_id' => $purchase->id,
+                    'estimated_weight' => $estimatedWeight,
+                    'amount' => $cashAmount
+                ]);
+            }
+
+            // Update cash_amount (use from params if available, otherwise calculate)
             if ($cashAmount > 0) {
                 $finalCashAmount = $cashAmount - $amountPush;
                 DB::update("UPDATE purchases SET cash_amount = ? WHERE id = ?", [$finalCashAmount, $purchase->id]);
