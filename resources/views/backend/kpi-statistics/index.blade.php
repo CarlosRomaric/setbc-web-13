@@ -3,6 +3,7 @@
 
 @push('styles')
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
 @endpush
 
 @section('content')
@@ -103,6 +104,24 @@
                     Rechargements
                 </button>
             </nav>
+        </div>
+
+        <!-- Graph Controls -->
+        <div id="graph-controls" class="hidden mb-4 flex items-center justify-between gap-4 bg-white p-4 rounded-lg border border-gray-200">
+            <div class="flex items-center gap-4 flex-1">
+                <div class="flex items-center gap-2 text-sm">
+                    <label class="font-medium text-gray-700">Sélection:</label>
+                    <span id="selected-range-display" class="text-gray-600">Cliquez et glissez sur le graphique pour sélectionner une plage</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="apply-graph-filter-btn" class="hidden px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 text-sm font-medium">
+                    Appliquer le filtre
+                </button>
+                <button id="reset-zoom-btn" class="hidden px-4 py-2 bg-gray-200 text-gray-700 rounded-md hover:bg-gray-300 focus:outline-none text-sm font-medium">
+                    Réinitialiser le zoom
+                </button>
+            </div>
         </div>
 
         <!-- Graph Container -->
@@ -916,6 +935,8 @@ function toggleDelegations(type) {
 // Graphs functionality
 let kpiChart = null;
 let timeSeriesData = null;
+let selectedStartDate = null;
+let selectedEndDate = null;
 
 document.getElementById('show-graphs-btn').addEventListener('click', function() {
     document.getElementById('graphs-modal').classList.remove('hidden');
@@ -926,6 +947,42 @@ document.getElementById('show-graphs-btn').addEventListener('click', function() 
 
 document.getElementById('close-graphs-btn').addEventListener('click', function() {
     document.getElementById('graphs-modal').classList.add('hidden');
+});
+
+// Apply filter from graph selection
+document.getElementById('apply-graph-filter-btn').addEventListener('click', function() {
+    if (selectedStartDate && selectedEndDate) {
+        // Close graphs modal
+        document.getElementById('graphs-modal').classList.add('hidden');
+
+        // Switch to custom tab
+        document.querySelectorAll('.tab-button').forEach(btn => {
+            btn.classList.remove('border-green-600', 'text-green-600');
+            btn.classList.add('border-transparent', 'text-gray-500');
+        });
+        document.getElementById('custom-tab').classList.remove('border-transparent', 'text-gray-500');
+        document.getElementById('custom-tab').classList.add('border-green-600', 'text-green-600');
+
+        // Show custom date picker with selected dates
+        document.getElementById('custom-date-picker').classList.remove('hidden');
+        document.getElementById('start-date').value = selectedStartDate;
+        document.getElementById('end-date').value = selectedEndDate;
+
+        // Load statistics for the selected range
+        loadStatistics('custom', selectedStartDate, selectedEndDate);
+    }
+});
+
+// Reset zoom button
+document.getElementById('reset-zoom-btn').addEventListener('click', function() {
+    if (kpiChart) {
+        kpiChart.resetZoom();
+        selectedStartDate = null;
+        selectedEndDate = null;
+        document.getElementById('apply-graph-filter-btn').classList.add('hidden');
+        document.getElementById('reset-zoom-btn').classList.add('hidden');
+        document.getElementById('selected-range-display').textContent = 'Cliquez et glissez sur le graphique pour sélectionner une plage';
+    }
 });
 
 // Graph tab switching
@@ -951,6 +1008,7 @@ function loadTimeSeriesData() {
     document.getElementById('graph-loading').classList.remove('hidden');
     document.getElementById('graph-loading').classList.add('flex');
     document.getElementById('kpi-chart').classList.add('hidden');
+    document.getElementById('graph-controls').classList.add('hidden');
 
     const delegationId = document.getElementById('delegation-filter').value;
     let apiUrl = '/api/v1/mobile-statistics/time-series';
@@ -965,10 +1023,11 @@ function loadTimeSeriesData() {
             if (data.status) {
                 timeSeriesData = data.data;
 
-                // Hide loading, show chart
+                // Hide loading, show chart and controls
                 document.getElementById('graph-loading').classList.add('hidden');
                 document.getElementById('graph-loading').classList.remove('flex');
                 document.getElementById('kpi-chart').classList.remove('hidden');
+                document.getElementById('graph-controls').classList.remove('hidden');
 
                 renderGraph('purchases');
             }
@@ -1003,7 +1062,7 @@ function renderGraph(graphType) {
         case 'purchases':
             title = 'Évolution des Achats';
             datasets = [{
-                label: 'Nombre d\'achats',
+                label: "Nombre d'achats",
                 data: timeSeriesData.map(d => d.purchases_count),
                 borderColor: 'rgb(59, 130, 246)',
                 backgroundColor: 'rgba(59, 130, 246, 0.1)',
@@ -1110,6 +1169,52 @@ function renderGraph(graphType) {
                 tooltip: {
                     mode: 'index',
                     intersect: false,
+                },
+                zoom: {
+                    pan: {
+                        enabled: true,
+                        mode: 'x',
+                    },
+                    zoom: {
+                        drag: {
+                            enabled: true,
+                            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+                            borderColor: 'rgb(59, 130, 246)',
+                            borderWidth: 1,
+                        },
+                        mode: 'x',
+                        onZoomComplete: function({chart}) {
+                            // Get the visible range after zoom
+                            const xScale = chart.scales.x;
+                            const startIndex = Math.floor(xScale.min);
+                            const endIndex = Math.ceil(xScale.max);
+
+                            if (startIndex >= 0 && endIndex < timeSeriesData.length) {
+                                const startDate = timeSeriesData[startIndex].date;
+                                const endDate = timeSeriesData[endIndex].date;
+
+                                selectedStartDate = startDate;
+                                selectedEndDate = endDate;
+
+                                // Format dates for display
+                                const startFormatted = new Date(startDate).toLocaleDateString('fr-FR', {
+                                    day: '2-digit',
+                                    month: 'long',
+                                    year: 'numeric'
+                                });
+                                const endFormatted = new Date(endDate).toLocaleDateString('fr-FR', {
+                                    day: '2-digit',
+                                    month: 'long',
+                                    year: 'numeric'
+                                });
+
+                                document.getElementById('selected-range-display').textContent =
+                                    `${startFormatted} - ${endFormatted}`;
+                                document.getElementById('apply-graph-filter-btn').classList.remove('hidden');
+                                document.getElementById('reset-zoom-btn').classList.remove('hidden');
+                            }
+                        }
+                    }
                 }
             },
             scales: {
