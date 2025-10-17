@@ -271,11 +271,11 @@
                     <div class="border-t border-gray-200 pt-4 mt-4">
                         <button onclick="toggleDelegations('total-rechargement')" class="flex items-center justify-between w-full text-left">
                             <h5 class="text-xs font-semibold text-gray-700 uppercase">Top 5 Délégations</h5>
-                            <svg id="total-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+                            <svg id="total-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform rotate-180" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
                             </svg>
                         </button>
-                        <div id="total-rechargement-table" class="overflow-x-auto mt-3">
+                        <div id="total-rechargement-table" class="overflow-x-auto mt-3 hidden">
                             <table class="min-w-full text-xs">
                                 <thead class="bg-gray-50">
                                     <tr>
@@ -310,11 +310,11 @@
                     <div class="border-t border-gray-200 pt-4 mt-4">
                         <button onclick="toggleDelegations('bank-rechargement')" class="flex items-center justify-between w-full text-left">
                             <h5 class="text-xs font-semibold text-gray-700 uppercase">Top 5 Délégations</h5>
-                            <svg id="bank-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+                            <svg id="bank-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform rotate-180" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
                             </svg>
                         </button>
-                        <div id="bank-rechargement-table" class="overflow-x-auto mt-3">
+                        <div id="bank-rechargement-table" class="overflow-x-auto mt-3 hidden">
                             <table class="min-w-full text-xs">
                                 <thead class="bg-gray-50">
                                     <tr>
@@ -349,11 +349,11 @@
                     <div class="border-t border-gray-200 pt-4 mt-4">
                         <button onclick="toggleDelegations('pos-rechargement')" class="flex items-center justify-between w-full text-left">
                             <h5 class="text-xs font-semibold text-gray-700 uppercase">Top 5 Délégations</h5>
-                            <svg id="pos-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform" fill="currentColor" viewBox="0 0 20 20">
+                            <svg id="pos-rechargement-icon" class="w-4 h-4 text-gray-500 transition-transform rotate-180" fill="currentColor" viewBox="0 0 20 20">
                                 <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
                             </svg>
                         </button>
-                        <div id="pos-rechargement-table" class="overflow-x-auto mt-3">
+                        <div id="pos-rechargement-table" class="overflow-x-auto mt-3 hidden">
                             <table class="min-w-full text-xs">
                                 <thead class="bg-gray-50">
                                     <tr>
