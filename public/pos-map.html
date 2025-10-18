@@ -1255,6 +1255,18 @@
         function addSinglePurchaseMarker(item) {
             if (!item.latitude || !item.longitude) return;
 
+            let lat = parseFloat(item.latitude);
+            let lng = parseFloat(item.longitude);
+
+            // If using cooperative coordinates, add random dispersion
+            if (item.use_agribusiness_coords == 1) {
+                // Add random offset: ±0.001 to ±0.005 degrees (approximately 100-500 meters)
+                const latOffset = (Math.random() - 0.5) * 0.01; // Range: -0.005 to +0.005
+                const lngOffset = (Math.random() - 0.5) * 0.01;
+                lat += latOffset;
+                lng += lngOffset;
+            }
+
             // Create custom blue icon
             const blueIcon = L.divIcon({
                 className: 'custom-marker-blue',
@@ -1263,10 +1275,14 @@
                 iconAnchor: [10, 10]
             });
 
-            const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
+            const marker = L.marker([lat, lng], {
                 icon: blueIcon,
                 title: `Achat: ${formatAmount(item.amount_push)} FCFA`
             });
+
+            const locationNote = item.use_agribusiness_coords == 1
+                ? '<p style="margin: 4px 0; font-size: 0.8em; color: #F59E0B;"><em>⚠️ Position approximative (coopérative)</em></p>'
+                : '';
 
             const popupContent = `
                 <div style="min-width: 200px;">
@@ -1277,6 +1293,7 @@
                     <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant Payé (Push):</strong> ${formatAmount(item.amount_push)} FCFA</p>
                     <p style="margin: 4px 0; font-size: 0.9em;"><strong>Référence:</strong> ${item.reference || 'N/A'}</p>
                     <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
+                    ${locationNote}
                 </div>
             `;
 

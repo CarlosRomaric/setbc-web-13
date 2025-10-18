@@ -93,13 +93,15 @@ class PosAlertActivityController extends Controller
             ->count();
         $totalAmount = (clone $baseQuery)->where('amount_push', '>', 0)->sum('amount_push');
 
-        // Get only the purchases we need for the map (with coordinates and joins)
+        // Get purchases with their own coordinates OR cooperative coordinates
+        // Use COALESCE to fallback to agribusiness coordinates
         $purchases = Purchase::select(
                 'purchases.id',
                 'purchases.reference',
                 'purchases.amount_push',
-                'purchases.latitude',
-                'purchases.longitude',
+                DB::raw("COALESCE(purchases.latitude, agribusinesses.latitude) as latitude"),
+                DB::raw("COALESCE(purchases.longitude, agribusinesses.longitude) as longitude"),
+                DB::raw("CASE WHEN purchases.latitude IS NULL THEN 1 ELSE 0 END as use_agribusiness_coords"),
                 'purchases.total_weight as weight',
                 'purchases.created_at',
                 'delegations.delegation_name',
@@ -113,22 +115,29 @@ class PosAlertActivityController extends Controller
                 $targetDate->startOfDay(),
                 $targetDate->copy()->endOfDay()
             ])
-            ->where('purchases.amount_push', '>', 0) // Only purchases with push payments
-            ->whereNotNull('purchases.latitude')
-            ->whereNotNull('purchases.longitude')
+            ->where('purchases.amount_push', '>', 0)
+            // Include purchases that have EITHER purchase coords OR agribusiness coords
+            ->where(function($query) {
+                $query->where(function($q) {
+                    $q->whereNotNull('purchases.latitude')
+                      ->whereNotNull('purchases.longitude');
+                })->orWhere(function($q) {
+                    $q->whereNotNull('agribusinesses.latitude')
+                      ->whereNotNull('agribusinesses.longitude');
+                });
+            })
             ->orderBy('purchases.created_at', 'desc')
             ->get()
             ->each(function ($purchase) {
-                // Remove all appends and relationships
                 $purchase->makeHidden(['purchase_type', 'purchaseItems', 'purchase_items']);
             });
 
         return response()->json([
             'data' => $purchases,
-            'total' => $totalCount, // Total purchases (all)
-            'total_with_push' => $totalWithPush, // Total purchases with push payments
-            'total_with_coords' => $purchases->count(), // Total purchases with push AND coordinates (on map)
-            'total_amount' => $totalAmount // Total amount from push payments
+            'total' => $totalCount,
+            'total_with_push' => $totalWithPush,
+            'total_with_coords' => $totalWithCoords, // Only purchases with actual GPS coords
+            'total_amount' => $totalAmount
         ]);
     }
 }
