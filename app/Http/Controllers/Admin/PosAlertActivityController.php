@@ -90,7 +90,13 @@ class PosAlertActivityController extends Controller
 
         // Get only the purchases we need for the map (with coordinates and joins)
         $purchases = Purchase::select(
-                'purchases.*',
+                'purchases.id',
+                'purchases.reference',
+                'purchases.amount_push',
+                'purchases.latitude',
+                'purchases.longitude',
+                'purchases.total_weight as weight',
+                'purchases.created_at',
                 'delegations.delegation_name',
                 DB::raw("CONCAT(farmers.firstname, ' ', farmers.lastname) as farmer_name")
             )
@@ -106,7 +112,8 @@ class PosAlertActivityController extends Controller
             ->whereNotNull('purchases.latitude')
             ->whereNotNull('purchases.longitude')
             ->orderBy('purchases.created_at', 'desc')
-            ->get();
+            ->get()
+            ->makeHidden(['purchaseItems', 'purchase_items']); // Explicitly hide relationships
 
         return response()->json([
             'data' => $purchases,
