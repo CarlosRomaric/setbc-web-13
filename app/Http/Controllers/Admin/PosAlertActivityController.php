@@ -31,12 +31,11 @@ class PosAlertActivityController extends Controller
 
         $date = $request->input('date', now()->format('Y-m-d'));
         $targetDate = Carbon::parse($date);
-        $yesterday = $targetDate->copy()->subDay();
 
-        // Get ALL rechargements for the date range for accurate totals
+        // Get ALL rechargements for the selected date only
         $allRechargements = Rechargement::whereBetween('created_at', [
-                $yesterday->startOfDay(),
-                $targetDate->endOfDay()
+                $targetDate->startOfDay(),
+                $targetDate->copy()->endOfDay()
             ])
             ->get();
 
@@ -52,8 +51,8 @@ class PosAlertActivityController extends Controller
             ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
             ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
             ->whereBetween('rechargements.created_at', [
-                $yesterday->startOfDay(),
-                $targetDate->endOfDay()
+                $targetDate->startOfDay(),
+                $targetDate->copy()->endOfDay()
             ])
             ->whereNotNull('delegations.latitude')
             ->whereNotNull('delegations.longitude')
@@ -74,12 +73,11 @@ class PosAlertActivityController extends Controller
 
         $date = $request->input('date', now()->format('Y-m-d'));
         $targetDate = Carbon::parse($date);
-        $yesterday = $targetDate->copy()->subDay();
 
-        // Get ALL purchases for the date range for accurate totals
+        // Get ALL purchases for the selected date only
         $allPurchases = Purchase::whereBetween('created_at', [
-                $yesterday->startOfDay(),
-                $targetDate->endOfDay()
+                $targetDate->startOfDay(),
+                $targetDate->copy()->endOfDay()
             ])
             ->get();
 
@@ -94,8 +92,8 @@ class PosAlertActivityController extends Controller
             ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
             ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
             ->whereBetween('purchases.created_at', [
-                $yesterday->startOfDay(),
-                $targetDate->endOfDay()
+                $targetDate->startOfDay(),
+                $targetDate->copy()->endOfDay()
             ])
             ->where('purchases.amount_push', '>', 0) // Only purchases with push payments
             ->whereNotNull('purchases.latitude')
