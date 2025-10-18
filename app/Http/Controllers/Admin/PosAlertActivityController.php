@@ -93,14 +93,14 @@ class PosAlertActivityController extends Controller
             ->count();
         $totalAmount = (clone $baseQuery)->where('amount_push', '>', 0)->sum('amount_push');
 
-        // Get purchases with their own coordinates OR cooperative coordinates
-        // Use COALESCE to fallback to agribusiness coordinates
+        // Get purchases with their own coordinates OR delegation coordinates
+        // Use COALESCE to fallback to delegation coordinates
         $purchases = Purchase::select(
                 'purchases.id',
                 'purchases.reference',
                 'purchases.amount_push',
-                DB::raw("COALESCE(purchases.latitude, agribusinesses.latitude) as latitude"),
-                DB::raw("COALESCE(purchases.longitude, agribusinesses.longitude) as longitude"),
+                DB::raw("COALESCE(purchases.latitude, delegations.latitude) as latitude"),
+                DB::raw("COALESCE(purchases.longitude, delegations.longitude) as longitude"),
                 DB::raw("CASE WHEN purchases.latitude IS NULL THEN 1 ELSE 0 END as use_agribusiness_coords"),
                 'purchases.total_weight as weight',
                 'purchases.created_at',
@@ -116,14 +116,14 @@ class PosAlertActivityController extends Controller
                 $targetDate->copy()->endOfDay()
             ])
             ->where('purchases.amount_push', '>', 0)
-            // Include purchases that have EITHER purchase coords OR agribusiness coords
+            // Include purchases that have EITHER purchase coords OR delegation coords
             ->where(function($query) {
                 $query->where(function($q) {
                     $q->whereNotNull('purchases.latitude')
                       ->whereNotNull('purchases.longitude');
                 })->orWhere(function($q) {
-                    $q->whereNotNull('agribusinesses.latitude')
-                      ->whereNotNull('agribusinesses.longitude');
+                    $q->whereNotNull('delegations.latitude')
+                      ->whereNotNull('delegations.longitude');
                 });
             })
             ->orderBy('purchases.created_at', 'desc')
