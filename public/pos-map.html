@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte des Activités POS - SETBC</title>
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css"
+          integrity="sha512-Rksm5RenBEKSKFjgI3a41vrjkw4EVPlJ3+OiI65vTjIdo9brlAacEuKOiQ5OFh7cOI1bkDwLqdLw3Zg0cRJAAQ=="
+          crossorigin="" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+
+        .filters-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            align-items: end;
+        }
+
+        .filter-group label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 0.5rem;
+        }
+
+        .filter-group input[type="date"],
+        .filter-group select {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+
+        .filter-group input[type="date"]:focus,
+        .filter-group select:focus {
+            outline: none;
+            border-color: #10B981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+        }
+
+        .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: #374151;
+            cursor: pointer;
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .btn-refresh {
+            background: #10B981;
+            color: white;
+            border: none;
+            padding: 0.625rem 1.5rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-refresh:hover {
+            background: #059669;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-card.green { background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: white; }
+        .stat-card.blue { background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%); color: white; }
+        .stat-card.purple { background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%); color: white; }
+        .stat-card.orange { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); color: white; }
+
+        .stat-info h3 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-info p {
+            font-size: 1.875rem;
+            font-weight: 700;
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            opacity: 0.5;
+        }
+
+        .legend-card {
+            background: white;
+            border-radius: 8px;
+            padding: 1rem 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .legend-card h3 {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 0.75rem;
+        }
+
+        .legend-items {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-marker {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 3px solid white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .legend-marker.green { background: #10B981; }
+        .legend-marker.blue { background: #3B82F6; }
+
+        .legend-item span {
+            font-size: 0.875rem;
+            color: #374151;
+        }
+
+        .map-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        #map {
+            width: 100%;
+            height: 600px;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loading-overlay.hidden {
+            display: none;
+        }
+
+        .loading-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        .spinner {
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #10B981;
+            border-radius: 50%;
+            width: 48px;
+            height: 48px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Custom marker cluster styles */
+        .marker-cluster-green div {
+            background-color: #10B981;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            font-weight: bold;
+            line-height: 40px;
+            border: 3px solid white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .marker-cluster-blue div {
+            background-color: #3B82F6;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            font-weight: bold;
+            line-height: 40px;
+            border: 3px solid white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        }
+
+        .custom-marker-green,
+        .custom-marker-blue {
+            background: transparent;
+            border: none;
+        }
+
+        .leaflet-popup-content {
+            margin: 0.5rem;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.25rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .stat-info p {
+                font-size: 1.5rem;
+            }
+
+            #map {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <div class="header">
+        <h1>Carte des Activités POS</h1>
+        <p>Visualisation géographique des rechargements et achats en temps réel</p>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Filters -->
+        <div class="filters-card">
+            <div class="filters-grid">
+                <div class="filter-group">
+                    <label for="date-filter">Date</label>
+                    <input type="date" id="date-filter" value="">
+                </div>
+                <div class="filter-group">
+                    <label>Type de données</label>
+                    <div class="checkbox-group">
+                        <label>
+                            <input type="checkbox" id="show-rechargements" checked>
+                            Rechargements
+                        </label>
+                        <label>
+                            <input type="checkbox" id="show-purchases" checked>
+                            Achats
+                        </label>
+                    </div>
+                </div>
+                <div class="filter-group">
+                    <button id="refresh-map" class="btn-refresh">Actualiser</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card green">
+                <div class="stat-info">
+                    <h3>Rechargements</h3>
+                    <p id="total-rechargements">-</p>
+                </div>
+                <div class="stat-icon">💳</div>
+            </div>
+            <div class="stat-card blue">
+                <div class="stat-info">
+                    <h3>Achats</h3>
+                    <p id="total-purchases">-</p>
+                </div>
+                <div class="stat-icon">🛒</div>
+            </div>
+            <div class="stat-card purple">
+                <div class="stat-info">
+                    <h3>Montant Rechargements</h3>
+                    <p id="total-rechargements-amount">-</p>
+                </div>
+                <div class="stat-icon">💰</div>
+            </div>
+            <div class="stat-card orange">
+                <div class="stat-info">
+                    <h3>Montant Achats</h3>
+                    <p id="total-purchases-amount">-</p>
+                </div>
+                <div class="stat-icon">💵</div>
+            </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="legend-card">
+            <h3>Légende</h3>
+            <div class="legend-items">
+                <div class="legend-item">
+                    <div class="legend-marker green"></div>
+                    <span>Rechargement</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-marker blue"></div>
+                    <span>Achat</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map -->
+        <div class="map-card">
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="loading-content">
+            <div class="spinner"></div>
+            <p>Chargement des données...</p>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.3.1/dist/leaflet.js"
+            integrity="sha512-/Nsx9X4HebavoBvEBuyp3I7od5tA0UzAxs+j83KgC8PU0kgB4XiK4Lfe4y4cgBtaRJQEIFCW+oC506aPT2L1zw=="
+            crossorigin=""></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
+
+    <script>
+        let map;
+        let rechargementMarkers;
+        let purchaseMarkers;
+
+        // Côte d'Ivoire center coordinates
+        const COTE_IVOIRE_CENTER = [7.539989, -5.547080];
+
+        // Set today's date as default
+        document.getElementById('date-filter').value = new Date().toISOString().split('T')[0];
+
+        function initMap() {
+            // Initialize map centered on Côte d'Ivoire with OpenStreetMap
+            map = L.map('map').setView(COTE_IVOIRE_CENTER, 7);
+
+            // Add OpenStreetMap tile layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+                maxZoom: 19
+            }).addTo(map);
+
+            // Initialize marker cluster groups
+            rechargementMarkers = L.markerClusterGroup({
+                iconCreateFunction: function(cluster) {
+                    return L.divIcon({
+                        html: '<div class="cluster-icon-green">' + cluster.getChildCount() + '</div>',
+                        className: 'marker-cluster-green',
+                        iconSize: L.point(40, 40)
+                    });
+                }
+            });
+
+            purchaseMarkers = L.markerClusterGroup({
+                iconCreateFunction: function(cluster) {
+                    return L.divIcon({
+                        html: '<div class="cluster-icon-blue">' + cluster.getChildCount() + '</div>',
+                        className: 'marker-cluster-blue',
+                        iconSize: L.point(40, 40)
+                    });
+                }
+            });
+
+            // Load initial data
+            loadMapData();
+        }
+
+        function loadMapData() {
+            showLoading();
+
+            const date = document.getElementById('date-filter').value;
+            const showRechargements = document.getElementById('show-rechargements').checked;
+            const showPurchases = document.getElementById('show-purchases').checked;
+
+            // Clear existing markers
+            clearMarkers();
+
+            // Fetch data from API
+            Promise.all([
+                showRechargements ? fetch(`/api/pos-alert/rechargements?date=${date}`).then(r => r.json()) : Promise.resolve({ data: [], total: 0, total_amount: 0 }),
+                showPurchases ? fetch(`/api/pos-alert/purchases?date=${date}`).then(r => r.json()) : Promise.resolve({ data: [], total: 0, total_amount: 0 })
+            ])
+            .then(([rechargementsData, purchasesData]) => {
+                // Update summary cards
+                updateSummaryCards(rechargementsData, purchasesData);
+
+                // Add rechargement markers
+                if (showRechargements && rechargementsData.data && rechargementsData.data.length > 0) {
+                    addRechargementMarkers(rechargementsData.data);
+                    map.addLayer(rechargementMarkers);
+                }
+
+                // Add purchase markers
+                if (showPurchases && purchasesData.data && purchasesData.data.length > 0) {
+                    addPurchaseMarkers(purchasesData.data);
+                    map.addLayer(purchaseMarkers);
+                }
+
+                hideLoading();
+            })
+            .catch(error => {
+                console.error('Error loading map data:', error);
+                hideLoading();
+                alert('Erreur lors du chargement des données: ' + error.message);
+            });
+        }
+
+        function addRechargementMarkers(rechargements) {
+            rechargements.forEach((item) => {
+                if (!item.latitude || !item.longitude) return;
+
+                // Create custom green icon
+                const greenIcon = L.divIcon({
+                    className: 'custom-marker-green',
+                    html: `<div style="background-color: #10B981; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                    iconSize: [24, 24],
+                    iconAnchor: [12, 12]
+                });
+
+                const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
+                    icon: greenIcon,
+                    title: `Rechargement: ${formatAmount(item.amount)} FCFA`
+                });
+
+                const popupContent = `
+                    <div style="min-width: 200px;">
+                        <h3 style="font-weight: bold; font-size: 1.1em; color: #10B981; margin-bottom: 8px;">💳 Rechargement</h3>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Délégation:</strong> ${item.delegation_name}</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Coopérative:</strong> ${item.agribusiness_name || 'N/A'}</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant:</strong> ${formatAmount(item.amount)} FCFA</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Type:</strong> ${item.type || 'N/A'}</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent);
+                rechargementMarkers.addLayer(marker);
+            });
+        }
+
+        function addPurchaseMarkers(purchases) {
+            purchases.forEach((item) => {
+                if (!item.latitude || !item.longitude) return;
+
+                // Create custom blue icon
+                const blueIcon = L.divIcon({
+                    className: 'custom-marker-blue',
+                    html: `<div style="background-color: #3B82F6; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                    iconSize: [20, 20],
+                    iconAnchor: [10, 10]
+                });
+
+                const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
+                    icon: blueIcon,
+                    title: `Achat: ${formatAmount(item.amount_push)} FCFA`
+                });
+
+                const popupContent = `
+                    <div style="min-width: 200px;">
+                        <h3 style="font-weight: bold; font-size: 1.1em; color: #3B82F6; margin-bottom: 8px;">🛒 Achat</h3>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Délégation:</strong> ${item.delegation_name}</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Producteur:</strong> ${item.farmer_name || 'N/A'}</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Poids:</strong> ${item.weight || 0} kg</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant Payé (Push):</strong> ${formatAmount(item.amount_push)} FCFA</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Référence:</strong> ${item.reference || 'N/A'}</p>
+                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
+                    </div>
+                `;
+
+                marker.bindPopup(popupContent);
+                purchaseMarkers.addLayer(marker);
+            });
+        }
+
+        function clearMarkers() {
+            if (map.hasLayer(rechargementMarkers)) {
+                map.removeLayer(rechargementMarkers);
+            }
+            if (map.hasLayer(purchaseMarkers)) {
+                map.removeLayer(purchaseMarkers);
+            }
+            rechargementMarkers.clearLayers();
+            purchaseMarkers.clearLayers();
+        }
+
+        function updateSummaryCards(rechargementsData, purchasesData) {
+            document.getElementById('total-rechargements').textContent = rechargementsData.total || 0;
+            document.getElementById('total-purchases').textContent = purchasesData.total || 0;
+            document.getElementById('total-rechargements-amount').textContent = formatAmount(rechargementsData.total_amount || 0) + ' FCFA';
+            document.getElementById('total-purchases-amount').textContent = formatAmount(purchasesData.total_amount || 0) + ' FCFA';
+        }
+
+        function formatAmount(amount) {
+            return new Intl.NumberFormat('fr-FR', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(amount || 0);
+        }
+
+        function formatDate(dateString) {
+            return new Date(dateString).toLocaleString('fr-FR', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function showLoading() {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            initMap();
+
+            document.getElementById('refresh-map').addEventListener('click', loadMapData);
+            document.getElementById('show-rechargements').addEventListener('change', loadMapData);
+            document.getElementById('show-purchases').addEventListener('change', loadMapData);
+        });
+    </script>
+</body>
+</html>
