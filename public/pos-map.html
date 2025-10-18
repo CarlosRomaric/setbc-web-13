@@ -821,6 +821,11 @@
         let purchaseMarkers;
         let firstLoad = true;
         let markersToAnimate = [];
+        let autoRefreshInterval = null;
+        let lastLoadedIds = {
+            rechargements: new Set(),
+            purchases: new Set()
+        };
 
         // Côte d'Ivoire center coordinates
         const COTE_IVOIRE_CENTER = [7.539989, -5.547080];
@@ -883,18 +888,49 @@
 
             // Load initial data
             loadMapData();
+
+            // Start auto-refresh every 1 second
+            startAutoRefresh();
         }
 
-        function loadMapData() {
-            showLoading();
+        function startAutoRefresh() {
+            // Clear any existing interval
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+
+            // Set up new interval
+            autoRefreshInterval = setInterval(() => {
+                loadMapData(true); // Pass true to indicate it's an auto-refresh
+            }, 1000); // 1 second
+        }
+
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+        }
+
+        function loadMapData(isAutoRefresh = false) {
+            // Don't show loading overlay for auto-refresh
+            if (!isAutoRefresh) {
+                showLoading();
+            }
 
             const date = document.getElementById('date-filter').value;
             const showRechargements = document.getElementById('show-rechargements').checked;
             const showPurchases = document.getElementById('show-purchases').checked;
 
-            // Clear existing markers
-            clearMarkers();
-            markersToAnimate = [];
+            // Only clear markers on manual refresh, not auto-refresh
+            if (!isAutoRefresh) {
+                clearMarkers();
+                markersToAnimate = [];
+                lastLoadedIds = {
+                    rechargements: new Set(),
+                    purchases: new Set()
+                };
+            }
 
             // Fetch data from API
             Promise.all([
@@ -907,17 +943,23 @@
 
                 // Add rechargement markers
                 if (showRechargements && rechargementsData.data && rechargementsData.data.length > 0) {
-                    addRechargementMarkers(rechargementsData.data);
-                    map.addLayer(rechargementMarkers);
+                    addRechargementMarkers(rechargementsData.data, isAutoRefresh);
+                    if (!map.hasLayer(rechargementMarkers)) {
+                        map.addLayer(rechargementMarkers);
+                    }
                 }
 
                 // Add purchase markers
                 if (showPurchases && purchasesData.data && purchasesData.data.length > 0) {
-                    addPurchaseMarkers(purchasesData.data);
-                    map.addLayer(purchaseMarkers);
+                    addPurchaseMarkers(purchasesData.data, isAutoRefresh);
+                    if (!map.hasLayer(purchaseMarkers)) {
+                        map.addLayer(purchaseMarkers);
+                    }
                 }
 
-                hideLoading();
+                if (!isAutoRefresh) {
+                    hideLoading();
+                }
 
                 // Animate markers on first load
                 if (firstLoad && markersToAnimate.length > 0) {
@@ -929,14 +971,24 @@
             })
             .catch(error => {
                 console.error('Error loading map data:', error);
-                hideLoading();
-                alert('Erreur lors du chargement des données: ' + error.message);
+                if (!isAutoRefresh) {
+                    hideLoading();
+                    alert('Erreur lors du chargement des données: ' + error.message);
+                }
             });
         }
 
-        function addRechargementMarkers(rechargements) {
+        function addRechargementMarkers(rechargements, isAutoRefresh = false) {
             rechargements.forEach((item, index) => {
                 if (!item.latitude || !item.longitude) return;
+
+                // Skip if already loaded (for auto-refresh)
+                if (isAutoRefresh && lastLoadedIds.rechargements.has(item.id)) {
+                    return;
+                }
+
+                // Track this ID
+                lastLoadedIds.rechargements.add(item.id);
 
                 // Store for animation
                 if (firstLoad && index < 5) {
@@ -946,6 +998,16 @@
                         lat: parseFloat(item.latitude),
                         lng: parseFloat(item.longitude)
                     });
+                } else if (isAutoRefresh) {
+                    // Animate new items during auto-refresh
+                    setTimeout(() => {
+                        showRevealCircle({
+                            type: 'rechargement',
+                            data: item,
+                            lat: parseFloat(item.latitude),
+                            lng: parseFloat(item.longitude)
+                        });
+                    }, 100);
                 }
 
                 // Create custom green icon
@@ -977,9 +1039,17 @@
             });
         }
 
-        function addPurchaseMarkers(purchases) {
+        function addPurchaseMarkers(purchases, isAutoRefresh = false) {
             purchases.forEach((item, index) => {
                 if (!item.latitude || !item.longitude) return;
+
+                // Skip if already loaded (for auto-refresh)
+                if (isAutoRefresh && lastLoadedIds.purchases.has(item.id)) {
+                    return;
+                }
+
+                // Track this ID
+                lastLoadedIds.purchases.add(item.id);
 
                 // Store for animation
                 if (firstLoad && index < 5) {
@@ -989,6 +1059,16 @@
                         lat: parseFloat(item.latitude),
                         lng: parseFloat(item.longitude)
                     });
+                } else if (isAutoRefresh) {
+                    // Animate new items during auto-refresh
+                    setTimeout(() => {
+                        showRevealCircle({
+                            type: 'purchase',
+                            data: item,
+                            lat: parseFloat(item.latitude),
+                            lng: parseFloat(item.longitude)
+                        });
+                    }, 100);
                 }
 
                 // Create custom blue icon
@@ -1224,17 +1304,23 @@
 
             document.getElementById('refresh-map').addEventListener('click', function() {
                 firstLoad = false; // Don't animate on manual refresh
+                stopAutoRefresh(); // Stop auto-refresh
                 loadMapData();
+                startAutoRefresh(); // Restart auto-refresh
             });
 
             document.getElementById('show-rechargements').addEventListener('change', function() {
                 firstLoad = false;
+                stopAutoRefresh();
                 loadMapData();
+                startAutoRefresh();
             });
 
             document.getElementById('show-purchases').addEventListener('change', function() {
                 firstLoad = false;
+                stopAutoRefresh();
                 loadMapData();
+                startAutoRefresh();
             });
         });
     </script>
