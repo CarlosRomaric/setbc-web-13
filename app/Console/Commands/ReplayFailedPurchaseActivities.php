@@ -159,10 +159,25 @@ class ReplayFailedPurchaseActivities extends Command
             }
 
             if (!$farmer) {
-                return [
-                    'success' => false,
-                    'message' => "Farmer not found with identifier or ID: {$farmerIdentifier}"
-                ];
+                // Create anonymous farmer when not found
+                Log::info("Creating anonymous farmer", [
+                    'activity_id' => $activityId,
+                    'farmer_identifier' => $farmerIdentifier
+                ]);
+
+                $farmer = Farmer::create([
+                    'id' => $farmerIdentifier,
+                    'identifier' => $farmerIdentifier,
+                    'phone' => $farmerIdentifier,
+                    'firstname' => 'Anonymous',
+                    'lastname' => 'Farmer',
+                    'kyc' => -2,
+                ]);
+
+                Log::info("Anonymous farmer created successfully", [
+                    'activity_id' => $activityId,
+                    'farmer_id' => $farmer->id
+                ]);
             }
 
             // Find speculation and year
@@ -333,26 +348,123 @@ class ReplayFailedPurchaseActivities extends Command
                 ]);
             }
 
-            // If no items were created but we have amount_cash, create a summary item
+            // If no items were created but we have amount_cash, try to find items from other sources
             if (empty($items) && $cashAmount > 0) {
-                // Calculate approximate weight from amount
-                $estimatedWeight = $cashAmount / $year->price;
+                // Try to find items from the original failed purchase if it exists
+                $originalPurchaseHash = $params['purchase_hash'] ?? null;
+                $recoveredItems = [];
 
-                PurchaseItem::create([
-                    'purchase_id' => $purchase->id,
-                    'code' => 'REPLAY-' . $reference,
-                    'weight' => number_format($estimatedWeight, 2, '.', ''),
-                    'amount' => $cashAmount,
-                    'created_at' => Carbon::now()->format('Ymd H:i'),
-                    'updated_at' => Carbon::now()->format('Ymd H:i'),
-                ]);
+                if ($originalPurchaseHash) {
+                    // Strategy 1: Try to find a purchase with matching hash
+                    $existingPurchase = Purchase::where('reference_synchro', 'like', '%' . $originalPurchaseHash . '%')
+                        ->orWhere('setbc_reference', 'like', '%' . $originalPurchaseHash . '%')
+                        ->first();
 
-                Log::info("Created summary purchase item (weights data unavailable)", [
-                    'activity_id' => $activityId,
-                    'purchase_id' => $purchase->id,
-                    'estimated_weight' => $estimatedWeight,
-                    'amount' => $cashAmount
-                ]);
+                    if ($existingPurchase) {
+                        // Get items from the existing purchase
+                        $existingItems = PurchaseItem::where('purchase_id', $existingPurchase->id)->get();
+
+                        foreach ($existingItems as $item) {
+                            PurchaseItem::create([
+                                'purchase_id' => $purchase->id,
+                                'code' => $item->code,
+                                'weight' => $item->weight,
+                                'amount' => $item->amount,
+                                'created_at' => Carbon::now()->format('Ymd H:i'),
+                                'updated_at' => Carbon::now()->format('Ymd H:i'),
+                            ]);
+                            $recoveredItems[] = [
+                                'weight' => $item->weight,
+                                'code' => $item->code
+                            ];
+                        }
+
+                        if (!empty($recoveredItems)) {
+                            Log::info("Recovered purchase items from existing purchase", [
+                                'activity_id' => $activityId,
+                                'purchase_id' => $purchase->id,
+                                'source_purchase_id' => $existingPurchase->id,
+                                'items_count' => count($recoveredItems)
+                            ]);
+                        }
+                    }
+                }
+
+                // Strategy 2: If still no items, try to decode the truncated JSON partially
+                if (empty($recoveredItems) && isset($params['weights'])) {
+                    $truncatedJson = $params['weights'];
+
+                    // Try to fix truncated JSON by completing it
+                    if (is_string($truncatedJson) && str_ends_with($truncatedJson, '...')) {
+                        // Remove the ... and try to close the JSON properly
+                        $fixed = rtrim($truncatedJson, '.');
+                        $fixed = rtrim($fixed, '.');
+                        $fixed = rtrim($fixed, '.');
+
+                        // Count opening brackets to determine what's missing
+                        $openBrackets = substr_count($fixed, '[') - substr_count($fixed, ']');
+                        $openBraces = substr_count($fixed, '{') - substr_count($fixed, '}');
+
+                        // Add closing brackets/braces
+                        for ($i = 0; $i < $openBraces; $i++) {
+                            $fixed .= '}';
+                        }
+                        for ($i = 0; $i < $openBrackets; $i++) {
+                            $fixed .= ']';
+                        }
+
+                        // Try to decode the fixed JSON
+                        $partialItems = json_decode($fixed, true);
+
+                        if (is_array($partialItems) && !empty($partialItems)) {
+                            // We recovered some items!
+                            foreach ($partialItems as $item) {
+                                if (isset($item['weight']) && isset($item['code'])) {
+                                    PurchaseItem::create([
+                                        'purchase_id' => $purchase->id,
+                                        'code' => $item['code'],
+                                        'weight' => number_format(floatval($item['weight']), 2, '.', ''),
+                                        'amount' => floatval($item['weight']) * $year->price,
+                                        'created_at' => Carbon::now()->format('Ymd H:i'),
+                                        'updated_at' => Carbon::now()->format('Ymd H:i'),
+                                    ]);
+                                    $recoveredItems[] = $item;
+                                }
+                            }
+
+                            Log::info("Recovered partial items from truncated JSON", [
+                                'activity_id' => $activityId,
+                                'purchase_id' => $purchase->id,
+                                'partial_items_count' => count($recoveredItems),
+                                'total_amount_calculated' => count($recoveredItems) * floatval($partialItems[0]['weight'] ?? 0) * $year->price,
+                                'expected_amount' => $cashAmount
+                            ]);
+                        }
+                    }
+                }
+
+                // If still no items recovered, create a summary item
+                if (empty($recoveredItems)) {
+                    // Calculate approximate weight from amount
+                    $estimatedWeight = $cashAmount / $year->price;
+
+                    PurchaseItem::create([
+                        'purchase_id' => $purchase->id,
+                        'code' => 'REPLAY-' . $reference,
+                        'weight' => number_format($estimatedWeight, 2, '.', ''),
+                        'amount' => $cashAmount,
+                        'created_at' => Carbon::now()->format('Ymd H:i'),
+                        'updated_at' => Carbon::now()->format('Ymd H:i'),
+                    ]);
+
+                    Log::info("Created summary purchase item (weights data unavailable and no source found)", [
+                        'activity_id' => $activityId,
+                        'purchase_id' => $purchase->id,
+                        'estimated_weight' => $estimatedWeight,
+                        'amount' => $cashAmount,
+                        'purchase_hash' => $originalPurchaseHash
+                    ]);
+                }
             }
 
             // Update cash_amount (use from params if available, otherwise calculate)
