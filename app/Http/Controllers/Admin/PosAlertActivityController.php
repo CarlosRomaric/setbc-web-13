@@ -26,11 +26,12 @@ class PosAlertActivityController extends Controller
         $targetDate = Carbon::parse($date);
         $yesterday = $targetDate->copy()->subDay();
 
-        // Get rechargements for today and yesterday
-        // Note: Will use delegation coordinates when migration is run
+        // Get rechargements for today and yesterday with delegation coordinates
         $rechargements = Rechargement::select(
                 'rechargements.*',
                 'delegations.delegation_name',
+                'delegations.latitude',
+                'delegations.longitude',
                 'agribusinesses.name as agribusiness_name'
             )
             ->join('users', 'rechargements.user_id', '=', 'users.id')
@@ -42,22 +43,6 @@ class PosAlertActivityController extends Controller
             ])
             ->orderBy('rechargements.created_at', 'desc')
             ->get();
-
-        // Add coordinates from delegation if available
-        $rechargements = $rechargements->map(function ($rechargement) {
-            // Check if delegation has coordinates (after migration)
-            if (isset($rechargement->delegation) &&
-                property_exists($rechargement, 'latitude') &&
-                property_exists($rechargement, 'longitude')) {
-                $rechargement->latitude = $rechargement->latitude;
-                $rechargement->longitude = $rechargement->longitude;
-            } else {
-                // For now, set as null until migration is run
-                $rechargement->latitude = null;
-                $rechargement->longitude = null;
-            }
-            return $rechargement;
-        });
 
         // Filter out items without coordinates for map display
         $rechargementsWithCoords = $rechargements->filter(function ($item) {
