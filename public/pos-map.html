@@ -404,6 +404,86 @@
             font-weight: 500;
         }
 
+        /* Data Quality Section */
+        .data-quality-card {
+            background: #F9FAFB;
+            border-radius: 12px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .quality-item {
+            background: white;
+            border-radius: 8px;
+            padding: 0.875rem;
+            border: 1px solid #E5E7EB;
+        }
+
+        .quality-header {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .quality-icon {
+            font-size: 1.25rem;
+        }
+
+        .quality-icon.warning {
+            filter: grayscale(100%);
+        }
+
+        .quality-label {
+            font-size: 0.8rem;
+            color: #6B7280;
+            font-weight: 500;
+        }
+
+        .quality-values {
+            display: flex;
+            align-items: baseline;
+            gap: 0.25rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .quality-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #3B82F6;
+        }
+
+        .quality-value.warning {
+            color: #EF4444;
+        }
+
+        .quality-total {
+            font-size: 0.875rem;
+            color: #9CA3AF;
+            font-weight: 600;
+        }
+
+        .quality-bar {
+            width: 100%;
+            height: 6px;
+            background: #E5E7EB;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .quality-bar-fill {
+            height: 100%;
+            background: #3B82F6;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .quality-bar-fill.green {
+            background: #10B981;
+        }
+
         /* Loading overlay */
         .loading-overlay {
             position: fixed;
@@ -846,6 +926,60 @@
                     <div class="stat-card orange">
                         <h3>Montant Achats</h3>
                         <p id="total-purchases-amount">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Quality Section -->
+            <div class="section">
+                <h2 class="section-title">Qualité des Données</h2>
+                <div class="data-quality-card">
+                    <div class="quality-item">
+                        <div class="quality-header">
+                            <span class="quality-icon">📍</span>
+                            <span class="quality-label">Achats avec localisation</span>
+                        </div>
+                        <div class="quality-values">
+                            <span class="quality-value" id="purchases-with-coords">-</span>
+                            <span class="quality-total">/ <span id="purchases-total-for-quality">-</span></span>
+                        </div>
+                        <div class="quality-bar">
+                            <div class="quality-bar-fill" id="purchases-coords-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="quality-item">
+                        <div class="quality-header">
+                            <span class="quality-icon warning">⚠️</span>
+                            <span class="quality-label">Achats sans localisation</span>
+                        </div>
+                        <div class="quality-values">
+                            <span class="quality-value warning" id="purchases-without-coords">-</span>
+                        </div>
+                    </div>
+
+                    <div class="quality-item">
+                        <div class="quality-header">
+                            <span class="quality-icon">📍</span>
+                            <span class="quality-label">Rechargements avec localisation</span>
+                        </div>
+                        <div class="quality-values">
+                            <span class="quality-value" id="rechargements-with-coords">-</span>
+                            <span class="quality-total">/ <span id="rechargements-total-for-quality">-</span></span>
+                        </div>
+                        <div class="quality-bar">
+                            <div class="quality-bar-fill green" id="rechargements-coords-bar"></div>
+                        </div>
+                    </div>
+
+                    <div class="quality-item">
+                        <div class="quality-header">
+                            <span class="quality-icon warning">⚠️</span>
+                            <span class="quality-label">Rechargements sans localisation</span>
+                        </div>
+                        <div class="quality-values">
+                            <span class="quality-value warning" id="rechargements-without-coords">-</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1321,10 +1455,33 @@
         }
 
         function updateSummaryCards(rechargementsData, purchasesData) {
+            // Update main statistics
             document.getElementById('total-rechargements').textContent = rechargementsData.total || 0;
             document.getElementById('total-purchases').textContent = purchasesData.total || 0;
             document.getElementById('total-rechargements-amount').textContent = formatAmount(rechargementsData.total_amount || 0) + ' FCFA';
             document.getElementById('total-purchases-amount').textContent = formatAmount(purchasesData.total_amount || 0) + ' FCFA';
+
+            // Update data quality section - Purchases
+            const totalPurchases = purchasesData.total || 0;
+            const purchasesWithCoords = purchasesData.total_with_coords || 0;
+            const purchasesWithoutCoords = totalPurchases - purchasesWithCoords;
+            const purchasesPercentage = totalPurchases > 0 ? (purchasesWithCoords / totalPurchases) * 100 : 0;
+
+            document.getElementById('purchases-with-coords').textContent = purchasesWithCoords;
+            document.getElementById('purchases-total-for-quality').textContent = totalPurchases;
+            document.getElementById('purchases-without-coords').textContent = purchasesWithoutCoords;
+            document.getElementById('purchases-coords-bar').style.width = purchasesPercentage.toFixed(1) + '%';
+
+            // Update data quality section - Rechargements
+            const totalRechargements = rechargementsData.total || 0;
+            const rechargementsWithCoords = rechargementsData.total_with_coords || 0;
+            const rechargementsWithoutCoords = totalRechargements - rechargementsWithCoords;
+            const rechargementsPercentage = totalRechargements > 0 ? (rechargementsWithCoords / totalRechargements) * 100 : 0;
+
+            document.getElementById('rechargements-with-coords').textContent = rechargementsWithCoords;
+            document.getElementById('rechargements-total-for-quality').textContent = totalRechargements;
+            document.getElementById('rechargements-without-coords').textContent = rechargementsWithoutCoords;
+            document.getElementById('rechargements-coords-bar').style.width = rechargementsPercentage.toFixed(1) + '%';
         }
 
         function formatAmount(amount) {
@@ -1335,7 +1492,10 @@
         }
 
         function formatDate(dateString) {
-            return new Date(dateString).toLocaleString('fr-FR', {
+            if (!dateString) return 'N/A';
+            const date = new Date(dateString);
+            if (isNaN(date.getTime())) return 'N/A';
+            return date.toLocaleString('fr-FR', {
                 year: 'numeric',
                 month: '2-digit',
                 day: '2-digit',
