@@ -52,11 +52,23 @@
             align-items: center;
             justify-content: center;
             transition: all 0.3s ease;
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .drawer-toggle.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.8);
         }
 
         .drawer-toggle:hover {
             transform: scale(1.1);
             box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+        }
+
+        .drawer-toggle.hidden:hover {
+            transform: scale(0.8);
         }
 
         .drawer-toggle svg {
@@ -817,12 +829,18 @@
         document.getElementById('date-filter').value = new Date().toISOString().split('T')[0];
 
         // Drawer controls
-        document.getElementById('drawer-toggle').addEventListener('click', function() {
-            document.getElementById('drawer').classList.add('open');
+        const drawerToggle = document.getElementById('drawer-toggle');
+        const drawer = document.getElementById('drawer');
+        const drawerClose = document.getElementById('drawer-close');
+
+        drawerToggle.addEventListener('click', function() {
+            drawer.classList.add('open');
+            drawerToggle.classList.add('hidden');
         });
 
-        document.getElementById('drawer-close').addEventListener('click', function() {
-            document.getElementById('drawer').classList.remove('open');
+        drawerClose.addEventListener('click', function() {
+            drawer.classList.remove('open');
+            drawerToggle.classList.remove('hidden');
         });
 
         function initMap() {
