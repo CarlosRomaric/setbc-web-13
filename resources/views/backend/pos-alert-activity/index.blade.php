@@ -1,6 +1,14 @@
 @extends('backend.layouts.app')
 @section('section-title') <b class="uppercase">Carte des Activités POS</b> @endsection
 
+@push('styles')
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.3.1/dist/leaflet.css"
+          integrity="sha512-Rksm5RenBEKSKFjgI3a41vrjkw4EVPlJ3+OiI65vTjIdo9brlAacEuKOiQ5OFh7cOI1bkDwLqdLw3Zg0cRJAAQ=="
+          crossorigin="" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.4.1/dist/MarkerCluster.Default.css" />
+@endpush
+
 @section('content')
 
 <div class="bg-white shadow-md rounded-lg p-6">
@@ -136,34 +144,62 @@
     </div>
 </div>
 
-<script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY&callback=initMap" async defer></script>
+<script src="https://unpkg.com/leaflet@1.3.1/dist/leaflet.js"
+        integrity="sha512-/Nsx9X4HebavoBvEBuyp3I7od5tA0UzAxs+j83KgC8PU0kgB4XiK4Lfe4y4cgBtaRJQEIFCW+oC506aPT2L1zw=="
+        crossorigin=""></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.4.1/dist/leaflet.markercluster.js"></script>
 
 <script>
 let map;
-let markers = [];
-let rechargementMarkers = [];
-let purchaseMarkers = [];
+let rechargementMarkers;
+let purchaseMarkers;
 
 // Côte d'Ivoire center coordinates
-const COTE_IVOIRE_CENTER = { lat: 7.539989, lng: -5.547080 };
+const COTE_IVOIRE_CENTER = [7.539989, -5.547080];
 
 function initMap() {
-    // Initialize map centered on Côte d'Ivoire
-    map = new google.maps.Map(document.getElementById('map'), {
-        center: COTE_IVOIRE_CENTER,
-        zoom: 7,
-        styles: [
-            {
-                featureType: 'all',
-                elementType: 'geometry',
-                stylers: [{ saturation: -20 }]
-            }
-        ]
+    // Initialize map centered on Côte d'Ivoire with OpenStreetMap
+    map = L.map('map').setView(COTE_IVOIRE_CENTER, 7);
+
+    // Add OpenStreetMap tile layer
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    // Initialize marker cluster groups
+    rechargementMarkers = L.markerClusterGroup({
+        iconCreateFunction: function(cluster) {
+            return L.divIcon({
+                html: '<div class="cluster-icon-green">' + cluster.getChildCount() + '</div>',
+                className: 'marker-cluster-green',
+                iconSize: L.point(40, 40)
+            });
+        }
+    });
+
+    purchaseMarkers = L.markerClusterGroup({
+        iconCreateFunction: function(cluster) {
+            return L.divIcon({
+                html: '<div class="cluster-icon-blue">' + cluster.getChildCount() + '</div>',
+                className: 'marker-cluster-blue',
+                iconSize: L.point(40, 40)
+            });
+        }
     });
 
     // Load initial data
     loadMapData();
 }
+
+// Initialize map when DOM is ready
+document.addEventListener('DOMContentLoaded', function() {
+    initMap();
+
+    document.getElementById('refresh-map').addEventListener('click', loadMapData);
+    document.getElementById('show-rechargements').addEventListener('change', loadMapData);
+    document.getElementById('show-purchases').addEventListener('change', loadMapData);
+});
 
 function loadMapData() {
     showLoading();
@@ -187,11 +223,13 @@ function loadMapData() {
         // Add rechargement markers
         if (showRechargements && rechargementsData.data) {
             addRechargementMarkers(rechargementsData.data);
+            map.addLayer(rechargementMarkers);
         }
 
         // Add purchase markers
         if (showPurchases && purchasesData.data) {
             addPurchaseMarkers(purchasesData.data);
+            map.addLayer(purchaseMarkers);
         }
 
         hideLoading();
@@ -204,136 +242,81 @@ function loadMapData() {
 }
 
 function addRechargementMarkers(rechargements) {
-    // Group rechargements by delegation
-    const groupedByDelegation = rechargements.reduce((acc, item) => {
-        const key = `${item.latitude},${item.longitude}`;
-        if (!acc[key]) {
-            acc[key] = [];
-        }
-        acc[key].push(item);
-        return acc;
-    }, {});
+    rechargements.forEach((item, index) => {
+        if (!item.latitude || !item.longitude) return;
 
-    // Create markers with offset for multiple items
-    Object.values(groupedByDelegation).forEach(items => {
-        items.forEach((item, index) => {
-            const offset = calculateOffset(index, items.length);
-            const position = {
-                lat: parseFloat(item.latitude) + offset.lat,
-                lng: parseFloat(item.longitude) + offset.lng
-            };
-
-            const marker = new google.maps.Marker({
-                position: position,
-                map: map,
-                icon: {
-                    path: google.maps.SymbolPath.CIRCLE,
-                    scale: 12,
-                    fillColor: '#10B981',
-                    fillOpacity: 1,
-                    strokeColor: '#ffffff',
-                    strokeWeight: 3
-                },
-                title: `Rechargement: ${item.amount} FCFA`
-            });
-
-            const infoWindow = new google.maps.InfoWindow({
-                content: `
-                    <div class="p-3">
-                        <h3 class="font-bold text-lg text-green-600 mb-2">Rechargement</h3>
-                        <p class="text-sm"><strong>Délégation:</strong> ${item.delegation_name}</p>
-                        <p class="text-sm"><strong>Coopérative:</strong> ${item.agribusiness_name}</p>
-                        <p class="text-sm"><strong>Montant:</strong> ${formatAmount(item.amount)} FCFA</p>
-                        <p class="text-sm"><strong>Type:</strong> ${item.type}</p>
-                        <p class="text-sm"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
-                    </div>
-                `
-            });
-
-            marker.addListener('click', () => {
-                infoWindow.open(map, marker);
-            });
-
-            rechargementMarkers.push(marker);
-            markers.push(marker);
+        // Create custom green icon
+        const greenIcon = L.divIcon({
+            className: 'custom-marker-green',
+            html: `<div style="background-color: #10B981; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
         });
+
+        const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
+            icon: greenIcon,
+            title: `Rechargement: ${formatAmount(item.amount)} FCFA`
+        });
+
+        const popupContent = `
+            <div style="min-width: 200px;">
+                <h3 style="font-weight: bold; font-size: 1.1em; color: #10B981; margin-bottom: 8px;">Rechargement</h3>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Délégation:</strong> ${item.delegation_name}</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Coopérative:</strong> ${item.agribusiness_name || 'N/A'}</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant:</strong> ${formatAmount(item.amount)} FCFA</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Type:</strong> ${item.type || 'N/A'}</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
+            </div>
+        `;
+
+        marker.bindPopup(popupContent);
+        rechargementMarkers.addLayer(marker);
     });
 }
 
 function addPurchaseMarkers(purchases) {
-    // Group purchases by delegation
-    const groupedByDelegation = purchases.reduce((acc, item) => {
-        const key = `${item.latitude},${item.longitude}`;
-        if (!acc[key]) {
-            acc[key] = [];
-        }
-        acc[key].push(item);
-        return acc;
-    }, {});
+    purchases.forEach((item, index) => {
+        if (!item.latitude || !item.longitude) return;
 
-    // Create markers with offset for multiple items
-    Object.values(groupedByDelegation).forEach(items => {
-        items.forEach((item, index) => {
-            const offset = calculateOffset(index, items.length);
-            const position = {
-                lat: parseFloat(item.latitude) + offset.lat,
-                lng: parseFloat(item.longitude) + offset.lng
-            };
-
-            const marker = new google.maps.Marker({
-                position: position,
-                map: map,
-                icon: {
-                    path: google.maps.SymbolPath.CIRCLE,
-                    scale: 10,
-                    fillColor: '#3B82F6',
-                    fillOpacity: 1,
-                    strokeColor: '#ffffff',
-                    strokeWeight: 2
-                },
-                title: `Achat: ${item.amount_push} FCFA`
-            });
-
-            const infoWindow = new google.maps.InfoWindow({
-                content: `
-                    <div class="p-3">
-                        <h3 class="font-bold text-lg text-blue-600 mb-2">Achat</h3>
-                        <p class="text-sm"><strong>Délégation:</strong> ${item.delegation_name}</p>
-                        <p class="text-sm"><strong>Producteur:</strong> ${item.farmer_name}</p>
-                        <p class="text-sm"><strong>Poids:</strong> ${item.weight} kg</p>
-                        <p class="text-sm"><strong>Montant Payé (Push):</strong> ${formatAmount(item.amount_push)} FCFA</p>
-                        <p class="text-sm"><strong>Référence:</strong> ${item.reference}</p>
-                        <p class="text-sm"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
-                    </div>
-                `
-            });
-
-            marker.addListener('click', () => {
-                infoWindow.open(map, marker);
-            });
-
-            purchaseMarkers.push(marker);
-            markers.push(marker);
+        // Create custom blue icon
+        const blueIcon = L.divIcon({
+            className: 'custom-marker-blue',
+            html: `<div style="background-color: #3B82F6; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+            iconSize: [20, 20],
+            iconAnchor: [10, 10]
         });
+
+        const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
+            icon: blueIcon,
+            title: `Achat: ${formatAmount(item.amount_push)} FCFA`
+        });
+
+        const popupContent = `
+            <div style="min-width: 200px;">
+                <h3 style="font-weight: bold; font-size: 1.1em; color: #3B82F6; margin-bottom: 8px;">Achat</h3>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Délégation:</strong> ${item.delegation_name}</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Producteur:</strong> ${item.farmer_name || 'N/A'}</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Poids:</strong> ${item.weight || 0} kg</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant Payé (Push):</strong> ${formatAmount(item.amount_push)} FCFA</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Référence:</strong> ${item.reference || 'N/A'}</p>
+                <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
+            </div>
+        `;
+
+        marker.bindPopup(popupContent);
+        purchaseMarkers.addLayer(marker);
     });
 }
 
-function calculateOffset(index, total) {
-    // Calculate slight offset for markers in same location
-    const radius = 0.01; // Roughly 1km
-    const angle = (index / total) * 2 * Math.PI;
-
-    return {
-        lat: radius * Math.cos(angle),
-        lng: radius * Math.sin(angle)
-    };
-}
-
 function clearMarkers() {
-    markers.forEach(marker => marker.setMap(null));
-    markers = [];
-    rechargementMarkers = [];
-    purchaseMarkers = [];
+    if (map.hasLayer(rechargementMarkers)) {
+        map.removeLayer(rechargementMarkers);
+    }
+    if (map.hasLayer(purchaseMarkers)) {
+        map.removeLayer(purchaseMarkers);
+    }
+    rechargementMarkers.clearLayers();
+    purchaseMarkers.clearLayers();
 }
 
 function updateSummaryCards(rechargementsData, purchasesData) {
@@ -367,13 +350,38 @@ function showLoading() {
 function hideLoading() {
     document.getElementById('loading-overlay').classList.add('hidden');
 }
-
-// Event Listeners
-document.addEventListener('DOMContentLoaded', function() {
-    document.getElementById('refresh-map').addEventListener('click', loadMapData);
-    document.getElementById('show-rechargements').addEventListener('change', loadMapData);
-    document.getElementById('show-purchases').addEventListener('change', loadMapData);
-});
 </script>
+
+<style>
+/* Custom marker cluster styles */
+.marker-cluster-green div {
+    background-color: #10B981;
+    color: white;
+    border-radius: 50%;
+    text-align: center;
+    font-weight: bold;
+    line-height: 40px;
+    border: 3px solid white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+.marker-cluster-blue div {
+    background-color: #3B82F6;
+    color: white;
+    border-radius: 50%;
+    text-align: center;
+    font-weight: bold;
+    line-height: 40px;
+    border: 3px solid white;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+
+/* Custom marker styles */
+.custom-marker-green,
+.custom-marker-blue {
+    background: transparent;
+    border: none;
+}
+</style>
 
 @endsection
