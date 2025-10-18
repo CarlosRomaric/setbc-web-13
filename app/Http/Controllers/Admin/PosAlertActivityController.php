@@ -33,7 +33,14 @@ class PosAlertActivityController extends Controller
         $targetDate = Carbon::parse($date);
         $yesterday = $targetDate->copy()->subDay();
 
-        // Get rechargements for today and yesterday with delegation coordinates
+        // Get ALL rechargements for the date range for accurate totals
+        $allRechargements = Rechargement::whereBetween('created_at', [
+                $yesterday->startOfDay(),
+                $targetDate->endOfDay()
+            ])
+            ->get();
+
+        // Get rechargements with coordinates for map display
         $rechargements = Rechargement::select(
                 'rechargements.*',
                 'delegations.delegation_name',
@@ -48,20 +55,16 @@ class PosAlertActivityController extends Controller
                 $yesterday->startOfDay(),
                 $targetDate->endOfDay()
             ])
+            ->whereNotNull('delegations.latitude')
+            ->whereNotNull('delegations.longitude')
             ->orderBy('rechargements.created_at', 'desc')
             ->get();
 
-        // Filter out items without coordinates for map display
-        $rechargementsWithCoords = $rechargements->filter(function ($item) {
-            return $item->latitude !== null && $item->longitude !== null;
-        })->values();
-
-        $totalAmount = $rechargements->sum('amount');
-
         return response()->json([
-            'data' => $rechargementsWithCoords,
-            'total' => $rechargements->count(),
-            'total_amount' => $totalAmount
+            'data' => $rechargements,
+            'total' => $allRechargements->count(),
+            'total_with_coords' => $rechargements->count(),
+            'total_amount' => $allRechargements->sum('amount')
         ]);
     }
 
@@ -73,7 +76,14 @@ class PosAlertActivityController extends Controller
         $targetDate = Carbon::parse($date);
         $yesterday = $targetDate->copy()->subDay();
 
-        // Get purchases for today and yesterday using purchase's own coordinates
+        // Get ALL purchases for the date range for accurate totals
+        $allPurchases = Purchase::whereBetween('created_at', [
+                $yesterday->startOfDay(),
+                $targetDate->endOfDay()
+            ])
+            ->get();
+
+        // Get purchases with push payments AND coordinates for map display
         $purchases = Purchase::select(
                 'purchases.*',
                 'delegations.delegation_name',
@@ -93,12 +103,15 @@ class PosAlertActivityController extends Controller
             ->orderBy('purchases.created_at', 'desc')
             ->get();
 
-        $totalAmount = $purchases->sum('amount_push');
+        // Calculate totals from ALL purchases with push payments (for accurate amount)
+        $allPurchasesWithPush = $allPurchases->where('amount_push', '>', 0);
 
         return response()->json([
             'data' => $purchases,
-            'total' => $purchases->count(),
-            'total_amount' => $totalAmount
+            'total' => $allPurchases->count(), // Total purchases (all)
+            'total_with_push' => $allPurchasesWithPush->count(), // Total purchases with push payments
+            'total_with_coords' => $purchases->count(), // Total purchases with push AND coordinates (on map)
+            'total_amount' => $allPurchasesWithPush->sum('amount_push') // Total amount from push payments
         ]);
     }
 }
