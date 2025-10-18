@@ -758,12 +758,7 @@
     <!-- Auto-refresh indicator -->
     <div class="auto-refresh-indicator" id="auto-refresh-indicator">
         <div class="auto-refresh-dot"></div>
-        <span id="auto-refresh-text">Actualisation auto (10s)</span>
-        <button class="auto-refresh-toggle" id="auto-refresh-toggle" title="Activer/Désactiver l'actualisation automatique">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M6 12H18M12 6V18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-        </button>
+        <span id="auto-refresh-text">Affichage progressif (5s)</span>
     </div>
 
     <!-- Drawer toggle button -->
@@ -959,7 +954,7 @@
                 clearInterval(displayInterval);
             }
 
-            // Display one item every 1 second
+            // Display one item every 5 seconds
             displayInterval = setInterval(() => {
                 if (allDataQueue.length > 0) {
                     const item = allDataQueue.shift(); // Get first item
@@ -969,7 +964,7 @@
                     clearInterval(displayInterval);
                     displayInterval = null;
                 }
-            }, 1000); // 1 second between each item
+            }, 5000); // 5 seconds between each item
         }
 
         function displaySingleItem(item) {
