@@ -86,6 +86,11 @@ class PosAlertActivityController extends Controller
         // Get counts using efficient COUNT queries (no data loading)
         $totalCount = (clone $baseQuery)->count();
         $totalWithPush = (clone $baseQuery)->where('amount_push', '>', 0)->count();
+        $totalWithCoords = (clone $baseQuery)
+            ->where('amount_push', '>', 0)
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->count();
         $totalAmount = (clone $baseQuery)->where('amount_push', '>', 0)->sum('amount_push');
 
         // Get only the purchases we need for the map (with coordinates and joins)
@@ -113,7 +118,10 @@ class PosAlertActivityController extends Controller
             ->whereNotNull('purchases.longitude')
             ->orderBy('purchases.created_at', 'desc')
             ->get()
-            ->makeHidden(['purchaseItems', 'purchase_items']); // Explicitly hide relationships
+            ->each(function ($purchase) {
+                // Remove all appends and relationships
+                $purchase->makeHidden(['purchase_type', 'purchaseItems', 'purchase_items']);
+            });
 
         return response()->json([
             'data' => $purchases,
