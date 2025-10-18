@@ -21,46 +21,134 @@
 
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-            background-color: #f5f5f5;
+            overflow: hidden;
+            height: 100vh;
         }
 
-        .header {
+        /* Full-screen map */
+        #map {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        /* Drawer toggle button */
+        .drawer-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;
+            background: white;
+            border: none;
+            border-radius: 50%;
+            width: 56px;
+            height: 56px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .drawer-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+        }
+
+        .drawer-toggle svg {
+            width: 24px;
+            height: 24px;
+            fill: #10B981;
+        }
+
+        /* Drawer */
+        .drawer {
+            position: fixed;
+            top: 0;
+            right: -450px;
+            width: 450px;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 24px rgba(0,0,0,0.15);
+            z-index: 1000;
+            transition: right 0.3s ease;
+            overflow-y: auto;
+        }
+
+        .drawer.open {
+            right: 0;
+        }
+
+        .drawer-header {
             background: linear-gradient(135deg, #10B981 0%, #059669 100%);
             color: white;
-            padding: 1.5rem 2rem;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
         }
 
-        .header h1 {
+        .drawer-header h1 {
             font-size: 1.5rem;
             font-weight: 600;
             margin-bottom: 0.5rem;
         }
 
-        .header p {
+        .drawer-header p {
             font-size: 0.9rem;
             opacity: 0.9;
         }
 
-        .container {
-            max-width: 1600px;
-            margin: 0 auto;
+        .drawer-close {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 50%;
+            width: 36px;
+            height: 36px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .drawer-close:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .drawer-close svg {
+            width: 20px;
+            height: 20px;
+            fill: white;
+        }
+
+        .drawer-content {
             padding: 1.5rem;
         }
 
-        .filters-card {
-            background: white;
-            border-radius: 8px;
-            padding: 1.5rem;
+        .section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            color: #6B7280;
+            margin-bottom: 1rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* Filters */
+        .filter-group {
             margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-        .filters-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1rem;
-            align-items: end;
         }
 
         .filter-group label {
@@ -74,9 +162,9 @@
         .filter-group input[type="date"],
         .filter-group select {
             width: 100%;
-            padding: 0.5rem 0.75rem;
-            border: 1px solid #d1d5db;
-            border-radius: 6px;
+            padding: 0.625rem 0.875rem;
+            border: 1px solid #D1D5DB;
+            border-radius: 8px;
             font-size: 0.875rem;
             transition: all 0.2s;
         }
@@ -90,107 +178,145 @@
 
         .checkbox-group {
             display: flex;
-            gap: 1.5rem;
-            align-items: center;
+            flex-direction: column;
+            gap: 0.75rem;
         }
 
-        .checkbox-group label {
+        .checkbox-label {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
-            font-size: 0.875rem;
-            color: #374151;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            border: 2px solid #E5E7EB;
+            border-radius: 8px;
             cursor: pointer;
+            transition: all 0.2s;
         }
 
-        .checkbox-group input[type="checkbox"] {
-            width: 18px;
-            height: 18px;
+        .checkbox-label:hover {
+            border-color: #10B981;
+            background: #F0FDF4;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
             cursor: pointer;
+            accent-color: #10B981;
+        }
+
+        .checkbox-label span {
+            font-size: 0.875rem;
+            color: #374151;
+            font-weight: 500;
         }
 
         .btn-refresh {
+            width: 100%;
             background: #10B981;
             color: white;
             border: none;
-            padding: 0.625rem 1.5rem;
-            border-radius: 6px;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
             font-size: 0.875rem;
-            font-weight: 500;
+            font-weight: 600;
             cursor: pointer;
             transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
         }
 
         .btn-refresh:hover {
             background: #059669;
             transform: translateY(-1px);
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
         }
 
+        .btn-refresh:active {
+            transform: translateY(0);
+        }
+
+        /* Statistics */
         .stats-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            grid-template-columns: 1fr 1fr;
             gap: 1rem;
-            margin-bottom: 1.5rem;
         }
 
         .stat-card {
             background: white;
-            border-radius: 8px;
-            padding: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
+            border: 2px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 1rem;
+            transition: all 0.2s;
         }
 
-        .stat-card.green { background: linear-gradient(135deg, #10B981 0%, #059669 100%); color: white; }
-        .stat-card.blue { background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%); color: white; }
-        .stat-card.purple { background: linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%); color: white; }
-        .stat-card.orange { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); color: white; }
+        .stat-card:hover {
+            border-color: #10B981;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
 
-        .stat-info h3 {
+        .stat-card.green {
+            border-color: #10B981;
+            background: linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%);
+        }
+
+        .stat-card.blue {
+            border-color: #3B82F6;
+            background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%);
+        }
+
+        .stat-card.purple {
+            border-color: #8B5CF6;
+            background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%);
+        }
+
+        .stat-card.orange {
+            border-color: #F59E0B;
+            background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+        }
+
+        .stat-card h3 {
             font-size: 0.75rem;
             text-transform: uppercase;
-            opacity: 0.9;
+            color: #6B7280;
             margin-bottom: 0.5rem;
-        }
-
-        .stat-info p {
-            font-size: 1.875rem;
-            font-weight: 700;
-        }
-
-        .stat-icon {
-            font-size: 2.5rem;
-            opacity: 0.5;
-        }
-
-        .legend-card {
-            background: white;
-            border-radius: 8px;
-            padding: 1rem 1.5rem;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-        .legend-card h3 {
-            font-size: 0.875rem;
             font-weight: 600;
-            color: #374151;
-            margin-bottom: 0.75rem;
         }
 
+        .stat-card p {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #1F2937;
+        }
+
+        .stat-card.green h3 { color: #059669; }
+        .stat-card.blue h3 { color: #2563EB; }
+        .stat-card.purple h3 { color: #7C3AED; }
+        .stat-card.orange h3 { color: #D97706; }
+
+        .stat-card.green p { color: #047857; }
+        .stat-card.blue p { color: #1D4ED8; }
+        .stat-card.purple p { color: #6D28D9; }
+        .stat-card.orange p { color: #B45309; }
+
+        /* Legend */
         .legend-items {
             display: flex;
-            gap: 2rem;
-            flex-wrap: wrap;
+            flex-direction: column;
+            gap: 0.75rem;
         }
 
         .legend-item {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background: #F9FAFB;
+            border-radius: 8px;
         }
 
         .legend-marker {
@@ -199,6 +325,7 @@
             border-radius: 50%;
             border: 3px solid white;
             box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            flex-shrink: 0;
         }
 
         .legend-marker.green { background: #10B981; }
@@ -207,42 +334,35 @@
         .legend-item span {
             font-size: 0.875rem;
             color: #374151;
+            font-weight: 500;
         }
 
-        .map-card {
-            background: white;
-            border-radius: 8px;
-            overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-
-        #map {
-            width: 100%;
-            height: 600px;
-        }
-
+        /* Loading overlay */
         .loading-overlay {
             position: fixed;
             top: 0;
             left: 0;
             right: 0;
             bottom: 0;
-            background: rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.7);
             display: flex;
             align-items: center;
             justify-content: center;
             z-index: 9999;
+            opacity: 1;
+            transition: opacity 0.3s ease;
         }
 
         .loading-overlay.hidden {
-            display: none;
+            opacity: 0;
+            pointer-events: none;
         }
 
         .loading-content {
             background: white;
-            padding: 2rem;
-            border-radius: 8px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 2rem 3rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
             text-align: center;
         }
 
@@ -260,6 +380,76 @@
             0% { transform: rotate(0deg); }
             100% { transform: rotate(360deg); }
         }
+
+        /* Animated reveal circle */
+        .reveal-circle {
+            position: fixed;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5000;
+            pointer-events: none;
+            transform: scale(0);
+            opacity: 0;
+        }
+
+        .reveal-circle.animating {
+            animation: revealCircle 2s ease-out forwards;
+        }
+
+        @keyframes revealCircle {
+            0% {
+                transform: scale(0);
+                opacity: 0;
+            }
+            30% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            70% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(0.05);
+                opacity: 0;
+            }
+        }
+
+        .reveal-content {
+            text-align: center;
+            padding: 2rem;
+            max-width: 300px;
+        }
+
+        .reveal-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .reveal-content h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1F2937;
+            margin-bottom: 0.5rem;
+        }
+
+        .reveal-content p {
+            font-size: 0.875rem;
+            color: #6B7280;
+        }
+
+        .reveal-content .amount {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-top: 0.5rem;
+        }
+
+        .reveal-content .amount.green { color: #10B981; }
+        .reveal-content .amount.blue { color: #3B82F6; }
 
         /* Custom marker cluster styles */
         .marker-cluster-green div {
@@ -295,110 +485,117 @@
         }
 
         @media (max-width: 768px) {
-            .header h1 {
-                font-size: 1.25rem;
+            .drawer {
+                width: 100%;
+                right: -100%;
             }
 
             .stats-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .stat-info p {
-                font-size: 1.5rem;
-            }
-
-            #map {
-                height: 400px;
+                grid-template-columns: 1fr;
             }
         }
     </style>
 </head>
 <body>
-    <!-- Header -->
-    <div class="header">
-        <h1>Carte des Activités POS</h1>
-        <p>Visualisation géographique des rechargements et achats en temps réel</p>
-    </div>
+    <!-- Full-screen map -->
+    <div id="map"></div>
 
-    <!-- Main Container -->
-    <div class="container">
-        <!-- Filters -->
-        <div class="filters-card">
-            <div class="filters-grid">
+    <!-- Drawer toggle button -->
+    <button class="drawer-toggle" id="drawer-toggle" aria-label="Ouvrir le panneau">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+            <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+        </svg>
+    </button>
+
+    <!-- Drawer -->
+    <div class="drawer" id="drawer">
+        <!-- Header -->
+        <div class="drawer-header">
+            <button class="drawer-close" id="drawer-close" aria-label="Fermer le panneau">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+                    <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+                </svg>
+            </button>
+            <h1>Activités POS</h1>
+            <p>Visualisation géographique en temps réel</p>
+        </div>
+
+        <!-- Content -->
+        <div class="drawer-content">
+            <!-- Filters Section -->
+            <div class="section">
+                <h2 class="section-title">Filtres</h2>
+
                 <div class="filter-group">
                     <label for="date-filter">Date</label>
                     <input type="date" id="date-filter" value="">
                 </div>
+
                 <div class="filter-group">
                     <label>Type de données</label>
                     <div class="checkbox-group">
-                        <label>
+                        <label class="checkbox-label">
                             <input type="checkbox" id="show-rechargements" checked>
-                            Rechargements
+                            <span>💳 Rechargements</span>
                         </label>
-                        <label>
+                        <label class="checkbox-label">
                             <input type="checkbox" id="show-purchases" checked>
-                            Achats
+                            <span>🛒 Achats</span>
                         </label>
                     </div>
                 </div>
-                <div class="filter-group">
-                    <button id="refresh-map" class="btn-refresh">Actualiser</button>
-                </div>
-            </div>
-        </div>
 
-        <!-- Statistics -->
-        <div class="stats-grid">
-            <div class="stat-card green">
-                <div class="stat-info">
-                    <h3>Rechargements</h3>
-                    <p id="total-rechargements">-</p>
-                </div>
-                <div class="stat-icon">💳</div>
+                <button id="refresh-map" class="btn-refresh">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M21 10c0-4.97-4.03-9-9-9-2.29 0-4.39.87-5.99 2.29L3.7 1 3 2.84l3.69 3.69 3.69-3.69L9.23 1 7 3.23C8.33 2.03 10.08 1.33 12 1.33c4.23 0 7.67 3.44 7.67 7.67h1.66zm-9 9c4.97 0 9-4.03 9-9h-1.67c0 4.23-3.44 7.67-7.67 7.67-1.92 0-3.67-.7-5-1.9l2.23-2.23-1.15-1.15L3.7 23.84l3.69-3.69C8.99 22.13 11.09 23 13.41 23 18.38 23 22.41 18.97 22.41 14z" fill="currentColor"/>
+                    </svg>
+                    Actualiser la carte
+                </button>
             </div>
-            <div class="stat-card blue">
-                <div class="stat-info">
-                    <h3>Achats</h3>
-                    <p id="total-purchases">-</p>
-                </div>
-                <div class="stat-icon">🛒</div>
-            </div>
-            <div class="stat-card purple">
-                <div class="stat-info">
-                    <h3>Montant Rechargements</h3>
-                    <p id="total-rechargements-amount">-</p>
-                </div>
-                <div class="stat-icon">💰</div>
-            </div>
-            <div class="stat-card orange">
-                <div class="stat-info">
-                    <h3>Montant Achats</h3>
-                    <p id="total-purchases-amount">-</p>
-                </div>
-                <div class="stat-icon">💵</div>
-            </div>
-        </div>
 
-        <!-- Legend -->
-        <div class="legend-card">
-            <h3>Légende</h3>
-            <div class="legend-items">
-                <div class="legend-item">
-                    <div class="legend-marker green"></div>
-                    <span>Rechargement</span>
+            <!-- Statistics Section -->
+            <div class="section">
+                <h2 class="section-title">Statistiques</h2>
+                <div class="stats-grid">
+                    <div class="stat-card green">
+                        <h3>Rechargements</h3>
+                        <p id="total-rechargements">-</p>
+                    </div>
+                    <div class="stat-card blue">
+                        <h3>Achats</h3>
+                        <p id="total-purchases">-</p>
+                    </div>
+                    <div class="stat-card purple">
+                        <h3>Montant Rechargements</h3>
+                        <p id="total-rechargements-amount">-</p>
+                    </div>
+                    <div class="stat-card orange">
+                        <h3>Montant Achats</h3>
+                        <p id="total-purchases-amount">-</p>
+                    </div>
                 </div>
-                <div class="legend-item">
-                    <div class="legend-marker blue"></div>
-                    <span>Achat</span>
+            </div>
+
+            <!-- Legend Section -->
+            <div class="section">
+                <h2 class="section-title">Légende</h2>
+                <div class="legend-items">
+                    <div class="legend-item">
+                        <div class="legend-marker green"></div>
+                        <span>Rechargement</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-marker blue"></div>
+                        <span>Achat</span>
+                    </div>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Map -->
-        <div class="map-card">
-            <div id="map"></div>
-        </div>
+    <!-- Reveal circle for animations -->
+    <div class="reveal-circle" id="reveal-circle">
+        <div class="reveal-content" id="reveal-content"></div>
     </div>
 
     <!-- Loading Overlay -->
@@ -419,6 +616,8 @@
         let map;
         let rechargementMarkers;
         let purchaseMarkers;
+        let firstLoad = true;
+        let markersToAnimate = [];
 
         // Côte d'Ivoire center coordinates
         const COTE_IVOIRE_CENTER = [7.539989, -5.547080];
@@ -426,9 +625,25 @@
         // Set today's date as default
         document.getElementById('date-filter').value = new Date().toISOString().split('T')[0];
 
+        // Drawer controls
+        document.getElementById('drawer-toggle').addEventListener('click', function() {
+            document.getElementById('drawer').classList.add('open');
+        });
+
+        document.getElementById('drawer-close').addEventListener('click', function() {
+            document.getElementById('drawer').classList.remove('open');
+        });
+
         function initMap() {
             // Initialize map centered on Côte d'Ivoire with OpenStreetMap
-            map = L.map('map').setView(COTE_IVOIRE_CENTER, 7);
+            map = L.map('map', {
+                zoomControl: false // Hide default zoom control
+            }).setView(COTE_IVOIRE_CENTER, 7);
+
+            // Add zoom control to bottom right
+            L.control.zoom({
+                position: 'bottomright'
+            }).addTo(map);
 
             // Add OpenStreetMap tile layer
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -470,6 +685,7 @@
 
             // Clear existing markers
             clearMarkers();
+            markersToAnimate = [];
 
             // Fetch data from API
             Promise.all([
@@ -493,6 +709,14 @@
                 }
 
                 hideLoading();
+
+                // Animate markers on first load
+                if (firstLoad && markersToAnimate.length > 0) {
+                    firstLoad = false;
+                    setTimeout(() => {
+                        animateMarkers();
+                    }, 500);
+                }
             })
             .catch(error => {
                 console.error('Error loading map data:', error);
@@ -502,8 +726,18 @@
         }
 
         function addRechargementMarkers(rechargements) {
-            rechargements.forEach((item) => {
+            rechargements.forEach((item, index) => {
                 if (!item.latitude || !item.longitude) return;
+
+                // Store for animation
+                if (firstLoad && index < 5) {
+                    markersToAnimate.push({
+                        type: 'rechargement',
+                        data: item,
+                        lat: parseFloat(item.latitude),
+                        lng: parseFloat(item.longitude)
+                    });
+                }
 
                 // Create custom green icon
                 const greenIcon = L.divIcon({
@@ -535,8 +769,18 @@
         }
 
         function addPurchaseMarkers(purchases) {
-            purchases.forEach((item) => {
+            purchases.forEach((item, index) => {
                 if (!item.latitude || !item.longitude) return;
+
+                // Store for animation
+                if (firstLoad && index < 5) {
+                    markersToAnimate.push({
+                        type: 'purchase',
+                        data: item,
+                        lat: parseFloat(item.latitude),
+                        lng: parseFloat(item.longitude)
+                    });
+                }
 
                 // Create custom blue icon
                 const blueIcon = L.divIcon({
@@ -566,6 +810,66 @@
                 marker.bindPopup(popupContent);
                 purchaseMarkers.addLayer(marker);
             });
+        }
+
+        function animateMarkers() {
+            if (markersToAnimate.length === 0) return;
+
+            markersToAnimate.forEach((markerInfo, index) => {
+                setTimeout(() => {
+                    showRevealCircle(markerInfo);
+                }, index * 2500); // 2.5 seconds between each animation (including 0.5s delay)
+            });
+        }
+
+        function showRevealCircle(markerInfo) {
+            const revealCircle = document.getElementById('reveal-circle');
+            const revealContent = document.getElementById('reveal-content');
+
+            // Get marker position on screen
+            const point = map.latLngToContainerPoint([markerInfo.lat, markerInfo.lng]);
+
+            // Set initial position and size
+            const circleSize = 400; // Large circle
+            revealCircle.style.width = `${circleSize}px`;
+            revealCircle.style.height = `${circleSize}px`;
+            revealCircle.style.left = `${point.x}px`;
+            revealCircle.style.top = `${point.y}px`;
+            revealCircle.style.transform = 'translate(-50%, -50%) scale(0)';
+
+            // Set content based on type
+            if (markerInfo.type === 'rechargement') {
+                revealContent.innerHTML = `
+                    <div class="reveal-icon">💳</div>
+                    <h3>Rechargement</h3>
+                    <p>${markerInfo.data.delegation_name}</p>
+                    <p class="amount green">${formatAmount(markerInfo.data.amount)} FCFA</p>
+                `;
+            } else {
+                revealContent.innerHTML = `
+                    <div class="reveal-icon">🛒</div>
+                    <h3>Achat</h3>
+                    <p>${markerInfo.data.farmer_name || 'N/A'}</p>
+                    <p class="amount blue">${formatAmount(markerInfo.data.amount_push)} FCFA</p>
+                `;
+            }
+
+            // Trigger animation after 0.5s delay
+            setTimeout(() => {
+                revealCircle.classList.add('animating');
+
+                // Zoom to marker location
+                setTimeout(() => {
+                    map.flyTo([markerInfo.lat, markerInfo.lng], 10, {
+                        duration: 1.5
+                    });
+                }, 300);
+
+                // Remove animation class after animation completes
+                setTimeout(() => {
+                    revealCircle.classList.remove('animating');
+                }, 2000);
+            }, 500);
         }
 
         function clearMarkers() {
@@ -615,9 +919,20 @@
         document.addEventListener('DOMContentLoaded', function() {
             initMap();
 
-            document.getElementById('refresh-map').addEventListener('click', loadMapData);
-            document.getElementById('show-rechargements').addEventListener('change', loadMapData);
-            document.getElementById('show-purchases').addEventListener('change', loadMapData);
+            document.getElementById('refresh-map').addEventListener('click', function() {
+                firstLoad = false; // Don't animate on manual refresh
+                loadMapData();
+            });
+
+            document.getElementById('show-rechargements').addEventListener('change', function() {
+                firstLoad = false;
+                loadMapData();
+            });
+
+            document.getElementById('show-purchases').addEventListener('change', function() {
+                firstLoad = false;
+                loadMapData();
+            });
         });
     </script>
 </body>
