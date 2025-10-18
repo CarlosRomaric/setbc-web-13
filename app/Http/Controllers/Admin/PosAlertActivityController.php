@@ -36,7 +36,7 @@ class PosAlertActivityController extends Controller
             )
             ->join('users', 'rechargements.user_id', '=', 'users.id')
             ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-            ->join('delegations', 'agribusinesses.delegation_name', '=', 'delegations.delegation_name')
+            ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
             ->whereBetween('rechargements.created_at', [
                 $yesterday->startOfDay(),
                 $targetDate->endOfDay()
@@ -73,7 +73,7 @@ class PosAlertActivityController extends Controller
             )
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-            ->join('delegations', 'agribusinesses.delegation_name', '=', 'delegations.delegation_name')
+            ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
             ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
             ->whereBetween('purchases.created_at', [
                 $yesterday->startOfDay(),
