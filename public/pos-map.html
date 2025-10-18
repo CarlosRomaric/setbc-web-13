@@ -1133,6 +1133,11 @@
             const revealGlow = document.getElementById('reveal-glow');
             const revealContent = document.getElementById('reveal-content');
 
+            // Force remove all animation classes first
+            revealCircle.classList.remove('animating', 'type-rechargement', 'type-purchase');
+            revealRipple.classList.remove('animating');
+            revealGlow.classList.remove('animating');
+
             // Get marker position on screen
             const point = map.latLngToContainerPoint([markerInfo.lat, markerInfo.lng]);
 
