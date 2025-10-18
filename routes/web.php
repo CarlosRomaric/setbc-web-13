@@ -133,6 +133,8 @@
 
             // POS Alert Activity Routes
             Route::get('/pos-alert-activity', [PosAlertActivityController::class, 'index'])->name('pos.alert.activity');
+            Route::get('/api/pos-alert/rechargements', [PosAlertActivityController::class, 'getRechargements'])->name('pos.alert.rechargements');
+            Route::get('/api/pos-alert/purchases', [PosAlertActivityController::class, 'getPurchases'])->name('pos.alert.purchases');
 
             // Sealed Activity Routes
             Route::get('/sealed/{sealedId}/activities', [SealedActivityController::class, 'activities'])->name('sealed.activities.data');
