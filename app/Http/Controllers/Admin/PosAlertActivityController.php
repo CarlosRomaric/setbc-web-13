@@ -18,6 +18,13 @@ class PosAlertActivityController extends Controller
         return view('backend.pos-alert-activity.index');
     }
 
+    public function map()
+    {
+        $this->authorize('SETBC POS ALERT ACTIVITY');
+
+        return response()->file(public_path('pos-map.html'));
+    }
+
     public function getRechargements(Request $request)
     {
         $this->authorize('SETBC POS ALERT ACTIVITY');

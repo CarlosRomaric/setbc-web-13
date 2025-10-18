@@ -133,6 +133,7 @@
 
             // POS Alert Activity Routes
             Route::get('/pos-alert-activity', [PosAlertActivityController::class, 'index'])->name('pos.alert.activity');
+            Route::get('/pos-map', [PosAlertActivityController::class, 'map'])->name('pos.alert.map');
             Route::get('/api/pos-alert/rechargements', [PosAlertActivityController::class, 'getRechargements'])->name('pos.alert.rechargements');
             Route::get('/api/pos-alert/purchases', [PosAlertActivityController::class, 'getPurchases'])->name('pos.alert.purchases');
 
