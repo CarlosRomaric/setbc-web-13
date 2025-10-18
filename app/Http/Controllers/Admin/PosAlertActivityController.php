@@ -26,12 +26,11 @@ class PosAlertActivityController extends Controller
         $targetDate = Carbon::parse($date);
         $yesterday = $targetDate->copy()->subDay();
 
-        // Get rechargements for today and yesterday with delegation coordinates
+        // Get rechargements for today and yesterday
+        // Note: Will use delegation coordinates when migration is run
         $rechargements = Rechargement::select(
                 'rechargements.*',
                 'delegations.delegation_name',
-                'delegations.latitude',
-                'delegations.longitude',
                 'agribusinesses.name as agribusiness_name'
             )
             ->join('users', 'rechargements.user_id', '=', 'users.id')
@@ -41,15 +40,34 @@ class PosAlertActivityController extends Controller
                 $yesterday->startOfDay(),
                 $targetDate->endOfDay()
             ])
-            ->whereNotNull('delegations.latitude')
-            ->whereNotNull('delegations.longitude')
             ->orderBy('rechargements.created_at', 'desc')
             ->get();
+
+        // Add coordinates from delegation if available
+        $rechargements = $rechargements->map(function ($rechargement) {
+            // Check if delegation has coordinates (after migration)
+            if (isset($rechargement->delegation) &&
+                property_exists($rechargement, 'latitude') &&
+                property_exists($rechargement, 'longitude')) {
+                $rechargement->latitude = $rechargement->latitude;
+                $rechargement->longitude = $rechargement->longitude;
+            } else {
+                // For now, set as null until migration is run
+                $rechargement->latitude = null;
+                $rechargement->longitude = null;
+            }
+            return $rechargement;
+        });
+
+        // Filter out items without coordinates for map display
+        $rechargementsWithCoords = $rechargements->filter(function ($item) {
+            return $item->latitude !== null && $item->longitude !== null;
+        })->values();
 
         $totalAmount = $rechargements->sum('amount');
 
         return response()->json([
-            'data' => $rechargements,
+            'data' => $rechargementsWithCoords,
             'total' => $rechargements->count(),
             'total_amount' => $totalAmount
         ]);
@@ -63,12 +81,10 @@ class PosAlertActivityController extends Controller
         $targetDate = Carbon::parse($date);
         $yesterday = $targetDate->copy()->subDay();
 
-        // Get purchases for today and yesterday with delegation coordinates and amount_push
+        // Get purchases for today and yesterday using purchase's own coordinates
         $purchases = Purchase::select(
                 'purchases.*',
                 'delegations.delegation_name',
-                'delegations.latitude',
-                'delegations.longitude',
                 DB::raw("CONCAT(farmers.firstname, ' ', farmers.lastname) as farmer_name")
             )
             ->join('users', 'purchases.user_id', '=', 'users.id')
@@ -80,8 +96,8 @@ class PosAlertActivityController extends Controller
                 $targetDate->endOfDay()
             ])
             ->where('purchases.amount_push', '>', 0) // Only purchases with push payments
-            ->whereNotNull('delegations.latitude')
-            ->whereNotNull('delegations.longitude')
+            ->whereNotNull('purchases.latitude')
+            ->whereNotNull('purchases.longitude')
             ->orderBy('purchases.created_at', 'desc')
             ->get();
 
