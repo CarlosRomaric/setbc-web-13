@@ -466,7 +466,7 @@
         }
 
         .reveal-circle.animating {
-            animation: revealCircle 2.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            animation: revealCircle 1.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
 
         .reveal-circle.type-rechargement {
@@ -510,7 +510,7 @@
             text-align: center;
             padding: 2rem;
             max-width: 300px;
-            animation: contentFadeIn 0.6s ease-out 0.3s both;
+            animation: contentFadeIn 0.3s ease-out 0.1s both;
         }
 
         @keyframes contentFadeIn {
@@ -527,7 +527,7 @@
         .reveal-icon {
             font-size: 4rem;
             margin-bottom: 1rem;
-            animation: iconBounce 0.8s ease-out 0.4s both;
+            animation: iconBounce 0.4s ease-out 0.15s both;
             filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
         }
 
@@ -554,14 +554,14 @@
             color: #1F2937;
             margin-bottom: 0.75rem;
             letter-spacing: -0.02em;
-            animation: textSlideUp 0.5s ease-out 0.5s both;
+            animation: textSlideUp 0.3s ease-out 0.2s both;
         }
 
         .reveal-content p {
             font-size: 0.95rem;
             color: #6B7280;
             font-weight: 500;
-            animation: textSlideUp 0.5s ease-out 0.6s both;
+            animation: textSlideUp 0.3s ease-out 0.25s both;
         }
 
         @keyframes textSlideUp {
@@ -579,7 +579,7 @@
             font-size: 1.75rem;
             font-weight: 800;
             margin-top: 0.75rem;
-            animation: amountPop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.7s both;
+            animation: amountPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s both;
             text-shadow: 0 2px 8px rgba(0,0,0,0.1);
         }
 
@@ -688,7 +688,7 @@
         }
 
         .reveal-glow.animating {
-            animation: glowPulse 2.5s ease-out forwards;
+            animation: glowPulse 1.5s ease-out forwards;
         }
 
         @keyframes glowPulse {
@@ -804,6 +804,19 @@
                             <span>🛒 Achats</span>
                         </label>
                     </div>
+                </div>
+
+                <div class="filter-group">
+                    <label>Options d'affichage</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="sequential-loading" checked>
+                            <span>⏱️ Chargement séquentiel (5s par élément)</span>
+                        </label>
+                    </div>
+                    <p style="font-size: 0.75rem; color: #6B7280; margin-top: 0.5rem; padding-left: 0.75rem;">
+                        Si décoché, tous les éléments s'affichent immédiatement sans animation
+                    </p>
                 </div>
 
                 <button id="refresh-map" class="btn-refresh">
@@ -991,6 +1004,7 @@
             const date = document.getElementById('date-filter').value;
             const showRechargements = document.getElementById('show-rechargements').checked;
             const showPurchases = document.getElementById('show-purchases').checked;
+            const sequentialLoading = document.getElementById('sequential-loading').checked;
 
             // Clear existing markers and queue
             clearMarkers();
@@ -1019,32 +1033,51 @@
                     map.addLayer(purchaseMarkers);
                 }
 
-                // Queue all items for display
-                if (showRechargements && rechargementsData.data) {
-                    rechargementsData.data.forEach(item => {
-                        if (item.latitude && item.longitude) {
-                            allDataQueue.push({
-                                type: 'rechargement',
-                                data: item
-                            });
-                        }
-                    });
-                }
+                if (sequentialLoading) {
+                    // Sequential loading mode - queue items for animated display
+                    if (showRechargements && rechargementsData.data) {
+                        rechargementsData.data.forEach(item => {
+                            if (item.latitude && item.longitude) {
+                                allDataQueue.push({
+                                    type: 'rechargement',
+                                    data: item
+                                });
+                            }
+                        });
+                    }
 
-                if (showPurchases && purchasesData.data) {
-                    purchasesData.data.forEach(item => {
-                        if (item.latitude && item.longitude) {
-                            allDataQueue.push({
-                                type: 'purchase',
-                                data: item
-                            });
-                        }
-                    });
-                }
+                    if (showPurchases && purchasesData.data) {
+                        purchasesData.data.forEach(item => {
+                            if (item.latitude && item.longitude) {
+                                allDataQueue.push({
+                                    type: 'purchase',
+                                    data: item
+                                });
+                            }
+                        });
+                    }
 
-                // Start displaying items one by one every 1 second
-                if (allDataQueue.length > 0) {
-                    startDisplayInterval();
+                    // Start displaying items one by one every 5 seconds
+                    if (allDataQueue.length > 0) {
+                        startDisplayInterval();
+                    }
+                } else {
+                    // Instant loading mode - add all items immediately without animation
+                    if (showRechargements && rechargementsData.data) {
+                        rechargementsData.data.forEach(item => {
+                            if (item.latitude && item.longitude) {
+                                addSingleRechargementMarker(item);
+                            }
+                        });
+                    }
+
+                    if (showPurchases && purchasesData.data) {
+                        purchasesData.data.forEach(item => {
+                            if (item.latitude && item.longitude) {
+                                addSinglePurchaseMarker(item);
+                            }
+                        });
+                    }
                 }
             })
             .catch(error => {
@@ -1214,17 +1247,17 @@
             // Force a reflow to ensure initial state is applied
             void revealCircle.offsetWidth;
 
-            // Trigger main circle animation after 0.5s delay
+            // Trigger main circle animation after 0.2s delay
             setTimeout(() => {
                 revealCircle.classList.add('animating');
 
                 // Start smooth zoom to marker location
                 setTimeout(() => {
                     map.flyTo([markerInfo.lat, markerInfo.lng], 12, {
-                        duration: 2,
+                        duration: 1.5,
                         easeLinearity: 0.25
                     });
-                }, 400);
+                }, 200);
 
                 // Remove animation classes after animation completes
                 setTimeout(() => {
@@ -1232,13 +1265,13 @@
                     revealCircle.className = 'reveal-circle'; // Reset classes
                     revealCircle.style.opacity = '0';
                     revealCircle.style.transform = 'translate(-50%, -50%) scale(0)';
-                }, 2500);
+                }, 1500);
 
                 setTimeout(() => {
                     revealRipple.classList.remove('animating');
                     revealGlow.classList.remove('animating');
-                }, 2500);
-            }, 500);
+                }, 1500);
+            }, 200);
         }
 
         function createParticles(x, y, type) {
@@ -1334,6 +1367,28 @@
             document.getElementById('show-purchases').addEventListener('change', function() {
                 loadMapData();
             });
+
+            document.getElementById('sequential-loading').addEventListener('change', function() {
+                updateIndicatorText();
+            });
+
+            // Update indicator text based on sequential loading state
+            function updateIndicatorText() {
+                const sequentialLoading = document.getElementById('sequential-loading').checked;
+                const indicatorText = document.getElementById('auto-refresh-text');
+                const indicator = document.getElementById('auto-refresh-indicator');
+
+                if (sequentialLoading) {
+                    indicatorText.textContent = 'Affichage progressif (5s)';
+                    indicator.classList.remove('paused');
+                } else {
+                    indicatorText.textContent = 'Affichage instantané';
+                    indicator.classList.add('paused');
+                }
+            }
+
+            // Initialize indicator text
+            updateIndicatorText();
         });
     </script>
 </body>
