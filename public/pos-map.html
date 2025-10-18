@@ -35,6 +35,61 @@
             z-index: 0;
         }
 
+        /* Auto-refresh indicator */
+        .auto-refresh-indicator {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 1001;
+            background: white;
+            border-radius: 24px;
+            padding: 8px 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.875rem;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        .auto-refresh-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10B981;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .auto-refresh-indicator.paused .auto-refresh-dot {
+            background: #9CA3AF;
+            animation: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .auto-refresh-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            color: #6B7280;
+            transition: color 0.2s;
+        }
+
+        .auto-refresh-toggle:hover {
+            color: #10B981;
+        }
+
         /* Drawer toggle button */
         .drawer-toggle {
             position: fixed;
@@ -700,6 +755,17 @@
     <!-- Full-screen map -->
     <div id="map"></div>
 
+    <!-- Auto-refresh indicator -->
+    <div class="auto-refresh-indicator" id="auto-refresh-indicator">
+        <div class="auto-refresh-dot"></div>
+        <span id="auto-refresh-text">Actualisation auto (10s)</span>
+        <button class="auto-refresh-toggle" id="auto-refresh-toggle" title="Activer/Désactiver l'actualisation automatique">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M6 12H18M12 6V18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+        </button>
+    </div>
+
     <!-- Drawer toggle button -->
     <button class="drawer-toggle" id="drawer-toggle" aria-label="Ouvrir le panneau">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -821,11 +887,8 @@
         let purchaseMarkers;
         let firstLoad = true;
         let markersToAnimate = [];
-        let autoRefreshInterval = null;
-        let lastLoadedIds = {
-            rechargements: new Set(),
-            purchases: new Set()
-        };
+        let allDataQueue = []; // Queue to hold all fetched data
+        let displayInterval = null;
 
         // Côte d'Ivoire center coordinates
         const COTE_IVOIRE_CENTER = [7.539989, -5.547080];
@@ -888,217 +951,175 @@
 
             // Load initial data
             loadMapData();
-
-            // Start auto-refresh every 1 second
-            startAutoRefresh();
         }
 
-        function startAutoRefresh() {
+        function startDisplayInterval() {
             // Clear any existing interval
-            if (autoRefreshInterval) {
-                clearInterval(autoRefreshInterval);
+            if (displayInterval) {
+                clearInterval(displayInterval);
             }
 
-            // Set up new interval
-            autoRefreshInterval = setInterval(() => {
-                loadMapData(true); // Pass true to indicate it's an auto-refresh
-            }, 1000); // 1 second
+            // Display one item every 1 second
+            displayInterval = setInterval(() => {
+                if (allDataQueue.length > 0) {
+                    const item = allDataQueue.shift(); // Get first item
+                    displaySingleItem(item);
+                } else {
+                    // No more items to display
+                    clearInterval(displayInterval);
+                    displayInterval = null;
+                }
+            }, 1000); // 1 second between each item
         }
 
-        function stopAutoRefresh() {
-            if (autoRefreshInterval) {
-                clearInterval(autoRefreshInterval);
-                autoRefreshInterval = null;
+        function displaySingleItem(item) {
+            if (item.type === 'rechargement') {
+                addSingleRechargementMarker(item.data);
+            } else if (item.type === 'purchase') {
+                addSinglePurchaseMarker(item.data);
+            }
+
+            // Show reveal animation
+            if (item.data.latitude && item.data.longitude) {
+                showRevealCircle({
+                    type: item.type,
+                    data: item.data,
+                    lat: parseFloat(item.data.latitude),
+                    lng: parseFloat(item.data.longitude)
+                });
             }
         }
 
-        function loadMapData(isAutoRefresh = false) {
-            // Don't show loading overlay for auto-refresh
-            if (!isAutoRefresh) {
-                showLoading();
-            }
+        function loadMapData() {
+            showLoading();
 
             const date = document.getElementById('date-filter').value;
             const showRechargements = document.getElementById('show-rechargements').checked;
             const showPurchases = document.getElementById('show-purchases').checked;
 
-            // Only clear markers on manual refresh, not auto-refresh
-            if (!isAutoRefresh) {
-                clearMarkers();
-                markersToAnimate = [];
-                lastLoadedIds = {
-                    rechargements: new Set(),
-                    purchases: new Set()
-                };
+            // Clear existing markers and queue
+            clearMarkers();
+            allDataQueue = [];
+            if (displayInterval) {
+                clearInterval(displayInterval);
+                displayInterval = null;
             }
 
-            // Fetch data from API
+            // Fetch ALL data from API
             Promise.all([
                 showRechargements ? fetch(`/api/pos-alert/rechargements?date=${date}`).then(r => r.json()) : Promise.resolve({ data: [], total: 0, total_amount: 0 }),
                 showPurchases ? fetch(`/api/pos-alert/purchases?date=${date}`).then(r => r.json()) : Promise.resolve({ data: [], total: 0, total_amount: 0 })
             ])
             .then(([rechargementsData, purchasesData]) => {
+                hideLoading();
+
                 // Update summary cards
                 updateSummaryCards(rechargementsData, purchasesData);
 
-                // Add rechargement markers
-                if (showRechargements && rechargementsData.data && rechargementsData.data.length > 0) {
-                    addRechargementMarkers(rechargementsData.data, isAutoRefresh);
-                    if (!map.hasLayer(rechargementMarkers)) {
-                        map.addLayer(rechargementMarkers);
-                    }
+                // Add marker cluster layers to map
+                if (!map.hasLayer(rechargementMarkers)) {
+                    map.addLayer(rechargementMarkers);
+                }
+                if (!map.hasLayer(purchaseMarkers)) {
+                    map.addLayer(purchaseMarkers);
                 }
 
-                // Add purchase markers
-                if (showPurchases && purchasesData.data && purchasesData.data.length > 0) {
-                    addPurchaseMarkers(purchasesData.data, isAutoRefresh);
-                    if (!map.hasLayer(purchaseMarkers)) {
-                        map.addLayer(purchaseMarkers);
-                    }
+                // Queue all items for display
+                if (showRechargements && rechargementsData.data) {
+                    rechargementsData.data.forEach(item => {
+                        if (item.latitude && item.longitude) {
+                            allDataQueue.push({
+                                type: 'rechargement',
+                                data: item
+                            });
+                        }
+                    });
                 }
 
-                if (!isAutoRefresh) {
-                    hideLoading();
+                if (showPurchases && purchasesData.data) {
+                    purchasesData.data.forEach(item => {
+                        if (item.latitude && item.longitude) {
+                            allDataQueue.push({
+                                type: 'purchase',
+                                data: item
+                            });
+                        }
+                    });
                 }
 
-                // Animate markers on first load
-                if (firstLoad && markersToAnimate.length > 0) {
-                    firstLoad = false;
-                    setTimeout(() => {
-                        animateMarkers();
-                    }, 500);
+                // Start displaying items one by one every 1 second
+                if (allDataQueue.length > 0) {
+                    startDisplayInterval();
                 }
             })
             .catch(error => {
                 console.error('Error loading map data:', error);
-                if (!isAutoRefresh) {
-                    hideLoading();
-                    alert('Erreur lors du chargement des données: ' + error.message);
-                }
+                hideLoading();
+                alert('Erreur lors du chargement des données: ' + error.message);
             });
         }
 
-        function addRechargementMarkers(rechargements, isAutoRefresh = false) {
-            rechargements.forEach((item, index) => {
-                if (!item.latitude || !item.longitude) return;
+        function addSingleRechargementMarker(item) {
+            if (!item.latitude || !item.longitude) return;
 
-                // Skip if already loaded (for auto-refresh)
-                if (isAutoRefresh && lastLoadedIds.rechargements.has(item.id)) {
-                    return;
-                }
-
-                // Track this ID
-                lastLoadedIds.rechargements.add(item.id);
-
-                // Store for animation
-                if (firstLoad && index < 5) {
-                    markersToAnimate.push({
-                        type: 'rechargement',
-                        data: item,
-                        lat: parseFloat(item.latitude),
-                        lng: parseFloat(item.longitude)
-                    });
-                } else if (isAutoRefresh) {
-                    // Animate new items during auto-refresh
-                    setTimeout(() => {
-                        showRevealCircle({
-                            type: 'rechargement',
-                            data: item,
-                            lat: parseFloat(item.latitude),
-                            lng: parseFloat(item.longitude)
-                        });
-                    }, 100);
-                }
-
-                // Create custom green icon
-                const greenIcon = L.divIcon({
-                    className: 'custom-marker-green',
-                    html: `<div style="background-color: #10B981; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
-                    iconSize: [24, 24],
-                    iconAnchor: [12, 12]
-                });
-
-                const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
-                    icon: greenIcon,
-                    title: `Rechargement: ${formatAmount(item.amount)} FCFA`
-                });
-
-                const popupContent = `
-                    <div style="min-width: 200px;">
-                        <h3 style="font-weight: bold; font-size: 1.1em; color: #10B981; margin-bottom: 8px;">💳 Rechargement</h3>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Délégation:</strong> ${item.delegation_name}</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Coopérative:</strong> ${item.agribusiness_name || 'N/A'}</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant:</strong> ${formatAmount(item.amount)} FCFA</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Type:</strong> ${item.type || 'N/A'}</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
-                    </div>
-                `;
-
-                marker.bindPopup(popupContent);
-                rechargementMarkers.addLayer(marker);
+            // Create custom green icon
+            const greenIcon = L.divIcon({
+                className: 'custom-marker-green',
+                html: `<div style="background-color: #10B981; width: 24px; height: 24px; border-radius: 50%; border: 3px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
             });
+
+            const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
+                icon: greenIcon,
+                title: `Rechargement: ${formatAmount(item.amount)} FCFA`
+            });
+
+            const popupContent = `
+                <div style="min-width: 200px;">
+                    <h3 style="font-weight: bold; font-size: 1.1em; color: #10B981; margin-bottom: 8px;">💳 Rechargement</h3>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Délégation:</strong> ${item.delegation_name}</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Coopérative:</strong> ${item.agribusiness_name || 'N/A'}</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant:</strong> ${formatAmount(item.amount)} FCFA</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Type:</strong> ${item.type || 'N/A'}</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
+                </div>
+            `;
+
+            marker.bindPopup(popupContent);
+            rechargementMarkers.addLayer(marker);
         }
 
-        function addPurchaseMarkers(purchases, isAutoRefresh = false) {
-            purchases.forEach((item, index) => {
-                if (!item.latitude || !item.longitude) return;
+        function addSinglePurchaseMarker(item) {
+            if (!item.latitude || !item.longitude) return;
 
-                // Skip if already loaded (for auto-refresh)
-                if (isAutoRefresh && lastLoadedIds.purchases.has(item.id)) {
-                    return;
-                }
-
-                // Track this ID
-                lastLoadedIds.purchases.add(item.id);
-
-                // Store for animation
-                if (firstLoad && index < 5) {
-                    markersToAnimate.push({
-                        type: 'purchase',
-                        data: item,
-                        lat: parseFloat(item.latitude),
-                        lng: parseFloat(item.longitude)
-                    });
-                } else if (isAutoRefresh) {
-                    // Animate new items during auto-refresh
-                    setTimeout(() => {
-                        showRevealCircle({
-                            type: 'purchase',
-                            data: item,
-                            lat: parseFloat(item.latitude),
-                            lng: parseFloat(item.longitude)
-                        });
-                    }, 100);
-                }
-
-                // Create custom blue icon
-                const blueIcon = L.divIcon({
-                    className: 'custom-marker-blue',
-                    html: `<div style="background-color: #3B82F6; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
-                    iconSize: [20, 20],
-                    iconAnchor: [10, 10]
-                });
-
-                const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
-                    icon: blueIcon,
-                    title: `Achat: ${formatAmount(item.amount_push)} FCFA`
-                });
-
-                const popupContent = `
-                    <div style="min-width: 200px;">
-                        <h3 style="font-weight: bold; font-size: 1.1em; color: #3B82F6; margin-bottom: 8px;">🛒 Achat</h3>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Délégation:</strong> ${item.delegation_name}</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Producteur:</strong> ${item.farmer_name || 'N/A'}</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Poids:</strong> ${item.weight || 0} kg</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant Payé (Push):</strong> ${formatAmount(item.amount_push)} FCFA</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Référence:</strong> ${item.reference || 'N/A'}</p>
-                        <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
-                    </div>
-                `;
-
-                marker.bindPopup(popupContent);
-                purchaseMarkers.addLayer(marker);
+            // Create custom blue icon
+            const blueIcon = L.divIcon({
+                className: 'custom-marker-blue',
+                html: `<div style="background-color: #3B82F6; width: 20px; height: 20px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [20, 20],
+                iconAnchor: [10, 10]
             });
+
+            const marker = L.marker([parseFloat(item.latitude), parseFloat(item.longitude)], {
+                icon: blueIcon,
+                title: `Achat: ${formatAmount(item.amount_push)} FCFA`
+            });
+
+            const popupContent = `
+                <div style="min-width: 200px;">
+                    <h3 style="font-weight: bold; font-size: 1.1em; color: #3B82F6; margin-bottom: 8px;">🛒 Achat</h3>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Délégation:</strong> ${item.delegation_name}</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Producteur:</strong> ${item.farmer_name || 'N/A'}</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Poids:</strong> ${item.weight || 0} kg</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Montant Payé (Push):</strong> ${formatAmount(item.amount_push)} FCFA</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Référence:</strong> ${item.reference || 'N/A'}</p>
+                    <p style="margin: 4px 0; font-size: 0.9em;"><strong>Date:</strong> ${formatDate(item.created_at)}</p>
+                </div>
+            `;
+
+            marker.bindPopup(popupContent);
+            purchaseMarkers.addLayer(marker);
         }
 
         function animateMarkers() {
@@ -1303,24 +1324,15 @@
             initMap();
 
             document.getElementById('refresh-map').addEventListener('click', function() {
-                firstLoad = false; // Don't animate on manual refresh
-                stopAutoRefresh(); // Stop auto-refresh
                 loadMapData();
-                startAutoRefresh(); // Restart auto-refresh
             });
 
             document.getElementById('show-rechargements').addEventListener('change', function() {
-                firstLoad = false;
-                stopAutoRefresh();
                 loadMapData();
-                startAutoRefresh();
             });
 
             document.getElementById('show-purchases').addEventListener('change', function() {
-                firstLoad = false;
-                stopAutoRefresh();
                 loadMapData();
-                startAutoRefresh();
             });
         });
     </script>
