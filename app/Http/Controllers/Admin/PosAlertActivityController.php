@@ -32,14 +32,17 @@ class PosAlertActivityController extends Controller
         $date = $request->input('date', now()->format('Y-m-d'));
         $targetDate = Carbon::parse($date);
 
-        // Get ALL rechargements for the selected date only
-        $allRechargements = Rechargement::whereBetween('created_at', [
-                $targetDate->startOfDay(),
-                $targetDate->copy()->endOfDay()
-            ])
-            ->get();
+        // Base query for date range
+        $baseQuery = Rechargement::whereBetween('created_at', [
+            $targetDate->startOfDay(),
+            $targetDate->copy()->endOfDay()
+        ]);
 
-        // Get rechargements with coordinates for map display
+        // Get counts using efficient COUNT/SUM queries (no data loading)
+        $totalCount = (clone $baseQuery)->count();
+        $totalAmount = (clone $baseQuery)->sum('amount');
+
+        // Get only rechargements with coordinates for map display
         $rechargements = Rechargement::select(
                 'rechargements.*',
                 'delegations.delegation_name',
@@ -61,9 +64,9 @@ class PosAlertActivityController extends Controller
 
         return response()->json([
             'data' => $rechargements,
-            'total' => $allRechargements->count(),
+            'total' => $totalCount,
             'total_with_coords' => $rechargements->count(),
-            'total_amount' => $allRechargements->sum('amount')
+            'total_amount' => $totalAmount
         ]);
     }
 
@@ -74,14 +77,18 @@ class PosAlertActivityController extends Controller
         $date = $request->input('date', now()->format('Y-m-d'));
         $targetDate = Carbon::parse($date);
 
-        // Get ALL purchases for the selected date only
-        $allPurchases = Purchase::whereBetween('created_at', [
-                $targetDate->startOfDay(),
-                $targetDate->copy()->endOfDay()
-            ])
-            ->get();
+        // Base query for date range
+        $baseQuery = Purchase::whereBetween('created_at', [
+            $targetDate->startOfDay(),
+            $targetDate->copy()->endOfDay()
+        ]);
 
-        // Get purchases with push payments AND coordinates for map display
+        // Get counts using efficient COUNT queries (no data loading)
+        $totalCount = (clone $baseQuery)->count();
+        $totalWithPush = (clone $baseQuery)->where('amount_push', '>', 0)->count();
+        $totalAmount = (clone $baseQuery)->where('amount_push', '>', 0)->sum('amount_push');
+
+        // Get only the purchases we need for the map (with coordinates and joins)
         $purchases = Purchase::select(
                 'purchases.*',
                 'delegations.delegation_name',
@@ -101,15 +108,12 @@ class PosAlertActivityController extends Controller
             ->orderBy('purchases.created_at', 'desc')
             ->get();
 
-        // Calculate totals from ALL purchases with push payments (for accurate amount)
-        $allPurchasesWithPush = $allPurchases->where('amount_push', '>', 0);
-
         return response()->json([
             'data' => $purchases,
-            'total' => $allPurchases->count(), // Total purchases (all)
-            'total_with_push' => $allPurchasesWithPush->count(), // Total purchases with push payments
+            'total' => $totalCount, // Total purchases (all)
+            'total_with_push' => $totalWithPush, // Total purchases with push payments
             'total_with_coords' => $purchases->count(), // Total purchases with push AND coordinates (on map)
-            'total_amount' => $allPurchasesWithPush->sum('amount_push') // Total amount from push payments
+            'total_amount' => $totalAmount // Total amount from push payments
         ]);
     }
 }
