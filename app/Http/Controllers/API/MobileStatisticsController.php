@@ -21,6 +21,7 @@ class MobileStatisticsController extends Controller
     public function timeSeries(Request $request)
     {
         $delegationId = $request->get('delegation_id');
+        $cooperativeCodes = $request->get('cooperative_codes') ? json_decode($request->get('cooperative_codes'), true) : null;
 
         // Campaign starts on 2025-10-01
         $campaignStartDate = Carbon::parse('2025-10-01')->startOfDay();
@@ -32,16 +33,20 @@ class MobileStatisticsController extends Controller
         while ($currentDate <= $today) {
             $dateString = $currentDate->format('Y-m-d');
 
-            // Try to get cached data for this specific day
-            $cachedDay = DailyStatisticsCache::where('date', $dateString)
-                ->where(function($query) use ($delegationId) {
-                    if ($delegationId) {
-                        $query->where('delegation_id', $delegationId);
-                    } else {
-                        $query->whereNull('delegation_id');
-                    }
-                })
-                ->first();
+            // Skip cache if cooperative filter is applied
+            $cachedDay = null;
+            if (!$cooperativeCodes) {
+                // Try to get cached data for this specific day
+                $cachedDay = DailyStatisticsCache::where('date', $dateString)
+                    ->where(function($query) use ($delegationId) {
+                        if ($delegationId) {
+                            $query->where('delegation_id', $delegationId);
+                        } else {
+                            $query->whereNull('delegation_id');
+                        }
+                    })
+                    ->first();
+            }
 
             // If cached, use it
             if ($cachedDay) {
@@ -61,10 +66,10 @@ class MobileStatisticsController extends Controller
                 $dayStart = $currentDate->copy()->startOfDay();
                 $dayEnd = $currentDate->copy()->endOfDay();
 
-                $purchases = $this->getPurchaseStats($dayStart, $dayEnd, $delegationId);
-                $payments = $this->getPaymentStats($dayStart, $dayEnd, $delegationId);
-                $farmers = $this->getFarmerStats($dayStart, $dayEnd, $delegationId);
-                $rechargements = $this->getRechargementStats($dayStart, $dayEnd, $delegationId);
+                $purchases = $this->getPurchaseStats($dayStart, $dayEnd, $delegationId, $cooperativeCodes);
+                $payments = $this->getPaymentStats($dayStart, $dayEnd, $delegationId, $cooperativeCodes);
+                $farmers = $this->getFarmerStats($dayStart, $dayEnd, $delegationId, $cooperativeCodes);
+                $rechargements = $this->getRechargementStats($dayStart, $dayEnd, $delegationId, $cooperativeCodes);
 
                 $dayData = [
                     'date' => $dateString,
@@ -79,8 +84,8 @@ class MobileStatisticsController extends Controller
                     'bank_rechargement' => $rechargements['bank_amount']
                 ];
 
-                // Store in database cache (only if not today - today's data changes)
-                if ($currentDate->format('Y-m-d') < Carbon::now()->format('Y-m-d')) {
+                // Store in database cache (only if not today - today's data changes, and no cooperative filter)
+                if ($currentDate->format('Y-m-d') < Carbon::now()->format('Y-m-d') && !$cooperativeCodes) {
                     DailyStatisticsCache::updateOrCreate(
                         [
                             'date' => $dateString,
@@ -112,9 +117,10 @@ class MobileStatisticsController extends Controller
         $customStartDate = $request->get('start_date');
         $customEndDate = $request->get('end_date');
         $delegationId = $request->get('delegation_id'); // Optional delegation filter
+        $cooperativeCodes = $request->get('cooperative_codes') ? json_decode($request->get('cooperative_codes'), true) : null;
 
         // Generate cache key based on request parameters
-        $cacheKey = $this->generateCacheKey($period, $customStartDate, $customEndDate, $delegationId);
+        $cacheKey = $this->generateCacheKey($period, $customStartDate, $customEndDate, $delegationId, $cooperativeCodes);
 
         // Try to get data from cache
         $cachedData = Cache::get($cacheKey);
@@ -132,18 +138,18 @@ class MobileStatisticsController extends Controller
         [$prevStartDate, $prevEndDate] = $this->getPreviousPeriodRange($startDate, $endDate);
 
         // Current period stats
-        $purchases = $this->getPurchaseStats($startDate, $endDate, $delegationId);
-        $cooperatives = $this->getCooperativeStats($startDate, $endDate, $delegationId);
-        $farmers = $this->getFarmerStats($startDate, $endDate, $delegationId);
-        $payments = $this->getPaymentStats($startDate, $endDate, $delegationId);
-        $rechargements = $this->getRechargementStats($startDate, $endDate, $delegationId);
+        $purchases = $this->getPurchaseStats($startDate, $endDate, $delegationId, $cooperativeCodes);
+        $cooperatives = $this->getCooperativeStats($startDate, $endDate, $delegationId, $cooperativeCodes);
+        $farmers = $this->getFarmerStats($startDate, $endDate, $delegationId, $cooperativeCodes);
+        $payments = $this->getPaymentStats($startDate, $endDate, $delegationId, $cooperativeCodes);
+        $rechargements = $this->getRechargementStats($startDate, $endDate, $delegationId, $cooperativeCodes);
 
         // Previous period stats
-        $prevPurchases = $this->getPurchaseStats($prevStartDate, $prevEndDate, $delegationId);
-        $prevCooperatives = $this->getCooperativeStats($prevStartDate, $prevEndDate, $delegationId);
-        $prevFarmers = $this->getFarmerStats($prevStartDate, $prevEndDate, $delegationId);
-        $prevPayments = $this->getPaymentStats($prevStartDate, $prevEndDate, $delegationId);
-        $prevRechargements = $this->getRechargementStats($prevStartDate, $prevEndDate, $delegationId);
+        $prevPurchases = $this->getPurchaseStats($prevStartDate, $prevEndDate, $delegationId, $cooperativeCodes);
+        $prevCooperatives = $this->getCooperativeStats($prevStartDate, $prevEndDate, $delegationId, $cooperativeCodes);
+        $prevFarmers = $this->getFarmerStats($prevStartDate, $prevEndDate, $delegationId, $cooperativeCodes);
+        $prevPayments = $this->getPaymentStats($prevStartDate, $prevEndDate, $delegationId, $cooperativeCodes);
+        $prevRechargements = $this->getRechargementStats($prevStartDate, $prevEndDate, $delegationId, $cooperativeCodes);
 
         $data = [
             'period' => $period,
@@ -160,10 +166,10 @@ class MobileStatisticsController extends Controller
             'farmers' => $this->addComparison($farmers, $prevFarmers),
             'payments' => $this->addComparison($payments, $prevPayments),
             'rechargements' => $this->addComparison($rechargements, $prevRechargements),
-            'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate, $delegationId),
-            'top_pos_delegations' => $this->getTopPosDelegations($startDate, $endDate, $delegationId),
-            'top_bank_delegations' => $this->getTopBankDelegations($startDate, $endDate, $delegationId),
-            'top_total_rechargement_delegations' => $this->getTopTotalRechargementDelegations($startDate, $endDate, $delegationId)
+            'top_cooperatives' => $this->getTopCooperatives($startDate, $endDate, $delegationId, $cooperativeCodes),
+            'top_pos_delegations' => $this->getTopPosDelegations($startDate, $endDate, $delegationId, $cooperativeCodes),
+            'top_bank_delegations' => $this->getTopBankDelegations($startDate, $endDate, $delegationId, $cooperativeCodes),
+            'top_total_rechargement_delegations' => $this->getTopTotalRechargementDelegations($startDate, $endDate, $delegationId, $cooperativeCodes)
         ];
 
         // Cache the data for 5 minutes (300 seconds)
@@ -181,7 +187,7 @@ class MobileStatisticsController extends Controller
         ]);
     }
 
-    private function generateCacheKey($period, $startDate, $endDate, $delegationId)
+    private function generateCacheKey($period, $startDate, $endDate, $delegationId, $cooperativeCodes = null)
     {
         $key = "mobile_statistics_{$period}";
 
@@ -191,6 +197,10 @@ class MobileStatisticsController extends Controller
 
         if ($delegationId) {
             $key .= "_delegation_{$delegationId}";
+        }
+
+        if ($cooperativeCodes && is_array($cooperativeCodes)) {
+            $key .= "_coop_" . md5(json_encode($cooperativeCodes));
         }
 
         return $key;
@@ -233,14 +243,21 @@ class MobileStatisticsController extends Controller
         }
     }
 
-    private function getPurchaseStats($startDate, $endDate, $delegationId = null)
+    private function getPurchaseStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
 
-        if ($delegationId) {
+        if ($delegationId || $cooperativeCodes) {
             $query->join('users', 'purchases.user_id', '=', 'users.id')
-                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                  ->where('agribusinesses.delegation_id', $delegationId);
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $query->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $query->whereIn('agribusinesses.reference', $cooperativeCodes);
+            }
         }
 
         $totalPurchases = $query->count();
@@ -252,10 +269,17 @@ class MobileStatisticsController extends Controller
                   ->orWhereNull('purchases.amount_push');
             });
 
-        if ($delegationId) {
+        if ($delegationId || $cooperativeCodes) {
             $cashOnlyQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                  ->where('agribusinesses.delegation_id', $delegationId);
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $cashOnlyQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $cashOnlyQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
         }
 
         $cashOnlyPurchases = $cashOnlyQuery->count();
@@ -264,10 +288,17 @@ class MobileStatisticsController extends Controller
         $withPushQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
             ->where('purchases.amount_push', '>', 0);
 
-        if ($delegationId) {
+        if ($delegationId || $cooperativeCodes) {
             $withPushQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                  ->where('agribusinesses.delegation_id', $delegationId);
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $withPushQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $withPushQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
         }
 
         $withPushPurchases = $withPushQuery->count();
@@ -279,7 +310,7 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getCooperativeStats($startDate, $endDate, $delegationId = null)
+    private function getCooperativeStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
             ->join('users', 'purchases.user_id', '=', 'users.id')
@@ -289,6 +320,10 @@ class MobileStatisticsController extends Controller
             $query->where('agribusinesses.delegation_id', $delegationId);
         }
 
+        if ($cooperativeCodes && is_array($cooperativeCodes)) {
+            $query->whereIn('agribusinesses.code', $cooperativeCodes);
+        }
+
         $uniqueCooperatives = $query->distinct()->count('agribusinesses.id');
 
         return [
@@ -296,14 +331,21 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getFarmerStats($startDate, $endDate, $delegationId = null)
+    private function getFarmerStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $query = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
 
-        if ($delegationId) {
+        if ($delegationId || $cooperativeCodes) {
             $query->join('users', 'purchases.user_id', '=', 'users.id')
-                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                  ->where('agribusinesses.delegation_id', $delegationId);
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $query->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $query->whereIn('agribusinesses.reference', $cooperativeCodes);
+            }
         }
 
         $uniqueFarmers = $query->distinct()->count('purchases.farmer_id');
@@ -314,10 +356,17 @@ class MobileStatisticsController extends Controller
             ->whereBetween('purchases.created_at', [$startDate, $endDate])
             ->where('farmers.kyc', '=', -2);
 
-        if ($delegationId) {
+        if ($delegationId || $cooperativeCodes) {
             $preRegisteredQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                  ->where('agribusinesses.delegation_id', $delegationId);
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $preRegisteredQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $preRegisteredQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
         }
 
         $preRegistered = $preRegisteredQuery->select(DB::raw('COUNT(DISTINCT farmers.id) as count'))->value('count') ?? 0;
@@ -331,10 +380,17 @@ class MobileStatisticsController extends Controller
                   ->orWhereNull('farmers.kyc');
             });
 
-        if ($delegationId) {
+        if ($delegationId || $cooperativeCodes) {
             $registeredQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                  ->where('agribusinesses.delegation_id', $delegationId);
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $registeredQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $registeredQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
         }
 
         $registered = $registeredQuery->select(DB::raw('COUNT(DISTINCT farmers.id) as count'))->value('count') ?? 0;
@@ -346,7 +402,7 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getPaymentStats($startDate, $endDate, $delegationId = null)
+    private function getPaymentStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $totalAmountQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate]);
@@ -359,22 +415,50 @@ class MobileStatisticsController extends Controller
             ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate]);
 
-        if ($delegationId) {
+        if ($delegationId || $cooperativeCodes) {
             $totalAmountQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('agribusinesses.delegation_id', $delegationId);
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $totalAmountQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $totalAmountQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
 
             $pushQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('agribusinesses.delegation_id', $delegationId);
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $pushQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $pushQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
 
             $cashQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('agribusinesses.delegation_id', $delegationId);
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $cashQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $cashQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
 
             $depotVenteQuery->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('agribusinesses.delegation_id', $delegationId);
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $depotVenteQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $depotVenteQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
         }
 
         $totalAmount = $totalAmountQuery->sum('purchase_items.amount');
@@ -390,24 +474,45 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getRechargementStats($startDate, $endDate, $delegationId = null)
+    private function getRechargementStats($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $totalQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate]);
         $bankQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate])->where('rechargements.type', '!=', 'POS');
         $posQuery = Rechargement::whereBetween('rechargements.created_at', [$startDate, $endDate])->where('rechargements.type', '=', 'POS');
 
-        if ($delegationId) {
+        if ($delegationId || $cooperativeCodes) {
             $totalQuery->join('users', 'rechargements.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('agribusinesses.delegation_id', $delegationId);
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $totalQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $totalQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
 
             $bankQuery->join('users', 'rechargements.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('agribusinesses.delegation_id', $delegationId);
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $bankQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $bankQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
 
             $posQuery->join('users', 'rechargements.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('agribusinesses.delegation_id', $delegationId);
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $posQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $posQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+            }
         }
 
         $totalRechargement = $totalQuery->sum('rechargements.amount');
@@ -421,7 +526,7 @@ class MobileStatisticsController extends Controller
         ];
     }
 
-    private function getTopCooperatives($startDate, $endDate, $delegationId = null)
+    private function getTopCooperatives($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $query = DB::table('agribusinesses')
             ->join('users', 'agribusinesses.id', '=', 'users.agribusiness_id')
@@ -432,6 +537,10 @@ class MobileStatisticsController extends Controller
 
         if ($delegationId) {
             $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        if ($cooperativeCodes && is_array($cooperativeCodes)) {
+            $query->whereIn('agribusinesses.code', $cooperativeCodes);
         }
 
         $topCooperatives = $query->select(
@@ -482,7 +591,7 @@ class MobileStatisticsController extends Controller
         return $result;
     }
 
-    private function getTopPosDelegations($startDate, $endDate, $delegationId = null)
+    private function getTopPosDelegations($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $query = DB::table('rechargements')
             ->join('users', 'rechargements.user_id', '=', 'users.id')
@@ -493,6 +602,10 @@ class MobileStatisticsController extends Controller
 
         if ($delegationId) {
             $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        if ($cooperativeCodes && is_array($cooperativeCodes)) {
+            $query->whereIn('agribusinesses.code', $cooperativeCodes);
         }
 
         $topDelegations = $query->select(
@@ -517,7 +630,7 @@ class MobileStatisticsController extends Controller
         })->toArray();
     }
 
-    private function getTopBankDelegations($startDate, $endDate, $delegationId = null)
+    private function getTopBankDelegations($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $query = DB::table('rechargements')
             ->join('users', 'rechargements.user_id', '=', 'users.id')
@@ -528,6 +641,10 @@ class MobileStatisticsController extends Controller
 
         if ($delegationId) {
             $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        if ($cooperativeCodes && is_array($cooperativeCodes)) {
+            $query->whereIn('agribusinesses.code', $cooperativeCodes);
         }
 
         $topDelegations = $query->select(
@@ -548,7 +665,7 @@ class MobileStatisticsController extends Controller
         })->toArray();
     }
 
-    private function getTopTotalRechargementDelegations($startDate, $endDate, $delegationId = null)
+    private function getTopTotalRechargementDelegations($startDate, $endDate, $delegationId = null, $cooperativeCodes = null)
     {
         $query = DB::table('rechargements')
             ->join('users', 'rechargements.user_id', '=', 'users.id')
@@ -558,6 +675,10 @@ class MobileStatisticsController extends Controller
 
         if ($delegationId) {
             $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        if ($cooperativeCodes && is_array($cooperativeCodes)) {
+            $query->whereIn('agribusinesses.code', $cooperativeCodes);
         }
 
         $topDelegations = $query->select(
