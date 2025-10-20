@@ -20,7 +20,7 @@ class PurchasesWithDuplicateCodes extends Filter
      *
      * @var string
      */
-    public $name = 'Duplicate Codes';
+    public $name = 'Duplicate Purchases';
 
     /**
      * Apply the filter to the given query.
