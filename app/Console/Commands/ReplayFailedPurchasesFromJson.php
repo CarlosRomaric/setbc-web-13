@@ -176,6 +176,7 @@ class ReplayFailedPurchasesFromJson extends Command
                     'residence' => 'INCONNU',
                     'delegation' => $delegationName,
                     'agribusiness_id' => $agribusiness ? $agribusiness->id : null,
+                    'kyc' => -2,
                     'created_at' => Carbon::now(),
                     'updated_at' => Carbon::now(),
                 ]);
@@ -227,6 +228,7 @@ class ReplayFailedPurchasesFromJson extends Command
                     'residence' => 'INCONNU',
                     'delegation' => $delegationName,
                     'agribusiness_id' => $agribusiness ? $agribusiness->id : null,
+                    'kyc' => -2,
                     'created_at' => Carbon::now(),
                     'updated_at' => Carbon::now(),
                 ]);
