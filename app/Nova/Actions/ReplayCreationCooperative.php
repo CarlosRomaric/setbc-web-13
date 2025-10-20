@@ -68,6 +68,7 @@ class ReplayCreationCooperative extends Action
 
             try {
                 $result = AgribusinessSign::retry($data);
+                Log::info("ReplayCreationCooperative: Result for AgribusinessSign ID {$agribusiness_sign->id}", ['result' => $result]);
 
                 if ($result) {
                     return Action::message('Replay réussi pour ' . $agribusiness_sign->name);
