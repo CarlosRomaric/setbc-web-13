@@ -46,13 +46,9 @@ class FixSealedStatusForOctoberPurchases extends Command
             $this->warn('DRY RUN MODE - No changes will be made');
         }
 
-        // Build the base query to find sealeds that need updating
-        $baseQuery = $this->buildSealedsQuery();
-
         // Get count first for display
-        $totalCount = DB::table(DB::raw("({$baseQuery->toSql()}) as sub"))
-            ->mergeBindings($baseQuery->getQuery())
-            ->count();
+        $totalCount = $this->buildSealedsQuery()
+            ->count('sealeds.id');
 
         $this->info("Found {$totalCount} sealeds with status 'NO USED' linked to purchases since October 1, 2025");
 
