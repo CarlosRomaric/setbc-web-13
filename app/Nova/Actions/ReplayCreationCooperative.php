@@ -28,46 +28,62 @@ class ReplayCreationCooperative extends Action
 
         foreach($models as $agribusiness_sign)
         {
-            $data = '{
-                "name": "'.addslashes($agribusiness_sign->name).'",
-                "matriculeCooperative": "'.addslashes($agribusiness_sign->matricule).'",
-                "sigle": "'.addslashes($agribusiness_sign->sigle).'",
-                "contactLastname": "'.addslashes($agribusiness_sign->managerfistname).'",
-                "contactFirstname": "'.addslashes($agribusiness_sign->managerlastname).'",
-                "contact": "'.addslashes($agribusiness_sign->phone_pca).'",
-                "address": "'.addslashes($agribusiness_sign->address).'",
-                "area": "'.addslashes($agribusiness_sign->area).'",
-                "city": "'.addslashes($agribusiness_sign->area).'",
-                "postalCode": "00225",
-                "email": "'.addslashes($agribusiness_sign->email).'",
-                "photoCommercialRegister": "'.$path.$agribusiness_sign->photo_commercial_register.'",
-                "photoDFE": "'.$path.$agribusiness_sign->photo_dfe.'",
-                "photoPieceIdentite": {
-                    "pca": {
-                        "recto": "'.$path.$agribusiness_sign->picture_front_identity_document_pca.'",
-                        "verso": "'.$path.$agribusiness_sign->picture_back_identity_document_pca.'"
-                    },
-                    "gerant": {
-                        "recto": "'.$path.$agribusiness_sign->picture_front_identity_document_manager.'",
-                        "verso": "'.$path.$agribusiness_sign->picture_back_identity_document_manager.'"
-                    }
-                },
-                "photoProfil": "'.$path.$agribusiness_sign->portrait_photo_manager.'",
-                "fullName": "'.addslashes($agribusiness_sign->managerfistname.' '.$agribusiness_sign->managerlastname).'",
-                "lastname": "'.addslashes($agribusiness_sign->managerlastname).'",
-                "firstname": "'.addslashes($agribusiness_sign->managerfistname).'",
-                "contactDelegue": "'.str_replace(' ','',$agribusiness_sign->phone).'",
-                "emailDelegue": "'.addslashes($agribusiness_sign->email).'",
-                "cityDelegue": "'.addslashes($agribusiness_sign->city).'",
-                "delegueBirthdate": "",
-                "delegueBirthplace" : ""}';
+            // Build data as array - PHP will handle all escaping automatically
+            $data = [
+                "name" => $agribusiness_sign->name ?? '',
+                "matriculeCooperative" => $agribusiness_sign->matricule ?? '',
+                "sigle" => $agribusiness_sign->sigle ?? '',
+                "contactLastname" => $agribusiness_sign->managerfistname ?? '',
+                "contactFirstname" => $agribusiness_sign->managerlastname ?? '',
+                "contact" => $agribusiness_sign->phone_pca ?? '',
+                "address" => $agribusiness_sign->address ?? '',
+                "area" => $agribusiness_sign->area ?? '',
+                "city" => $agribusiness_sign->area ?? '',
+                "postalCode" => "00225",
+                "email" => $agribusiness_sign->email ?? '',
+                "photoCommercialRegister" => $path.$agribusiness_sign->photo_commercial_register,
+                "photoDFE" => $path.$agribusiness_sign->photo_dfe,
+                "photoPieceIdentite" => [
+                    "pca" => [
+                        "recto" => $path.$agribusiness_sign->picture_front_identity_document_pca,
+                        "verso" => $path.$agribusiness_sign->picture_back_identity_document_pca
+                    ],
+                    "gerant" => [
+                        "recto" => $path.$agribusiness_sign->picture_front_identity_document_manager,
+                        "verso" => $path.$agribusiness_sign->picture_back_identity_document_manager
+                    ]
+                ],
+                "photoProfil" => $path.$agribusiness_sign->portrait_photo_manager,
+                "fullName" => ($agribusiness_sign->managerfistname ?? '') . ' ' . ($agribusiness_sign->managerlastname ?? ''),
+                "lastname" => $agribusiness_sign->managerlastname ?? '',
+                "firstname" => $agribusiness_sign->managerfistname ?? '',
+                "contactDelegue" => str_replace(' ', '', $agribusiness_sign->phone ?? ''),
+                "emailDelegue" => $agribusiness_sign->email ?? '',
+                "cityDelegue" => $agribusiness_sign->city ?? '',
+                "delegueBirthdate" => "",
+                "delegueBirthplace" => ""
+            ];
 
-            $data = json_decode($data,true);
+            try {
+                $result = AgribusinessSign::retry($data);
 
-            return AgribusinessSign::retry($data);
+                if ($result) {
+                    return Action::message('Replay réussi pour ' . $agribusiness_sign->name);
+                } else {
+                    return Action::danger('Échec du replay pour ' . $agribusiness_sign->name);
+                }
+            } catch (\Exception $e) {
+                Log::error('ReplayCreationCooperative: Exception', [
+                    'message' => $e->getMessage(),
+                    'agribusiness_sign_id' => $agribusiness_sign->id,
+                    'name' => $agribusiness_sign->name
+                ]);
 
+                return Action::danger('Erreur lors du replay pour ' . $agribusiness_sign->name . ': ' . $e->getMessage());
+            }
         }
-        return true;
+
+        return Action::message('Tous les replays ont été traités');
     }
 
     /**
