@@ -107,7 +107,7 @@ class FixSealedStatusForOctoberPurchases extends Command
             ->chunk($chunkSize, function ($sealeds) use (&$updated, &$failed, $bar) {
                 foreach ($sealeds as $sealed) {
                     try {
-                        $this->info($sealed->code);
+                        $this->info($sealed->id);
                         // DB::table('sealeds')
                         //     ->where('id', $sealed->id)
                         //     ->update([
