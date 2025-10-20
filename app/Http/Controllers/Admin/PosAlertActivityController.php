@@ -75,6 +75,7 @@ class PosAlertActivityController extends Controller
         $this->authorize('SETBC POS ALERT ACTIVITY');
 
         $date = $request->input('date', now()->format('Y-m-d'));
+        $onlyWithPush = $request->input('only_with_push', '1') === '1'; // Default to true
         $targetDate = Carbon::parse($date);
 
         // Base query for date range
@@ -83,19 +84,23 @@ class PosAlertActivityController extends Controller
             $targetDate->copy()->endOfDay()
         ]);
 
+        // Apply amount_push filter if requested
+        if ($onlyWithPush) {
+            $baseQuery = $baseQuery->where('amount_push', '>', 0);
+        }
+
         // Get counts using efficient COUNT queries (no data loading)
         $totalCount = (clone $baseQuery)->count();
         $totalWithPush = (clone $baseQuery)->where('amount_push', '>', 0)->count();
         $totalWithCoords = (clone $baseQuery)
-            ->where('amount_push', '>', 0)
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->count();
-        $totalAmount = (clone $baseQuery)->where('amount_push', '>', 0)->sum('amount_push');
+        $totalAmount = (clone $baseQuery)->sum('amount_push');
 
         // Get purchases with their own coordinates OR delegation coordinates
         // Use COALESCE to fallback to delegation coordinates
-        $purchases = Purchase::select(
+        $purchasesQuery = Purchase::select(
                 'purchases.id',
                 'purchases.reference',
                 'purchases.amount_push',
@@ -114,20 +119,23 @@ class PosAlertActivityController extends Controller
             ->whereBetween('purchases.created_at', [
                 $targetDate->startOfDay(),
                 $targetDate->copy()->endOfDay()
-            ])
-            ->where('purchases.amount_push', '>', 0)
-            // Include purchases that have EITHER purchase coords OR delegation coords
-            ->where(function($query) {
-                $query->where(function($q) {
-                    $q->whereNotNull('purchases.latitude')
-                      ->whereNotNull('purchases.longitude');
-                })->orWhere(function($q) {
-                    $q->whereNotNull('delegations.latitude')
-                      ->whereNotNull('delegations.longitude');
-                });
-            })
+            ]);
+
+        // Apply amount_push filter if requested
+        if ($onlyWithPush) {
+            $purchasesQuery = $purchasesQuery->where('purchases.amount_push', '>', 0);
+        }
+
+        $purchases = $purchasesQuery
+            // Must have coordinates from purchase OR delegation (at least one source)
+            ->whereRaw('(purchases.latitude IS NOT NULL AND purchases.longitude IS NOT NULL) OR (delegations.latitude IS NOT NULL AND delegations.longitude IS NOT NULL)')
             ->orderBy('purchases.created_at', 'desc')
             ->get()
+            ->filter(function ($purchase) {
+                // Extra safety: filter out any with null final coordinates
+                return $purchase->latitude !== null && $purchase->longitude !== null;
+            })
+            ->values()
             ->each(function ($purchase) {
                 $purchase->makeHidden(['purchase_type', 'purchaseItems', 'purchase_items']);
             });

@@ -887,6 +887,19 @@
                 </div>
 
                 <div class="filter-group">
+                    <label>Filtres des achats</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="only-with-push" checked>
+                            <span>💰 Seulement achats avec paiement push (amount_push > 0)</span>
+                        </label>
+                    </div>
+                    <p style="font-size: 0.75rem; color: #6B7280; margin-top: 0.5rem; padding-left: 0.75rem;">
+                        Si décoché, afficher tous les achats même sans paiement push
+                    </p>
+                </div>
+
+                <div class="filter-group">
                     <label>Options d'affichage</label>
                     <div class="checkbox-group">
                         <label class="checkbox-label">
@@ -1139,6 +1152,7 @@
             const showRechargements = document.getElementById('show-rechargements').checked;
             const showPurchases = document.getElementById('show-purchases').checked;
             const sequentialLoading = document.getElementById('sequential-loading').checked;
+            const onlyWithPush = document.getElementById('only-with-push').checked;
 
             // Clear existing markers and queue
             clearMarkers();
@@ -1151,7 +1165,7 @@
             // Fetch ALL data from API
             Promise.all([
                 showRechargements ? fetch(`/api/pos-alert/rechargements?date=${date}`).then(r => r.json()) : Promise.resolve({ data: [], total: 0, total_amount: 0 }),
-                showPurchases ? fetch(`/api/pos-alert/purchases?date=${date}`).then(r => r.json()) : Promise.resolve({ data: [], total: 0, total_amount: 0 })
+                showPurchases ? fetch(`/api/pos-alert/purchases?date=${date}&only_with_push=${onlyWithPush ? '1' : '0'}`).then(r => r.json()) : Promise.resolve({ data: [], total: 0, total_amount: 0 })
             ])
             .then(([rechargementsData, purchasesData]) => {
                 hideLoading();
@@ -1542,6 +1556,10 @@
             });
 
             document.getElementById('show-purchases').addEventListener('change', function() {
+                loadMapData();
+            });
+
+            document.getElementById('only-with-push').addEventListener('change', function() {
                 loadMapData();
             });
 
