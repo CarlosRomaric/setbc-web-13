@@ -127,6 +127,22 @@ class Chargement extends Resource
                 ->sortable()
                 ->nullable(),
 
+            Text::make('Total Weight', function () {
+                $total = $this->chargementItems->sum('weight');
+                return number_format($total, 2, ".", " ") . ' kg';
+            }),
+
+            Text::make('Duplicate Sealeds', function () {
+                $codes = $this->chargementItems->pluck('code');
+                $duplicates = $codes->duplicates();
+
+                if ($duplicates->isEmpty()) {
+                    return '<span style="color: green;">✓ No duplicates</span>';
+                }
+
+                return '<span style="color: red;">⚠ ' . $duplicates->count() . ' duplicate(s): ' . $duplicates->unique()->implode(', ') . '</span>';
+            })->asHtml(),
+
             HasMany::make('ChargementItems'),
 
             BelongsToMany::make('Storages', 'storages', Storage::class)
