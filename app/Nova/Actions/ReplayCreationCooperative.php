@@ -64,6 +64,8 @@ class ReplayCreationCooperative extends Action
                 "delegueBirthplace" => ""
             ];
 
+            Log::info("ReplayCreationCooperative: Processing AgribusinessSign ID {$agribusiness_sign->id}", $data);
+
             try {
                 $result = AgribusinessSign::retry($data);
 
