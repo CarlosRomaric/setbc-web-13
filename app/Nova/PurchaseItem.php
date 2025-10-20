@@ -83,7 +83,7 @@ class PurchaseItem extends Resource
                     return '✓ Chargé';
                 }
                 return '✗ Non chargé';
-            })->onlyOnIndex(),
+            })->onlyOnIndex()->sortable(),
 
             Number::make('Weight')
             ->displayUsing(function($value){
