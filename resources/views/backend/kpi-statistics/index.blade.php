@@ -6,7 +6,7 @@
 <div class="bg-white shadow-md rounded-lg p-6">
     <!-- Delegation Filter -->
     <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
-        <div class="flex items-center gap-4">
+        <div class="flex items-center gap-4 mb-3">
             <label for="delegation-filter" class="text-sm font-medium text-gray-700 whitespace-nowrap">Filtrer par délégation:</label>
             <select id="delegation-filter" class="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
                 <option value="">Toutes les délégations</option>
@@ -14,6 +14,16 @@
                     <option value="{{ $delegation->id }}">{{ $delegation->delegation_name }}</option>
                 @endforeach
             </select>
+        </div>
+        <div class="flex items-center gap-4">
+            <label for="cooperative-filter" class="text-sm font-medium text-gray-700 whitespace-nowrap">Filtre coopératives:</label>
+            <input type="text" id="cooperative-filter" class="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm bg-gray-100 text-gray-600 text-sm" readonly placeholder="Aucun filtre appliqué">
+            <button id="push-agri-filter-btn" class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 text-sm font-medium whitespace-nowrap">
+                Push Agri 2025
+            </button>
+            <button id="clear-cooperative-filter-btn" class="hidden px-4 py-2 bg-gray-500 text-white rounded-md hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 text-sm font-medium">
+                Réinitialiser
+            </button>
         </div>
     </div>
 
@@ -544,6 +554,10 @@
 <script>
 let currentPeriod = 'today';
 let statisticsData = null;
+let cooperativeCodesFilter = null;
+
+// Push Agri business campagne 2025 cooperative codes from backend
+const pushAgriCooperatives = @json($pushAgriCooperatives);
 
 document.addEventListener('DOMContentLoaded', function() {
     // Initialize with today's data
@@ -552,6 +566,41 @@ document.addEventListener('DOMContentLoaded', function() {
     // Setup delegation filter change handler
     document.getElementById('delegation-filter').addEventListener('change', function() {
         // Reload statistics with current period and new delegation filter
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
+
+        if (currentPeriod === 'custom' && startDate && endDate) {
+            loadStatistics(currentPeriod, startDate, endDate);
+        } else {
+            loadStatistics(currentPeriod);
+        }
+    });
+
+    // Setup Push Agri filter button
+    document.getElementById('push-agri-filter-btn').addEventListener('click', function() {
+        cooperativeCodesFilter = pushAgriCooperatives;
+        document.getElementById('cooperative-filter').value = 'Push Agri 2025 (' + pushAgriCooperatives.length + ' coopératives)';
+        document.getElementById('clear-cooperative-filter-btn').classList.remove('hidden');
+
+        // Reload statistics with current period and cooperative filter
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
+
+        if (currentPeriod === 'custom' && startDate && endDate) {
+            loadStatistics(currentPeriod, startDate, endDate);
+        } else {
+            loadStatistics(currentPeriod);
+        }
+    });
+
+    // Setup clear cooperative filter button
+    document.getElementById('clear-cooperative-filter-btn').addEventListener('click', function() {
+        cooperativeCodesFilter = null;
+        document.getElementById('cooperative-filter').value = '';
+        document.getElementById('cooperative-filter').placeholder = 'Aucun filtre appliqué';
+        document.getElementById('clear-cooperative-filter-btn').classList.add('hidden');
+
+        // Reload statistics without cooperative filter
         const startDate = document.getElementById('start-date').value;
         const endDate = document.getElementById('end-date').value;
 
@@ -622,6 +671,11 @@ function loadStatistics(period, startDate = null, endDate = null) {
     const delegationId = document.getElementById('delegation-filter').value;
     if (delegationId) {
         apiUrl += '&delegation_id=' + delegationId;
+    }
+
+    // Add cooperative codes filter if applied
+    if (cooperativeCodesFilter && cooperativeCodesFilter.length > 0) {
+        apiUrl += '&cooperative_codes=' + encodeURIComponent(JSON.stringify(cooperativeCodesFilter));
     }
 
     // Fetch statistics from API
@@ -1007,9 +1061,19 @@ function loadTimeSeriesData() {
 
     const delegationId = document.getElementById('delegation-filter').value;
     let apiUrl = '/api/v1/mobile-statistics/time-series';
+    let params = [];
 
     if (delegationId) {
-        apiUrl += '?delegation_id=' + delegationId;
+        params.push('delegation_id=' + delegationId);
+    }
+
+    // Add cooperative codes filter if applied
+    if (cooperativeCodesFilter && cooperativeCodesFilter.length > 0) {
+        params.push('cooperative_codes=' + encodeURIComponent(JSON.stringify(cooperativeCodesFilter)));
+    }
+
+    if (params.length > 0) {
+        apiUrl += '?' + params.join('&');
     }
 
     fetch(apiUrl)

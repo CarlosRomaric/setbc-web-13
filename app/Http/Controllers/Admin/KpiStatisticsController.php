@@ -15,6 +15,9 @@ class KpiStatisticsController extends Controller
 
         $delegations = Delegation::orderBy('delegation_name')->get();
 
-        return view('backend.kpi-statistics.index', compact('delegations'));
+        // Get cooperative codes from config
+        $pushAgriCooperatives = config('cooperatives.push_agri_2025', []);
+
+        return view('backend.kpi-statistics.index', compact('delegations', 'pushAgriCooperatives'));
     }
 }
