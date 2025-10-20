@@ -190,6 +190,7 @@ class Purchase extends Resource
             new Filters\CashAmountGreaterThan,
             new Filters\PurchasesWithSealedsOver100kg,
             new Filters\PurchasesWithDuplicateCodes,
+            new Filters\DuplicatePurchasesByAttributes,
         ];
     }
 
