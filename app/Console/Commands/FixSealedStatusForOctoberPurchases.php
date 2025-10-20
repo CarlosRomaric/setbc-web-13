@@ -48,36 +48,32 @@ class FixSealedStatusForOctoberPurchases extends Command
             $this->warn('DRY RUN MODE - No changes will be made');
         }
 
-        // Get all purchase items since October 1, 2025
-        $purchaseItems = PurchaseItem::whereHas('purchase', function($query) {
-            $query->where('created_at', '>=', '2025-10-01 00:00:00');
-        })
-        ->whereNotNull('code')
-        ->get();
+        // Use a more efficient query with JOIN instead of whereIn
+        // This avoids loading all data into memory and performance issues with large whereIn
+        $query = DB::table('sealeds')
+            ->join('purchase_items', 'sealeds.code', '=', 'purchase_items.code')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->where('purchases.created_at', '>=', '2025-10-01 00:00:00')
+            ->where('sealeds.statut', 'NO USED')
+            ->whereNotNull('sealeds.code')
+            ->select('sealeds.id', 'sealeds.code', 'sealeds.statut')
+            ->distinct();
 
-        $this->info("Found {$purchaseItems->count()} purchase items since October 1, 2025");
+        $totalCount = $query->count();
 
-        // Get unique sealed codes from these purchase items
-        $sealedCodes = $purchaseItems->pluck('code')->unique()->filter();
+        $this->info("Found {$totalCount} sealeds with status 'NO USED' linked to purchases since October 1, 2025");
 
-        $this->info("Found {$sealedCodes->count()} unique sealed codes");
-
-        // Find sealeds with status "NO USED"
-        $sealedsToUpdate = Sealed::whereIn('code', $sealedCodes)
-            ->where('statut', 'NO USED')
-            ->get();
-
-        $this->info("Found {$sealedsToUpdate->count()} sealeds with status 'NO USED' to convert to 'USED'");
-
-        if ($sealedsToUpdate->count() === 0) {
+        if ($totalCount === 0) {
             $this->info('No sealeds to update. Exiting.');
             return 0;
         }
 
         // Display sample of what will be updated
+        $sample = $query->limit(10)->get();
+
         $this->table(
             ['ID', 'Code', 'Current Status', 'New Status'],
-            $sealedsToUpdate->take(10)->map(function($sealed) {
+            $sample->map(function($sealed) {
                 return [
                     $sealed->id,
                     $sealed->code,
@@ -87,8 +83,8 @@ class FixSealedStatusForOctoberPurchases extends Command
             })
         );
 
-        if ($sealedsToUpdate->count() > 10) {
-            $this->info("... and " . ($sealedsToUpdate->count() - 10) . " more");
+        if ($totalCount > 10) {
+            $this->info("... and " . ($totalCount - 10) . " more");
         }
 
         if ($isDryRun) {
@@ -99,38 +95,35 @@ class FixSealedStatusForOctoberPurchases extends Command
         $this->info('Update code is currently commented out. Only displaying information.');
 
         // // Confirm before proceeding
-        // if (!$this->confirm("Do you want to update {$sealedsToUpdate->count()} sealed statuses from 'NO USED' to 'USED'?")) {
+        // if (!$this->confirm("Do you want to update {$totalCount} sealed statuses from 'NO USED' to 'USED'?")) {
         //     $this->info('Operation cancelled.');
         //     return 0;
         // }
 
-        // // Perform the update
-        // $bar = $this->output->createProgressBar($sealedsToUpdate->count());
-        // $bar->start();
-
-        // $updated = 0;
-        // $failed = 0;
-
-        // foreach ($sealedsToUpdate as $sealed) {
-        //     try {
-        //         $sealed->statut = 'USED';
-        //         $sealed->save();
-        //         $updated++;
-        //     } catch (\Exception $e) {
-        //         $failed++;
-        //         $this->error("\nFailed to update sealed {$sealed->id}: " . $e->getMessage());
-        //     }
-        //     $bar->advance();
-        // }
-
-        // $bar->finish();
-        // $this->newLine(2);
-
-        // $this->info("Update complete!");
-        // $this->info("Successfully updated: {$updated}");
-
-        // if ($failed > 0) {
-        //     $this->error("Failed: {$failed}");
+        // // Perform the update using a single UPDATE with JOIN to avoid SQL Server's 2100 parameter limit
+        // $this->info('Starting update process...');
+        //
+        // try {
+        //     // Use UPDATE with JOIN - no parameter binding, works with unlimited records
+        //     $updated = DB::update("
+        //         UPDATE sealeds
+        //         SET sealeds.statut = 'USED',
+        //             sealeds.updated_at = GETDATE()
+        //         FROM sealeds
+        //         INNER JOIN purchase_items ON sealeds.code = purchase_items.code
+        //         INNER JOIN purchases ON purchase_items.purchase_id = purchases.id
+        //         WHERE purchases.created_at >= '2025-10-01 00:00:00'
+        //         AND sealeds.statut = 'NO USED'
+        //         AND sealeds.code IS NOT NULL
+        //     ");
+        //
+        //     $this->newLine();
+        //     $this->info("Update complete!");
+        //     $this->info("Successfully updated: {$updated} sealeds");
+        //
+        // } catch (\Exception $e) {
+        //     $this->error("Failed to update sealeds: " . $e->getMessage());
+        //     return 1;
         // }
 
         return 0;
