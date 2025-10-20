@@ -129,12 +129,12 @@ class MonitoringActivity extends Resource
                 ->hideFromIndex()
                 ->onlyOnDetail()
                 ->resolveUsing(function ($value) {
-                    // Decode if string, otherwise return as-is
-                    if (is_string($value)) {
-                        $decoded = json_decode($value, true);
-                        return $decoded !== null ? $decoded : $value;
-                    }
+                    // Ensure full data is displayed without truncation
                     return $value;
+                })
+                ->displayUsing(function ($value) {
+                    // Format as pretty-printed JSON without truncation
+                    return json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                 })
                 ->help('Full activity input data (not truncated)'),
 
@@ -143,12 +143,12 @@ class MonitoringActivity extends Resource
                 ->hideFromIndex()
                 ->onlyOnDetail()
                 ->resolveUsing(function ($value) {
-                    // Decode if string, otherwise return as-is
-                    if (is_string($value)) {
-                        $decoded = json_decode($value, true);
-                        return $decoded !== null ? $decoded : $value;
-                    }
+                    // Ensure full data is displayed without truncation
                     return $value;
+                })
+                ->displayUsing(function ($value) {
+                    // Format as pretty-printed JSON without truncation
+                    return json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
                 })
                 ->help('Full activity output data (not truncated)'),
 
