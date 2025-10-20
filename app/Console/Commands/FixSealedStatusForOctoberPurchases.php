@@ -108,12 +108,12 @@ class FixSealedStatusForOctoberPurchases extends Command
                 foreach ($sealeds as $sealed) {
                     try {
                         $this->info($sealed->id);
-                        // DB::table('sealeds')
-                        //     ->where('id', $sealed->id)
-                        //     ->update([
-                        //         'statut' => 'USED',
-                        //         'updated_at' => DB::raw('GETDATE()')
-                        //     ]);
+                        DB::table('sealeds')
+                            ->where('id', $sealed->id)
+                            ->update([
+                                'statut' => 'USED',
+                                'updated_at' => DB::raw('GETDATE()')
+                            ]);
                         $updated++;
                     } catch (\Exception $e) {
                         $failed++;
