@@ -278,7 +278,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $cashOnlyQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $cashOnlyQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
         }
 
@@ -297,7 +297,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $withPushQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $withPushQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
         }
 
@@ -321,7 +321,7 @@ class MobileStatisticsController extends Controller
         }
 
         if ($cooperativeCodes && is_array($cooperativeCodes)) {
-            $query->whereIn('agribusinesses.code', $cooperativeCodes);
+            $query->whereIn('agribusinesses.reference', $cooperativeCodes);
         }
 
         $uniqueCooperatives = $query->distinct()->count('agribusinesses.id');
@@ -365,7 +365,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $preRegisteredQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $preRegisteredQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
         }
 
@@ -389,7 +389,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $registeredQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $registeredQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
         }
 
@@ -424,7 +424,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $totalAmountQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $totalAmountQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
 
             $pushQuery->join('users', 'purchases.user_id', '=', 'users.id')
@@ -435,7 +435,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $pushQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $pushQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
 
             $cashQuery->join('users', 'purchases.user_id', '=', 'users.id')
@@ -446,7 +446,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $cashQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $cashQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
 
             $depotVenteQuery->join('users', 'purchases.user_id', '=', 'users.id')
@@ -457,7 +457,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $depotVenteQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $depotVenteQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
         }
 
@@ -489,7 +489,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $totalQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $totalQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
 
             $bankQuery->join('users', 'rechargements.user_id', '=', 'users.id')
@@ -500,7 +500,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $bankQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $bankQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
 
             $posQuery->join('users', 'rechargements.user_id', '=', 'users.id')
@@ -511,7 +511,7 @@ class MobileStatisticsController extends Controller
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $posQuery->whereIn('agribusinesses.code', $cooperativeCodes);
+                $posQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
         }
 
@@ -540,7 +540,7 @@ class MobileStatisticsController extends Controller
         }
 
         if ($cooperativeCodes && is_array($cooperativeCodes)) {
-            $query->whereIn('agribusinesses.code', $cooperativeCodes);
+            $query->whereIn('agribusinesses.reference', $cooperativeCodes);
         }
 
         $topCooperatives = $query->select(
@@ -605,7 +605,7 @@ class MobileStatisticsController extends Controller
         }
 
         if ($cooperativeCodes && is_array($cooperativeCodes)) {
-            $query->whereIn('agribusinesses.code', $cooperativeCodes);
+            $query->whereIn('agribusinesses.reference', $cooperativeCodes);
         }
 
         $topDelegations = $query->select(
@@ -644,7 +644,7 @@ class MobileStatisticsController extends Controller
         }
 
         if ($cooperativeCodes && is_array($cooperativeCodes)) {
-            $query->whereIn('agribusinesses.code', $cooperativeCodes);
+            $query->whereIn('agribusinesses.reference', $cooperativeCodes);
         }
 
         $topDelegations = $query->select(
@@ -678,7 +678,7 @@ class MobileStatisticsController extends Controller
         }
 
         if ($cooperativeCodes && is_array($cooperativeCodes)) {
-            $query->whereIn('agribusinesses.code', $cooperativeCodes);
+            $query->whereIn('agribusinesses.reference', $cooperativeCodes);
         }
 
         $topDelegations = $query->select(
