@@ -33,7 +33,7 @@ class PurchasesWithSealedsOver100kg extends Filter
     public function apply(Request $request, $query, $value)
     {
         // Filter purchases where at least one purchase item with sealed has weight >= threshold
-        return $query->whereIn('id', function ($subquery) use ($value) {
+        return $query->whereIn('purchases.id', function ($subquery) use ($value) {
             $subquery->select('purchase_items.purchase_id')
                 ->from('purchase_items')
                 ->join('sealeds', 'purchase_items.code', '=', 'sealeds.code')
