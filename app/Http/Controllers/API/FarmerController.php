@@ -155,14 +155,9 @@ class FarmerController extends Controller
 
     public function syncFarmer(Request $request)
     {
+        // Validate only the base request structure and user_id
         $validator = Validator::make($request->all(), [
             'farmers' => 'required|array',
-            'farmers.*.identifier' => 'required|string',
-            'farmers.*.lastname' => 'required|string',
-            'farmers.*.firstname' => 'required|string',
-            'farmers.*.phone' => 'required|string|min:10|max:10',
-            'farmers.*.other_phone' => 'nullable|string|min:10|max:10',
-            'farmers.*.residence' => 'required|string',
             'user_id' => 'required|exists:users,id',
         ]);
 
@@ -184,7 +179,32 @@ class FarmerController extends Controller
             ], 400);
         }
 
-        $farmers = $request->input('farmers');
+        // Validate and filter farmers individually
+        $validFarmers = [];
+        $invalidFarmers = [];
+
+        foreach ($request->input('farmers') as $index => $farmerData) {
+            $farmerValidator = Validator::make($farmerData, [
+                'identifier' => 'required|string',
+                'lastname' => 'required|string',
+                'firstname' => 'required|string',
+                'phone' => 'required|string|min:10|max:10',
+                'other_phone' => 'nullable|string|min:10|max:10',
+                'residence' => 'required|string',
+            ]);
+
+            if ($farmerValidator->fails()) {
+                $invalidFarmers[] = [
+                    'index' => $index,
+                    'identifier' => $farmerData['identifier'] ?? 'unknown',
+                    'errors' => $farmerValidator->errors()->toArray()
+                ];
+            } else {
+                $validFarmers[] = $farmerData;
+            }
+        }
+
+        $farmers = $validFarmers;
         $existingPhoneNumbers = $this->getAllExistingPhoneNumbers($farmers);
         $delegation = Delegation::where('id', $user->agribusiness->delegation_id)->first();
 
@@ -393,14 +413,23 @@ class FarmerController extends Controller
                     'created' => count($toInsert),
                     'updated' => count($toUpdate),
                     'duplicates' => $sanitizedDuplicates,
-                    'duplicates_count' => count($duplicateFarmers)
+                    'duplicates_count' => count($duplicateFarmers),
+                    'invalid' => $invalidFarmers,
+                    'invalid_count' => count($invalidFarmers)
                 ]
             ];
 
-            // Si des doublons existent, on change le statut en "partial_success"
-            if (count($duplicateFarmers) > 0) {
+            // Si des doublons ou des enregistrements invalides existent, on change le statut en "partial_success"
+            if (count($duplicateFarmers) > 0 || count($invalidFarmers) > 0) {
                 $response['status'] = 'partial_success';
-                $response['message'] = 'Synchronisation termin�e avec des num�ros en double';
+                $messages = [];
+                if (count($duplicateFarmers) > 0) {
+                    $messages[] = count($duplicateFarmers) . ' num�ros en double';
+                }
+                if (count($invalidFarmers) > 0) {
+                    $messages[] = count($invalidFarmers) . ' enregistrements invalides';
+                }
+                $response['message'] = 'Synchronisation termin�e avec ' . implode(' et ', $messages);
             }
 
             // Final JSON encoding safety check
