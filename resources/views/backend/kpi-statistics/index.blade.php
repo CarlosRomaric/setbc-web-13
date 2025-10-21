@@ -499,7 +499,15 @@
 
         <!-- Top Cooperatives -->
         <div class="mb-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4">Top 10 Coopératives</h3>
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold text-gray-800">Top 10 Coopératives</h3>
+                <div class="flex items-center gap-3">
+                    <span class="text-sm text-gray-600">Trier par Montant Push</span>
+                    <button id="toggle-sort-cooperatives" class="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2" role="switch" aria-checked="false">
+                        <span class="inline-block h-4 w-4 transform rounded-full bg-white shadow-lg transition-transform translate-x-1"></span>
+                    </button>
+                </div>
+            </div>
             <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="min-w-full divide-y divide-gray-200">
@@ -555,6 +563,7 @@
 let currentPeriod = 'today';
 let statisticsData = null;
 let cooperativeCodesFilter = null;
+let sortByPush = false; // Toggle state for cooperative sorting
 
 // Push Agri business campagne 2025 cooperative codes from backend
 const pushAgriCooperatives = @json($pushAgriCooperatives);
@@ -651,6 +660,34 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         loadStatistics('custom', startDate, endDate);
+    });
+
+    // Toggle sort cooperatives button
+    document.getElementById('toggle-sort-cooperatives').addEventListener('click', function() {
+        sortByPush = !sortByPush;
+
+        // Update toggle button appearance
+        const toggle = this;
+        const toggleCircle = toggle.querySelector('span');
+
+        if (sortByPush) {
+            toggle.classList.remove('bg-gray-200');
+            toggle.classList.add('bg-green-600');
+            toggle.setAttribute('aria-checked', 'true');
+            toggleCircle.classList.remove('translate-x-1');
+            toggleCircle.classList.add('translate-x-6');
+        } else {
+            toggle.classList.remove('bg-green-600');
+            toggle.classList.add('bg-gray-200');
+            toggle.setAttribute('aria-checked', 'false');
+            toggleCircle.classList.remove('translate-x-6');
+            toggleCircle.classList.add('translate-x-1');
+        }
+
+        // Re-render the cooperatives table with current data
+        if (statisticsData && statisticsData.top_cooperatives) {
+            displayTopCooperatives(statisticsData.top_cooperatives);
+        }
     });
 });
 
@@ -856,21 +893,38 @@ function displayTopCooperatives(cooperatives) {
         return;
     }
 
-    tbody.innerHTML = cooperatives.map((coop, index) => `
+    // Sort cooperatives based on toggle state
+    let sortedCooperatives = [...cooperatives];
+    if (sortByPush) {
+        // Sort by push_amount descending
+        sortedCooperatives.sort((a, b) => (b.push_amount || 0) - (a.push_amount || 0));
+    } else {
+        // Sort by total_amount descending (default)
+        sortedCooperatives.sort((a, b) => (b.total_amount || 0) - (a.total_amount || 0));
+    }
+
+    // Take top 10
+    sortedCooperatives = sortedCooperatives.slice(0, 10);
+
+    tbody.innerHTML = sortedCooperatives.map((coop, displayIndex) => {
+        // Find original index for farmers modal
+        const originalIndex = cooperatives.findIndex(c => c.cooperative_name === coop.cooperative_name);
+
+        return `
         <tr class="hover:bg-gray-50">
-            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${index + 1}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${displayIndex + 1}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${coop.cooperative_name}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${coop.delegation_regional}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">${formatAmount(coop.total_amount)} FCFA</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600">${formatAmount(coop.push_amount)} FCFA</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatNumber(coop.unique_farmers_count)}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm">
-                <button onclick="showFarmers('${coop.cooperative_name}', ${index})" class="text-blue-600 hover:text-blue-800 font-medium">
+                <button onclick="showFarmers('${coop.cooperative_name}', ${originalIndex})" class="text-blue-600 hover:text-blue-800 font-medium">
                     Voir producteurs
                 </button>
             </td>
         </tr>
-    `).join('');
+    `}).join('');
 }
 
 function showFarmers(cooperativeName, index) {
