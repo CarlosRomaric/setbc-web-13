@@ -255,7 +255,7 @@
                         <span class="font-semibold" id="pre-registered-farmers">-</span>
                     </div>
                     <div class="flex justify-between items-center text-sm opacity-90">
-                        <span>Recensés:</span>
+                        <span>Avec Card CCC:</span>
                         <span class="font-semibold" id="registered-farmers">-</span>
                     </div>
                 </div>
