@@ -261,16 +261,16 @@
                 </div>
             </div>
 
-            <!-- Total Amount -->
+            <!-- Cacao Trace -->
             <div class="bg-gradient-to-br from-purple-500 to-purple-600 shadow rounded-lg p-6 text-white">
                 <div class="flex items-center justify-between mb-3">
                     <div class="flex-1">
-                        <p class="text-sm uppercase opacity-90">Montant Total</p>
+                        <p class="text-sm uppercase opacity-90">Cacao Trace</p>
                         <div class="flex items-baseline gap-2">
-                            <h3 class="text-3xl font-bold mt-2" id="total-amount">-</h3>
+                            <h3 class="text-3xl font-bold mt-2" id="total-weight">-</h3>
                             <span id="total-amount-trend" class="text-sm font-semibold"></span>
                         </div>
-                        <p class="text-sm mt-1 opacity-90">FCFA</p>
+                        <p class="text-sm mt-1 opacity-90">Tonnes</p>
                     </div>
                     <div class="text-purple-200">
                         <svg class="w-12 h-12" fill="currentColor" viewBox="0 0 20 20">
@@ -281,8 +281,8 @@
                 </div>
                 <div class="border-t border-purple-400 pt-3 mt-2">
                     <div class="flex justify-between items-center text-sm opacity-90">
-                        <span>Poids équivalent:</span>
-                        <span class="font-semibold" id="total-weight">-</span>
+                        <span>Valeur équivalente:</span>
+                        <span class="font-semibold" id="total-amount">-</span>
                     </div>
                 </div>
             </div>
@@ -754,13 +754,13 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
 
     document.getElementById('pre-registered-farmers').textContent = formatNumber(data.farmers.pre_registered);
     document.getElementById('registered-farmers').textContent = formatNumber(data.farmers.registered);
-    document.getElementById('total-amount').textContent = formatAmount(data.payments.total_amount);
-    updateTrendIndicator('total-amount-trend', data.payments.total_amount_comparison);
 
     // Calculate weight in tonnes (1kg = 2800 FCFA)
     const weightInKg = data.payments.total_amount / 2800;
     const weightInTonnes = weightInKg / 1000;
-    document.getElementById('total-weight').textContent = formatWeight(weightInTonnes) + ' Tonnes';
+    document.getElementById('total-weight').textContent = formatWeight(weightInTonnes);
+    document.getElementById('total-amount').textContent = formatAmount(data.payments.total_amount) + ' FCFA';
+    updateTrendIndicator('total-amount-trend', data.payments.total_amount_comparison);
 
     // Payment statistics
     document.getElementById('push-amount').textContent = formatAmount(data.payments.push_amount);
