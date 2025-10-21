@@ -111,10 +111,10 @@ class PushBaseClient
         $object = null;
 
         try {
-            // Log::info($uri);
-            // Log::info($data);
+            Log::info($uri);
+            Log::info($data);
             $response = $this->client->post($uri, $data);
-            // Log::info($response);
+            Log::info($response);
             $object = $response->object();
             $this->checkError($object);
         }  catch (ConnectException $connectException) {
