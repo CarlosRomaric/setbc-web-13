@@ -40,8 +40,12 @@ class Table extends DataTableComponent
 
     public function exportSelected()
     {
-        $data = $this->getDataForExcel();
-        return Excel::download(new ExportExcel($data), 'document-' . date('d-m-Y-H-m') . '.xlsx');
+        $this->emit('openModal', 'agribusiness-sign.agribusiness-sign-excel', [
+            'queryAgribusinessSign' => [
+                'selectedKeys' => $this->selectedKeys(),
+                'userId' => auth()->id()
+            ]
+        ]);
     }
 
     public function filters(): array

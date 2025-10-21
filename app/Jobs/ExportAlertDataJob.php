@@ -20,17 +20,21 @@ class ExportAlertDataJob implements ShouldQueue
     public $queryAlert;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryAlert, $email, $filename)
+    public function __construct($queryAlert, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryAlert = $queryAlert;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -40,28 +44,58 @@ class ExportAlertDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $alertIds = collect($this->queryAlert)->pluck('id');
-        $alerts = Alert::whereIn('id',$alertIds)->get();
-        if($alertIds->count() > 0){
-            foreach ($alerts as $row) {
-                $state = $row->state==0 ? 'En attente'  : 'Validée';
-                $state = $row->state==3 ? 'Refusée'  : $state;
+        $data = [];
 
-                $data[]=[
-                    'Coopérative/Acheteur'=>$row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname.' '.$row->order->user->buyer->lastname,
-                    'Message'=>$row->message,
-                    'statut'=>$state,
-                    'Date de commande'=>date('d-m-Y',strtotime($row->created_at)),
-                    'Heure'=>date('H:i:s', strtotime($row->created_at))
-                ];
-            }
-        }else{
-            $data[]=[
-                'Coopérative/Acheteur'=>'',
-                'Message'=>'',
-                'statut'=>'',
-                'Date de commande'=>'',
-                'Heure'=>''
+        // Récupérer les paramètres de la requête
+        $alertIds = $this->queryAlert['ids'] ?? [];
+        $search = $this->queryAlert['search'] ?? null;
+        $startDate = $this->startDate ?? $this->queryAlert['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryAlert['end_date'] ?? null;
+
+        // Construire la requête
+        $query = Alert::query()->with(['order.user.agribusiness']);
+        
+        if (!empty($alertIds)) {
+            $query->whereIn('id', $alertIds);
+        }
+        
+        if ($search) {
+            $query->where('message', 'like', '%' . $search . '%');
+            $query->orWhereHas('order.user.agribusiness', function ($q) use ($search) {
+                $q->where('name', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Filtrer par date si les dates sont spécifiées
+        if ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        }
+        
+        if ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $query->lazy(500)->each(function ($row) use (&$data) {
+            $state = $row->state == 0 ? 'En attente' : 'Validée';
+            $state = $row->state == 3 ? 'Refusée' : $state;
+
+            $data[] = [
+                'Coopérative/Acheteur' => $row->order->user->agribusiness->name ?? $row->order->user->buyer->name ?? $row->order->user->buyer->firstname . ' ' . $row->order->user->buyer->lastname,
+                'Message' => $row->message,
+                'statut' => $state,
+                'Date de commande' => date('d-m-Y', strtotime($row->created_at)),
+                'Heure' => date('H:i:s', strtotime($row->created_at))
+            ];
+        });
+        
+        if (empty($data)) {
+            $data[] = [
+                'Coopérative/Acheteur' => '',
+                'Message' => '',
+                'statut' => '',
+                'Date de commande' => '',
+                'Heure' => ''
             ];
         }
         

@@ -23,17 +23,22 @@ class ExportUserDataJob implements ShouldQueue
     public $email;
     public $userId;
     public $filename;
+    public $startDate;
+    public $endDate;
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryUser, $email, $filename, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryUsers = $queryUser;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
+        $this->userId = $queryUser['userId'] ?? null;
     }
 
     /**
@@ -45,28 +50,38 @@ class ExportUserDataJob implements ShouldQueue
     {
         $data = [];
 
-        $this->query()->chunk(1000, function ($users) use (&$data) {
-            foreach ($users as $row) {
-                $numeroTelephone = $row->phone;
+        $userQuery = $this->query();
+        
+        // Filtre par date si les dates sont spécifiées
+        if ($this->startDate) {
+            $userQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
+        }
+        
+        if ($this->endDate) {
+            $userQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
+        }
 
-                $groupes = str_split($numeroTelephone, 2);
-                $numeroTelephoneFormate = implode(' ', $groupes);
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $userQuery->with('roles')->lazy(500)->each(function ($row) use (&$data) {
+            $numeroTelephone = $row->phone;
 
-                $role = '';
-                foreach ($row->roles as $value) {
-                    $role = $value->name . ' ';
-                }
+            $groupes = str_split($numeroTelephone, 2);
+            $numeroTelephoneFormate = implode(' ', $groupes);
 
-                $data[] = [
-                    'Nom ' => $row->lastname,
-                    'Prénoms ' => $row->firstname,
-                    'Email' => $row->email,
-                    'Role' => $role,
-                    'Contact' => $numeroTelephoneFormate,
-                    'Date de création ' => date('d/m/Y', strtotime($row->created_at)),
-                    'Heure de création  ' => date('H:i:s', strtotime($row->created_at)),
-                ];
+            $role = '';
+            foreach ($row->roles as $value) {
+                $role = $value->name . ' ';
             }
+
+            $data[] = [
+                'Nom ' => $row->lastname,
+                'Prénoms ' => $row->firstname,
+                'Email' => $row->email,
+                'Role' => $role,
+                'Contact' => $numeroTelephoneFormate,
+                'Date de création ' => date('d/m/Y', strtotime($row->created_at)),
+                'Heure de création  ' => date('H:i:s', strtotime($row->created_at)),
+            ];
         });
 
         if (empty($data)) {

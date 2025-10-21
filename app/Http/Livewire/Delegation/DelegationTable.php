@@ -38,7 +38,16 @@ class DelegationTable extends DataTableComponent
 
     public function exportSelected()
     {  
-        $this->emit('openModal', 'delegation.delegation-excel');
+        $queryDelegation = [
+            'ids' => $this->selectedKeys(),
+            'search' => $this->getFilter('search'),
+            'start_date' => $this->getFilter('start_date'),
+            'end_date' => $this->getFilter('end_date'),
+            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
+            'userId' => auth()->id()
+        ];
+        
+        $this->emit('openModal', 'delegation.delegation-excel', ['queryDelegation' => $queryDelegation]);
     }
 
     public function getDataForExcel(){

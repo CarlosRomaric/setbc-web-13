@@ -30,11 +30,13 @@ class ExportStorageDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryStorage, $email, $filename, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryStorage = $queryStorage;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
 
@@ -45,21 +47,47 @@ class ExportStorageDataJob implements ShouldQueue
      */
     public function handle()
     {
+        $storageIds = collect($this->queryStorage['ids']);
+        
+        $query = $this->query($this->queryStorage);
+        
+        // Filtrer par les IDs sélectionnés
+        $query = $query->whereIn('id', $storageIds);
+        
+        // Appliquer les filtres de date si présents
+        $startDate = $this->startDate;
+        $endDate = $this->endDate;
+        
+        if ($startDate && $endDate) {
+            $query = $query->whereBetween('created_at', [$startDate, $endDate]);
+        } elseif ($startDate) {
+            $query = $query->where('created_at', '>=', $startDate);
+        } elseif ($endDate) {
+            $query = $query->where('created_at', '<=', $endDate);
+        }
+
         $data = [];
+        $hasData = false;
+        
+        $query->lazy()->each(function ($row) use (&$data, &$hasData) {
+            $hasData = true;
+            $buyer = $row->buyer_id ? optional($row->buyer)->address : '';
+            $sigle = optional($row->agribusiness)->sigle;
 
-        // chunk de 500 pour éviter l'erreur SQL Server
-        $this->query()->chunk(500, function ($storages) use (&$data) {
-            foreach ($storages as $row) {
-                $buyer = $row->buyer_id ? optional($row->buyer)->address : '';
-                $sigle = optional($row->agribusiness)->sigle;
-
-                $data[] = [
-                    'Magasin'     => $row->name . ' ' . $row->town,
-                    'Cooperative' => $sigle . '-' . $buyer,
-                    'village'     => $row->town,
-                ];
-            }
+            $data[] = [
+                'Magasin'     => $row->name . ' ' . $row->town,
+                'Cooperative' => $sigle . '-' . $buyer,
+                'village'     => $row->town,
+            ];
         });
+        
+        if (!$hasData) {
+            $data[] = [
+                'Magasin'     => '',
+                'Cooperative' => '',
+                'village'     => '',
+            ];
+        }
 
         // Génération du fichier Excel
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
@@ -74,30 +102,36 @@ class ExportStorageDataJob implements ShouldQueue
         });
     }
 
-    public function query()
+    public function query($queryStorage)
     {
-        $user = User::where('id', '=', $this->userId)->first();
+        $userId = $queryStorage['userId'];
+        $user = User::find($userId);
+        
+        $query = Storage::query();
 
         if ($user->type == "DELEGATION") {
-            return Storage::query()
-                ->with('agribusiness')
-                ->whereHas('agribusiness', function ($query) use ($user) {
-                    $query->where('delegation_id', '=', $user->delegation_id);
+            $query = $query
+                ->with('agribusiness', 'buyer')
+                ->whereHas('agribusiness', function ($subquery) use ($user) {
+                    $subquery->where('delegation_id', '=', $user->delegation_id);
                 });
         }
 
         if ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR" || $user->type == "ADG") {
-            return Storage::query()
-                ->with('agribusiness')
-                ->whereHas('agribusiness', function ($query) use ($user) {
-                    $query->where('id', '=', $user->agribusiness_id);
+            $query = $query
+                ->with('agribusiness', 'buyer')
+                ->whereHas('agribusiness', function ($subquery) use ($user) {
+                    $subquery->where('id', '=', $user->agribusiness_id);
                 })
                 ->orderBy('created_at', 'desc');
         }
 
         if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
-            return Storage::query()
+            $query = $query
+                ->with('agribusiness', 'buyer')
                 ->orderBy('created_at', 'desc');
         }
+
+        return $query;
     }
 }

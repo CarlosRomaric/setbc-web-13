@@ -12,6 +12,9 @@ class RechargementPosExcel extends ModalComponent
 {
     use LivewireAlert;
     public $email, $queryRechargementPos;
+    public $startDate, $endDate;
+    public $emailError = '';
+    public $dateError = '';
 
     public function rules()
     {

@@ -31,6 +31,8 @@ class DelegueExcelJob implements ShouldQueue
     public $userId;
     public $yearId;
     public $year;
+    public $startDate;
+    public $endDate;
 
 
     /**
@@ -38,13 +40,14 @@ class DelegueExcelJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename, $yearId)
+    public function __construct($queryDelegue, $email, $filename, $yearId, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryDelegue = $queryDelegue;
         $this->email = $email;
         $this->filename = $filename;
-        $this->userId = $userId;
         $this->yearId = $yearId;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -54,40 +57,95 @@ class DelegueExcelJob implements ShouldQueue
      */
     public function handle()
     {
+        $data = [];
 
-        $delegue = $this->query()->get();
+        // Récupérer les paramètres de la requête
+        $delegueIds = $this->queryDelegue['ids'] ?? [];
+        $search = $this->queryDelegue['search'] ?? null;
+        $startDate = $this->startDate ?? $this->queryDelegue['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryDelegue['end_date'] ?? null;
+        $userId = $this->queryDelegue['userId'] ?? $this->userId;
 
-        if ($delegue->count() > 0) {
-            foreach ($delegue as $row) {
+        // Récupérer l'utilisateur pour les permissions
+        $user = User::find($userId);
 
+        // Récupérer l'année
+        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
 
-                $data[] = [
-                    'Matricule' => $row->reference,
-                    'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
-                    'Contacts' => $row->phone,
-                    'Coopérative' => $row->agribusiness->sigle,
+        // Construire la requête
+        $query = User::query()
+            ->where('type', '=', 'DELEGUE')
+            ->where(function ($query) {
+                $query->where('reference', 'not like', 'PA%')
+                    ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
+            })
+            ->with('agribusiness')
+            ->orderByDesc('created_at');
 
-                    'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0),
+        if (!empty($delegueIds)) {
+            $query->whereIn('id', $delegueIds);
+        }
 
-                ];
-            }
-        } else {
+        if ($search) {
+            $query->where(function ($subquery) use ($search) {
+                $subquery->where('type', '=', 'DELEGUE');
+                $subquery->where('reference', 'like', '%' . $search . '%');
+                $subquery->orWhere('lastname', 'like', '%' . $search . '%');
+                $subquery->orWhere('firstname', 'like', '%' . $search . '%');
+                $subquery->orWhere('email', 'like', '%' . $search . '%');
+                $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
+                    $query->where('sigle', 'like', '%' . $search . '%');
+                });
+                $subquery->orWhere('phone', 'like', '%' . $search . '%');
+                $subquery->orWhere('username', 'like', '%' . $search . '%');
+            });
+        }
 
+        // Filtrer par date si les dates sont spécifiées
+        if ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        }
 
+        if ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        // Filtrer selon le type d'utilisateur
+        if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
+            // Filtre déjà appliqué dans la requête de base
+        } elseif ($user->type == "DELEGATION") {
+            $delegation = $user->delegation->identifier;
+            $departements = Departement::where('delegation_id', $delegation)->pluck('name');
+            $query->whereIn('departement', $departements);
+        } elseif ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR") {
+            $query->where('agribusiness_id', '=', $user->agribusiness_id);
+        }
+
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $query->lazy(500)->each(function ($row) use (&$data) {
+            $data[] = [
+                'Matricule' => $row->reference,
+                'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
+                'Contacts' => $row->phone,
+                'Coopérative' => $row->agribusiness->sigle,
+
+                'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
+                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                        return $t + $item->weight;
+                    }, 0));
+                }, 0),
+            ];
+        });
+
+        if (empty($data)) {
             $data[] = [
                 'Matricule' => '',
                 'Nom & Prénoms' => '',
                 'Contacts' => '',
                 'Coopérative' => '',
                 'Qte achetée (Kg)' => '',
-
             ];
         }
-
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 

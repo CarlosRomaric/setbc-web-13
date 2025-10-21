@@ -23,9 +23,11 @@ class ExportBuyerDataJob implements ShouldQueue
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
 
+    public $queryBuyer;
     public $email;
     public $filename;
-    public $userId;
+    public $startDate;
+    public $endDate;
 
 
     /**
@@ -33,11 +35,13 @@ class ExportBuyerDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryBuyer, $email, $filename, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryBuyer = $queryBuyer;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -47,43 +51,104 @@ class ExportBuyerDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $data = []; // Initialise un tableau pour stocker les données exportées
+        $data = [];
 
-        $this->query()->chunk(1000, function ($agribusinesses) use (&$data) {
-            foreach ($agribusinesses as $row) {
-                if (isset($row->sender)) {
-                    $numeroTelephone = $row->sender; // Numéro de téléphone sans formatage
+        // Récupérer les paramètres de la requête
+        $agribusinessIds = $this->queryBuyer['ids'] ?? [];
+        $search = $this->queryBuyer['search'] ?? null;
+        $startDate = $this->startDate ?? $this->queryBuyer['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryBuyer['end_date'] ?? null;
+        $userId = $this->queryBuyer['userId'] ?? null;
 
-                    // Extraire les 3 premiers chiffres
-                    $firstThreeDigits = substr($numeroTelephone, 0, 3);
-
-                    // Extraire les chiffres restants
-                    $remainingDigits = substr($numeroTelephone, 3);
-
-                    // Diviser la chaîne de caractères en groupes de trois chiffres
-                    $groupes = str_split($remainingDigits, 2);
-
-                    // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-                } else {
-                    $numeroTelephone = $row->phone;
-                    // Diviser la chaîne de caractères en groupes de deux chiffres
-                    $groupes = str_split($numeroTelephone, 2);
-
-                    // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
+        // Construire la requête
+        $query = Agribusiness::query()
+            ->with(['delegation', 'users'])
+            ->where('reference', 'like', 'A%')
+            ->orderBy('created_at', 'desc');
+        
+        if (!empty($agribusinessIds)) {
+            $query->whereIn('id', $agribusinessIds);
+        }
+        
+        if ($search) {
+            $query->where(function ($query) use ($search) {
+                // 1. Recherche exacte si l'utilisateur tape "A..."
+                if (str_starts_with($search, 'A')) {
+                    $query->where('reference', 'like', $search . '%');
                 }
-                $data[] = [
-                    'Identifiant' => $row->reference,
-                    'Sigle' => $row->sigle,
-                    'Nom Coopérative' => $row->name,
-                    'Delegation régionale' => $row->delegation->delegation_name,
+                // 2. Recherche standard avec préfixe A
+                else {
+                    $query->where('reference', 'like', 'A' . $search . '%');
+                }
 
-                    'Contact' => $numeroTelephoneFormate,
-                    'Qté en stock (Kg)' => '' . format_amount(Stock::agribusinessVerifiedStockQuery($row->id)) . '',
-                    'Qté achetée (Kg)' => '' . format_amount(Agribusiness::agribusinessBuyQuery($row->id)) . ' ',
-                ];
+                // Recherche sur les autres champs
+                $query->orWhere('phone', 'like', str_replace(' ', '', $search) . '%')
+                    ->orWhere('name', 'like', '%' . $search . '%')
+                    ->orWhere('sigle', 'like', '%' . $search . '%')
+                    ->orWhere('city', 'like', '%' . $search . '%')
+                    ->orWhere('departement', 'like', '%' . $search . '%')
+                    ->orWhere('address', 'like', '%' . $search . '%')
+                    ->orWhere('sms_amount', 'like', '%' . $search . '%')
+                    ->orWhereHas('delegation', function ($q) use ($search) {
+                        $q->where('delegation_name', 'like', '%' . $search . '%');
+                    });
+            });
+        }
+
+        // Filtrer par date si les dates sont spécifiées
+        if ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        }
+        
+        if ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        // Récupérer l'utilisateur pour les filtres de permissions
+        if ($userId) {
+            $user = User::find($userId);
+            
+            if ($user->type == "DELEGATION") {
+                $query->where('delegation_id', '=', $user->delegation_id);
+            } elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
+                $query->where('id', '=', $user->agribusiness_id);
             }
+        }
+
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $query->lazy(500)->each(function ($row) use (&$data) {
+            if (isset($row->sender)) {
+                $numeroTelephone = $row->sender; // Numéro de téléphone sans formatage
+
+                // Extraire les 3 premiers chiffres
+                $firstThreeDigits = substr($numeroTelephone, 0, 3);
+
+                // Extraire les chiffres restants
+                $remainingDigits = substr($numeroTelephone, 3);
+
+                // Diviser la chaîne de caractères en groupes de trois chiffres
+                $groupes = str_split($remainingDigits, 2);
+
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+            } else {
+                $numeroTelephone = $row->phone;
+                // Diviser la chaîne de caractères en groupes de deux chiffres
+                $groupes = str_split($numeroTelephone, 2);
+
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = implode(' ', $groupes);
+            }
+            $data[] = [
+                'Identifiant' => $row->reference,
+                'Sigle' => $row->sigle,
+                'Nom Coopérative' => $row->name,
+                'Delegation régionale' => $row->delegation->delegation_name,
+
+                'Contact' => $numeroTelephoneFormate,
+                'Qté en stock (Kg)' => '' . format_amount(Stock::agribusinessVerifiedStockQuery($row->id)) . '',
+                'Qté achetée (Kg)' => '' . format_amount(Agribusiness::agribusinessBuyQuery($row->id)) . ' ',
+            ];
         });
 
         // Si aucune donnée n'est trouvée, ajouter une ligne vide

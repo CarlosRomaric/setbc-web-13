@@ -26,11 +26,13 @@ class ExportRechargeRequestDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryRechargeRequest, $email, $filename)
+    public function __construct($queryRechargeRequest, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryRechargeRequest = $queryRechargeRequest;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -40,25 +42,35 @@ class ExportRechargeRequestDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $rechargeRequestIds = collect($this->queryRechargeRequest)->pluck('id');
+        $rechargeRequestIds = collect($this->queryRechargeRequest['ids']);
 
-        $rechargeRequest = RechargeRequest::whereIn('id',$rechargeRequestIds)->get();
+        $query = RechargeRequest::query()->whereIn('id', $rechargeRequestIds);
+        
+        if ($this->startDate && $this->endDate) {
+            $query = $query->whereBetween('created_at', [$this->startDate, $this->endDate]);
+        } elseif ($this->startDate) {
+            $query = $query->where('created_at', '>=', $this->startDate);
+        } elseif ($this->endDate) {
+            $query = $query->where('created_at', '<=', $this->endDate);
+        }
 
-        if($rechargeRequest->count()>0)
-        {
-            
-            foreach ($rechargeRequest as $row) {
-                $date = date('d-m-Y', strtotime($row->created_at));
-                $heure =  date('H:i:s', strtotime($row->created_at));  
+        $data = [];
+        $hasData = false;
+        
+        $query->with('user')->lazy()->each(function ($row) use (&$data, &$hasData) {
+            $hasData = true;
+            $date = date('d-m-Y', strtotime($row->created_at));
+            $heure =  date('H:i:s', strtotime($row->created_at));  
 
-                $data[]=[
-                    'Delegue/Pisteur'=>$row->user->firstname.' '.$row->user->lastname,
-                    'montant'=> format_amount($row->amount).' FCFA',
-                    'Date de la demande'=> $date,
-                    'Heure de la demande'=> $heure,
-                ];
-            }
-        }else{
+            $data[]=[
+                'Delegue/Pisteur'=>$row->user->firstname.' '.$row->user->lastname,
+                'montant'=> format_amount($row->amount).' FCFA',
+                'Date de la demande'=> $date,
+                'Heure de la demande'=> $heure,
+            ];
+        });
+        
+        if (!$hasData) {
             $data[]=[
                 'Delegue/Pisteur'=>'',
                 'montant'=>'',

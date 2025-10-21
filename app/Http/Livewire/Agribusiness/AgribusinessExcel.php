@@ -19,10 +19,7 @@ class AgribusinessExcel extends ModalComponent
     public $emailError = '';
     public $dateError = '';
 
-    public function mount()
-    {
-        $this->email = auth()->user()->email;
-    }
+
 
     public function rules()
     {

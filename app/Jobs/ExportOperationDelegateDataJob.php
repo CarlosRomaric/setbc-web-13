@@ -21,16 +21,20 @@ class ExportOperationDelegateDataJob implements ShouldQueue
     public $queryOperationDelegates;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryOperationDelegates,$email, $filename)
+    public function __construct($queryOperationDelegates, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryOperationDelegates = $queryOperationDelegates;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -40,22 +44,71 @@ class ExportOperationDelegateDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $operationDelegateIds = $this->queryOperationDelegates;
+        $data = [];
 
-        $operationDelegate = OperationsDelegate::whereIn('id',$operationDelegateIds)->get();
+        // Récupérer les paramètres de la requête
+        $operationDelegateIds = $this->queryOperationDelegates['ids'] ?? [];
+        $search = $this->queryOperationDelegates['search'] ?? null;
+        $startDate = $this->startDate ?? $this->queryOperationDelegates['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryOperationDelegates['end_date'] ?? null;
 
-        if($operationDelegate->count()>0){
-            foreach ($operationDelegate as $row) {
-                $data[]= [
-                    'Libellé'=>$row->libelle,
-                    'Initiateur'=>$row->initiator->lastname.' '.$row->initiator->firstname,
-                    'Délégué'=>$row->delegue->firstname.'  '.$row->delegue->lastname,
-                    'Montant (FCFA)'=>$row->amount,
-                    'Date'=>date('d/m/Y ',strtotime($row->created_at)),
-                    'Heure'=>date('H:i:s',strtotime($row->created_at)),
-                  ];
-               }
-        }else{
+        // Construire la requête
+        $query = OperationsDelegate::query()
+            ->with('initiator', 'delegue')
+            ->orderByDesc('created_at');
+
+        if (!empty($operationDelegateIds)) {
+            $query->whereIn('id', $operationDelegateIds);
+        }
+
+        if ($search) {
+            $query->where('amount','like','%'.$search.'%');
+            $query->orWhere('libelle','like','%'.$search.'%');
+
+            $query->orWhereHas('initiator',function($subquery) use ($search){
+                $subquery->where('lastname','like','%'.$search.'%')
+                    ->where('agribusiness_id',auth()->user()->agribusiness_id);
+
+                $subquery->orWhere('firstname','like','%'.$search.'%')
+                    ->where('agribusiness_id',auth()->user()->agribusiness_id);
+            });
+
+            $query->orWhereHas('delegue',function($subquery) use ($search){
+                $subquery->where('lastname','like','%'.$search.'%')
+                    ->where('agribusiness_id',auth()->user()->agribusiness_id);
+
+                $subquery->orWhere('firstname','like','%'.$search.'%')
+                    ->where('agribusiness_id',auth()->user()->agribusiness_id);
+            });
+        }
+
+        // Filtrer par date si les dates sont spécifiées
+        if ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        }
+
+        if ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        // Appliquer le filtre d'agribusiness
+        $query->whereHas('initiator',function($query_sub){
+            $query_sub->where('agribusiness_id','=', auth()->user()->agribusiness_id);
+        });
+
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $query->lazy(500)->each(function ($row) use (&$data) {
+            $data[]= [
+                'Libellé'=>$row->libelle,
+                'Initiateur'=>$row->initiator->lastname.' '.$row->initiator->firstname,
+                'Délégué'=>$row->delegue->firstname.'  '.$row->delegue->lastname,
+                'Montant (FCFA)'=>$row->amount,
+                'Date'=>date('d/m/Y ',strtotime($row->created_at)),
+                'Heure'=>date('H:i:s',strtotime($row->created_at)),
+              ];
+        });
+
+        if (empty($data)) {
             $data[]= [
                 'Libellé'=>'',
                 'Initiateur'=>'',

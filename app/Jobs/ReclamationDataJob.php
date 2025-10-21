@@ -29,11 +29,13 @@ class ReclamationDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryReclamation, $email, $filename, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryReclamation = $queryReclamation;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
 
@@ -44,64 +46,104 @@ class ReclamationDataJob implements ShouldQueue
      */
     public function handle()
     {
-        Log::info($this->userId);
-        $this->user = User::where('id',$this->userId)->first();
-        $this->queryReclamation = $this->query()->get();
+        $userId = $this->queryReclamation['userId'];
+        $user = User::find($userId);
+
+        $reclamationIds = collect($this->queryReclamation['ids']);
+        
+        if($user->type =="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG")
+        {
+            $query = Reclamation::with('agribusiness')->whereIn('id', $reclamationIds)
+                ->where('agribusiness_id', '=', $user->agribusiness_id);
+        }else{
+            $query = Reclamation::with('agribusiness')->whereIn('id', $reclamationIds);
+        }
+
+        // Appliquer les filtres de date si présents
+        $startDate = $this->startDate;
+        $endDate = $this->endDate;
+        
+        if ($startDate && $endDate) {
+            $query->whereBetween('created_at', [$startDate, $endDate]);
+        } elseif ($startDate) {
+            $query->where('created_at', '>=', $startDate);
+        } elseif ($endDate) {
+            $query->where('created_at', '<=', $endDate);
+        }
+
         $data = [];
-       
-            if($this->queryReclamation->count()>0){
-                foreach ($this->queryReclamation as $row) {
-                    $data[] = [
-                        'Reference'=>$row->reference,
-                        'Canal'=>$row->canal,
-                        'initiateur'=> $row->initiator,
-                        'Contact'=>$row->phone,
-                        'Email'=>$row->email,
-                        'Coopérative'=>$row->agribusiness->name,
-                        'Type de réclamation'=>$row->reclamation_type,
-                        'Date de la réclamation'=>date('d-m-Y', strtotime($row->created_at)),
-                        'Heure de la réclamation'=>date('H:i:s', strtotime($row->created_at)),
-                        'Statut'=>$row->status,
-                    ];
-                }
-             }else{
-                $data[] = [
-                    'Reference'=>'',
-                    'Canal'=>'',
-                    'initiateur'=> '',
-                    'Contact'=>'',
-                    'Email'=>'',
-                    'Coopérative'=>'',
-                    'Type de réclamation'=>'',
-                    'Date de la réclamation'=>'',
-                    'Heure de la réclamation'=>'',
-                    'Statut'=>'',
-                ];
-            
-            }
+        $hasData = false;
+        
+        $query->lazy()->each(function ($row) use (&$data, &$hasData) {
+            $hasData = true;
+            $data[] = [
+                'Reference'=>$row->reference,
+                'Canal'=>$row->canal,
+                'initiateur'=> $row->initiator,
+                'Contact'=>$row->phone,
+                'Email'=>$row->email,
+                'Coopérative'=>optional($row->agribusiness)->name ?? 'N/A',
+                'Type de réclamation'=>$row->reclamation_type,
+                'Date de la réclamation'=>date('d-m-Y', strtotime($row->created_at)),
+                'Heure de la réclamation'=>date('H:i:s', strtotime($row->created_at)),
+                'Statut'=>$row->status,
+            ];
+        });
+        
+        if (!$hasData) {
+            $data[] = [
+                'Reference'=>'',
+                'Canal'=>'',
+                'initiateur'=> '',
+                'Contact'=>'',
+                'Email'=>'',
+                'Coopérative'=>'',
+                'Type de réclamation'=>'',
+                'Date de la réclamation'=>'',
+                'Heure de la réclamation'=>'',
+                'Statut'=>'',
+            ];
+        }
 
-            $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
+        $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
-            Mail::send([], [], function ($message) use ($filePath) {
-                $message->to([
-                        $this->email
-                ])->subject('SETBC | Extraction en excel Cooperative')
-                ->attachData($filePath, $this->filename .'.xlsx', [
-                    'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-                ]);
-            });
+        Mail::send([], [], function ($message) use ($filePath) {
+            $message->to([
+                    $this->email
+            ])->subject('SETBC | Extraction en excel Cooperative')
+            ->attachData($filePath, $this->filename .'.xlsx', [
+                'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ]);
+        });
        
     }
 
 
-    public function query(): Builder
+    public function query($queryReclamation)
     {
+        $userId = $queryReclamation['userId'];
+        $user = User::find($userId);
+
+        $reclamationIds = collect($queryReclamation['ids']);
         
-        if($this->user->type =="COOPERATIVE" || $this->user->type=="COOPERATIVE-SUPERVISEUR" || $this->user->type=="ADG")
+        if($user->type =="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG")
         {
-            $query =  Reclamation::query()->where('agribusiness_id','=',$this->user->agribusiness_id);
+            $query = Reclamation::whereIn('id', $reclamationIds)
+                ->where('agribusiness_id', '=', $user->agribusiness_id);
         }else{
-            $query = Reclamation::query();
+            $query = Reclamation::whereIn('id', $reclamationIds);
+        }
+
+        // Appliquer les filtres de date si présents
+        $startDate = $queryReclamation['start_date'] ?? null;
+        $endDate = $queryReclamation['end_date'] ?? null;
+        
+        if ($startDate && $endDate) {
+            $query->whereBetween('created_at', [$startDate, $endDate]);
+        } elseif ($startDate) {
+            $query->where('created_at', '>=', $startDate);
+        } elseif ($endDate) {
+            $query->where('created_at', '<=', $endDate);
         }
 
         return $query;

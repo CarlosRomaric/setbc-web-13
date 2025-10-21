@@ -28,7 +28,7 @@ class PurchaseContentiouseTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
+        'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -36,7 +36,16 @@ class PurchaseContentiouseTable extends DataTableComponent
 
     public function exportSelected()
     {
-        return Excel::download(new ExportExcel($this->query()->get()), 'document-' . date('d-m-Y-H-m') . '.xlsx');
+        $queryPurchaseContentiouse = [
+            'ids' => $this->selectedKeys(),
+            'search' => $this->getFilter('search'),
+            'start_date' => $this->getFilter('start_date'),
+            'end_date' => $this->getFilter('end_date'),
+            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
+            'userId' => auth()->id(),
+        ];
+        
+        $this->emit('openModal', 'purchase-contentiouse.purchase-contentiouse-excel',['queryPurchaseContentiouse'=>$queryPurchaseContentiouse]);
     }
 
     public function destroySelected()
