@@ -224,21 +224,19 @@ class UpdateFarmersDelegationDepartment extends Command
         $this->info('Starting farmer delegation and department update...');
         $this->info('Total farmers to process: ' . count($codes));
 
-        // Find SOUBRE delegation - trying different possible names
-        $delegation = Delegation::where('delegation_name', 'LIKE', '%SOUBRE%')
-            ->orWhere('name', 'LIKE', '%SOUBRE%')
-            ->first();
+        // Find SOUBRE delegation
+        $delegation = Delegation::where('delegation_name', 'LIKE', '%SOUBRE%')->first();
 
         if (!$delegation) {
             $this->error('SOUBRE delegation not found in the database!');
             $this->warn('Available delegations:');
-            Delegation::select('delegation_name', 'name')->get()->each(function ($del) {
-                $this->line($del->delegation_name ?? $del->name);
+            Delegation::select('delegation_name')->get()->each(function ($del) {
+                $this->line($del->delegation_name);
             });
             return 1;
         }
 
-        $delegationName = $delegation->delegation_name ?? $delegation->name;
+        $delegationName = $delegation->delegation_name;
         $this->info("Found delegation: {$delegationName}");
 
         // Find SOUBRE department
