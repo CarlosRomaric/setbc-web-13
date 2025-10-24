@@ -153,7 +153,7 @@ class FarmerController extends Controller
     //     ]);
     // }
 
-   public function syncFarmer(Request $request)
+    public function syncFarmer(Request $request)
     {
         // Validate only the base request structure and user_id
         $validator = Validator::make($request->all(), [
@@ -513,66 +513,6 @@ class FarmerController extends Controller
             }
         }
     }
-
-    /**
-     * Batch check if phone numbers exist in PUSH system
-     * Returns array of phone numbers that exist
-     */
-    protected function batchCheckCustomerExistsPush(array $phoneNumbers): array
-    {
-        if (empty($phoneNumbers)) {
-            return [];
-        }
-
-        // Clean phone numbers
-        $cleanNumbers = array_map(fn($n) => str_replace(" ", "", $n), $phoneNumbers);
-        $existingNumbers = [];
-
-        // Check in AgribusinessSign (both phone and phone_pca)
-        $existingNumbers = array_merge(
-            $existingNumbers,
-            DB::table('agribusiness_signs')
-                ->whereIn('phone', $cleanNumbers)
-                ->pluck('phone')
-                ->toArray(),
-            DB::table('agribusiness_signs')
-                ->whereIn('phone_pca', $cleanNumbers)
-                ->pluck('phone_pca')
-                ->toArray()
-        );
-
-        // Check in DelegueSave
-        $existingNumbers = array_merge(
-            $existingNumbers,
-            DB::table('delegue_saves')
-                ->whereIn('phone', $cleanNumbers)
-                ->pluck('phone')
-                ->toArray()
-        );
-
-        // Check in Agribusiness
-        $existingNumbers = array_merge(
-            $existingNumbers,
-            DB::table('agribusinesses')
-                ->whereIn('phone', $cleanNumbers)
-                ->pluck('phone')
-                ->toArray()
-        );
-
-        // Check in Users
-        $existingNumbers = array_merge(
-            $existingNumbers,
-            DB::table('users')
-                ->whereIn('phone', $cleanNumbers)
-                ->pluck('phone')
-                ->toArray()
-        );
-
-        // Return unique phone numbers that exist
-        return array_unique(array_filter($existingNumbers));
-    }
-}
-
 
     /**
      * Batch check if phone numbers exist in PUSH system
