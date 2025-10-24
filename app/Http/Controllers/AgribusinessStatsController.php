@@ -62,11 +62,11 @@ class AgribusinessStatsController extends Controller
 
         // If we have results, calculate weights
         if (!empty($agribusinessIds)) {
-            // Calculate purchase weights per agribusiness
+            // Calculate purchase weights per agribusiness (values already in kg)
             $purchaseWeights = DB::table('purchase_items')
                 ->select(
                     'users.agribusiness_id',
-                    DB::raw('SUM(CAST(purchase_items.weight as DECIMAL(18,2))) / 1000.0 as total_weight')
+                    DB::raw('SUM(CAST(purchase_items.weight as DECIMAL(18,2))) as total_weight')
                 )
                 ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
                 ->join('users', 'purchases.user_id', '=', 'users.id')
@@ -75,11 +75,11 @@ class AgribusinessStatsController extends Controller
                 ->groupBy('users.agribusiness_id')
                 ->pluck('total_weight', 'agribusiness_id');
 
-            // Calculate chargement weights per agribusiness
+            // Calculate chargement weights per agribusiness (values already in kg)
             $chargementWeights = DB::table('chargement_items')
                 ->select(
                     'users.agribusiness_id',
-                    DB::raw('SUM(CAST(chargement_items.weight as DECIMAL(18,2))) / 1000.0 as total_weight')
+                    DB::raw('SUM(CAST(chargement_items.weight as DECIMAL(18,2))) as total_weight')
                 )
                 ->join('chargements', 'chargement_items.chargement_id', '=', 'chargements.id')
                 ->join('users', 'chargement_items.user_id', '=', 'users.id')
@@ -103,7 +103,7 @@ class AgribusinessStatsController extends Controller
         $totalChargementItems = ChargementItem::where('created_at', '>=', $yearStartDate)
             ->count();
 
-        // Get total weight of chargement items
+        // Get total weight of chargement items (already in kg)
         $totalChargementWeight = ChargementItem::where('created_at', '>=', $yearStartDate)
             ->sum('weight');
 
@@ -111,7 +111,7 @@ class AgribusinessStatsController extends Controller
             'currentYear' => $currentYear,
             'topAgribusinesses' => $topAgribusinesses,
             'totalChargementItems' => $totalChargementItems,
-            'totalChargementWeight' => $totalChargementWeight / 1000, // Convert to kg
+            'totalChargementWeight' => $totalChargementWeight, // Already in kg
             'yearStartDate' => $yearStartDate,
             'search' => $search,
         ]);
