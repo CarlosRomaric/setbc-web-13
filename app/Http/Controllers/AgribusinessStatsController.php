@@ -92,11 +92,11 @@ class AgribusinessStatsController extends Controller
 
             // Merge the data
             $topAgribusinesses = $agribusinesses->map(function ($agribusiness) use ($purchaseWeights, $chargementData) {
-                $agribusiness->total_purchase_weight_kg = $purchaseWeights->get($agribusiness->id, 0);
+                $agribusiness->total_purchase_weight_kg = $purchaseWeights->get($agribusiness->id, 0) ?? 0;
 
                 $chargementInfo = $chargementData->get($agribusiness->id);
-                $agribusiness->total_chargement_weight_kg = $chargementInfo->total_weight ?? 0;
-                $agribusiness->total_chargement_count = $chargementInfo->total_count ?? 0;
+                $agribusiness->total_chargement_weight_kg = $chargementInfo ? ($chargementInfo->total_weight ?? 0) : 0;
+                $agribusiness->total_chargement_count = $chargementInfo ? ($chargementInfo->total_count ?? 0) : 0;
 
                 return $agribusiness;
             })->sortByDesc('total_chargement_count')->take(50)->values();
