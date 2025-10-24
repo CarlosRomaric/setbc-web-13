@@ -71,7 +71,37 @@ class ChargementItem extends Resource
                 return $this->sealed ? $this->sealed->code : '-';
             }),
 
-            HasMany::make('Purchases', 'relatedPurchases', Purchase::class),
+            Text::make('Related Purchases', function() {
+                if (!$this->sealed || !$this->sealed->code) {
+                    return '<span style="color: gray;">No sealed code</span>';
+                }
+
+                // ChargementItem->sealed->code matches PurchaseItem->code
+                $purchaseItems = \App\Models\PurchaseItem::where('code', $this->sealed->code)
+                    ->with('purchase')
+                    ->get();
+
+                if ($purchaseItems->isEmpty()) {
+                    return '<span style="color: orange;">⚠ No purchases found for code: ' . $this->sealed->code . '</span>';
+                }
+
+                // Get unique purchases and create links
+                $uniquePurchases = $purchaseItems->pluck('purchase')->unique('id')->filter();
+
+                $purchaseLinks = $uniquePurchases->map(function($purchase) {
+                    return '<div style="margin: 5px 0;">
+                                <a href="/admin/resources/purchases/' . $purchase->id . '"
+                                   class="link-default"
+                                   style="color: #3490dc; text-decoration: underline;"
+                                   target="_blank">
+                                    ' . ($purchase->reference ?? 'Purchase #' . substr($purchase->id, 0, 8)) . '
+                                </a>
+                            </div>';
+                })->implode('');
+
+                $count = $uniquePurchases->count();
+                return '<div><strong>' . $count . ' Purchase(s):</strong></div>' . $purchaseLinks;
+            })->asHtml()->onlyOnDetail(),
 
             Number::make('Weight', 'weight')
                 ->sortable()
