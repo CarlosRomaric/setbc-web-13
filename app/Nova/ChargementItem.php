@@ -58,6 +58,8 @@ class ChargementItem extends Resource
         return [
             ID::make('ID', 'id')->sortable(),
             
+            BelongsTo::make('chargements'),
+
             BelongsTo::make('Storage'),
 
             BelongsTo::make('user'),
@@ -67,14 +69,22 @@ class ChargementItem extends Resource
                 ->sortable()
                 ->nullable(),
 
-            Text::make('Weight', 'weight'),
+            BelongsTo::make('Sealed')->searchable()->nullable(),
+
+            Number::make('Weight', 'weight')
+                ->sortable()
+                ->rules('required', 'numeric'),
     
             Text::make('Created At', 'created_at')
-                ->sortable(),
+                ->sortable()
+                ->displayUsing(function ($createdAt) {
+                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
+                }),
     
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()
-
+                ->sortable()
+                ->nullable(),
         ];
     }
 
