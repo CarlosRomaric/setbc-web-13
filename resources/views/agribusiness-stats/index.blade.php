@@ -5,9 +5,9 @@
     <div class="mb-4">
         <div class="flex justify-between items-center">
             <div>
-                <h2 class="text-2xl font-bold mb-1">Agribusiness Statistics</h2>
+                <h2 class="text-2xl font-bold mb-1">Chargements Statistiques</h2>
                 <p class="text-gray-600 mb-0">
-                    Developer Dashboard - Campaign & Chargement Overview
+                    Tableau de bord développeur - Vue d'ensemble des campagnes et chargements
                 </p>
             </div>
         </div>
