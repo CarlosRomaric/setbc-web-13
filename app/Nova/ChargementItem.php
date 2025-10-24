@@ -64,6 +64,11 @@ class ChargementItem extends Resource
 
             BelongsTo::make('user'),
 
+            Text::make('Sealed ID', 'sealed_id')
+                ->onlyOnDetail()
+                ->sortable()
+                ->nullable(),
+
             BelongsTo::make('Sealed')->searchable()->nullable(),
 
             Text::make('Sealed Code', function() {
