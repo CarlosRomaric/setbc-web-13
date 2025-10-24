@@ -74,15 +74,11 @@ class ChargementItem extends Resource
                 ->rules('required', 'numeric'),
     
             Text::make('Created At', 'created_at')
-                ->sortable()
-                ->displayUsing(function ($createdAt) {
-                    return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
-                }),
+                ->sortable(),
     
             Text::make('Updated At', 'updated_at')
                 ->onlyOnDetail()
-                ->sortable()
-                ->nullable(),
+
         ];
     }
 
