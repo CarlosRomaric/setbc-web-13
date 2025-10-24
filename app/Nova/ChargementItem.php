@@ -58,8 +58,6 @@ class ChargementItem extends Resource
         return [
             ID::make('ID', 'id')->sortable(),
             
-            BelongsTo::make('chargements'),
-
             BelongsTo::make('Storage'),
 
             BelongsTo::make('user'),
