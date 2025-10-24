@@ -914,7 +914,7 @@ function displayTopCooperatives(cooperatives) {
         <tr class="hover:bg-gray-50">
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${displayIndex + 1}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ${coop.cooperative_id ? `<a href="/admin/kpi-statistics/cooperative/${coop.cooperative_id}?period=${currentPeriod}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium">${coop.cooperative_name}</a>` : coop.cooperative_name}
+                ${coop.cooperative_id ? `<a href="/kpi-statistics/cooperative/${coop.cooperative_id}?period=${currentPeriod}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium">${coop.cooperative_name}</a>` : coop.cooperative_name}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${coop.delegation_regional}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">${formatAmount(coop.total_amount)} FCFA</td>

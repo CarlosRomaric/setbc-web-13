@@ -6,7 +6,7 @@
 <div class="bg-white shadow-md rounded-lg p-6">
     <!-- Back Button and Period Info -->
     <div class="mb-6 flex items-center justify-between">
-        <a href="{{ route('kpi.statistics') }}" class="inline-flex items-center px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700">
+        <a href="{{ route('backend.kpi.statistics') }}" class="inline-flex items-center px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
             </svg>
