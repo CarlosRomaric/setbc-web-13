@@ -20,21 +20,16 @@
     @else
         <!-- Campaign Info -->
         <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-            <h3 class="text-lg font-semibold text-blue-900 mb-2">Current Campaign</h3>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                    <p class="text-sm text-blue-700">Campaign Year</p>
-                    <p class="text-xl font-bold text-blue-900">{{ $currentYear->year_name }}</p>
+            <h3 class="text-lg font-semibold text-blue-900 mb-2">Active Campaigns</h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                @foreach($currentYears as $year)
+                <div class="bg-white p-3 rounded border border-blue-300">
+                    <p class="text-sm text-blue-700">{{ $year->speculation->speculation_name ?? 'N/A' }}</p>
+                    <p class="text-lg font-bold text-blue-900">{{ $year->year_name ?: 'Campaign ' . substr($year->id, 0, 8) }}</p>
                 </div>
-                <div>
-                    <p class="text-sm text-blue-700">Speculation</p>
-                    <p class="text-xl font-bold text-blue-900">{{ $currentYear->speculation->speculation_name ?? 'N/A' }}</p>
-                </div>
-                <div>
-                    <p class="text-sm text-blue-700">Year ID</p>
-                    <p class="text-xl font-bold text-blue-900">#{{ $currentYear->id }}</p>
-                </div>
+                @endforeach
             </div>
+            <p class="text-sm text-blue-600 mt-2">Data aggregated from both Cacao and Café campaigns</p>
         </div>
 
         <!-- Search Filter -->
@@ -73,9 +68,9 @@
         <!-- Top Agribusinesses -->
         <div class="bg-white border border-gray-200 rounded-lg">
             <div class="bg-gray-100 px-4 py-3 border-b border-gray-200 rounded-t-lg">
-                <h3 class="text-lg font-semibold"><i class="fas fa-chart-bar"></i> Top 50 Agribusinesses by Purchase Weight</h3>
+                <h3 class="text-lg font-semibold"><i class="fas fa-chart-bar"></i> Top 50 Agribusinesses by Chargement Count</h3>
                 <p class="text-sm text-gray-600 mt-1">
-                    Campaign: {{ $currentYear->year_name }}
+                    Showing cooperatives with most chargements (Cacao + Café combined)
                     @if($search)
                         <span class="text-blue-600 font-medium"> - Filtered by: "{{ $search }}"</span>
                     @endif

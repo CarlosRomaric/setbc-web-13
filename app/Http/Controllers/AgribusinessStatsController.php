@@ -23,16 +23,19 @@ class AgribusinessStatsController extends Controller
             abort(403, 'Access denied. DEVELOPER role required.');
         }
 
-        // Get current active year
-        $currentYear = Year::where('state', 1)->first();
+        // Get all current active years (for both Cacao and Café)
+        $currentYears = Year::where('state', 1)->with('speculation')->get();
 
-        if (!$currentYear) {
+        if ($currentYears->isEmpty()) {
             return view('agribusiness-stats.index', [
                 'currentYear' => null,
+                'currentYears' => collect([]),
                 'topAgribusinesses' => collect([]),
                 'totalChargementItems' => 0,
             ]);
         }
+
+        $currentYearIds = $currentYears->pluck('id')->toArray();
 
         // Get search parameter
         $search = $request->input('search');
@@ -63,6 +66,7 @@ class AgribusinessStatsController extends Controller
         // If we have results, calculate weights
         if (!empty($agribusinessIds)) {
             // Calculate purchase weights per agribusiness (values already in kg)
+            // Include all active years (Cacao + Café)
             $purchaseWeights = DB::table('purchase_items')
                 ->select(
                     'users.agribusiness_id',
@@ -70,21 +74,22 @@ class AgribusinessStatsController extends Controller
                 )
                 ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
                 ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->where('purchases.year_id', $currentYear->id)
+                ->whereIn('purchases.year_id', $currentYearIds)
                 ->whereIn('users.agribusiness_id', $agribusinessIds)
                 ->groupBy('users.agribusiness_id')
                 ->pluck('total_weight', 'agribusiness_id');
 
             // Calculate chargement weights and counts per agribusiness (values already in kg)
+            // Include all active years (Cacao + Café)
             $chargementData = DB::table('chargement_items')
                 ->select(
                     'users.agribusiness_id',
-                    DB::raw('SUM(CAST(chargement_items.weight as DECIMAL(18,2))) as total_weight'),
+                    DB::raw('COALESCE(SUM(CAST(chargement_items.weight as DECIMAL(18,2))), 0) as total_weight'),
                     DB::raw('COUNT(DISTINCT chargements.id) as total_count')
                 )
                 ->join('chargements', 'chargement_items.chargement_id', '=', 'chargements.id')
                 ->join('users', 'chargement_items.user_id', '=', 'users.id')
-                ->where('chargements.year_id', $currentYear->id)
+                ->whereIn('chargements.year_id', $currentYearIds)
                 ->whereIn('users.agribusiness_id', $agribusinessIds)
                 ->groupBy('users.agribusiness_id')
                 ->get()
@@ -99,7 +104,14 @@ class AgribusinessStatsController extends Controller
                 $agribusiness->total_chargement_count = $chargementInfo ? ($chargementInfo->total_count ?? 0) : 0;
 
                 return $agribusiness;
-            })->sortByDesc('total_chargement_count')->take(50)->values();
+            })
+            ->filter(function ($agribusiness) {
+                // Only show agribusinesses with at least one chargement or purchase
+                return $agribusiness->total_chargement_count > 0 || $agribusiness->total_purchase_weight_kg > 0;
+            })
+            ->sortByDesc('total_chargement_count')
+            ->take(50)
+            ->values();
         } else {
             $topAgribusinesses = collect([]);
         }
@@ -114,7 +126,8 @@ class AgribusinessStatsController extends Controller
             ->sum('weight');
 
         return view('agribusiness-stats.index', [
-            'currentYear' => $currentYear,
+            'currentYear' => $currentYears->first(), // For backwards compatibility
+            'currentYears' => $currentYears, // All active years (Cacao + Café)
             'topAgribusinesses' => $topAgribusinesses,
             'totalChargementItems' => $totalChargementItems,
             'totalChargementWeight' => $totalChargementWeight, // Already in kg
