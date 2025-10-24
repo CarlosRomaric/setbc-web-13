@@ -45,7 +45,7 @@ class ChargementItem extends Model
 
     public function sealed()
     {
-        return $this->belongsTo(Sealed::class, 'sealed_id');
+        return $this->belongsTo(Sealed::class);
     }
 
     public function purchaseItem()
