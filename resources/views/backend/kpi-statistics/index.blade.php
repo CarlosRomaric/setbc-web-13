@@ -559,6 +559,160 @@
     </div>
 </div>
 
+<!-- Modal for Cooperative Details -->
+<div id="cooperative-details-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden overflow-y-auto h-full w-full z-50">
+    <div class="relative top-10 mx-auto p-6 border w-11/12 max-w-7xl shadow-lg rounded-md bg-white mb-10">
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h3 class="text-2xl font-bold text-gray-900" id="cooperative-detail-title">Détails Coopérative</h3>
+                <p class="text-sm text-gray-500 mt-1" id="cooperative-detail-period">-</p>
+            </div>
+            <button onclick="closeCooperativeDetailsModal()" class="text-gray-400 hover:text-gray-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Loading State -->
+        <div id="cooperative-details-loading" class="text-center py-12">
+            <svg class="animate-spin h-12 w-12 mx-auto text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="mt-4 text-gray-600">Chargement des détails...</p>
+        </div>
+
+        <!-- Content -->
+        <div id="cooperative-details-content" class="hidden">
+            <!-- First Row: Purchases, Farmers, Weight/Value -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <!-- Purchases Card -->
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <h4 class="text-sm font-semibold text-gray-700 uppercase mb-4">Achats</h4>
+                    <div class="mb-3">
+                        <p class="text-3xl font-bold text-blue-600" id="detail-total-purchases">-</p>
+                        <p class="text-sm text-gray-500">Total des achats</p>
+                    </div>
+                    <div class="border-t border-gray-200 pt-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">100% Espèces:</span>
+                            <span class="text-sm font-semibold text-gray-900" id="detail-cash-only-purchases">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Avec Push:</span>
+                            <span class="text-sm font-semibold text-gray-900" id="detail-with-push-purchases">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Farmers Card -->
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <h4 class="text-sm font-semibold text-gray-700 uppercase mb-4">Producteurs Uniques</h4>
+                    <div class="mb-3">
+                        <p class="text-3xl font-bold text-green-600" id="detail-unique-farmers">-</p>
+                        <p class="text-sm text-gray-500">Total impactés</p>
+                    </div>
+                    <div class="border-t border-gray-200 pt-3 space-y-2">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Avec Card CCC:</span>
+                            <span class="text-sm font-semibold text-gray-900" id="detail-with-card-ccc">-</span>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Pré-enregistrés:</span>
+                            <span class="text-sm font-semibold text-gray-900" id="detail-pre-registered">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Weight/Value Card -->
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <h4 class="text-sm font-semibold text-gray-700 uppercase mb-4">Poids & Valeur</h4>
+                    <div class="mb-3">
+                        <p class="text-3xl font-bold text-purple-600" id="detail-total-weight">-</p>
+                        <p class="text-sm text-gray-500">Tonnes</p>
+                    </div>
+                    <div class="border-t border-gray-200 pt-3">
+                        <div class="flex justify-between items-center">
+                            <span class="text-sm text-gray-600">Valeur équivalente:</span>
+                            <span class="text-sm font-semibold text-gray-900" id="detail-equivalent-value">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Second Row: Payment Statistics -->
+            <div class="mb-6">
+                <h4 class="text-lg font-semibold text-gray-800 mb-4">Statistiques de Paiement</h4>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-600 uppercase mb-1">Paiement Push</p>
+                        <p class="text-xl font-bold text-green-600" id="detail-push-amount">-</p>
+                        <p class="text-xs text-gray-500 mt-1">FCFA</p>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-600 uppercase mb-1">Paiement Espèces</p>
+                        <p class="text-xl font-bold text-yellow-600" id="detail-cash-amount">-</p>
+                        <p class="text-xs text-gray-500 mt-1">FCFA</p>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-600 uppercase mb-1">Dépôt Vente</p>
+                        <p class="text-xl font-bold text-orange-600" id="detail-depot-vente-amount">-</p>
+                        <p class="text-xs text-gray-500 mt-1">FCFA</p>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-600 uppercase mb-1">Pourcentage Push</p>
+                        <p class="text-xl font-bold text-blue-600" id="detail-push-percentage">-</p>
+                        <p class="text-xs text-gray-500 mt-1">%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Third Row: Rechargement Statistics -->
+            <div class="mb-6">
+                <h4 class="text-lg font-semibold text-gray-800 mb-4">Rechargements</h4>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-600 uppercase mb-1">Rechargement Banque</p>
+                        <p class="text-2xl font-bold text-cyan-600" id="detail-bank-rechargement">-</p>
+                        <p class="text-xs text-gray-500 mt-1">FCFA</p>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                        <p class="text-xs text-gray-600 uppercase mb-1">Rechargement POS</p>
+                        <p class="text-2xl font-bold text-teal-600" id="detail-pos-rechargement">-</p>
+                        <p class="text-xs text-gray-500 mt-1">FCFA</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top 50 Transactions -->
+            <div class="mb-4">
+                <h4 class="text-lg font-semibold text-gray-800 mb-4">Top 50 Transactions</h4>
+                <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50 sticky top-0">
+                                <tr>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Producteur</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Délégué</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Poids (kg)</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Montant Push</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Montant Espèces</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                                    <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detail-transactions-body" class="bg-white divide-y divide-gray-200">
+                                <!-- Data will be inserted here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 let currentPeriod = 'today';
 let statisticsData = null;
@@ -911,7 +1065,7 @@ function displayTopCooperatives(cooperatives) {
         const originalIndex = cooperatives.findIndex(c => c.cooperative_name === coop.cooperative_name);
 
         return `
-        <tr class="hover:bg-gray-50">
+        <tr class="hover:bg-gray-50 cursor-pointer" onclick="showCooperativeDetails(${coop.cooperative_id}, '${coop.cooperative_name.replace(/'/g, "\\'")}')">
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${displayIndex + 1}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${coop.cooperative_name}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${coop.delegation_regional}</td>
@@ -919,7 +1073,7 @@ function displayTopCooperatives(cooperatives) {
             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-blue-600">${formatAmount(coop.push_amount)} FCFA</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatNumber(coop.unique_farmers_count)}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm">
-                <button onclick="showFarmers('${coop.cooperative_name}', ${originalIndex})" class="text-blue-600 hover:text-blue-800 font-medium">
+                <button onclick="event.stopPropagation(); showFarmers('${coop.cooperative_name}', ${originalIndex})" class="text-blue-600 hover:text-blue-800 font-medium">
                     Voir producteurs
                 </button>
             </td>
@@ -1356,6 +1510,132 @@ function renderGraph(graphType) {
 document.getElementById('farmers-modal').addEventListener('click', function(e) {
     if (e.target === this) {
         closeFarmersModal();
+    }
+});
+
+// Cooperative Details Modal Functions
+function showCooperativeDetails(cooperativeId, cooperativeName) {
+    // Show modal and loading state
+    document.getElementById('cooperative-details-modal').classList.remove('hidden');
+    document.getElementById('cooperative-details-loading').classList.remove('hidden');
+    document.getElementById('cooperative-details-content').classList.add('hidden');
+
+    // Set title
+    document.getElementById('cooperative-detail-title').textContent = cooperativeName;
+
+    // Get date range from current statistics data
+    let startDate, endDate;
+    if (statisticsData && statisticsData.date_range) {
+        startDate = statisticsData.date_range.start;
+        endDate = statisticsData.date_range.end;
+    } else {
+        // Fallback to today
+        const today = new Date();
+        startDate = today.toISOString().split('T')[0];
+        endDate = startDate;
+    }
+
+    // Update period display
+    const start = new Date(startDate).toLocaleDateString('fr-FR');
+    const end = new Date(endDate).toLocaleDateString('fr-FR');
+    document.getElementById('cooperative-detail-period').textContent = `Période: ${start} - ${end}`;
+
+    // Fetch cooperative details
+    const apiUrl = `/api/v1/mobile-statistics/cooperative-details?cooperative_id=${cooperativeId}&start_date=${startDate}&end_date=${endDate}`;
+
+    fetch(apiUrl)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status) {
+                displayCooperativeDetails(data.data);
+            } else {
+                alert('Erreur lors du chargement des détails');
+                closeCooperativeDetailsModal();
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Erreur de connexion au serveur');
+            closeCooperativeDetailsModal();
+        });
+}
+
+function displayCooperativeDetails(data) {
+    // Hide loading, show content
+    document.getElementById('cooperative-details-loading').classList.add('hidden');
+    document.getElementById('cooperative-details-content').classList.remove('hidden');
+
+    // First Row: Purchases, Farmers, Weight/Value
+    document.getElementById('detail-total-purchases').textContent = formatNumber(data.purchases.total);
+    document.getElementById('detail-cash-only-purchases').textContent = formatNumber(data.purchases.cash_only);
+    document.getElementById('detail-with-push-purchases').textContent = formatNumber(data.purchases.with_push);
+
+    document.getElementById('detail-unique-farmers').textContent = formatNumber(data.farmers.unique_count);
+    document.getElementById('detail-with-card-ccc').textContent = formatNumber(data.farmers.with_card_ccc);
+    document.getElementById('detail-pre-registered').textContent = formatNumber(data.farmers.pre_registered);
+
+    document.getElementById('detail-total-weight').textContent = formatWeight(data.weight_and_value.total_weight_tonnes);
+    document.getElementById('detail-equivalent-value').textContent = formatAmount(data.weight_and_value.equivalent_value) + ' FCFA';
+
+    // Second Row: Payment Statistics
+    document.getElementById('detail-push-amount').textContent = formatAmount(data.payments.push_amount);
+    document.getElementById('detail-cash-amount').textContent = formatAmount(data.payments.cash_amount);
+    document.getElementById('detail-depot-vente-amount').textContent = formatAmount(data.payments.depot_vente_amount);
+    document.getElementById('detail-push-percentage').textContent = data.payments.push_percentage.toFixed(1);
+
+    // Third Row: Rechargements
+    document.getElementById('detail-bank-rechargement').textContent = formatAmount(data.rechargements.bank_amount);
+    document.getElementById('detail-pos-rechargement').textContent = formatAmount(data.rechargements.pos_amount);
+
+    // Top 50 Transactions
+    const tbody = document.getElementById('detail-transactions-body');
+
+    if (!data.top_transactions || data.top_transactions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-4 text-center text-gray-500">Aucune transaction</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = data.top_transactions.map(transaction => {
+        const date = new Date(transaction.purchase_date);
+        const formattedDate = date.toLocaleDateString('fr-FR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+        });
+
+        return `
+            <tr class="hover:bg-gray-50">
+                <td class="px-4 py-3 text-sm text-gray-900">
+                    <div>${transaction.farmer_name}</div>
+                    <div class="text-xs text-gray-500">${transaction.farmer_identifier || '-'}</div>
+                </td>
+                <td class="px-4 py-3 text-sm text-gray-700">${transaction.delegate_name || '-'}</td>
+                <td class="px-4 py-3 text-sm font-semibold text-gray-900">${formatNumber(transaction.total_weight)}</td>
+                <td class="px-4 py-3 text-sm font-semibold text-green-600">${formatAmount(transaction.amount_push)}</td>
+                <td class="px-4 py-3 text-sm font-semibold text-yellow-600">${formatAmount(transaction.cash_amount)}</td>
+                <td class="px-4 py-3 text-sm text-gray-500">${formattedDate}</td>
+                <td class="px-4 py-3 text-sm">
+                    <a href="/admin/resources/purchases/${transaction.purchase_id}"
+                       target="_blank"
+                       class="text-blue-600 hover:text-blue-800 font-medium">
+                        Voir détails
+                    </a>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function closeCooperativeDetailsModal() {
+    document.getElementById('cooperative-details-modal').classList.add('hidden');
+}
+
+// Close cooperative details modal when clicking outside
+document.getElementById('cooperative-details-modal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeCooperativeDetailsModal();
     }
 });
 </script>

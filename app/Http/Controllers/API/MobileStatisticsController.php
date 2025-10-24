@@ -733,4 +733,160 @@ class MobileStatisticsController extends Controller
 
         return $result;
     }
+
+    public function cooperativeDetails(Request $request)
+    {
+        $cooperativeId = $request->get('cooperative_id');
+        $startDate = $request->get('start_date');
+        $endDate = $request->get('end_date');
+
+        if (!$cooperativeId || !$startDate || !$endDate) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Missing required parameters'
+            ], 400);
+        }
+
+        $start = Carbon::parse($startDate)->startOfDay();
+        $end = Carbon::parse($endDate)->endOfDay();
+
+        // Get cooperative info
+        $cooperative = Agribusiness::find($cooperativeId);
+        if (!$cooperative) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Cooperative not found'
+            ], 404);
+        }
+
+        // Get purchases for this cooperative during the period
+        $purchases = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->select('purchases.*')
+            ->get();
+
+        $totalPurchases = $purchases->count();
+
+        // Count purchases paid 100% in cash (amount_push = 0)
+        $cashOnlyPurchases = $purchases->where('amount_push', 0)->count();
+
+        // Count purchases with push payment (amount_push > 0)
+        $withPushPurchases = $purchases->where('amount_push', '>', 0)->count();
+
+        // Get unique farmers
+        $farmerIds = $purchases->pluck('farmer_id')->unique()->values();
+        $uniqueFarmersCount = $farmerIds->count();
+
+        // Get farmer details (KYC status)
+        $farmers = Farmer::whereIn('id', $farmerIds)->get();
+        $preRegisteredCount = $farmers->where('kyc', -2)->count();
+        $withCardCCCCount = $farmers->where('kyc', '<>', -2)->count();
+
+        // Calculate total weight and value
+        $purchaseIds = $purchases->pluck('id');
+        $totalWeight = PurchaseItem::whereIn('purchase_id', $purchaseIds)->sum('weight');
+        $totalWeightTonnes = $totalWeight / 1000;
+
+        // Get total amount before division
+        $totalAmount = PurchaseItem::whereIn('purchase_id', $purchaseIds)->sum('amount');
+        $equivalentValue = $totalAmount; // Already in FCFA
+
+        // Payment statistics
+        $totalPushAmount = $purchases->sum('amount_push');
+        $totalCashAmount = $purchases->sum('cash_amount');
+
+        // Depot vente
+        $totalDepotVenteAmount = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->sum('purchase_items.amount');
+
+        // Calculate push percentage
+        $pushPercentage = $totalAmount > 0 ? ($totalPushAmount / $totalAmount) * 100 : 0;
+
+        // Rechargement statistics
+        $bankRechargement = Rechargement::join('users', 'rechargements.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('rechargements.created_at', [$start, $end])
+            ->where('rechargements.type', '!=', 'POS')
+            ->sum('rechargements.amount');
+
+        $posRechargement = Rechargement::join('users', 'rechargements.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('rechargements.created_at', [$start, $end])
+            ->where('rechargements.type', '=', 'POS')
+            ->sum('rechargements.amount');
+
+        // Get top 50 transactions with aggregated purchase items
+        $topTransactions = Purchase::join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->select(
+                'purchases.id as purchase_id',
+                'purchases.reference as purchase_reference',
+                DB::raw("CONCAT(farmers.lastname, ' ', farmers.firstname) as farmer_name"),
+                'farmers.identifier as farmer_identifier',
+                'users.name as delegate_name',
+                'purchases.amount_push',
+                'purchases.cash_amount',
+                'purchases.created_at as purchase_date'
+            )
+            ->orderBy('purchases.created_at', 'desc')
+            ->limit(50)
+            ->get();
+
+        // Add weight to each transaction
+        $topTransactions = $topTransactions->map(function ($transaction) {
+            $weight = PurchaseItem::where('purchase_id', $transaction->purchase_id)
+                ->sum('weight');
+            $transaction->total_weight = $weight;
+            return $transaction;
+        });
+
+        return response()->json([
+            'status' => true,
+            'data' => [
+                'cooperative' => [
+                    'id' => $cooperative->id,
+                    'name' => $cooperative->name,
+                    'reference' => $cooperative->reference
+                ],
+                'period' => [
+                    'start' => $start->format('Y-m-d'),
+                    'end' => $end->format('Y-m-d')
+                ],
+                'purchases' => [
+                    'total' => $totalPurchases,
+                    'cash_only' => $cashOnlyPurchases,
+                    'with_push' => $withPushPurchases
+                ],
+                'farmers' => [
+                    'unique_count' => $uniqueFarmersCount,
+                    'pre_registered' => $preRegisteredCount,
+                    'with_card_ccc' => $withCardCCCCount
+                ],
+                'weight_and_value' => [
+                    'total_weight_tonnes' => round($totalWeightTonnes, 2),
+                    'equivalent_value' => $equivalentValue
+                ],
+                'payments' => [
+                    'total_amount' => $totalAmount,
+                    'push_amount' => $totalPushAmount,
+                    'cash_amount' => $totalCashAmount,
+                    'depot_vente_amount' => $totalDepotVenteAmount,
+                    'push_percentage' => round($pushPercentage, 2)
+                ],
+                'rechargements' => [
+                    'bank_amount' => $bankRechargement,
+                    'pos_amount' => $posRechargement,
+                    'total_amount' => $bankRechargement + $posRechargement
+                ],
+                'top_transactions' => $topTransactions
+            ]
+        ]);
+    }
 }
