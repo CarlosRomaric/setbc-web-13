@@ -574,6 +574,7 @@ class MobileStatisticsController extends Controller
                 ->sum('purchases.amount_push');
 
             $result[] = [
+                'cooperative_id' => $cooperative->id,
                 'cooperative_name' => $cooperative->name,
                 'delegation_regional' => $cooperative->delegation_name,
                 'total_amount' => $cooperative->total_amount,
