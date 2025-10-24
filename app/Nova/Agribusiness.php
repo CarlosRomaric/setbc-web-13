@@ -123,6 +123,28 @@ class Agribusiness extends Resource
                 </a>';
             })->asHtml()->onlyOnDetail(),
 
+            // Purchase & Chargement Statistics (only on detail page for performance)
+            Text::make('Total Purchase Weight (kg)', function() {
+                // Calculate total weight of purchases from delegates
+                $totalWeight = \Illuminate\Support\Facades\DB::table('purchase_items')
+                    ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->where('users.agribusiness_id', $this->id)
+                    ->sum('purchase_items.weight');
+
+                return number_format($totalWeight, 2);
+            })->onlyOnDetail(),
+
+            Text::make('Total Chargement Weight (kg)', function() {
+                // Calculate total weight of chargement items
+                $totalWeight = \Illuminate\Support\Facades\DB::table('chargement_items')
+                    ->join('users', 'chargement_items.user_id', '=', 'users.id')
+                    ->where('users.agribusiness_id', $this->id)
+                    ->sum('chargement_items.weight');
+
+                return number_format($totalWeight, 2);
+            })->onlyOnDetail(),
+
             // Scoring Panel
             new Panel('Scoring Analytics', $this->scoringFields()),
 
