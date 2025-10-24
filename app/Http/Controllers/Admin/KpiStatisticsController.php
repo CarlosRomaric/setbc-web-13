@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Delegation;
+use App\Models\Agribusiness;
 use Illuminate\Http\Request;
 
 class KpiStatisticsController extends Controller
@@ -19,5 +20,19 @@ class KpiStatisticsController extends Controller
         $pushAgriCooperatives = config('cooperatives.push_agri_2025', []);
 
         return view('backend.kpi-statistics.index', compact('delegations', 'pushAgriCooperatives'));
+    }
+
+    public function cooperativeDetails($id, Request $request)
+    {
+        $this->authorize('STATISTIQUES KPI');
+
+        $cooperative = Agribusiness::findOrFail($id);
+
+        // Get period from request or use today as default
+        $period = $request->get('period', 'today');
+        $startDate = $request->get('start_date');
+        $endDate = $request->get('end_date');
+
+        return view('backend.kpi-statistics.cooperative-details', compact('cooperative', 'period', 'startDate', 'endDate'));
     }
 }
