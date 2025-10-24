@@ -69,17 +69,11 @@ class ChargementItem extends Resource
                 ->sortable()
                 ->nullable(),
 
-            BelongsTo::make('Sealed')->searchable()->nullable(),
-
-            Text::make('Sealed Code', function() {
-                return $this->sealed ? $this->sealed->code : '-';
-            }),
-
             Number::make('Weight', 'weight')
                 ->sortable()
                 ->rules('required', 'numeric'),
     
-                Text::make('Created At', 'created_at')
+            Text::make('Created At', 'created_at')
                 ->sortable()
                 ->displayUsing(function ($createdAt) {
                     return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
