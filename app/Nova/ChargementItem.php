@@ -9,6 +9,7 @@ use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\DateTime;
 use Laravel\Nova\Fields\BelongsTo;
+use Laravel\Nova\Fields\HasMany;
 use Carbon\Carbon;
 
 class ChargementItem extends Resource
@@ -65,6 +66,12 @@ class ChargementItem extends Resource
             BelongsTo::make('user'),
 
             BelongsTo::make('Sealed')->searchable()->nullable(),
+
+            Text::make('Sealed Code', function() {
+                return $this->sealed ? $this->sealed->code : '-';
+            }),
+
+            HasMany::make('Purchases', 'relatedPurchases', Purchase::class),
 
             Number::make('Weight', 'weight')
                 ->sortable()
