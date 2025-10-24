@@ -96,6 +96,7 @@ class Chargement extends Resource
                 ->options([
                     'Démarré' => 'Démarré',
                     'En attente' => 'En attente',
+                    'En pause' => 'En pause',
                     'Terminé' => 'Terminé',
                     // Add other possible status values here
                 ])
