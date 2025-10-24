@@ -6,9 +6,9 @@ class ChargementItem extends Model
 {
     protected $appends = ['code'];
 
-    public function getWeightAttribute($weight) 
+    public function getWeightAttribute($weight)
     {
-        return $weight;
+        return (float) $weight;
     }
 
     public function getCodeAttribute()
