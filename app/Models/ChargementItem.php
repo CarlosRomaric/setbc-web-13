@@ -23,11 +23,6 @@ class ChargementItem extends Model
         return $code;
     }
 
-    public function chargement()
-    {
-        return $this->belongsTo(Purchase::class);
-    }
-
     public function chargements()
     {
         return $this->belongsTo(Chargement::class,'chargement_id');
