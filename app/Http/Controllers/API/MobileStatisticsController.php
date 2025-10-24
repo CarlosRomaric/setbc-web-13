@@ -831,7 +831,7 @@ class MobileStatisticsController extends Controller
                 'purchases.reference as purchase_reference',
                 DB::raw("CONCAT(farmers.lastname, ' ', farmers.firstname) as farmer_name"),
                 'farmers.identifier as farmer_identifier',
-                'users.name as delegate_name',
+                DB::raw("CONCAT(users.lastname, ' ', users.firstname) as delegate_name"),
                 'purchases.amount_push',
                 'purchases.cash_amount',
                 'purchases.created_at as purchase_date'
