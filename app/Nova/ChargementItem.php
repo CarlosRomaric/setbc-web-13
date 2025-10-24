@@ -67,9 +67,7 @@ class ChargementItem extends Resource
                 ->sortable()
                 ->nullable(),
 
-            Number::make('Weight', 'weight')
-                ->sortable()
-                ->rules('required', 'numeric'),
+            Text::make('Weight', 'weight'),
     
             Text::make('Created At', 'created_at')
                 ->sortable(),

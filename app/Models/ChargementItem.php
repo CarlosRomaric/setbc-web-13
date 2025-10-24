@@ -8,7 +8,7 @@ class ChargementItem extends Model
 
     public function getWeightAttribute($weight) 
     {
-        return (float) $weight;
+        return $weight;
     }
 
     public function getCodeAttribute()
