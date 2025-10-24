@@ -61,14 +61,14 @@ class ChargementItem extends Resource
             BelongsTo::make('chargements'),
 
             BelongsTo::make('Storage'),
-    
-            BelongsTo::make('user'),
-            
-            BelongsTo::make('Sealed')->searchable(),
 
-            Text::make('Purchase Item Code', function() {
+            BelongsTo::make('user'),
+
+            BelongsTo::make('Sealed')->searchable()->nullable(),
+
+            Text::make('Sealed Code', function() {
                 return $this->sealed ? $this->sealed->code : '-';
-            })->onlyOnDetail(),
+            }),
 
             Number::make('Weight', 'weight')
                 ->sortable()
