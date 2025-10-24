@@ -162,7 +162,7 @@ const urlParams = new URLSearchParams(window.location.search);
 const period = urlParams.get('period') || 'today';
 const customStartDate = urlParams.get('start_date');
 const customEndDate = urlParams.get('end_date');
-const cooperativeId = {{ $cooperative->id }};
+const cooperativeId = '{{ $cooperative->id }}';
 
 // Load data on page load
 document.addEventListener('DOMContentLoaded', function() {
