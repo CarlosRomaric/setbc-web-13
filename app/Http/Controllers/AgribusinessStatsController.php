@@ -37,62 +37,66 @@ class AgribusinessStatsController extends Controller
         // Get search parameter
         $search = $request->input('search');
 
-        // Step 1: Pre-calculate purchase weights (aggregate before joining)
-        $purchaseWeights = DB::table('purchase_items as pi')
-            ->select(
-                'u.agribusiness_id',
-                DB::raw('COALESCE(SUM(pi.weight) / 1000, 0) as total_purchase_weight_kg')
-            )
-            ->join('purchases as p', 'pi.purchase_id', '=', 'p.id')
-            ->join('users as u', 'p.user_id', '=', 'u.id')
-            ->where('p.year_id', '=', $currentYear->id)
-            ->groupBy('u.agribusiness_id');
-
-        // Step 2: Pre-calculate chargement weights (aggregate before joining)
-        $chargementWeights = DB::table('chargement_items as ci')
-            ->select(
-                'u.agribusiness_id',
-                DB::raw('COALESCE(SUM(ci.weight) / 1000, 0) as total_chargement_weight_kg')
-            )
-            ->join('users as u', 'ci.user_id', '=', 'u.id')
-            ->join('chargements as c', 'ci.chargement_id', '=', 'c.id')
-            ->where('c.year_id', '=', $currentYear->id)
-            ->groupBy('u.agribusiness_id');
-
-        // Step 3: Build main query joining the pre-aggregated results
-        $query = DB::table('agribusinesses')
+        // Get all agribusinesses first
+        $agribusinessesQuery = DB::table('agribusinesses')
             ->select(
                 'agribusinesses.id',
                 'agribusinesses.name',
                 'agribusinesses.reference',
-                'delegations.delegation_name',
-                DB::raw('COALESCE(purchase_weights.total_purchase_weight_kg, 0) as total_purchase_weight_kg'),
-                DB::raw('COALESCE(chargement_weights.total_chargement_weight_kg, 0) as total_chargement_weight_kg')
+                'delegations.delegation_name'
             )
-            ->leftJoin('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
-            ->leftJoinSub($purchaseWeights, 'purchase_weights', function ($join) {
-                $join->on('agribusinesses.id', '=', 'purchase_weights.agribusiness_id');
-            })
-            ->leftJoinSub($chargementWeights, 'chargement_weights', function ($join) {
-                $join->on('agribusinesses.id', '=', 'chargement_weights.agribusiness_id');
-            });
+            ->leftJoin('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id');
 
-        // Apply search filter - use simple equality for exact match or LIKE for partial match
+        // Apply search filter
         if ($search) {
-            $query->where(function ($q) use ($search) {
-                // Try exact match first (more efficient for SQL Server)
-                $q->where('agribusinesses.reference', '=', $search)
-                  ->orWhere('agribusinesses.name', '=', $search)
-                  // Fall back to LIKE for partial matches
-                  ->orWhere('agribusinesses.reference', 'like', $search . '%')
+            $agribusinessesQuery->where(function ($q) use ($search) {
+                $q->where('agribusinesses.reference', 'like', '%' . $search . '%')
                   ->orWhere('agribusinesses.name', 'like', '%' . $search . '%');
             });
         }
 
-        $topAgribusinesses = $query
-            ->orderByDesc('total_purchase_weight_kg')
-            ->limit(50)
-            ->get();
+        $agribusinesses = $agribusinessesQuery->get();
+
+        // Get agribusiness IDs for filtering
+        $agribusinessIds = $agribusinesses->pluck('id')->toArray();
+
+        // If we have results, calculate weights
+        if (!empty($agribusinessIds)) {
+            // Calculate purchase weights per agribusiness
+            $purchaseWeights = DB::table('purchase_items')
+                ->select(
+                    'users.agribusiness_id',
+                    DB::raw('SUM(CAST(purchase_items.weight as DECIMAL(18,2))) / 1000.0 as total_weight')
+                )
+                ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->join('users', 'purchases.user_id', '=', 'users.id')
+                ->where('purchases.year_id', $currentYear->id)
+                ->whereIn('users.agribusiness_id', $agribusinessIds)
+                ->groupBy('users.agribusiness_id')
+                ->pluck('total_weight', 'agribusiness_id');
+
+            // Calculate chargement weights per agribusiness
+            $chargementWeights = DB::table('chargement_items')
+                ->select(
+                    'users.agribusiness_id',
+                    DB::raw('SUM(CAST(chargement_items.weight as DECIMAL(18,2))) / 1000.0 as total_weight')
+                )
+                ->join('chargements', 'chargement_items.chargement_id', '=', 'chargements.id')
+                ->join('users', 'chargement_items.user_id', '=', 'users.id')
+                ->where('chargements.year_id', $currentYear->id)
+                ->whereIn('users.agribusiness_id', $agribusinessIds)
+                ->groupBy('users.agribusiness_id')
+                ->pluck('total_weight', 'agribusiness_id');
+
+            // Merge the data
+            $topAgribusinesses = $agribusinesses->map(function ($agribusiness) use ($purchaseWeights, $chargementWeights) {
+                $agribusiness->total_purchase_weight_kg = $purchaseWeights->get($agribusiness->id, 0);
+                $agribusiness->total_chargement_weight_kg = $chargementWeights->get($agribusiness->id, 0);
+                return $agribusiness;
+            })->sortByDesc('total_purchase_weight_kg')->take(50)->values();
+        } else {
+            $topAgribusinesses = collect([]);
+        }
 
         // Get total chargement items created since the beginning of current year
         $yearStartDate = now()->startOfYear();
