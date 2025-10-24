@@ -19,6 +19,18 @@ class Agribusiness extends Model
                     ->where('users.type', 'DELEGUE');
     }
 
+    public function chargements()
+    {
+        return $this->hasManyThrough(
+            Chargement::class,
+            User::class,
+            'agribusiness_id', // Foreign key on users table
+            'user_id',          // Foreign key on chargements table
+            'id',               // Local key on agribusinesses table
+            'id'                // Local key on users table
+        );
+    }
+
     public static function agribusinessBuyQuery($agribusinessId)
     {
         // Determine the year

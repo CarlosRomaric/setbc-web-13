@@ -103,6 +103,8 @@ class Agribusiness extends Resource
 
             HasMany::make('Delegue Purchases', 'deleguePurchases', Purchase::class),
 
+            HasMany::make('Chargements', 'chargements', Chargement::class),
+
             HasMany::make('Monitoring Activities', 'monitoringActivities', MonitoringActivity::class),
 
             // Link to dedicated monitoring page (DEVELOPER role only)
