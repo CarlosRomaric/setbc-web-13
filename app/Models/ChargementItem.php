@@ -43,18 +43,6 @@ class ChargementItem extends Model
         return $this->belongsTo(Sealed::class);
     }
 
-    public function purchaseItem()
-    {
-        return $this->hasOneThrough(
-            PurchaseItem::class,
-            Sealed::class,
-            'id',          // Foreign key on Sealed table
-            'code',        // Foreign key on PurchaseItem table
-            'sealed_id',   // Local key on ChargementItem table
-            'code'         // Local key on Sealed table
-        );
-    }
-
     public static function getTotalWeightChargedByStore($store_id,$speculation_id)
     {
         return self::where('storage_id',$store_id)->whereHas('chargements',function($query) use ($speculation_id){
