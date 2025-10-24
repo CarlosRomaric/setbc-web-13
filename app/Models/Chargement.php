@@ -5,9 +5,6 @@ namespace App\Models;
 
 class Chargement extends Model
 {
-    protected $casts = [
-        'chargement_items_count' => 'integer',
-    ];
 
     public function storages()
     {
