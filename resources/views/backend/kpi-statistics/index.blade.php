@@ -910,8 +910,12 @@ function displayTopCooperatives(cooperatives) {
         // Find original index for farmers modal
         const originalIndex = cooperatives.findIndex(c => c.cooperative_name === coop.cooperative_name);
 
+        // Handle cooperative_id safely
+        const coopId = coop.cooperative_id || 'null';
+        const clickHandler = coop.cooperative_id ? `onclick="openCooperativeDetails(${coopId})"` : '';
+
         return `
-        <tr class="hover:bg-gray-50 cursor-pointer" onclick="openCooperativeDetails(${coop.cooperative_id})">
+        <tr class="hover:bg-gray-50 ${coop.cooperative_id ? 'cursor-pointer' : ''}" ${clickHandler}>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${displayIndex + 1}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${coop.cooperative_name}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${coop.delegation_regional}</td>
