@@ -149,7 +149,7 @@ class FarmerController extends Controller
 
     //     return response()->json([
     //         'status' => 'queued',
-    //         'message' => 'Synchronisation en arrière-plan. Les données seront traitées très bientôt.'
+    //         'message' => 'Synchronisation en arri�re-plan. Les donn�es seront trait�es tr�s bient�t.'
     //     ]);
     // }
 
@@ -264,7 +264,7 @@ class FarmerController extends Controller
                     try {
                         $redisKey = "Farmer:sync:{$farmerData['identifier']}";
                         \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
-                        Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
+                        Log::warning("Num�ro en double d�tect� pour le producteur: " . $farmerData['identifier']);
                         Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
                     } catch (\Exception $e) {
                         // Ignore Redis/logging errors
@@ -408,7 +408,7 @@ class FarmerController extends Controller
 
             $response = [
                 'status' => 'success',
-                'message' => 'Synchronisation terminée avec succès',
+                'message' => 'Synchronisation termin�e avec succ�s',
                 'data' => [
                     'created' => count($toInsert),
                     'updated' => count($toUpdate),
@@ -424,12 +424,12 @@ class FarmerController extends Controller
                 $response['status'] = 'partial_success';
                 $messages = [];
                 if (count($duplicateFarmers) > 0) {
-                    $messages[] = count($duplicateFarmers) . ' numéros en double';
+                    $messages[] = count($duplicateFarmers) . ' num�ros en double';
                 }
                 if (count($invalidFarmers) > 0) {
                     $messages[] = count($invalidFarmers) . ' enregistrements invalides';
                 }
-                $response['message'] = 'Synchronisation terminée avec ' . implode(' et ', $messages);
+                $response['message'] = 'Synchronisation termin�e avec ' . implode(' et ', $messages);
             }
 
             // Final JSON encoding safety check
@@ -498,15 +498,15 @@ class FarmerController extends Controller
                     array_filter([$farmer['phone'], $farmer['other_phone'] ?? null])
                 );
 
-                $content = "Bonjour {$farmer['firstname']}, votre enregistrement a été effectué avec succès. " .
-                    "Coopérative: {$user->agribusiness->name}\n" .
-                    "Délégué: {$user->firstname} {$user->lastname}\n" .
+                $content = "Bonjour {$farmer['firstname']}, votre enregistrement a �t� effectu� avec succ�s. " .
+                    "Coop�rative: {$user->agribusiness->name}\n" .
+                    "D�l�gu�: {$user->firstname} {$user->lastname}\n" .
                     "Matricule: {$farmer['identifier']}\n";
 
                 // Si vous voulez toujours envoyer les SMS via un job
                 SendSmsJob::dispatch($numbers, $content)->onQueue('sms');
 
-                // Ou si vous voulez envoyer directement (attention aux temps de réponse)
+                // Ou si vous voulez envoyer directement (attention aux temps de r�ponse)
                 // $this->sendSms($numbers, $content);
             } catch (\Exception $e) {
                 Log::error("SMS sending failed for {$farmer['phone']}: " . $e->getMessage());
@@ -572,3 +572,64 @@ class FarmerController extends Controller
         return array_unique(array_filter($existingNumbers));
     }
 }
+
+
+    /**
+     * Batch check if phone numbers exist in PUSH system
+     * Returns array of phone numbers that exist
+     */
+    protected function batchCheckCustomerExistsPush(array $phoneNumbers): array
+    {
+        if (empty($phoneNumbers)) {
+            return [];
+        }
+
+        // Clean phone numbers
+        $cleanNumbers = array_map(fn($n) => str_replace(" ", "", $n), $phoneNumbers);
+        $existingNumbers = [];
+
+        // Check in AgribusinessSign (both phone and phone_pca)
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('agribusiness_signs')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray(),
+            DB::table('agribusiness_signs')
+                ->whereIn('phone_pca', $cleanNumbers)
+                ->pluck('phone_pca')
+                ->toArray()
+        );
+
+        // Check in DelegueSave
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('delegue_saves')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Check in Agribusiness
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('agribusinesses')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Check in Users
+        $existingNumbers = array_merge(
+            $existingNumbers,
+            DB::table('users')
+                ->whereIn('phone', $cleanNumbers)
+                ->pluck('phone')
+                ->toArray()
+        );
+
+        // Return unique phone numbers that exist
+        return array_unique(array_filter($existingNumbers));
+    }
+}
+
