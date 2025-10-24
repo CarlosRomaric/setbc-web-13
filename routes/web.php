@@ -51,6 +51,7 @@
     use App\Http\Controllers\FarmerScoringDashboardController;
     use App\Http\Controllers\ExportActivitiesController;
     use App\Http\Controllers\CooperativeMonitoringController;
+    use App\Http\Controllers\AgribusinessStatsController;
 
     /*
 |--------------------------------------------------------------------------
@@ -441,4 +442,10 @@
                 Route::post('/monitoring-activities/export', [CooperativeMonitoringController::class, 'export'])->name('monitoring.export');
             });
         });
+    });
+
+    // Developer tools (outside /admin to avoid Nova conflicts)
+    Route::prefix('dev')->middleware(['auth', 'web'])->group(function () {
+        // Agribusiness statistics for developers
+        Route::get('/agribusiness-stats', [AgribusinessStatsController::class, 'index'])->name('agribusiness.stats');
     });
