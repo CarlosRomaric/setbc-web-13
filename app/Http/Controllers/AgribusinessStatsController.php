@@ -37,8 +37,18 @@ class AgribusinessStatsController extends Controller
         // Get search parameter
         $search = $request->input('search');
 
-        // Step 1: Pre-calculate chargement weights in a CTE-like approach using a separate query
-        // This avoids SQL Server's parameter binding limitation
+        // Step 1: Pre-calculate purchase weights (aggregate before joining)
+        $purchaseWeights = DB::table('purchase_items as pi')
+            ->select(
+                'u.agribusiness_id',
+                DB::raw('COALESCE(SUM(pi.weight) / 1000, 0) as total_purchase_weight_kg')
+            )
+            ->join('purchases as p', 'pi.purchase_id', '=', 'p.id')
+            ->join('users as u', 'p.user_id', '=', 'u.id')
+            ->where('p.year_id', '=', $currentYear->id)
+            ->groupBy('u.agribusiness_id');
+
+        // Step 2: Pre-calculate chargement weights (aggregate before joining)
         $chargementWeights = DB::table('chargement_items as ci')
             ->select(
                 'u.agribusiness_id',
@@ -46,29 +56,26 @@ class AgribusinessStatsController extends Controller
             )
             ->join('users as u', 'ci.user_id', '=', 'u.id')
             ->join('chargements as c', 'ci.chargement_id', '=', 'c.id')
-            ->whereRaw('c.year_id = ?', [$currentYear->id])
+            ->where('c.year_id', '=', $currentYear->id)
             ->groupBy('u.agribusiness_id');
 
-        // Step 2: Build main query with optimized joins
+        // Step 3: Build main query joining the pre-aggregated results
         $query = DB::table('agribusinesses')
             ->select(
                 'agribusinesses.id',
                 'agribusinesses.name',
                 'agribusinesses.reference',
                 'delegations.delegation_name',
-                DB::raw('COALESCE(SUM(DISTINCT purchase_items.weight) / 1000, 0) as total_purchase_weight_kg'),
+                DB::raw('COALESCE(purchase_weights.total_purchase_weight_kg, 0) as total_purchase_weight_kg'),
                 DB::raw('COALESCE(chargement_weights.total_chargement_weight_kg, 0) as total_chargement_weight_kg')
             )
             ->leftJoin('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+            ->leftJoinSub($purchaseWeights, 'purchase_weights', function ($join) {
+                $join->on('agribusinesses.id', '=', 'purchase_weights.agribusiness_id');
+            })
             ->leftJoinSub($chargementWeights, 'chargement_weights', function ($join) {
                 $join->on('agribusinesses.id', '=', 'chargement_weights.agribusiness_id');
-            })
-            ->leftJoin('users', 'users.agribusiness_id', '=', 'agribusinesses.id')
-            ->leftJoin('purchases', function ($join) use ($currentYear) {
-                $join->on('purchases.user_id', '=', 'users.id')
-                     ->where('purchases.year_id', '=', $currentYear->id);
-            })
-            ->leftJoin('purchase_items', 'purchase_items.purchase_id', '=', 'purchases.id');
+            });
 
         // Apply search filter - use simple equality for exact match or LIKE for partial match
         if ($search) {
@@ -83,13 +90,6 @@ class AgribusinessStatsController extends Controller
         }
 
         $topAgribusinesses = $query
-            ->groupBy(
-                'agribusinesses.id',
-                'agribusinesses.name',
-                'agribusinesses.reference',
-                'delegations.delegation_name',
-                'chargement_weights.total_chargement_weight_kg'
-            )
             ->orderByDesc('total_purchase_weight_kg')
             ->limit(50)
             ->get();
