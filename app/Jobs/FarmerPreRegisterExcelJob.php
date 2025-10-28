@@ -16,7 +16,6 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use App\Http\Livewire\ExportExcel\ExportExcel;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
-
 class FarmerPreRegisterExcelJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
@@ -24,17 +23,23 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
     public $email, $userId;
     public $year;
     public $filename;
+    public $queryFarmerPreRegister;
+    public $startDate;
+    public $endDate;
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryFarmerPreRegister, $email, $filename, $startDate = null, $endDate = null)
     {
+        $this->queryFarmerPreRegister = $queryFarmerPreRegister;
         $this->email = $email;
-        $this->userId = $userId;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
+        $this->userId = $queryFarmerPreRegister['userId'] ?? null;
     }
 
     /**
@@ -44,11 +49,24 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
      */
     public function handle()
     {
-        $queryFarmer = $this->query()->get();
+        $data = [];
+        
+        $farmerQuery = $this->query();
+        
+        // Filtre par date si les dates sont spécifiées
+        if ($this->startDate) {
+            $farmerQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
+        }
+        
+        if ($this->endDate) {
+            $farmerQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
+        }
 
-        foreach ($queryFarmer as $row) {
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $farmerQuery->with(['agribusiness', 'agribusiness.delegation'])->lazy(500)->each(function ($row) use (&$data) {
             $lastSync = FarmerSync::where('farmer_id', $row->id)->latest()->first();
             $user = User::find($this->userId);
+            
             if (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
                 $data[] = [
                     'Matricule' =>   $row->identifier,
@@ -84,7 +102,7 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
                     'Coopérative' => $row->agribusiness->name ?? 'N/A',
                 ];
             }
-        }
+        });
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 

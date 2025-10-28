@@ -232,7 +232,7 @@ class FarmerController extends Controller
                 }
             }
             // $existingInPush = $this->batchCheckCustomerExistsPush($allPhonesToCheck);
-            $existingInPush = []; // Temporarily disable PUSH check for performance 
+            $existingInPush = []; // Temporarily disable PUSH check for performance
 
             foreach ($farmers as $farmerData) {
                 // Sanitize UTF-8 encoding for all string fields
@@ -303,7 +303,7 @@ class FarmerController extends Controller
                     } catch (\Exception $e) {
                         // Ignore Redis errors
                     }
-                    
+
                     $updateData = [
                         'id' => $existingFarmer->id,
                         'numPieceIdentite' => $farmerData['numPieceIdentite'] ?? null,
@@ -320,7 +320,7 @@ class FarmerController extends Controller
                         'kyc' => "-2",
                         'updated_at' => now(),
                     ];
-                    
+
                     $toUpdate[] = $updateData;
 
                     $syncRecords[] = [
@@ -349,7 +349,7 @@ class FarmerController extends Controller
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
-                    
+
                     $toInsert[] = $farmer;
                     $newFarmers[] = $farmer;
 

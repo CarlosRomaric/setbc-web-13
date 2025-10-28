@@ -10,12 +10,24 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class DelegationExcel extends ModalComponent
 {
     use LivewireAlert;
+    public $queryDelegation;
     public $email;
+    public $startDate;
+    public $endDate;
+    public $emailError;
+    public $dateError;
+
+    public function mount()
+    {
+        $this->email = auth()->user()->email;
+    }
 
     public function rules()
     {
         $rules = [
             'email' => 'required|email',
+            'startDate' => 'nullable|date',
+            'endDate' => 'nullable|date',
         ];
 
         return $rules;
@@ -24,11 +36,30 @@ class DelegationExcel extends ModalComponent
     public function exportSelected()
     {
         $this->validate();
-      
-        ExportDelegationDataJob::dispatch($this->email, 'document-liste-des-delegations-'.date('d-m-Y-H-m'));
+        
+        // Validation des dates
+        if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
+            $this->dateError = "La date de début ne peut pas être postérieure à la date de fin.";
+            return;
+        }
+        
+        if ($this->startDate && !$this->endDate) {
+            $this->dateError = "Veuillez spécifier la date de fin.";
+            return;
+        }
+        
+        if (!$this->startDate && $this->endDate) {
+            $this->dateError = "Veuillez spécifier la date de début.";
+            return;
+        }
+
+        // Mise à jour des dates dans le queryDelegation
+        $this->queryDelegation['start_date'] = $this->startDate;
+        $this->queryDelegation['end_date'] = $this->endDate;
+
+        ExportDelegationDataJob::dispatch($this->queryDelegation, $this->email, 'document-liste-des-delegations-'.date('d-m-Y-H-m'), $this->startDate, $this->endDate);
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
-       
     }
 
     public function render()

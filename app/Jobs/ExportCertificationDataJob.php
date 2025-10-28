@@ -20,16 +20,20 @@ class ExportCertificationDataJob implements ShouldQueue
     public $queryCertification;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryCertification, $email, $filename)
+    public function __construct($queryCertification, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryCertification = $queryCertification;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
 
@@ -41,26 +45,56 @@ class ExportCertificationDataJob implements ShouldQueue
     public function handle()
     {
         $data = [];
-       
-        
-        $certificationIds = collect($this->queryCertification)->pluck('id');
-        $certifications = Certification::whereIn('id',$certificationIds)->get();
 
-        if($certifications->count() > 0){
-            foreach ($certifications as $row) {
-                $data[]=[
-                    'Nom'=>$row->name,
-                    'Code'=>$row->code,
-                    'Spéculation'=>$row->speculation ? $row->speculation->speculation_name : "",
-                ];
-            }
-        }else{
-                $data[]=[
-                    'Nom'=>'',
-                    'Code'=>'',
-                    'Spéculation'=>'',
-                ];
+        // Récupérer les paramètres de la requête
+        $certificationIds = $this->queryCertification['ids'] ?? [];
+        $search = $this->queryCertification['search'] ?? null;
+        $startDate = $this->startDate ?? $this->queryCertification['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryCertification['end_date'] ?? null;
+
+        // Construire la requête
+        $query = Certification::query()
+            ->with('speculation')
+            ->orderByDesc('name');
+        
+        if (!empty($certificationIds)) {
+            $query->whereIn('id', $certificationIds);
         }
+        
+        if ($search) {
+            $query->where('name', 'like', '%' . $search . '%')
+                ->orWhere('code', 'like', '%' . $search . '%')
+                ->orWhereHas('speculation', function ($q) use ($search) {
+                    $q->where('speculation_name', 'like', '%' . $search . '%');
+                });
+        }
+
+        // Filtrer par date si les dates sont spécifiées
+        if ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        }
+        
+        if ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $query->lazy(500)->each(function ($row) use (&$data) {
+            $data[] = [
+                'Nom' => $row->name,
+                'Code' => $row->code,
+                'Spéculation' => $row->speculation ? $row->speculation->speculation_name : "",
+            ];
+        });
+
+        if (empty($data)) {
+            $data[] = [
+                'Nom' => '',
+                'Code' => '',
+                'Spéculation' => '',
+            ];
+        }
+        
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {

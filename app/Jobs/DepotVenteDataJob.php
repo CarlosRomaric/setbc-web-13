@@ -22,6 +22,8 @@ class DepotVenteDataJob implements ShouldQueue
     public $queryDepotVente;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
 
 
     /**
@@ -29,11 +31,13 @@ class DepotVenteDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($queryDepotVente, $email, $filename)
+    public function __construct($queryDepotVente, $email, $filename, $startDate = null, $endDate = null)
     {
       $this->queryDepotVente = $queryDepotVente;
       $this->email = $email;
       $this->filename = $filename;
+      $this->startDate = $startDate;
+      $this->endDate = $endDate;
     }
 
     /**
@@ -46,36 +50,67 @@ class DepotVenteDataJob implements ShouldQueue
         $data = [];
         $statusPaiement ='';
 
-        $depotVenteIds =  collect($this->queryDepotVente)->pluck('id');
-        $depotVente = DepotVente::whereIn('id', $depotVenteIds)->get();
+        // Récupérer les paramètres de la requête
+        $depotVenteIds = $this->queryDepotVente['ids'] ?? [];
+        $search = $this->queryDepotVente['search'] ?? null;
+        $startDate = $this->startDate ?? $this->queryDepotVente['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryDepotVente['end_date'] ?? null;
 
-        if($depotVente->count()>0)
-        {
+        // Construire la requête
+        $query = DepotVente::query()
+            ->with('farmer', 'purchase')
+            ->orderByDesc('created_at');
 
-            foreach ($depotVente as $row) {
-                if($row->status =="1"){
-                    $statusPaiement = "Paiement effectué";
-                }else{
-                    $statusPaiement = "Paiement non effectué";
-                }
+        if (!empty($depotVenteIds)) {
+            $query->whereIn('id', $depotVenteIds);
+        }
 
-                $data[] = [
-                    'Réference'=>$row->purchase->reference,
-                    'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
-                    'Numéro de téléphone' => $row->farmer->phone,
-                    'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0)).'  FCFA',
-                    'Statut de paiement'=>$statusPaiement,
-                    'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->weight;
-                    }, 0),
-                    'Date d\'échéance' => date("d-m-Y", strtotime($row->due_date)),
-                   
-                ];
+        if ($search) {
+            $query->whereHas('farmer', function ($query) use ($search) {
+                $query->where('lastname', 'like', '%' . $search . '%');
+                $query->orWhere('firstname', 'like', '%' . $search . '%');
+                $query->orWhere('phone', 'like', '%' . $search . '%');
+                $query->orWhere('civility', 'like', '%' . $search . '%');
+            });
+            $query->orWhereHas('purchase', function ($query) use ($search) {
+                $query->where('reference', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Filtrer par date si les dates sont spécifiées
+        if ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        }
+
+        if ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $query->lazy(500)->each(function ($row) use (&$data, &$statusPaiement) {
+            if($row->status =="1"){
+                $statusPaiement = "Paiement effectué";
+            }else{
+                $statusPaiement = "Paiement non effectué";
             }
 
-        }else{
+            $data[] = [
+                'Réference'=>$row->purchase->reference,
+                'producteur' => $row->farmer->civility." ".$row->farmer->lastname." ".$row->farmer->firstname,  // Remplacez cette ligne par la logique appropriée pour obtenir le nom complet du fermier
+                'Numéro de téléphone' => $row->farmer->phone,
+                'Montant' => format_amount($row->purchase->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0)).'  FCFA',
+                'Statut de paiement'=>$statusPaiement,
+                'Quantité achetée (Kg)' => $row->purchase->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->weight;
+                }, 0),
+                'Date d\'échéance' => date("d-m-Y", strtotime($row->due_date)),
+               
+            ];
+        });
+
+        if (empty($data)) {
             $data[] = [
                 'Réference'=>'',
                 'producteur' => '',

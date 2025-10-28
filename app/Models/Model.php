@@ -4,11 +4,14 @@ namespace App\Models;
 
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model as Eloquent;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 
 abstract class Model extends Eloquent
 {
+    use HasFactory;
+
     /**
      * @var string
      */

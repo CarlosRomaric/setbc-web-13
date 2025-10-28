@@ -34,10 +34,12 @@ class FarmerPreRegisterTable extends DataTableComponent
 
     public function exportSelected()
     {
+        $queryFarmerPreRegister = [
+            'userId' => auth()->user()->id,
+            'user_type' => auth()->user()->type,
+        ];
 
-        $userId = auth()->user()->id;
-
-        $this->emit('openModal', 'farmer-pre-register.farmer-pre-register-excel', ['userId' => $userId]);
+        $this->emit('openModal', 'farmer-pre-register.farmer-pre-register-excel', ['queryFarmerPreRegister' => $queryFarmerPreRegister]);
     }
 
     public function filters(): array

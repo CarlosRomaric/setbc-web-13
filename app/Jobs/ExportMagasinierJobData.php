@@ -24,16 +24,21 @@ class ExportMagasinierJobData implements ShouldQueue
     public $filename;
     public $userId;
     public $queryMagasinier;
+    public $startDate;
+    public $endDate;
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryMagasinier, $email, $filename, $startDate = null, $endDate = null)
     {
       $this->email = $email;
       $this->filename = $filename;
-      $this->userId = $userId;
+      $this->userId = $queryMagasinier['userId'] ?? null;
+      $this->queryMagasinier = $queryMagasinier;
+      $this->startDate = $startDate;
+      $this->endDate = $endDate;
     }
 
     /**
@@ -43,66 +48,94 @@ class ExportMagasinierJobData implements ShouldQueue
      */
     public function handle()
     {
-        Log::info($this->userId);
-        $user = User::where('id',$this->userId)->first();
-        $this->queryMagasinier = $this->query()->get();
-        $magasinierIds =  collect($this->queryMagasinier)->pluck('id');
-        $magasinier = User::whereIn('id', $magasinierIds)->get();
+        $data = [];
 
-        if($magasinier->count()>0){
-            $data = [];
-       
+        // Récupérer les paramètres de la requête
+        $magasinierIds = $this->queryMagasinier['ids'] ?? [];
+        $search = $this->queryMagasinier['search'] ?? null;
+        $startDate = $this->startDate ?? $this->queryMagasinier['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryMagasinier['end_date'] ?? null;
+        $userId = $this->queryMagasinier['userId'] ?? $this->userId;
 
-            foreach ($magasinier as  $row) {
-                $numeroTelephone =  $row->phone; // Numéro de téléphone sans formatage
+        $user = User::where('id', $userId)->first();
 
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupes = str_split($numeroTelephone, 2);
-                
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = implode(' ', $groupes);
-                $nomPrenoms = $row->lastname.' '.$row->firstname;
+        // Construire la requête
+        $query = $this->buildQuery($user);
 
-                if($row->type=="ACHETEUR" || $row->type=="COOPERATIVE-SUPERVISEUR" || $row->type=="DELEGUE" || $row->type == "PISTEUR"){
+        if (!empty($magasinierIds)) {
+            $query->whereIn('id', $magasinierIds);
+        }
 
-                    if($row->type=="ACHETEUR"){
-                        $nomPrenoms += ' '.$numeroTelephoneFormate.' '.$row->buyer ? ($row->buyer->name ?: "{$row->buyer->lastname} {$row->buyer->firstname}") : "";
-                    }
+        if ($search) {
+            $query->where(function ($subQuery) use ($search) {
+                $subQuery->where('reference', 'like', '%' . $search . '%')
+                    ->orWhere('lastname', 'like', '%' . $search . '%')
+                    ->orWhere('firstname', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%')
+                    ->orWhere('phone', 'like', '%' . $search . '%')
+                    ->orWhere('username', 'like', '%' . $search . '%');
+            });
+        }
 
-                    if($row->type == "COOPERATIVE" || $row->type=="COOPERATIVE-SUPERVISEUR"){
-                        $nomPrenoms +=' '.$numeroTelephoneFormate;
-                    }
+        // Filtrer par date si les dates sont spécifiées
+        if ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        }
 
-                    if($row->type == "PISTEUR"){
-                        $nomPrenoms += ' '.$row->buyer->type;
-                        $nomPrenoms +=' '.$row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname;
-                    }
+        if ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
 
-                
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $query->lazy(500)->each(function ($row) use (&$data, $user) {
+            $numeroTelephone = $row->phone; // Numéro de téléphone sans formatage
+
+            // Diviser la chaîne de caractères en groupes de deux chiffres
+            $groupes = str_split($numeroTelephone, 2);
+            
+            // Joindre les groupes avec des espaces
+            $numeroTelephoneFormate = implode(' ', $groupes);
+            $nomPrenoms = $row->lastname.' '.$row->firstname;
+
+            if($row->type=="ACHETEUR" || $row->type=="COOPERATIVE-SUPERVISEUR" || $row->type=="DELEGUE" || $row->type == "PISTEUR"){
+
+                if($row->type=="ACHETEUR"){
+                    $nomPrenoms += ' '.$numeroTelephoneFormate.' '.$row->buyer ? ($row->buyer->name ?: "{$row->buyer->lastname} {$row->buyer->firstname}") : "";
                 }
 
-                if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER"){
-
-                    $data[]=[
-                        'Matricule'=>$row->reference,
-                        'Nom et prénoms'=>$nomPrenoms,
-                        'Coopérative'=>$row->agribusiness->sigle,
-                        'Contact'=>$row->phone
-                    ];
-
-                }else{
-
-                    $data[]=[
-                        'Matricule'=>$row->reference,
-                        'Nom et prénoms'=>$nomPrenoms,
-                        'Contact'=>$row->phone
-                    ];
-
+                if($row->type == "COOPERATIVE" || $row->type=="COOPERATIVE-SUPERVISEUR"){
+                    $nomPrenoms +=' '.$numeroTelephoneFormate;
                 }
 
-           
+                if($row->type == "PISTEUR"){
+                    $nomPrenoms += ' '.$row->buyer->type;
+                    $nomPrenoms +=' '.$row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname;
+                }
+
+            
             }
-        }else{
+
+            if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER"){
+
+                $data[]=[
+                    'Matricule'=>$row->reference,
+                    'Nom et prénoms'=>$nomPrenoms,
+                    'Coopérative'=>$row->agribusiness->sigle,
+                    'Contact'=>$row->phone
+                ];
+
+            }else{
+
+                $data[]=[
+                    'Matricule'=>$row->reference,
+                    'Nom et prénoms'=>$nomPrenoms,
+                    'Contact'=>$row->phone
+                ];
+
+            }
+        });
+
+        if (empty($data)) {
             if($user->type=="CONSEIL" || $user->type=="DELEGATION" || $user->type=="DEVELOPER"){
 
                 $data[]=[
@@ -122,6 +155,7 @@ class ExportMagasinierJobData implements ShouldQueue
 
             }
         }
+
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {
@@ -134,30 +168,28 @@ class ExportMagasinierJobData implements ShouldQueue
         });
     }
 
-    public function query(): Builder
+    protected function buildQuery($user): Builder
     {
-       
-    	$user = User::where('id',$this->userId)->first();
         Log::info($user->type);
-    	if($user->type=="DELEGATION"){
+        if($user->type=="DELEGATION"){
         
-    		return User::query()
+            return User::query()
                 ->orderByDesc('created_at')
-	            ->where('type', '=', 'MAGASINIER')
-            	->with('agribusiness')
-           		->whereHas('agribusiness', function ($query) use ($user) {
-                	$query->where('delegation_id', '=', $user->delegation_id);
-            	});
+                ->where('type', '=', 'MAGASINIER')
+                ->with('agribusiness')
+                ->whereHas('agribusiness', function ($query) use ($user) {
+                $query->where('delegation_id', '=', $user->delegation_id);
+            });
         
         }
 
 
         if($user->type=="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG"){
         
-    		return User::query()
+            return User::query()
                 ->orderByDesc('created_at')
-	            ->where('type', '=', 'MAGASINIER')
-            	->where('agribusiness_id','=',$user->agribusiness_id);
+                ->where('type', '=', 'MAGASINIER')
+                ->where('agribusiness_id','=',$user->agribusiness_id);
         
         }
             if($user->type=="CONSEIL" || $user->type=="AUTRES"){
@@ -171,5 +203,12 @@ class ExportMagasinierJobData implements ShouldQueue
        
     
         
+    }
+    
+    public function query(): Builder
+    {
+        $userId = $this->queryMagasinier['userId'] ?? $this->userId;
+        $user = User::where('id',$userId)->first();
+        return $this->buildQuery($user);
     }
 }

@@ -19,6 +19,9 @@ class RechargementExportExcel extends ModalComponent
 
     public $selectedStatus;
     public $email, $queryRechargement;
+    public $startDate, $endDate;
+    public $emailError = '';
+    public $dateError = '';
 
     public function __construct()
     {
@@ -30,6 +33,8 @@ class RechargementExportExcel extends ModalComponent
     {
         $rules = [
           'email' => 'required|email',
+          'startDate' => 'nullable|date',
+          'endDate' => 'nullable|date',
         ];
 
         return $rules;
@@ -42,20 +47,25 @@ class RechargementExportExcel extends ModalComponent
 
 
 
-    public function mount()
-    {
-       
-    }
+
 
     public function exportSelected()
     {
         $this->validate();
 
-        ExportRechargementDataJob::dispatch($this->queryRechargement, $this->email, 'document-historique-rechargements-'.date('d-m-Y-H-m'));
+        $this->emailError = '';
+        $this->dateError = '';
+
+        if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
+            $this->dateError = 'La date de début doit être inférieure ou égale à la date de fin';
+            return;
+        }
+
+        ExportRechargementDataJob::dispatch($this->queryRechargement, $this->email, 'document-historique-rechargements-'.date('d-m-Y-H-m'), $this->startDate, $this->endDate);
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
     }
-    
+
     public function render()
     {
         return view('livewire.rechargement.rechargement-export-excel');

@@ -19,20 +19,24 @@ class ExportDelegueSaveJobData implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $userId;
+    public $queryDelegueSave;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryDelegueSave, $email, $filename, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryDelegueSave = $queryDelegueSave;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -42,38 +46,81 @@ class ExportDelegueSaveJobData implements ShouldQueue
      */
     public function handle()
     {
-        $queryDelegueSave = $this->query()->get();
-        $delegueSaveIds = collect($queryDelegueSave)->pluck('id');
+        $data = [];
 
-        $delegueSave = DelegueSave::whereIn('id',$delegueSaveIds)->get();
+        // Récupérer les paramètres de la requête
+        $delegueSaveIds = $this->queryDelegueSave['ids'] ?? [];
+        $search = $this->queryDelegueSave['search'] ?? null;
+        $startDate = $this->startDate ?? $this->queryDelegueSave['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryDelegueSave['end_date'] ?? null;
+        $userId = $this->queryDelegueSave['userId'] ?? null;
 
-        if($delegueSave->count()>0){
-            foreach ($delegueSave as $row) {
-                if($row->status==0):
-                    $status = 'En attente de validation CCC';
-                elseif($row->status==1):
-                    $status = User::where('username_panelys', '=', $row->username)->count()==1 ? "Délégué créé" : "Validation PUSH en attente";
-                elseif($row->status==3):
-                    $satus = 'Création de compte refusé';
-                endif;
-                $data[]=[
-                    'Matricule'=>''.$row->reference.'',
-                    'Nom et Prénoms'=>$row->lastname.' '.$row->firstname,
-                    'Contact'=>$row->phone,
-                    'Statut'=>$status,
-                    'Date de creation'=>date('d/m/Y', strtotime($row->created_at)),
-                    'Heure de creation'=>date('H:i:s', strtotime($row->created_at)),
-                ];
-            }
-        }else{
-            $data[]= [
-                'Matricule'=>'',
-                    'Nom et Prénoms'=>'',
-                    'Contact'=>'',
-                    'statut'=>'',
-                    'Date de creation'=>'',
-                    'Heure de creation'=>'',
-              ];
+        // Récupérer l'utilisateur pour les filtres
+        $user = User::find($userId);
+
+        // Construire la requête
+        $query = DelegueSave::query()
+            ->orderByDesc('created_at')
+            ->where('status', '<>', 2);
+
+        if (!empty($delegueSaveIds)) {
+            $query->whereIn('id', $delegueSaveIds);
+        }
+
+        if ($search) {
+            $query->where(function ($subquery) use ($search) {
+                $subquery->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
+                    ->where('reference', 'like', '%' . $search . '%')
+                    ->orWhere('lastname', 'like', '%' . $search . '%')
+                    ->orWhere('firstname', 'like', '%' . $search . '%')
+                    ->orWhere('email', 'like', '%' . $search . '%')
+                    ->orWhere('phone', 'like', '%' . $search . '%')
+                    ->orWhere('created_at', 'like', '%' . $search . '%');
+            });
+        }
+
+        // Filtrer par date si les dates sont spécifiées
+        if ($startDate) {
+            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+        }
+
+        if ($endDate) {
+            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        // Filtrer selon le type d'utilisateur
+        if ($user && ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR")) {
+            $query->where('agribusiness_id', '=', $user->agribusiness_id);
+        }
+
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $query->lazy(500)->each(function ($row) use (&$data) {
+            if ($row->status == 0):
+                $status = 'En attente de validation CCC';
+            elseif ($row->status == 1):
+                $status = User::where('username_panelys', '=', $row->username)->count() == 1 ? "Délégué créé" : "Validation PUSH en attente";
+            elseif ($row->status == 3):
+                $status = 'Création de compte refusé';
+            endif;
+            $data[] = [
+                'Matricule' => '' . $row->reference . '',
+                'Nom et Prénoms' => $row->lastname . ' ' . $row->firstname,
+                'Contact' => $row->phone,
+                'Statut' => $status,
+                'Date de creation' => date('d/m/Y', strtotime($row->created_at)),
+                'Heure de creation' => date('H:i:s', strtotime($row->created_at)),
+            ];
+        });
+
+        if (empty($data)) {
+            $data[] = [
+                'Matricule' => '',
+                'Nom et Prénoms' => '',
+                'Contact' => '',
+                'Statut' => '',
+                'Date de creation' => '',
+                'Heure de creation' => '',
+            ];
         }
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);

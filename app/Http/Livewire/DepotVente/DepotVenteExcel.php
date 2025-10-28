@@ -22,11 +22,22 @@ class DepotVenteExcel extends ModalComponent
 {
     use LivewireAlert;
     public $email, $queryDepotVente;
+    public $startDate;
+    public $endDate;
+    public $emailError;
+    public $dateError;
+
+    public function mount()
+    {
+        $this->email = auth()->user()->email;
+    }
 
     public function rules()
     {
         $rules = [
             'email' => 'required|email',
+            'startDate' => 'nullable|date',
+            'endDate' => 'nullable|date',
         ];
 
 
@@ -36,11 +47,30 @@ class DepotVenteExcel extends ModalComponent
     public function exportSelected()
     {
         $this->validate();
+        
+        // Validation des dates
+        if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
+            $this->dateError = "La date de début ne peut pas être postérieure à la date de fin.";
+            return;
+        }
+        
+        if ($this->startDate && !$this->endDate) {
+            $this->dateError = "Veuillez spécifier la date de fin.";
+            return;
+        }
+        
+        if (!$this->startDate && $this->endDate) {
+            $this->dateError = "Veuillez spécifier la date de début.";
+            return;
+        }
 
-         DepotVenteDataJob::dispatch($this->queryDepotVente, $this->email, 'document-depot-vente-'.date('d-m-Y-H-m'));
+        // Mise à jour des dates dans le queryDepotVente
+        $this->queryDepotVente['start_date'] = $this->startDate;
+        $this->queryDepotVente['end_date'] = $this->endDate;
+
+         DepotVenteDataJob::dispatch($this->queryDepotVente, $this->email, 'document-depot-vente-'.date('d-m-Y-H-m'), $this->startDate, $this->endDate);
          $this->closeModal();
          $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
-        
     }
 
 

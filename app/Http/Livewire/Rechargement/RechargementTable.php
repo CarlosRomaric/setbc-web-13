@@ -82,8 +82,7 @@ class RechargementTable extends DataTableComponent
 
     public function exportSelected()
     {
-
-        $queryRechargement = $this->query()->get();
+        $queryRechargement = $this->getRowsQuery()->get();
         $this->emit('openModal', 'rechargement.rechargement-export-excel', ['queryRechargement' => $queryRechargement]);
     }
 

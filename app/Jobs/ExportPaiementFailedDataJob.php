@@ -24,17 +24,22 @@ class ExportPaiementFailedDataJob implements ShouldQueue
     public $userId;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryPaiementFailed, $email, $filename, $startDate = null, $endDate = null)
     {
-      $this->userId = $userId;
-      $this->email = $email;
-      $this->filename = $filename;
+        $this->queryPaiementFailed = $queryPaiementFailed;
+        $this->email = $email;
+        $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
+        $this->userId = $queryPaiementFailed['userId'] ?? null;
     }
 
     /**
@@ -44,59 +49,66 @@ class ExportPaiementFailedDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $this->queryPaiementFailed = $this->query()->get();
-        $paiementFailedIds =  collect($this->queryPaiementFailed)->pluck('id');
-        $paiementFailed = PaiementFailed::whereIn('id', $paiementFailedIds)->get();
+        $data = [];
+        
+        $paiementFailedQuery = $this->query();
+        
+        // Filtre par date si les dates sont spécifiées
+        if ($this->startDate) {
+            $paiementFailedQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
+        }
+        
+        if ($this->endDate) {
+            $paiementFailedQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
+        }
 
-        Log::info('Job started', ['data' => $paiementFailed]);
-        
-        if($paiementFailed->count()>0)
-        {
-            foreach ($paiementFailed as $row) {
-                if (isset($row->sender)) {
-                    $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
-                    
-                    // Extraire les 3 premiers chiffres
-                    $firstThreeDigits = substr($numeroTelephone, 0, 3);
-        
-                    // Extraire les chiffres restants
-                    $remainingDigits = substr($numeroTelephone, 3);
-        
-                    // Diviser la chaîne de caractères en groupes de trois chiffres
-                    $groupes = str_split($remainingDigits, 2);
-                    // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-                }else {
-                    $numeroTelephone =  $row->phone;
-                    // Diviser la chaîne de caractères en groupes de deux chiffres
-                    $groupes = str_split($numeroTelephone, 2);
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $paiementFailedQuery->with(['user'])->lazy(500)->each(function ($row) use (&$data) {
+            if (isset($row->sender)) {
+                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
                 
-                    // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-                }
-                
-                if($row->status == 'IMPAYE'){
-                    $status = 'EN COURS';
-                }else{
-                    $status = 'PAYE';
-                }
+                // Extraire les 3 premiers chiffres
+                $firstThreeDigits = substr($numeroTelephone, 0, 3);
 
-                $data[] = [
-                    //'Date' => date_format_fr($row->created_at),  
-                    'Date' => date('d-m-Y', strtotime($row->created_at)),
-                    'Heure' => date('H:i:s', strtotime($row->created_at)),
-                    'Reference' => $row->reference,
-                    'Mode de paiement' => $row->type.' '.$status,
-                    'Numéro du délégué' => $numeroTelephoneFormate,
-                    'Numéro du producteur'=>$numeroTelephoneFormate,
-                    'Montant (XOF)'=>format_amount($row->amount),
-                    'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-                    // Ajoutez d'autres colonnes ici si nécessaire
-                ];
+                // Extraire les chiffres restants
+                $remainingDigits = substr($numeroTelephone, 3);
+
+                // Diviser la chaîne de caractères en groupes de trois chiffres
+                $groupes = str_split($remainingDigits, 2);
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+            } else {
+                $numeroTelephone =  $row->phone;
+                // Diviser la chaîne de caractères en groupes de deux chiffres
+                $groupes = str_split($numeroTelephone, 2);
+            
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = implode(' ', $groupes);
             }
-       
-           
-        }else{
+            
+            if($row->status == 'IMPAYE'){
+                $status = 'EN COURS';
+            }else{
+                $status = 'PAYE';
+            }
+
+            $data[] = [
+                //'Date' => date_format_fr($row->created_at),  
+                'Date' => date('d-m-Y', strtotime($row->created_at)),
+                'Heure' => date('H:i:s', strtotime($row->created_at)),
+                'Reference' => $row->reference,
+                'Mode de paiement' => $row->type.' '.$status,
+                'Numéro du délégué' => $numeroTelephoneFormate,
+                'Numéro du producteur'=>$numeroTelephoneFormate,
+                'Montant (XOF)'=>format_amount($row->amount),
+                'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                // Ajoutez d'autres colonnes ici si nécessaire
+            ];
+        });
+        
+        Log::info('data count: ' . count($data));
+
+        if (empty($data)) {
             $data[] = [
                 'Date' => '',  
                 'Heure' => '',  
@@ -107,8 +119,6 @@ class ExportPaiementFailedDataJob implements ShouldQueue
                 'Montant (XOF)'=>'',
                 'Délégué'=>'',
             ];
-
-           
         }
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
@@ -125,7 +135,7 @@ class ExportPaiementFailedDataJob implements ShouldQueue
 
     public function query(): Builder
     {
-       
+    
         $user = User::where('id','=',$this->userId)->first();
         Log::info($user->type);
 
@@ -164,7 +174,7 @@ class ExportPaiementFailedDataJob implements ShouldQueue
             return $query;
         }
         
-       
+        
        
     }
 }

@@ -3,7 +3,6 @@
 namespace App\Http\Livewire\RechargeRequest;
 
 use Livewire\Component;
-
 use App\Models\RechargeRequest;
 use LivewireUI\Modal\ModalComponent;
 use Maatwebsite\Excel\Facades\Excel;
@@ -11,29 +10,47 @@ use Illuminate\Database\Eloquent\Builder;
 use App\Jobs\ExportRechargeRequestDataJob;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use Illuminate\Support\Facades\Auth;
 
 class RechargeRequestExcel extends ModalComponent
 {
     use LivewireAlert;
     public $email, $queryRechargeRequest;
+    public $startDate, $endDate;
+    public $emailError = '';
+    public $dateError = '';
 
     public function rules()
     {
         $rules = [
             'email' => 'required|email',
+            'startDate' => 'nullable|date',
+            'endDate' => 'nullable|date',
         ];
 
         return $rules;
     }
 
+    public function mount()
+    {
+        $this->email = Auth::user()->email ?? '';
+    }
+
     public function exportSelected()
     {
         $this->validate();
-      
-        ExportRechargeRequestDataJob::dispatch($this->queryRechargeRequest, $this->email, 'document-liste-des-cooperatives-'.date('d-m-Y-H-m'));
+        
+        $this->emailError = '';
+        $this->dateError = '';
+        
+        if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
+            $this->dateError = 'La date de début doit être inférieure ou égale à la date de fin';
+            return;
+        }
+
+        ExportRechargeRequestDataJob::dispatch($this->queryRechargeRequest, $this->email, 'document-liste-des-demandes-recharge-'.date('d-m-Y-H-m'), $this->startDate, $this->endDate);
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
-       
     }
 
     public function getDataForExcel()
@@ -48,13 +65,13 @@ class RechargeRequestExcel extends ModalComponent
     public function query(): Builder
     {
         $customQuery = RechargeRequest::query()
- 		    ->orderByDesc('created_at')
+            ->orderByDesc('created_at')
             ->with('user')
             ->where('status','=','0');
 
-    	if(!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent()) {
-        	$customQuery = $customQuery->whereHas('user', function ($query) {
-               $query->where(!is_null(auth()->user()->agribusiness_id) ? 'agribusiness_id' : 'buyer_id', '=', !is_null(auth()->user()->agribusiness_id) ? auth()->user()->agribusiness_id : auth()->user()->buyer_id);
+        if(!auth()->user()->isAdmin() && !auth()->user()->isDeveloper() && !auth()->user()->isPanelysAgent()) {
+            $customQuery = $customQuery->whereHas('user', function ($query) {
+                $query->where(!is_null(auth()->user()->agribusiness_id) ? 'agribusiness_id' : 'buyer_id', '=', !is_null(auth()->user()->agribusiness_id) ? auth()->user()->agribusiness_id : auth()->user()->buyer_id);
             });
         }
 

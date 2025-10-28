@@ -53,10 +53,16 @@ class DelegueTable extends DataTableComponent
 
     public function exportSelected()
     {
-
-        $userId = auth()->user()->id;
-
-        $this->emit('openModal', 'delegue.delegue-excel', ['userId' => $userId]);
+        $queryDelegue = [
+            'ids' => $this->selectedKeys(),
+            'search' => $this->getFilter('search'),
+            'start_date' => $this->getFilter('start_date'),
+            'end_date' => $this->getFilter('end_date'),
+            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
+            'userId' => auth()->id()
+        ];
+        
+        $this->emit('openModal', 'delegue.delegue-excel', ['queryDelegue' => $queryDelegue]);
     }
 
     public function getDataForExcel()

@@ -31,9 +31,15 @@ class ReclamationTable extends DataTableComponent
 
     public function exportSelected()
     {
-       
-        $userId = auth()->user()->id;
-        $this->emit('openModal', 'reclamation.reclamation-excel',['userId'=>$userId]);
+        $queryReclamation = [
+            'ids' => $this->selectedKeys(),
+            'search' => $this->getFilter('search'),
+            'start_date' => $this->getFilter('start_date'),
+            'end_date' => $this->getFilter('end_date'),
+            'userId' => auth()->id(),
+        ];
+        
+        $this->emit('openModal', 'reclamation.reclamation-excel',['queryReclamation'=>$queryReclamation]);
     }
 
 

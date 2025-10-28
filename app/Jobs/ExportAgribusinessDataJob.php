@@ -24,6 +24,8 @@ class ExportAgribusinessDataJob implements ShouldQueue
     public $email;
     public $filename;
     public $userId;
+    public $startDate;
+    public $endDate;
 
 
     /**
@@ -31,11 +33,14 @@ class ExportAgribusinessDataJob implements ShouldQueue
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryAgribusiness, $email, $filename, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryAgribusiness = $queryAgribusiness;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
+        $this->userId = $queryAgribusiness['userId'] ?? null;
     }
 
     /**
@@ -47,40 +52,50 @@ class ExportAgribusinessDataJob implements ShouldQueue
     {
         $data = []; // Initialise un tableau pour stocker les données exportées
 
-        $this->query()->chunk(1000, function ($agribusinesses) use (&$data) {
-            foreach ($agribusinesses as $row) {
-                if (isset($row->sender)) {
-                    $numeroTelephone = $row->sender; // Numéro de téléphone sans formatage
+        $agribusinessQuery = $this->query();
+        
+        // Filtre par date si les dates sont spécifiées
+        if ($this->startDate) {
+            $agribusinessQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
+        }
+        
+        if ($this->endDate) {
+            $agribusinessQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
+        }
 
-                    // Extraire les 3 premiers chiffres
-                    $firstThreeDigits = substr($numeroTelephone, 0, 3);
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $agribusinessQuery->with(['delegation', 'users'])->lazy(500)->each(function ($row) use (&$data) {
+            if (isset($row->sender)) {
+                $numeroTelephone = $row->sender; // Numéro de téléphone sans formatage
 
-                    // Extraire les chiffres restants
-                    $remainingDigits = substr($numeroTelephone, 3);
+                // Extraire les 3 premiers chiffres
+                $firstThreeDigits = substr($numeroTelephone, 0, 3);
 
-                    // Diviser la chaîne de caractères en groupes de trois chiffres
-                    $groupes = str_split($remainingDigits, 2);
+                // Extraire les chiffres restants
+                $remainingDigits = substr($numeroTelephone, 3);
 
-                    // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-                } else {
-                    $numeroTelephone = $row->phone;
-                    // Diviser la chaîne de caractères en groupes de deux chiffres
-                    $groupes = str_split($numeroTelephone, 2);
+                // Diviser la chaîne de caractères en groupes de trois chiffres
+                $groupes = str_split($remainingDigits, 2);
 
-                    // Joindre les groupes avec des espaces
-                    $numeroTelephoneFormate = implode(' ', $groupes);
-                }
-                $data[] = [
-                    'Identifiant' => $row->reference,
-                    'Sigle' => $row->sigle,
-                    'Nom Coopérative' => $row->name,
-                    'Delegation régionale' => $row->delegation->delegation_name,
-                    'Contact' => $numeroTelephoneFormate,
-                    'Qté en stock (Kg)' => '' . format_amount(Stock::agribusinessVerifiedStockQuery($row->id)) . '',
-                    'Qté achetée (Kg)' => '' . format_amount(Agribusiness::agribusinessBuyQuery($row->id)) . ' ',
-                ];
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+            } else {
+                $numeroTelephone = $row->phone;
+                // Diviser la chaîne de caractères en groupes de deux chiffres
+                $groupes = str_split($numeroTelephone, 2);
+
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = implode(' ', $groupes);
             }
+            $data[] = [
+                'Identifiant' => $row->reference,
+                'Sigle' => $row->sigle,
+                'Nom Coopérative' => $row->name,
+                'Delegation régionale' => $row->delegation->delegation_name,
+                'Contact' => $numeroTelephoneFormate,
+                'Qté en stock (Kg)' => '' . format_amount(Stock::agribusinessVerifiedStockQuery($row->id)) . '',
+                'Qté achetée (Kg)' => '' . format_amount(Agribusiness::agribusinessBuyQuery($row->id)) . ' ',
+            ];
         });
 
         // Si aucune donnée n'est trouvée, ajouter une ligne vide

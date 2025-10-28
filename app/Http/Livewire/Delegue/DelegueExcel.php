@@ -18,13 +18,26 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class DelegueExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $userId;
+    public $queryDelegue;
+    public $email;
+    public $userId;
     public $year;
+    public $startDate;
+    public $endDate;
+    public $emailError;
+    public $dateError;
+
+    public function mount()
+    {
+        $this->email = auth()->user()->email;
+    }
 
     public function rules()
     {
         $rules = [
             'email' => 'required|email',
+            'startDate' => 'nullable|date',
+            'endDate' => 'nullable|date',
         ];
 
         return $rules;
@@ -35,13 +48,31 @@ class DelegueExcel extends ModalComponent
     {
         $this->validate();
         
+        // Validation des dates
+        if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
+            $this->dateError = "La date de début ne peut pas être postérieure à la date de fin.";
+            return;
+        }
+        
+        if ($this->startDate && !$this->endDate) {
+            $this->dateError = "Veuillez spécifier la date de fin.";
+            return;
+        }
+        
+        if (!$this->startDate && $this->endDate) {
+            $this->dateError = "Veuillez spécifier la date de début.";
+            return;
+        }
+
+        // Mise à jour des dates dans le queryDelegue
+        $this->queryDelegue['start_date'] = $this->startDate;
+        $this->queryDelegue['end_date'] = $this->endDate;
+
         $userId = auth()->user()->id;
         
-        
-        DelegueExcelJob::dispatch($userId, $this->email, 'document-liste-des-délégués-'.date('d-m-Y-H-m'), session()->get('year_id'));
+        DelegueExcelJob::dispatch($this->queryDelegue, $this->email, 'document-liste-des-délégués-'.date('d-m-Y-H-m'), session()->get('year_id'), $this->startDate, $this->endDate);
         $this->closeModal();
-        $this->alert('success', 'Votre fichier est en cours, l vous sera envoyer par email une fois le fichier prêt.');
-
+        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt.');
     }
     
 

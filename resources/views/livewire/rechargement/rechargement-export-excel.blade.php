@@ -21,11 +21,39 @@
                 class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('email') ? ' border-red-500' : '' }} rounded
                         py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                 wire:model.lazy="email"
-                name="lastname" id="email" type="email" placeholder="Entrez votre email">
+                name="email" id="email" type="email" placeholder="Entrez votre email">
             @error('email')
                 <p class="text-red-500 text-sm">{{ $message }}</p>
             @enderror
         </div>
+        
+        <div class="w-full px-3 mb-6 md:mb-0 mt-4">
+            <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="startDate">
+                Date de début
+            </label>
+            <input
+                class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded
+                        py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                wire:model.lazy="startDate"
+                name="startDate" id="startDate" type="date" placeholder="Sélectionnez la date de début">
+        </div>
+        
+        <div class="w-full px-3 mb-6 md:mb-0">
+            <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="endDate">
+                Date de fin
+            </label>
+            <input
+                class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded
+                        py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                wire:model.lazy="endDate"
+                name="endDate" id="endDate" type="date" placeholder="Sélectionnez la date de fin">
+        </div>
+        
+        @if($dateError)
+            <div class="w-full px-3 mb-6 md:mb-0">
+                <p class="text-red-500 text-sm">{{ $dateError }}</p>
+            </div>
+        @endif
     </x-slot>
     <x-slot name="buttons">
        <div class="flex justify-between mt-4">

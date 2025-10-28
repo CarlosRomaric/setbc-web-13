@@ -22,25 +22,24 @@ class PisteurDataJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    public $queryDelegue;
+    public $queryPisteur;
     public $email;
     public $filename;
-    public $userId;
-    public $yearId;
-    public $year;
+    public $startDate;
+    public $endDate;
 
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename, $yearId)
+    public function __construct($queryPisteur, $email, $filename, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryPisteur = $queryPisteur;
         $this->email = $email;
         $this->filename = $filename;
-        $this->userId = $userId;
-        $this->yearId = $yearId;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -50,30 +49,45 @@ class PisteurDataJob implements ShouldQueue
      */
     public function handle()
     {
+        $userId = $this->queryPisteur['userId'];
+        $user = User::find($userId);
 
-        $delegue = $this->query()->get();
+        $pisteurIds = collect($this->queryPisteur['ids']);
+        
+        $query = User::with('agribusiness')->whereIn('id', $pisteurIds);
+        
+        if ($this->startDate && $this->endDate) {
+            $query = $query->whereBetween('created_at', [$this->startDate, $this->endDate]);
+        } elseif ($this->startDate) {
+            $query = $query->where('created_at', '>=', $this->startDate);
+        } elseif ($this->endDate) {
+            $query = $query->where('created_at', '<=', $this->endDate);
+        }
 
-        if ($delegue->count() > 0) {
-            foreach ($delegue as $row) {
+        // Filtrer par type pisteur comme il devrait l'être
+        $query = $query->where('type', '=', 'PISTEUR');
 
+        $data = [];
+        $hasData = false;
+        
+        $query->lazy()->each(function ($row) use (&$data, &$hasData) {
+            $hasData = true;
+            $data[] = [
+                'Matricule' => $row->reference,
+                'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
+                'Contacts' => $row->phone,
+                'Coopérative' => optional($row->agribusiness)->sigle ?? 'N/A',
 
-                $data[] = [
-                    'Matricule' => $row->reference,
-                    'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
-                    'Contacts' => $row->phone,
-                    'Coopérative' => $row->agribusiness->sigle,
+                'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->queryPisteur['year_id'] ?? session()->get('year_id'))->get()->reduce(function ($total, $purchase) {
+                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                        return $t + $item->weight;
+                    }, 0));
+                }, 0),
 
-                    'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0),
-
-                ];
-            }
-        } else {
-
-
+            ];
+        });
+        
+        if (!$hasData) {
             $data[] = [
                 'Matricule' => '',
                 'Nom & Prénoms' => '',
@@ -95,54 +109,5 @@ class PisteurDataJob implements ShouldQueue
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
         });
-    }
-
-    public function query(): Builder
-    {
-        $user = User::find($this->userId);
-
-
-        $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
-
-        if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
-
-            return User::query()
-                ->where('type', '=', 'DELEGUE')
-                ->where(function ($query) {
-                    $query->where('reference', 'like', 'PA%')
-                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
-                })
-                ->with('agribusiness')
-                ->orderByDesc('created_at');
-        }
-        if ($user->type == "DELEGATION") {
-
-            $delegation = $user->delegation->identifier;
-
-            $departements = Departement::where('delegation_id', $delegation)->pluck('name');
-            $delegues = User::query()
-                ->where('type', '=', 'DELEGUE')
-                ->where(function ($query) {
-                    $query->where('reference', 'like', 'PA%')
-                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
-                })
-                ->with('agribusiness')
-                ->whereIn('departement', $departements)
-                ->orderByDesc('created_at');
-
-            return $delegues;
-        }
-
-        if ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR") {
-            return User::query()
-                ->where('type', '=', 'DELEGUE')
-                ->where(function ($query) {
-                    $query->where('reference', 'like', 'PA%')
-                        ->orWhereNull('reference'); // Inclut aussi les cas où reference est null
-                })
-                ->with('agribusiness')
-                ->where('agribusiness_id', '=', $user->agribusiness_id)
-                ->orderByDesc('created_at');;
-        }
     }
 }

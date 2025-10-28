@@ -38,10 +38,13 @@ class FarmerImpactedTable extends DataTableComponent
 
     public function exportSelected()
     {
+        $queryFarmerImpacted = [
+            'userId' => auth()->user()->id,
+            'user_type' => auth()->user()->type,
+            'yearId' => $this->year->id,
+        ];
 
-        $userId = auth()->user()->id;
-
-        $this->emit('openModal', 'farmer-impacted.farmer-impacted-excel', ['userId' => $userId, 'yearId' => $this->year->id]);
+        $this->emit('openModal', 'farmer-impacted.farmer-impacted-excel', ['queryFarmerImpacted' => $queryFarmerImpacted]);
     }
 
     public function columns(): array

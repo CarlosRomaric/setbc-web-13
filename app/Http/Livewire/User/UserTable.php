@@ -27,7 +27,7 @@ class UserTable extends DataTableComponent
     ];
 
     public array $bulkActions = [
-        //'exportSelected' => 'Exporter en EXCEL',
+        'exportSelected' => 'Exporter en EXCEL',
         //'destroySelected' => 'Suppression',
     ];
 
@@ -55,8 +55,12 @@ class UserTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $userId = auth()->user()->id;
-        $this->emit('openModal', 'user.user-excel', ['userId' => $userId]);
+        $queryUser = [
+            'userId' => auth()->user()->id,
+            'user_type' => auth()->user()->type,
+        ];
+
+        $this->emit('openModal', 'user.user-excel', ['queryUser' => $queryUser]);
     }
 
     public function getDataForExcel()

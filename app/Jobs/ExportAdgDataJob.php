@@ -22,16 +22,22 @@ class ExportAdgDataJob implements ShouldQueue
     public $queryAdg;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
+    
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($userId, $email, $filename)
+    public function __construct($queryAdg, $email, $filename, $startDate = null, $endDate = null)
     {
-        $this->userId = $userId;
+        $this->queryAdg = $queryAdg;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
+        $this->userId = $queryAdg['userId'] ?? null;
     }
 
     /**
@@ -42,53 +48,58 @@ class ExportAdgDataJob implements ShouldQueue
     public function handle()
     {
         $data = [];
-       
-        $this->queryAdg = $this->query()->get();
-        $adgIds = collect($this->queryAdg)->pluck('id');
- 
-        $adgs = User::whereIn('id',$adgIds)->get();
-         //dd($adgs);
-         if($adgs->count() > 0){
-             foreach ($adgs as $row) {
-                 
-                 if (isset($row->sender)) {
-                     $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
-                     
-                     // Extraire les 3 premiers chiffres
-                     $firstThreeDigits = substr($numeroTelephone, 0, 3);
-         
-                     // Extraire les chiffres restants
-                     $remainingDigits = substr($numeroTelephone, 3);
-         
-                     // Diviser la chaîne de caractères en groupes de trois chiffres
-                     $groupes = str_split($remainingDigits, 2);
-                     // Joindre les groupes avec des espaces
-                     $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-             }else {
-                     
-                     $numeroTelephone =  $row->phone;
-                     // Diviser la chaîne de caractères en groupes de deux chiffres
-                     $groupes = str_split($numeroTelephone, 2);
-                 
-                     // Joindre les groupes avec des espaces
-                     $numeroTelephoneFormate = implode(' ', $groupes);
-             }
-                 $data[]=[
-                     "Matricule"=>$row->reference,
-                     'Nom & Prénoms'=>$row->lastname.' '.$row->firstname,
-                     'Contact'=>$numeroTelephoneFormate
-                 ];
-             }
-         
-         }else{
-             $data[]=[
-                 "Matricule"=>'',
-                 'Nom & Prénoms'=>'',
-                 'Contact'=>''
-             ];
-         }
- 
-       
+        
+        $adgQuery = $this->query();
+        
+        // Filtre par date si les dates sont spécifiées
+        if ($this->startDate) {
+            $adgQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
+        }
+        
+        if ($this->endDate) {
+            $adgQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
+        }
+
+        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
+        $adgQuery->lazy(500)->each(function ($row) use (&$data) {
+            
+            if (isset($row->sender)) {
+                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
+                
+                // Extraire les 3 premiers chiffres
+                $firstThreeDigits = substr($numeroTelephone, 0, 3);
+    
+                // Extraire les chiffres restants
+                $remainingDigits = substr($numeroTelephone, 3);
+    
+                // Diviser la chaîne de caractères en groupes de trois chiffres
+                $groupes = str_split($remainingDigits, 2);
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
+            } else {
+                
+                $numeroTelephone =  $row->phone;
+                // Diviser la chaîne de caractères en groupes de deux chiffres
+                $groupes = str_split($numeroTelephone, 2);
+            
+                // Joindre les groupes avec des espaces
+                $numeroTelephoneFormate = implode(' ', $groupes);
+            }
+            $data[] = [
+                "Matricule" => $row->reference,
+                'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
+                'Contact' => $numeroTelephoneFormate
+            ];
+        });
+
+        if (empty($data)) {
+            $data[] = [
+                "Matricule" => '',
+                'Nom & Prénoms' => '',
+                'Contact' => ''
+            ];
+        }
+
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
@@ -100,7 +111,7 @@ class ExportAdgDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
- 
+
     }
 
     public function query(): Builder
@@ -116,8 +127,8 @@ class ExportAdgDataJob implements ShouldQueue
         if($user->type=="DELEGATION"){
             return User::query()
             ->with('agribusiness')
-           		->whereHas('agribusiness', function ($query) use($user) {
-                	$query->where('delegation_id', '=', $user->delegation_id);
+            ->whereHas('agribusiness', function ($query) use($user) {
+                $query->where('delegation_id', '=', $user->delegation_id);
             })
             ->where('type', '=', 'ADG');
         }

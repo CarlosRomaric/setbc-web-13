@@ -45,9 +45,12 @@ class PaiementFailedTable extends DataTableComponent
 
     public function exportSelected()
     {
-        $queryPaiementFailed = $this->query()->get();
+        $queryPaiementFailed = [
+            'userId' => auth()->user()->id,
+            'user_type' => auth()->user()->type,
+        ];
 
-        $this->emit('openModal', 'paiement-failed.paiement-failed-excel');
+        $this->emit('openModal', 'paiement-failed.paiement-failed-excel', ['queryPaiementFailed' => $queryPaiementFailed]);
     }
 
     public function getDataForExport()

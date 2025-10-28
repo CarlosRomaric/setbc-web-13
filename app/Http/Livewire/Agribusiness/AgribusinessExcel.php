@@ -12,25 +12,51 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class AgribusinessExcel extends ModalComponent
 {
     use LivewireAlert;
-    public $email, $queryAgribusiness, $userId;
+    public $email, $queryAgribusiness;
+    public $userId;
+    public $startDate = null;
+    public $endDate = null;
+    public $emailError = '';
+    public $dateError = '';
+
+
 
     public function rules()
     {
-        $rules = [
+        return [
             'email' => 'required|email',
         ];
-
-        return $rules;
     }
-
 
     public function exportSelected()
     {
-        $this->validate();
+        // Réinitialiser les erreurs
+        $this->emailError = '';
+        $this->dateError = '';
 
-        ExportAgribusinessDataJob::dispatch($this->userId, $this->email, 'document-liste-des-cooperatives-' . date('d-m-Y-H-m'));
+        // Validation de l'email
+        if (empty($this->email)) {
+            $this->emailError = 'Veuillez renseigner l\'email';
+            $this->alert('error', 'Veuillez renseigner l\'email');
+            return;
+        }
+
+        // Validation des dates
+        if ($this->startDate && $this->endDate && $this->startDate > $this->endDate) {
+            $this->dateError = 'La date de début doit être antérieure ou égale à la date de fin';
+            $this->alert('error', 'La date de début doit être antérieure ou égale à la date de fin');
+            return;
+        }
+
+        ExportAgribusinessDataJob::dispatch(
+            $this->queryAgribusiness,
+            $this->email,
+            'document-liste-des-cooperatives-' . date('d-m-Y-H-m'),
+            $this->startDate,
+            $this->endDate
+        );
         $this->closeModal();
-        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
+        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt');
     }
 
     public function render()
