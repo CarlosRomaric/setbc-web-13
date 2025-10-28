@@ -107,12 +107,12 @@ class ExportExcelTransactions extends Command
                     $obj['total'] = $purchase->purchaseItems->sum('amount');
                     $obj['push'] = $purchase->amount_push;
                     $obj['cash'] = $obj['total'] - $obj['push'];
-                    $obj['code_delegue'] = $purchase->user->reference;
-                    $obj['delegue'] = $purchase->user->firstname . ' ' . $purchase->user->lastname;
-                    $obj['code_cooperative'] = $purchase->user->agribusiness->reference;
-                    $obj['name_cooperative'] = $purchase->user->agribusiness->name;
-                    $obj['contact_cooperative'] = $purchase->user->agribusiness->phone;
-                    $obj['dr'] = $purchase->user->agribusiness->delegation->delegation_name;
+                    $obj['code_delegue'] = $purchase->user?->reference ?? '';
+                    $obj['delegue'] = $purchase->user ? ($purchase->user->firstname . ' ' . $purchase->user->lastname) : '';
+                    $obj['code_cooperative'] = $purchase->user?->agribusiness?->reference ?? '';
+                    $obj['name_cooperative'] = $purchase->user?->agribusiness?->name ?? '';
+                    $obj['contact_cooperative'] = $purchase->user?->agribusiness?->phone ?? '';
+                    $obj['dr'] = $purchase->user?->agribusiness?->delegation?->delegation_name ?? '';
 
                     // Write the data row to the CSV file
                     fputcsv($file, $obj);
