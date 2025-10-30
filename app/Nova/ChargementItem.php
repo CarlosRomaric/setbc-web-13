@@ -35,6 +35,7 @@ class ChargementItem extends Resource
      */
     public static $search = [
         'id',
+        'sealed.code',
     ];
 
     /**
