@@ -38,19 +38,23 @@ class ChangeStatusChargements extends Command
      */
     public function handle()
     {
-        $chargements = Chargement::where('status', 'Démarré')
-            ->whereHas('chargementItems', function ($query) {
-                $query->where('created_at', '>=', now()->subMinutes(3));
-            })
-            ->get();
+        $threeMinutesAgo = now()->subMinutes(3)->toDateTimeString();
 
-        //dd($chargements->toArray());
+        $affectedRows = \DB::update("
+            UPDATE chargements c
+            INNER JOIN (
+                SELECT ci1.chargement_id, ci1.created_at
+                FROM chargement_items ci1
+                LEFT JOIN chargement_items ci2
+                    ON ci1.chargement_id = ci2.chargement_id
+                    AND ci1.created_at < ci2.created_at
+                WHERE ci2.id IS NULL
+            ) last_items ON c.id = last_items.chargement_id
+            SET c.status = 'En attente'
+            WHERE c.status = 'Démarré'
+            AND last_items.created_at < ?
+        ", [$threeMinutesAgo]);
 
-        foreach ($chargements as $chargement) {
-            $chargement->status = "En pause";
-            $chargement->save();
-        }
-
-        $this->info('La mise à jour des chargements ont été éffectués');
+        $this->info("$affectedRows chargement(s) mis en attente après 3 minutes d'inactivité");
     }
 }
