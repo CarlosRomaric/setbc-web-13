@@ -8,6 +8,7 @@ use Laravel\Nova\Fields\Text;
 use Laravel\Nova\Fields\Number;
 use Laravel\Nova\Fields\BelongsTo;
 use App\Nova\Filters\RechargementByType;
+use App\Nova\Filters\RechargementStatusFilter;
 use App\Nova\Metrics\NewRechargement;
 use App\Nova\Metrics\SumRechargement;
 use App\Nova\Actions\ReplayRechargement;
@@ -152,7 +153,8 @@ class Rechargement extends Resource
     public function filters(Request $request)
     {
         return [
-            new RechargementByType()
+            new RechargementByType(),
+            new RechargementStatusFilter()
         ];
     }
 
