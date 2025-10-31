@@ -291,7 +291,7 @@
         <!-- Payment Statistics -->
         <div class="mb-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4">Statistiques de Paiement</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
                     <div class="flex items-center justify-between">
                         <div class="flex-1">
@@ -343,6 +343,24 @@
                             <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M4 3a2 2 0 100 4h12a2 2 0 100-4H4z"/>
                                 <path fill-rule="evenodd" d="M3 8h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm5 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clip-rule="evenodd"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
+                    <div class="flex items-center justify-between">
+                        <div class="flex-1">
+                            <p class="text-sm text-gray-600 uppercase">Paiement Push Dépôt Vente</p>
+                            <div class="flex items-baseline gap-2">
+                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="depot-vente-push-amount">-</h4>
+                                <span id="depot-vente-push-amount-trend" class="text-sm font-semibold"></span>
+                            </div>
+                            <p class="text-sm text-gray-500 mt-1">FCFA</p>
+                        </div>
+                        <div class="text-pink-500">
+                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
                             </svg>
                         </div>
                     </div>
@@ -808,6 +826,9 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
 
     document.getElementById('depot-vente-amount').textContent = formatAmount(data.payments.depot_vente_amount);
     updateTrendIndicator('depot-vente-amount-trend', data.payments.depot_vente_amount_comparison);
+
+    document.getElementById('depot-vente-push-amount').textContent = formatAmount(data.payments.depot_vente_push_amount);
+    updateTrendIndicator('depot-vente-push-amount-trend', data.payments.depot_vente_push_amount_comparison);
 
     // Calculate push percentage
     const pushPercentage = data.payments.total_amount > 0
