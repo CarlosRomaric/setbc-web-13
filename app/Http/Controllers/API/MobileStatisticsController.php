@@ -424,9 +424,15 @@ class MobileStatisticsController extends Controller
             ->where('depotventes.status', '1') // Regulated depot ventes
             ->whereBetween('depotventes.updated_at', [$startDate, $endDate]); // Filter by regulation date
 
-        // Query for unique farmers affected by push payments (amount_push > 0)
-        $uniquePushFarmersQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+        // Query for unique farmers affected by push payments (amount_push > 0 in regular purchases)
+        $regularPushFarmersQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
             ->where('purchases.amount_push', '>', 0);
+
+        // Query for unique farmers affected by depot vente push payments (regulated depot ventes)
+        $depotVentePushFarmersQuery = Purchase::join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
+            ->where('depotventes.status', '1') // Regulated depot ventes
+            ->where('purchases.amount_push', '>', 0) // Must have push amount
+            ->whereBetween('depotventes.updated_at', [$startDate, $endDate]); // Filter by regulation date
 
         if ($delegationId || $cooperativeCodes) {
             $totalAmountQuery->join('users', 'purchases.user_id', '=', 'users.id')
@@ -484,15 +490,26 @@ class MobileStatisticsController extends Controller
                 $depotVentePushQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
 
-            $uniquePushFarmersQuery->join('users', 'purchases.user_id', '=', 'users.id')
+            $regularPushFarmersQuery->join('users', 'purchases.user_id', '=', 'users.id')
                 ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
 
             if ($delegationId) {
-                $uniquePushFarmersQuery->where('agribusinesses.delegation_id', $delegationId);
+                $regularPushFarmersQuery->where('agribusinesses.delegation_id', $delegationId);
             }
 
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
-                $uniquePushFarmersQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
+                $regularPushFarmersQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
+            }
+
+            $depotVentePushFarmersQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $depotVentePushFarmersQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $depotVentePushFarmersQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
         }
 
@@ -501,7 +518,13 @@ class MobileStatisticsController extends Controller
         $cashAmount = $cashQuery->sum('cash_amount');
         $depotVenteAmount = $depotVenteQuery->sum('purchase_items.amount');
         $depotVentePushAmount = $depotVentePushQuery->sum('purchases.amount_push');
-        $uniquePushFarmers = $uniquePushFarmersQuery->distinct()->count('purchases.farmer_id');
+
+        // Get unique farmer IDs from both regular push purchases and depot vente push
+        $regularPushFarmerIds = $regularPushFarmersQuery->distinct()->pluck('purchases.farmer_id');
+        $depotVentePushFarmerIds = $depotVentePushFarmersQuery->distinct()->pluck('purchases.farmer_id');
+
+        // Merge and get unique count (union of both sets)
+        $uniquePushFarmers = $regularPushFarmerIds->merge($depotVentePushFarmerIds)->unique()->count();
 
         return [
             'total_amount' => $totalAmount,
