@@ -21,11 +21,8 @@ class OperationDelegateExcel extends ModalComponent
     public $emailError;
     public $dateError;
 
-    public function mount()
-    {
-        $this->email = auth()->user()->email;
-    }
-    
+
+
     public function rules()
     {
         $rules = [
@@ -41,18 +38,18 @@ class OperationDelegateExcel extends ModalComponent
     public function exportSelected()
     {
         $this->validate();
-        
+
         // Validation des dates
         if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
             $this->dateError = "La date de début ne peut pas être postérieure à la date de fin.";
             return;
         }
-        
+
         if ($this->startDate && !$this->endDate) {
             $this->dateError = "Veuillez spécifier la date de fin.";
             return;
         }
-        
+
         if (!$this->startDate && $this->endDate) {
             $this->dateError = "Veuillez spécifier la date de début.";
             return;

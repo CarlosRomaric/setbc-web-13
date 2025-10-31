@@ -51,16 +51,16 @@ class ChargementTable extends DataTableComponent
         //dd($this->selectedStatus);
     }
 
-    public function filters():array 
+    public function filters():array
     {
         return [
             'start_date'=>Filter::make('Date de début')
                                 ->date([
-                                    
+
                                 ]),
             'end_date'=>Filter::make('Date de fin')
                               ->date([
-                                
+
                             ])
         ];
     }
@@ -70,7 +70,6 @@ class ChargementTable extends DataTableComponent
     public function exportSelected()
     {
         $queryChargement = [
-            'ids' => $this->selectedKeys(),
             'search' => $this->getFilter('search'),
             'start_date' => $this->getFilter('start_date'),
             'end_date' => $this->getFilter('end_date'),
@@ -78,7 +77,7 @@ class ChargementTable extends DataTableComponent
             'userId' => auth()->id(),
             'selectedStatus' => $this->selectedStatus
         ];
-        
+
         $this->emit('openModal', 'chargement.chargement-excel',['queryChargement'=>$queryChargement]);
        // $data = $this->getDataForExcel();
         //dd($data);
@@ -147,9 +146,9 @@ class ChargementTable extends DataTableComponent
                 if(isset( $row->storages->first()->name)){
                     return $row->storages->first()->name;
                 }
-                
+
             })->addAttributes(['style' => 'width: 30px;']),
-           
+
             Column::make('Quantité demandée (Kg)','quantity')
             ->format(function($value, $column, $row){
                 $data = $value;
@@ -165,7 +164,7 @@ class ChargementTable extends DataTableComponent
             }),
             Column::make('Produit')
             ->format(function ($value, $column, $row) {
-                
+
                 return $row->speculation->speculation_name;
 
             }),
@@ -235,7 +234,7 @@ class ChargementTable extends DataTableComponent
                         $nameFour = 'Supprimer';
                         //$linkFour =  route('backend.chargements.destroy', $row->id);
                     }
-                
+
                 }
            		if(Gate::check('CHARGEMENT EDITION') &&  ($row->status=='En attente' || $row->status =='En pause' || $row->status =='Démarrer')) {
            			$nameOne = "Modifier";
@@ -244,11 +243,11 @@ class ChargementTable extends DataTableComponent
                 $nameFive = 'reclamation';
                 $linkFive = 'chargement.reclamation-chargement';
 
-                
+
                 // if(Gate::check('CHARGEMENT EDITION') ) {
                 //     $nameOne = "Modifier";
                 // }
-                
+
                 //$linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
                 return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour', 'nameFive', 'linkFive','row'));
@@ -269,7 +268,7 @@ class ChargementTable extends DataTableComponent
 
             $chargements= Chargement::query()
                                     ->orderByDesc('created_at')
-                                   
+
                                     ->with('speculation','storages')
                                     ->when($this->getFilter('search'), function ($query, $search) {
                                         $query->where('reference', 'like', '%'.$search.'%')
@@ -300,7 +299,7 @@ class ChargementTable extends DataTableComponent
                                             $chargements->where('status','=','En pause');
                                         }
                                       }
-                                    
+
             return $chargements;
         }
 
@@ -310,7 +309,7 @@ class ChargementTable extends DataTableComponent
         //     //dd($chargements);
         //     $chargements = Chargement::query()
         //     ->orderByDesc('created_at')
-           
+
         //     ->when($this->getFilter('search'), function ($query, $search) {
 
         //          $query->where('reference', 'like', '%'.$search.'%');

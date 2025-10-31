@@ -51,39 +51,98 @@ class PisteurDataJob implements ShouldQueue
     {
         $userId = $this->queryPisteur['userId'];
         $user = User::find($userId);
+        
+        // Reproduire la logique de PisteurTable::query()
+        $baseQuery = User::query()
+            ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+            ->where(function($query) {
+                $query->where('users.type', '=', 'PISTEUR')
+                      ->orWhere(function($q) {
+                          $q->where('users.type', '=', 'DELEGUE')
+                            ->where('agribusinesses.reference', 'like', 'A%');
+                      });
+            })
+            ->select('users.*');
 
-        $pisteurIds = collect($this->queryPisteur['ids']);
-        
-        $query = User::with('agribusiness')->whereIn('id', $pisteurIds);
-        
-        if ($this->startDate && $this->endDate) {
-            $query = $query->whereBetween('created_at', [$this->startDate, $this->endDate]);
-        } elseif ($this->startDate) {
-            $query = $query->where('created_at', '>=', $this->startDate);
-        } elseif ($this->endDate) {
-            $query = $query->where('created_at', '<=', $this->endDate);
+        // Appliquer les mêmes conditions que dans PisteurTable::query() selon le type d'utilisateur
+        if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
+            $query = $baseQuery
+                ->with('agribusiness');
+        } elseif ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR") {
+            $query = $baseQuery
+                ->with('agribusiness')
+                ->where('users.agribusiness_id', '=', $user->agribusiness_id);
+        } elseif ($user->type == "DELEGATION") {
+            $delegation = $user->delegation->identifier;
+            $departements = Departement::where('delegation_id', $delegation)->pluck('name');
+            $query = $baseQuery
+                ->with('agribusiness')
+                ->whereIn('users.departement', $departements);
+        } else {
+            // Pour les autres types d'utilisateurs (ADMIN, DEVELOPPER, etc.), utiliser la requête de base
+            $query = $baseQuery
+                ->with('agribusiness');
         }
 
-        // Filtrer par type pisteur comme il devrait l'être
-        $query = $query->where('type', '=', 'PISTEUR');
+        // Appliquer les filtres de recherche et de dates
+        if (!empty($this->queryPisteur['search'])) {
+            $search = $this->queryPisteur['search'];
+            $query = $query->where(function ($subquery) use ($search) {
+                $subquery->where(function($q) {
+                    $q->where('users.type', '=', 'PISTEUR')
+                      ->orWhere(function($subQ) {
+                          $subQ->where('users.type', '=', 'DELEGUE')
+                               ->where('agribusinesses.reference', 'like', 'A%');
+                      });
+                })
+                ->where(function ($q) use ($search) {
+                    $q->where('users.reference', 'like', '%' . $search . '%')
+                      ->orWhere('users.lastname', 'like', '%' . $search . '%')
+                      ->orWhere('users.firstname', 'like', '%' . $search . '%')
+                      ->orWhere('users.email', 'like', '%' . $search . '%')
+                      ->orWhereHas('agribusiness', function ($query) use ($search) {
+                          $query->where('sigle', 'like', '%' . $search . '%');
+                      })
+                      ->orWhere('users.phone', 'like', '%' . $search . '%')
+                      ->orWhere('users.username', 'like', '%' . $search . '%');
+                });
+            });
+        }
 
+        // Filtres de date
+        if ($this->startDate && $this->endDate) {
+            $query = $query->whereBetween('users.created_at', [$this->startDate, $this->endDate]);
+        } elseif ($this->startDate) {
+            $query = $query->where('users.created_at', '>=', $this->startDate);
+        } elseif ($this->endDate) {
+            $query = $query->where('users.created_at', '<=', $this->endDate);
+        }
+
+        // Si des IDs spécifiques sont fournis dans la requête
+        if (!empty($this->queryPisteur['ids']) && is_array($this->queryPisteur['ids'])) {
+            $query = $query->whereIn('users.id', $this->queryPisteur['ids']);
+        }
+        
         $data = [];
         $hasData = false;
         
         $query->lazy()->each(function ($row) use (&$data, &$hasData) {
             $hasData = true;
+            $yearId = $this->queryPisteur['year_id'] ?? session()->get('year_id');
+            
             $data[] = [
                 'Matricule' => $row->reference,
                 'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
                 'Contacts' => $row->phone,
                 'Coopérative' => optional($row->agribusiness)->sigle ?? 'N/A',
-
-                'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->queryPisteur['year_id'] ?? session()->get('year_id'))->get()->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
-                }, 0),
-
+                'Qte achetée (Kg)' => $row->purchases()
+                    ->where('year_id', $yearId)
+                    ->get()
+                    ->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                            return $t + $item->weight;
+                        }, 0));
+                    }, 0),
             ];
         });
         
@@ -94,7 +153,6 @@ class PisteurDataJob implements ShouldQueue
                 'Contacts' => '',
                 'Coopérative' => '',
                 'Qte achetée (Kg)' => '',
-
             ];
         }
 

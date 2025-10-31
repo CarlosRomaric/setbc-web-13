@@ -24,6 +24,8 @@ class ExportStorageDataJob implements ShouldQueue
     public $queryStorage;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
 
     /**
      * Create a new job instance.
@@ -47,17 +49,13 @@ class ExportStorageDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $storageIds = collect($this->queryStorage['ids']);
-        
+        // Récupérer la requête de base avec les filtres de permissions
         $query = $this->query($this->queryStorage);
-        
-        // Filtrer par les IDs sélectionnés
-        $query = $query->whereIn('id', $storageIds);
         
         // Appliquer les filtres de date si présents
         $startDate = $this->startDate;
         $endDate = $this->endDate;
-        
+
         if ($startDate && $endDate) {
             $query = $query->whereBetween('created_at', [$startDate, $endDate]);
         } elseif ($startDate) {
@@ -68,7 +66,7 @@ class ExportStorageDataJob implements ShouldQueue
 
         $data = [];
         $hasData = false;
-        
+
         $query->lazy()->each(function ($row) use (&$data, &$hasData) {
             $hasData = true;
             $buyer = $row->buyer_id ? optional($row->buyer)->address : '';
@@ -80,7 +78,7 @@ class ExportStorageDataJob implements ShouldQueue
                 'village'     => $row->town,
             ];
         });
-        
+
         if (!$hasData) {
             $data[] = [
                 'Magasin'     => '',
@@ -102,11 +100,16 @@ class ExportStorageDataJob implements ShouldQueue
         });
     }
 
+
     public function query($queryStorage)
     {
         $userId = $queryStorage['userId'];
         $user = User::find($userId);
         
+        // Récupérer uniquement les filtres de date
+        $startDate = $queryStorage['start_date'] ?? null;
+        $endDate = $queryStorage['end_date'] ?? null;
+
         $query = Storage::query();
 
         if ($user->type == "DELEGATION") {
@@ -114,6 +117,12 @@ class ExportStorageDataJob implements ShouldQueue
                 ->with('agribusiness', 'buyer')
                 ->whereHas('agribusiness', function ($subquery) use ($user) {
                     $subquery->where('delegation_id', '=', $user->delegation_id);
+                })
+                ->when($startDate, function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($endDate, function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 });
         }
 
@@ -121,7 +130,13 @@ class ExportStorageDataJob implements ShouldQueue
             $query = $query
                 ->with('agribusiness', 'buyer')
                 ->whereHas('agribusiness', function ($subquery) use ($user) {
-                    $subquery->where('id', '=', $user->agribusiness_id);
+                    $subquery->where('agribusiness_id', '=', $user->agribusiness_id);
+                })
+                ->when($startDate, function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($endDate, function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
                 })
                 ->orderBy('created_at', 'desc');
         }
@@ -129,6 +144,12 @@ class ExportStorageDataJob implements ShouldQueue
         if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
             $query = $query
                 ->with('agribusiness', 'buyer')
+                ->when($startDate, function ($query, $startDate) {
+                    $query->whereDate('created_at', '>=', $startDate);
+                })
+                ->when($endDate, function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                })
                 ->orderBy('created_at', 'desc');
         }
 
