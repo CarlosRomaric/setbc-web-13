@@ -35,7 +35,6 @@ class ChargementItem extends Resource
      */
     public static $search = [
         'id',
-        'sealed.code',
     ];
 
     /**
@@ -44,6 +43,27 @@ class ChargementItem extends Resource
      * @var array
      */
     public static $with = ['chargements', 'storage', 'user', 'sealed'];
+
+    /**
+     * Build an "index" query for the given resource.
+     *
+     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public static function indexQuery(NovaRequest $request, $query)
+    {
+        if ($request->search) {
+            $query->leftJoin('sealeds', 'chargement_items.sealed_id', '=', 'sealeds.id')
+                ->where(function($q) use ($request) {
+                    $q->where('chargement_items.id', 'like', '%' . $request->search . '%')
+                      ->orWhere('sealeds.code', 'like', '%' . $request->search . '%');
+                })
+                ->select('chargement_items.*');
+        }
+
+        return $query;
+    }
 
     /**
      * Get the fields displayed by the resource.
