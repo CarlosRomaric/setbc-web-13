@@ -47,8 +47,6 @@ class SendSmsJob implements ShouldQueue
     {
         try {
             Sms::send($this->contacts, $this->content);
-            Log::info($this->contacts);
-            Log::info($this->content);
         } catch (Exception $e) {
             Log::error($e->getMessage(), [
                 'SMS JOB'
