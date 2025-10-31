@@ -291,13 +291,13 @@
         <!-- Payment Statistics -->
         <div class="mb-6">
             <h3 class="text-lg font-semibold text-gray-800 mb-4">Statistiques de Paiement</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between mb-3">
                         <div class="flex-1">
                             <p class="text-sm text-gray-600 uppercase">Paiement Push</p>
                             <div class="flex items-baseline gap-2">
-                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="push-amount">-</h4>
+                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="push-amount-total">-</h4>
                                 <span id="push-amount-trend" class="text-sm font-semibold"></span>
                             </div>
                             <p class="text-sm text-gray-500 mt-1">FCFA</p>
@@ -307,6 +307,16 @@
                                 <path d="M4 4a2 2 0 00-2 2v1h16V6a2 2 0 00-2-2H4z"/>
                                 <path fill-rule="evenodd" d="M18 9H2v5a2 2 0 002 2h12a2 2 0 002-2V9zM4 13a1 1 0 011-1h1a1 1 0 110 2H5a1 1 0 01-1-1zm5-1a1 1 0 100 2h1a1 1 0 100-2H9z" clip-rule="evenodd"/>
                             </svg>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-200 pt-3 mt-2">
+                        <div class="flex justify-between items-center text-sm opacity-90 mb-1">
+                            <span>Achats:</span>
+                            <span class="font-semibold" id="push-amount-purchases">-</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm opacity-90">
+                            <span>Dépôt Vente:</span>
+                            <span class="font-semibold" id="push-amount-depot-vente">-</span>
                         </div>
                     </div>
                 </div>
@@ -343,24 +353,6 @@
                             <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
                                 <path d="M4 3a2 2 0 100 4h12a2 2 0 100-4H4z"/>
                                 <path fill-rule="evenodd" d="M3 8h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8zm5 3a1 1 0 011-1h2a1 1 0 110 2H9a1 1 0 01-1-1z" clip-rule="evenodd"/>
-                            </svg>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
-                    <div class="flex items-center justify-between">
-                        <div class="flex-1">
-                            <p class="text-sm text-gray-600 uppercase">Paiement Push Dépôt Vente</p>
-                            <div class="flex items-baseline gap-2">
-                                <h4 class="text-2xl font-bold text-gray-900 mt-2" id="depot-vente-push-amount">-</h4>
-                                <span id="depot-vente-push-amount-trend" class="text-sm font-semibold"></span>
-                            </div>
-                            <p class="text-sm text-gray-500 mt-1">FCFA</p>
-                        </div>
-                        <div class="text-pink-500">
-                            <svg class="w-10 h-10" fill="currentColor" viewBox="0 0 20 20">
-                                <path fill-rule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd"/>
                             </svg>
                         </div>
                     </div>
@@ -818,8 +810,30 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     updateTrendIndicator('total-amount-trend', data.payments.total_amount_comparison);
 
     // Payment statistics
-    document.getElementById('push-amount').textContent = formatAmount(data.payments.push_amount);
-    updateTrendIndicator('push-amount-trend', data.payments.push_amount_comparison);
+    // Calculate total push (purchases + depot vente)
+    const totalPushAmount = (data.payments.push_amount || 0) + (data.payments.depot_vente_push_amount || 0);
+    document.getElementById('push-amount-total').textContent = formatAmount(totalPushAmount);
+
+    // Display breakdown
+    document.getElementById('push-amount-purchases').textContent = formatAmount(data.payments.push_amount);
+    document.getElementById('push-amount-depot-vente').textContent = formatAmount(data.payments.depot_vente_push_amount);
+
+    // Calculate comparison for total push
+    const totalPushComparison = {
+        previous_value: (data.payments.push_amount_comparison?.previous_value || 0) + (data.payments.depot_vente_push_amount_comparison?.previous_value || 0),
+        current_value: totalPushAmount
+    };
+
+    if (totalPushComparison.previous_value > 0) {
+        const percentChange = ((totalPushComparison.current_value - totalPushComparison.previous_value) / totalPushComparison.previous_value) * 100;
+        totalPushComparison.change_percent = Math.round(percentChange * 10) / 10;
+        totalPushComparison.trend = percentChange > 0 ? 'up' : (percentChange < 0 ? 'down' : 'stable');
+    } else {
+        totalPushComparison.change_percent = totalPushComparison.current_value > 0 ? 100 : 0;
+        totalPushComparison.trend = totalPushComparison.current_value > 0 ? 'up' : 'stable';
+    }
+
+    updateTrendIndicator('push-amount-trend', totalPushComparison);
 
     document.getElementById('cash-amount').textContent = formatAmount(data.payments.cash_amount);
     updateTrendIndicator('cash-amount-trend', data.payments.cash_amount_comparison);
@@ -827,12 +841,9 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     document.getElementById('depot-vente-amount').textContent = formatAmount(data.payments.depot_vente_amount);
     updateTrendIndicator('depot-vente-amount-trend', data.payments.depot_vente_amount_comparison);
 
-    document.getElementById('depot-vente-push-amount').textContent = formatAmount(data.payments.depot_vente_push_amount);
-    updateTrendIndicator('depot-vente-push-amount-trend', data.payments.depot_vente_push_amount_comparison);
-
-    // Calculate push percentage
+    // Calculate push percentage (using total push amount)
     const pushPercentage = data.payments.total_amount > 0
-        ? ((data.payments.push_amount / data.payments.total_amount) * 100).toFixed(1)
+        ? ((totalPushAmount / data.payments.total_amount) * 100).toFixed(1)
         : 0;
     document.getElementById('push-percentage').textContent = pushPercentage;
 
