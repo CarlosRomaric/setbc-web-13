@@ -53,17 +53,24 @@ class ChargementItem extends Resource
      */
     public static function indexQuery(NovaRequest $request, $query)
     {
-        // Only join when searching to avoid performance issues
-        if ($request->search) {
-            $query->leftJoin('sealeds', 'chargement_items.sealed_id', '=', 'sealeds.id')
-                ->where(function($q) use ($request) {
-                    $q->where('chargement_items.id', 'like', '%' . $request->search . '%')
-                      ->orWhere('sealeds.code', 'like', '%' . $request->search . '%');
-                })
-                ->select('chargement_items.*');
-        }
-
         return $query;
+    }
+
+    /**
+     * Apply the search query to the query.
+     *
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @param  string  $search
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    protected static function applySearch($query, $search)
+    {
+        return $query->where(function ($query) use ($search) {
+            $query->where('chargement_items.id', 'like', '%'.$search.'%')
+                  ->orWhereHas('sealed', function ($query) use ($search) {
+                      $query->where('code', 'like', '%'.$search.'%');
+                  });
+        });
     }
 
     /**
