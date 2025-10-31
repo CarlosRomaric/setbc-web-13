@@ -31,12 +31,12 @@ class SealedUsageFilter extends Filter
      */
     public function apply(Request $request, $query, $value)
     {
-        if ($value === 'used') {
-            // Show only sealeds that are used (have purchase items)
-            return $query->whereHas('purchaseItem');
-        } elseif ($value === 'unused') {
-            // Show only sealeds that are not used (no purchase items)
-            return $query->whereDoesntHave('purchaseItem');
+        if ($value === 'USED') {
+            // Show only sealeds with status 'USED'
+            return $query->where('statut', 'USED');
+        } elseif ($value === 'NO USED') {
+            // Show only sealeds with status 'NO USED'
+            return $query->where('statut', 'NO USED');
         }
 
         return $query;
@@ -51,8 +51,8 @@ class SealedUsageFilter extends Filter
     public function options(Request $request)
     {
         return [
-            'Used' => 'used',
-            'Unused' => 'unused',
+            'USED' => 'USED',
+            'NO USED' => 'NO USED',
         ];
     }
 }
