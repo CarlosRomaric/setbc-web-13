@@ -315,7 +315,7 @@
                             <span class="font-semibold" id="push-amount-purchases">-</span>
                         </div>
                         <div class="flex justify-between items-center text-sm opacity-90">
-                            <span>Dépôt Vente:</span>
+                            <span>Dépôt Vente Réglée:</span>
                             <span class="font-semibold" id="push-amount-depot-vente">-</span>
                         </div>
                     </div>
@@ -810,17 +810,23 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     updateTrendIndicator('total-amount-trend', data.payments.total_amount_comparison);
 
     // Payment statistics
-    // Calculate total push (purchases + depot vente)
-    const totalPushAmount = (data.payments.push_amount || 0) + (data.payments.depot_vente_push_amount || 0);
+    // Calculate total push (purchases + depot vente) with proper null handling
+    const pushAmountValue = parseFloat(data.payments.push_amount) || 0;
+    const depotVentePushAmountValue = parseFloat(data.payments.depot_vente_push_amount) || 0;
+    const totalPushAmount = pushAmountValue + depotVentePushAmountValue;
+
     document.getElementById('push-amount-total').textContent = formatAmount(totalPushAmount);
 
     // Display breakdown
-    document.getElementById('push-amount-purchases').textContent = formatAmount(data.payments.push_amount);
-    document.getElementById('push-amount-depot-vente').textContent = formatAmount(data.payments.depot_vente_push_amount);
+    document.getElementById('push-amount-purchases').textContent = formatAmount(pushAmountValue);
+    document.getElementById('push-amount-depot-vente').textContent = formatAmount(depotVentePushAmountValue);
 
     // Calculate comparison for total push
+    const pushPrevValue = parseFloat(data.payments.push_amount_comparison?.previous_value) || 0;
+    const depotVentePushPrevValue = parseFloat(data.payments.depot_vente_push_amount_comparison?.previous_value) || 0;
+
     const totalPushComparison = {
-        previous_value: (data.payments.push_amount_comparison?.previous_value || 0) + (data.payments.depot_vente_push_amount_comparison?.previous_value || 0),
+        previous_value: pushPrevValue + depotVentePushPrevValue,
         current_value: totalPushAmount
     };
 
