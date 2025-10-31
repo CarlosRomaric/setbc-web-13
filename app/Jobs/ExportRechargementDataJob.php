@@ -44,17 +44,20 @@ class ExportRechargementDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $rechargementIds = collect($this->queryRechargement)->pluck('id');
+        // Extraire userId du tableau de paramètres
+        $userId = $this->queryRechargement['userId'] ?? null;
+        $search = $this->queryRechargement['search'] ?? null;
+        $startDate = $this->queryRechargement['start_date'] ?? null;
+        $endDate = $this->queryRechargement['end_date'] ?? null;
+        $selectedStatus = $this->queryRechargement['selectedStatus'] ?? null;
         
-        $query = Rechargement::whereIn('id', $rechargementIds);
-        
-        if ($this->startDate && $this->endDate) {
-            $query = $query->whereBetween('created_at', [$this->startDate, $this->endDate]);
-        } elseif ($this->startDate) {
-            $query = $query->where('created_at', '>=', $this->startDate);
-        } elseif ($this->endDate) {
-            $query = $query->where('created_at', '<=', $this->endDate);
-        }
+        $query = $this->query([
+            'userId' => $userId,
+            'search' => $search,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'selectedStatus' => $selectedStatus
+        ]);
 
         $data = [];
         $hasData = false;
@@ -98,5 +101,58 @@ class ExportRechargementDataJob implements ShouldQueue
             ]);
         });
        
+    }
+    
+    public function query($queryRechargement)
+    {
+        // Extraire les paramètres
+        $userId = $queryRechargement['userId'] ?? null;
+        $search = $queryRechargement['search'] ?? null;
+        $startDate = $queryRechargement['start_date'] ?? null;
+        $endDate = $queryRechargement['end_date'] ?? null;
+        $selectedStatus = $queryRechargement['selectedStatus'] ?? null;
+        
+        // Récupérer les données de l'utilisateur connecté
+        $user = $userId ? \App\Models\User::find($userId) : null;
+        $agribusiness_id = $user ? $user->agribusiness_id : null;
+        
+        // Construire la requête avec les mêmes filtres que RechargementTable
+        $query = Rechargement::query()
+            ->orderBy('created_at', 'DESC')
+            ->where(function ($query) {
+                $query
+                    ->where('type', 'BANQUE')
+                    ->orWhereNull('type');
+            })
+            ->with('user')
+            ->when($search, function ($query, $search) use ($agribusiness_id) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('title', 'like', '%' . $search . '%')
+                        ->orWhere('reference', 'like', $search)
+                        ->orWhere('amount', 'like', $search)
+                        ->orWhere('autor', 'like', '%' . $search . '%')
+                        ->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+                })->whereHas('user', function ($query) use ($agribusiness_id) {
+                    $query->where('agribusiness_id', '=', $agribusiness_id);
+                });
+            })->when($startDate, function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($endDate, function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            })
+            ->whereHas('user', function ($query) use ($agribusiness_id) {
+                $query->where('agribusiness_id', '=', $agribusiness_id);
+            });
+
+        if ($selectedStatus !== 'tout') {
+            if ($selectedStatus == 'en attente') {
+                $query->where('status', 'PENDING');
+            } else {
+                $query->where('status', '<>', 'PENDING');
+            }
+        }
+
+        return $query;
     }
 }
