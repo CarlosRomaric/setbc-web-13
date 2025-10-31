@@ -71,7 +71,7 @@ class Chargement extends Resource
 
             Text::make('Agribusiness', function () {
                 return $this->user && $this->user->agribusiness
-                    ? $this->user->agribusiness->code
+                    ? $this->user->agribusiness->name
                     : '-';
             })->sortable()->exceptOnForms(),
 
