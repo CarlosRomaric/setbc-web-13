@@ -417,11 +417,10 @@ class MobileStatisticsController extends Controller
             ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate]);
 
-        // Query for depot vente PUSH amount - purchases paid via Push through depot vente
+        // Query for depot vente PUSH amount - sum of amount_push for purchases with regulated depot vente
         // These are purchases with depot vente where status changed from 0 to 1 (regulated)
         // We filter by depot vente updated_at to match the filter date
-        $depotVentePushQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-            ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
+        $depotVentePushQuery = Purchase::join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
             ->where('depotventes.status', '1') // Regulated depot ventes
             ->whereBetween('depotventes.updated_at', [$startDate, $endDate]); // Filter by regulation date
 
@@ -486,7 +485,7 @@ class MobileStatisticsController extends Controller
         $pushAmount = $pushQuery->sum('amount_push');
         $cashAmount = $cashQuery->sum('cash_amount');
         $depotVenteAmount = $depotVenteQuery->sum('purchase_items.amount');
-        $depotVentePushAmount = $depotVentePushQuery->sum('purchase_items.amount');
+        $depotVentePushAmount = $depotVentePushQuery->sum('purchases.amount_push');
 
         return [
             'total_amount' => $totalAmount,
