@@ -103,6 +103,7 @@ class Sealed extends Resource
     {
         return [
             new Filters\SealedWithDuplicateCodes,
+            new Filters\SealedUsageFilter,
         ];
     }
 
