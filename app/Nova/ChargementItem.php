@@ -35,6 +35,7 @@ class ChargementItem extends Resource
      */
     public static $search = [
         'id',
+        'sealed.code',
     ];
 
     /**
@@ -53,12 +54,9 @@ class ChargementItem extends Resource
      */
     public static function indexQuery(NovaRequest $request, $query)
     {
+        // Only join when searching to avoid performance issues
         if ($request->search) {
             $query->leftJoin('sealeds', 'chargement_items.sealed_id', '=', 'sealeds.id')
-                ->where(function($q) use ($request) {
-                    $q->where('chargement_items.id', 'like', '%' . $request->search . '%')
-                      ->orWhere('sealeds.code', 'like', '%' . $request->search . '%');
-                })
                 ->select('chargement_items.*');
         }
 
