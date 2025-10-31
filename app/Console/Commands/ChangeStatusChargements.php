@@ -40,8 +40,11 @@ class ChangeStatusChargements extends Command
     {
         $threeMinutesAgo = now()->subMinutes(3)->toDateTimeString();
 
+        // SQL Server syntax
         $affectedRows = \DB::update("
-            UPDATE chargements c
+            UPDATE c
+            SET c.status = 'En attente'
+            FROM chargements c
             INNER JOIN (
                 SELECT ci1.chargement_id, ci1.created_at
                 FROM chargement_items ci1
@@ -50,7 +53,6 @@ class ChangeStatusChargements extends Command
                     AND ci1.created_at < ci2.created_at
                 WHERE ci2.id IS NULL
             ) last_items ON c.id = last_items.chargement_id
-            SET c.status = 'En attente'
             WHERE c.status = 'Démarré'
             AND last_items.created_at < ?
         ", [$threeMinutesAgo]);
