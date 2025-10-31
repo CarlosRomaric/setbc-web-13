@@ -22,6 +22,7 @@ class DailyStatisticsCache extends Model
         'total_rechargement',
         'pos_rechargement',
         'bank_rechargement',
+        'depot_vente_push_amount',
     ];
 
     protected $casts = [
@@ -34,5 +35,6 @@ class DailyStatisticsCache extends Model
         'total_rechargement' => 'decimal:2',
         'pos_rechargement' => 'decimal:2',
         'bank_rechargement' => 'decimal:2',
+        'depot_vente_push_amount' => 'decimal:2',
     ];
 }

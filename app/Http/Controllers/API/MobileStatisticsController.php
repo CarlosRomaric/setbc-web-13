@@ -59,7 +59,8 @@ class MobileStatisticsController extends Controller
                     'unique_farmers' => $cachedDay->unique_farmers,
                     'total_rechargement' => $cachedDay->total_rechargement,
                     'pos_rechargement' => $cachedDay->pos_rechargement,
-                    'bank_rechargement' => $cachedDay->bank_rechargement
+                    'bank_rechargement' => $cachedDay->bank_rechargement,
+                    'depot_vente_push_amount' => $cachedDay->depot_vente_push_amount ?? 0
                 ];
             } else {
                 // Calculate and cache if not found
@@ -81,7 +82,8 @@ class MobileStatisticsController extends Controller
                     'unique_farmers' => $farmers['unique_transacted'],
                     'total_rechargement' => $rechargements['total_amount'],
                     'pos_rechargement' => $rechargements['pos_amount'],
-                    'bank_rechargement' => $rechargements['bank_amount']
+                    'bank_rechargement' => $rechargements['bank_amount'],
+                    'depot_vente_push_amount' => $payments['depot_vente_push_amount']
                 ];
 
                 // Store in database cache (only if not today - today's data changes, and no cooperative filter)
@@ -410,10 +412,18 @@ class MobileStatisticsController extends Controller
         $pushQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
         $cashQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate]);
 
-        // Query for depot vente amount
+        // Query for depot vente amount (existing: based on purchase created_at)
         $depotVenteQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
             ->whereBetween('purchases.created_at', [$startDate, $endDate]);
+
+        // Query for depot vente PUSH amount - purchases paid via Push through depot vente
+        // These are purchases with depot vente where status changed from 0 to 1 (regulated)
+        // We filter by depot vente updated_at to match the filter date
+        $depotVentePushQuery = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
+            ->where('depotventes.status', '1') // Regulated depot ventes
+            ->whereBetween('depotventes.updated_at', [$startDate, $endDate]); // Filter by regulation date
 
         if ($delegationId || $cooperativeCodes) {
             $totalAmountQuery->join('users', 'purchases.user_id', '=', 'users.id')
@@ -459,18 +469,31 @@ class MobileStatisticsController extends Controller
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
                 $depotVenteQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
+
+            $depotVentePushQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $depotVentePushQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $depotVentePushQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
+            }
         }
 
         $totalAmount = $totalAmountQuery->sum('purchase_items.amount');
         $pushAmount = $pushQuery->sum('amount_push');
         $cashAmount = $cashQuery->sum('cash_amount');
         $depotVenteAmount = $depotVenteQuery->sum('purchase_items.amount');
+        $depotVentePushAmount = $depotVentePushQuery->sum('purchase_items.amount');
 
         return [
             'total_amount' => $totalAmount,
             'push_amount' => $pushAmount,
             'cash_amount' => $cashAmount,
-            'depot_vente_amount' => $depotVenteAmount
+            'depot_vente_amount' => $depotVenteAmount,
+            'depot_vente_push_amount' => $depotVentePushAmount
         ];
     }
 
