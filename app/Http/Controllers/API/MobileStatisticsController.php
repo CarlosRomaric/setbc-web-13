@@ -424,6 +424,10 @@ class MobileStatisticsController extends Controller
             ->where('depotventes.status', '1') // Regulated depot ventes
             ->whereBetween('depotventes.updated_at', [$startDate, $endDate]); // Filter by regulation date
 
+        // Query for unique farmers affected by push payments (amount_push > 0)
+        $uniquePushFarmersQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+            ->where('purchases.amount_push', '>', 0);
+
         if ($delegationId || $cooperativeCodes) {
             $totalAmountQuery->join('users', 'purchases.user_id', '=', 'users.id')
                 ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
@@ -479,6 +483,17 @@ class MobileStatisticsController extends Controller
             if ($cooperativeCodes && is_array($cooperativeCodes)) {
                 $depotVentePushQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
             }
+
+            $uniquePushFarmersQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $uniquePushFarmersQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $uniquePushFarmersQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
+            }
         }
 
         $totalAmount = $totalAmountQuery->sum('purchase_items.amount');
@@ -486,13 +501,15 @@ class MobileStatisticsController extends Controller
         $cashAmount = $cashQuery->sum('cash_amount');
         $depotVenteAmount = $depotVenteQuery->sum('purchase_items.amount');
         $depotVentePushAmount = $depotVentePushQuery->sum('purchases.amount_push');
+        $uniquePushFarmers = $uniquePushFarmersQuery->distinct()->count('purchases.farmer_id');
 
         return [
             'total_amount' => $totalAmount,
             'push_amount' => $pushAmount,
             'cash_amount' => $cashAmount,
             'depot_vente_amount' => $depotVenteAmount,
-            'depot_vente_push_amount' => $depotVentePushAmount
+            'depot_vente_push_amount' => $depotVentePushAmount,
+            'unique_push_farmers' => $uniquePushFarmers
         ];
     }
 

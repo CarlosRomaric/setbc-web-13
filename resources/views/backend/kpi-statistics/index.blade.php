@@ -314,9 +314,13 @@
                             <span>Achats:</span>
                             <span class="font-semibold" id="push-amount-purchases">-</span>
                         </div>
-                        <div class="flex justify-between items-center text-sm opacity-90">
+                        <div class="flex justify-between items-center text-sm opacity-90 mb-1">
                             <span>Dépôt Vente Réglée:</span>
                             <span class="font-semibold" id="push-amount-depot-vente">-</span>
+                        </div>
+                        <div class="flex justify-between items-center text-sm opacity-90">
+                            <span>Producteurs Uniques:</span>
+                            <span class="font-semibold" id="push-unique-farmers">-</span>
                         </div>
                     </div>
                 </div>
@@ -820,6 +824,7 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     // Display breakdown
     document.getElementById('push-amount-purchases').textContent = formatAmount(pushAmountValue);
     document.getElementById('push-amount-depot-vente').textContent = formatAmount(depotVentePushAmountValue);
+    document.getElementById('push-unique-farmers').textContent = formatNumber(data.payments.unique_push_farmers || 0);
 
     // Calculate comparison for total push
     const pushPrevValue = parseFloat(data.payments.push_amount_comparison?.previous_value) || 0;
