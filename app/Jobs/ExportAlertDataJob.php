@@ -47,30 +47,18 @@ class ExportAlertDataJob implements ShouldQueue
         $data = [];
 
         // Récupérer les paramètres de la requête
-        $alertIds = $this->queryAlert['ids'] ?? [];
-        $search = $this->queryAlert['search'] ?? null;
-        $startDate = $this->startDate ?? $this->queryAlert['start_date'] ?? null;
-        $endDate = $this->endDate ?? $this->queryAlert['end_date'] ?? null;
+
+        $startDate = $this->startDate;
+        $endDate = $this->endDate;
 
         // Construire la requête
         $query = Alert::query()->with(['order.user.agribusiness']);
-        
-        if (!empty($alertIds)) {
-            $query->whereIn('id', $alertIds);
-        }
-        
-        if ($search) {
-            $query->where('message', 'like', '%' . $search . '%');
-            $query->orWhereHas('order.user.agribusiness', function ($q) use ($search) {
-                $q->where('name', 'like', '%' . $search . '%');
-            });
-        }
 
         // Filtrer par date si les dates sont spécifiées
         if ($startDate) {
             $query->where('created_at', '>=', $startDate . ' 00:00:00');
         }
-        
+
         if ($endDate) {
             $query->where('created_at', '<=', $endDate . ' 23:59:59');
         }
@@ -88,7 +76,7 @@ class ExportAlertDataJob implements ShouldQueue
                 'Heure' => date('H:i:s', strtotime($row->created_at))
             ];
         });
-        
+
         if (empty($data)) {
             $data[] = [
                 'Coopérative/Acheteur' => '',
@@ -98,7 +86,7 @@ class ExportAlertDataJob implements ShouldQueue
                 'Heure' => ''
             ];
         }
-        
+
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
 
         Mail::send([], [], function ($message) use ($filePath) {
@@ -109,6 +97,6 @@ class ExportAlertDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
-        
+
     }
 }

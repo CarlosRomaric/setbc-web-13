@@ -24,6 +24,8 @@ class ReclamationDataJob implements ShouldQueue
     public $queryReclamation;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
     /**
      * Create a new job instance.
      *
@@ -49,20 +51,17 @@ class ReclamationDataJob implements ShouldQueue
         $userId = $this->queryReclamation['userId'];
         $user = User::find($userId);
 
-        $reclamationIds = collect($this->queryReclamation['ids']);
-        
+        $query = Reclamation::with('agribusiness');
+
         if($user->type =="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG")
         {
-            $query = Reclamation::with('agribusiness')->whereIn('id', $reclamationIds)
-                ->where('agribusiness_id', '=', $user->agribusiness_id);
-        }else{
-            $query = Reclamation::with('agribusiness')->whereIn('id', $reclamationIds);
+            $query = $query->where('agribusiness_id', '=', $user->agribusiness_id);
         }
 
         // Appliquer les filtres de date si présents
         $startDate = $this->startDate;
         $endDate = $this->endDate;
-        
+
         if ($startDate && $endDate) {
             $query->whereBetween('created_at', [$startDate, $endDate]);
         } elseif ($startDate) {
@@ -73,7 +72,7 @@ class ReclamationDataJob implements ShouldQueue
 
         $data = [];
         $hasData = false;
-        
+
         $query->lazy()->each(function ($row) use (&$data, &$hasData) {
             $hasData = true;
             $data[] = [
@@ -89,7 +88,7 @@ class ReclamationDataJob implements ShouldQueue
                 'Statut'=>$row->status,
             ];
         });
-        
+
         if (!$hasData) {
             $data[] = [
                 'Reference'=>'',
@@ -115,7 +114,7 @@ class ReclamationDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
-       
+
     }
 
 
@@ -124,20 +123,17 @@ class ReclamationDataJob implements ShouldQueue
         $userId = $queryReclamation['userId'];
         $user = User::find($userId);
 
-        $reclamationIds = collect($queryReclamation['ids']);
-        
+        $query = Reclamation::with('agribusiness');
+
         if($user->type =="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG")
         {
-            $query = Reclamation::whereIn('id', $reclamationIds)
-                ->where('agribusiness_id', '=', $user->agribusiness_id);
-        }else{
-            $query = Reclamation::whereIn('id', $reclamationIds);
+            $query = $query->where('agribusiness_id', '=', $user->agribusiness_id);
         }
 
         // Appliquer les filtres de date si présents
-        $startDate = $queryReclamation['start_date'] ?? null;
-        $endDate = $queryReclamation['end_date'] ?? null;
-        
+        $startDate = $this->startDate;
+        $endDate = $this->endDate;
+
         if ($startDate && $endDate) {
             $query->whereBetween('created_at', [$startDate, $endDate]);
         } elseif ($startDate) {

@@ -100,9 +100,12 @@ class ExportChargementDataJob implements ShouldQueue
 
         // Filtrer par utilisateur si spécifié
         if ($userId) {
-            $usersCoop = \App\Models\User::where('agribusiness_id', auth()->user()->agribusiness_id)->get();
-            $userCoopId = $usersCoop->pluck('id')->toArray();
-            $query->whereIn('user_id', $userCoopId);
+            $user = \App\Models\User::find($userId);
+            if ($user && $user->agribusiness_id) {
+                $usersCoop = \App\Models\User::where('agribusiness_id', $user->agribusiness_id)->get();
+                $userCoopId = $usersCoop->pluck('id')->toArray();
+                $query->whereIn('user_id', $userCoopId);
+            }
         }
 
         // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données

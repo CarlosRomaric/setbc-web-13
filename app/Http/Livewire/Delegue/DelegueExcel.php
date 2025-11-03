@@ -27,10 +27,6 @@ class DelegueExcel extends ModalComponent
     public $emailError;
     public $dateError;
 
-    public function mount()
-    {
-        $this->email = auth()->user()->email;
-    }
 
     public function rules()
     {
@@ -42,23 +38,23 @@ class DelegueExcel extends ModalComponent
 
         return $rules;
     }
-    
+
 
     public function exportSelected()
     {
         $this->validate();
-        
+
         // Validation des dates
         if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
             $this->dateError = "La date de début ne peut pas être postérieure à la date de fin.";
             return;
         }
-        
+
         if ($this->startDate && !$this->endDate) {
             $this->dateError = "Veuillez spécifier la date de fin.";
             return;
         }
-        
+
         if (!$this->startDate && $this->endDate) {
             $this->dateError = "Veuillez spécifier la date de début.";
             return;
@@ -69,12 +65,12 @@ class DelegueExcel extends ModalComponent
         $this->queryDelegue['end_date'] = $this->endDate;
 
         $userId = auth()->user()->id;
-        
+
         DelegueExcelJob::dispatch($this->queryDelegue, $this->email, 'document-liste-des-délégués-'.date('d-m-Y-H-m'), session()->get('year_id'), $this->startDate, $this->endDate);
         $this->closeModal();
         $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt.');
     }
-    
+
 
     public function render()
     {

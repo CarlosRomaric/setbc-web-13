@@ -22,16 +22,20 @@ class ExportRechargementPosDataJob implements ShouldQueue
     public $queryRechargementPos;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
     /**
      * Create a new job instance.
      *
      * @return void
      */
-    public function __construct($queryRechargementPos, $email, $filename)
+    public function __construct($queryRechargementPos, $email, $filename, $startDate = null, $endDate = null)
     {
         $this->queryRechargementPos = $queryRechargementPos;
         $this->email = $email;
         $this->filename = $filename;
+        $this->startDate = $startDate;
+        $this->endDate = $endDate;
     }
 
     /**
@@ -41,26 +45,36 @@ class ExportRechargementPosDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $rechargementIds = collect($this->queryRechargementPos)->pluck('id');
-
-        $rechargement = Rechargement::whereIn('id',$rechargementIds)->get();
+        // Extraire les paramètres
+        $userId = $this->queryRechargementPos['userId'] ?? null;
+        $search = $this->queryRechargementPos['search'] ?? null;
+        $startDate = $this->queryRechargementPos['start_date'] ?? null;
+        $endDate = $this->queryRechargementPos['end_date'] ?? null;
+        $selectedStatus = $this->queryRechargementPos['selectedStatus'] ?? null;
         
+        $query = $this->query([
+            'userId' => $userId,
+            'search' => $search,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'selectedStatus' => $selectedStatus
+        ]);
+
         $data = [];
+        $hasData = false;
        
-        if($rechargement->count()>0){
+        $query->lazy()->each(function ($row) use (&$data, &$hasData) {
+            $hasData = true;
+            $data[]= [
+                'Libelle'=>$row->title,
+                'Point de vente'=>$row->autor,
+                'Montant (FCFA)'=>$row->amount,
+                'Date de la Demande'=>date('d-m-Y', strtotime($row->created_at)),
+                'Heure de la Demande'=>date('H:i:s', strtotime($row->created_at)),
+            ];
+        });
 
-        
-            foreach ($rechargement as $row) {
-               
-                $data[]= [
-                    'Libelle'=>$row->title,
-                    'Point de vente'=>$row->autor,
-                    'Montant (FCFA)'=>$row->amount,
-                    'Date de la Demande'=>date('d-m-Y', strtotime($row->created_at)),
-                    'Heure de la Demande'=>date('H:i:s', strtotime($row->created_at)),
-                ];
-            }
-        }else{
+        if(!$hasData){
             $data[]= [
                 'Libelle'=>'',
                 'Point de vente'=>'',
@@ -80,5 +94,55 @@ class ExportRechargementPosDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
+    }
+    
+    public function query($queryRechargementPos)
+    {
+        // Extraire les paramètres
+        $userId = $queryRechargementPos['userId'] ?? null;
+        $search = $queryRechargementPos['search'] ?? null;
+        $startDate = $queryRechargementPos['start_date'] ?? null;
+        $endDate = $queryRechargementPos['end_date'] ?? null;
+        $selectedStatus = $queryRechargementPos['selectedStatus'] ?? null;
+        
+        // Récupérer les données de l'utilisateur connecté
+        $user = $userId ? \App\Models\User::find($userId) : null;
+        $agribusiness_id = $user ? $user->agribusiness_id : null;
+        
+        // Construire la requête avec les mêmes filtres que RechargementPosTable
+        $query = Rechargement::query()
+            ->orderBy('created_at','DESC')
+            ->where('type','=','POS')
+            ->with('user')
+            ->whereHas('user', function($query) use ($agribusiness_id){
+                $query->where('agribusiness_id','=',$agribusiness_id);
+            })
+            ->when($search, function ($query, $search) use ($agribusiness_id) {
+                $query->where(function ($query) use ($search, $agribusiness_id) {
+                    $query->where('reference', 'like', '%' . $search . '%')
+                        ->orWhere('autor', 'like', '%' . $search . '%')
+                        ->orWhere('title', 'like', '%' . $search . '%')
+                        ->orWhere('amount', 'like', $search)
+                        ->orWhereDate('created_at', '=', date('Y-m-d', strtotime($search)));
+                })->whereHas('user', function ($query) use ($agribusiness_id) {
+                    $query->where('agribusiness_id', '=', $agribusiness_id);
+                });
+            })
+            ->when($startDate, function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+            ->when($endDate, function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+
+        if($selectedStatus !=='tout'){
+            if($selectedStatus == 'en attente'){
+                $query->where('status','PENDING');
+            }else{
+                $query->where('status','<>','PENDING');
+            }
+        }
+
+        return $query;
     }
 }

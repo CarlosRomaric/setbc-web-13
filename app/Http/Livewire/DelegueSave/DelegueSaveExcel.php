@@ -26,10 +26,7 @@ class DelegueSaveExcel extends ModalComponent
     public $emailError;
     public $dateError;
 
-    public function mount()
-    {
-        $this->email = auth()->user()->email;
-    }
+
 
     public function rules()
     {
@@ -45,18 +42,18 @@ class DelegueSaveExcel extends ModalComponent
     public function exportSelected()
     {
         $this->validate();
-        
+
         // Validation des dates
         if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
             $this->dateError = "La date de début ne peut pas être postérieure à la date de fin.";
             return;
         }
-        
+
         if ($this->startDate && !$this->endDate) {
             $this->dateError = "Veuillez spécifier la date de fin.";
             return;
         }
-        
+
         if (!$this->startDate && $this->endDate) {
             $this->dateError = "Veuillez spécifier la date de début.";
             return;
@@ -71,7 +68,7 @@ class DelegueSaveExcel extends ModalComponent
         $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt.');
     }
 
-   
+
     public function render()
     {
         return view('livewire.delegue-save.delegue-save-excel');

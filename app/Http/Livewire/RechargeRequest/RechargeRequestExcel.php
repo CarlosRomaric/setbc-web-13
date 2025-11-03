@@ -31,18 +31,15 @@ class RechargeRequestExcel extends ModalComponent
         return $rules;
     }
 
-    public function mount()
-    {
-        $this->email = Auth::user()->email ?? '';
-    }
+
 
     public function exportSelected()
     {
         $this->validate();
-        
+
         $this->emailError = '';
         $this->dateError = '';
-        
+
         if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
             $this->dateError = 'La date de début doit être inférieure ou égale à la date de fin';
             return;
@@ -57,8 +54,8 @@ class RechargeRequestExcel extends ModalComponent
     {
         $data = [];
 
-       
-       
+
+
         return $data;
     }
 
