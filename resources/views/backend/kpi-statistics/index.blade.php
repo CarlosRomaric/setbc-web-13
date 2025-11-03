@@ -329,9 +329,20 @@
                             <span>Dépôt Vente Réglée:</span>
                             <span class="font-semibold" id="push-amount-depot-vente">-</span>
                         </div>
-                        <div class="flex justify-between items-center text-sm opacity-90">
+                        <div class="flex justify-between items-center text-sm opacity-90 mb-1">
                             <span>Producteurs Uniques:</span>
                             <span class="font-semibold" id="push-unique-farmers">-</span>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-gray-200">
+                            <button onclick="togglePushFarmersDelegations()" class="flex items-center justify-between w-full text-left">
+                                <span class="text-xs font-semibold text-gray-700 uppercase">Délégations</span>
+                                <svg id="push-farmers-delegations-icon" class="w-4 h-4 text-gray-500 transition-transform rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                                </svg>
+                            </button>
+                            <div id="push-farmers-delegations-list" class="hidden mt-2 max-h-32 overflow-y-auto text-xs">
+                                <!-- Delegations will be inserted here -->
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -840,6 +851,9 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     document.getElementById('push-amount-depot-vente').textContent = formatAmount(depotVentePushAmountValue);
     document.getElementById('push-unique-farmers').textContent = formatNumber(data.payments.unique_push_farmers || 0);
 
+    // Display push farmers delegations
+    displayPushFarmersDelegations(data.payments.push_farmers_delegations || []);
+
     // Calculate comparison for total push
     const pushPrevValue = parseFloat(data.payments.push_amount_comparison?.previous_value) || 0;
     const depotVentePushPrevValue = parseFloat(data.payments.depot_vente_push_amount_comparison?.previous_value) || 0;
@@ -954,6 +968,22 @@ function displayFarmersDelegations(delegations) {
         <div class="flex justify-between items-center py-1 border-b border-yellow-300 last:border-0">
             <span class="truncate">${item.delegation}</span>
             <span class="font-semibold ml-2">${formatNumber(item.count)}</span>
+        </div>
+    `).join('');
+}
+
+function displayPushFarmersDelegations(delegations) {
+    const list = document.getElementById('push-farmers-delegations-list');
+
+    if (!delegations || delegations.length === 0) {
+        list.innerHTML = '<div class="text-center py-2 text-gray-400">Aucune donnée</div>';
+        return;
+    }
+
+    list.innerHTML = delegations.map(item => `
+        <div class="flex justify-between items-center py-1 border-b border-gray-200 last:border-0">
+            <span class="truncate text-gray-700">${item.delegation}</span>
+            <span class="font-semibold text-gray-900 ml-2">${formatNumber(item.count)}</span>
         </div>
     `).join('');
 }
@@ -1114,6 +1144,20 @@ function toggleDelegations(type) {
 function toggleFarmersDelegations() {
     const list = document.getElementById('farmers-delegations-list');
     const icon = document.getElementById('farmers-delegations-icon');
+
+    if (list.classList.contains('hidden')) {
+        list.classList.remove('hidden');
+        icon.classList.remove('rotate-180');
+    } else {
+        list.classList.add('hidden');
+        icon.classList.add('rotate-180');
+    }
+}
+
+// Toggle push farmers delegations list
+function togglePushFarmersDelegations() {
+    const list = document.getElementById('push-farmers-delegations-list');
+    const icon = document.getElementById('push-farmers-delegations-icon');
 
     if (list.classList.contains('hidden')) {
         list.classList.remove('hidden');
