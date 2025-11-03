@@ -559,13 +559,35 @@ class MobileStatisticsController extends Controller
         // Merge and get unique count (union of both sets)
         $uniquePushFarmers = $regularPushFarmerIds->merge($depotVentePushFarmerIds)->unique()->count();
 
+        // Get delegations distribution for push farmers
+        $allPushFarmerIds = $regularPushFarmerIds->merge($depotVentePushFarmerIds)->unique();
+
+        $pushFarmersDelegations = [];
+        if ($allPushFarmerIds->count() > 0) {
+            $pushFarmersDelegations = DB::table('farmers')
+                ->whereIn('id', $allPushFarmerIds)
+                ->whereNotNull('delegation')
+                ->select('delegation', DB::raw('COUNT(DISTINCT id) as count'))
+                ->groupBy('delegation')
+                ->orderBy('count', 'desc')
+                ->get()
+                ->map(function($item) {
+                    return [
+                        'delegation' => $item->delegation,
+                        'count' => $item->count
+                    ];
+                })
+                ->toArray();
+        }
+
         return [
             'total_amount' => $totalAmount,
             'push_amount' => $pushAmount,
             'cash_amount' => $cashAmount,
             'depot_vente_amount' => $depotVenteAmount,
             'depot_vente_push_amount' => $depotVentePushAmount,
-            'unique_push_farmers' => $uniquePushFarmers
+            'unique_push_farmers' => $uniquePushFarmers,
+            'push_farmers_delegations' => $pushFarmersDelegations
         ];
     }
 
