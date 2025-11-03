@@ -254,9 +254,20 @@
                         <span>Pré-enregistrés:</span>
                         <span class="font-semibold" id="pre-registered-farmers">-</span>
                     </div>
-                    <div class="flex justify-between items-center text-sm opacity-90">
+                    <div class="flex justify-between items-center text-sm opacity-90 mb-1">
                         <span>Avec Card CCC:</span>
                         <span class="font-semibold" id="registered-farmers">-</span>
+                    </div>
+                    <div class="mt-2 pt-2 border-t border-yellow-400">
+                        <button onclick="toggleFarmersDelegations()" class="flex items-center justify-between w-full text-left">
+                            <span class="text-xs font-semibold uppercase opacity-90">Délégations</span>
+                            <svg id="farmers-delegations-icon" class="w-4 h-4 transition-transform rotate-180" fill="currentColor" viewBox="0 0 20 20">
+                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd"/>
+                            </svg>
+                        </button>
+                        <div id="farmers-delegations-list" class="hidden mt-2 max-h-32 overflow-y-auto text-xs opacity-90">
+                            <!-- Delegations will be inserted here -->
+                        </div>
                     </div>
                 </div>
             </div>
@@ -806,6 +817,9 @@ function displayStatistics(data, cachedAt = null, fromCache = false) {
     document.getElementById('pre-registered-farmers').textContent = formatNumber(data.farmers.pre_registered);
     document.getElementById('registered-farmers').textContent = formatNumber(data.farmers.registered);
 
+    // Display farmers delegations
+    displayFarmersDelegations(data.farmers.delegations || []);
+
     // Calculate weight in tonnes (1kg = 2800 FCFA)
     const weightInKg = data.payments.total_amount / 2800;
     const weightInTonnes = weightInKg / 1000;
@@ -925,6 +939,22 @@ function displayTopTotalRechargementDelegations(delegations) {
             <td class="px-2 py-1.5 text-xs text-gray-900">${delegation.delegation_name}</td>
             <td class="px-2 py-1.5 whitespace-nowrap text-xs text-right font-semibold text-indigo-600">${formatAmount(delegation.total_amount)}</td>
         </tr>
+    `).join('');
+}
+
+function displayFarmersDelegations(delegations) {
+    const list = document.getElementById('farmers-delegations-list');
+
+    if (!delegations || delegations.length === 0) {
+        list.innerHTML = '<div class="text-center py-2 text-gray-300">Aucune donnée</div>';
+        return;
+    }
+
+    list.innerHTML = delegations.map(item => `
+        <div class="flex justify-between items-center py-1 border-b border-yellow-300 last:border-0">
+            <span class="truncate">${item.delegation}</span>
+            <span class="font-semibold ml-2">${formatNumber(item.count)}</span>
+        </div>
     `).join('');
 }
 
@@ -1076,6 +1106,20 @@ function toggleDelegations(type) {
         icon.classList.remove('rotate-180');
     } else {
         table.classList.add('hidden');
+        icon.classList.add('rotate-180');
+    }
+}
+
+// Toggle farmers delegations list
+function toggleFarmersDelegations() {
+    const list = document.getElementById('farmers-delegations-list');
+    const icon = document.getElementById('farmers-delegations-icon');
+
+    if (list.classList.contains('hidden')) {
+        list.classList.remove('hidden');
+        icon.classList.remove('rotate-180');
+    } else {
+        list.classList.add('hidden');
         icon.classList.add('rotate-180');
     }
 }

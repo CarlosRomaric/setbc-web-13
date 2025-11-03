@@ -397,10 +397,43 @@ class MobileStatisticsController extends Controller
 
         $registered = $registeredQuery->select(DB::raw('COUNT(DISTINCT farmers.id) as count'))->value('count') ?? 0;
 
+        // Get delegations distribution
+        $delegationsQuery = DB::table('purchases')
+            ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
+            ->whereBetween('purchases.created_at', [$startDate, $endDate])
+            ->whereNotNull('farmers.delegation');
+
+        if ($delegationId || $cooperativeCodes) {
+            $delegationsQuery->join('users', 'purchases.user_id', '=', 'users.id')
+                  ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+            if ($delegationId) {
+                $delegationsQuery->where('agribusinesses.delegation_id', $delegationId);
+            }
+
+            if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                $delegationsQuery->whereIn('agribusinesses.reference', $cooperativeCodes);
+            }
+        }
+
+        $delegations = $delegationsQuery
+            ->select('farmers.delegation', DB::raw('COUNT(DISTINCT farmers.id) as count'))
+            ->groupBy('farmers.delegation')
+            ->orderBy('count', 'desc')
+            ->get()
+            ->map(function($item) {
+                return [
+                    'delegation' => $item->delegation,
+                    'count' => $item->count
+                ];
+            })
+            ->toArray();
+
         return [
             'unique_transacted' => $uniqueFarmers,
             'pre_registered' => $preRegistered, // kyc = -2
-            'registered' => $registered // kyc <> -2
+            'registered' => $registered, // kyc <> -2
+            'delegations' => $delegations
         ];
     }
 
