@@ -2,7 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Models\DepotVente;
+use App\Models\Depotvente;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -49,7 +49,7 @@ class DepotVenteDataJob implements ShouldQueue
     public function query()
     {
         $user  = User::find($this->queryDepotVente['userId']);
-        return DepotVente::query()
+        return Depotvente::query()
             ->with('farmer', 'purchase')
             ->where('agribusiness_id', $user->agribusiness_id)
             ->orderByDesc('created_at');
