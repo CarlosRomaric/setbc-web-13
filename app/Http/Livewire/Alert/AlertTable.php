@@ -37,13 +37,12 @@ class AlertTable extends DataTableComponent
     public function exportSelected()
     {
         $queryAlert = [
-            'search' => $this->getFilter('search'),
-            'start_date' => $this->getFilter('start_date'),
+
             'end_date' => $this->getFilter('end_date'),
             'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
             'userId' => auth()->id()
         ];
-        
+
         $this->emit('openModal', 'alert.alert-excel', ['queryAlert' => $queryAlert]);
         //$data = $this->getDataForExcel();
 

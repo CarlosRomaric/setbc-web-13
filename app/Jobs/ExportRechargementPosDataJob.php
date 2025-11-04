@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 
 class ExportRechargementPosDataJob implements ShouldQueue
 {
-   
+
 
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
     public $queryRechargementPos;
@@ -51,7 +51,7 @@ class ExportRechargementPosDataJob implements ShouldQueue
         $startDate = $this->queryRechargementPos['start_date'] ?? $this->startDate;
         $endDate = $this->queryRechargementPos['end_date'] ?? $this->endDate;
         $selectedStatus = $this->queryRechargementPos['selectedStatus'] ?? null;
-        
+
         $query = $this->query([
             'userId' => $userId,
             'search' => $search,
@@ -62,21 +62,21 @@ class ExportRechargementPosDataJob implements ShouldQueue
 
         $data = [];
         $hasData = false;
-       
+
         $query->lazy()->each(function ($row) use (&$data, &$hasData) {
             $hasData = true;
             $data[]= [
-                'Libelle'=>$row->title,
+                'Reference'=>$row->reference,
                 'Point de vente'=>$row->autor,
                 'Montant (FCFA)'=>$row->amount,
-                'Date de la Demande'=>date('d-m-Y', strtotime($row->created_at)),
+                'Date de la Demande'=>date('d/m/Y', strtotime($row->created_at)),
                 'Heure de la Demande'=>date('H:i:s', strtotime($row->created_at)),
             ];
         });
 
         if(!$hasData){
             $data[]= [
-                'Libelle'=>'',
+                'Reference'=>'',
                 'Point de vente'=>'',
                 'Montant (FCFA)'=>'',
                 'Date de la Demande'=>'',
@@ -95,7 +95,7 @@ class ExportRechargementPosDataJob implements ShouldQueue
             ]);
         });
     }
-    
+
     public function query($queryRechargementPos)
     {
         // Extraire les paramètres
@@ -104,11 +104,11 @@ class ExportRechargementPosDataJob implements ShouldQueue
         $startDate = $queryRechargementPos['start_date'] ?? null;
         $endDate = $queryRechargementPos['end_date'] ?? null;
         $selectedStatus = $queryRechargementPos['selectedStatus'] ?? null;
-        
+
         // Récupérer les données de l'utilisateur connecté
         $user = $userId ? \App\Models\User::find($userId) : null;
         $agribusiness_id = $user ? $user->agribusiness_id : null;
-        
+
         // Construire la requête avec les mêmes filtres que RechargementPosTable
         $query = Rechargement::query()
             ->orderBy('created_at','DESC')
