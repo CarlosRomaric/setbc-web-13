@@ -39,8 +39,6 @@ class DepotventeTable extends DataTableComponent
     public function exportSelected()
     {
         $queryDepotVente = [
-            'ids' => $this->selectedKeys(),
-            'search' => $this->getFilter('search'),
             'start_date' => $this->getFilter('start_date'),
             'end_date' => $this->getFilter('end_date'),
             'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),

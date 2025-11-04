@@ -48,8 +48,8 @@ class ExportRechargementPosDataJob implements ShouldQueue
         // Extraire les paramètres
         $userId = $this->queryRechargementPos['userId'] ?? null;
         $search = $this->queryRechargementPos['search'] ?? null;
-        $startDate = $this->queryRechargementPos['start_date'] ?? null;
-        $endDate = $this->queryRechargementPos['end_date'] ?? null;
+        $startDate = $this->queryRechargementPos['start_date'] ?? $this->startDate;
+        $endDate = $this->queryRechargementPos['end_date'] ?? $this->endDate;
         $selectedStatus = $this->queryRechargementPos['selectedStatus'] ?? null;
         
         $query = $this->query([

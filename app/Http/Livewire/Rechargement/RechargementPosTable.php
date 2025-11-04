@@ -47,16 +47,16 @@ class RechargementPosTable extends DataTableComponent
         $this->selectedStatus = 'tout';
     }
 
-    public function filters():array 
+    public function filters():array
     {
         return [
             'start_date'=>Filter::make('Date de début')
                                 ->date([
-                                    
+
                                 ]),
             'end_date'=>Filter::make('Date de fin')
                               ->date([
-                                
+
                             ])
         ];
     }
@@ -75,9 +75,9 @@ class RechargementPosTable extends DataTableComponent
                 $item->visible = 0;
                 $item->save();
            }
-          
+
         }, 0));
-        
+
     }
 
     public function exportSelected()
@@ -90,20 +90,20 @@ class RechargementPosTable extends DataTableComponent
             'userId' => auth()->id(),
             'selectedStatus' => $this->selectedStatus
         ];
-        
-        $this->emit('openModal', 'reclamation.rechargement-pos-excel',['queryRechargementPos'=>$queryRechargementPos]);
+
+        $this->emit('openModal', 'rechargement.rechargement-pos-excel',['queryRechargementPos'=>$queryRechargementPos]);
     }
 
     public function getDataForExcel(){
 
 
         $data = [];
-       
+
         if($this->query()->get()->count()>0){
 
-        
+
             foreach ($this->query()->get() as $row) {
-               
+
                 $data[]= [
                     'Intitule'=>$row->title,
                     'PDV'=>$row->user->lastname.' '.$row->user->firstname,
@@ -123,7 +123,7 @@ class RechargementPosTable extends DataTableComponent
         }
 
         return $data;
-        
+
     }
 
     public function destroySelected()
@@ -154,22 +154,22 @@ class RechargementPosTable extends DataTableComponent
                 //return view('backend.rechargement.title', compact('row'));
                 return $row->reference;
             })->addClass('w-64'),
-            
+
             Column::make('Date de la demande','created_at')
                 ->format(function($value, $column, $row) {
                     return view('backend.rechargement.date', compact('row'));
-                   
+
                 })
                 ->sortable(),
 
-           
-           
+
+
             Column::make('MONTANT','amount')
                 ->format(function($value, $column, $row) {
                     return format_amount($value).' FCFA';
                 })
                 ->sortable(),
-                
+
             Column::make('POINT DE VENTE','autor')
                 ->format(function($value, $column, $row) {
 
@@ -200,8 +200,8 @@ class RechargementPosTable extends DataTableComponent
             //     })
             //     ->sortable(),
 
-               
-           
+
+
         ];
     }
 
@@ -225,7 +225,7 @@ class RechargementPosTable extends DataTableComponent
                 })->whereHas('user', function ($query) use ($agribusiness_id) {
                     $query->where('agribusiness_id', '=', $agribusiness_id);
                 });
-              
+
             })->when($this->getFilter('start_date'), function ($query, $startDate) {
                 $query->whereDate('created_at', '>=', $startDate);
             })
@@ -244,5 +244,5 @@ class RechargementPosTable extends DataTableComponent
         return $query;
     }
 
-   
+
 }

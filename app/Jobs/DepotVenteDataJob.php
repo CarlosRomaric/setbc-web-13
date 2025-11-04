@@ -10,6 +10,7 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use App\Http\Livewire\ExportExcel\ExportExcel;
+use App\Models\User;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Log;
@@ -41,6 +42,20 @@ class DepotVenteDataJob implements ShouldQueue
     }
 
     /**
+     * Build the query for DepotVente data
+     *
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public function query()
+    {
+        $user  = User::find($this->queryDepotVente['userId']);
+        return DepotVente::query()
+            ->with('farmer', 'purchase')
+            ->where('agribusiness_id', $user->agribusiness_id)
+            ->orderByDesc('created_at');
+    }
+
+    /**
      * Execute the job.
      *
      * @return void
@@ -51,31 +66,12 @@ class DepotVenteDataJob implements ShouldQueue
         $statusPaiement ='';
 
         // Récupérer les paramètres de la requête
-        $depotVenteIds = $this->queryDepotVente['ids'] ?? [];
-        $search = $this->queryDepotVente['search'] ?? null;
+
         $startDate = $this->startDate ?? $this->queryDepotVente['start_date'] ?? null;
         $endDate = $this->endDate ?? $this->queryDepotVente['end_date'] ?? null;
 
-        // Construire la requête
-        $query = DepotVente::query()
-            ->with('farmer', 'purchase')
-            ->orderByDesc('created_at');
-
-        if (!empty($depotVenteIds)) {
-            $query->whereIn('id', $depotVenteIds);
-        }
-
-        if ($search) {
-            $query->whereHas('farmer', function ($query) use ($search) {
-                $query->where('lastname', 'like', '%' . $search . '%');
-                $query->orWhere('firstname', 'like', '%' . $search . '%');
-                $query->orWhere('phone', 'like', '%' . $search . '%');
-                $query->orWhere('civility', 'like', '%' . $search . '%');
-            });
-            $query->orWhereHas('purchase', function ($query) use ($search) {
-                $query->where('reference', 'like', '%' . $search . '%');
-            });
-        }
+        // Construire la requête en appelant la méthode query()
+        $query = $this->query();
 
         // Filtrer par date si les dates sont spécifiées
         if ($startDate) {
@@ -106,7 +102,6 @@ class DepotVenteDataJob implements ShouldQueue
                     return $total + $item->weight;
                 }, 0),
                 'Date d\'échéance' => date("d-m-Y", strtotime($row->due_date)),
-               
             ];
         });
 

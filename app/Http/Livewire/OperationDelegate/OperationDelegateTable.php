@@ -22,20 +22,20 @@ class OperationDelegateTable extends DataTableComponent
     public function exportSelected()
     {
         $queryOperationDelegates = [
-            'ids' => $this->selectedKeys(),
+
             'search' => $this->getFilter('search'),
             'start_date' => $this->getFilter('start_date'),
             'end_date' => $this->getFilter('end_date'),
             'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
             'userId' => auth()->id()
         ];
-       
+
         $this->emit('openModal', 'operation-delegate.operation-delegate-excel',['queryOperationDelegates'=>$queryOperationDelegates]);
     }
 
     public function getDataForExcel(){
         $data = [];
-        
+
         if($this->query()->get()->count()>0){
             foreach ($this->query()->get() as $row) {
                 $data[]= [
@@ -73,32 +73,32 @@ class OperationDelegateTable extends DataTableComponent
 
             Column::make('Delegue','delegue_id')
             ->format(function($value, $column, $row){
-                return $row->delegue->firstname.'  '.$row->delegue->lastname;  
+                return $row->delegue->firstname.'  '.$row->delegue->lastname;
             }),
 
             Column::make('Montant (FCFA)','delegue_id')
             ->format(function($value, $column, $row){
-              
+
                 return view('backend.delegue.amount', compact('row'));
             }),
-            
+
             Column::make('Date du rechargement','created_at')
             ->format(function($value, $column, $row){
-                return date('d-m-Y H:m:i', strtotime($value));  
+                return date('d-m-Y H:m:i', strtotime($value));
             }),
-        ]; 
+        ];
     }
 
-    public function filters():array 
+    public function filters():array
     {
         return [
             'start_date'=>Filter::make('Date de début')
                                 ->date([
-                                    
+
                                 ]),
             'end_date'=>Filter::make('Date de fin')
                               ->date([
-                                
+
                             ])
         ];
     }
@@ -141,6 +141,6 @@ class OperationDelegateTable extends DataTableComponent
                 ->when($this->getFilter('end_date'), function ($query, $endDate) {
                     $query->whereDate('created_at', '<=', $endDate);
                 });
-                                 
+
     }
 }
