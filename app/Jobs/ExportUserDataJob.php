@@ -51,14 +51,14 @@ class ExportUserDataJob implements ShouldQueue
         $data = [];
 
         $userQuery = $this->query();
-        
+
         // Filtre par date si les dates sont spécifiées
         if ($this->startDate) {
-            $userQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
+            $userQuery->whereDate('created_at', '>=', $this->startDate);
         }
-        
+
         if ($this->endDate) {
-            $userQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
+            $userQuery->whereDate('created_at', '<=', $this->endDate);
         }
 
         // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
@@ -126,11 +126,7 @@ class ExportUserDataJob implements ShouldQueue
         if ($user->type == "COOPERATIVE" || $user->type == "COOPERATIVE-SUPERVISEUR" || $user->type == "ADG") {
             return User::query()
                 ->orderByDesc('created_at')
-                //->where('agribusiness_id','=',$user->agribusiness_id)
-                ->where('username_panelys', '=', $user->username_panelys)
-                ->where('type', '=', 'COOPERATIVE')
-                ->orWhere('type', '=', 'COOPERATIVE-SUPERVISEUR')
-                ->where('username_panelys', '=', $user->username_panelys);
+                ->where('agribusiness_id','=',$user->agribusiness_id);
         }
     }
 }
