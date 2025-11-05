@@ -2,16 +2,17 @@
 
 namespace App\Jobs;
 
-use App\Models\ChargementItem;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldBeUnique;
+use App\Models\ChargementItem;
+use Illuminate\Support\Facades\Mail;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
-use Illuminate\Queue\InteractsWithQueue;
-use Illuminate\Queue\SerializesModels;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use Maatwebsite\Excel\Facades\Excel;
-use Illuminate\Support\Facades\Mail;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 class ExportChargementItemDataJob implements ShouldQueue
 {
@@ -47,8 +48,7 @@ class ExportChargementItemDataJob implements ShouldQueue
         $data = [];
 
         // Récupérer les paramètres de la requête
-        $chargementItemIds = $this->queryChargementItem['ids'] ?? [];
-        $search = $this->queryChargementItem['search'] ?? null;
+        $user = User::find($this->queryChargementItem['userId']);
         $startDate = $this->startDate ?? $this->queryChargementItem['start_date'] ?? null;
         $endDate = $this->endDate ?? $this->queryChargementItem['end_date'] ?? null;
         $chargement_id = $this->queryChargementItem['chargement_id'] ?? null;
@@ -57,46 +57,27 @@ class ExportChargementItemDataJob implements ShouldQueue
         $query = ChargementItem::query()
             ->with('sealed', 'user')
             ->orderByDesc('created_at');
-        
-        if (!empty($chargementItemIds)) {
-            $query->whereIn('id', $chargementItemIds);
-        }
-        
-        if ($search) {
-            $query->where(function ($query) use ($search) {
-                $query->where('weight','like','%'.$search.'%');
-                $query->orWhereHas('sealed', function ($q) use ($search) {
-                    $q->where('code', 'like', '%' . $search . '%');
-                })
-                ->orWhereHas('user', function ($q) use ($search) {
-                    $q->where('lastname', 'like', '%' . $search . '%')
-                        ->orWhere('firstname', 'like', '%' . $search . '%');
-                })
-                ->orWhereHas('sealed.purchaseItem.purchase.farmer', function ($q) use ($search) {
-                    $q->where('lastname', 'like', '%' . $search . '%')
-                        ->orWhere('firstname', 'like', '%' . $search . '%');
-                })
-                ->orWhereHas('sealed.purchaseItem.purchase.user', function ($q) use ($search) {
-                    $q->where('lastname', 'like', '%' . $search . '%')
-                        ->orWhere('firstname', 'like', '%' . $search . '%');
-                 });
-            });
-        }
+
+
+
+
 
         // Filtrer par date si les dates sont spécifiées
         if ($startDate) {
             $query->where('created_at', '>=', $startDate . ' 00:00:00');
         }
-        
+
         if ($endDate) {
             $query->where('created_at', '<=', $endDate . ' 23:59:59');
         }
 
+
+
         // Filtrer par chargement_id si spécifié
         if ($chargement_id) {
             $query->where('chargement_id', '=', $chargement_id)
-                ->whereHas('user', function ($q) {
-                    $q->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
+                ->whereHas('user', function ($q) use ($user) {
+                    $q->where('agribusiness_id', '=', $user->agribusiness_id);
                 });
         }
 
