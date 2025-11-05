@@ -460,7 +460,7 @@ class AgribusinessController extends Controller
 	public function getAgribusinessSealeds(Request $request)
 	{
 		$user = $request->user();
-		
+
 		// Check if user has an associated agribusiness
 		if (!$user->agribusiness_id) {
 			return response()->json([
@@ -484,35 +484,35 @@ class AgribusinessController extends Controller
 		$search = $request->get('search', '');
 		$statut = $request->get('statut', ''); // Filter by statut (USED, NO USED)
 
-		// Build query for sealeds assigned to this agribusiness
-		$query = AgribusinessSealed::where('agribusiness_id', $agribusiness->id)
-			->with(['sealed', 'assignedBy']);
+		// Build optimized query with direct join to avoid N+1 and SQL Server 2100 binding limit
+		$query = DB::table('agribusiness_sealeds as ags')
+			->join('sealeds as s', 'ags.sealed_id', '=', 's.id')
+			->where('ags.agribusiness_id', $agribusiness->id)
+			->select('s.code', 's.statut');
 
 		// Add search filter if provided
 		if (!empty($search)) {
-			$query->whereHas('sealed', function($q) use ($search) {
-				$q->where('code', 'LIKE', '%' . $search . '%');
-			});
+			$query->where('s.code', 'LIKE', '%' . $search . '%');
 		}
 
 		// Add statut filter if provided
 		if (!empty($statut)) {
-			$query->whereHas('sealed', function($q) use ($statut) {
-				$q->where('statut', $statut);
-			});
+			$query->where('s.statut', $statut);
 		}
 
-		// Get paginated results
-		$agribusinessSealeds = $query->orderBy('assigned_at', 'desc')
-			->paginate($perPage);
+		// Get total count before pagination
+		$total = $query->count();
 
-		// Transform the data - only return code and statut
-		$sealedsData = $agribusinessSealeds->map(function ($item) {
-			return [
-				'code' => $item->sealed->code,
-				'statut' => $item->sealed->statut
-			];
-		});
+		// Apply pagination
+		$sealedsData = $query->orderBy('ags.assigned_at', 'desc')
+			->skip(($page - 1) * $perPage)
+			->take($perPage)
+			->get();
+
+		// Calculate pagination metadata
+		$lastPage = ceil($total / $perPage);
+		$from = $total > 0 ? (($page - 1) * $perPage) + 1 : null;
+		$to = min($page * $perPage, $total);
 
 		return response()->json([
 			'status' => 'success',
@@ -520,12 +520,12 @@ class AgribusinessController extends Controller
 			'data' => [
 				'sealeds' => $sealedsData,
 				'pagination' => [
-					'total' => $agribusinessSealeds->total(),
-					'per_page' => $agribusinessSealeds->perPage(),
-					'current_page' => $agribusinessSealeds->currentPage(),
-					'last_page' => $agribusinessSealeds->lastPage(),
-					'from' => $agribusinessSealeds->firstItem(),
-					'to' => $agribusinessSealeds->lastItem()
+					'total' => $total,
+					'per_page' => (int) $perPage,
+					'current_page' => (int) $page,
+					'last_page' => (int) $lastPage,
+					'from' => $from,
+					'to' => $to
 				]
 			]
 		], 200);
