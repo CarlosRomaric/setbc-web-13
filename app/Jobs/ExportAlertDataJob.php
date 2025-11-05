@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Alert;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
@@ -47,12 +48,18 @@ class ExportAlertDataJob implements ShouldQueue
         $data = [];
 
         // Récupérer les paramètres de la requête
+        $startDate = $this->startDate ?? $this->queryAlert['start_date'] ?? null;
+        $endDate = $this->endDate ?? $this->queryAlert['end_date'] ?? null;
 
-        $startDate = $this->startDate;
-        $endDate = $this->endDate;
+        // Récupérer l'utilisateur pour le filtre
+        $user = \App\Models\User::find($this->queryAlert['userId']);
 
         // Construire la requête
-        $query = Alert::query()->with(['order.user.agribusiness']);
+        $query = Alert::query()
+            ->with(['order.user.agribusiness'])
+            ->whereHas('order.user', function ($subQuery) use ($user) {
+                $subQuery->where('agribusiness_id', $user->agribusiness_id);
+            });
 
         // Filtrer par date si les dates sont spécifiées
         if ($startDate) {

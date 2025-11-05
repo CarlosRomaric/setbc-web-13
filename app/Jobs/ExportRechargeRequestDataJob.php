@@ -20,6 +20,8 @@ class ExportRechargeRequestDataJob implements ShouldQueue
     public $queryRechargeRequest;
     public $email;
     public $filename;
+    public $startDate;
+    public $endDate;
 
     /**
      * Create a new job instance.
@@ -45,7 +47,7 @@ class ExportRechargeRequestDataJob implements ShouldQueue
         $rechargeRequestIds = collect($this->queryRechargeRequest['ids']);
 
         $query = RechargeRequest::query()->whereIn('id', $rechargeRequestIds);
-        
+
         if ($this->startDate && $this->endDate) {
             $query = $query->whereBetween('created_at', [$this->startDate, $this->endDate]);
         } elseif ($this->startDate) {
@@ -56,11 +58,11 @@ class ExportRechargeRequestDataJob implements ShouldQueue
 
         $data = [];
         $hasData = false;
-        
+
         $query->with('user')->lazy()->each(function ($row) use (&$data, &$hasData) {
             $hasData = true;
             $date = date('d-m-Y', strtotime($row->created_at));
-            $heure =  date('H:i:s', strtotime($row->created_at));  
+            $heure =  date('H:i:s', strtotime($row->created_at));
 
             $data[]=[
                 'Delegue/Pisteur'=>$row->user->firstname.' '.$row->user->lastname,
@@ -69,7 +71,7 @@ class ExportRechargeRequestDataJob implements ShouldQueue
                 'Heure de la demande'=> $heure,
             ];
         });
-        
+
         if (!$hasData) {
             $data[]=[
                 'Delegue/Pisteur'=>'',

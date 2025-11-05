@@ -2,16 +2,17 @@
 
 namespace App\Jobs;
 
+use App\Models\User;
 use Illuminate\Bus\Queueable;
-use App\Models\OperationsDelegate;
 
+use App\Models\OperationsDelegate;
+use Illuminate\Support\Facades\Mail;
+use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use App\Http\Livewire\ExportExcel\ExportExcel;
-use Illuminate\Support\Facades\Mail;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 
 class ExportOperationDelegateDataJob implements ShouldQueue
@@ -51,7 +52,7 @@ class ExportOperationDelegateDataJob implements ShouldQueue
         $search = $this->queryOperationDelegates['search'] ?? null;
         $startDate = $this->startDate ?? $this->queryOperationDelegates['start_date'] ?? null;
         $endDate = $this->endDate ?? $this->queryOperationDelegates['end_date'] ?? null;
-
+        $user = User::find($this->queryOperationDelegates['userId']);
         // Construire la requête
         $query = OperationsDelegate::query()
             ->with('initiator', 'delegue')
@@ -65,20 +66,20 @@ class ExportOperationDelegateDataJob implements ShouldQueue
             $query->where('amount','like','%'.$search.'%');
             $query->orWhere('libelle','like','%'.$search.'%');
 
-            $query->orWhereHas('initiator',function($subquery) use ($search){
+            $query->orWhereHas('initiator',function($subquery) use ($search, $user){
                 $subquery->where('lastname','like','%'.$search.'%')
-                    ->where('agribusiness_id',auth()->user()->agribusiness_id);
+                    ->where('agribusiness_id',$user->agribusiness_id);
 
                 $subquery->orWhere('firstname','like','%'.$search.'%')
-                    ->where('agribusiness_id',auth()->user()->agribusiness_id);
+                    ->where('agribusiness_id',$user->agribusiness_id);
             });
 
-            $query->orWhereHas('delegue',function($subquery) use ($search){
+            $query->orWhereHas('delegue',function($subquery) use ($search, $user){
                 $subquery->where('lastname','like','%'.$search.'%')
-                    ->where('agribusiness_id',auth()->user()->agribusiness_id);
+                    ->where('agribusiness_id',$user->agribusiness_id);
 
                 $subquery->orWhere('firstname','like','%'.$search.'%')
-                    ->where('agribusiness_id',auth()->user()->agribusiness_id);
+                    ->where('agribusiness_id',$user->agribusiness_id);
             });
         }
 
@@ -92,8 +93,8 @@ class ExportOperationDelegateDataJob implements ShouldQueue
         }
 
         // Appliquer le filtre d'agribusiness
-        $query->whereHas('initiator',function($query_sub){
-            $query_sub->where('agribusiness_id','=', auth()->user()->agribusiness_id);
+        $query->whereHas('initiator',function($query_sub) use ($user){
+            $query_sub->where('agribusiness_id','=', $user->agribusiness_id);
         });
 
         // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
