@@ -63,37 +63,12 @@ class ExportPaiementFailedDataJob implements ShouldQueue
         }
 
         // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
-        $paiementFailedQuery->with(['user'])->lazy(500)->each(function ($row) use (&$data) {
-            if (isset($row->sender)) {
-                $numeroTelephone =  $row->sender; // Numéro de téléphone sans formatage
+        $paiementFailedQuery->with(['user', 'farmer'])->lazy(500)->each(function ($row) use (&$data) {
+            $numeroDelegue = $row->user ? $row->user->phone : '';
+            $numeroFarmer =  $row->farmer ? $row->farmer->phone:'';
 
-                // Extraire les 3 premiers chiffres
-                $firstThreeDigits = substr($numeroTelephone, 0, 3);
-
-                // Extraire les chiffres restants
-                $remainingDigits = substr($numeroTelephone, 3);
-
-                // Diviser la chaîne de caractères en groupes de trois chiffres
-                $groupes = str_split($remainingDigits, 2);
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = $firstThreeDigits . ' ' . implode(' ', $groupes);
-            } else {
-                $numeroTelephone =  $row->phone;
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupes = str_split($numeroTelephone, 2);
-
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormate = implode(' ', $groupes);
-            }
-
-            if(isset($row->farmer->phone)){
-                $numeroTelephoneFarmer =  $row->farmer->phone;
-                // Diviser la chaîne de caractères en groupes de deux chiffres
-                $groupesFarmer = str_split($numeroTelephoneFarmer, 2);
-
-                // Joindre les groupes avec des espaces
-                $numeroTelephoneFormateFarmer = implode(' ', $groupesFarmer);
-            }
+            $numeroDelegueFormate = $this->formatePhoneNumber($numeroDelegue);
+            $numeroFarmerFormate = $this->formatePhoneNumber($numeroFarmer);
 
             if($row->status == 'IMPAYE'){
                 $status = 'EN COURS';
@@ -108,8 +83,8 @@ class ExportPaiementFailedDataJob implements ShouldQueue
                 'Heure' => date('H:i:s', strtotime($row->created_at)),
                 'Reference' => $row->reference,
                 'Mode de paiement' => $row->type.' '.$status,
-                'Numéro du délégué' => $numeroTelephoneFormate,
-                'Numéro du producteur'=>$numeroTelephoneFormateFarmer,
+                'Numéro du délégué' => $numeroDelegueFormate,
+                'Numéro du producteur'=>$numeroFarmerFormate,
                 'Montant (XOF)'=>format_amount($row->amount),
                 'Délégué'=>$row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
                 // Ajoutez d'autres colonnes ici si nécessaire
@@ -141,6 +116,26 @@ class ExportPaiementFailedDataJob implements ShouldQueue
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);
         });
+    }
+
+
+    public function formatePhoneNumber($phoneNumber) {
+        if (empty($phoneNumber)) {
+            return '';
+        }
+        
+        $formattedNumber = $phoneNumber;
+        
+        // Vérifier si le numéro commence par "225" et le formater en conséquence
+        if (substr($phoneNumber, 0, 3) === "225") {
+            $formattedNumber = substr($phoneNumber, 3); // Supprimer "225"
+        }
+
+        $groupes = str_split($formattedNumber, 2);
+        // Joindre les groupes avec des espaces
+        $formattedNumberFormate = implode(' ', $groupes);
+
+        return $formattedNumberFormate;
     }
 
     public function query(): Builder

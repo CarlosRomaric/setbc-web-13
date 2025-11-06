@@ -52,29 +52,26 @@ class PurchaseExportYearDataJob implements ShouldQueue
      */
     public function handle()
     {
-
         $data = [];
 
-
         $year_id = $this->queryPurchase['year_id'];
-        //$year_id = $this->year;
-
-
         $purchase_type = $this->queryPurchase['purchase_type'];
 
         // Appel de la fonction buildPurchaseQuery pour construire la requête
         $purchaseQuery = $this->query();
-        Log::info('test', $purchaseQuery->get()->toArray());
 
         if (isset($this->queryPurchase['user']) && !empty($this->queryPurchase['user'])) {
             $dr_id = $this->queryPurchase['user']['delegation_id'];
-            $delegation = Delegation::find($dr_id);
-            $departement = $delegation->departements;
-            $departement_ids = $departement->pluck('name')->toArray();
+            // Charger la délégation avec ses départements en une seule requête
+            $delegation = Delegation::with('departements')->find($dr_id);
+            if ($delegation) {
+                $departement = $delegation->departements;
+                $departement_ids = $departement->pluck('name')->toArray();
 
-            $purchaseQuery->whereHas('user', function ($q) use ($departement_ids) {
-                $q->whereIn('departement', $departement_ids);
-            });
+                $purchaseQuery->whereHas('user', function ($q) use ($departement_ids) {
+                    $q->whereIn('departement', $departement_ids);
+                });
+            }
         }
 
         if (is_array($year_id)) {
@@ -82,84 +79,83 @@ class PurchaseExportYearDataJob implements ShouldQueue
         } else {
             $purchaseQuery->where('year_id', $year_id);
         }
-        
+
         // Filtre par date si les dates sont spécifiées
         if ($this->startDate) {
             $purchaseQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
         }
-        
+
         if ($this->endDate) {
             $purchaseQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
         }
 
-        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
-        $purchaseQuery->with(['farmer', 'purchaseItems', 'user'])->lazy(500)->each(function ($row) use (&$data) {
-            if ($row->status == 'PAYE') {
-                $status = 'PAIEMENT EFFECTUÉ';
-            } else {
-                if (!empty($row->depotventes->toArray())) {
-                    $status = 'PAIEMENT NON EFFECTUÉ';
+        // Préparer les collections pour les relations
+        $purchaseIds = $purchaseQuery->pluck('id');
+
+        // Charger toutes les relations en une seule requête
+        $depotventeData = Depotvente::whereIn('purchase_id', $purchaseIds)->get()->keyBy('purchase_id');
+
+        // Exécuter la requête principale avec les relations nécessaires
+        $purchaseQuery->select(['purchases.*'])
+            ->with([
+                'farmer:id,firstname,lastname,phone',
+                'user:id,firstname,lastname,phone',
+                'purchaseItems:id,purchase_id,weight,amount'
+            ])
+            ->lazy(500)
+            ->each(function ($row) use (&$data, $depotventeData) {
+                $hasDepotVente = $depotventeData->has($row->id);
+                $depotvente = $hasDepotVente ? $depotventeData[$row->id] : null;
+
+                if ($row->status == 'PAYE') {
+                    $status = 'PAIEMENT EFFECTUÉ';
                 } else {
-                    $status = 'PAIEMENT EN ATTENTE';
+                    $status = $hasDepotVente ? 'PAIEMENT NON EFFECTUÉ' : 'PAIEMENT EN ATTENTE';
                 }
-            }
 
-            if (!empty($row->depotventes->toArray())) {
-                $typeAchat = 'DEPOT VENTE';
-            } else {
-                $typeAchat = 'VENTE DIRECTE';
-            }
+                $typeAchat = $hasDepotVente ? 'DEPOT VENTE' : 'VENTE DIRECTE';
+                $origin = $row->origin == 'ONLINE' ? 'EN LIGNE' : 'HORS LIGNE';
+                $dueDate = $hasDepotVente ? $depotvente->due_date : '';
 
-            if ($row->origin == 'ONLINE') {
-                $origin = 'EN LIGNE';
-            } else {
-                $origin = 'HORS LIGNE';
-            }
+                // Calculer les totaux une seule fois
+                $totalWeight = $row->purchaseItems->sum('weight');
+                $totalAmount = $row->purchaseItems->sum('amount');
 
-            if (!empty($row->depotventes->toArray())) {
-                $depotvente = Depotvente::where('purchase_id', $row->id)->first();
-                $dueDate = $depotvente->due_date;
-            } else {
-                $dueDate = '';
-            }
+                $data[] = [
+                    'Reférence' => $row->reference,
+                    'Date' => date('d/m/Y', strtotime($row->created_at)),
+                    'Heure' => date('H:i:s', strtotime($row->created_at)),
+                    'Quantité achetée (Kg)' => $this->format_amount($totalWeight),
+                    'Mode d\'achat' => $origin,
+                    'Type d\'achat' => $typeAchat,
+                    'Statut' => $status,
+                    'Montant (FCFA)' => $this->format_amount($totalAmount),
+                    'Montant réglé sur carte' => $this->format_amount($row->amount_push),
+                    'Montant réglé en Espèce (FCFA)' => $hasDepotVente && $depotvente->status == 0 ? 0 : $this->format_amount($totalAmount - $row->amount_push),
+                    'Producteur' => $row->farmer ? $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' : '',
+                    'Numéro de Téléphone Producteur' => $row->farmer ? $row->farmer->phone : '',
+                    'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                    'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
+                    'Date d\'echeance' => $dueDate
+                ];
+            });
 
-            $data[] = [
-                'Reférence' => $row->reference,
-                'Date' => date('d/m/Y', strtotime($row->created_at)),
-                'Heure' => date('H:i:s', strtotime($row->created_at)),
-                'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0),
-                'Mode d\'achat' => $origin,
-                'Type d\'achat' => $typeAchat,
-                'Statut' => $status,
-                'Montant (FCFA)' => $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0)),
-                'Montant réglé sur carte' => $this->format_amount($row->amount_push),
-                'Montant réglé en Espèce (FCFA)' => $row->depotventes->first() && $row->depotventes->first()->status == 0 ? 0 : $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0) - $row->amount_push),
-                'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ',
-                'Numéro de Téléphone Producteur' => $row->farmer->phone,
-                'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-                'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
-                'Date d\'echeance' => $dueDate
-            ];
-        });
         Log::info('data count: ' . count($data));
         if (empty($data)) {
             $data[] = [
                 'Reférence' => '',
                 'Date' => '',
                 'Quantité achetée (Kg)' => '',
+                'Mode d\'achat' => '',
                 'Type d\'achat' => '',
                 'Statut' => '',
                 'Montant (FCFA)' => '',
                 'Montant réglé sur carte' => '',
-                'Montant réglé en espèce' => '',
+                'Montant réglé en Espèce (FCFA)' => '',
                 'Producteur' => '',
+                'Numéro de Téléphone Producteur' => '',
                 'Délégué' => '',
+                'Numéro de Téléphone Délégué' => '',
                 'Date d\'echeance' => ''
             ];
         }

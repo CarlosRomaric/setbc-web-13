@@ -153,7 +153,7 @@ class FarmerPreRegisterTable extends DataTableComponent
 
                 Column::make('Localité', 'residence')
                     ->format(function ($value, $column, $row) {
-                        return $row->residence;
+                        return $row->residence ?? 'N/A';
                     })
                     ->sortable(),
 
@@ -174,7 +174,7 @@ class FarmerPreRegisterTable extends DataTableComponent
                 Column::make('Cooperative',)
                     ->format(function ($value, $column, $row) {
 
-                        return $row->agribusiness->name;
+                        return $row->agribusiness->name ?? 'N/A';
                     }),
 
                 Column::make('Actions', 'id')

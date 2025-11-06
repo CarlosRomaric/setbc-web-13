@@ -53,12 +53,12 @@ class ExportAgribusinessSignDataJob implements ShouldQueue
         $data = []; // Initialise un tableau pour stocker les données exportées
 
         $agribusinessSignQuery = $this->query();
-        
+
         // Filtre par date si les dates sont spécifiées
         if ($this->startDate) {
             $agribusinessSignQuery->where('created_at', '>=', $this->startDate . ' 00:00:00');
         }
-        
+
         if ($this->endDate) {
             $agribusinessSignQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
         }
@@ -73,13 +73,14 @@ class ExportAgribusinessSignDataJob implements ShouldQueue
             } else {
                 $status = 'Compte en Attente';
             }
-            $data[] = [
-                'Matricule' => $row->matricule,
-                'Nom Commerciale' => $row->name,
-                'Manager' => $row->managerfistname . ' ' . $row->managerlastname,
-                'Contact' => $row->phone,
-                'Status' => $status
-            ];
+
+                $data[] = [
+                    'Matricule' => $row->matricule,
+                    'Nom Commerciale' => $row->name,
+                    'Manager' => $row->managerfistname . ' ' . $row->managerlastname,
+                    'Contact' => $this->formatePhoneNumber($row->phone),
+                    'Status' => $status
+                ];
         });
 
         // Si aucune donnée n'est trouvée, ajouter une ligne vide
@@ -103,6 +104,27 @@ class ExportAgribusinessSignDataJob implements ShouldQueue
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
         });
+    }
+
+
+
+      public function formatePhoneNumber($phoneNumber) {
+        if (empty($phoneNumber)) {
+            return '';
+        }
+
+        $formattedNumber = $phoneNumber;
+
+        // Vérifier si le numéro commence par "225" et le formater en conséquence
+        if (substr($phoneNumber, 0, 3) === "225") {
+            $formattedNumber = substr($phoneNumber, 3); // Supprimer "225"
+        }
+
+        $groupes = str_split($formattedNumber, 2);
+        // Joindre les groupes avec des espaces
+        $formattedNumberFormate = implode(' ', $groupes);
+
+        return $formattedNumberFormate;
     }
 
 

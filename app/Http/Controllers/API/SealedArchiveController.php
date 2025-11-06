@@ -113,6 +113,7 @@ class SealedArchiveController extends Controller
             $binaryString = '';
             foreach ($group as $sealed) {
                 // Assuming 'USED' is represented by 1 and 'NO USED' is represented by 0
+
                 $binaryString .= ($sealed['statut'] === 'USED') ? '1' : '0';
             }
             $binaryString = strrev($binaryString);

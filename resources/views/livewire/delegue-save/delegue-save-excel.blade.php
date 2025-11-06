@@ -8,7 +8,7 @@
     >
     <x-slot name="title">
         <span class="px-3 align-middle">
-            <h1 class="font-semibold"> Exporter la liste des demandes de création de délégués</h1>
+
              @if(auth()->user()->agribusiness && str_starts_with(auth()->user()->agribusiness->reference ?? '', 'SC'))
 
                              <h1 class="font-semibold"> Exporter la liste des  demande de création délégués</h1>
