@@ -74,9 +74,10 @@ class PurchaseTable extends DataTableComponent
                 }),
             Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
-                    return format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0));
+                    // return format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    //     return $total + $item->amount;
+                    // }, 0));
+                    return format_amount($row->purchaseItems->sum('amount'));
                 }),
             Column::make('Montant réglé : carte / espèce (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {

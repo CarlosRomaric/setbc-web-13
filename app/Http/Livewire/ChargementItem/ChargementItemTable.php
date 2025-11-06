@@ -51,20 +51,7 @@ class ChargementItemTable extends DataTableComponent
 
     }
 
-    public function getDataForExcel(){
-        $data = [];
-        foreach($this->query()->get() as $row){
-            $data[]= [
-                'Quantité chargée (kg)'=>$row->weight,
-                'Producteur'=>$row->sealed->purchaseItem->first()->purchase->farmer->lastname.' '.$row->sealed->purchaseItem->first()->purchase->farmer->firstname,
-                'scellé'=>' '.$row->sealed->code.'',
-                'Magasinier'=> $row->user->firstname.' '.$row->user->lastname,
-                'Délégué'=>$row->sealed->purchaseItem->first()->purchase->user->lastname.' '.$row->sealed->purchaseItem->first()->purchase->user->firstname,
-                'Date'=>date("d-m-Y",strtotime($row->created_at)),
-            ];
-        }
-        return $data;
-    }
+
 
     public function mount()
     {

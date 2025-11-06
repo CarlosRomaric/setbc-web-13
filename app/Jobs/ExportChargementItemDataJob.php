@@ -58,10 +58,6 @@ class ExportChargementItemDataJob implements ShouldQueue
             ->with('sealed', 'user')
             ->orderByDesc('created_at');
 
-
-
-
-
         // Filtrer par date si les dates sont spécifiées
         if ($startDate) {
             $query->where('created_at', '>=', $startDate . ' 00:00:00');

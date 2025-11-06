@@ -58,28 +58,6 @@ class Table extends DataTableComponent
         ];
     }
 
-    public function getDataForExcel()
-    {
-        $data = [];
-        foreach ($this->query()->get() as $row) {
-            $checkAgribusiness = Agribusiness::where('reference', $row->matricule)
-                ->first();
-            $status = '';
-            if (isset($checkAgribusiness)) {
-                $status = 'Compte validé';
-            } else {
-                $status = 'Compte en Attente';
-            }
-            $data[] = [
-                'Matricule' => $row->matricule,
-                'Nom Commerciale' => $row->name,
-                'Manager' => $row->managerfistname . ' ' . $row->managerlastname,
-                'Contact' => $row->phone,
-                'Status' => $status
-            ];
-        }
-        return $data;
-    }
 
 
     public function destroySelected()
@@ -116,7 +94,20 @@ class Table extends DataTableComponent
                 }),
             Column::make('Contact cooperative', 'phone')
                 ->format(function ($value, $column, $row) {
-                    return view('backend.user.phone-splitter', compact('row'));
+                     $phone = $row->phone;
+                     $numeroTelephone = $phone; // Numéro de téléphone sans formatage
+
+                    // Vérifier si le numéro commence par "225" et le formater en conséquence
+                    if (substr($numeroTelephone, 0, 3) === "225") {
+                            $numeroTelephone = substr($numeroTelephone, 3); // Supprimer "225"
+                    }
+
+                    $groupes = str_split($numeroTelephone, 2);
+
+                    // Joindre les groupes avec des espaces
+                    $numeroTelephoneFormate = implode(' ', $groupes);
+
+                   return $numeroTelephoneFormate;
                 }),
             Column::make('Manager', 'manager')
                 ->format(function ($value, $column, $row) {
