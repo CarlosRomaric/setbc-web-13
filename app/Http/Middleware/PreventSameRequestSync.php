@@ -59,6 +59,12 @@ class PreventSameRequestSync
             $userId = auth()->user()->id;
         }
         $farmerId = $request->input('farmer_id');
+        $farmer = Farmer::where('identifier',$farmerId)->orWhere('id',$farmerId)->first();
+    
+        if(!is_null($farmer)){
+            $farmerId = $farmer->id;
+        }
+
         $weight = $request->input('weights');
         if (is_string($weight)) {
             $weight = json_decode($weight, true);
@@ -76,7 +82,7 @@ class PreventSameRequestSync
         // Determine the DBMS and adjust the query accordingly
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
         $dbms = 'mysql';
-        $dbms = 'sqlserver';
+        // $dbms = 'sqlserver';
         if ($dbms === 'mysql') {
             // MySQL raw query
             $exists = DB::select(DB::raw("
