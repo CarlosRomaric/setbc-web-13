@@ -50,6 +50,7 @@ class PurchaseSmsController extends Controller
 			$quantity = (int)$data['Qte_achete'];
 			$posId = $user->agribusiness->pos_id;
 			$senderNumber = $user->username_panelys;
+
 	
 			$farmer = Farmer::where('phone', '=', $data['Contact_prod'])->first();//get the farmer
 			
@@ -75,13 +76,20 @@ class PurchaseSmsController extends Controller
 			]);
 	
 			$reference = $data['reference'];
-	
-			try {
-				  $result = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier,$data['reference']);
-			} catch(Exception $e) {
-				$errorReason = $e->getMessage();
-				Log::debug($errorReason);
+
+			if($amount > 0 )
+			{
+				try {
+					$result = PanelysPush::transferByMatricule($amount, $posId, $senderNumber, $farmer->identifier,$data['reference']);
+				} catch(Exception $e) {
+					$errorReason = $e->getMessage();
+					Log::debug($errorReason);
+				}
+			}else{
+				$result = ['success' => true, 'data' => ['transactionId' => $data['reference']]];
 			}
+	
+
 	
 			if (is_array($result) && $result['success']) {
 	
