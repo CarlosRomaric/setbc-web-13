@@ -277,66 +277,55 @@
         }
 
         .chart-bar-item {
-            margin-bottom: 18px;
-            transition: all 0.2s ease;
-            position: relative;
-            padding: 2px 0;
+            padding: 16px 20px;
+            background: white;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+            border: 1px solid #f0f0f0;
         }
 
-        .chart-bar-item:last-child {
-            margin-bottom: 0;
+        .chart-bar-item:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+            transform: translateY(-2px);
+            border-color: #e5e7eb;
         }
 
         .chart-bar-label {
-            display: grid;
-            grid-template-columns: 1fr auto;
-            gap: 24px;
-            align-items: center;
-            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 10px;
+            gap: 20px;
         }
 
         .chart-bar-label-text {
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 500;
-            color: #1a202c;
+            color: #374151;
             line-height: 1.5;
+            flex: 1;
         }
 
         .chart-bar-value {
-            font-size: 20px;
+            font-size: 24px;
             font-weight: 700;
             color: #667eea;
-            min-width: 50px;
-            text-align: right;
-            letter-spacing: -0.5px;
+            flex-shrink: 0;
         }
 
         .chart-bar-track {
-            background: #f1f5f9;
-            height: 28px;
-            border-radius: 14px;
+            background: #f3f4f6;
+            height: 8px;
+            border-radius: 4px;
             overflow: hidden;
             position: relative;
-            border: 1px solid #e2e8f0;
         }
 
         .chart-bar-fill {
             height: 100%;
-            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
-            border-radius: 14px;
-            position: relative;
-            display: flex;
-            align-items: center;
-            padding: 0 12px;
-            justify-content: flex-end;
-        }
-
-        .chart-bar-percentage {
-            color: white;
-            font-size: 11px;
-            font-weight: 700;
-            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-            letter-spacing: 0.5px;
+            transition: width 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 4px;
         }
 
         .chart-content {
@@ -831,9 +820,7 @@
                                     <span class="chart-bar-value">${value}</span>
                                 </div>
                                 <div class="chart-bar-track">
-                                    <div class="chart-bar-fill" style="width: 0%; background: ${baseColor};" data-width="${percentage}">
-                                        <span class="chart-bar-percentage">${Math.round(percentage)}%</span>
-                                    </div>
+                                    <div class="chart-bar-fill" style="width: 0%; background: ${baseColor};" data-width="${percentage}"></div>
                                 </div>
                             </div>
                         `;
