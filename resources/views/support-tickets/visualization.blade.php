@@ -277,47 +277,78 @@
         }
 
         .chart-bar-item {
-            margin-bottom: 12px;
+            margin-bottom: 16px;
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .chart-bar-item:hover {
+            background: #f0f2f5;
+            transform: translateX(5px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         }
 
         .chart-bar-label {
             display: flex;
             justify-content: space-between;
-            font-size: 12px;
-            margin-bottom: 4px;
-            color: #333;
+            align-items: center;
+            margin-bottom: 8px;
         }
 
         .chart-bar-label-text {
-            max-width: 70%;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            flex: 1;
+            font-size: 13px;
+            font-weight: 500;
+            color: #333;
+            margin-right: 15px;
+            line-height: 1.4;
         }
 
         .chart-bar-value {
+            font-size: 16px;
             font-weight: bold;
             color: #667eea;
+            background: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            min-width: 45px;
+            text-align: center;
+            box-shadow: 0 2px 4px rgba(102, 126, 234, 0.15);
         }
 
         .chart-bar-track {
-            background: #e0e0e0;
-            height: 24px;
-            border-radius: 6px;
+            background: #e8ecf1;
+            height: 8px;
+            border-radius: 10px;
             overflow: hidden;
             position: relative;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
         }
 
         .chart-bar-fill {
             height: 100%;
-            transition: width 0.5s ease;
-            border-radius: 6px;
-            display: flex;
-            align-items: center;
-            padding-left: 8px;
-            color: white;
-            font-size: 11px;
-            font-weight: 600;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 10px;
+            position: relative;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .chart-bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
         }
 
         .chart-content {
@@ -792,21 +823,27 @@
 
             const maxCount = Math.max(...data.map(d => d[options.valueKey]));
 
+            // Create gradient color based on base color
+            const baseColor = options.color;
+
             const html = `
                 <div class="chart-content">
-                    ${data.map(item => {
+                    ${data.map((item, index) => {
                         const label = item[options.labelKey] || 'N/A';
                         const value = item[options.valueKey];
                         const percentage = (value / maxCount) * 100;
 
+                        // Truncate long labels
+                        const displayLabel = label.length > 80 ? label.substring(0, 77) + '...' : label;
+
                         return `
                             <div class="chart-bar-item">
                                 <div class="chart-bar-label">
-                                    <span class="chart-bar-label-text" title="${label}">${label}</span>
+                                    <div class="chart-bar-label-text" title="${label}">${displayLabel}</div>
                                     <span class="chart-bar-value">${value}</span>
                                 </div>
                                 <div class="chart-bar-track">
-                                    <div class="chart-bar-fill" style="width: ${percentage}%; background: ${options.color};">
+                                    <div class="chart-bar-fill" style="width: 0%; background: linear-gradient(90deg, ${baseColor}, ${adjustBrightness(baseColor, 20)});" data-width="${percentage}">
                                     </div>
                                 </div>
                             </div>
@@ -816,6 +853,28 @@
             `;
 
             container.innerHTML = html;
+
+            // Animate bars after render
+            setTimeout(() => {
+                const fills = container.querySelectorAll('.chart-bar-fill');
+                fills.forEach(fill => {
+                    const width = fill.getAttribute('data-width');
+                    fill.style.width = width + '%';
+                });
+            }, 100);
+        }
+
+        // Helper function to adjust color brightness
+        function adjustBrightness(color, percent) {
+            const num = parseInt(color.replace('#', ''), 16);
+            const amt = Math.round(2.55 * percent);
+            const R = (num >> 16) + amt;
+            const G = (num >> 8 & 0x00FF) + amt;
+            const B = (num & 0x0000FF) + amt;
+            return '#' + (0x1000000 + (R < 255 ? R < 1 ? 0 : R : 255) * 0x10000 +
+                (G < 255 ? G < 1 ? 0 : G : 255) * 0x100 +
+                (B < 255 ? B < 1 ? 0 : B : 255))
+                .toString(16).slice(1);
         }
 
         // Update tickets table
