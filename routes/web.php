@@ -52,6 +52,7 @@
     use App\Http\Controllers\ExportActivitiesController;
     use App\Http\Controllers\CooperativeMonitoringController;
     use App\Http\Controllers\AgribusinessStatsController;
+    use App\Http\Controllers\SupportTicketVisualizationController;
 
     /*
 |--------------------------------------------------------------------------
@@ -449,4 +450,10 @@
     Route::prefix('dev')->middleware(['auth', 'web'])->group(function () {
         // Agribusiness statistics for developers
         Route::get('/agribusiness-stats', [AgribusinessStatsController::class, 'index'])->name('agribusiness.stats');
+    });
+
+    // Support Ticket Visualization (Developer only)
+    Route::middleware(['auth', 'web'])->group(function () {
+        Route::get('/support-tickets/visualization', [SupportTicketVisualizationController::class, 'index'])->name('support.tickets.visualization');
+        Route::get('/support-tickets/data', [SupportTicketVisualizationController::class, 'getData'])->name('support.tickets.data');
     });

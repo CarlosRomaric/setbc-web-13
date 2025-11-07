@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Support Tickets Visualization</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 28px;
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-card h3 {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .filters {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .filters h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .filter-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .filter-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-item label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+
+        .filter-item select,
+        .filter-item input {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .filter-item select:focus,
+        .filter-item input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+            align-self: flex-end;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-card h3 {
+            font-size: 16px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        .tickets-table {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
+        }
+
+        .tickets-table h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #f5f5f5;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            color: #666;
+            font-size: 14px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+            font-size: 14px;
+        }
+
+        tr:hover {
+            background: #f9f9f9;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .badge-done {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .badge-incoming {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .badge-outgoing {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .badge-missed {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .chart-placeholder {
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f5f5f5;
+            border-radius: 8px;
+            color: #999;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Support Tickets Visualization</h1>
+            <p>Analyse et visualisation des tickets de support - Accès développeur</p>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Total Tickets</h3>
+                <div class="value" id="stat-total">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>En Attente</h3>
+                <div class="value" id="stat-pending">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Terminés</h3>
+                <div class="value" id="stat-done">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Entrants</h3>
+                <div class="value" id="stat-incoming">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Sortants</h3>
+                <div class="value" id="stat-outgoing">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Manqués</h3>
+                <div class="value" id="stat-missed">-</div>
+            </div>
+        </div>
+
+        <div class="filters">
+            <h2>Filtres</h2>
+            <div class="filter-group">
+                <div class="filter-item">
+                    <label for="filter-status">Statut</label>
+                    <select id="filter-status">
+                        <option value="all">Tous</option>
+                        <option value="pending">En attente</option>
+                        <option value="done">Terminé</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label for="filter-call-type">Type d'appel</label>
+                    <select id="filter-call-type">
+                        <option value="all">Tous</option>
+                        <option value="incoming">Entrant</option>
+                        <option value="outgoing">Sortant</option>
+                        <option value="missed">Manqué</option>
+                    </select>
+                </div>
+                <div class="filter-item">
+                    <label for="filter-start-date">Date début</label>
+                    <input type="date" id="filter-start-date">
+                </div>
+                <div class="filter-item">
+                    <label for="filter-end-date">Date fin</label>
+                    <input type="date" id="filter-end-date">
+                </div>
+                <div class="filter-item">
+                    <label style="visibility: hidden;">Action</label>
+                    <button class="btn btn-primary" onclick="applyFilters()">Appliquer</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>Tickets par jour (30 derniers jours)</h3>
+                <div class="chart-container">
+                    <div class="chart-placeholder" id="chart-by-date">
+                        Chargement des données...
+                    </div>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3>Top 10 agents de support</h3>
+                <div class="chart-container">
+                    <div class="chart-placeholder" id="chart-by-user">
+                        Chargement des données...
+                    </div>
+                </div>
+            </div>
+            <div class="chart-card">
+                <h3>Top 10 coopératives</h3>
+                <div class="chart-container">
+                    <div class="chart-placeholder" id="chart-by-cooperative">
+                        Chargement des données...
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tickets-table">
+            <h2>Liste des tickets</h2>
+            <div id="loading" class="loading">
+                <div class="spinner"></div>
+                Chargement des tickets...
+            </div>
+            <div id="table-container" style="display: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Numéro</th>
+                            <th>Statut</th>
+                            <th>Type</th>
+                            <th>Téléphone</th>
+                            <th>Agent</th>
+                            <th>Coopérative</th>
+                            <th>Date d'appel</th>
+                            <th>Durée</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tickets-tbody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global data storage
+        let ticketsData = null;
+
+        // Load data on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+        });
+
+        // Apply filters
+        function applyFilters() {
+            const status = document.getElementById('filter-status').value;
+            const callType = document.getElementById('filter-call-type').value;
+            const startDate = document.getElementById('filter-start-date').value;
+            const endDate = document.getElementById('filter-end-date').value;
+
+            const params = new URLSearchParams();
+            if (status !== 'all') params.append('status', status);
+            if (callType !== 'all') params.append('call_type', callType);
+            if (startDate) params.append('start_date', startDate);
+            if (endDate) params.append('end_date', endDate);
+
+            loadData(params.toString());
+        }
+
+        // Load data from API
+        function loadData(queryString = '') {
+            const url = '/support-tickets/data' + (queryString ? '?' + queryString : '');
+
+            fetch(url, {
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json',
+                }
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                }
+                return response.json();
+            })
+            .then(data => {
+                ticketsData = data;
+                updateStats(data.stats);
+                updateCharts(data.charts);
+                updateTable(data.tickets);
+            })
+            .catch(error => {
+                console.error('Error loading data:', error);
+                document.getElementById('loading').innerHTML = '<p style="color: red;">Erreur lors du chargement des données</p>';
+            });
+        }
+
+        // Update statistics
+        function updateStats(stats) {
+            document.getElementById('stat-total').textContent = stats.total.toLocaleString();
+            document.getElementById('stat-pending').textContent = stats.pending.toLocaleString();
+            document.getElementById('stat-done').textContent = stats.done.toLocaleString();
+            document.getElementById('stat-incoming').textContent = stats.incoming.toLocaleString();
+            document.getElementById('stat-outgoing').textContent = stats.outgoing.toLocaleString();
+            document.getElementById('stat-missed').textContent = stats.missed.toLocaleString();
+        }
+
+        // Update charts (basic text visualization for now)
+        function updateCharts(charts) {
+            // By Date Chart
+            const byDateContainer = document.getElementById('chart-by-date');
+            if (charts.byDate.length > 0) {
+                const maxCount = Math.max(...charts.byDate.map(d => d.count));
+                byDateContainer.innerHTML = charts.byDate.map(d => {
+                    const percentage = (d.count / maxCount) * 100;
+                    return `
+                        <div style="margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px;">
+                                <span>${d.date}</span>
+                                <span><strong>${d.count}</strong></span>
+                            </div>
+                            <div style="background: #e0e0e0; height: 20px; border-radius: 4px; overflow: hidden;">
+                                <div style="background: #667eea; height: 100%; width: ${percentage}%; transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                byDateContainer.innerHTML = '<p>Aucune donnée disponible</p>';
+            }
+
+            // By User Chart
+            const byUserContainer = document.getElementById('chart-by-user');
+            if (charts.byUser.length > 0) {
+                const maxCount = Math.max(...charts.byUser.map(d => d.count));
+                byUserContainer.innerHTML = charts.byUser.map(d => {
+                    const percentage = (d.count / maxCount) * 100;
+                    return `
+                        <div style="margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px;">
+                                <span>${d.user}</span>
+                                <span><strong>${d.count}</strong></span>
+                            </div>
+                            <div style="background: #e0e0e0; height: 20px; border-radius: 4px; overflow: hidden;">
+                                <div style="background: #764ba2; height: 100%; width: ${percentage}%; transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                byUserContainer.innerHTML = '<p>Aucune donnée disponible</p>';
+            }
+
+            // By Cooperative Chart
+            const byCooperativeContainer = document.getElementById('chart-by-cooperative');
+            if (charts.byCooperative.length > 0) {
+                const maxCount = Math.max(...charts.byCooperative.map(d => d.count));
+                byCooperativeContainer.innerHTML = charts.byCooperative.map(d => {
+                    const percentage = (d.count / maxCount) * 100;
+                    return `
+                        <div style="margin-bottom: 8px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px;">
+                                <span>${d.cooperative || 'N/A'}</span>
+                                <span><strong>${d.count}</strong></span>
+                            </div>
+                            <div style="background: #e0e0e0; height: 20px; border-radius: 4px; overflow: hidden;">
+                                <div style="background: #f093fb; height: 100%; width: ${percentage}%; transition: width 0.3s ease;"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            } else {
+                byCooperativeContainer.innerHTML = '<p>Aucune donnée disponible</p>';
+            }
+        }
+
+        // Update tickets table
+        function updateTable(tickets) {
+            const tbody = document.getElementById('tickets-tbody');
+
+            if (tickets.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999;">Aucun ticket trouvé</td></tr>';
+            } else {
+                tbody.innerHTML = tickets.map(ticket => `
+                    <tr>
+                        <td>${ticket.ticket_number || '-'}</td>
+                        <td><span class="badge badge-${ticket.status}">${ticket.status === 'pending' ? 'En attente' : 'Terminé'}</span></td>
+                        <td><span class="badge badge-${ticket.call_type}">${ticket.call_type === 'incoming' ? 'Entrant' : ticket.call_type === 'outgoing' ? 'Sortant' : 'Manqué'}</span></td>
+                        <td>${ticket.phone_number || '-'}</td>
+                        <td>${ticket.support_user ? (ticket.support_user.firstname + ' ' + ticket.support_user.lastname) : '-'}</td>
+                        <td>${ticket.cooperative || '-'}</td>
+                        <td>${ticket.call_time ? new Date(ticket.call_time).toLocaleString('fr-FR') : '-'}</td>
+                        <td>${ticket.call_duration ? ticket.call_duration + 's' : '-'}</td>
+                    </tr>
+                `).join('');
+            }
+
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('table-container').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
