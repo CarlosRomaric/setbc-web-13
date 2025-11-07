@@ -655,20 +655,12 @@
             });
 
             // By Cooperative Chart - Multiple metrics
-            renderMultiMetricBarChart('chart-by-cooperative', charts.byCooperative, {
+            renderCooperativeChart('chart-by-cooperative', charts.byCooperative, {
                 labelKey: 'cooperative',
-                valueKey1: 'ticket_count',
-                valueKey2: 'pending_count',
-                valueKey3: 'done_count',
-                valueKey4: 'purchase_count',
-                label1: 'Tickets Total',
-                label2: 'En Attente',
-                label3: 'Terminés',
-                label4: 'Achats',
-                color1: '#667eea',
-                color2: '#f093fb',
-                color3: '#10b981',
-                color4: '#4facfe',
+                ticketCountKey: 'ticket_count',
+                pendingCountKey: 'pending_count',
+                doneCountKey: 'done_count',
+                purchaseCountKey: 'purchase_count',
                 emptyMessage: 'Aucune donnée disponible'
             });
 
@@ -735,20 +727,12 @@
             }
 
             // Re-render the cooperative chart with filtered data
-            renderMultiMetricBarChart('chart-by-cooperative', filteredData, {
+            renderCooperativeChart('chart-by-cooperative', filteredData, {
                 labelKey: 'cooperative',
-                valueKey1: 'ticket_count',
-                valueKey2: 'pending_count',
-                valueKey3: 'done_count',
-                valueKey4: 'purchase_count',
-                label1: 'Tickets Total',
-                label2: 'En Attente',
-                label3: 'Terminés',
-                label4: 'Achats',
-                color1: '#667eea',
-                color2: '#f093fb',
-                color3: '#10b981',
-                color4: '#4facfe',
+                ticketCountKey: 'ticket_count',
+                pendingCountKey: 'pending_count',
+                doneCountKey: 'done_count',
+                purchaseCountKey: 'purchase_count',
                 emptyMessage: selectedMotifs && selectedMotifs.length > 0
                     ? `Aucune coopérative n'a les motifs sélectionnés`
                     : 'Aucune donnée disponible'
@@ -994,8 +978,8 @@
             document.getElementById('table-container').style.display = 'block';
         }
 
-        // Multi-metric bar chart renderer for comparing multiple metrics
-        function renderMultiMetricBarChart(containerId, data, options) {
+        // Cooperative chart renderer with tickets and purchases
+        function renderCooperativeChart(containerId, data, options) {
             const container = document.getElementById(containerId);
 
             if (!data || data.length === 0) {
@@ -1003,23 +987,23 @@
                 return;
             }
 
-            const maxValue1 = Math.max(...data.map(d => d[options.valueKey1]));
-            const maxValue2 = Math.max(...data.map(d => d[options.valueKey2]));
-            const maxValue3 = Math.max(...data.map(d => d[options.valueKey3]));
-            const maxValue4 = Math.max(...data.map(d => d[options.valueKey4]));
+            const maxTickets = Math.max(...data.map(d => d[options.ticketCountKey]));
+            const maxPurchases = Math.max(...data.map(d => d[options.purchaseCountKey]));
 
             const html = `
                 <div class="chart-content">
                     ${data.map((item, index) => {
                         const label = item[options.labelKey] || 'N/A';
-                        const value1 = item[options.valueKey1];
-                        const value2 = item[options.valueKey2];
-                        const value3 = item[options.valueKey3];
-                        const value4 = item[options.valueKey4];
-                        const percentage1 = (value1 / maxValue1) * 100;
-                        const percentage2 = (value2 / maxValue2) * 100;
-                        const percentage3 = (value3 / maxValue3) * 100;
-                        const percentage4 = (value4 / maxValue4) * 100;
+                        const ticketCount = item[options.ticketCountKey];
+                        const pendingCount = item[options.pendingCountKey];
+                        const doneCount = item[options.doneCountKey];
+                        const purchaseCount = item[options.purchaseCountKey];
+
+                        const ticketPercentage = (ticketCount / maxTickets) * 100;
+                        const purchasePercentage = (purchaseCount / maxPurchases) * 100;
+
+                        const pendingPercent = ticketCount > 0 ? ((pendingCount / ticketCount) * 100).toFixed(0) : 0;
+                        const donePercent = ticketCount > 0 ? ((doneCount / ticketCount) * 100).toFixed(0) : 0;
 
                         const displayLabel = label.length > 80 ? label.substring(0, 77) + '...' : label;
                         const topMotifs = item.top_motifs || [];
@@ -1054,46 +1038,34 @@
                                     ${cooperativeLink}
                                     <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                                         <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 10px; height: 10px; background: ${options.color1}; border-radius: 2px;"></div>
-                                            <span style="font-size: 13px; font-weight: 600; color: ${options.color1};">${value1}</span>
+                                            <div style="width: 10px; height: 10px; background: #667eea; border-radius: 2px;"></div>
+                                            <span style="font-size: 13px; font-weight: 600; color: #667eea;">${ticketCount}</span>
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 10px; height: 10px; background: ${options.color2}; border-radius: 2px;"></div>
-                                            <span style="font-size: 13px; font-weight: 600; color: ${options.color2};">${value2}</span>
+                                            <div style="width: 10px; height: 10px; background: #f59e0b; border-radius: 2px;"></div>
+                                            <span style="font-size: 12px; font-weight: 500; color: #f59e0b;">${pendingCount} (${pendingPercent}%)</span>
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 10px; height: 10px; background: ${options.color3}; border-radius: 2px;"></div>
-                                            <span style="font-size: 13px; font-weight: 600; color: ${options.color3};">${value3}</span>
+                                            <div style="width: 10px; height: 10px; background: #10b981; border-radius: 2px;"></div>
+                                            <span style="font-size: 12px; font-weight: 500; color: #10b981;">${doneCount} (${donePercent}%)</span>
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 10px; height: 10px; background: ${options.color4}; border-radius: 2px;"></div>
-                                            <span style="font-size: 13px; font-weight: 600; color: ${options.color4};">${value4}</span>
+                                            <div style="width: 10px; height: 10px; background: #4facfe; border-radius: 2px;"></div>
+                                            <span style="font-size: 13px; font-weight: 600; color: #4facfe;">${purchaseCount}</span>
                                         </div>
                                     </div>
                                 </div>
-                                <div style="display: flex; flex-direction: column; gap: 4px;">
+                                <div style="display: flex; flex-direction: column; gap: 6px;">
                                     <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 10px; color: #666; min-width: 80px;">${options.label1}</span>
+                                        <span style="font-size: 10px; color: #666; min-width: 80px;">Tickets Total</span>
                                         <div class="chart-bar-track" style="flex: 1;">
-                                            <div class="chart-bar-fill" style="width: 0%; background: ${options.color1};" data-width="${percentage1}"></div>
+                                            <div class="chart-bar-fill" style="width: 0%; background: #667eea;" data-width="${ticketPercentage}"></div>
                                         </div>
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 10px; color: #666; min-width: 80px;">${options.label2}</span>
+                                        <span style="font-size: 10px; color: #666; min-width: 80px;">Achats</span>
                                         <div class="chart-bar-track" style="flex: 1;">
-                                            <div class="chart-bar-fill" style="width: 0%; background: ${options.color2};" data-width="${percentage2}"></div>
-                                        </div>
-                                    </div>
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 10px; color: #666; min-width: 80px;">${options.label3}</span>
-                                        <div class="chart-bar-track" style="flex: 1;">
-                                            <div class="chart-bar-fill" style="width: 0%; background: ${options.color3};" data-width="${percentage3}"></div>
-                                        </div>
-                                    </div>
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 10px; color: #666; min-width: 80px;">${options.label4}</span>
-                                        <div class="chart-bar-track" style="flex: 1;">
-                                            <div class="chart-bar-fill" style="width: 0%; background: ${options.color4};" data-width="${percentage4}"></div>
+                                            <div class="chart-bar-fill" style="width: 0%; background: #4facfe;" data-width="${purchasePercentage}"></div>
                                         </div>
                                     </div>
                                 </div>
