@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\SupportTicket;
+use App\Models\Purchase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class SupportTicketVisualizationController extends Controller
 {
@@ -99,13 +101,39 @@ class SupportTicketVisualizationController extends Controller
         // Get tickets by cooperative (top 10)
         $ticketsByCooperative = SupportTicket::select(
             'cooperative',
-            DB::raw('COUNT(*) as count')
+            DB::raw('COUNT(*) as ticket_count')
         )
             ->whereNotNull('cooperative')
             ->groupBy('cooperative')
-            ->orderByDesc('count')
+            ->orderByDesc('ticket_count')
             ->limit(10)
             ->get();
+
+        // Get purchases count for October 2025 by cooperative
+        $startDate = Carbon::create(2025, 10, 1)->startOfMonth();
+        $endDate = Carbon::create(2025, 10, 1)->endOfMonth();
+
+        $purchasesByCooperative = Purchase::select(
+            'cooperative',
+            DB::raw('COUNT(*) as purchase_count')
+        )
+            ->whereNotNull('cooperative')
+            ->whereBetween('created_at', [$startDate, $endDate])
+            ->groupBy('cooperative')
+            ->get()
+            ->keyBy('cooperative');
+
+        // Merge ticket and purchase data
+        $ticketsByCooperative = $ticketsByCooperative->map(function ($item) use ($purchasesByCooperative) {
+            $cooperative = $item->cooperative;
+            $purchaseData = $purchasesByCooperative->get($cooperative);
+
+            return [
+                'cooperative' => $cooperative,
+                'ticket_count' => $item->ticket_count,
+                'purchase_count' => $purchaseData ? $purchaseData->purchase_count : 0,
+            ];
+        });
 
         // Get tickets by motif_appel (call reason/subject)
         $ticketsByMotif = SupportTicket::select(

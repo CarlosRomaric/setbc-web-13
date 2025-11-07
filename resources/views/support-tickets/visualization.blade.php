@@ -638,11 +638,15 @@
                 emptyMessage: 'Aucune donnée disponible'
             });
 
-            // By Cooperative Chart
-            renderBarChart('chart-by-cooperative', charts.byCooperative, {
+            // By Cooperative Chart - Dual metrics
+            renderDualBarChart('chart-by-cooperative', charts.byCooperative, {
                 labelKey: 'cooperative',
-                valueKey: 'count',
-                color: '#f093fb',
+                valueKey1: 'ticket_count',
+                valueKey2: 'purchase_count',
+                label1: 'Tickets',
+                label2: 'Achats Oct 2025',
+                color1: '#f093fb',
+                color2: '#10b981',
                 emptyMessage: 'Aucune donnée disponible'
             });
 
@@ -892,6 +896,76 @@
 
             document.getElementById('loading').style.display = 'none';
             document.getElementById('table-container').style.display = 'block';
+        }
+
+        // Dual bar chart renderer for comparing two metrics
+        function renderDualBarChart(containerId, data, options) {
+            const container = document.getElementById(containerId);
+
+            if (!data || data.length === 0) {
+                container.innerHTML = `<div class="chart-placeholder">${options.emptyMessage}</div>`;
+                return;
+            }
+
+            const maxValue1 = Math.max(...data.map(d => d[options.valueKey1]));
+            const maxValue2 = Math.max(...data.map(d => d[options.valueKey2]));
+
+            const html = `
+                <div class="chart-content">
+                    ${data.map((item, index) => {
+                        const label = item[options.labelKey] || 'N/A';
+                        const value1 = item[options.valueKey1];
+                        const value2 = item[options.valueKey2];
+                        const percentage1 = (value1 / maxValue1) * 100;
+                        const percentage2 = (value2 / maxValue2) * 100;
+
+                        const displayLabel = label.length > 80 ? label.substring(0, 77) + '...' : label;
+
+                        return `
+                            <div class="chart-bar-item">
+                                <div class="chart-bar-label">
+                                    <div class="chart-bar-label-text" title="${label}">${displayLabel}</div>
+                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                        <div style="display: flex; align-items: center; gap: 5px;">
+                                            <div style="width: 12px; height: 12px; background: ${options.color1}; border-radius: 3px;"></div>
+                                            <span style="font-size: 14px; font-weight: 600; color: ${options.color1};">${value1}</span>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 5px;">
+                                            <div style="width: 12px; height: 12px; background: ${options.color2}; border-radius: 3px;"></div>
+                                            <span style="font-size: 14px; font-weight: 600; color: ${options.color2};">${value2}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 4px;">
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span style="font-size: 11px; color: #666; min-width: 100px;">${options.label1}</span>
+                                        <div class="chart-bar-track" style="flex: 1;">
+                                            <div class="chart-bar-fill" style="width: 0%; background: ${options.color1};" data-width="${percentage1}"></div>
+                                        </div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span style="font-size: 11px; color: #666; min-width: 100px;">${options.label2}</span>
+                                        <div class="chart-bar-track" style="flex: 1;">
+                                            <div class="chart-bar-fill" style="width: 0%; background: ${options.color2};" data-width="${percentage2}"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            container.innerHTML = html;
+
+            // Animate bars after render
+            setTimeout(() => {
+                const fills = container.querySelectorAll('.chart-bar-fill');
+                fills.forEach(fill => {
+                    const width = fill.getAttribute('data-width');
+                    fill.style.width = width + '%';
+                });
+            }, 100);
         }
     </script>
 </body>
