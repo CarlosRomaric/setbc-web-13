@@ -98,20 +98,23 @@ class SupportTicketVisualizationController extends Controller
                 ];
             });
 
-        // Get tickets by cooperative (top 10)
+        // Define date range for comparison (October 2025 onwards)
+        $startDate = Carbon::create(2025, 10, 1)->startOfMonth();
+        $endDate = now();
+
+        // Get tickets by cooperative since October 2025 (top 10)
         $ticketsByCooperative = SupportTicket::select(
             'cooperative',
             DB::raw('COUNT(*) as ticket_count')
         )
             ->whereNotNull('cooperative')
+            ->whereBetween('call_time', [$startDate, $endDate])
             ->groupBy('cooperative')
             ->orderByDesc('ticket_count')
             ->limit(10)
             ->get();
 
-        // Get purchases count for October 2025 by cooperative (agribusiness)
-        $startDate = Carbon::create(2025, 10, 1)->startOfMonth();
-        $endDate = Carbon::create(2025, 10, 1)->endOfMonth();
+        // Get purchases count since October 2025 by cooperative (agribusiness)
 
         $purchasesByCooperative = Purchase::select(
             'agribusinesses.name as cooperative_name',

@@ -643,8 +643,8 @@
                 labelKey: 'cooperative',
                 valueKey1: 'ticket_count',
                 valueKey2: 'purchase_count',
-                label1: 'Tickets',
-                label2: 'Achats Oct 2025',
+                label1: 'Tickets depuis Oct 2025',
+                label2: 'Achats depuis Oct 2025',
                 color1: '#f093fb',
                 color2: '#10b981',
                 emptyMessage: 'Aucune donnée disponible'
