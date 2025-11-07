@@ -41,6 +41,11 @@ class PurchaseSmsController extends Controller
         $result = null;
     	$errorReason = null;
 
+		return response()->json([
+			'success' => false,
+			'message' => 'Purchase sms failed.'
+		], 400);
+
     	$data = $request->all()['sms']['body'];
 
 		if($data['reference']!="DVT")
