@@ -109,19 +109,21 @@ class SupportTicketVisualizationController extends Controller
             ->limit(10)
             ->get();
 
-        // Get purchases count for October 2025 by cooperative
+        // Get purchases count for October 2025 by cooperative (agribusiness)
         $startDate = Carbon::create(2025, 10, 1)->startOfMonth();
         $endDate = Carbon::create(2025, 10, 1)->endOfMonth();
 
         $purchasesByCooperative = Purchase::select(
-            'cooperative',
-            DB::raw('COUNT(*) as purchase_count')
+            'agribusinesses.name as cooperative_name',
+            DB::raw('COUNT(purchases.id) as purchase_count')
         )
-            ->whereNotNull('cooperative')
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->groupBy('cooperative')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+            ->where('users.type', 'DELEGUE')
+            ->whereBetween('purchases.created_at', [$startDate, $endDate])
+            ->groupBy('agribusinesses.name')
             ->get()
-            ->keyBy('cooperative');
+            ->keyBy('cooperative_name');
 
         // Merge ticket and purchase data
         $ticketsByCooperative = $ticketsByCooperative->map(function ($item) use ($purchasesByCooperative) {
