@@ -428,7 +428,8 @@
         }
 
         .chart-card.full-width {
-            grid-column: 1 / -1;
+            width: 100%;
+            margin-bottom: 20px;
         }
     </style>
 </head>
