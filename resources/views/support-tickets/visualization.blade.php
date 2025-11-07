@@ -654,15 +654,21 @@
                 emptyMessage: 'Aucune donnée disponible'
             });
 
-            // By Cooperative Chart - Dual metrics
-            renderDualBarChart('chart-by-cooperative', charts.byCooperative, {
+            // By Cooperative Chart - Multiple metrics
+            renderMultiMetricBarChart('chart-by-cooperative', charts.byCooperative, {
                 labelKey: 'cooperative',
                 valueKey1: 'ticket_count',
-                valueKey2: 'purchase_count',
-                label1: 'Tickets depuis Oct 2025',
-                label2: 'Achats depuis Oct 2025',
-                color1: '#f093fb',
-                color2: '#10b981',
+                valueKey2: 'pending_count',
+                valueKey3: 'done_count',
+                valueKey4: 'purchase_count',
+                label1: 'Tickets Total',
+                label2: 'En Attente',
+                label3: 'Terminés',
+                label4: 'Achats',
+                color1: '#667eea',
+                color2: '#f093fb',
+                color3: '#10b981',
+                color4: '#4facfe',
                 emptyMessage: 'Aucune donnée disponible'
             });
 
@@ -729,14 +735,20 @@
             }
 
             // Re-render the cooperative chart with filtered data
-            renderDualBarChart('chart-by-cooperative', filteredData, {
+            renderMultiMetricBarChart('chart-by-cooperative', filteredData, {
                 labelKey: 'cooperative',
                 valueKey1: 'ticket_count',
-                valueKey2: 'purchase_count',
-                label1: 'Tickets depuis Oct 2025',
-                label2: 'Achats depuis Oct 2025',
-                color1: '#f093fb',
-                color2: '#10b981',
+                valueKey2: 'pending_count',
+                valueKey3: 'done_count',
+                valueKey4: 'purchase_count',
+                label1: 'Tickets Total',
+                label2: 'En Attente',
+                label3: 'Terminés',
+                label4: 'Achats',
+                color1: '#667eea',
+                color2: '#f093fb',
+                color3: '#10b981',
+                color4: '#4facfe',
                 emptyMessage: selectedMotifs && selectedMotifs.length > 0
                     ? `Aucune coopérative n'a les motifs sélectionnés`
                     : 'Aucune donnée disponible'
@@ -982,8 +994,8 @@
             document.getElementById('table-container').style.display = 'block';
         }
 
-        // Dual bar chart renderer for comparing two metrics
-        function renderDualBarChart(containerId, data, options) {
+        // Multi-metric bar chart renderer for comparing multiple metrics
+        function renderMultiMetricBarChart(containerId, data, options) {
             const container = document.getElementById(containerId);
 
             if (!data || data.length === 0) {
@@ -993,6 +1005,8 @@
 
             const maxValue1 = Math.max(...data.map(d => d[options.valueKey1]));
             const maxValue2 = Math.max(...data.map(d => d[options.valueKey2]));
+            const maxValue3 = Math.max(...data.map(d => d[options.valueKey3]));
+            const maxValue4 = Math.max(...data.map(d => d[options.valueKey4]));
 
             const html = `
                 <div class="chart-content">
@@ -1000,8 +1014,12 @@
                         const label = item[options.labelKey] || 'N/A';
                         const value1 = item[options.valueKey1];
                         const value2 = item[options.valueKey2];
+                        const value3 = item[options.valueKey3];
+                        const value4 = item[options.valueKey4];
                         const percentage1 = (value1 / maxValue1) * 100;
                         const percentage2 = (value2 / maxValue2) * 100;
+                        const percentage3 = (value3 / maxValue3) * 100;
+                        const percentage4 = (value4 / maxValue4) * 100;
 
                         const displayLabel = label.length > 80 ? label.substring(0, 77) + '...' : label;
                         const topMotifs = item.top_motifs || [];
@@ -1034,28 +1052,48 @@
                             <div class="chart-bar-item">
                                 <div class="chart-bar-label">
                                     ${cooperativeLink}
-                                    <div style="display: flex; gap: 15px; align-items: center;">
+                                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
                                         <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 12px; height: 12px; background: ${options.color1}; border-radius: 3px;"></div>
-                                            <span style="font-size: 14px; font-weight: 600; color: ${options.color1};">${value1}</span>
+                                            <div style="width: 10px; height: 10px; background: ${options.color1}; border-radius: 2px;"></div>
+                                            <span style="font-size: 13px; font-weight: 600; color: ${options.color1};">${value1}</span>
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 12px; height: 12px; background: ${options.color2}; border-radius: 3px;"></div>
-                                            <span style="font-size: 14px; font-weight: 600; color: ${options.color2};">${value2}</span>
+                                            <div style="width: 10px; height: 10px; background: ${options.color2}; border-radius: 2px;"></div>
+                                            <span style="font-size: 13px; font-weight: 600; color: ${options.color2};">${value2}</span>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 5px;">
+                                            <div style="width: 10px; height: 10px; background: ${options.color3}; border-radius: 2px;"></div>
+                                            <span style="font-size: 13px; font-weight: 600; color: ${options.color3};">${value3}</span>
+                                        </div>
+                                        <div style="display: flex; align-items: center; gap: 5px;">
+                                            <div style="width: 10px; height: 10px; background: ${options.color4}; border-radius: 2px;"></div>
+                                            <span style="font-size: 13px; font-weight: 600; color: ${options.color4};">${value4}</span>
                                         </div>
                                     </div>
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 4px;">
                                     <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 11px; color: #666; min-width: 100px;">${options.label1}</span>
+                                        <span style="font-size: 10px; color: #666; min-width: 80px;">${options.label1}</span>
                                         <div class="chart-bar-track" style="flex: 1;">
                                             <div class="chart-bar-fill" style="width: 0%; background: ${options.color1};" data-width="${percentage1}"></div>
                                         </div>
                                     </div>
                                     <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 11px; color: #666; min-width: 100px;">${options.label2}</span>
+                                        <span style="font-size: 10px; color: #666; min-width: 80px;">${options.label2}</span>
                                         <div class="chart-bar-track" style="flex: 1;">
                                             <div class="chart-bar-fill" style="width: 0%; background: ${options.color2};" data-width="${percentage2}"></div>
+                                        </div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span style="font-size: 10px; color: #666; min-width: 80px;">${options.label3}</span>
+                                        <div class="chart-bar-track" style="flex: 1;">
+                                            <div class="chart-bar-fill" style="width: 0%; background: ${options.color3};" data-width="${percentage3}"></div>
+                                        </div>
+                                    </div>
+                                    <div style="display: flex; align-items: center; gap: 8px;">
+                                        <span style="font-size: 10px; color: #666; min-width: 80px;">${options.label4}</span>
+                                        <div class="chart-bar-track" style="flex: 1;">
+                                            <div class="chart-bar-fill" style="width: 0%; background: ${options.color4};" data-width="${percentage4}"></div>
                                         </div>
                                     </div>
                                 </div>

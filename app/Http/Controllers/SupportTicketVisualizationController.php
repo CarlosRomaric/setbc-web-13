@@ -106,7 +106,9 @@ class SupportTicketVisualizationController extends Controller
         // First get cooperative names and counts
         $ticketsByCooperative = SupportTicket::select(
             'cooperative',
-            DB::raw('COUNT(*) as ticket_count')
+            DB::raw('COUNT(*) as ticket_count'),
+            DB::raw("COUNT(CASE WHEN status = 'pending' THEN 1 END) as pending_count"),
+            DB::raw("COUNT(CASE WHEN status = 'done' THEN 1 END) as done_count")
         )
             ->whereNotNull('cooperative')
             ->whereBetween('call_time', [$startDate, $endDate])
@@ -125,6 +127,8 @@ class SupportTicketVisualizationController extends Controller
             return [
                 'cooperative' => $item->cooperative,
                 'ticket_count' => $item->ticket_count,
+                'pending_count' => $item->pending_count,
+                'done_count' => $item->done_count,
                 'agribusiness_id' => $agribusinessIds->get($item->cooperative),
             ];
         });
@@ -170,6 +174,8 @@ class SupportTicketVisualizationController extends Controller
         $ticketsByCooperative = $ticketsByCooperative->map(function ($item) use ($purchasesByCooperative, $motifsByCooperative) {
             $cooperative = is_array($item) ? $item['cooperative'] : $item->cooperative;
             $ticketCount = is_array($item) ? $item['ticket_count'] : $item->ticket_count;
+            $pendingCount = is_array($item) ? $item['pending_count'] : $item->pending_count;
+            $doneCount = is_array($item) ? $item['done_count'] : $item->done_count;
             $agribusinessId = is_array($item) ? $item['agribusiness_id'] : null;
 
             $purchaseData = $purchasesByCooperative->get($cooperative);
@@ -179,6 +185,8 @@ class SupportTicketVisualizationController extends Controller
                 'cooperative' => $cooperative,
                 'agribusiness_id' => $agribusinessId,
                 'ticket_count' => $ticketCount,
+                'pending_count' => $pendingCount,
+                'done_count' => $doneCount,
                 'purchase_count' => $purchaseData ? $purchaseData->purchase_count : 0,
                 'top_motifs' => $motifs,
             ];
