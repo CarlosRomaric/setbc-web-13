@@ -277,78 +277,66 @@
         }
 
         .chart-bar-item {
-            margin-bottom: 16px;
-            background: #f8f9fa;
-            padding: 12px;
-            border-radius: 8px;
-            transition: all 0.3s ease;
+            margin-bottom: 18px;
+            transition: all 0.2s ease;
+            position: relative;
+            padding: 2px 0;
         }
 
-        .chart-bar-item:hover {
-            background: #f0f2f5;
-            transform: translateX(5px);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        .chart-bar-item:last-child {
+            margin-bottom: 0;
         }
 
         .chart-bar-label {
-            display: flex;
-            justify-content: space-between;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 24px;
             align-items: center;
             margin-bottom: 8px;
         }
 
         .chart-bar-label-text {
-            flex: 1;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 500;
-            color: #333;
-            margin-right: 15px;
-            line-height: 1.4;
+            color: #1a202c;
+            line-height: 1.5;
         }
 
         .chart-bar-value {
-            font-size: 16px;
-            font-weight: bold;
+            font-size: 20px;
+            font-weight: 700;
             color: #667eea;
-            background: white;
-            padding: 4px 12px;
-            border-radius: 20px;
-            min-width: 45px;
-            text-align: center;
-            box-shadow: 0 2px 4px rgba(102, 126, 234, 0.15);
+            min-width: 50px;
+            text-align: right;
+            letter-spacing: -0.5px;
         }
 
         .chart-bar-track {
-            background: #e8ecf1;
-            height: 8px;
-            border-radius: 10px;
+            background: #f1f5f9;
+            height: 28px;
+            border-radius: 14px;
             overflow: hidden;
             position: relative;
-            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e2e8f0;
         }
 
         .chart-bar-fill {
             height: 100%;
-            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
-            border-radius: 10px;
+            transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 14px;
             position: relative;
-            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            display: flex;
+            align-items: center;
+            padding: 0 12px;
+            justify-content: flex-end;
         }
 
-        .chart-bar-fill::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-            animation: shimmer 2s infinite;
-        }
-
-        @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
+        .chart-bar-percentage {
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+            letter-spacing: 0.5px;
         }
 
         .chart-content {
@@ -843,7 +831,8 @@
                                     <span class="chart-bar-value">${value}</span>
                                 </div>
                                 <div class="chart-bar-track">
-                                    <div class="chart-bar-fill" style="width: 0%; background: linear-gradient(90deg, ${baseColor}, ${adjustBrightness(baseColor, 20)});" data-width="${percentage}">
+                                    <div class="chart-bar-fill" style="width: 0%; background: ${baseColor};" data-width="${percentage}">
+                                        <span class="chart-bar-percentage">${Math.round(percentage)}%</span>
                                     </div>
                                 </div>
                             </div>
