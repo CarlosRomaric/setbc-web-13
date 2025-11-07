@@ -175,8 +175,9 @@
         }
 
         .chart-container {
-            height: 300px;
+            height: 500px;
             position: relative;
+            overflow: visible;
         }
 
         .tickets-table {
@@ -340,9 +341,10 @@
         }
 
         .chart-content {
-            max-height: 450px;
+            max-height: 480px;
             overflow-y: auto;
             overflow-x: hidden;
+            padding-right: 5px;
         }
 
         .chart-content::-webkit-scrollbar {
