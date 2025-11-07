@@ -64,12 +64,17 @@ class SupportTicketVisualizationController extends Controller
         ];
 
         // Get tickets by date (last 30 days)
+        // Use CAST for SQL Server compatibility
+        $dateColumn = DB::getDriverName() === 'sqlsrv'
+            ? DB::raw('CAST(call_time AS DATE) as date')
+            : DB::raw('DATE(call_time) as date');
+
         $ticketsByDate = SupportTicket::select(
-            DB::raw('DATE(call_time) as date'),
+            $dateColumn,
             DB::raw('COUNT(*) as count')
         )
             ->where('call_time', '>=', now()->subDays(30))
-            ->groupBy('date')
+            ->groupBy(DB::raw(DB::getDriverName() === 'sqlsrv' ? 'CAST(call_time AS DATE)' : 'DATE(call_time)'))
             ->orderBy('date')
             ->get();
 
