@@ -520,7 +520,15 @@
 
         <div class="charts-grid">
             <div class="chart-card">
-                <h3>🏢 Top 25 coopératives (depuis Oct 2025)</h3>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin: 0;">🏢 Top 25 coopératives (depuis Oct 2025)</h3>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        <label for="motif-filter" style="font-size: 13px; color: #666; white-space: nowrap;">Filtrer par motif:</label>
+                        <select id="motif-filter" style="padding: 6px 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 13px; min-width: 200px;">
+                            <option value="all">Tous les motifs</option>
+                        </select>
+                    </div>
+                </div>
                 <div class="chart-container">
                     <div class="chart-placeholder" id="chart-by-cooperative">
                         Chargement des données...
@@ -630,6 +638,12 @@
 
         // Update charts with improved rendering
         function updateCharts(charts) {
+            // Store cooperative data globally for filtering
+            window.cooperativeData = charts.byCooperative;
+
+            // Populate motif filter dropdown
+            populateMotifFilter(charts.byCooperative);
+
             // By Date Chart - Line Chart
             renderLineChart('chart-by-date', charts.byDate, {
                 labelKey: 'date',
@@ -656,6 +670,69 @@
                 valueKey: 'count',
                 color: '#4facfe',
                 emptyMessage: 'Aucune donnée disponible'
+            });
+        }
+
+        // Populate motif filter dropdown
+        function populateMotifFilter(cooperativeData) {
+            const motifFilter = document.getElementById('motif-filter');
+            const allMotifs = new Set();
+
+            // Collect all unique motifs from all cooperatives
+            cooperativeData.forEach(coop => {
+                if (coop.top_motifs && coop.top_motifs.length > 0) {
+                    coop.top_motifs.forEach(m => {
+                        allMotifs.add(m.motif);
+                    });
+                }
+            });
+
+            // Sort motifs alphabetically
+            const sortedMotifs = Array.from(allMotifs).sort();
+
+            // Clear existing options except the first one
+            motifFilter.innerHTML = '<option value="all">Tous les motifs</option>';
+
+            // Add motif options
+            sortedMotifs.forEach(motif => {
+                const option = document.createElement('option');
+                option.value = motif;
+                option.textContent = motif.length > 50 ? motif.substring(0, 47) + '...' : motif;
+                option.title = motif; // Full text on hover
+                motifFilter.appendChild(option);
+            });
+
+            // Add event listener for filter change
+            motifFilter.addEventListener('change', filterCooperativesByMotif);
+        }
+
+        // Filter cooperatives by selected motif
+        function filterCooperativesByMotif() {
+            const selectedMotif = document.getElementById('motif-filter').value;
+            let filteredData = window.cooperativeData;
+
+            if (selectedMotif !== 'all') {
+                // Filter cooperatives that have the selected motif in their top_motifs
+                filteredData = window.cooperativeData.filter(coop => {
+                    if (!coop.top_motifs || coop.top_motifs.length === 0) {
+                        return false;
+                    }
+                    return coop.top_motifs.some(m => m.motif === selectedMotif);
+                });
+            }
+
+            // Re-render the cooperative chart with filtered data
+            renderDualBarChart('chart-by-cooperative', filteredData, {
+                labelKey: 'cooperative',
+                valueKey1: 'ticket_count',
+                valueKey2: 'purchase_count',
+                label1: 'Tickets depuis Oct 2025',
+                label2: 'Achats depuis Oct 2025',
+                color1: '#f093fb',
+                color2: '#10b981',
+                emptyMessage: selectedMotif !== 'all'
+                    ? `Aucune coopérative n'a le motif "${selectedMotif}"`
+                    : 'Aucune donnée disponible'
             });
         }
 
