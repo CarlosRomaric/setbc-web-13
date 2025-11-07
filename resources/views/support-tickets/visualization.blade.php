@@ -343,6 +343,79 @@
         .chart-content::-webkit-scrollbar-thumb:hover {
             background: #555;
         }
+
+        .line-chart-wrapper {
+            height: 100%;
+            padding: 10px;
+            position: relative;
+        }
+
+        .line-chart-svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .line-chart-grid {
+            stroke: #e0e0e0;
+            stroke-width: 1;
+            stroke-dasharray: 3, 3;
+        }
+
+        .line-chart-axis {
+            stroke: #999;
+            stroke-width: 1;
+        }
+
+        .line-chart-axis-label {
+            font-size: 10px;
+            fill: #666;
+        }
+
+        .line-chart-line {
+            fill: none;
+            stroke: #667eea;
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .line-chart-area {
+            fill: url(#lineGradient);
+            opacity: 0.3;
+        }
+
+        .line-chart-dot {
+            fill: #667eea;
+            stroke: white;
+            stroke-width: 2;
+            cursor: pointer;
+            transition: r 0.2s ease;
+        }
+
+        .line-chart-dot:hover {
+            r: 6;
+        }
+
+        .line-chart-tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+            z-index: 1000;
+        }
+
+        .line-chart-tooltip.show {
+            opacity: 1;
+        }
+
+        .chart-card.full-width {
+            grid-column: 1 / -1;
+        }
     </style>
 </head>
 <body>
@@ -414,29 +487,20 @@
             </div>
         </div>
 
-        <div class="charts-grid">
-            <div class="chart-card">
-                <h3>Tickets par jour (30 derniers jours)</h3>
-                <div class="chart-container">
-                    <div class="chart-placeholder" id="chart-by-date">
-                        Chargement des données...
-                    </div>
+        <div class="chart-card full-width">
+            <h3>📈 Tickets par jour (30 derniers jours) - Évolution de l'activité</h3>
+            <div class="chart-container">
+                <div class="chart-placeholder" id="chart-by-date">
+                    Chargement des données...
                 </div>
             </div>
-            <div class="chart-card">
-                <h3>Top 10 agents de support</h3>
-                <div class="chart-container">
-                    <div class="chart-placeholder" id="chart-by-user">
-                        Chargement des données...
-                    </div>
-                </div>
-            </div>
-            <div class="chart-card">
-                <h3>Top 10 coopératives</h3>
-                <div class="chart-container">
-                    <div class="chart-placeholder" id="chart-by-cooperative">
-                        Chargement des données...
-                    </div>
+        </div>
+
+        <div class="chart-card full-width">
+            <h3>🏢 Top 10 coopératives</h3>
+            <div class="chart-container">
+                <div class="chart-placeholder" id="chart-by-cooperative">
+                    Chargement des données...
                 </div>
             </div>
         </div>
@@ -533,19 +597,11 @@
 
         // Update charts with improved rendering
         function updateCharts(charts) {
-            // By Date Chart
-            renderBarChart('chart-by-date', charts.byDate, {
+            // By Date Chart - Line Chart
+            renderLineChart('chart-by-date', charts.byDate, {
                 labelKey: 'date',
                 valueKey: 'count',
                 color: '#667eea',
-                emptyMessage: 'Aucune donnée disponible'
-            });
-
-            // By User Chart
-            renderBarChart('chart-by-user', charts.byUser, {
-                labelKey: 'user',
-                valueKey: 'count',
-                color: '#764ba2',
                 emptyMessage: 'Aucune donnée disponible'
             });
 
@@ -555,6 +611,156 @@
                 valueKey: 'count',
                 color: '#f093fb',
                 emptyMessage: 'Aucune donnée disponible'
+            });
+        }
+
+        // Line chart renderer for time series data
+        function renderLineChart(containerId, data, options) {
+            const container = document.getElementById(containerId);
+
+            if (!data || data.length === 0) {
+                container.innerHTML = `<div class="chart-placeholder">${options.emptyMessage}</div>`;
+                return;
+            }
+
+            const width = container.offsetWidth - 40;
+            const height = 280;
+            const padding = { top: 20, right: 30, bottom: 40, left: 50 };
+            const chartWidth = width - padding.left - padding.right;
+            const chartHeight = height - padding.top - padding.bottom;
+
+            // Get values
+            const values = data.map(d => d[options.valueKey]);
+            const labels = data.map(d => d[options.labelKey]);
+            const maxValue = Math.max(...values);
+            const minValue = Math.min(...values);
+            const valueRange = maxValue - minValue || 1;
+
+            // Create tooltip
+            const tooltipId = `tooltip-${containerId}`;
+            let tooltipHtml = `<div id="${tooltipId}" class="line-chart-tooltip"></div>`;
+
+            // Create SVG
+            let svgHtml = `
+                <div class="line-chart-wrapper">
+                    ${tooltipHtml}
+                    <svg class="line-chart-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+                        <defs>
+                            <linearGradient id="lineGradient-${containerId}" x1="0%" y1="0%" x2="0%" y2="100%">
+                                <stop offset="0%" style="stop-color:${options.color};stop-opacity:0.5" />
+                                <stop offset="100%" style="stop-color:${options.color};stop-opacity:0" />
+                            </linearGradient>
+                        </defs>
+                        <g transform="translate(${padding.left}, ${padding.top})">
+            `;
+
+            // Draw horizontal grid lines
+            const gridLines = 5;
+            for (let i = 0; i <= gridLines; i++) {
+                const y = (chartHeight / gridLines) * i;
+                const value = Math.round(maxValue - (valueRange / gridLines) * i);
+                svgHtml += `
+                    <line class="line-chart-grid" x1="0" y1="${y}" x2="${chartWidth}" y2="${y}" />
+                    <text class="line-chart-axis-label" x="-10" y="${y + 4}" text-anchor="end">${value}</text>
+                `;
+            }
+
+            // Calculate points for line
+            const points = data.map((d, i) => {
+                const x = (chartWidth / (data.length - 1)) * i;
+                const value = d[options.valueKey];
+                const y = chartHeight - ((value - minValue) / valueRange) * chartHeight;
+                return { x, y, value, label: d[options.labelKey] };
+            });
+
+            // Create area path
+            let areaPath = `M 0,${chartHeight}`;
+            points.forEach(p => {
+                areaPath += ` L ${p.x},${p.y}`;
+            });
+            areaPath += ` L ${chartWidth},${chartHeight} Z`;
+
+            // Create line path
+            let linePath = `M ${points[0].x},${points[0].y}`;
+            points.forEach((p, i) => {
+                if (i > 0) {
+                    linePath += ` L ${p.x},${p.y}`;
+                }
+            });
+
+            // Draw area
+            svgHtml += `<path class="line-chart-area" d="${areaPath}" fill="url(#lineGradient-${containerId})" />`;
+
+            // Draw line
+            svgHtml += `<path class="line-chart-line" d="${linePath}" />`;
+
+            // Draw dots
+            points.forEach((p, i) => {
+                svgHtml += `
+                    <circle
+                        class="line-chart-dot"
+                        cx="${p.x}"
+                        cy="${p.y}"
+                        r="4"
+                        data-value="${p.value}"
+                        data-label="${p.label}"
+                        data-index="${i}"
+                    />
+                `;
+            });
+
+            // Draw X-axis labels (show every few labels to avoid crowding)
+            const labelStep = Math.ceil(data.length / 10);
+            data.forEach((d, i) => {
+                if (i % labelStep === 0 || i === data.length - 1) {
+                    const x = points[i].x;
+                    const label = d[options.labelKey];
+                    const shortLabel = label.substring(5); // Show MM-DD instead of YYYY-MM-DD
+                    svgHtml += `
+                        <text
+                            class="line-chart-axis-label"
+                            x="${x}"
+                            y="${chartHeight + 20}"
+                            text-anchor="middle"
+                            transform="rotate(-45, ${x}, ${chartHeight + 20})"
+                        >${shortLabel}</text>
+                    `;
+                }
+            });
+
+            svgHtml += `
+                        </g>
+                    </svg>
+                </div>
+            `;
+
+            container.innerHTML = svgHtml;
+
+            // Add tooltip interactivity
+            const tooltip = document.getElementById(tooltipId);
+            const dots = container.querySelectorAll('.line-chart-dot');
+
+            dots.forEach(dot => {
+                dot.addEventListener('mouseenter', function(e) {
+                    const value = this.getAttribute('data-value');
+                    const label = this.getAttribute('data-label');
+
+                    tooltip.innerHTML = `
+                        <div><strong>${label}</strong></div>
+                        <div>${value} ticket${value > 1 ? 's' : ''}</div>
+                    `;
+
+                    const rect = this.getBoundingClientRect();
+                    const containerRect = container.getBoundingClientRect();
+
+                    tooltip.style.left = (rect.left - containerRect.left) + 'px';
+                    tooltip.style.top = (rect.top - containerRect.top - 50) + 'px';
+                    tooltip.classList.add('show');
+                });
+
+                dot.addEventListener('mouseleave', function() {
+                    tooltip.classList.remove('show');
+                });
             });
         }
 
