@@ -505,6 +505,15 @@
             </div>
         </div>
 
+        <div class="chart-card full-width">
+            <h3>📞 Motifs d'appel les plus fréquents (Top 15)</h3>
+            <div class="chart-container">
+                <div class="chart-placeholder" id="chart-by-motif">
+                    Chargement des données...
+                </div>
+            </div>
+        </div>
+
         <div class="tickets-table">
             <h2>Liste des tickets</h2>
             <div id="loading" class="loading">
@@ -610,6 +619,14 @@
                 labelKey: 'cooperative',
                 valueKey: 'count',
                 color: '#f093fb',
+                emptyMessage: 'Aucune donnée disponible'
+            });
+
+            // By Motif Chart
+            renderBarChart('chart-by-motif', charts.byMotif, {
+                labelKey: 'motif_appel',
+                valueKey: 'count',
+                color: '#4facfe',
                 emptyMessage: 'Aucune donnée disponible'
             });
         }

@@ -107,6 +107,18 @@ class SupportTicketVisualizationController extends Controller
             ->limit(10)
             ->get();
 
+        // Get tickets by motif_appel (call reason/subject)
+        $ticketsByMotif = SupportTicket::select(
+            'motif_appel',
+            DB::raw('COUNT(*) as count')
+        )
+            ->whereNotNull('motif_appel')
+            ->where('motif_appel', '!=', '')
+            ->groupBy('motif_appel')
+            ->orderByDesc('count')
+            ->limit(15)
+            ->get();
+
         return response()->json([
             'tickets' => $tickets,
             'stats' => $stats,
@@ -114,6 +126,7 @@ class SupportTicketVisualizationController extends Controller
                 'byDate' => $ticketsByDate,
                 'byUser' => $ticketsByUser,
                 'byCooperative' => $ticketsByCooperative,
+                'byMotif' => $ticketsByMotif,
             ]
         ]);
     }
