@@ -329,7 +329,7 @@
         }
 
         .chart-content {
-            max-height: 280px;
+            max-height: 450px;
             overflow-y: auto;
             overflow-x: hidden;
         }
@@ -504,20 +504,22 @@
             </div>
         </div>
 
-        <div class="chart-card full-width">
-            <h3>🏢 Top 10 coopératives</h3>
-            <div class="chart-container">
-                <div class="chart-placeholder" id="chart-by-cooperative">
-                    Chargement des données...
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>🏢 Top 10 coopératives</h3>
+                <div class="chart-container">
+                    <div class="chart-placeholder" id="chart-by-cooperative">
+                        Chargement des données...
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <div class="chart-card full-width">
-            <h3>📞 Motifs d'appel les plus fréquents (Top 15)</h3>
-            <div class="chart-container">
-                <div class="chart-placeholder" id="chart-by-motif">
-                    Chargement des données...
+            <div class="chart-card">
+                <h3>📞 Motifs d'appel les plus fréquents (Top 15)</h3>
+                <div class="chart-container">
+                    <div class="chart-placeholder" id="chart-by-motif">
+                        Chargement des données...
+                    </div>
                 </div>
             </div>
         </div>
