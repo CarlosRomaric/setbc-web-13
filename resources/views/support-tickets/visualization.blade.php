@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Support Tickets Visualization</title>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <style>
         * {
             margin: 0;
@@ -524,8 +527,7 @@
                     <h3 style="margin: 0;">🏢 Top 25 coopératives (depuis Oct 2025)</h3>
                     <div style="display: flex; align-items: center; gap: 10px;">
                         <label for="motif-filter" style="font-size: 13px; color: #666; white-space: nowrap;">Filtrer par motif:</label>
-                        <select id="motif-filter" style="padding: 6px 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 13px; min-width: 200px;">
-                            <option value="all">Tous les motifs</option>
+                        <select id="motif-filter" multiple="multiple" style="min-width: 300px;">
                         </select>
                     </div>
                 </div>
@@ -675,7 +677,7 @@
 
         // Populate motif filter dropdown
         function populateMotifFilter(cooperativeData) {
-            const motifFilter = document.getElementById('motif-filter');
+            const motifFilter = $('#motif-filter');
             const allMotifs = new Set();
 
             // Collect all unique motifs from all cooperatives
@@ -690,34 +692,39 @@
             // Sort motifs alphabetically
             const sortedMotifs = Array.from(allMotifs).sort();
 
-            // Clear existing options except the first one
-            motifFilter.innerHTML = '<option value="all">Tous les motifs</option>';
+            // Clear existing options
+            motifFilter.empty();
 
             // Add motif options
             sortedMotifs.forEach(motif => {
-                const option = document.createElement('option');
-                option.value = motif;
-                option.textContent = motif.length > 50 ? motif.substring(0, 47) + '...' : motif;
-                option.title = motif; // Full text on hover
-                motifFilter.appendChild(option);
+                const option = new Option(motif, motif, false, false);
+                motifFilter.append(option);
+            });
+
+            // Initialize Select2
+            motifFilter.select2({
+                placeholder: 'Sélectionner un ou plusieurs motifs',
+                allowClear: true,
+                width: '100%',
+                closeOnSelect: false
             });
 
             // Add event listener for filter change
-            motifFilter.addEventListener('change', filterCooperativesByMotif);
+            motifFilter.on('change', filterCooperativesByMotif);
         }
 
-        // Filter cooperatives by selected motif
+        // Filter cooperatives by selected motifs
         function filterCooperativesByMotif() {
-            const selectedMotif = document.getElementById('motif-filter').value;
+            const selectedMotifs = $('#motif-filter').val();
             let filteredData = window.cooperativeData;
 
-            if (selectedMotif !== 'all') {
-                // Filter cooperatives that have the selected motif in their top_motifs
+            if (selectedMotifs && selectedMotifs.length > 0) {
+                // Filter cooperatives that have at least one of the selected motifs in their top_motifs
                 filteredData = window.cooperativeData.filter(coop => {
                     if (!coop.top_motifs || coop.top_motifs.length === 0) {
                         return false;
                     }
-                    return coop.top_motifs.some(m => m.motif === selectedMotif);
+                    return coop.top_motifs.some(m => selectedMotifs.includes(m.motif));
                 });
             }
 
@@ -730,8 +737,8 @@
                 label2: 'Achats depuis Oct 2025',
                 color1: '#f093fb',
                 color2: '#10b981',
-                emptyMessage: selectedMotif !== 'all'
-                    ? `Aucune coopérative n'a le motif "${selectedMotif}"`
+                emptyMessage: selectedMotifs && selectedMotifs.length > 0
+                    ? `Aucune coopérative n'a les motifs sélectionnés`
                     : 'Aucune donnée disponible'
             });
         }
