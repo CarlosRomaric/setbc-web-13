@@ -520,7 +520,7 @@
 
         <div class="charts-grid">
             <div class="chart-card">
-                <h3>🏢 Top 10 coopératives</h3>
+                <h3>🏢 Top 25 coopératives (depuis Oct 2025)</h3>
                 <div class="chart-container">
                     <div class="chart-placeholder" id="chart-by-cooperative">
                         Chargement des données...
@@ -920,6 +920,20 @@
                         const percentage2 = (value2 / maxValue2) * 100;
 
                         const displayLabel = label.length > 80 ? label.substring(0, 77) + '...' : label;
+                        const topMotifs = item.top_motifs || [];
+
+                        const motifsHtml = topMotifs.length > 0 ? `
+                            <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #f0f0f0;">
+                                <div style="font-size: 11px; color: #888; margin-bottom: 4px;">Top motifs:</div>
+                                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                    ${topMotifs.map(m => `
+                                        <span style="font-size: 10px; background: #f3f4f6; padding: 2px 6px; border-radius: 4px; color: #6b7280;">
+                                            ${m.motif.length > 25 ? m.motif.substring(0, 22) + '...' : m.motif} (${m.count})
+                                        </span>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : '';
 
                         return `
                             <div class="chart-bar-item">
@@ -950,6 +964,7 @@
                                         </div>
                                     </div>
                                 </div>
+                                ${motifsHtml}
                             </div>
                         `;
                     }).join('')}

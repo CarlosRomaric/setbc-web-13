@@ -102,7 +102,7 @@ class SupportTicketVisualizationController extends Controller
         $startDate = Carbon::create(2025, 10, 1)->startOfMonth();
         $endDate = now();
 
-        // Get tickets by cooperative since October 2025 (top 10)
+        // Get tickets by cooperative since October 2025 (top 25)
         $ticketsByCooperative = SupportTicket::select(
             'cooperative',
             DB::raw('COUNT(*) as ticket_count')
@@ -111,11 +111,10 @@ class SupportTicketVisualizationController extends Controller
             ->whereBetween('call_time', [$startDate, $endDate])
             ->groupBy('cooperative')
             ->orderByDesc('ticket_count')
-            ->limit(10)
+            ->limit(25)
             ->get();
 
         // Get purchases count since October 2025 by cooperative (agribusiness)
-
         $purchasesByCooperative = Purchase::select(
             'agribusinesses.name as cooperative_name',
             DB::raw('COUNT(purchases.id) as purchase_count')
@@ -128,15 +127,41 @@ class SupportTicketVisualizationController extends Controller
             ->get()
             ->keyBy('cooperative_name');
 
-        // Merge ticket and purchase data
-        $ticketsByCooperative = $ticketsByCooperative->map(function ($item) use ($purchasesByCooperative) {
+        // Get motifs breakdown by cooperative
+        $motifsByCooperative = SupportTicket::select(
+            'cooperative',
+            'motif_appel',
+            DB::raw('COUNT(*) as motif_count')
+        )
+            ->whereNotNull('cooperative')
+            ->whereNotNull('motif_appel')
+            ->where('motif_appel', '!=', '')
+            ->whereBetween('call_time', [$startDate, $endDate])
+            ->groupBy('cooperative', 'motif_appel')
+            ->orderBy('cooperative')
+            ->orderByDesc('motif_count')
+            ->get()
+            ->groupBy('cooperative')
+            ->map(function ($motifs) {
+                return $motifs->take(5)->map(function ($m) {
+                    return [
+                        'motif' => $m->motif_appel,
+                        'count' => $m->motif_count
+                    ];
+                })->values();
+            });
+
+        // Merge ticket, purchase and motif data
+        $ticketsByCooperative = $ticketsByCooperative->map(function ($item) use ($purchasesByCooperative, $motifsByCooperative) {
             $cooperative = $item->cooperative;
             $purchaseData = $purchasesByCooperative->get($cooperative);
+            $motifs = $motifsByCooperative->get($cooperative, collect());
 
             return [
                 'cooperative' => $cooperative,
                 'ticket_count' => $item->ticket_count,
                 'purchase_count' => $purchaseData ? $purchaseData->purchase_count : 0,
+                'top_motifs' => $motifs,
             ];
         });
 
