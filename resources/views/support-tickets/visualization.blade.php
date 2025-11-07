@@ -164,6 +164,8 @@
             border-radius: 12px;
             padding: 20px;
             box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            min-width: 0;
+            overflow: hidden;
         }
 
         .chart-card h3 {
@@ -311,6 +313,9 @@
             color: #374151;
             line-height: 1.5;
             flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            word-break: break-word;
         }
 
         .chart-bar-value {
