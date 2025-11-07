@@ -921,6 +921,7 @@
 
                         const displayLabel = label.length > 80 ? label.substring(0, 77) + '...' : label;
                         const topMotifs = item.top_motifs || [];
+                        const agribusinessId = item.agribusiness_id;
 
                         const motifsHtml = topMotifs.length > 0 ? `
                             <div style="margin-top: 8px; padding-top: 8px; border-top: 1px solid #f0f0f0;">
@@ -935,10 +936,20 @@
                             </div>
                         ` : '';
 
+                        const cooperativeLink = agribusinessId
+                            ? `<a href="/admin/resources/agribusinesses/${agribusinessId}"
+                                  class="chart-bar-label-text"
+                                  title="${label}"
+                                  style="cursor: pointer; text-decoration: none; color: #374151;"
+                                  onmouseover="this.style.color='#667eea'; this.style.textDecoration='underline';"
+                                  onmouseout="this.style.color='#374151'; this.style.textDecoration='none';"
+                                  target="_blank">${displayLabel}</a>`
+                            : `<div class="chart-bar-label-text" title="${label}">${displayLabel}</div>`;
+
                         return `
                             <div class="chart-bar-item">
                                 <div class="chart-bar-label">
-                                    <div class="chart-bar-label-text" title="${label}">${displayLabel}</div>
+                                    ${cooperativeLink}
                                     <div style="display: flex; gap: 15px; align-items: center;">
                                         <div style="display: flex; align-items: center; gap: 5px;">
                                             <div style="width: 12px; height: 12px; background: ${options.color1}; border-radius: 3px;"></div>

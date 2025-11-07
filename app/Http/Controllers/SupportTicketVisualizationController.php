@@ -103,6 +103,7 @@ class SupportTicketVisualizationController extends Controller
         $endDate = now();
 
         // Get tickets by cooperative since October 2025 (top 25)
+        // First get cooperative names and counts
         $ticketsByCooperative = SupportTicket::select(
             'cooperative',
             DB::raw('COUNT(*) as ticket_count')
@@ -113,6 +114,20 @@ class SupportTicketVisualizationController extends Controller
             ->orderByDesc('ticket_count')
             ->limit(25)
             ->get();
+
+        // Get agribusiness IDs for these cooperatives
+        $cooperativeNames = $ticketsByCooperative->pluck('cooperative')->toArray();
+        $agribusinessIds = DB::table('agribusinesses')
+            ->whereIn('name', $cooperativeNames)
+            ->pluck('id', 'name');
+
+        $ticketsByCooperative = $ticketsByCooperative->map(function ($item) use ($agribusinessIds) {
+            return [
+                'cooperative' => $item->cooperative,
+                'ticket_count' => $item->ticket_count,
+                'agribusiness_id' => $agribusinessIds->get($item->cooperative),
+            ];
+        });
 
         // Get purchases count since October 2025 by cooperative (agribusiness)
         $purchasesByCooperative = Purchase::select(
@@ -153,13 +168,17 @@ class SupportTicketVisualizationController extends Controller
 
         // Merge ticket, purchase and motif data
         $ticketsByCooperative = $ticketsByCooperative->map(function ($item) use ($purchasesByCooperative, $motifsByCooperative) {
-            $cooperative = $item->cooperative;
+            $cooperative = is_array($item) ? $item['cooperative'] : $item->cooperative;
+            $ticketCount = is_array($item) ? $item['ticket_count'] : $item->ticket_count;
+            $agribusinessId = is_array($item) ? $item['agribusiness_id'] : null;
+
             $purchaseData = $purchasesByCooperative->get($cooperative);
             $motifs = $motifsByCooperative->get($cooperative, collect());
 
             return [
                 'cooperative' => $cooperative,
-                'ticket_count' => $item->ticket_count,
+                'agribusiness_id' => $agribusinessId,
+                'ticket_count' => $ticketCount,
                 'purchase_count' => $purchaseData ? $purchaseData->purchase_count : 0,
                 'top_motifs' => $motifs,
             ];
