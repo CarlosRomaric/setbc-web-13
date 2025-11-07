@@ -1043,11 +1043,15 @@
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 5px;">
                                             <div style="width: 10px; height: 10px; background: #f59e0b; border-radius: 2px;"></div>
-                                            <span style="font-size: 12px; font-weight: 500; color: #f59e0b;">${pendingCount} (${pendingPercent}%)</span>
+                                            <span style="font-size: 11px; font-weight: 500; color: #f59e0b;">
+                                                <span style="font-weight: 600;">${pendingCount}</span> (${pendingPercent}%) En Attente
+                                            </span>
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 5px;">
                                             <div style="width: 10px; height: 10px; background: #10b981; border-radius: 2px;"></div>
-                                            <span style="font-size: 12px; font-weight: 500; color: #10b981;">${doneCount} (${donePercent}%)</span>
+                                            <span style="font-size: 11px; font-weight: 500; color: #10b981;">
+                                                <span style="font-weight: 600;">${doneCount}</span> (${donePercent}%) Terminés
+                                            </span>
                                         </div>
                                         <div style="display: flex; align-items: center; gap: 5px;">
                                             <div style="width: 10px; height: 10px; background: #4facfe; border-radius: 2px;"></div>
