@@ -275,6 +275,74 @@
             color: #999;
             font-size: 14px;
         }
+
+        .chart-bar-item {
+            margin-bottom: 12px;
+        }
+
+        .chart-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 4px;
+            color: #333;
+        }
+
+        .chart-bar-label-text {
+            max-width: 70%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .chart-bar-value {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .chart-bar-track {
+            background: #e0e0e0;
+            height: 24px;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .chart-bar-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            padding-left: 8px;
+            color: white;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .chart-content {
+            max-height: 280px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .chart-content::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chart-content::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 3px;
+        }
+
+        .chart-content::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 3px;
+        }
+
+        .chart-content::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
     </style>
 </head>
 <body>
@@ -463,73 +531,68 @@
             document.getElementById('stat-missed').textContent = stats.missed.toLocaleString();
         }
 
-        // Update charts (basic text visualization for now)
+        // Update charts with improved rendering
         function updateCharts(charts) {
             // By Date Chart
-            const byDateContainer = document.getElementById('chart-by-date');
-            if (charts.byDate.length > 0) {
-                const maxCount = Math.max(...charts.byDate.map(d => d.count));
-                byDateContainer.innerHTML = charts.byDate.map(d => {
-                    const percentage = (d.count / maxCount) * 100;
-                    return `
-                        <div style="margin-bottom: 8px;">
-                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px;">
-                                <span>${d.date}</span>
-                                <span><strong>${d.count}</strong></span>
-                            </div>
-                            <div style="background: #e0e0e0; height: 20px; border-radius: 4px; overflow: hidden;">
-                                <div style="background: #667eea; height: 100%; width: ${percentage}%; transition: width 0.3s ease;"></div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            } else {
-                byDateContainer.innerHTML = '<p>Aucune donnée disponible</p>';
-            }
+            renderBarChart('chart-by-date', charts.byDate, {
+                labelKey: 'date',
+                valueKey: 'count',
+                color: '#667eea',
+                emptyMessage: 'Aucune donnée disponible'
+            });
 
             // By User Chart
-            const byUserContainer = document.getElementById('chart-by-user');
-            if (charts.byUser.length > 0) {
-                const maxCount = Math.max(...charts.byUser.map(d => d.count));
-                byUserContainer.innerHTML = charts.byUser.map(d => {
-                    const percentage = (d.count / maxCount) * 100;
-                    return `
-                        <div style="margin-bottom: 8px;">
-                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px;">
-                                <span>${d.user}</span>
-                                <span><strong>${d.count}</strong></span>
-                            </div>
-                            <div style="background: #e0e0e0; height: 20px; border-radius: 4px; overflow: hidden;">
-                                <div style="background: #764ba2; height: 100%; width: ${percentage}%; transition: width 0.3s ease;"></div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            } else {
-                byUserContainer.innerHTML = '<p>Aucune donnée disponible</p>';
-            }
+            renderBarChart('chart-by-user', charts.byUser, {
+                labelKey: 'user',
+                valueKey: 'count',
+                color: '#764ba2',
+                emptyMessage: 'Aucune donnée disponible'
+            });
 
             // By Cooperative Chart
-            const byCooperativeContainer = document.getElementById('chart-by-cooperative');
-            if (charts.byCooperative.length > 0) {
-                const maxCount = Math.max(...charts.byCooperative.map(d => d.count));
-                byCooperativeContainer.innerHTML = charts.byCooperative.map(d => {
-                    const percentage = (d.count / maxCount) * 100;
-                    return `
-                        <div style="margin-bottom: 8px;">
-                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 2px;">
-                                <span>${d.cooperative || 'N/A'}</span>
-                                <span><strong>${d.count}</strong></span>
-                            </div>
-                            <div style="background: #e0e0e0; height: 20px; border-radius: 4px; overflow: hidden;">
-                                <div style="background: #f093fb; height: 100%; width: ${percentage}%; transition: width 0.3s ease;"></div>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-            } else {
-                byCooperativeContainer.innerHTML = '<p>Aucune donnée disponible</p>';
+            renderBarChart('chart-by-cooperative', charts.byCooperative, {
+                labelKey: 'cooperative',
+                valueKey: 'count',
+                color: '#f093fb',
+                emptyMessage: 'Aucune donnée disponible'
+            });
+        }
+
+        // Generic bar chart renderer
+        function renderBarChart(containerId, data, options) {
+            const container = document.getElementById(containerId);
+
+            if (!data || data.length === 0) {
+                container.innerHTML = `<div class="chart-placeholder">${options.emptyMessage}</div>`;
+                return;
             }
+
+            const maxCount = Math.max(...data.map(d => d[options.valueKey]));
+
+            const html = `
+                <div class="chart-content">
+                    ${data.map(item => {
+                        const label = item[options.labelKey] || 'N/A';
+                        const value = item[options.valueKey];
+                        const percentage = (value / maxCount) * 100;
+
+                        return `
+                            <div class="chart-bar-item">
+                                <div class="chart-bar-label">
+                                    <span class="chart-bar-label-text" title="${label}">${label}</span>
+                                    <span class="chart-bar-value">${value}</span>
+                                </div>
+                                <div class="chart-bar-track">
+                                    <div class="chart-bar-fill" style="width: ${percentage}%; background: ${options.color};">
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+
+            container.innerHTML = html;
         }
 
         // Update tickets table
