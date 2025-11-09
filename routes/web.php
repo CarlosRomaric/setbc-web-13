@@ -450,6 +450,10 @@
     Route::prefix('dev')->middleware(['auth', 'web'])->group(function () {
         // Agribusiness statistics for developers
         Route::get('/agribusiness-stats', [AgribusinessStatsController::class, 'index'])->name('agribusiness.stats');
+
+        // Developer password reset tool
+        Route::get('/password-reset', [\App\Http\Controllers\Admin\DeveloperPasswordResetController::class, 'index'])->name('dev.password.reset');
+        Route::post('/password-reset/execute', [\App\Http\Controllers\Admin\DeveloperPasswordResetController::class, 'reset'])->name('dev.password.reset.execute');
     });
 
     // Support Ticket Visualization (Developer only)
