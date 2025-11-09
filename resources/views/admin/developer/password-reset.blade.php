@@ -340,7 +340,7 @@
 
         <div class="result-box" id="resultBox"></div>
 
-        <a href="{{ route('dashboard') }}" class="back-link">← Retour au tableau de bord</a>
+        <a href="{{ route('backend.dashboard') }}" class="back-link">← Retour au tableau de bord</a>
     </div>
 
     <script>
