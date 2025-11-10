@@ -57,7 +57,8 @@ class CreateSealed extends Command
         $count = Sealed::where('code','like',substr($departement->code_ccc, 0, 2).'%')->count()+1;
         $current_year = date('y');
         $current_month = date('m');
-        $lot->num = 'CCC-'.$departement_code.'-'.$current_year.'-'.sprintf('%04d',Lot::all()->count() + 1);
+        $lot->number = Lot::all()->count() + 1;
+        $lot->num = $lot->number; // Store the numeric value in num column
         $lot->type = 'BARCODE' ;
         $lot->save();
         $lot_id = $lot->id;
