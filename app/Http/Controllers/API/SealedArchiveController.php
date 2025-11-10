@@ -69,11 +69,55 @@ class SealedArchiveController extends Controller
     public function infos(Request $request)
     {
 
-        $departement = $request->user()->departement;
-        $departement = Departement::where('name',$departement)->get()->first();
-        $delegation_id = $departement->delegation_id;
-        $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
-        $base = $delegation->identifier . "2324";
+        $base = '';
+        
+        switch(auth()->user()->agribusiness->reference) {
+            case 'SC081022':
+                $start = '08242500000001';
+                $end =   '08242500005000';
+                $base = "082425";
+
+                break;
+            
+            case 'SC081396':
+                $start = '08242500005001';
+                $end =   '08242500006600';
+                $base = "082425";
+
+                break;
+
+            case 'SC082142':
+                $start = '08242500006601';
+                $end =   '08242500008700';
+                $base = "082425";
+
+                break;
+
+            case 'SC082353':
+                $start = '08242500008701';
+                $end =   '08242500011700';
+                $base = "082425";
+
+                break;
+            
+            default:
+                Log::info("default case");
+                break;
+        }
+
+        if($base == '082425') {
+            $base = '082425';
+        } else{
+            $departement = $request->user()->departement;
+            $departement = Departement::where('name',$departement)->get()->first();
+            $delegation_id = $departement->delegation_id;
+            $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
+            $base = $delegation->identifier . "2324";
+        }
+
+
+
+
 
 
         return response()->json([
