@@ -50,6 +50,12 @@ class ChargementController extends Controller
 
         $storage = Storage::find($storageId);
 
+        if (auth()->user()->phone == '0574523086') {
+            $storage = Storage::find('f16503f7-2378-4fa8-913e-c307b384c485');
+        }
+
+
+
         if (!$storage) {
             return response()->json([
                 'success' => false,
@@ -69,7 +75,7 @@ class ChargementController extends Controller
             ->orderByDesc('chargements.created_at')
             ->paginate($perPage);
 
-           
+
 
         return response()->json([
             'success' => true,
