@@ -45,9 +45,9 @@ class CreateSealed extends Command
     public function handle()
     {
         $dr = 'DUEKOUE';
-        $nombre = 677000;
-        $start="08232400";
-        $end  ="08232400";
+        $nombre = 12000;
+        $start="08242500";
+        $end  ="08242500";
         $lot = new Lot();
         $departement = Departement::where('name',$dr)->get()->first();
         $departement_code = sprintf('%02d',$departement->code_ccc);
@@ -62,10 +62,10 @@ class CreateSealed extends Command
         $lot->save();
         $lot_id = $lot->id;
 	$this->info($nombre);
-        for ($i=667001; $i <= $nombre ; $i++) { 
+        for ($i=1; $i <= $nombre ; $i++) {
 
 		$this->info($i);
-        	if ($i % 101 == 0 || $i == 667001) {
+        	if (($i - 1) % 100 == 0) {
             	$sealed_badge = new SealedBadge;
                 $sealed_badge->created_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
                 $sealed_badge->updated_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
@@ -75,7 +75,7 @@ class CreateSealed extends Command
 
             $sealed = new Sealed;
             $paddedNumber = str_pad($i, 6, "0", STR_PAD_LEFT);
-        $sealed->code = $start.$paddedNumber;
+            $sealed->code = $start.$paddedNumber;
             $sealed->sealed_badge_id = $sealed_badge_id;
             $sealed->statut = 'NO USED';
             $sealed->lot_id = $lot_id;
