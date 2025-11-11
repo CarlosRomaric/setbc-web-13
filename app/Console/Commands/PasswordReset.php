@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use App\Models\User;
+use App\Models\UserActivity;
 class PasswordReset extends Command
 {
     /**
@@ -11,7 +12,7 @@ class PasswordReset extends Command
      *
      * @var string
      */
-    protected $signature = 'password:reset {--user= : Specify user phone number.}';
+    protected $signature = 'password:reset {--user= : Specify user phone number.} {--logged-user= : ID of the user performing the reset.}';
 
     /**
      * The console command description.
@@ -37,15 +38,39 @@ class PasswordReset extends Command
      */
     public function handle()
     {
-        $user = User::whereUsername($this->option('user'))->first();
+        $targetPhone = $this->option('user');
+        $loggedUserId = $this->option('logged-user');
+
+        $user = User::whereUsername($targetPhone)->first();
+
+        if (!$user) {
+            $this->error('User not found');
+            return 1;
+        }
+
         $user_password = $user->password;
         $user->password = bcrypt('12345678');
         $user->save();
-        for ($i=0; $i < 10; $i++) { 
+
+        // Log the activity if logged user ID is provided
+        if ($loggedUserId) {
+            UserActivity::log(
+                $loggedUserId,
+                'temporary_password_reset',
+                "Temporary resetting the password of user with phone: {$targetPhone}",
+                [
+                    'target_user_id' => $user->id,
+                    'target_phone' => $targetPhone,
+                    'target_name' => $user->name,
+                ]
+            );
+        }
+
+        for ($i=0; $i < 10; $i++) {
             print($i);
             sleep(1);
-
         }
+
         $user->password = $user_password;
         $user->save();
 

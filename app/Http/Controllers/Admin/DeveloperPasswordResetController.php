@@ -48,7 +48,8 @@ class DeveloperPasswordResetController extends Controller
         try {
             // Execute the password reset command
             Artisan::call('password:reset', [
-                '--user' => $phone
+                '--user' => $phone,
+                '--logged-user' => auth()->id()
             ]);
 
             Log::info('Developer password reset executed', [
