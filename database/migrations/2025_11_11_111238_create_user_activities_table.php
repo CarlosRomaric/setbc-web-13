@@ -15,7 +15,7 @@ class CreateUserActivitiesTable extends Migration
     {
         Schema::create('user_activities', function (Blueprint $table) {
             $table->id();
-            $table->uuid('user_id')->index();
+            $table->char('user_id', 36)->index();
             $table->foreign('user_id')
                 ->references('id')
                 ->on('users')
