@@ -33,7 +33,7 @@ class UserActivity extends Model
     /**
      * Log a user activity
      */
-    public static function log(int $userId, string $activityType, string $description, array $metadata = [])
+    public static function log(string $userId, string $activityType, string $description, array $metadata = [])
     {
         return self::create([
             'user_id' => $userId,
