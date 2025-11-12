@@ -468,4 +468,8 @@
         Route::post('/developer/zip/execute', [\App\Http\Controllers\DeveloperController::class, 'executeZip'])->name('developer.zip.execute');
         Route::get('/developer/zip/output', [\App\Http\Controllers\DeveloperController::class, 'getZipOutput'])->name('developer.zip.output');
         Route::get('/developer/system-info', [\App\Http\Controllers\DeveloperController::class, 'getSystemInfo'])->name('developer.system.info');
+
+        // Duplicate Purchase Checker
+        Route::get('/developer/duplicate-checker', [\App\Http\Controllers\DuplicatePurchaseController::class, 'index'])->name('developer.duplicate.checker');
+        Route::post('/developer/duplicate-checker/check', [\App\Http\Controllers\DuplicatePurchaseController::class, 'check'])->name('developer.duplicate.check');
     });

@@ -284,6 +284,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Duplicate Purchase Checker -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-copy tool-icon"></i>
+                    <h3>Duplicate Checker</h3>
+                    <p class="text-muted">Detect duplicate purchases for cooperatives</p>
+                    <a href="{{ route('developer.duplicate.checker') }}" class="btn btn-developer">
+                        Check Duplicates
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
@@ -305,6 +317,9 @@
                     </a>
                     <a href="{{ route('backend.logs.authentification') }}" class="quick-link" target="_self">
                         <i class="fas fa-sign-in-alt"></i> Authentication Logs
+                    </a>
+                    <a href="{{ route('developer.duplicate.checker') }}" class="quick-link" target="_self">
+                        <i class="fas fa-copy"></i> Duplicate Purchase Checker
                     </a>
                 </div>
             </div>
