@@ -1040,10 +1040,10 @@ class MobileStatisticsController extends Controller
             ->where('users.agribusiness_id', $cooperativeId)
             ->whereBetween('purchases.created_at', [$start, $end])
             ->select(
-                DB::raw('DATE(purchases.created_at) as date'),
+                DB::raw('CAST(purchases.created_at AS DATE) as date'),
                 DB::raw('COUNT(*) as count')
             )
-            ->groupBy(DB::raw('DATE(purchases.created_at)'))
+            ->groupBy(DB::raw('CAST(purchases.created_at AS DATE)'))
             ->orderBy('date', 'asc')
             ->get();
 
