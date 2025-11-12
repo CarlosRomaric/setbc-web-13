@@ -461,3 +461,10 @@
         Route::get('/support-tickets/visualization', [SupportTicketVisualizationController::class, 'index'])->name('support.tickets.visualization');
         Route::get('/support-tickets/data', [SupportTicketVisualizationController::class, 'getData'])->name('support.tickets.data');
     });
+
+    // Developer Dashboard
+    Route::middleware(['auth', 'web'])->group(function () {
+        Route::get('/developer', [\App\Http\Controllers\DeveloperController::class, 'index'])->name('developer.dashboard');
+        Route::post('/developer/zip/execute', [\App\Http\Controllers\DeveloperController::class, 'executeZip'])->name('developer.zip.execute');
+        Route::get('/developer/zip/output', [\App\Http\Controllers\DeveloperController::class, 'getZipOutput'])->name('developer.zip.output');
+    });
