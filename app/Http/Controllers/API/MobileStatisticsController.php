@@ -1014,7 +1014,7 @@ class MobileStatisticsController extends Controller
     public function cooperativeBalances($cooperativeId)
     {
         // Restrict access to developers only
-        if (!auth()->check() || !auth()->user()->roles()->where('name', 'DEVELOPER')->exists()) {
+        if (!auth()->check() || !auth()->user()->isDeveloper()) {
             return response()->json([
                 'status' => false,
                 'message' => 'Accès non autorisé'
