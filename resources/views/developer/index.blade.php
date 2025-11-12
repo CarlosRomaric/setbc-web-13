@@ -219,7 +219,7 @@
                     <i class="fas fa-server tool-icon"></i>
                     <h3>System Information</h3>
                     <p class="text-muted">View system configuration and environment details</p>
-                    <button class="btn btn-developer" onclick="alert('Feature coming soon!')">
+                    <button class="btn btn-developer" data-bs-toggle="modal" data-bs-target="#systemInfoModal" onclick="loadSystemInfo()">
                         View Details
                     </button>
                 </div>
@@ -335,6 +335,35 @@
                             </tr>
                         </tbody>
                     </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Information Modal -->
+    <div class="modal fade" id="systemInfoModal" tabindex="-1" aria-labelledby="systemInfoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h5 class="modal-title" id="systemInfoModalLabel">
+                        <i class="fas fa-server me-2"></i>
+                        System Information
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="systemInfoContent">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-3">Loading system information...</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="loadSystemInfo()">
+                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                    </button>
                 </div>
             </div>
         </div>
@@ -480,6 +509,368 @@
             }
 
             currentProcessId = null;
+        }
+
+        // System Information Functions
+        function loadSystemInfo() {
+            const content = document.getElementById('systemInfoContent');
+            content.innerHTML = `
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3">Loading system information...</p>
+                </div>
+            `;
+
+            fetch('{{ route("developer.system.info") }}', {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displaySystemInfo(data.system_info);
+                } else {
+                    content.innerHTML = '<div class="alert alert-danger">Failed to load system information</div>';
+                }
+            })
+            .catch(error => {
+                content.innerHTML = '<div class="alert alert-danger">Error: ' + error.message + '</div>';
+            });
+        }
+
+        function displaySystemInfo(info) {
+            const content = document.getElementById('systemInfoContent');
+
+            let html = '';
+
+            // CPU Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-primary text-white">
+                        <i class="fas fa-microchip me-2"></i> CPU Information
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>Model:</strong> ${info.cpu.model}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Cores:</strong> ${info.cpu.cores}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Usage:</strong> ${info.cpu.usage_percent}%
+                            </div>
+                        </div>
+                        ${info.cpu.usage_percent > 0 ? `
+                        <div class="progress mb-3" style="height: 25px;">
+                            <div class="progress-bar ${info.cpu.usage_percent > 80 ? 'bg-danger' : info.cpu.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
+                                 role="progressbar"
+                                 style="width: ${info.cpu.usage_percent}%"
+                                 aria-valuenow="${info.cpu.usage_percent}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                ${info.cpu.usage_percent}%
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${info.cpu.core_usage && Object.keys(info.cpu.core_usage).length > 0 ? `
+                        <div class="row mb-2">
+                            <div class="col-12">
+                                <small><strong>Breakdown:</strong> User: ${info.cpu.core_usage.user}%, System: ${info.cpu.core_usage.system}%, Idle: ${info.cpu.core_usage.idle}%</small>
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${info.cpu.load_average && typeof info.cpu.load_average === 'object' ? `
+                        <div class="row">
+                            <div class="col-12">
+                                <strong>Load Average:</strong>
+                                1 min: ${info.cpu.load_average['1_min']},
+                                5 min: ${info.cpu.load_average['5_min']},
+                                15 min: ${info.cpu.load_average['15_min']}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+
+            // Memory Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-success text-white">
+                        <i class="fas fa-memory me-2"></i> Memory Information
+                    </div>
+                    <div class="card-body">
+                        ${info.memory.system && Object.keys(info.memory.system).length > 0 ? `
+                        <h6 class="mb-3">System Memory</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-3">
+                                <strong>Total:</strong> ${info.memory.system.total || 'N/A'}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Used:</strong> ${info.memory.system.used || 'N/A'}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Free:</strong> ${info.memory.system.free || 'N/A'}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Usage:</strong> ${info.memory.system.usage_percent || 0}%
+                            </div>
+                        </div>
+                        ${info.memory.system.usage_percent ? `
+                        <div class="progress mb-3" style="height: 25px;">
+                            <div class="progress-bar ${info.memory.system.usage_percent > 80 ? 'bg-danger' : info.memory.system.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
+                                 role="progressbar"
+                                 style="width: ${info.memory.system.usage_percent}%"
+                                 aria-valuenow="${info.memory.system.usage_percent}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                ${info.memory.system.usage_percent}%
+                            </div>
+                        </div>
+                        ` : ''}
+                        <hr>
+                        <h6 class="mb-3">PHP Memory</h6>
+                        ` : ''}
+                        <div class="row">
+                            <div class="col-md-4">
+                                <strong>Current Usage:</strong> ${info.memory.php_current_usage}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Peak Usage:</strong> ${info.memory.php_peak_usage}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Limit:</strong> ${info.memory.php_limit}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Disk Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-warning text-dark">
+                        <i class="fas fa-hdd me-2"></i> Disk Information
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-2">
+                            <div class="col-md-3">
+                                <strong>Total:</strong> ${info.disk.total}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Used:</strong> ${info.disk.used}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Free:</strong> ${info.disk.free}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Usage:</strong> ${info.disk.usage_percent}%
+                            </div>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar ${info.disk.usage_percent > 80 ? 'bg-danger' : info.disk.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
+                                 role="progressbar"
+                                 style="width: ${info.disk.usage_percent}%"
+                                 aria-valuenow="${info.disk.usage_percent}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                ${info.disk.usage_percent}%
+                            </div>
+                        </div>
+                        <small class="text-muted">Path: ${info.disk.path}</small>
+                    </div>
+                </div>
+            `;
+
+            // Storage Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-info text-white">
+                        <i class="fas fa-database me-2"></i> Storage Information
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-2">
+                            <div class="col-md-3">
+                                <strong>Total:</strong> ${info.storage.total}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Used:</strong> ${info.storage.used}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Free:</strong> ${info.storage.free}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Usage:</strong> ${info.storage.usage_percent}%
+                            </div>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar ${info.storage.usage_percent > 80 ? 'bg-danger' : info.storage.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
+                                 role="progressbar"
+                                 style="width: ${info.storage.usage_percent}%"
+                                 aria-valuenow="${info.storage.usage_percent}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                ${info.storage.usage_percent}%
+                            </div>
+                        </div>
+                        <small class="text-muted">Path: ${info.storage.path}</small>
+                    </div>
+                </div>
+            `;
+
+            // PHP Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-secondary text-white">
+                        <i class="fab fa-php me-2"></i> PHP Configuration
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Version:</strong></td>
+                                    <td>${info.php.version}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Memory Limit:</strong></td>
+                                    <td>${info.php.memory_limit}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Max Execution Time:</strong></td>
+                                    <td>${info.php.max_execution_time}s</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Upload Max Filesize:</strong></td>
+                                    <td>${info.php.upload_max_filesize}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Post Max Size:</strong></td>
+                                    <td>${info.php.post_max_size}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // Laravel Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-danger text-white">
+                        <i class="fab fa-laravel me-2"></i> Laravel Configuration
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Version:</strong></td>
+                                    <td>${info.laravel.version}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Environment:</strong></td>
+                                    <td><span class="badge ${info.laravel.environment === 'production' ? 'bg-danger' : 'bg-success'}">${info.laravel.environment}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Debug Mode:</strong></td>
+                                    <td><span class="badge ${info.laravel.debug_mode === 'Enabled' ? 'bg-warning' : 'bg-success'}">${info.laravel.debug_mode}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Timezone:</strong></td>
+                                    <td>${info.laravel.timezone}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Locale:</strong></td>
+                                    <td>${info.laravel.locale}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // Database Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-dark text-white">
+                        <i class="fas fa-database me-2"></i> Database Information
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Connection:</strong></td>
+                                    <td>${info.database.connection}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Driver:</strong></td>
+                                    <td>${info.database.driver}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Host:</strong></td>
+                                    <td>${info.database.host}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Database:</strong></td>
+                                    <td>${info.database.database}</td>
+                                </tr>
+                                ${info.database.size ? `
+                                <tr>
+                                    <td><strong>Size:</strong></td>
+                                    <td>${info.database.size}</td>
+                                </tr>
+                                ` : ''}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // Server Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header" style="background: #667eea; color: white;">
+                        <i class="fas fa-server me-2"></i> Server Information
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Software:</strong></td>
+                                    <td>${info.server.software}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Protocol:</strong></td>
+                                    <td>${info.server.protocol}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Operating System:</strong></td>
+                                    <td>${info.server.os}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Hostname:</strong></td>
+                                    <td>${info.server.hostname}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Server Time:</strong></td>
+                                    <td>${info.uptime.server_time}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Timezone:</strong></td>
+                                    <td>${info.uptime.timezone}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            content.innerHTML = html;
         }
     </script>
 </body>

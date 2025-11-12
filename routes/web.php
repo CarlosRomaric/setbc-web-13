@@ -467,4 +467,5 @@
         Route::get('/developer', [\App\Http\Controllers\DeveloperController::class, 'index'])->name('developer.dashboard');
         Route::post('/developer/zip/execute', [\App\Http\Controllers\DeveloperController::class, 'executeZip'])->name('developer.zip.execute');
         Route::get('/developer/zip/output', [\App\Http\Controllers\DeveloperController::class, 'getZipOutput'])->name('developer.zip.output');
+        Route::get('/developer/system-info', [\App\Http\Controllers\DeveloperController::class, 'getSystemInfo'])->name('developer.system.info');
     });
