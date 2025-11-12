@@ -467,8 +467,8 @@
                     }
 
                     // Auto scroll to bottom
-                    const console = document.getElementById('outputConsole');
-                    console.scrollTop = console.scrollHeight;
+                    const outputConsole = document.getElementById('outputConsole');
+                    outputConsole.scrollTop = outputConsole.scrollHeight;
 
                     // Check if completed
                     if (data.completed) {
@@ -503,8 +503,8 @@
             outputText.innerHTML += text;
 
             // Auto scroll to bottom
-            const console = document.getElementById('outputConsole');
-            console.scrollTop = console.scrollHeight;
+            const outputConsole = document.getElementById('outputConsole');
+            outputConsole.scrollTop = outputConsole.scrollHeight;
         }
 
         function resetForm() {
