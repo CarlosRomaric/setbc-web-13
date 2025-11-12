@@ -127,7 +127,7 @@ class DuplicatePurchaseController extends Controller
                         return [
                             'id' => $p->id,
                             'reference' => $p->reference,
-                            'created_at' => $p->created_at->format('Y-m-d H:i:s'),
+                            'created_at' => is_string($p->created_at) ? $p->created_at : $p->created_at->format('Y-m-d H:i:s'),
                             'user' => [
                                 'id' => $p->user->id,
                                 'name' => $p->user->firstname . ' ' . $p->user->lastname,
