@@ -43,6 +43,9 @@
                 <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="last_month">
                     Mois Dernier
                 </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="campaign_start">
+                    Début de Campagne
+                </button>
                 <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="custom" id="custom-tab">
                     Personnalisé
                 </button>

@@ -238,6 +238,9 @@ class MobileStatisticsController extends Controller
                 $lastMonthStart = $now->copy()->subMonth()->startOfMonth();
                 $lastMonthEnd = $now->copy()->subMonth()->endOfMonth();
                 return [$lastMonthStart, $lastMonthEnd];
+            case 'campaign_start':
+                $campaignStart = Carbon::create(2025, 10, 1)->startOfDay();
+                return [$campaignStart, $now->copy()->endOfDay()];
             case 'year_to_date':
                 return [$now->copy()->startOfYear(), $now->copy()->endOfDay()];
             default:
