@@ -66,7 +66,7 @@ class DuplicatePurchaseController extends Controller
         $purchases = Purchase::whereHas('user', function($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
         })
-        ->with(['purchaseItems', 'farmer', 'user'])
+        ->with(['purchaseItems.speculation', 'farmer', 'user'])
         ->get();
 
         // Group purchases by potential duplicate criteria
@@ -142,7 +142,7 @@ class DuplicatePurchaseController extends Controller
                             'cash_amount' => number_format($p->cash_amount, 0, ',', ' '),
                             'items' => $p->purchaseItems->map(function($item) {
                                 return [
-                                    'speculation' => $item->speculation->name ?? 'N/A',
+                                    'code' => $item->code ?? 'N/A',
                                     'weight' => $item->weight,
                                     'price' => number_format($item->price, 0, ',', ' '),
                                     'amount' => number_format($item->amount, 0, ',', ' '),

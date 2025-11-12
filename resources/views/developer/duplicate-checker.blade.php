@@ -380,7 +380,7 @@
                     `;
 
                     purchase.items.forEach(item => {
-                        html += `<li>${item.speculation}: ${item.weight} kg × ${item.price} FCFA = ${item.amount} FCFA</li>`;
+                        html += `<li>${item.code}: ${item.weight} kg × ${item.price} FCFA = ${item.amount} FCFA</li>`;
                     });
 
                     html += `
@@ -409,7 +409,7 @@
             currentResultsData.duplicate_groups.forEach((group, groupIndex) => {
                 group.purchases.forEach((purchase, purchaseIndex) => {
                     const items = purchase.items.map(item =>
-                        `${item.speculation}: ${item.weight}kg × ${item.price} = ${item.amount}`
+                        `${item.code}: ${item.weight}kg × ${item.price} = ${item.amount}`
                     ).join(' | ');
 
                     csv += `"${currentResultsData.agribusiness.name}",`;
