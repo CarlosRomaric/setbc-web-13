@@ -18,6 +18,25 @@
         </div>
     </div>
 
+    <!-- Date Range Picker -->
+    <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+                <label for="detail-start-date" class="block text-sm font-medium text-gray-700 mb-2">Date de début</label>
+                <input type="date" id="detail-start-date" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+            </div>
+            <div>
+                <label for="detail-end-date" class="block text-sm font-medium text-gray-700 mb-2">Date de fin</label>
+                <input type="date" id="detail-end-date" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+            </div>
+            <div>
+                <button id="apply-detail-dates" class="w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Appliquer
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Loading State -->
     <div id="loading-state" class="text-center py-12">
         <svg class="animate-spin h-12 w-12 mx-auto text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -166,18 +185,45 @@ const cooperativeId = '{{ $cooperative->id }}';
 
 // Load data on page load
 document.addEventListener('DOMContentLoaded', function() {
+    // Initialize date inputs with URL params if available
+    if (customStartDate && customEndDate) {
+        document.getElementById('detail-start-date').value = customStartDate;
+        document.getElementById('detail-end-date').value = customEndDate;
+    }
+
     loadCooperativeDetails();
+
+    // Setup apply button for custom date range
+    document.getElementById('apply-detail-dates').addEventListener('click', function() {
+        const startDate = document.getElementById('detail-start-date').value;
+        const endDate = document.getElementById('detail-end-date').value;
+
+        if (!startDate || !endDate) {
+            alert('Veuillez sélectionner les deux dates');
+            return;
+        }
+
+        if (new Date(startDate) > new Date(endDate)) {
+            alert('La date de début doit être antérieure à la date de fin');
+            return;
+        }
+
+        loadCooperativeDetails(startDate, endDate);
+    });
 });
 
-function loadCooperativeDetails() {
+function loadCooperativeDetails(customStart = null, customEnd = null) {
     // Show loading state
     document.getElementById('loading-state').classList.remove('hidden');
     document.getElementById('content-container').classList.add('hidden');
 
-    // Determine date range based on period
+    // Determine date range based on period or custom dates
     let startDate, endDate;
 
-    if (period === 'custom' && customStartDate && customEndDate) {
+    if (customStart && customEnd) {
+        startDate = customStart;
+        endDate = customEnd;
+    } else if (period === 'custom' && customStartDate && customEndDate) {
         startDate = customStartDate;
         endDate = customEndDate;
     } else {
@@ -190,6 +236,10 @@ function loadCooperativeDetails() {
     const start = new Date(startDate).toLocaleDateString('fr-FR');
     const end = new Date(endDate).toLocaleDateString('fr-FR');
     document.getElementById('period-display').textContent = `Période: ${start} - ${end}`;
+
+    // Update date inputs
+    document.getElementById('detail-start-date').value = startDate;
+    document.getElementById('detail-end-date').value = endDate;
 
     // Fetch cooperative details
     const apiUrl = `/api/v1/mobile-statistics/cooperative-details?cooperative_id=${cooperativeId}&start_date=${startDate}&end_date=${endDate}`;

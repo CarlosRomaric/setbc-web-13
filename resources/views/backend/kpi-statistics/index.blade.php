@@ -597,6 +597,8 @@
 
 <script>
 let currentPeriod = 'today';
+let currentStartDate = null;
+let currentEndDate = null;
 let statisticsData = null;
 let cooperativeCodesFilter = null;
 let sortByPush = false; // Toggle state for cooperative sorting
@@ -729,6 +731,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function loadStatistics(period, startDate = null, endDate = null) {
     currentPeriod = period;
+    currentStartDate = startDate;
+    currentEndDate = endDate;
 
     // Show loading state
     document.getElementById('loading-state').classList.remove('hidden');
@@ -1017,7 +1021,7 @@ function displayTopCooperatives(cooperatives) {
         <tr class="hover:bg-gray-50">
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${displayIndex + 1}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ${coop.cooperative_id ? `<a href="/kpi-statistics/cooperative/${coop.cooperative_id}?period=${currentPeriod}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium">${coop.cooperative_name}</a>` : coop.cooperative_name}
+                ${coop.cooperative_id ? `<a href="/kpi-statistics/cooperative/${coop.cooperative_id}?period=${currentPeriod}${currentStartDate && currentEndDate ? '&start_date=' + currentStartDate + '&end_date=' + currentEndDate : ''}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium">${coop.cooperative_name}</a>` : coop.cooperative_name}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${coop.delegation_regional}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">${formatAmount(coop.total_amount)} FCFA</td>
