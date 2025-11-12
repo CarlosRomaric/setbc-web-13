@@ -70,13 +70,19 @@ class DeveloperController extends Controller
 
         exec($command);
 
-        // Store process info in session
-        session([
-            'zip_process_id' => $processId,
-            'zip_output_file_' . $processId => $outputFile,
-            'zip_pid_file_' . $processId => $pidFile,
-            'zip_delegation_' . $processId => $delegationName
-        ]);
+        // Store process info in cache (more reliable than session in production)
+        $cacheKey = 'zip_process_' . $processId;
+        $processData = [
+            'process_id' => $processId,
+            'output_file' => $outputFile,
+            'pid_file' => $pidFile,
+            'delegation' => $delegationName,
+            'started_at' => now()->toDateTimeString(),
+            'user_id' => auth()->id(),
+        ];
+
+        // Store in cache for 2 hours
+        \Cache::put($cacheKey, $processData, now()->addHours(2));
 
         return response()->json([
             'success' => true,
@@ -90,46 +96,81 @@ class DeveloperController extends Controller
         $this->authorize('viewDeveloper');
 
         $processId = $request->process_id;
-        $outputFile = session('zip_output_file_' . $processId);
-        $pidFile = session('zip_pid_file_' . $processId);
 
-        if (!$outputFile || !$pidFile) {
+        // Get process data from cache
+        $cacheKey = 'zip_process_' . $processId;
+        $processData = \Cache::get($cacheKey);
+
+        if (!$processData) {
             return response()->json([
                 'success' => false,
-                'message' => 'Process not found'
+                'message' => 'Process not found in cache. It may have expired or never started.',
+                'completed' => true,
+                'output' => 'Error: Process tracking data not found. Please try starting the process again.'
             ]);
         }
 
+        $outputFile = $processData['output_file'];
+        $pidFile = $processData['pid_file'];
+
         // Read output from file
         $output = '';
+        $outputExists = false;
         if (file_exists($outputFile)) {
             $output = file_get_contents($outputFile);
+            $outputExists = true;
         }
 
         // Check if process is still running
         $isRunning = false;
+        $pidExists = false;
+
         if (file_exists($pidFile)) {
+            $pidExists = true;
             $pid = trim(file_get_contents($pidFile));
-            if ($pid) {
+            if ($pid && is_numeric($pid)) {
                 // Check if process is running on Unix-like systems
-                exec("ps -p $pid", $psOutput, $returnVar);
+                exec("ps -p $pid 2>/dev/null", $psOutput, $returnVar);
                 $isRunning = ($returnVar === 0 && count($psOutput) > 1);
             }
         }
 
+        // If no output file exists yet but PID file exists, process might still be starting
+        if (!$outputExists && $pidExists && $isRunning) {
+            $output = "Process is starting...\n";
+        } elseif (!$outputExists && !$pidExists) {
+            // Both files missing - process might have failed to start
+            $output = "Error: Process may have failed to start. Please check the logs.\n";
+        }
+
         $completed = !$isRunning;
 
-        // Clean up files when completed
-        if ($completed) {
-            // Optional: delete files after some time or keep them for history
-            // @unlink($pidFile);
+        // Add completion message if process finished
+        if ($completed && $outputExists && !empty($output)) {
+            if (strpos($output, 'Error:') === false && !strpos($output, 'Process completed')) {
+                $output .= "\n\n✓ Process completed successfully!";
+            }
+        }
+
+        // Clean up files when completed (after 5 minutes)
+        if ($completed && file_exists($pidFile)) {
+            $fileAge = time() - filemtime($pidFile);
+            if ($fileAge > 300) { // 5 minutes
+                @unlink($pidFile);
+            }
         }
 
         return response()->json([
             'success' => true,
             'output' => $output,
             'completed' => $completed,
-            'is_running' => $isRunning
+            'is_running' => $isRunning,
+            'debug' => [
+                'output_exists' => $outputExists,
+                'pid_exists' => $pidExists,
+                'output_file' => $outputFile,
+                'pid_file' => $pidFile,
+            ]
         ]);
     }
 

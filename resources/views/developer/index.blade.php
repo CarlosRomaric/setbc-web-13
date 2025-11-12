@@ -456,30 +456,44 @@
                 })
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success) {
-                        // Update output
-                        if (data.output) {
-                            document.getElementById('outputText').innerHTML = data.output;
-                        }
+                    // Update output regardless of success status
+                    if (data.output) {
+                        document.getElementById('outputText').innerHTML = data.output;
+                    }
 
-                        // Auto scroll to bottom
-                        const console = document.getElementById('outputConsole');
-                        console.scrollTop = console.scrollHeight;
+                    // Show debug info in console (only in development)
+                    if (data.debug) {
+                        console.log('Debug info:', data.debug);
+                    }
 
-                        // Check if completed
-                        if (data.completed) {
-                            clearInterval(pollingInterval);
-                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-success"><i class="fas fa-check me-1"></i> Completed</span>';
-                            resetForm();
-                        }
-                    } else {
-                        appendOutput('\nError: ' + data.message + '\n');
+                    // Auto scroll to bottom
+                    const console = document.getElementById('outputConsole');
+                    console.scrollTop = console.scrollHeight;
+
+                    // Check if completed
+                    if (data.completed) {
                         clearInterval(pollingInterval);
+
+                        // Determine status based on output content
+                        const hasError = data.output && (data.output.includes('Error:') || data.output.includes('error') || data.output.includes('failed'));
+
+                        if (hasError) {
+                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> Failed</span>';
+                        } else if (!data.success) {
+                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-warning"><i class="fas fa-exclamation-triangle me-1"></i> ' + (data.message || 'Unknown error') + '</span>';
+                        } else {
+                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-success"><i class="fas fa-check me-1"></i> Completed</span>';
+                        }
+
                         resetForm();
                     }
                 })
                 .catch(error => {
                     console.error('Polling error:', error);
+                    appendOutput('\n\nConnection error: ' + error.message);
+                    clearInterval(pollingInterval);
+                    document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> Connection Error</span>';
+                    resetForm();
                 });
             }, 1000); // Poll every 1 second
         }
