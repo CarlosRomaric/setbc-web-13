@@ -168,6 +168,16 @@
             </div>
         </div>
 
+        <!-- Daily Purchases Chart -->
+        <div class="mb-6">
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+                <h4 class="text-lg font-semibold text-gray-800 mb-4">Évolution des Achats par Jour</h4>
+                <div class="relative" style="height: 400px;">
+                    <canvas id="dailyPurchasesChart"></canvas>
+                </div>
+            </div>
+        </div>
+
         <!-- Top 10 Farmers -->
         <div class="mb-6">
             <h4 class="text-lg font-semibold text-gray-800 mb-4">Top 10 Producteurs</h4>
@@ -220,6 +230,9 @@
         </div>
     </div>
 </div>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 
 <script>
 // Get period from URL parameters or use 'today' as default
@@ -469,6 +482,89 @@ function displayCooperativeDetails(data) {
             </tr>
         `;
     }).join('');
+
+    // Create Daily Purchases Chart
+    createDailyPurchasesChart(data.daily_purchases);
+}
+
+let dailyPurchasesChart = null;
+
+function createDailyPurchasesChart(dailyData) {
+    const ctx = document.getElementById('dailyPurchasesChart');
+
+    // Destroy existing chart if it exists
+    if (dailyPurchasesChart) {
+        dailyPurchasesChart.destroy();
+    }
+
+    // Prepare data
+    const labels = dailyData.map(item => {
+        const date = new Date(item.date);
+        return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    });
+    const counts = dailyData.map(item => item.count);
+
+    // Create chart
+    dailyPurchasesChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Nombre d\'achats',
+                data: counts,
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                pointBackgroundColor: 'rgb(59, 130, 246)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.parsed.y + ' achats';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1,
+                        callback: function(value) {
+                            return value;
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Nombre d\'achats'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Date'
+                    }
+                }
+            }
+        }
+    });
 }
 
 function formatAmount(amount) {

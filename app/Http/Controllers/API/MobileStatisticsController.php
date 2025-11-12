@@ -1034,6 +1034,19 @@ class MobileStatisticsController extends Controller
             ->limit(10)
             ->get();
 
+        // Get daily purchase counts for the chart
+        $dailyPurchases = DB::table('purchases')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->select(
+                DB::raw('DATE(purchases.created_at) as date'),
+                DB::raw('COUNT(*) as count')
+            )
+            ->groupBy(DB::raw('DATE(purchases.created_at)'))
+            ->orderBy('date', 'asc')
+            ->get();
+
         return response()->json([
             'status' => true,
             'data' => [
@@ -1073,7 +1086,8 @@ class MobileStatisticsController extends Controller
                     'total_amount' => $bankRechargement + $posRechargement
                 ],
                 'top_farmers' => $topFarmers,
-                'top_transactions' => $topTransactions
+                'top_transactions' => $topTransactions,
+                'daily_purchases' => $dailyPurchases
             ]
         ]);
     }
