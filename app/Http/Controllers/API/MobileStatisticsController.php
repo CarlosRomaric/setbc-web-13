@@ -968,6 +968,29 @@ class MobileStatisticsController extends Controller
             return $transaction;
         });
 
+        // Get top 10 farmers by total purchase amount
+        $topFarmers = DB::table('purchases')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
+            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->leftJoin('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->select(
+                'farmers.id as farmer_id',
+                DB::raw("CONCAT(farmers.firstname, ' ', farmers.lastname) as farmer_name"),
+                'farmers.identifier',
+                DB::raw('COUNT(DISTINCT purchases.id) as purchase_count'),
+                DB::raw('SUM(purchase_items.amount) as total_amount'),
+                DB::raw('SUM(purchases.amount_push) as total_push'),
+                DB::raw('SUM(purchases.cash_amount) as total_cash'),
+                DB::raw('COALESCE(SUM(depotventes.amount), 0) as total_depot_vente')
+            )
+            ->groupBy('farmers.id', 'farmers.firstname', 'farmers.lastname', 'farmers.identifier')
+            ->orderBy('total_amount', 'desc')
+            ->limit(10)
+            ->get();
+
         return response()->json([
             'status' => true,
             'data' => [
@@ -1006,6 +1029,7 @@ class MobileStatisticsController extends Controller
                     'pos_amount' => $posRechargement,
                     'total_amount' => $bankRechargement + $posRechargement
                 ],
+                'top_farmers' => $topFarmers,
                 'top_transactions' => $topTransactions
             ]
         ]);

@@ -168,6 +168,32 @@
             </div>
         </div>
 
+        <!-- Top 10 Farmers -->
+        <div class="mb-6">
+            <h4 class="text-lg font-semibold text-gray-800 mb-4">Top 10 Producteurs</h4>
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom Producteur</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Identifiant</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nb Achats</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Total</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Push</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Carte</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dépôt Vente</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detail-top-farmers-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Data will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- Top 50 Transactions -->
         <div class="mb-4">
             <h4 class="text-lg font-semibold text-gray-800 mb-4">Top 50 Transactions</h4>
@@ -377,6 +403,28 @@ function displayCooperativeDetails(data) {
     // Third Row: Rechargements
     document.getElementById('detail-bank-rechargement').textContent = formatAmount(data.rechargements.bank_amount);
     document.getElementById('detail-pos-rechargement').textContent = formatAmount(data.rechargements.pos_amount);
+
+    // Top 10 Farmers
+    const farmersBody = document.getElementById('detail-top-farmers-body');
+
+    if (!data.top_farmers || data.top_farmers.length === 0) {
+        farmersBody.innerHTML = '<tr><td colspan="8" class="px-6 py-4 text-center text-gray-500">Aucun producteur</td></tr>';
+    } else {
+        farmersBody.innerHTML = data.top_farmers.map((farmer, index) => {
+            return `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${index + 1}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">${farmer.farmer_name}</td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${farmer.identifier || '-'}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">${formatNumber(farmer.purchase_count)}</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-blue-600">${formatAmount(farmer.total_amount)} FCFA</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-green-600">${formatAmount(farmer.total_push)} FCFA</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-yellow-600">${formatAmount(farmer.total_cash)} FCFA</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-purple-600">${formatAmount(farmer.total_depot_vente)} FCFA</td>
+                </tr>
+            `;
+        }).join('');
+    }
 
     // Top 50 Transactions
     const tbody = document.getElementById('detail-transactions-body');
