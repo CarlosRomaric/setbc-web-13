@@ -539,7 +539,7 @@
         <!-- Top Cooperatives -->
         <div class="mb-6">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-gray-800">Top 10 Coopératives</h3>
+                <h3 class="text-lg font-semibold text-gray-800">Top 25 Coopératives</h3>
                 <div class="flex items-center gap-3">
                     <span class="text-sm text-gray-600">Trier par Montant Push</span>
                     <button id="toggle-sort-cooperatives" class="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2" role="switch" aria-checked="false">
@@ -1013,8 +1013,8 @@ function displayTopCooperatives(cooperatives) {
         sortedCooperatives.sort((a, b) => (b.total_amount || 0) - (a.total_amount || 0));
     }
 
-    // Take top 10
-    sortedCooperatives = sortedCooperatives.slice(0, 10);
+    // Take top 25
+    sortedCooperatives = sortedCooperatives.slice(0, 25);
 
     tbody.innerHTML = sortedCooperatives.map((coop, displayIndex) => {
         // Find original index for farmers modal
