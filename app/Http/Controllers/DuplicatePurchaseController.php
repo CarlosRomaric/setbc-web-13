@@ -141,10 +141,11 @@ class DuplicatePurchaseController extends Controller
                             'amount_push' => number_format($p->amount_push, 0, ',', ' '),
                             'cash_amount' => number_format($p->cash_amount, 0, ',', ' '),
                             'items' => $p->purchaseItems->map(function($item) {
+                                $calculatedPrice = $item->weight > 0 ? ($item->amount / $item->weight) : $item->price;
                                 return [
                                     'code' => $item->code ?? 'N/A',
                                     'weight' => $item->weight,
-                                    'price' => number_format($item->price, 0, ',', ' '),
+                                    'price' => number_format($calculatedPrice, 0, ',', ' '),
                                     'amount' => number_format($item->amount, 0, ',', ' '),
                                 ];
                             })->toArray(),
