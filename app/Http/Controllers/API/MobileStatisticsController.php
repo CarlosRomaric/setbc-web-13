@@ -973,7 +973,6 @@ class MobileStatisticsController extends Controller
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->leftJoin('depotventes', 'purchases.id', '=', 'depotventes.purchase_id')
             ->where('users.agribusiness_id', $cooperativeId)
             ->whereBetween('purchases.created_at', [$start, $end])
             ->select(
@@ -984,11 +983,19 @@ class MobileStatisticsController extends Controller
                 DB::raw('SUM(purchase_items.amount) as total_amount'),
                 DB::raw('SUM(purchases.amount_push) as total_push'),
                 DB::raw('SUM(purchases.cash_amount) as total_cash'),
-                DB::raw('COALESCE(SUM(depotventes.amount), 0) as total_depot_vente')
+                DB::raw('(SELECT COALESCE(SUM(pi2.amount), 0)
+                         FROM purchase_items pi2
+                         INNER JOIN depotventes dv ON pi2.purchase_id = dv.purchase_id
+                         WHERE pi2.purchase_id IN (
+                             SELECT p2.id FROM purchases p2
+                             WHERE p2.farmer_id = farmers.id
+                             AND p2.created_at BETWEEN ? AND ?
+                         )) as total_depot_vente')
             )
             ->groupBy('farmers.id', 'farmers.firstname', 'farmers.lastname', 'farmers.identifier')
             ->orderBy('total_amount', 'desc')
             ->limit(10)
+            ->setBindings([$start, $end], 'select')
             ->get();
 
         return response()->json([
