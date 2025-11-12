@@ -131,7 +131,27 @@
             </div>
         </div>
 
-        <!-- Third Row: Rechargement Statistics -->
+        <!-- Third Row: Balance Statistics -->
+        <div class="mb-6">
+            <h4 class="text-lg font-semibold text-gray-800 mb-4">Soldes Actuels</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                    <p class="text-xs text-gray-600 uppercase mb-1">Solde Actuel de la Coopérative</p>
+                    <p class="text-2xl font-bold text-indigo-600" id="detail-cooperative-balance">
+                        <span class="inline-block animate-pulse">Chargement...</span>
+                    </p>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                    <p class="text-xs text-gray-600 uppercase mb-1">Solde Total des Délégués</p>
+                    <p class="text-2xl font-bold text-violet-600" id="detail-delegates-balance">
+                        <span class="inline-block animate-pulse">Chargement...</span>
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1">FCFA</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fourth Row: Rechargement Statistics -->
         <div class="mb-6">
             <h4 class="text-lg font-semibold text-gray-800 mb-4">Rechargements</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -249,6 +269,7 @@ function loadCooperativeDetails(customStart = null, customEnd = null) {
         .then(data => {
             if (data.status) {
                 displayCooperativeDetails(data.data);
+                loadCooperativeBalances();
             } else {
                 alert('Erreur lors du chargement des détails');
             }
@@ -257,6 +278,38 @@ function loadCooperativeDetails(customStart = null, customEnd = null) {
             console.error('Error:', error);
             alert('Erreur de connexion au serveur');
         });
+}
+
+function loadCooperativeBalances() {
+    // Fetch balance data
+    fetch(`/api/v1/cooperative-balances/${cooperativeId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status) {
+                // Display cooperative balance
+                const coopBalance = data.data.cooperative_balance;
+                document.getElementById('detail-cooperative-balance').textContent = coopBalance;
+
+                // Display delegates balance
+                const delegatesBalance = formatAmount(data.data.delegates_balance);
+                document.getElementById('detail-delegates-balance').textContent = delegatesBalance + ' FCFA';
+            } else {
+                document.getElementById('detail-cooperative-balance').textContent = 'Indisponible';
+                document.getElementById('detail-delegates-balance').textContent = 'Indisponible';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading balances:', error);
+            document.getElementById('detail-cooperative-balance').textContent = 'Erreur';
+            document.getElementById('detail-delegates-balance').textContent = 'Erreur';
+        });
+}
+
+function formatAmount(amount) {
+    return new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    }).format(amount);
 }
 
 function getDateRange(period) {

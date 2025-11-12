@@ -1010,4 +1010,67 @@ class MobileStatisticsController extends Controller
             ]
         ]);
     }
+
+    public function cooperativeBalances($cooperativeId)
+    {
+        // Restrict access to developers only
+        if (!auth()->check() || !auth()->user()->roles()->where('name', 'developer')->exists()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Accès non autorisé'
+            ], 403);
+        }
+
+        try {
+            $agribusiness = Agribusiness::findOrFail($cooperativeId);
+
+            // Get the first user of this agribusiness to access getSolde()
+            $user = $agribusiness->users()->first();
+
+            if (!$user) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Aucun utilisateur trouvé pour cette coopérative'
+                ]);
+            }
+
+            $objectSolde = $user->getSolde();
+
+            if (!$objectSolde) {
+                return response()->json([
+                    'status' => true,
+                    'data' => [
+                        'cooperative_balance' => 'Solde Indisponible',
+                        'delegates_balance' => 0
+                    ]
+                ]);
+            }
+
+            $cooperativeBalance = 'Solde Indisponible';
+            $delegatesBalance = 0;
+
+            if (is_array($objectSolde->object)) {
+                foreach ($objectSolde->object as $data) {
+                    if ($data->isManager) {
+                        $cooperativeBalance = format_amount($data->balance) . ' FCFA';
+                    } else {
+                        $delegatesBalance += $data->balance;
+                    }
+                }
+            }
+
+            return response()->json([
+                'status' => true,
+                'data' => [
+                    'cooperative_balance' => $cooperativeBalance,
+                    'delegates_balance' => $delegatesBalance
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Erreur lors de la récupération des soldes: ' . $e->getMessage()
+            ]);
+        }
+    }
 }
