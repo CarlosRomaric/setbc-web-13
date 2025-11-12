@@ -969,33 +969,69 @@ class MobileStatisticsController extends Controller
         });
 
         // Get top 10 farmers by total purchase amount
-        $topFarmers = DB::table('purchases')
-            ->join('users', 'purchases.user_id', '=', 'users.id')
-            ->join('farmers', 'purchases.farmer_id', '=', 'farmers.id')
-            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->where('users.agribusiness_id', $cooperativeId)
-            ->whereBetween('purchases.created_at', [$start, $end])
+        // We need to use subqueries to avoid multiplying purchase-level amounts when joining with purchase_items
+        $topFarmers = DB::table('farmers')
             ->select(
                 'farmers.id as farmer_id',
                 DB::raw("CONCAT(farmers.firstname, ' ', farmers.lastname) as farmer_name"),
                 'farmers.identifier',
-                DB::raw('COUNT(DISTINCT purchases.id) as purchase_count'),
-                DB::raw('SUM(purchase_items.amount) as total_amount'),
-                DB::raw('SUM(purchases.amount_push) as total_push'),
-                DB::raw('SUM(purchases.cash_amount) as total_cash'),
+                DB::raw('(SELECT COUNT(DISTINCT p.id)
+                         FROM purchases p
+                         INNER JOIN users u ON p.user_id = u.id
+                         WHERE p.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p.created_at BETWEEN ? AND ?) as purchase_count'),
+                DB::raw('(SELECT COALESCE(SUM(pi.amount), 0)
+                         FROM purchase_items pi
+                         INNER JOIN purchases p ON pi.purchase_id = p.id
+                         INNER JOIN users u ON p.user_id = u.id
+                         WHERE p.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p.created_at BETWEEN ? AND ?) as total_amount'),
+                DB::raw('(SELECT COALESCE(SUM(p.amount_push), 0)
+                         FROM purchases p
+                         INNER JOIN users u ON p.user_id = u.id
+                         WHERE p.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p.created_at BETWEEN ? AND ?) as total_push'),
+                DB::raw('(SELECT COALESCE(SUM(p.cash_amount), 0)
+                         FROM purchases p
+                         INNER JOIN users u ON p.user_id = u.id
+                         WHERE p.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p.created_at BETWEEN ? AND ?) as total_cash'),
                 DB::raw('(SELECT COALESCE(SUM(pi2.amount), 0)
                          FROM purchase_items pi2
-                         INNER JOIN depotventes dv ON pi2.purchase_id = dv.purchase_id
-                         WHERE pi2.purchase_id IN (
-                             SELECT p2.id FROM purchases p2
-                             WHERE p2.farmer_id = farmers.id
-                             AND p2.created_at BETWEEN ? AND ?
-                         )) as total_depot_vente')
+                         INNER JOIN purchases p2 ON pi2.purchase_id = p2.id
+                         INNER JOIN depotventes dv ON p2.id = dv.purchase_id
+                         INNER JOIN users u ON p2.user_id = u.id
+                         WHERE p2.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p2.created_at BETWEEN ? AND ?) as total_depot_vente')
             )
-            ->groupBy('farmers.id', 'farmers.firstname', 'farmers.lastname', 'farmers.identifier')
-            ->orderBy('total_amount', 'desc')
+            ->whereExists(function($query) use ($cooperativeId, $start, $end) {
+                $query->select(DB::raw(1))
+                      ->from('purchases')
+                      ->join('users', 'purchases.user_id', '=', 'users.id')
+                      ->whereColumn('purchases.farmer_id', 'farmers.id')
+                      ->where('users.agribusiness_id', $cooperativeId)
+                      ->whereBetween('purchases.created_at', [$start, $end]);
+            })
+            ->setBindings([
+                $cooperativeId, $start, $end,  // purchase_count
+                $cooperativeId, $start, $end,  // total_amount
+                $cooperativeId, $start, $end,  // total_push
+                $cooperativeId, $start, $end,  // total_cash
+                $cooperativeId, $start, $end   // total_depot_vente
+            ], 'select')
+            ->orderByRaw('(SELECT COALESCE(SUM(pi.amount), 0)
+                          FROM purchase_items pi
+                          INNER JOIN purchases p ON pi.purchase_id = p.id
+                          INNER JOIN users u ON p.user_id = u.id
+                          WHERE p.farmer_id = farmers.id
+                          AND u.agribusiness_id = ?
+                          AND p.created_at BETWEEN ? AND ?) DESC', [$cooperativeId, $start, $end])
             ->limit(10)
-            ->setBindings([$start, $end], 'select')
             ->get();
 
         return response()->json([
