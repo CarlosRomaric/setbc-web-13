@@ -414,7 +414,11 @@ function displayCooperativeDetails(data) {
             return `
                 <tr class="hover:bg-gray-50">
                     <td class="px-6 py-4 text-sm font-medium text-gray-900">${index + 1}</td>
-                    <td class="px-6 py-4 text-sm text-gray-900">${farmer.farmer_name}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">
+                        <a href="/admin/resources/farmers/${farmer.farmer_id}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium hover:underline">
+                            ${farmer.farmer_name}
+                        </a>
+                    </td>
                     <td class="px-6 py-4 text-sm text-gray-600">${farmer.identifier || '-'}</td>
                     <td class="px-6 py-4 text-sm text-gray-900">${formatNumber(farmer.purchase_count)}</td>
                     <td class="px-6 py-4 text-sm font-semibold text-blue-600">${formatAmount(farmer.total_amount)} FCFA</td>
