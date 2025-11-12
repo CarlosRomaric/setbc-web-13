@@ -206,7 +206,6 @@ Route::prefix('v1/')->group(function () {
     Route::get('mobile-statistics', [MobileStatisticsController::class, 'index']);
     Route::get('mobile-statistics/time-series', [MobileStatisticsController::class, 'timeSeries']);
     Route::get('mobile-statistics/cooperative-details', [MobileStatisticsController::class, 'cooperativeDetails']);
-    Route::get('cooperative-balances/{cooperativeId}', [MobileStatisticsController::class, 'cooperativeBalances']);
 
     // Reclamation routes
     Route::get('reclamations', [ReclamationController::class, 'index']);

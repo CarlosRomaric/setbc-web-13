@@ -133,6 +133,7 @@
             // KPI Statistics Routes
             Route::get('/kpi-statistics', [KpiStatisticsController::class, 'index'])->name('kpi.statistics');
             Route::get('/kpi-statistics/cooperative/{id}', [KpiStatisticsController::class, 'cooperativeDetails'])->name('kpi.cooperative.details');
+            Route::get('/kpi-statistics/cooperative-balances/{cooperativeId}', [\App\Http\Controllers\API\MobileStatisticsController::class, 'cooperativeBalances'])->name('kpi.cooperative.balances');
 
             // POS Alert Activity Routes
             Route::get('/pos-alert-activity', [PosAlertActivityController::class, 'index'])->name('pos.alert.activity');

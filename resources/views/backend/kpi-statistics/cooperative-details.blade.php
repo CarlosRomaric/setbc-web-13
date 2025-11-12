@@ -282,7 +282,7 @@ function loadCooperativeDetails(customStart = null, customEnd = null) {
 
 function loadCooperativeBalances() {
     // Fetch balance data
-    fetch(`/api/v1/cooperative-balances/${cooperativeId}`)
+    fetch(`/kpi-statistics/cooperative-balances/${cooperativeId}`)
         .then(response => response.json())
         .then(data => {
             if (data.status) {
