@@ -82,12 +82,12 @@ class DuplicatePurchaseController extends Controller
             // Create a signature for this purchase
             $purchaseItems = $purchase->purchaseItems->map(function($item) {
                 return [
-                    'speculation_id' => $item->speculation_id,
+                    'code' => $item->code,
                     'amount' => $item->amount,
                     'weight' => $item->weight,
                     'price' => $item->price,
                 ];
-            })->sortBy('speculation_id')->values()->toArray();
+            })->sortBy('code')->values()->toArray();
 
             $signature = json_encode($purchaseItems);
 
@@ -106,12 +106,12 @@ class DuplicatePurchaseController extends Controller
                 // Check if purchase items match
                 $pItems = $p->purchaseItems->map(function($item) {
                     return [
-                        'speculation_id' => $item->speculation_id,
+                        'code' => $item->code,
                         'amount' => $item->amount,
                         'weight' => $item->weight,
                         'price' => $item->price,
                     ];
-                })->sortBy('speculation_id')->values()->toArray();
+                })->sortBy('code')->values()->toArray();
 
                 $pSignature = json_encode($pItems);
 
