@@ -672,7 +672,7 @@ class MobileStatisticsController extends Controller
             )
             ->groupBy('agribusinesses.id', 'agribusinesses.name', 'delegations.delegation_name')
             ->orderBy('total_amount', 'desc')
-            ->limit(10)
+            ->limit(25)
             ->get();
 
         $result = [];
