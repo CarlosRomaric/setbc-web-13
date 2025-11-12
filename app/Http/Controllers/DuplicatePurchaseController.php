@@ -66,7 +66,7 @@ class DuplicatePurchaseController extends Controller
         $purchases = Purchase::whereHas('user', function($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
         })
-        ->with(['purchaseItems.speculation', 'farmer', 'user'])
+        ->with(['purchaseItems', 'farmer', 'user'])
         ->get();
 
         // Group purchases by potential duplicate criteria
