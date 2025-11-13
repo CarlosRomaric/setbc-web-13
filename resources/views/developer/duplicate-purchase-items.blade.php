@@ -180,25 +180,35 @@
                 <div class="main-card">
                     <h4 class="mb-4">
                         <i class="fas fa-filter me-2"></i>
-                        Filter by Date
+                        Filters
                     </h4>
 
                     <form id="checkForm">
                         @csrf
-                        <div class="row">
-                            <div class="col-md-5">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
                                 <label for="startDate" class="form-label fw-bold">Start Date:</label>
                                 <input type="date" class="form-control form-control-lg" id="startDate"
                                        name="start_date" value="{{ $startDate ?? '' }}">
                             </div>
-                            <div class="col-md-5">
+                            <div class="col-md-4">
                                 <label for="endDate" class="form-label fw-bold">End Date:</label>
                                 <input type="date" class="form-control form-control-lg" id="endDate"
                                        name="end_date" value="{{ $endDate ?? '' }}">
                             </div>
-                            <div class="col-md-2 d-flex align-items-end">
-                                <button type="submit" class="btn btn-check-duplicates btn-lg w-100" id="checkBtn">
-                                    <i class="fas fa-search me-2"></i> Check
+                            <div class="col-md-4">
+                                <label for="chargementFilter" class="form-label fw-bold">Chargement Status:</label>
+                                <select class="form-select form-select-lg" id="chargementFilter" name="chargement_filter">
+                                    <option value="all">All</option>
+                                    <option value="in_chargement">In Chargement Only</option>
+                                    <option value="not_in_chargement">Not in Chargement Only</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12 text-center">
+                                <button type="submit" class="btn btn-check-duplicates btn-lg px-5" id="checkBtn">
+                                    <i class="fas fa-search me-2"></i> Check Duplicates
                                 </button>
                             </div>
                         </div>
@@ -288,6 +298,7 @@
 
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
+            const chargementFilter = document.getElementById('chargementFilter').value;
 
             // Show loading
             document.getElementById('loadingIndicator').style.display = 'block';
@@ -305,6 +316,7 @@
             const requestBody = {};
             if (startDate) requestBody.start_date = startDate;
             if (endDate) requestBody.end_date = endDate;
+            if (chargementFilter && chargementFilter !== 'all') requestBody.chargement_filter = chargementFilter;
 
             fetch('{{ route("developer.duplicate.items.check") }}', {
                 method: 'POST',
@@ -424,7 +436,6 @@
                                 </div>
                                 <div class="col-md-6">
                                     <strong>Weight:</strong> ${item.weight} kg<br>
-                                    <strong>Price:</strong> ${item.price} FCFA/kg<br>
                                     <strong>Amount:</strong> ${item.amount} FCFA
                                 </div>
                             </div>

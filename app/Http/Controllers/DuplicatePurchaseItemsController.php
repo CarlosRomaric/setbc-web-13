@@ -7,6 +7,7 @@ use App\Models\PurchaseItem;
 use App\Models\ChargementItem;
 use App\Models\Sealed;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 class DuplicatePurchaseItemsController extends Controller
 {
@@ -32,10 +33,12 @@ class DuplicatePurchaseItemsController extends Controller
         $request->validate([
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
+            'chargement_filter' => 'nullable|in:in_chargement,not_in_chargement',
         ]);
 
         $startDate = $request->start_date;
         $endDate = $request->end_date;
+        $chargementFilter = $request->chargement_filter;
 
         // Find duplicate codes in purchase_items
         $query = PurchaseItem::select('code', DB::raw('COUNT(*) as count'))
@@ -55,36 +58,72 @@ class DuplicatePurchaseItemsController extends Controller
 
         $duplicateCodes = $query->pluck('code')->toArray();
 
-        // Get all purchase items with duplicate codes
-        $duplicateItemsQuery = PurchaseItem::with(['purchase.farmer', 'purchase.user'])
-            ->whereIn('code', $duplicateCodes);
-
-        // Apply same date filters
-        if ($startDate && $endDate) {
-            $duplicateItemsQuery->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
-        } elseif ($startDate) {
-            $duplicateItemsQuery->where('created_at', '>=', $startDate . ' 00:00:00');
-        } elseif ($endDate) {
-            $duplicateItemsQuery->where('created_at', '<=', $endDate . ' 23:59:59');
+        if (empty($duplicateCodes)) {
+            return response()->json([
+                'success' => true,
+                'total_duplicate_codes' => 0,
+                'total_items' => 0,
+                'duplicates' => [],
+                'filters' => [
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
+                    'chargement_filter' => $chargementFilter,
+                ],
+            ]);
         }
 
-        $duplicateItems = $duplicateItemsQuery->orderBy('code')
-            ->orderBy('created_at')
-            ->get();
+        // Get all purchase items with duplicate codes using chunking to avoid parameter limit
+        $duplicateItems = new Collection();
+        $chunkSize = 2000; // SQL Server limit is 2100, use 2000 to be safe
 
-        // Check if codes exist in chargement_items
+        foreach (array_chunk($duplicateCodes, $chunkSize) as $codeChunk) {
+            $itemsQuery = PurchaseItem::with(['purchase.farmer', 'purchase.user'])
+                ->whereIn('code', $codeChunk);
+
+            // Apply same date filters
+            if ($startDate && $endDate) {
+                $itemsQuery->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+            } elseif ($startDate) {
+                $itemsQuery->where('created_at', '>=', $startDate . ' 00:00:00');
+            } elseif ($endDate) {
+                $itemsQuery->where('created_at', '<=', $endDate . ' 23:59:59');
+            }
+
+            $duplicateItems = $duplicateItems->merge(
+                $itemsQuery->orderBy('code')->orderBy('created_at')->get()
+            );
+        }
+
+        // Check if codes exist in chargement_items using chunking
         $chargementCodesMap = [];
-        if (!empty($duplicateCodes)) {
-            $sealedCodes = Sealed::whereIn('code', $duplicateCodes)->pluck('id', 'code')->toArray();
 
-            if (!empty($sealedCodes)) {
-                $chargementItems = ChargementItem::whereIn('sealed_id', array_values($sealedCodes))
-                    ->with('sealed')
+        // First get sealed IDs in chunks
+        $sealedCodes = [];
+        foreach (array_chunk($duplicateCodes, $chunkSize) as $codeChunk) {
+            $sealedChunk = Sealed::whereIn('code', $codeChunk)
+                ->select('id', 'code')
+                ->get();
+
+            foreach ($sealedChunk as $sealed) {
+                $sealedCodes[$sealed->code] = $sealed->id;
+            }
+        }
+
+        // Then check chargement items in chunks
+        if (!empty($sealedCodes)) {
+            $sealedIds = array_values($sealedCodes);
+
+            foreach (array_chunk($sealedIds, $chunkSize) as $idChunk) {
+                $chargementItems = ChargementItem::whereIn('sealed_id', $idChunk)
+                    ->select('sealed_id')
+                    ->distinct()
                     ->get();
 
                 foreach ($chargementItems as $item) {
-                    if ($item->sealed) {
-                        $chargementCodesMap[$item->sealed->code] = true;
+                    // Find the code for this sealed_id
+                    $code = array_search($item->sealed_id, $sealedCodes);
+                    if ($code !== false) {
+                        $chargementCodesMap[$code] = true;
                     }
                 }
             }
@@ -143,14 +182,28 @@ class DuplicatePurchaseItemsController extends Controller
             return $b['count'] - $a['count'];
         });
 
+        // Apply chargement filter if provided
+        if ($chargementFilter === 'in_chargement') {
+            $groupedDuplicates = array_filter($groupedDuplicates, function($group) {
+                return $group['in_chargement'] === true;
+            });
+            $groupedDuplicates = array_values($groupedDuplicates); // Re-index array
+        } elseif ($chargementFilter === 'not_in_chargement') {
+            $groupedDuplicates = array_filter($groupedDuplicates, function($group) {
+                return $group['in_chargement'] === false;
+            });
+            $groupedDuplicates = array_values($groupedDuplicates); // Re-index array
+        }
+
         return response()->json([
             'success' => true,
             'total_duplicate_codes' => count($groupedDuplicates),
-            'total_items' => $duplicateItems->count(),
+            'total_items' => array_sum(array_column($groupedDuplicates, 'count')),
             'duplicates' => $groupedDuplicates,
             'filters' => [
                 'start_date' => $startDate,
                 'end_date' => $endDate,
+                'chargement_filter' => $chargementFilter,
             ],
         ]);
     }
