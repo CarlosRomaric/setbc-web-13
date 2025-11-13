@@ -215,4 +215,19 @@ class SupportTicketVisualizationController extends Controller
             ]
         ]);
     }
+
+    /**
+     * Get details for a specific ticket
+     */
+    public function show(Request $request, $id)
+    {
+        // Check if user has developer role
+        if (!$request->user()->hasRole('DEVELOPER')) {
+            return response()->json(['error' => 'Unauthorized'], 403);
+        }
+
+        $ticket = SupportTicket::with('supportUser')->findOrFail($id);
+
+        return response()->json($ticket);
+    }
 }

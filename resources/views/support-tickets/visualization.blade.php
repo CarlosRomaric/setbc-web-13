@@ -441,6 +441,151 @@
             width: 100%;
             margin-bottom: 20px;
         }
+
+        /* Modal Styles */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(4px);
+            z-index: 9999;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 16px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-header {
+            padding: 24px;
+            border-bottom: 2px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 1;
+            border-radius: 16px 16px 0 0;
+        }
+
+        .modal-header h2 {
+            font-size: 20px;
+            color: #111827;
+            margin: 0;
+            font-weight: 700;
+        }
+
+        .modal-close {
+            background: #f3f4f6;
+            border: none;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-size: 20px;
+            color: #6b7280;
+        }
+
+        .modal-close:hover {
+            background: #e5e7eb;
+            color: #111827;
+            transform: rotate(90deg);
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .ticket-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .ticket-detail-item {
+            background: #f9fafb;
+            padding: 16px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .ticket-detail-label {
+            font-size: 11px;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+            font-weight: 600;
+        }
+
+        .ticket-detail-value {
+            font-size: 15px;
+            color: #111827;
+            font-weight: 600;
+        }
+
+        .ticket-section {
+            margin-bottom: 24px;
+        }
+
+        .ticket-section-title {
+            font-size: 14px;
+            color: #374151;
+            font-weight: 700;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e5e7eb;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .clickable-row {
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .clickable-row:hover {
+            background-color: #f3f4f6 !important;
+        }
     </style>
 </head>
 <body>
@@ -590,6 +735,22 @@
                     <tbody id="tickets-tbody">
                     </tbody>
                 </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for ticket details -->
+    <div id="ticket-modal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Détails du Ticket</h2>
+                <button class="modal-close" onclick="closeTicketModal()">×</button>
+            </div>
+            <div class="modal-body" id="modal-ticket-details">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Chargement des détails...
+                </div>
             </div>
         </div>
     </div>
@@ -980,7 +1141,7 @@
                 tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999;">Aucun ticket trouvé</td></tr>';
             } else {
                 tbody.innerHTML = tickets.map(ticket => `
-                    <tr>
+                    <tr class="clickable-row" onclick="showTicketDetails(${ticket.id})">
                         <td>${ticket.ticket_number || '-'}</td>
                         <td><span class="badge badge-${ticket.status}">${ticket.status === 'pending' ? 'En attente' : 'Terminé'}</span></td>
                         <td><span class="badge badge-${ticket.call_type}">${ticket.call_type === 'incoming' ? 'Entrant' : ticket.call_type === 'outgoing' ? 'Sortant' : 'Manqué'}</span></td>
@@ -997,6 +1158,164 @@
             document.getElementById('table-container').style.display = 'block';
         }
 
+        // Show ticket details in modal
+        function showTicketDetails(ticketId) {
+            const modal = document.getElementById('ticket-modal');
+            const modalBody = document.getElementById('modal-ticket-details');
+
+            // Show modal with loading state
+            modal.classList.add('show');
+            modalBody.innerHTML = `
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Chargement des détails...
+                </div>
+            `;
+
+            // Fetch ticket details
+            fetch(`/support-tickets/${ticketId}`, {
+                headers: {
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                    'Accept': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(ticket => {
+                renderTicketDetails(ticket);
+            })
+            .catch(error => {
+                console.error('Error loading ticket details:', error);
+                modalBody.innerHTML = '<p style="color: red; text-align: center;">Erreur lors du chargement des détails</p>';
+            });
+        }
+
+        // Render ticket details in modal
+        function renderTicketDetails(ticket) {
+            const modalBody = document.getElementById('modal-ticket-details');
+
+            const statusBadge = ticket.status === 'pending' ?
+                '<span class="badge badge-pending">En attente</span>' :
+                '<span class="badge badge-done">Terminé</span>';
+
+            const callTypeBadge = ticket.call_type === 'incoming' ?
+                '<span class="badge badge-incoming">Entrant</span>' :
+                ticket.call_type === 'outgoing' ?
+                '<span class="badge badge-outgoing">Sortant</span>' :
+                '<span class="badge badge-missed">Manqué</span>';
+
+            modalBody.innerHTML = `
+                <div class="ticket-section">
+                    <div class="ticket-section-title">Informations générales</div>
+                    <div class="ticket-detail-grid">
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Numéro du Ticket</div>
+                            <div class="ticket-detail-value">${ticket.ticket_number || 'N/A'}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Statut</div>
+                            <div class="ticket-detail-value">${statusBadge}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Type d'appel</div>
+                            <div class="ticket-detail-value">${callTypeBadge}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Numéro de téléphone</div>
+                            <div class="ticket-detail-value">${ticket.phone_number || 'N/A'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ticket-section">
+                    <div class="ticket-section-title">Détails de l'appel</div>
+                    <div class="ticket-detail-grid">
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Date et heure de l'appel</div>
+                            <div class="ticket-detail-value">${ticket.call_time ? new Date(ticket.call_time).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'medium' }) : 'N/A'}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Durée de l'appel</div>
+                            <div class="ticket-detail-value">${ticket.call_duration ? ticket.call_duration + ' secondes' : 'N/A'}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Motif de l'appel</div>
+                            <div class="ticket-detail-value">${ticket.motif_appel || 'N/A'}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Sous-motif</div>
+                            <div class="ticket-detail-value">${ticket.sous_motif || 'N/A'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ticket-section">
+                    <div class="ticket-section-title">Agent et Coopérative</div>
+                    <div class="ticket-detail-grid">
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Agent de support</div>
+                            <div class="ticket-detail-value">${ticket.support_user ? (ticket.support_user.firstname + ' ' + ticket.support_user.lastname) : 'N/A'}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Email de l'agent</div>
+                            <div class="ticket-detail-value">${ticket.support_user?.email || 'N/A'}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Coopérative</div>
+                            <div class="ticket-detail-value">${ticket.cooperative || 'N/A'}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">ID Agribusiness</div>
+                            <div class="ticket-detail-value">${ticket.agribusiness_id || 'N/A'}</div>
+                        </div>
+                    </div>
+                </div>
+
+                ${ticket.notes ? `
+                    <div class="ticket-section">
+                        <div class="ticket-section-title">Notes</div>
+                        <div style="background: #f9fafb; padding: 16px; border-radius: 10px; border-left: 4px solid #667eea;">
+                            <p style="margin: 0; color: #374151; line-height: 1.6;">${ticket.notes}</p>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <div class="ticket-section">
+                    <div class="ticket-section-title">Informations système</div>
+                    <div class="ticket-detail-grid">
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Créé le</div>
+                            <div class="ticket-detail-value">${ticket.created_at ? new Date(ticket.created_at).toLocaleString('fr-FR') : 'N/A'}</div>
+                        </div>
+                        <div class="ticket-detail-item">
+                            <div class="ticket-detail-label">Mis à jour le</div>
+                            <div class="ticket-detail-value">${ticket.updated_at ? new Date(ticket.updated_at).toLocaleString('fr-FR') : 'N/A'}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Close modal
+        function closeTicketModal() {
+            const modal = document.getElementById('ticket-modal');
+            modal.classList.remove('show');
+        }
+
+        // Close modal when clicking outside
+        document.addEventListener('click', function(event) {
+            const modal = document.getElementById('ticket-modal');
+            if (event.target === modal) {
+                closeTicketModal();
+            }
+        });
+
+        // Close modal with Escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeTicketModal();
+            }
+        });
+
         // Cooperative chart renderer with tickets and purchases
         function renderCooperativeChart(containerId, data, options) {
             const container = document.getElementById(containerId);
@@ -1012,7 +1331,13 @@
             const html = `
                 <div class="chart-content">
                     ${data.map((item, index) => {
-                        const label = item[options.labelKey] || 'N/A';
+                        let label = item[options.labelKey] || 'N/A';
+                        // Replace "Alyssa Bridges" with "Tickets Producteurs"
+                        const isAlyssaBridges = label === 'Alyssa Bridges';
+                        if (isAlyssaBridges) {
+                            label = 'Tickets Producteurs';
+                        }
+
                         const ticketCount = item[options.ticketCountKey];
                         const pendingCount = item[options.pendingCountKey];
                         const doneCount = item[options.doneCountKey];
@@ -1041,7 +1366,7 @@
                             </div>
                         ` : '';
 
-                        const cooperativeLink = agribusinessId
+                        const cooperativeLink = agribusinessId && !isAlyssaBridges
                             ? `<a href="/admin/resources/agribusinesses/${agribusinessId}"
                                   class="chart-bar-label-text"
                                   title="${label}"
@@ -1072,12 +1397,15 @@
                                         <span style="font-size: 12px; font-weight: 700; color: #10b981;">${doneCount}</span>
                                         <span style="font-size: 10px; color: #065f46;">(${donePercent}%)</span>
                                     </div>
+                                    ${!isAlyssaBridges ? `
                                     <div style="display: flex; align-items: center; gap: 6px; background: #eff6ff; padding: 4px 10px; border-radius: 6px;">
                                         <div style="width: 12px; height: 12px; background: #4facfe; border-radius: 2px;"></div>
                                         <span style="font-size: 11px; color: #0284c7; font-weight: 500;">Achats:</span>
                                         <span style="font-size: 13px; font-weight: 700; color: #4facfe;">${purchaseCount}</span>
                                     </div>
+                                    ` : ''}
                                 </div>
+                                ${!isAlyssaBridges ? `
                                 <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb;">
                                     <div style="display: flex; justify-content: space-between; align-items: center;">
                                         <div style="display: flex; flex-direction: column; gap: 2px;">
@@ -1107,6 +1435,7 @@
                                         </div>
                                     </div>
                                 </div>
+                                ` : ''}
                                 ${motifsHtml}
                             </div>
                         `;
