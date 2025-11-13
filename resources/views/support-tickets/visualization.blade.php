@@ -531,6 +531,25 @@
                         </select>
                     </div>
                 </div>
+                <!-- Legend -->
+                <div style="display: flex; flex-wrap: wrap; gap: 15px; padding: 12px; background: #f9fafb; border-radius: 8px; margin-bottom: 12px;">
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div style="width: 12px; height: 12px; background: #667eea; border-radius: 2px;"></div>
+                        <span style="font-size: 12px; color: #4b5563; font-weight: 500;">Tickets Total</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div style="width: 12px; height: 12px; background: #f59e0b; border-radius: 2px;"></div>
+                        <span style="font-size: 12px; color: #4b5563; font-weight: 500;">En Attente</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div style="width: 12px; height: 12px; background: #10b981; border-radius: 2px;"></div>
+                        <span style="font-size: 12px; color: #4b5563; font-weight: 500;">Terminés</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 6px;">
+                        <div style="width: 12px; height: 12px; background: #4facfe; border-radius: 2px;"></div>
+                        <span style="font-size: 12px; color: #4b5563; font-weight: 500;">Achats</span>
+                    </div>
+                </div>
                 <div class="chart-container">
                     <div class="chart-placeholder" id="chart-by-cooperative">
                         Chargement des données...
@@ -1036,40 +1055,57 @@
                             <div class="chart-bar-item">
                                 <div class="chart-bar-label">
                                     ${cooperativeLink}
-                                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
-                                        <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 10px; height: 10px; background: #667eea; border-radius: 2px;"></div>
-                                            <span style="font-size: 13px; font-weight: 600; color: #667eea;">${ticketCount}</span>
+                                    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 8px;">
+                                        <div style="display: flex; align-items: center; gap: 6px; background: #eef2ff; padding: 4px 10px; border-radius: 6px;">
+                                            <div style="width: 12px; height: 12px; background: #667eea; border-radius: 2px;"></div>
+                                            <span style="font-size: 11px; color: #6366f1; font-weight: 500;">Total:</span>
+                                            <span style="font-size: 13px; font-weight: 700; color: #667eea;">${ticketCount}</span>
                                         </div>
-                                        <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 10px; height: 10px; background: #f59e0b; border-radius: 2px;"></div>
-                                            <span style="font-size: 11px; font-weight: 500; color: #f59e0b;">
-                                                <span style="font-weight: 600;">${pendingCount}</span> (${pendingPercent}%) En Attente
-                                            </span>
+                                        <div style="display: flex; align-items: center; gap: 6px; background: #fffbeb; padding: 4px 10px; border-radius: 6px;">
+                                            <div style="width: 12px; height: 12px; background: #f59e0b; border-radius: 2px;"></div>
+                                            <span style="font-size: 11px; color: #d97706; font-weight: 500;">En attente:</span>
+                                            <span style="font-size: 12px; font-weight: 700; color: #f59e0b;">${pendingCount}</span>
+                                            <span style="font-size: 10px; color: #92400e;">(${pendingPercent}%)</span>
                                         </div>
-                                        <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 10px; height: 10px; background: #10b981; border-radius: 2px;"></div>
-                                            <span style="font-size: 11px; font-weight: 500; color: #10b981;">
-                                                <span style="font-weight: 600;">${doneCount}</span> (${donePercent}%) Terminés
-                                            </span>
+                                        <div style="display: flex; align-items: center; gap: 6px; background: #f0fdf4; padding: 4px 10px; border-radius: 6px;">
+                                            <div style="width: 12px; height: 12px; background: #10b981; border-radius: 2px;"></div>
+                                            <span style="font-size: 11px; color: #059669; font-weight: 500;">Terminés:</span>
+                                            <span style="font-size: 12px; font-weight: 700; color: #10b981;">${doneCount}</span>
+                                            <span style="font-size: 10px; color: #065f46;">(${donePercent}%)</span>
                                         </div>
-                                        <div style="display: flex; align-items: center; gap: 5px;">
-                                            <div style="width: 10px; height: 10px; background: #4facfe; border-radius: 2px;"></div>
-                                            <span style="font-size: 13px; font-weight: 600; color: #4facfe;">${purchaseCount}</span>
+                                        <div style="display: flex; align-items: center; gap: 6px; background: #eff6ff; padding: 4px 10px; border-radius: 6px;">
+                                            <div style="width: 12px; height: 12px; background: #4facfe; border-radius: 2px;"></div>
+                                            <span style="font-size: 11px; color: #0284c7; font-weight: 500;">Achats:</span>
+                                            <span style="font-size: 13px; font-weight: 700; color: #4facfe;">${purchaseCount}</span>
                                         </div>
                                     </div>
                                 </div>
-                                <div style="display: flex; flex-direction: column; gap: 6px;">
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 10px; color: #666; min-width: 80px;">Tickets Total</span>
-                                        <div class="chart-bar-track" style="flex: 1;">
-                                            <div class="chart-bar-fill" style="width: 0%; background: #667eea;" data-width="${ticketPercentage}"></div>
+                                <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb;">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                                            <span style="font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px;">Volume d'activité</span>
+                                            <div style="display: flex; align-items: baseline; gap: 4px;">
+                                                <span style="font-size: 18px; font-weight: 700; color: #667eea;">${ticketCount}</span>
+                                                <span style="font-size: 10px; color: #9ca3af;">tickets</span>
+                                            </div>
                                         </div>
-                                    </div>
-                                    <div style="display: flex; align-items: center; gap: 8px;">
-                                        <span style="font-size: 10px; color: #666; min-width: 80px;">Achats</span>
-                                        <div class="chart-bar-track" style="flex: 1;">
-                                            <div class="chart-bar-fill" style="width: 0%; background: #4facfe;" data-width="${purchasePercentage}"></div>
+                                        <div style="width: 2px; height: 30px; background: #e5e7eb;"></div>
+                                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                                            <span style="font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px;">Achats effectués</span>
+                                            <div style="display: flex; align-items: baseline; gap: 4px;">
+                                                <span style="font-size: 18px; font-weight: 700; color: #4facfe;">${purchaseCount}</span>
+                                                <span style="font-size: 10px; color: #9ca3af;">achats</span>
+                                            </div>
+                                        </div>
+                                        <div style="width: 2px; height: 30px; background: #e5e7eb;"></div>
+                                        <div style="display: flex; flex-direction: column; gap: 2px;">
+                                            <span style="font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px;">Taux de support</span>
+                                            <div style="display: flex; align-items: center; gap: 6px;">
+                                                <span style="font-size: 18px; font-weight: 700; color: ${purchaseCount > 0 ? (ticketCount / purchaseCount >= 2 ? '#ef4444' : ticketCount / purchaseCount >= 1 ? '#f59e0b' : '#10b981') : '#9ca3af'};">
+                                                    ${purchaseCount > 0 ? ((ticketCount / purchaseCount) * 100).toFixed(0) : '—'}
+                                                </span>
+                                                <span style="font-size: 11px; color: #9ca3af;">${purchaseCount > 0 ? '%' : ''}</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
