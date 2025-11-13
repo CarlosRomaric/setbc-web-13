@@ -186,22 +186,29 @@
                     <form id="checkForm">
                         @csrf
                         <div class="row mb-3">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="startDate" class="form-label fw-bold">Start Date:</label>
                                 <input type="date" class="form-control form-control-lg" id="startDate"
                                        name="start_date" value="{{ $startDate ?? '' }}">
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="endDate" class="form-label fw-bold">End Date:</label>
                                 <input type="date" class="form-control form-control-lg" id="endDate"
                                        name="end_date" value="{{ $endDate ?? '' }}">
                             </div>
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <label for="chargementFilter" class="form-label fw-bold">Chargement Status:</label>
                                 <select class="form-select form-select-lg" id="chargementFilter" name="chargement_filter">
                                     <option value="all">All</option>
                                     <option value="in_chargement">In Chargement Only</option>
                                     <option value="not_in_chargement">Not in Chargement Only</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label for="weightFilter" class="form-label fw-bold">Weight Filter:</label>
+                                <select class="form-select form-select-lg" id="weightFilter" name="weight_filter">
+                                    <option value="all">All</option>
+                                    <option value="both_above_60kg">Both items > 60kg</option>
                                 </select>
                             </div>
                         </div>
@@ -299,6 +306,7 @@
             const startDate = document.getElementById('startDate').value;
             const endDate = document.getElementById('endDate').value;
             const chargementFilter = document.getElementById('chargementFilter').value;
+            const weightFilter = document.getElementById('weightFilter').value;
 
             // Show loading
             document.getElementById('loadingIndicator').style.display = 'block';
@@ -317,6 +325,7 @@
             if (startDate) requestBody.start_date = startDate;
             if (endDate) requestBody.end_date = endDate;
             if (chargementFilter && chargementFilter !== 'all') requestBody.chargement_filter = chargementFilter;
+            if (weightFilter && weightFilter !== 'all') requestBody.weight_filter = weightFilter;
 
             fetch('{{ route("developer.duplicate.items.check") }}', {
                 method: 'POST',

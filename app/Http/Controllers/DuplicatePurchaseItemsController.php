@@ -34,11 +34,13 @@ class DuplicatePurchaseItemsController extends Controller
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'chargement_filter' => 'nullable|in:in_chargement,not_in_chargement',
+            'weight_filter' => 'nullable|in:both_above_60kg',
         ]);
 
         $startDate = $request->start_date;
         $endDate = $request->end_date;
         $chargementFilter = $request->chargement_filter;
+        $weightFilter = $request->weight_filter;
 
         // Find duplicate codes in purchase_items
         $query = PurchaseItem::select('code', DB::raw('COUNT(*) as count'))
@@ -77,8 +79,7 @@ class DuplicatePurchaseItemsController extends Controller
         $chunkSize = 2000; // SQL Server limit is 2100, use 2000 to be safe
 
         foreach (array_chunk($duplicateCodes, $chunkSize) as $codeChunk) {
-            $itemsQuery = PurchaseItem::with(['purchase.farmer', 'purchase.user'])
-                ->whereIn('code', $codeChunk);
+            $itemsQuery = PurchaseItem::whereIn('code', $codeChunk);
 
             // Apply same date filters
             if ($startDate && $endDate) {
@@ -92,6 +93,26 @@ class DuplicatePurchaseItemsController extends Controller
             $duplicateItems = $duplicateItems->merge(
                 $itemsQuery->orderBy('code')->orderBy('created_at')->get()
             );
+        }
+
+        // Load relationships separately in chunks to avoid parameter limit
+        $purchaseIds = $duplicateItems->pluck('purchase_id')->unique()->values()->toArray();
+        $purchases = new Collection();
+
+        foreach (array_chunk($purchaseIds, $chunkSize) as $purchaseChunk) {
+            $purchases = $purchases->merge(
+                \App\Models\Purchase::with(['farmer', 'user'])
+                    ->whereIn('id', $purchaseChunk)
+                    ->get()
+            );
+        }
+
+        // Create a map for quick lookup
+        $purchaseMap = $purchases->keyBy('id');
+
+        // Manually attach purchases to items
+        foreach ($duplicateItems as $item) {
+            $item->setRelation('purchase', $purchaseMap->get($item->purchase_id));
         }
 
         // Check if codes exist in chargement_items using chunking
@@ -195,6 +216,22 @@ class DuplicatePurchaseItemsController extends Controller
             $groupedDuplicates = array_values($groupedDuplicates); // Re-index array
         }
 
+        // Apply weight filter if provided
+        if ($weightFilter === 'both_above_60kg') {
+            $groupedDuplicates = array_filter($groupedDuplicates, function($group) {
+                // Check if all items in this group have weight > 60
+                $allAbove60 = true;
+                foreach ($group['items'] as $item) {
+                    if ($item['weight'] <= 60) {
+                        $allAbove60 = false;
+                        break;
+                    }
+                }
+                return $allAbove60;
+            });
+            $groupedDuplicates = array_values($groupedDuplicates); // Re-index array
+        }
+
         return response()->json([
             'success' => true,
             'total_duplicate_codes' => count($groupedDuplicates),
@@ -204,6 +241,7 @@ class DuplicatePurchaseItemsController extends Controller
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'chargement_filter' => $chargementFilter,
+                'weight_filter' => $weightFilter,
             ],
         ]);
     }
