@@ -1081,7 +1081,7 @@
                                 <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb;">
                                     <div style="display: flex; justify-content: space-between; align-items: center;">
                                         <div style="display: flex; flex-direction: column; gap: 2px;">
-                                            <span style="font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px;">Volume d'activité</span>
+                                            <span style="font-size: 10px; color: #9ca3af; text-transform: uppercase; letter-spacing: 0.5px;">Nombre de Tickets</span>
                                             <div style="display: flex; align-items: baseline; gap: 4px;">
                                                 <span style="font-size: 18px; font-weight: 700; color: #667eea;">${ticketCount}</span>
                                                 <span style="font-size: 10px; color: #9ca3af;">tickets</span>
