@@ -68,61 +68,27 @@ class SealedArchiveController extends Controller
 
     public function infos(Request $request)
     {
+        $specialAgribusinesses = [
+            'SC081022', 'SC081396', 'SC082142', 'SC082353', 'SC082150', 'SC081430',
+            'SC081428', 'SC080671', 'SC081718', 'SC080995', 'SC081417', 'SC081723',
+            'SC080653', 'SC082124', 'SC082126', 'SC082125'
+        ];
 
-        $base = '';
-        
-        switch(auth()->user()->agribusiness->reference) {
-            case 'SC081022':
-                $start = '08242500000001';
-                $end =   '08242500005000';
-                $base = "082425";
+        $agribusinessReference = auth()->user()->agribusiness->reference;
 
-                break;
-            
-            case 'SC081396':
-                $start = '08242500005001';
-                $end =   '08242500006600';
-                $base = "082425";
-
-                break;
-
-            case 'SC082142':
-                $start = '08242500006601';
-                $end =   '08242500008700';
-                $base = "082425";
-
-                break;
-
-            case 'SC082353':
-                $start = '08242500008701';
-                $end =   '08242500011700';
-                $base = "082425";
-
-                break;
-            
-            default:
-                Log::info("default case");
-                break;
-        }
-
-        if($base == '082425') {
+        if (in_array($agribusinessReference, $specialAgribusinesses)) {
             $base = '082425';
-        } else{
+        } else {
             $departement = $request->user()->departement;
-            $departement = Departement::where('name',$departement)->get()->first();
+            $departement = Departement::where('name', $departement)->first();
             $delegation_id = $departement->delegation_id;
-            $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
+            $delegation = Delegation::where('identifier', $delegation_id)->first();
             $base = $delegation->identifier . "2324";
         }
 
-
-
-
-
-
         return response()->json([
-            'status'=>200,
-            'base'=>$base
+            'status' => 200,
+            'base' => $base
         ]);
     }
 
