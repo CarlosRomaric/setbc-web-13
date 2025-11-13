@@ -35,12 +35,14 @@ class DuplicatePurchaseItemsController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'chargement_filter' => 'nullable|in:in_chargement,not_in_chargement',
             'weight_filter' => 'nullable|in:both_above_60kg',
+            'same_purchase_filter' => 'nullable|in:same_purchase,different_purchase',
         ]);
 
         $startDate = $request->start_date;
         $endDate = $request->end_date;
         $chargementFilter = $request->chargement_filter;
         $weightFilter = $request->weight_filter;
+        $samePurchaseFilter = $request->same_purchase_filter;
 
         // Find duplicate codes in purchase_items
         $query = PurchaseItem::select('code', DB::raw('COUNT(*) as count'))
@@ -232,6 +234,21 @@ class DuplicatePurchaseItemsController extends Controller
             $groupedDuplicates = array_values($groupedDuplicates); // Re-index array
         }
 
+        // Apply same purchase filter if provided
+        if ($samePurchaseFilter === 'same_purchase') {
+            // Only show groups where items are in the same purchase
+            $groupedDuplicates = array_filter($groupedDuplicates, function($group) {
+                return $group['has_same_purchase'] === true;
+            });
+            $groupedDuplicates = array_values($groupedDuplicates); // Re-index array
+        } elseif ($samePurchaseFilter === 'different_purchase') {
+            // Only show groups where items are in different purchases
+            $groupedDuplicates = array_filter($groupedDuplicates, function($group) {
+                return $group['has_same_purchase'] === false;
+            });
+            $groupedDuplicates = array_values($groupedDuplicates); // Re-index array
+        }
+
         return response()->json([
             'success' => true,
             'total_duplicate_codes' => count($groupedDuplicates),
@@ -242,6 +259,7 @@ class DuplicatePurchaseItemsController extends Controller
                 'end_date' => $endDate,
                 'chargement_filter' => $chargementFilter,
                 'weight_filter' => $weightFilter,
+                'same_purchase_filter' => $samePurchaseFilter,
             ],
         ]);
     }

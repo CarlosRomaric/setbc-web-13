@@ -212,6 +212,16 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label for="samePurchaseFilter" class="form-label fw-bold">Purchase Filter:</label>
+                                <select class="form-select form-select-lg" id="samePurchaseFilter" name="same_purchase_filter">
+                                    <option value="all">All</option>
+                                    <option value="same_purchase">Same Purchase Only</option>
+                                    <option value="different_purchase">Different Purchases Only</option>
+                                </select>
+                            </div>
+                        </div>
                         <div class="row">
                             <div class="col-12 text-center">
                                 <button type="submit" class="btn btn-check-duplicates btn-lg px-5" id="checkBtn">
@@ -307,6 +317,7 @@
             const endDate = document.getElementById('endDate').value;
             const chargementFilter = document.getElementById('chargementFilter').value;
             const weightFilter = document.getElementById('weightFilter').value;
+            const samePurchaseFilter = document.getElementById('samePurchaseFilter').value;
 
             // Show loading
             document.getElementById('loadingIndicator').style.display = 'block';
@@ -326,6 +337,7 @@
             if (endDate) requestBody.end_date = endDate;
             if (chargementFilter && chargementFilter !== 'all') requestBody.chargement_filter = chargementFilter;
             if (weightFilter && weightFilter !== 'all') requestBody.weight_filter = weightFilter;
+            if (samePurchaseFilter && samePurchaseFilter !== 'all') requestBody.same_purchase_filter = samePurchaseFilter;
 
             fetch('{{ route("developer.duplicate.items.check") }}', {
                 method: 'POST',
