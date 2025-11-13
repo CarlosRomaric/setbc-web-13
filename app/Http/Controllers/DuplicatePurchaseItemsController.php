@@ -42,7 +42,7 @@ class DuplicatePurchaseItemsController extends Controller
             ->whereNotNull('code')
             ->where('code', '!=', '')
             ->groupBy('code')
-            ->having('count', '>', 1);
+            ->havingRaw('COUNT(*) > 1');
 
         // Apply date filters if provided
         if ($startDate && $endDate) {
