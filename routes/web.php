@@ -474,4 +474,8 @@
         // Duplicate Purchase Checker
         Route::get('/developer/duplicate-checker', [\App\Http\Controllers\DuplicatePurchaseController::class, 'index'])->name('developer.duplicate.checker');
         Route::post('/developer/duplicate-checker/check', [\App\Http\Controllers\DuplicatePurchaseController::class, 'check'])->name('developer.duplicate.check');
+
+        // Duplicate Purchase Items Checker
+        Route::get('/developer/duplicate-items', [\App\Http\Controllers\DuplicatePurchaseItemsController::class, 'index'])->name('developer.duplicate.items');
+        Route::post('/developer/duplicate-items/check', [\App\Http\Controllers\DuplicatePurchaseItemsController::class, 'check'])->name('developer.duplicate.items.check');
     });

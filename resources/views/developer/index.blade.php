@@ -296,6 +296,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Duplicate Purchase Items Checker -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-barcode tool-icon"></i>
+                    <h3>Duplicate Items Checker</h3>
+                    <p class="text-muted">Detect duplicate codes in purchase items</p>
+                    <a href="{{ route('developer.duplicate.items') }}" class="btn btn-developer">
+                        Check Items
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
@@ -320,6 +332,9 @@
                     </a>
                     <a href="{{ route('developer.duplicate.checker') }}" class="quick-link" target="_self">
                         <i class="fas fa-copy"></i> Duplicate Purchase Checker
+                    </a>
+                    <a href="{{ route('developer.duplicate.items') }}" class="quick-link" target="_self">
+                        <i class="fas fa-barcode"></i> Duplicate Purchase Items Checker
                     </a>
                 </div>
             </div>
