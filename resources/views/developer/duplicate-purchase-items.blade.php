@@ -420,7 +420,7 @@
                                     ${isSamePurchase ? '<span class="badge bg-danger ms-2">Duplicate in same purchase</span>' : ''}
                                     <br>
                                     <strong>Date:</strong> ${item.created_at}<br>
-                                    <strong>Item ID:</strong> ${item.id}
+                                    <strong>Code:</strong> ${group.code}
                                 </div>
                                 <div class="col-md-6">
                                     <strong>Weight:</strong> ${item.weight} kg<br>
