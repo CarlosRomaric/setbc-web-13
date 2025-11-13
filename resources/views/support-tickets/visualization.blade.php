@@ -1141,7 +1141,7 @@
                 tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #999;">Aucun ticket trouvé</td></tr>';
             } else {
                 tbody.innerHTML = tickets.map(ticket => `
-                    <tr class="clickable-row" onclick="showTicketDetails(${ticket.id})">
+                    <tr class="clickable-row" onclick="showTicketDetails('${ticket.id}')" data-ticket-id="${ticket.id}">
                         <td>${ticket.ticket_number || '-'}</td>
                         <td><span class="badge badge-${ticket.status}">${ticket.status === 'pending' ? 'En attente' : 'Terminé'}</span></td>
                         <td><span class="badge badge-${ticket.call_type}">${ticket.call_type === 'incoming' ? 'Entrant' : ticket.call_type === 'outgoing' ? 'Sortant' : 'Manqué'}</span></td>
