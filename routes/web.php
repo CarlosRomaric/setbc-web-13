@@ -478,4 +478,8 @@
         // Duplicate Purchase Items Checker
         Route::get('/developer/duplicate-items', [\App\Http\Controllers\DuplicatePurchaseItemsController::class, 'index'])->name('developer.duplicate.items');
         Route::post('/developer/duplicate-items/check', [\App\Http\Controllers\DuplicatePurchaseItemsController::class, 'check'])->name('developer.duplicate.items.check');
+
+        // Real Stock Validator
+        Route::get('/developer/real-stock-validator', [\App\Http\Controllers\RealStockValidatorController::class, 'index'])->name('developer.real-stock.validator');
+        Route::post('/developer/real-stock-validator/validate', [\App\Http\Controllers\RealStockValidatorController::class, 'validate'])->name('developer.real-stock.validate');
     });

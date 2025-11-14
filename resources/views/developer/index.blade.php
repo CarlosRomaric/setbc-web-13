@@ -308,6 +308,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Real Stock Validator -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-box-open tool-icon"></i>
+                    <h3>Real Stock Validator</h3>
+                    <p class="text-muted">Validate real stock calculations and investigate discrepancies</p>
+                    <a href="{{ route('developer.real-stock.validator') }}" class="btn btn-developer">
+                        Validate Stock
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
