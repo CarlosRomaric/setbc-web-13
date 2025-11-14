@@ -191,6 +191,7 @@ class FarmerController extends Controller
                 'phone' => 'required|string|min:10|max:10',
                 'other_phone' => 'nullable|string|min:10|max:10',
                 'residence' => 'required|string',
+                'sub_prefecture' => 'nullable|string',
             ]);
 
             if ($farmerValidator->fails()) {
@@ -248,7 +249,7 @@ class FarmerController extends Controller
                     $farmerData['other_phone'] ?? null
                 ]);
 
-                // V�rification des num�ros en double
+                // Vérification des numéros en double
                 $duplicateNumbers = array_intersect($existingPhoneNumbers, $currentNumbers);
                 $hasDuplicates = count($duplicateNumbers) > 0;
 
@@ -264,7 +265,7 @@ class FarmerController extends Controller
                     try {
                         $redisKey = "Farmer:sync:{$farmerData['identifier']}";
                         \Illuminate\Support\Facades\Redis::set($redisKey, $farmerData['phone']);
-                        Log::warning("Num�ro en double d�tect� pour le producteur: " . $farmerData['identifier']);
+                        Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
                         Log::warning("Numéro en double détecté pour le producteur: " . $farmerData['identifier']);
                     } catch (\Exception $e) {
                         // Ignore Redis/logging errors
@@ -312,6 +313,7 @@ class FarmerController extends Controller
                         'phone' => $farmerData['phone'],
                         'other_phone' => $farmerData['other_phone'] ?? null,
                         'residence' => $farmerData['residence'],
+                        'sub_prefecture' => $farmerData['sub_prefecture'] ?? null,
                         'departement' => $user->departement,
                         'delegation' => $delegation?->delegation_name ?? '',
                         'agribusiness_id' => $user->agribusiness_id,
@@ -340,6 +342,7 @@ class FarmerController extends Controller
                         'phone' => $farmerData['phone'],
                         'other_phone' => $farmerData['other_phone'] ?? null,
                         'residence' => $farmerData['residence'],
+                        'sub_prefecture' => $farmerData['sub_prefecture'] ?? null,
                         'birthday' => $farmerData['birthday'],
                         'birth_place' => $farmerData['birth_place'],
                         'departement' => $user->departement,
@@ -424,12 +427,12 @@ class FarmerController extends Controller
                 $response['status'] = 'partial_success';
                 $messages = [];
                 if (count($duplicateFarmers) > 0) {
-                    $messages[] = count($duplicateFarmers) . ' num�ros en double';
+                    $messages[] = count($duplicateFarmers) . ' numéros en double';
                 }
                 if (count($invalidFarmers) > 0) {
                     $messages[] = count($invalidFarmers) . ' enregistrements invalides';
                 }
-                $response['message'] = 'Synchronisation termin�e avec ' . implode(' et ', $messages);
+                $response['message'] = 'Synchronisation terminée avec ' . implode(' et ', $messages);
             }
 
             // Final JSON encoding safety check

@@ -152,4 +152,48 @@ class UserController extends Controller
 
 
     }
+
+
+    public function toggleDelegateStatus(Request $request)
+    {
+        // Valider que le numéro de téléphone est fourni
+        $request->validate([
+            'phone' => 'required|string'
+        ]);
+
+        // Rechercher l'utilisateur par numéro de téléphone
+        $user = User::where('phone', $request->phone)->first();
+
+        if (!$user) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Utilisateur non trouvé avec ce numéro de téléphone'
+            ], 404);
+        }
+
+        // Vérifier si l'utilisateur est de type 'DELEGUE'
+        if ($user->type !== 'DELEGUE') {
+            return response()->json([
+                'success' => false,
+                'message' => 'L\'utilisateur avec ce numéro de téléphone n\'est pas un délégué'
+            ], 400);
+        }
+
+        // Inverser le statut actif
+        $user->is_active = $user->is_active == 0 ? 1 : 0;
+        $user->first_activation = 1;
+        $user->save();
+
+        $statusText = $user->is_active ? 'activé' : 'désactivé';
+
+        return response()->json([
+            'success' => true,
+            'message' => "Le délégué a été $statusText avec succès",
+            'user' => [
+                'id' => $user->id,
+                'phone' => $user->phone,
+                'is_active' => $user->is_active
+            ]
+        ], 200);
+    }
 }

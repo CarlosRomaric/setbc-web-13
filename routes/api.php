@@ -187,6 +187,7 @@ Route::prefix('v1/')->group(function () {
     Route::post('create-delegue', [UserController::class, 'createDelegue']);
     Route::post('update-status-rechargement', [RechargementController::class, 'updateStatus']);
     Route::post('update-delegue', [UserController::class, 'updateDelegue']);
+    Route::post('toggle-delegate-status', [UserController::class, 'toggleDelegateStatus']);
     Route::post('status-coop', [AgribusinessController::class, 'disabledAgribusiness']);
 
     Route::get('chargements-sidore', [ChargementController::class, 'sidore']);
