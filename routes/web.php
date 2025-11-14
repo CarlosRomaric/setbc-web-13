@@ -481,5 +481,5 @@
 
         // Real Stock Validator
         Route::get('/developer/real-stock-validator', [\App\Http\Controllers\RealStockValidatorController::class, 'index'])->name('developer.real-stock.validator');
-        Route::post('/developer/real-stock-validator/validate', [\App\Http\Controllers\RealStockValidatorController::class, 'validate'])->name('developer.real-stock.validate');
+        Route::post('/developer/real-stock-validator/validate', [\App\Http\Controllers\RealStockValidatorController::class, 'validateStock'])->name('developer.real-stock.validate');
     });

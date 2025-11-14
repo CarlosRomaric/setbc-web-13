@@ -24,7 +24,7 @@ class RealStockValidatorController extends Controller
         return view('developer.real-stock-validator');
     }
 
-    public function validate(Request $request)
+    public function validateStock(Request $request)
     {
         $this->authorize('viewDeveloper');
 
