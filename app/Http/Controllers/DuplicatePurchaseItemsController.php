@@ -36,6 +36,7 @@ class DuplicatePurchaseItemsController extends Controller
             'chargement_filter' => 'nullable|in:in_chargement,not_in_chargement',
             'weight_filter' => 'nullable|in:both_above_60kg',
             'same_purchase_filter' => 'nullable|in:same_purchase,different_purchase',
+            'cooperative_reference' => 'nullable|string',
         ]);
 
         $startDate = $request->start_date;
@@ -43,6 +44,7 @@ class DuplicatePurchaseItemsController extends Controller
         $chargementFilter = $request->chargement_filter;
         $weightFilter = $request->weight_filter;
         $samePurchaseFilter = $request->same_purchase_filter;
+        $cooperativeReference = $request->cooperative_reference;
 
         // Find duplicate codes in purchase_items
         $query = PurchaseItem::select('code', DB::raw('COUNT(*) as count'))
@@ -50,6 +52,13 @@ class DuplicatePurchaseItemsController extends Controller
             ->where('code', '!=', '')
             ->groupBy('code')
             ->havingRaw('COUNT(*) > 1');
+
+        // Apply cooperative reference filter if provided
+        if ($cooperativeReference) {
+            $query->whereHas('purchase.user.agribusiness', function ($q) use ($cooperativeReference) {
+                $q->where('reference', 'like', '%' . $cooperativeReference . '%');
+            });
+        }
 
         // Apply date filters if provided
         if ($startDate && $endDate) {
@@ -72,6 +81,7 @@ class DuplicatePurchaseItemsController extends Controller
                     'start_date' => $startDate,
                     'end_date' => $endDate,
                     'chargement_filter' => $chargementFilter,
+                    'cooperative_reference' => $cooperativeReference,
                 ],
             ]);
         }
@@ -82,6 +92,13 @@ class DuplicatePurchaseItemsController extends Controller
 
         foreach (array_chunk($duplicateCodes, $chunkSize) as $codeChunk) {
             $itemsQuery = PurchaseItem::whereIn('code', $codeChunk);
+
+            // Apply cooperative reference filter
+            if ($cooperativeReference) {
+                $itemsQuery->whereHas('purchase.user.agribusiness', function ($q) use ($cooperativeReference) {
+                    $q->where('reference', 'like', '%' . $cooperativeReference . '%');
+                });
+            }
 
             // Apply same date filters
             if ($startDate && $endDate) {
@@ -103,7 +120,7 @@ class DuplicatePurchaseItemsController extends Controller
 
         foreach (array_chunk($purchaseIds, $chunkSize) as $purchaseChunk) {
             $purchases = $purchases->merge(
-                \App\Models\Purchase::with(['farmer', 'user'])
+                \App\Models\Purchase::with(['farmer', 'user.agribusiness'])
                     ->whereIn('id', $purchaseChunk)
                     ->get()
             );
@@ -174,6 +191,11 @@ class DuplicatePurchaseItemsController extends Controller
                 'weight' => $item->weight,
                 'price' => $item->price,
                 'amount' => number_format($item->amount, 0, ',', ' '),
+                'cooperative' => $item->purchase && $item->purchase->user && $item->purchase->user->agribusiness ? [
+                    'id' => $item->purchase->user->agribusiness->id,
+                    'name' => $item->purchase->user->agribusiness->name,
+                    'reference' => $item->purchase->user->agribusiness->reference,
+                ] : null,
                 'farmer' => $item->purchase && $item->purchase->farmer ? [
                     'id' => $item->purchase->farmer->id,
                     'name' => $item->purchase->farmer->firstname . ' ' . $item->purchase->farmer->lastname,
@@ -260,6 +282,7 @@ class DuplicatePurchaseItemsController extends Controller
                 'chargement_filter' => $chargementFilter,
                 'weight_filter' => $weightFilter,
                 'same_purchase_filter' => $samePurchaseFilter,
+                'cooperative_reference' => $cooperativeReference,
             ],
         ]);
     }

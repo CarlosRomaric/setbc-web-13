@@ -221,6 +221,11 @@
                                     <option value="different_purchase">Different Purchases Only</option>
                                 </select>
                             </div>
+                            <div class="col-md-6">
+                                <label for="cooperativeReference" class="form-label fw-bold">Cooperative Reference:</label>
+                                <input type="text" class="form-control form-control-lg" id="cooperativeReference"
+                                       name="cooperative_reference" placeholder="Enter cooperative reference">
+                            </div>
                         </div>
                         <div class="row">
                             <div class="col-12 text-center">
@@ -318,6 +323,7 @@
             const chargementFilter = document.getElementById('chargementFilter').value;
             const weightFilter = document.getElementById('weightFilter').value;
             const samePurchaseFilter = document.getElementById('samePurchaseFilter').value;
+            const cooperativeReference = document.getElementById('cooperativeReference').value;
 
             // Show loading
             document.getElementById('loadingIndicator').style.display = 'block';
@@ -338,6 +344,7 @@
             if (chargementFilter && chargementFilter !== 'all') requestBody.chargement_filter = chargementFilter;
             if (weightFilter && weightFilter !== 'all') requestBody.weight_filter = weightFilter;
             if (samePurchaseFilter && samePurchaseFilter !== 'all') requestBody.same_purchase_filter = samePurchaseFilter;
+            if (cooperativeReference) requestBody.cooperative_reference = cooperativeReference;
 
             fetch('{{ route("developer.duplicate.items.check") }}', {
                 method: 'POST',
@@ -462,6 +469,14 @@
                             </div>
                     `;
 
+                    if (item.cooperative) {
+                        html += `
+                            <div class="mt-2">
+                                <strong>Cooperative:</strong> ${item.cooperative.name} (${item.cooperative.reference})
+                            </div>
+                        `;
+                    }
+
                     if (item.farmer) {
                         html += `
                             <div class="mt-2">
@@ -494,7 +509,7 @@
             }
 
             // Prepare CSV data
-            let csv = 'Code,In Chargement,Occurrence Count,Item ID,Purchase Reference,Date,Weight,Price,Amount,Farmer Name,Farmer ID,User Name,Username\n';
+            let csv = 'Code,In Chargement,Occurrence Count,Item ID,Purchase Reference,Date,Weight,Price,Amount,Cooperative Name,Cooperative Reference,Farmer Name,Farmer ID,User Name,Username\n';
 
             currentResultsData.duplicates.forEach((group) => {
                 group.items.forEach((item) => {
@@ -507,6 +522,8 @@
                     csv += `"${item.weight}",`;
                     csv += `"${item.price}",`;
                     csv += `"${item.amount}",`;
+                    csv += `"${item.cooperative ? item.cooperative.name : 'N/A'}",`;
+                    csv += `"${item.cooperative ? item.cooperative.reference : 'N/A'}",`;
                     csv += `"${item.farmer ? item.farmer.name : 'N/A'}",`;
                     csv += `"${item.farmer ? item.farmer.identifier : 'N/A'}",`;
                     csv += `"${item.user ? item.user.name : 'N/A'}",`;
