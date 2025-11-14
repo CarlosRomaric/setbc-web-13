@@ -186,9 +186,9 @@ class RealStockValidatorController extends Controller
 
         // Get sealed IDs from codes (handling SQL Server 2100 parameter limit)
         $sealedIds = collect([]);
-        $chunks = $sealedCodes->chunk(2000);
+        $codeChunks = $sealedCodes->chunk(2000);
 
-        foreach ($chunks as $chunk) {
+        foreach ($codeChunks as $chunk) {
             $ids = \App\Models\Sealed::whereIn('code', $chunk->toArray())->pluck('id');
             $sealedIds = $sealedIds->merge($ids);
         }
@@ -197,20 +197,27 @@ class RealStockValidatorController extends Controller
             return collect([]);
         }
 
-        // Get chargements that have items with these sealed IDs
-        // Use relationship traversal to avoid parameter limit
-        $chargements = Chargement::whereHas('chargementItems.sealed', function ($query) use ($sealedCodes) {
-            $query->whereIn('code', $sealedCodes->toArray());
-        })
-        ->with(['chargementItems' => function ($query) use ($sealedCodes) {
-            $query->whereHas('sealed', function ($q) use ($sealedCodes) {
-                $q->whereIn('code', $sealedCodes->toArray());
-            });
-        }])
-        ->orderBy('created_at', 'desc')
-        ->get();
+        // Get chargements by chunking sealed IDs to avoid SQL Server parameter limit
+        $allChargements = collect([]);
+        $idChunks = $sealedIds->chunk(1000);
 
-        return $chargements->map(function ($chargement) {
+        foreach ($idChunks as $chunk) {
+            $chargements = Chargement::whereHas('chargementItems', function ($query) use ($chunk) {
+                $query->whereIn('sealed_id', $chunk->toArray());
+            })
+            ->with(['chargementItems' => function ($query) use ($chunk) {
+                $query->whereIn('sealed_id', $chunk->toArray());
+            }])
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+            $allChargements = $allChargements->merge($chargements);
+        }
+
+        // Remove duplicates (a chargement might appear in multiple chunks)
+        $allChargements = $allChargements->unique('id');
+
+        return $allChargements->map(function ($chargement) {
             $totalWeight = $chargement->chargementItems->sum('weight');
             $itemsCount = $chargement->chargementItems->count();
 
