@@ -46,28 +46,31 @@ class DuplicatePurchaseItemsController extends Controller
         $samePurchaseFilter = $request->same_purchase_filter;
         $cooperativeReference = $request->cooperative_reference;
 
-        // Find duplicate codes in purchase_items
-        $query = PurchaseItem::select('code', DB::raw('COUNT(*) as count'))
-            ->whereNotNull('code')
-            ->where('code', '!=', '')
-            ->groupBy('code')
-            ->havingRaw('COUNT(*) > 1');
+        // Find duplicate codes in purchase_items using JOIN to avoid parameter limit
+        $query = DB::table('purchase_items')
+            ->select('purchase_items.code', DB::raw('COUNT(*) as count'))
+            ->whereNotNull('purchase_items.code')
+            ->where('purchase_items.code', '!=', '');
 
-        // Apply cooperative reference filter if provided
+        // Apply cooperative reference filter if provided using JOIN
         if ($cooperativeReference) {
-            $query->whereHas('purchase.user.agribusiness', function ($q) use ($cooperativeReference) {
-                $q->where('reference', 'like', '%' . $cooperativeReference . '%');
-            });
+            $query->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->where('agribusinesses.reference', 'like', '%' . $cooperativeReference . '%');
         }
 
         // Apply date filters if provided
         if ($startDate && $endDate) {
-            $query->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+            $query->whereBetween('purchase_items.created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
         } elseif ($startDate) {
-            $query->where('created_at', '>=', $startDate . ' 00:00:00');
+            $query->where('purchase_items.created_at', '>=', $startDate . ' 00:00:00');
         } elseif ($endDate) {
-            $query->where('created_at', '<=', $endDate . ' 23:59:59');
+            $query->where('purchase_items.created_at', '<=', $endDate . ' 23:59:59');
         }
+
+        $query->groupBy('purchase_items.code')
+            ->havingRaw('COUNT(*) > 1');
 
         $duplicateCodes = $query->pluck('code')->toArray();
 
@@ -91,45 +94,92 @@ class DuplicatePurchaseItemsController extends Controller
         $chunkSize = 2000; // SQL Server limit is 2100, use 2000 to be safe
 
         foreach (array_chunk($duplicateCodes, $chunkSize) as $codeChunk) {
-            $itemsQuery = PurchaseItem::whereIn('code', $codeChunk);
+            $itemsQuery = PurchaseItem::query()->whereIn('code', $codeChunk);
 
-            // Apply cooperative reference filter
+            // Apply cooperative reference filter using JOIN instead of whereHas
             if ($cooperativeReference) {
-                $itemsQuery->whereHas('purchase.user.agribusiness', function ($q) use ($cooperativeReference) {
-                    $q->where('reference', 'like', '%' . $cooperativeReference . '%');
-                });
+                $itemsQuery->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                    ->where('agribusinesses.reference', 'like', '%' . $cooperativeReference . '%')
+                    ->select('purchase_items.*'); // Only select purchase_items columns to avoid conflicts
             }
 
             // Apply same date filters
             if ($startDate && $endDate) {
-                $itemsQuery->whereBetween('created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
+                $itemsQuery->whereBetween('purchase_items.created_at', [$startDate . ' 00:00:00', $endDate . ' 23:59:59']);
             } elseif ($startDate) {
-                $itemsQuery->where('created_at', '>=', $startDate . ' 00:00:00');
+                $itemsQuery->where('purchase_items.created_at', '>=', $startDate . ' 00:00:00');
             } elseif ($endDate) {
-                $itemsQuery->where('created_at', '<=', $endDate . ' 23:59:59');
+                $itemsQuery->where('purchase_items.created_at', '<=', $endDate . ' 23:59:59');
             }
 
             $duplicateItems = $duplicateItems->merge(
-                $itemsQuery->orderBy('code')->orderBy('created_at')->get()
+                $itemsQuery->orderBy('purchase_items.code')->orderBy('purchase_items.created_at')->get()
             );
         }
 
         // Load relationships separately in chunks to avoid parameter limit
+        // This approach prevents the "2100 parameter" error by:
+        // 1. Loading each relationship type separately in chunks of 2000
+        // 2. Manually attaching relationships instead of using eager loading
         $purchaseIds = $duplicateItems->pluck('purchase_id')->unique()->values()->toArray();
-        $purchases = new Collection();
 
+        // Load purchases in chunks
+        $purchases = new Collection();
         foreach (array_chunk($purchaseIds, $chunkSize) as $purchaseChunk) {
             $purchases = $purchases->merge(
-                \App\Models\Purchase::with(['farmer', 'user.agribusiness'])
-                    ->whereIn('id', $purchaseChunk)
-                    ->get()
+                \App\Models\Purchase::whereIn('id', $purchaseChunk)->get()
             );
         }
-
-        // Create a map for quick lookup
         $purchaseMap = $purchases->keyBy('id');
 
-        // Manually attach purchases to items
+        // Load farmers in chunks
+        $farmerIds = $purchases->pluck('farmer_id')->unique()->filter()->values()->toArray();
+        $farmers = new Collection();
+        foreach (array_chunk($farmerIds, $chunkSize) as $farmerChunk) {
+            $farmers = $farmers->merge(
+                \App\Models\Farmer::whereIn('id', $farmerChunk)->get()
+            );
+        }
+        $farmerMap = $farmers->keyBy('id');
+
+        // Load users in chunks
+        $userIds = $purchases->pluck('user_id')->unique()->filter()->values()->toArray();
+        $users = new Collection();
+        foreach (array_chunk($userIds, $chunkSize) as $userChunk) {
+            $users = $users->merge(
+                \App\Models\User::whereIn('id', $userChunk)->get()
+            );
+        }
+        $userMap = $users->keyBy('id');
+
+        // Load agribusinesses in chunks
+        $agribusinessIds = $users->pluck('agribusiness_id')->unique()->filter()->values()->toArray();
+        $agribusinesses = new Collection();
+        foreach (array_chunk($agribusinessIds, $chunkSize) as $agribusinessChunk) {
+            $agribusinesses = $agribusinesses->merge(
+                \App\Models\Agribusiness::whereIn('id', $agribusinessChunk)->get()
+            );
+        }
+        $agribusinessMap = $agribusinesses->keyBy('id');
+
+        // Manually attach relationships
+        foreach ($users as $user) {
+            if ($user->agribusiness_id) {
+                $user->setRelation('agribusiness', $agribusinessMap->get($user->agribusiness_id));
+            }
+        }
+
+        foreach ($purchases as $purchase) {
+            if ($purchase->farmer_id) {
+                $purchase->setRelation('farmer', $farmerMap->get($purchase->farmer_id));
+            }
+            if ($purchase->user_id) {
+                $purchase->setRelation('user', $userMap->get($purchase->user_id));
+            }
+        }
+
         foreach ($duplicateItems as $item) {
             $item->setRelation('purchase', $purchaseMap->get($item->purchase_id));
         }
