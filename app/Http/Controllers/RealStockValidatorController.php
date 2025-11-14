@@ -133,14 +133,27 @@ class RealStockValidatorController extends Controller
      */
     private function getPurchaseBreakdown($agribusinessId)
     {
-        $purchases = Purchase::whereHas('user', function ($query) use ($agribusinessId) {
+        // Get purchase IDs first
+        $purchaseIds = Purchase::whereHas('user', function ($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
         })
-            ->with('purchaseItems')
             ->orderBy('created_at', 'desc')
-            ->get();
+            ->pluck('id');
 
-        return $purchases->map(function ($purchase) {
+        // Process in chunks to avoid SQL Server parameter limit
+        $allPurchases = collect([]);
+        $chunks = $purchaseIds->chunk(1000);
+
+        foreach ($chunks as $chunk) {
+            $purchases = Purchase::whereIn('id', $chunk->toArray())
+                ->with('purchaseItems')
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+            $allPurchases = $allPurchases->merge($purchases);
+        }
+
+        return $allPurchases->map(function ($purchase) {
             $totalWeight = $purchase->purchaseItems->sum('weight');
             $itemsCount = $purchase->purchaseItems->count();
 
