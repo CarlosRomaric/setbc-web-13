@@ -160,7 +160,7 @@ class RealStockValidatorController extends Controller
             return [
                 'id' => $purchase->id,
                 'reference' => $purchase->reference,
-                'date' => $purchase->created_at->format('Y-m-d H:i'),
+                'date' => \Carbon\Carbon::parse($purchase->created_at)->format('Y-m-d H:i'),
                 'items_count' => $itemsCount,
                 'total_weight' => round($totalWeight, 2),
             ];
@@ -217,7 +217,7 @@ class RealStockValidatorController extends Controller
             return [
                 'id' => $chargement->id,
                 'reference' => $chargement->reference,
-                'date' => $chargement->created_at->format('Y-m-d H:i'),
+                'date' => \Carbon\Carbon::parse($chargement->created_at)->format('Y-m-d H:i'),
                 'items_count' => $itemsCount,
                 'total_weight' => round($totalWeight, 2),
             ];
