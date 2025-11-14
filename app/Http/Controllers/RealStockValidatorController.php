@@ -61,6 +61,10 @@ class RealStockValidatorController extends Controller
             $duplicatePurchasesData = $this->detectDuplicatePurchases($agribusiness->id);
             $duplicatePurchaseItemsData = $this->detectDuplicatePurchaseItems($agribusiness->id);
 
+            // Get uncharged items and purchases
+            $unchargedPurchaseItems = $this->getUnchargedPurchaseItems($agribusiness->id);
+            $purchasesWithUnchargedItems = $this->getPurchasesWithUnchargedItems($agribusiness->id);
+
             // Get detailed breakdowns (no limit - show all)
             $purchaseBreakdown = $this->getPurchaseBreakdown($agribusiness->id);
             $chargementBreakdown = $this->getChargementBreakdown($agribusiness->id);
@@ -77,6 +81,8 @@ class RealStockValidatorController extends Controller
                 'calculated_real_stock' => round($calculatedRealStock, 2),
                 'duplicate_purchases' => $duplicatePurchasesData,
                 'duplicate_purchase_items' => $duplicatePurchaseItemsData,
+                'uncharged_purchase_items' => $unchargedPurchaseItems,
+                'purchases_with_uncharged_items' => $purchasesWithUnchargedItems,
                 'purchase_breakdown' => $purchaseBreakdown,
                 'chargement_breakdown' => $chargementBreakdown,
             ]);
@@ -612,6 +618,314 @@ class RealStockValidatorController extends Controller
                 'total_items' => $totalItems,
             ],
             'groups' => $groupedDuplicates,
+        ];
+    }
+
+    /**
+     * Get uncharged purchase items for an agribusiness
+     */
+    private function getUnchargedPurchaseItems($agribusinessId)
+    {
+        // Get all purchase items for this agribusiness
+        $purchaseIds = Purchase::query()
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->pluck('purchases.id')
+            ->toArray();
+
+        if (empty($purchaseIds)) {
+            return [
+                'summary' => [
+                    'total_items' => 0,
+                    'total_weight' => 0,
+                ],
+                'items' => [],
+            ];
+        }
+
+        // Get all purchase items
+        $chunkSize = 2000;
+        $allPurchaseItems = collect([]);
+
+        foreach (array_chunk($purchaseIds, $chunkSize) as $purchaseChunk) {
+            $items = PurchaseItem::whereIn('purchase_id', $purchaseChunk)
+                ->whereNotNull('code')
+                ->where('code', '!=', '')
+                ->get();
+
+            $allPurchaseItems = $allPurchaseItems->merge($items);
+        }
+
+        if ($allPurchaseItems->isEmpty()) {
+            return [
+                'summary' => [
+                    'total_items' => 0,
+                    'total_weight' => 0,
+                ],
+                'items' => [],
+            ];
+        }
+
+        // Get all codes
+        $allCodes = $allPurchaseItems->pluck('code')->unique()->toArray();
+
+        // Check which codes are in chargement
+        $chargedCodesMap = [];
+        $sealedCodes = [];
+
+        foreach (array_chunk($allCodes, $chunkSize) as $codeChunk) {
+            $sealedChunk = \App\Models\Sealed::whereIn('code', $codeChunk)
+                ->select('id', 'code')
+                ->get();
+
+            foreach ($sealedChunk as $sealed) {
+                $sealedCodes[$sealed->code] = $sealed->id;
+            }
+        }
+
+        if (!empty($sealedCodes)) {
+            $sealedIds = array_values($sealedCodes);
+            foreach (array_chunk($sealedIds, $chunkSize) as $idChunk) {
+                $chargementItems = ChargementItem::whereIn('sealed_id', $idChunk)
+                    ->select('sealed_id')
+                    ->distinct()
+                    ->get();
+
+                foreach ($chargementItems as $item) {
+                    $code = array_search($item->sealed_id, $sealedCodes);
+                    if ($code !== false) {
+                        $chargedCodesMap[$code] = true;
+                    }
+                }
+            }
+        }
+
+        // Filter to get only uncharged items
+        $unchargedItems = $allPurchaseItems->filter(function ($item) use ($chargedCodesMap) {
+            return !isset($chargedCodesMap[$item->code]);
+        });
+
+        // Load relationships
+        $purchaseIdsForItems = $unchargedItems->pluck('purchase_id')->unique()->values()->toArray();
+        $purchases = collect([]);
+        foreach (array_chunk($purchaseIdsForItems, $chunkSize) as $purchaseChunk) {
+            $purchases = $purchases->merge(
+                Purchase::whereIn('id', $purchaseChunk)->get()
+            );
+        }
+        $purchaseMap = $purchases->keyBy('id');
+
+        $farmerIds = $purchases->pluck('farmer_id')->unique()->filter()->values()->toArray();
+        $farmers = collect([]);
+        foreach (array_chunk($farmerIds, $chunkSize) as $farmerChunk) {
+            $farmers = $farmers->merge(
+                Farmer::whereIn('id', $farmerChunk)->get()
+            );
+        }
+        $farmerMap = $farmers->keyBy('id');
+
+        $userIds = $purchases->pluck('user_id')->unique()->filter()->values()->toArray();
+        $users = collect([]);
+        foreach (array_chunk($userIds, $chunkSize) as $userChunk) {
+            $users = $users->merge(
+                User::whereIn('id', $userChunk)->get()
+            );
+        }
+        $userMap = $users->keyBy('id');
+
+        // Attach relationships
+        foreach ($purchases as $purchase) {
+            if ($purchase->farmer_id) {
+                $purchase->setRelation('farmer', $farmerMap->get($purchase->farmer_id));
+            }
+            if ($purchase->user_id) {
+                $purchase->setRelation('user', $userMap->get($purchase->user_id));
+            }
+        }
+
+        foreach ($unchargedItems as $item) {
+            $item->setRelation('purchase', $purchaseMap->get($item->purchase_id));
+        }
+
+        // Format items for response
+        $formattedItems = $unchargedItems->map(function ($item) {
+            return [
+                'id' => $item->id,
+                'code' => $item->code,
+                'purchase_id' => $item->purchase_id,
+                'purchase_reference' => $item->purchase ? $item->purchase->reference : 'N/A',
+                'created_at' => \Carbon\Carbon::parse($item->created_at)->format('Y-m-d H:i:s'),
+                'weight' => round($item->weight, 2),
+                'price' => $item->price,
+                'amount' => number_format($item->amount, 0, ',', ' '),
+                'farmer' => $item->purchase && $item->purchase->farmer ? [
+                    'id' => $item->purchase->farmer->id,
+                    'name' => $item->purchase->farmer->firstname . ' ' . $item->purchase->farmer->lastname,
+                    'identifier' => $item->purchase->farmer->identifier,
+                ] : null,
+                'user' => $item->purchase && $item->purchase->user ? [
+                    'id' => $item->purchase->user->id,
+                    'name' => $item->purchase->user->firstname . ' ' . $item->purchase->user->lastname,
+                    'username' => $item->purchase->user->username,
+                ] : null,
+            ];
+        })->sortByDesc('created_at')->values();
+
+        $totalWeight = $unchargedItems->sum('weight');
+
+        return [
+            'summary' => [
+                'total_items' => $unchargedItems->count(),
+                'total_weight' => round($totalWeight, 2),
+            ],
+            'items' => $formattedItems,
+        ];
+    }
+
+    /**
+     * Get purchases with uncharged items
+     */
+    private function getPurchasesWithUnchargedItems($agribusinessId)
+    {
+        // Get all purchases for this agribusiness
+        $purchases = Purchase::query()
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->select('purchases.*')
+            ->get();
+
+        if ($purchases->isEmpty()) {
+            return [
+                'summary' => [
+                    'total_purchases' => 0,
+                    'total_weight' => 0,
+                ],
+                'purchases' => [],
+            ];
+        }
+
+        // Load purchase items
+        $chunkSize = 2000;
+        $purchaseIds = $purchases->pluck('id')->toArray();
+
+        $purchaseItems = collect([]);
+        foreach (array_chunk($purchaseIds, $chunkSize) as $purchaseChunk) {
+            $items = PurchaseItem::whereIn('purchase_id', $purchaseChunk)
+                ->whereNotNull('code')
+                ->where('code', '!=', '')
+                ->get();
+
+            $purchaseItems = $purchaseItems->merge($items);
+        }
+
+        // Get all codes
+        $allCodes = $purchaseItems->pluck('code')->unique()->toArray();
+
+        // Check which codes are charged
+        $chargedCodesMap = [];
+        $sealedCodes = [];
+
+        foreach (array_chunk($allCodes, $chunkSize) as $codeChunk) {
+            $sealedChunk = \App\Models\Sealed::whereIn('code', $codeChunk)
+                ->select('id', 'code')
+                ->get();
+
+            foreach ($sealedChunk as $sealed) {
+                $sealedCodes[$sealed->code] = $sealed->id;
+            }
+        }
+
+        if (!empty($sealedCodes)) {
+            $sealedIds = array_values($sealedCodes);
+            foreach (array_chunk($sealedIds, $chunkSize) as $idChunk) {
+                $chargementItems = ChargementItem::whereIn('sealed_id', $idChunk)
+                    ->select('sealed_id')
+                    ->distinct()
+                    ->get();
+
+                foreach ($chargementItems as $item) {
+                    $code = array_search($item->sealed_id, $sealedCodes);
+                    if ($code !== false) {
+                        $chargedCodesMap[$code] = true;
+                    }
+                }
+            }
+        }
+
+        // Group items by purchase
+        $purchaseItemsGrouped = $purchaseItems->groupBy('purchase_id');
+
+        // Load relationships
+        $farmerIds = $purchases->pluck('farmer_id')->unique()->filter()->values()->toArray();
+        $farmers = collect([]);
+        foreach (array_chunk($farmerIds, $chunkSize) as $farmerChunk) {
+            $farmers = $farmers->merge(
+                Farmer::whereIn('id', $farmerChunk)->get()
+            );
+        }
+        $farmerMap = $farmers->keyBy('id');
+
+        $userIds = $purchases->pluck('user_id')->unique()->filter()->values()->toArray();
+        $users = collect([]);
+        foreach (array_chunk($userIds, $chunkSize) as $userChunk) {
+            $users = $users->merge(
+                User::whereIn('id', $userChunk)->get()
+            );
+        }
+        $userMap = $users->keyBy('id');
+
+        // Attach relationships and filter purchases with uncharged items
+        $purchasesWithUnchargedItems = [];
+
+        foreach ($purchases as $purchase) {
+            $purchase->setRelation('farmer', $farmerMap->get($purchase->farmer_id));
+            $purchase->setRelation('user', $userMap->get($purchase->user_id));
+            $purchase->setRelation('purchaseItems', $purchaseItemsGrouped->get($purchase->id, collect()));
+
+            // Check if purchase has any uncharged items
+            $unchargedItems = $purchase->purchaseItems->filter(function ($item) use ($chargedCodesMap) {
+                return !isset($chargedCodesMap[$item->code]);
+            });
+
+            if ($unchargedItems->count() > 0) {
+                $totalWeight = $purchase->purchaseItems->sum('weight');
+                $unchargedWeight = $unchargedItems->sum('weight');
+
+                $purchasesWithUnchargedItems[] = [
+                    'id' => $purchase->id,
+                    'reference' => $purchase->reference,
+                    'created_at' => \Carbon\Carbon::parse($purchase->created_at)->format('Y-m-d H:i:s'),
+                    'total_items' => $purchase->purchaseItems->count(),
+                    'uncharged_items' => $unchargedItems->count(),
+                    'total_weight' => round($totalWeight, 2),
+                    'uncharged_weight' => round($unchargedWeight, 2),
+                    'farmer' => $purchase->farmer ? [
+                        'id' => $purchase->farmer->id,
+                        'name' => $purchase->farmer->firstname . ' ' . $purchase->farmer->lastname,
+                        'identifier' => $purchase->farmer->identifier,
+                    ] : null,
+                    'user' => $purchase->user ? [
+                        'id' => $purchase->user->id,
+                        'name' => $purchase->user->firstname . ' ' . $purchase->user->lastname,
+                        'username' => $purchase->user->username,
+                    ] : null,
+                ];
+            }
+        }
+
+        // Sort by date descending
+        usort($purchasesWithUnchargedItems, function ($a, $b) {
+            return strcmp($b['created_at'], $a['created_at']);
+        });
+
+        $totalWeight = array_sum(array_column($purchasesWithUnchargedItems, 'uncharged_weight'));
+
+        return [
+            'summary' => [
+                'total_purchases' => count($purchasesWithUnchargedItems),
+                'total_weight' => round($totalWeight, 2),
+            ],
+            'purchases' => $purchasesWithUnchargedItems,
         ];
     }
 }

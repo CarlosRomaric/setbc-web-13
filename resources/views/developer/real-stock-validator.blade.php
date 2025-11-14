@@ -387,6 +387,32 @@
                 </div>
             </div>
 
+            <!-- Uncharged Purchases Section -->
+            <div class="row mt-4" id="unchargedPurchasesSection" style="display: none;">
+                <div class="col-12">
+                    <div class="main-card">
+                        <h4 class="mb-3">
+                            <i class="fas fa-truck-loading me-2 text-info"></i>
+                            Achats avec Articles Non Chargés
+                        </h4>
+                        <div id="unchargedPurchases"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Uncharged Purchase Items Section -->
+            <div class="row mt-4" id="unchargedItemsSection" style="display: none;">
+                <div class="col-12">
+                    <div class="main-card">
+                        <h4 class="mb-3">
+                            <i class="fas fa-boxes me-2 text-primary"></i>
+                            Articles d'Achat Non Chargés
+                        </h4>
+                        <div id="unchargedItems"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Investigation Tools -->
             <div class="row mt-4">
                 <div class="col-12">
@@ -569,6 +595,16 @@
             // Display duplicate purchase items
             if (data.duplicate_purchase_items) {
                 displayDuplicatePurchaseItems(data.duplicate_purchase_items);
+            }
+
+            // Display uncharged purchases
+            if (data.purchases_with_uncharged_items) {
+                displayUnchargedPurchases(data.purchases_with_uncharged_items);
+            }
+
+            // Display uncharged purchase items
+            if (data.uncharged_purchase_items) {
+                displayUnchargedItems(data.uncharged_purchase_items);
             }
 
             // Display investigation details
@@ -957,6 +993,202 @@
             container.innerHTML = html;
         }
 
+        function displayUnchargedPurchases(unchargedData) {
+            const section = document.getElementById('unchargedPurchasesSection');
+            const container = document.getElementById('unchargedPurchases');
+
+            if (!unchargedData || !unchargedData.summary || unchargedData.summary.total_purchases === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+
+            let html = '<div class="uncharged-section">';
+            html += '<h5 class="mb-3">Résumé</h5>';
+            html += '<div class="row mb-3">';
+            html += `
+                <div class="col-md-6">
+                    <strong>Total des Achats :</strong>
+                    <span class="badge bg-info ms-2">${unchargedData.summary.total_purchases}</span>
+                </div>
+                <div class="col-md-6">
+                    <strong>Poids Total Non Chargé :</strong>
+                    <span class="badge bg-info ms-2">${formatNumber(unchargedData.summary.total_weight)} kg</span>
+                </div>
+            `;
+            html += '</div>';
+            html += '</div>';
+
+            if (unchargedData.purchases && unchargedData.purchases.length > 0) {
+                html += '<div class="scrollable-list mt-3">';
+
+                unchargedData.purchases.forEach((purchase, index) => {
+                    const collapseId = `unchargedPurchase${index}`;
+                    html += `
+                        <div class="duplicate-group">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-chevron-down collapse-btn me-2" data-bs-toggle="collapse" data-bs-target="#${collapseId}"></i>
+                                    Achat : <code>${purchase.reference}</code>
+                                    <span class="badge bg-warning text-dark ms-2">${purchase.uncharged_items} / ${purchase.total_items} articles non chargés</span>
+                                </h6>
+                                <span class="text-muted">${formatNumber(purchase.uncharged_weight)} kg non chargé</span>
+                            </div>
+                            <div class="collapse show" id="${collapseId}">
+                                <div class="duplicate-item">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <small><strong>Date :</strong> ${purchase.created_at}</small>
+                                            <br>
+                                            <small><strong>Poids Total :</strong> ${formatNumber(purchase.total_weight)} kg</small>
+                                            <br>
+                                            <small><strong>Poids Non Chargé :</strong> ${formatNumber(purchase.uncharged_weight)} kg</small>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <small><strong>Total Articles :</strong> ${purchase.total_items}</small>
+                                            <br>
+                                            <small><strong>Articles Non Chargés :</strong> ${purchase.uncharged_items}</small>
+                                        </div>
+                                    </div>
+                    `;
+
+                    if (purchase.farmer) {
+                        html += `
+                            <div class="mt-2">
+                                <small><strong>Producteur :</strong> ${purchase.farmer.name} (${purchase.farmer.identifier})</small>
+                            </div>
+                        `;
+                    }
+
+                    if (purchase.user) {
+                        html += `
+                            <div class="mt-1">
+                                <small><strong>Délégué :</strong> ${purchase.user.name} (${purchase.user.username})</small>
+                            </div>
+                        `;
+                    }
+
+                    html += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+            }
+
+            container.innerHTML = html;
+
+            // Add event listeners for collapse icons
+            document.querySelectorAll('.collapse-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.classList.toggle('collapsed');
+                });
+            });
+        }
+
+        function displayUnchargedItems(unchargedData) {
+            const section = document.getElementById('unchargedItemsSection');
+            const container = document.getElementById('unchargedItems');
+
+            if (!unchargedData || !unchargedData.summary || unchargedData.summary.total_items === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+
+            let html = '<div class="uncharged-section">';
+            html += '<h5 class="mb-3">Résumé</h5>';
+            html += '<div class="row mb-3">';
+            html += `
+                <div class="col-md-6">
+                    <strong>Total des Articles :</strong>
+                    <span class="badge bg-primary ms-2">${unchargedData.summary.total_items}</span>
+                </div>
+                <div class="col-md-6">
+                    <strong>Poids Total :</strong>
+                    <span class="badge bg-primary ms-2">${formatNumber(unchargedData.summary.total_weight)} kg</span>
+                </div>
+            `;
+            html += '</div>';
+            html += '</div>';
+
+            if (unchargedData.items && unchargedData.items.length > 0) {
+                html += '<div class="scrollable-list mt-3">';
+                html += '<div class="alert alert-info">';
+                html += '<i class="fas fa-info-circle me-2"></i>';
+                html += `Affichage de ${unchargedData.items.length} article(s) non chargé(s) dans un chargement`;
+                html += '</div>';
+
+                unchargedData.items.forEach((item, index) => {
+                    const collapseId = `unchargedItem${index}`;
+                    html += `
+                        <div class="duplicate-group">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-chevron-down collapse-btn me-2" data-bs-toggle="collapse" data-bs-target="#${collapseId}"></i>
+                                    Code : <code>${item.code}</code>
+                                    <span class="badge bg-secondary ms-2">Non Chargé</span>
+                                </h6>
+                                <span class="text-muted">${formatNumber(item.weight)} kg</span>
+                            </div>
+                            <div class="collapse show" id="${collapseId}">
+                                <div class="duplicate-item">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <small><strong>Achat :</strong> ${item.purchase_reference}</small>
+                                            <br>
+                                            <small><strong>Date :</strong> ${item.created_at}</small>
+                                            <br>
+                                            <small><strong>Poids :</strong> ${formatNumber(item.weight)} kg</small>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <small><strong>Prix :</strong> ${item.price} FCFA/kg</small>
+                                            <br>
+                                            <small><strong>Montant :</strong> ${item.amount} FCFA</small>
+                                        </div>
+                                    </div>
+                    `;
+
+                    if (item.farmer) {
+                        html += `
+                            <div class="mt-2">
+                                <small><strong>Producteur :</strong> ${item.farmer.name} (${item.farmer.identifier})</small>
+                            </div>
+                        `;
+                    }
+
+                    if (item.user) {
+                        html += `
+                            <div class="mt-1">
+                                <small><strong>Délégué :</strong> ${item.user.name} (${item.user.username})</small>
+                            </div>
+                        `;
+                    }
+
+                    html += `
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+            }
+
+            container.innerHTML = html;
+
+            // Add event listeners for collapse icons
+            document.querySelectorAll('.collapse-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.classList.toggle('collapsed');
+                });
+            });
+        }
+
         function formatNumber(num) {
             return parseFloat(num).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         }
@@ -1025,6 +1257,36 @@
                         group.items.forEach(item => {
                             csv += `"${group.code}",${group.count},${group.in_chargement ? 'Oui' : 'Non'},${group.has_same_purchase ? 'Oui' : 'Non'},"${item.purchase_reference}","${item.created_at}",${item.weight},${item.price},"${item.amount}","${item.cooperative ? item.cooperative.name + ' (' + item.cooperative.reference + ')' : 'N/A'}","${item.farmer ? item.farmer.name + ' (' + item.farmer.identifier + ')' : 'N/A'}","${item.user ? item.user.name + ' (' + item.user.username + ')' : 'N/A'}"\n`;
                         });
+                    });
+                }
+            }
+
+            // Add uncharged purchases if available
+            if (currentResultsData.purchases_with_uncharged_items && currentResultsData.purchases_with_uncharged_items.summary) {
+                csv += '\nRésumé des Achats avec Articles Non Chargés\n';
+                csv += `Total Achats,${currentResultsData.purchases_with_uncharged_items.summary.total_purchases}\n`;
+                csv += `Poids Total Non Chargé (kg),${currentResultsData.purchases_with_uncharged_items.summary.total_weight}\n\n`;
+
+                if (currentResultsData.purchases_with_uncharged_items.purchases && currentResultsData.purchases_with_uncharged_items.purchases.length > 0) {
+                    csv += 'Détails des Achats avec Articles Non Chargés\n';
+                    csv += 'Référence Achat,Date,Total Articles,Articles Non Chargés,Poids Total,Poids Non Chargé,Producteur,Délégué\n';
+                    currentResultsData.purchases_with_uncharged_items.purchases.forEach(purchase => {
+                        csv += `"${purchase.reference}","${purchase.created_at}",${purchase.total_items},${purchase.uncharged_items},${purchase.total_weight},${purchase.uncharged_weight},"${purchase.farmer ? purchase.farmer.name + ' (' + purchase.farmer.identifier + ')' : 'N/A'}","${purchase.user ? purchase.user.name + ' (' + purchase.user.username + ')' : 'N/A'}"\n`;
+                    });
+                }
+            }
+
+            // Add uncharged purchase items if available
+            if (currentResultsData.uncharged_purchase_items && currentResultsData.uncharged_purchase_items.summary) {
+                csv += '\nRésumé des Articles d\'Achat Non Chargés\n';
+                csv += `Total Articles,${currentResultsData.uncharged_purchase_items.summary.total_items}\n`;
+                csv += `Poids Total (kg),${currentResultsData.uncharged_purchase_items.summary.total_weight}\n\n`;
+
+                if (currentResultsData.uncharged_purchase_items.items && currentResultsData.uncharged_purchase_items.items.length > 0) {
+                    csv += 'Détails des Articles d\'Achat Non Chargés\n';
+                    csv += 'Code,Référence Achat,Date,Poids,Prix,Montant,Producteur,Délégué\n';
+                    currentResultsData.uncharged_purchase_items.items.forEach(item => {
+                        csv += `"${item.code}","${item.purchase_reference}","${item.created_at}",${item.weight},${item.price},"${item.amount}","${item.farmer ? item.farmer.name + ' (' + item.farmer.identifier + ')' : 'N/A'}","${item.user ? item.user.name + ' (' + item.user.username + ')' : 'N/A'}"\n`;
                     });
                 }
             }
