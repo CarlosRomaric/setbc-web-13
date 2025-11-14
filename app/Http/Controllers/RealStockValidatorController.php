@@ -107,9 +107,16 @@ class RealStockValidatorController extends Controller
             $query->where('agribusiness_id', $agribusinessId);
         })->pluck('id');
 
-        // Sum weights of chargement items that reference these purchase items
-        return ChargementItem::whereIn('purchase_item_id', $purchaseItemIds)
-            ->sum('weight') ?? 0;
+        // SQL Server has a limit of 2100 parameters, so we need to chunk the IDs
+        $totalWeight = 0;
+        $chunks = $purchaseItemIds->chunk(2000);
+
+        foreach ($chunks as $chunk) {
+            $totalWeight += ChargementItem::whereIn('purchase_item_id', $chunk->toArray())
+                ->sum('weight') ?? 0;
+        }
+
+        return $totalWeight;
     }
 
     /**
@@ -151,17 +158,33 @@ class RealStockValidatorController extends Controller
             $query->where('agribusiness_id', $agribusinessId);
         })->pluck('id');
 
-        // Get chargements that have items from these purchases
-        $chargements = Chargement::whereHas('chargementItems.purchaseItem', function ($query) use ($purchaseIds) {
-            $query->whereIn('purchase_id', $purchaseIds);
-        })
-        ->with(['chargementItems' => function ($query) use ($purchaseIds) {
-            $query->whereHas('purchaseItem', function ($q) use ($purchaseIds) {
-                $q->whereIn('purchase_id', $purchaseIds);
-            });
-        }])
-        ->orderBy('created_at', 'desc')
-        ->get();
+        // SQL Server has a limit of 2100 parameters
+        // If we have too many IDs, we need to use a different approach
+        if ($purchaseIds->count() > 2000) {
+            // Use a join approach instead of whereIn
+            $chargements = Chargement::whereHas('chargementItems.purchaseItem.purchase.user', function ($query) use ($agribusinessId) {
+                $query->where('agribusiness_id', $agribusinessId);
+            })
+            ->with(['chargementItems' => function ($query) use ($agribusinessId) {
+                $query->whereHas('purchaseItem.purchase.user', function ($q) use ($agribusinessId) {
+                    $q->where('agribusiness_id', $agribusinessId);
+                });
+            }])
+            ->orderBy('created_at', 'desc')
+            ->get();
+        } else {
+            // Get chargements that have items from these purchases
+            $chargements = Chargement::whereHas('chargementItems.purchaseItem', function ($query) use ($purchaseIds) {
+                $query->whereIn('purchase_id', $purchaseIds);
+            })
+            ->with(['chargementItems' => function ($query) use ($purchaseIds) {
+                $query->whereHas('purchaseItem', function ($q) use ($purchaseIds) {
+                    $q->whereIn('purchase_id', $purchaseIds);
+                });
+            }])
+            ->orderBy('created_at', 'desc')
+            ->get();
+        }
 
         return $chargements->map(function ($chargement) {
             $totalWeight = $chargement->chargementItems->sum('weight');
