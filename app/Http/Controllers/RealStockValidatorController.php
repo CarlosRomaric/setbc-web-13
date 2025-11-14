@@ -54,8 +54,8 @@ class RealStockValidatorController extends Controller
             // Get total charged items weight
             $totalChargedWeight = $this->getTotalChargedWeight($agribusiness->id);
 
-            // Calculate real stock (in kg)
-            $calculatedRealStock = ($totalPurchaseWeight - $totalChargedWeight) / 1000;
+            // Calculate real stock (already in kg)
+            $calculatedRealStock = $totalPurchaseWeight - $totalChargedWeight;
 
             // Detect duplicates (do this before breakdowns to reuse loaded data)
             $duplicatePurchasesData = $this->detectDuplicatePurchases($agribusiness->id);
@@ -72,8 +72,8 @@ class RealStockValidatorController extends Controller
                     'name' => $agribusiness->name,
                     'reference' => $agribusiness->reference,
                 ],
-                'total_purchase_weight' => round($totalPurchaseWeight / 1000, 2),
-                'total_charged_weight' => round($totalChargedWeight / 1000, 2),
+                'total_purchase_weight' => round($totalPurchaseWeight, 2),
+                'total_charged_weight' => round($totalChargedWeight, 2),
                 'calculated_real_stock' => round($calculatedRealStock, 2),
                 'duplicate_purchases' => $duplicatePurchasesData,
                 'duplicate_purchase_items' => $duplicatePurchaseItemsData,
@@ -364,12 +364,12 @@ class RealStockValidatorController extends Controller
                             ] : null,
                             'amount_push' => number_format($p->amount_push, 0, ',', ' '),
                             'cash_amount' => number_format($p->cash_amount, 0, ',', ' '),
-                            'total_weight' => round($p->purchaseItems->sum('weight') / 1000, 2),
+                            'total_weight' => round($p->purchaseItems->sum('weight'), 2),
                             'items' => $p->purchaseItems->map(function($item) {
                                 $calculatedPrice = $item->weight > 0 ? ($item->amount / $item->weight) : $item->price;
                                 return [
                                     'code' => $item->code ?? 'N/A',
-                                    'weight' => round($item->weight / 1000, 2),
+                                    'weight' => round($item->weight, 2),
                                     'price' => number_format($calculatedPrice, 0, ',', ' '),
                                     'amount' => number_format($item->amount, 0, ',', ' '),
                                 ];
@@ -560,7 +560,7 @@ class RealStockValidatorController extends Controller
                 'purchase_id' => $item->purchase_id,
                 'purchase_reference' => $item->purchase ? $item->purchase->reference : 'N/A',
                 'created_at' => \Carbon\Carbon::parse($item->created_at)->format('Y-m-d H:i:s'),
-                'weight' => round($item->weight / 1000, 2),
+                'weight' => round($item->weight, 2),
                 'price' => $item->price,
                 'amount' => number_format($item->amount, 0, ',', ' '),
                 'cooperative' => $item->purchase && $item->purchase->user && $item->purchase->user->agribusiness ? [
@@ -602,7 +602,7 @@ class RealStockValidatorController extends Controller
         $totalItems = $duplicateItems->count();
         $uniqueCodes = count($duplicateCodes);
         $duplicateCount = $totalItems - $uniqueCodes;
-        $totalWeight = $duplicateItems->sum('weight') / 1000;
+        $totalWeight = $duplicateItems->sum('weight');
 
         return [
             'summary' => [
