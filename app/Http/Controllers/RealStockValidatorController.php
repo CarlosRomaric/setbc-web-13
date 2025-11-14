@@ -102,18 +102,27 @@ class RealStockValidatorController extends Controller
      */
     private function getTotalChargedWeight($agribusinessId)
     {
-        // Get all purchase item IDs for this agribusiness
-        $purchaseItemIds = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
+        // Get all sealed codes for purchase items from this agribusiness
+        $sealedCodes = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
-        })->pluck('id');
+        })->pluck('code')->unique()->filter();
 
-        // SQL Server has a limit of 2100 parameters, so we need to chunk the IDs
+        if ($sealedCodes->isEmpty()) {
+            return 0;
+        }
+
+        // SQL Server has a limit of 2100 parameters, so we need to chunk the codes
         $totalWeight = 0;
-        $chunks = $purchaseItemIds->chunk(2000);
+        $chunks = $sealedCodes->chunk(2000);
 
         foreach ($chunks as $chunk) {
-            $totalWeight += ChargementItem::whereIn('purchase_item_id', $chunk->toArray())
-                ->sum('weight') ?? 0;
+            // Get sealed IDs from codes
+            $sealedIds = \App\Models\Sealed::whereIn('code', $chunk->toArray())->pluck('id');
+
+            if ($sealedIds->isNotEmpty()) {
+                $totalWeight += ChargementItem::whereIn('sealed_id', $sealedIds->toArray())
+                    ->sum('weight') ?? 0;
+            }
         }
 
         return $totalWeight;
@@ -153,38 +162,40 @@ class RealStockValidatorController extends Controller
      */
     private function getChargementBreakdown($agribusinessId)
     {
-        // Get all purchase IDs for this agribusiness
-        $purchaseIds = Purchase::whereHas('user', function ($query) use ($agribusinessId) {
+        // Get all sealed codes for purchase items from this agribusiness
+        $sealedCodes = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
-        })->pluck('id');
+        })->pluck('code')->unique()->filter();
 
-        // SQL Server has a limit of 2100 parameters
-        // If we have too many IDs, we need to use a different approach
-        if ($purchaseIds->count() > 2000) {
-            // Use a join approach instead of whereIn
-            $chargements = Chargement::whereHas('chargementItems.purchaseItem.purchase.user', function ($query) use ($agribusinessId) {
-                $query->where('agribusiness_id', $agribusinessId);
-            })
-            ->with(['chargementItems' => function ($query) use ($agribusinessId) {
-                $query->whereHas('purchaseItem.purchase.user', function ($q) use ($agribusinessId) {
-                    $q->where('agribusiness_id', $agribusinessId);
-                });
-            }])
-            ->orderBy('created_at', 'desc')
-            ->get();
-        } else {
-            // Get chargements that have items from these purchases
-            $chargements = Chargement::whereHas('chargementItems.purchaseItem', function ($query) use ($purchaseIds) {
-                $query->whereIn('purchase_id', $purchaseIds);
-            })
-            ->with(['chargementItems' => function ($query) use ($purchaseIds) {
-                $query->whereHas('purchaseItem', function ($q) use ($purchaseIds) {
-                    $q->whereIn('purchase_id', $purchaseIds);
-                });
-            }])
-            ->orderBy('created_at', 'desc')
-            ->get();
+        if ($sealedCodes->isEmpty()) {
+            return collect([]);
         }
+
+        // Get sealed IDs from codes (handling SQL Server 2100 parameter limit)
+        $sealedIds = collect([]);
+        $chunks = $sealedCodes->chunk(2000);
+
+        foreach ($chunks as $chunk) {
+            $ids = \App\Models\Sealed::whereIn('code', $chunk->toArray())->pluck('id');
+            $sealedIds = $sealedIds->merge($ids);
+        }
+
+        if ($sealedIds->isEmpty()) {
+            return collect([]);
+        }
+
+        // Get chargements that have items with these sealed IDs
+        // Use relationship traversal to avoid parameter limit
+        $chargements = Chargement::whereHas('chargementItems.sealed', function ($query) use ($sealedCodes) {
+            $query->whereIn('code', $sealedCodes->toArray());
+        })
+        ->with(['chargementItems' => function ($query) use ($sealedCodes) {
+            $query->whereHas('sealed', function ($q) use ($sealedCodes) {
+                $q->whereIn('code', $sealedCodes->toArray());
+            });
+        }])
+        ->orderBy('created_at', 'desc')
+        ->get();
 
         return $chargements->map(function ($chargement) {
             $totalWeight = $chargement->chargementItems->sum('weight');
