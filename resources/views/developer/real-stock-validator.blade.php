@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Real Stock Validator | SETBC</title>
+    <title>Validateur de Stock Réel | SETBC</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <!-- Bootstrap 5.3 CSS -->
@@ -236,11 +236,11 @@
         <div class="container-fluid">
             <a class="navbar-brand" href="{{ route('developer.dashboard') }}">
                 <i class="fas fa-code me-2"></i>
-                SETBC Developer Tools
+                Outils Développeur SETBC
             </a>
             <div class="ms-auto">
                 <a class="btn btn-sm btn-outline-light" href="{{ route('developer.dashboard') }}">
-                    <i class="fas fa-arrow-left me-1"></i> Back to Dashboard
+                    <i class="fas fa-arrow-left me-1"></i> Retour au Tableau de Bord
                 </a>
             </div>
         </div>
@@ -251,9 +251,9 @@
         <div class="page-header text-center">
             <h1>
                 <i class="fas fa-box-open me-3"></i>
-                Real Stock Validator
+                Validateur de Stock Réel
             </h1>
-            <p>Verify real stock calculations and investigate discrepancies between purchases and chargements</p>
+            <p>Vérifier les calculs de stock réel et enquêter sur les écarts entre les achats et les chargements</p>
         </div>
 
         <!-- Filter Form -->
@@ -262,29 +262,29 @@
                 <div class="main-card">
                     <h4 class="mb-4">
                         <i class="fas fa-filter me-2"></i>
-                        Search Agribusiness
+                        Rechercher une Coopérative
                     </h4>
 
                     <form id="validateForm">
                         @csrf
                         <div class="row mb-3">
                             <div class="col-md-12">
-                                <label for="agribusinessReference" class="form-label fw-bold">Agribusiness Reference:</label>
+                                <label for="agribusinessReference" class="form-label fw-bold">Référence de la Coopérative :</label>
                                 <input type="text" class="form-control form-control-lg" id="agribusinessReference"
-                                       name="agribusiness_reference" placeholder="Enter agribusiness reference (e.g., COOP-001)" required>
+                                       name="agribusiness_reference" placeholder="Saisir la référence de la coopérative (ex: COOP-001)" required>
                             </div>
                         </div>
                         <div class="row">
                             <div class="col-12 text-center">
                                 <button type="submit" class="btn btn-validate btn-lg px-5" id="validateBtn">
-                                    <i class="fas fa-search me-2"></i> Validate Stock
+                                    <i class="fas fa-search me-2"></i> Valider le Stock
                                 </button>
                             </div>
                         </div>
                         <div class="mt-3">
                             <small class="text-muted">
                                 <i class="fas fa-info-circle me-1"></i>
-                                Enter the cooperative/agribusiness reference to validate their real stock value
+                                Saisir la référence de la coopérative pour valider la valeur de son stock réel
                             </small>
                         </div>
                     </form>
@@ -300,7 +300,7 @@
                     <div class="main-card">
                         <h4 class="mb-3">
                             <i class="fas fa-building me-2"></i>
-                            Agribusiness Information
+                            Informations sur la Coopérative
                         </h4>
                         <div id="agribusinessInfo"></div>
                     </div>
@@ -312,25 +312,25 @@
                 <div class="col-md-3">
                     <div class="stats-card text-center">
                         <div class="stats-number neutral" id="totalPurchases">0</div>
-                        <div class="stats-label">Total Purchase Items Weight (kg)</div>
+                        <div class="stats-label">Poids Total des Achats (kg)</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="stats-card text-center">
                         <div class="stats-number neutral" id="totalCharged">0</div>
-                        <div class="stats-label">Total Charged Items Weight (kg)</div>
+                        <div class="stats-label">Poids Total Chargé (kg)</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="stats-card text-center">
                         <div class="stats-number" id="calculatedStock">0</div>
-                        <div class="stats-label">Calculated Real Stock (kg)</div>
+                        <div class="stats-label">Stock Réel Calculé (kg)</div>
                     </div>
                 </div>
                 <div class="col-md-3">
                     <div class="stats-card text-center">
                         <div class="stats-number" id="dashboardStock">0</div>
-                        <div class="stats-label">Dashboard Real Stock (kg)</div>
+                        <div class="stats-label">Stock Réel Tableau de Bord (kg)</div>
                     </div>
                 </div>
             </div>
@@ -344,7 +344,7 @@
                     <div class="main-card">
                         <h4 class="mb-3">
                             <i class="fas fa-shopping-cart me-2 text-primary"></i>
-                            Purchase Items Breakdown
+                            Détail des Achats
                         </h4>
                         <div id="purchaseBreakdown"></div>
                     </div>
@@ -354,7 +354,7 @@
                     <div class="main-card">
                         <h4 class="mb-3">
                             <i class="fas fa-truck me-2 text-success"></i>
-                            Chargement Items Breakdown
+                            Détail des Chargements
                         </h4>
                         <div id="chargementBreakdown"></div>
                     </div>
@@ -367,7 +367,7 @@
                     <div class="main-card">
                         <h4 class="mb-3">
                             <i class="fas fa-copy me-2 text-warning"></i>
-                            Duplicate Purchases
+                            Achats en Double
                         </h4>
                         <div id="duplicatePurchases"></div>
                     </div>
@@ -380,7 +380,7 @@
                     <div class="main-card">
                         <h4 class="mb-3">
                             <i class="fas fa-barcode me-2 text-warning"></i>
-                            Duplicate Purchase Items
+                            Articles d'Achat en Double
                         </h4>
                         <div id="duplicatePurchaseItems"></div>
                     </div>
@@ -393,7 +393,7 @@
                     <div class="main-card">
                         <h4 class="mb-3">
                             <i class="fas fa-search-plus me-2"></i>
-                            Investigation Details
+                            Détails de l'Enquête
                         </h4>
                         <div id="investigationDetails"></div>
                     </div>
@@ -404,7 +404,7 @@
             <div class="row mt-3">
                 <div class="col-12 text-center">
                     <button class="btn btn-success btn-lg" id="exportBtn" onclick="exportToExcel()" style="display: none;">
-                        <i class="fas fa-file-excel me-2"></i> Export Detailed Report
+                        <i class="fas fa-file-excel me-2"></i> Exporter le Rapport Détaillé
                     </button>
                 </div>
             </div>
@@ -416,9 +416,9 @@
                 <div class="col-lg-6">
                     <div class="main-card text-center">
                         <div class="spinner-border text-primary mb-3" role="status">
-                            <span class="visually-hidden">Loading...</span>
+                            <span class="visually-hidden">Chargement...</span>
                         </div>
-                        <p>Validating stock data...</p>
+                        <p>Validation des données de stock en cours...</p>
                     </div>
                 </div>
             </div>
@@ -437,7 +437,7 @@
             const agribusinessReference = document.getElementById('agribusinessReference').value.trim();
 
             if (!agribusinessReference) {
-                alert('Please enter an agribusiness reference');
+                alert('Veuillez saisir une référence de coopérative');
                 return;
             }
 
@@ -448,7 +448,7 @@
 
             // Change button text to show loading
             const originalText = document.getElementById('validateBtn').innerHTML;
-            document.getElementById('validateBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Validating...';
+            document.getElementById('validateBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Validation en cours...';
 
             // Get CSRF token
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
@@ -473,14 +473,14 @@
                 if (data.success) {
                     displayResults(data);
                 } else {
-                    alert('Error: ' + (data.message || 'Unknown error'));
+                    alert('Erreur : ' + (data.message || 'Erreur inconnue'));
                 }
             })
             .catch(error => {
                 document.getElementById('loadingIndicator').style.display = 'none';
                 document.getElementById('validateBtn').disabled = false;
                 document.getElementById('validateBtn').innerHTML = originalText;
-                alert('Error: ' + error.message);
+                alert('Erreur : ' + error.message);
             });
         });
 
@@ -493,9 +493,9 @@
             agribusinessInfo.innerHTML = `
                 <table class="table table-borderless mb-0">
                     <tr>
-                        <td><strong>Name:</strong></td>
+                        <td><strong>Nom :</strong></td>
                         <td>${data.agribusiness.name}</td>
-                        <td><strong>Reference:</strong></td>
+                        <td><strong>Référence :</strong></td>
                         <td>${data.agribusiness.reference}</td>
                     </tr>
                 </table>
@@ -529,15 +529,15 @@
                     <div class="discrepancy-card error">
                         <h5>
                             <i class="fas fa-exclamation-triangle me-2"></i>
-                            Discrepancy Detected!
+                            Écart Détecté !
                         </h5>
                         <p class="mb-2">
-                            <strong>Difference:</strong> <span class="badge bg-danger">${formatNumber(Math.abs(discrepancy))} kg</span>
+                            <strong>Différence :</strong> <span class="badge bg-danger">${formatNumber(Math.abs(discrepancy))} kg</span>
                         </p>
                         <p class="mb-0">
-                            The calculated real stock (${formatNumber(data.calculated_real_stock)} kg)
-                            ${discrepancy > 0 ? 'is greater than' : 'is less than'}
-                            the dashboard value (${formatNumber(data.dashboard_real_stock)} kg).
+                            Le stock réel calculé (${formatNumber(data.calculated_real_stock)} kg)
+                            ${discrepancy > 0 ? 'est supérieur à' : 'est inférieur à'}
+                            la valeur du tableau de bord (${formatNumber(data.dashboard_real_stock)} kg).
                         </p>
                     </div>
                 `;
@@ -546,10 +546,10 @@
                     <div class="discrepancy-card success">
                         <h5>
                             <i class="fas fa-check-circle me-2"></i>
-                            Stock Values Match!
+                            Les Valeurs de Stock Correspondent !
                         </h5>
                         <p class="mb-0">
-                            The calculated real stock matches the dashboard value. No discrepancy detected.
+                            Le stock réel calculé correspond à la valeur du tableau de bord. Aucun écart détecté.
                         </p>
                     </div>
                 `;
@@ -585,12 +585,12 @@
             const container = document.getElementById('purchaseBreakdown');
 
             if (!breakdown || breakdown.length === 0) {
-                container.innerHTML = '<p class="text-muted">No purchase items found</p>';
+                container.innerHTML = '<p class="text-muted">Aucun achat trouvé</p>';
                 return;
             }
 
             let html = '<div class="breakdown-section">';
-            html += `<div class="mb-3"><strong>Total Purchases:</strong> ${breakdown.length}</div>`;
+            html += `<div class="mb-3"><strong>Total des Achats :</strong> ${breakdown.length}</div>`;
             html += '<div class="scrollable-list">';
 
             breakdown.forEach((purchase, index) => {
@@ -600,9 +600,9 @@
                             <div>
                                 <strong>${purchase.reference}</strong>
                                 <br>
-                                <small class="text-muted">Date: ${purchase.date}</small>
+                                <small class="text-muted">Date : ${purchase.date}</small>
                                 <br>
-                                <small class="text-muted">Items: ${purchase.items_count}</small>
+                                <small class="text-muted">Articles : ${purchase.items_count}</small>
                             </div>
                             <div class="text-end">
                                 <div class="metric-value neutral">${formatNumber(purchase.total_weight)} kg</div>
@@ -620,12 +620,12 @@
             const container = document.getElementById('chargementBreakdown');
 
             if (!breakdown || breakdown.length === 0) {
-                container.innerHTML = '<p class="text-muted">No chargement items found</p>';
+                container.innerHTML = '<p class="text-muted">Aucun chargement trouvé</p>';
                 return;
             }
 
             let html = '<div class="breakdown-section">';
-            html += `<div class="mb-3"><strong>Total Chargements:</strong> ${breakdown.length}</div>`;
+            html += `<div class="mb-3"><strong>Total des Chargements :</strong> ${breakdown.length}</div>`;
             html += '<div class="scrollable-list">';
 
             breakdown.forEach((chargement, index) => {
@@ -635,9 +635,9 @@
                             <div>
                                 <strong>${chargement.reference}</strong>
                                 <br>
-                                <small class="text-muted">Date: ${chargement.date}</small>
+                                <small class="text-muted">Date : ${chargement.date}</small>
                                 <br>
-                                <small class="text-muted">Items: ${chargement.items_count}</small>
+                                <small class="text-muted">Articles : ${chargement.items_count}</small>
                             </div>
                             <div class="text-end">
                                 <div class="metric-value neutral">${formatNumber(chargement.total_weight)} kg</div>
@@ -663,19 +663,19 @@
             section.style.display = 'block';
 
             let html = '<div class="duplicate-section">';
-            html += '<h5 class="mb-3">Summary</h5>';
+            html += '<h5 class="mb-3">Résumé</h5>';
             html += '<div class="row mb-3">';
             html += `
                 <div class="col-md-4">
-                    <strong>Duplicate Groups:</strong>
+                    <strong>Groupes de Doublons :</strong>
                     <span class="duplicate-badge ms-2">${duplicateData.summary.groups_count}</span>
                 </div>
                 <div class="col-md-4">
-                    <strong>Total Duplicates:</strong>
+                    <strong>Total des Doublons :</strong>
                     <span class="duplicate-badge ms-2">${duplicateData.summary.duplicate_count}</span>
                 </div>
                 <div class="col-md-4">
-                    <strong>Total Weight:</strong>
+                    <strong>Poids Total :</strong>
                     <span class="duplicate-badge ms-2">${formatNumber(duplicateData.summary.total_weight)} kg</span>
                 </div>
             `;
@@ -699,8 +699,8 @@
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h6 class="mb-0">
                                     <i class="fas fa-chevron-down collapse-btn me-2" data-bs-toggle="collapse" data-bs-target="#${collapseId}"></i>
-                                    Duplicate Group #${groupIndex + 1}
-                                    <span class="badge bg-warning text-dark ms-2">${group.count} purchases</span>
+                                    Groupe de Doublons #${groupIndex + 1}
+                                    <span class="badge bg-warning text-dark ms-2">${group.count} achats</span>
                                 </h6>
                                 <span class="text-muted">${formatNumber(groupTotalWeight)} kg</span>
                             </div>
@@ -712,29 +712,29 @@
                             <div class="duplicate-item">
                                 <div class="row">
                                     <div class="col-md-6">
-                                        <strong>Purchase #${purchaseIndex + 1}:</strong> ${purchase.reference}
+                                        <strong>Achat #${purchaseIndex + 1} :</strong> ${purchase.reference}
                                         <br>
-                                        <small class="text-muted">Date: ${purchase.created_at}</small>
+                                        <small class="text-muted">Date : ${purchase.created_at}</small>
                                         <br>
-                                        <small class="text-muted">User: ${purchase.user.name} (${purchase.user.username})</small>
+                                        <small class="text-muted">Utilisateur : ${purchase.user.name} (${purchase.user.username})</small>
                                     </div>
                                     <div class="col-md-6">
-                                        <small><strong>Farmer:</strong> ${purchase.farmer.name} (${purchase.farmer.identifier})</small>
+                                        <small><strong>Producteur :</strong> ${purchase.farmer.name} (${purchase.farmer.identifier})</small>
                                         <br>
-                                        <small><strong>Amount Push:</strong> ${purchase.amount_push} FCFA</small>
+                                        <small><strong>Montant Push :</strong> ${purchase.amount_push} FCFA</small>
                                         <br>
-                                        <small><strong>Cash Amount:</strong> ${purchase.cash_amount} FCFA</small>
+                                        <small><strong>Montant Espèces :</strong> ${purchase.cash_amount} FCFA</small>
                                     </div>
                                 </div>
                                 <div class="mt-2">
-                                    <strong>Items (${purchase.items.length}):</strong>
+                                    <strong>Articles (${purchase.items.length}) :</strong>
                                     <div class="ms-3">
                         `;
 
                         purchase.items.forEach(item => {
                             html += `
                                 <small class="d-block">
-                                    Code: ${item.code} | Weight: ${item.weight} kg | Price: ${item.price} FCFA/kg | Amount: ${item.amount} FCFA
+                                    Code : ${item.code} | Poids : ${item.weight} kg | Prix : ${item.price} FCFA/kg | Montant : ${item.amount} FCFA
                                 </small>
                             `;
                         });
@@ -777,19 +777,19 @@
             section.style.display = 'block';
 
             let html = '<div class="duplicate-section">';
-            html += '<h5 class="mb-3">Summary</h5>';
+            html += '<h5 class="mb-3">Résumé</h5>';
             html += '<div class="row mb-3">';
             html += `
                 <div class="col-md-4">
-                    <strong>Duplicate Codes:</strong>
+                    <strong>Codes en Double :</strong>
                     <span class="duplicate-badge ms-2">${duplicateData.summary.codes_count}</span>
                 </div>
                 <div class="col-md-4">
-                    <strong>Total Items:</strong>
+                    <strong>Total des Articles :</strong>
                     <span class="duplicate-badge ms-2">${duplicateData.summary.duplicate_count}</span>
                 </div>
                 <div class="col-md-4">
-                    <strong>Total Weight:</strong>
+                    <strong>Poids Total :</strong>
                     <span class="duplicate-badge ms-2">${formatNumber(duplicateData.summary.total_weight)} kg</span>
                 </div>
             `;
@@ -808,10 +808,10 @@
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h6 class="mb-0">
                                     <i class="fas fa-chevron-down collapse-btn me-2" data-bs-toggle="collapse" data-bs-target="#${collapseId}"></i>
-                                    Code: <code>${group.code}</code>
+                                    Code : <code>${group.code}</code>
                                     <span class="badge bg-warning text-dark ms-2">${group.count} occurrences</span>
-                                    ${group.in_chargement ? '<span class="badge bg-info ms-2">In Chargement</span>' : ''}
-                                    ${group.has_same_purchase ? '<span class="badge bg-danger ms-2">Same Purchase</span>' : ''}
+                                    ${group.in_chargement ? '<span class="badge bg-info ms-2">Dans Chargement</span>' : ''}
+                                    ${group.has_same_purchase ? '<span class="badge bg-danger ms-2">Même Achat</span>' : ''}
                                 </h6>
                                 <span class="text-muted">${formatNumber(groupTotalWeight)} kg</span>
                             </div>
@@ -823,18 +823,18 @@
                             <div class="duplicate-item">
                                 <div class="row">
                                     <div class="col-md-6">
-                                        <strong>Item #${itemIndex + 1}</strong>
+                                        <strong>Article #${itemIndex + 1}</strong>
                                         <br>
-                                        <small class="text-muted">Purchase: ${item.purchase_reference}</small>
+                                        <small class="text-muted">Achat : ${item.purchase_reference}</small>
                                         <br>
-                                        <small class="text-muted">Date: ${item.created_at}</small>
+                                        <small class="text-muted">Date : ${item.created_at}</small>
                                     </div>
                                     <div class="col-md-6">
-                                        <small><strong>Weight:</strong> ${item.weight} kg</small>
+                                        <small><strong>Poids :</strong> ${item.weight} kg</small>
                                         <br>
-                                        <small><strong>Price:</strong> ${item.price} FCFA/kg</small>
+                                        <small><strong>Prix :</strong> ${item.price} FCFA/kg</small>
                                         <br>
-                                        <small><strong>Amount:</strong> ${item.amount} FCFA</small>
+                                        <small><strong>Montant :</strong> ${item.amount} FCFA</small>
                                     </div>
                                 </div>
                         `;
@@ -842,7 +842,7 @@
                         if (item.cooperative) {
                             html += `
                                 <div class="mt-2">
-                                    <small><strong>Cooperative:</strong> ${item.cooperative.name} (${item.cooperative.reference})</small>
+                                    <small><strong>Coopérative :</strong> ${item.cooperative.name} (${item.cooperative.reference})</small>
                                 </div>
                             `;
                         }
@@ -850,7 +850,7 @@
                         if (item.farmer) {
                             html += `
                                 <div class="mt-1">
-                                    <small><strong>Farmer:</strong> ${item.farmer.name} (${item.farmer.identifier})</small>
+                                    <small><strong>Producteur :</strong> ${item.farmer.name} (${item.farmer.identifier})</small>
                                 </div>
                             `;
                         }
@@ -858,7 +858,7 @@
                         if (item.user) {
                             html += `
                                 <div class="mt-1">
-                                    <small><strong>User:</strong> ${item.user.name} (${item.user.username})</small>
+                                    <small><strong>Utilisateur :</strong> ${item.user.name} (${item.user.username})</small>
                                 </div>
                             `;
                         }
@@ -893,62 +893,62 @@
             html += `
                 <table class="comparison-table">
                     <tr>
-                        <td><strong>Formula:</strong></td>
-                        <td colspan="2">Real Stock = Total Purchase Items Weight - Total Charged Items Weight</td>
+                        <td><strong>Formule :</strong></td>
+                        <td colspan="2">Stock Réel = Poids Total des Achats - Poids Total Chargé</td>
                     </tr>
                     <tr>
-                        <td><strong>Calculation:</strong></td>
+                        <td><strong>Calcul :</strong></td>
                         <td colspan="2">${formatNumber(data.total_purchase_weight)} kg - ${formatNumber(data.total_charged_weight)} kg = ${formatNumber(data.calculated_real_stock)} kg</td>
                     </tr>
                     <tr>
-                        <td><strong>Dashboard Shows:</strong></td>
+                        <td><strong>Tableau de Bord Affiche :</strong></td>
                         <td colspan="2">${formatNumber(data.dashboard_real_stock)} kg</td>
                     </tr>
                 </table>
 
                 <hr class="my-4">
 
-                <h6 class="mb-3"><i class="fas fa-lightbulb me-2"></i>Possible Causes for Discrepancy:</h6>
+                <h6 class="mb-3"><i class="fas fa-lightbulb me-2"></i>Causes Possibles de l'Écart :</h6>
                 <ul class="mb-0">
-                    <li>Purchase items may have been deleted or modified after chargement</li>
-                    <li>Chargement items may reference deleted purchase items</li>
-                    <li>Data synchronization issues between purchases and chargements</li>
-                    <li>Cached values on the dashboard not reflecting recent changes</li>
-                    <li>Items with null or invalid weight values</li>
-                    <li>Duplicate purchase item codes affecting calculations</li>
+                    <li>Des articles d'achat peuvent avoir été supprimés ou modifiés après le chargement</li>
+                    <li>Des articles de chargement peuvent référencer des achats supprimés</li>
+                    <li>Problèmes de synchronisation des données entre les achats et les chargements</li>
+                    <li>Valeurs en cache sur le tableau de bord ne reflétant pas les changements récents</li>
+                    <li>Articles avec des valeurs de poids nulles ou invalides</li>
+                    <li>Codes d'articles d'achat en double affectant les calculs</li>
                 </ul>
 
                 <hr class="my-4">
 
-                <h6 class="mb-3"><i class="fas fa-tools me-2"></i>Investigation Checklist:</h6>
+                <h6 class="mb-3"><i class="fas fa-tools me-2"></i>Liste de Vérification :</h6>
                 <div class="form-check mb-2">
                     <input class="form-check-input" type="checkbox" id="check1">
                     <label class="form-check-label" for="check1">
-                        Verify all purchase items have valid weights (not null)
+                        Vérifier que tous les articles d'achat ont des poids valides (non nuls)
                     </label>
                 </div>
                 <div class="form-check mb-2">
                     <input class="form-check-input" type="checkbox" id="check2">
                     <label class="form-check-label" for="check2">
-                        Check for orphaned chargement items (referencing deleted purchases)
+                        Vérifier les articles de chargement orphelins (référençant des achats supprimés)
                     </label>
                 </div>
                 <div class="form-check mb-2">
                     <input class="form-check-input" type="checkbox" id="check3">
                     <label class="form-check-label" for="check3">
-                        Look for duplicate purchase item codes using duplicate checker tool
+                        Rechercher les codes d'articles d'achat en double avec l'outil de vérification
                     </label>
                 </div>
                 <div class="form-check mb-2">
                     <input class="form-check-input" type="checkbox" id="check4">
                     <label class="form-check-label" for="check4">
-                        Clear dashboard cache and recalculate real stock
+                        Vider le cache du tableau de bord et recalculer le stock réel
                     </label>
                 </div>
                 <div class="form-check">
                     <input class="form-check-input" type="checkbox" id="check5">
                     <label class="form-check-label" for="check5">
-                        Review recent purchase/chargement modifications in audit logs
+                        Examiner les modifications récentes d'achat/chargement dans les journaux d'audit
                     </label>
                 </div>
             `;
@@ -963,46 +963,46 @@
 
         function exportToExcel() {
             if (!currentResultsData) {
-                alert('No data to export');
+                alert('Aucune donnée à exporter');
                 return;
             }
 
             // Prepare CSV data
-            let csv = 'Real Stock Validation Report\n\n';
+            let csv = 'Rapport de Validation du Stock Réel\n\n';
 
-            csv += 'Agribusiness Information\n';
-            csv += `Name,${currentResultsData.agribusiness.name}\n`;
-            csv += `Reference,${currentResultsData.agribusiness.reference}\n\n`;
+            csv += 'Informations sur la Coopérative\n';
+            csv += `Nom,${currentResultsData.agribusiness.name}\n`;
+            csv += `Référence,${currentResultsData.agribusiness.reference}\n\n`;
 
-            csv += 'Stock Summary\n';
-            csv += `Total Purchase Items Weight (kg),${currentResultsData.total_purchase_weight}\n`;
-            csv += `Total Charged Items Weight (kg),${currentResultsData.total_charged_weight}\n`;
-            csv += `Calculated Real Stock (kg),${currentResultsData.calculated_real_stock}\n`;
-            csv += `Dashboard Real Stock (kg),${currentResultsData.dashboard_real_stock}\n`;
-            csv += `Discrepancy (kg),${currentResultsData.calculated_real_stock - currentResultsData.dashboard_real_stock}\n\n`;
+            csv += 'Résumé du Stock\n';
+            csv += `Poids Total des Achats (kg),${currentResultsData.total_purchase_weight}\n`;
+            csv += `Poids Total Chargé (kg),${currentResultsData.total_charged_weight}\n`;
+            csv += `Stock Réel Calculé (kg),${currentResultsData.calculated_real_stock}\n`;
+            csv += `Stock Réel Tableau de Bord (kg),${currentResultsData.dashboard_real_stock}\n`;
+            csv += `Écart (kg),${currentResultsData.calculated_real_stock - currentResultsData.dashboard_real_stock}\n\n`;
 
-            csv += 'Purchase Items Breakdown\n';
-            csv += 'Reference,Date,Items Count,Total Weight (kg)\n';
+            csv += 'Détail des Achats\n';
+            csv += 'Référence,Date,Nombre d\'Articles,Poids Total (kg)\n';
             currentResultsData.purchase_breakdown.forEach(purchase => {
                 csv += `"${purchase.reference}","${purchase.date}",${purchase.items_count},${purchase.total_weight}\n`;
             });
 
-            csv += '\nChargement Items Breakdown\n';
-            csv += 'Reference,Date,Items Count,Total Weight (kg)\n';
+            csv += '\nDétail des Chargements\n';
+            csv += 'Référence,Date,Nombre d\'Articles,Poids Total (kg)\n';
             currentResultsData.chargement_breakdown.forEach(chargement => {
                 csv += `"${chargement.reference}","${chargement.date}",${chargement.items_count},${chargement.total_weight}\n`;
             });
 
             // Add duplicate purchases if available
             if (currentResultsData.duplicate_purchases && currentResultsData.duplicate_purchases.summary) {
-                csv += '\nDuplicate Purchases Summary\n';
-                csv += `Total Duplicate Groups,${currentResultsData.duplicate_purchases.summary.groups_count}\n`;
-                csv += `Total Duplicate Purchases,${currentResultsData.duplicate_purchases.summary.duplicate_count}\n`;
-                csv += `Total Weight (kg),${currentResultsData.duplicate_purchases.summary.total_weight}\n\n`;
+                csv += '\nRésumé des Achats en Double\n';
+                csv += `Total Groupes de Doublons,${currentResultsData.duplicate_purchases.summary.groups_count}\n`;
+                csv += `Total Achats en Double,${currentResultsData.duplicate_purchases.summary.duplicate_count}\n`;
+                csv += `Poids Total (kg),${currentResultsData.duplicate_purchases.summary.total_weight}\n\n`;
 
                 if (currentResultsData.duplicate_purchases.groups && currentResultsData.duplicate_purchases.groups.length > 0) {
-                    csv += 'Duplicate Purchases Details\n';
-                    csv += 'Group,Purchase Reference,Date,User,Farmer,Amount Push,Cash Amount\n';
+                    csv += 'Détails des Achats en Double\n';
+                    csv += 'Groupe,Référence Achat,Date,Utilisateur,Producteur,Montant Push,Montant Espèces\n';
                     currentResultsData.duplicate_purchases.groups.forEach((group, groupIndex) => {
                         group.purchases.forEach(purchase => {
                             csv += `${groupIndex + 1},"${purchase.reference}","${purchase.created_at}","${purchase.user.name} (${purchase.user.username})","${purchase.farmer.name} (${purchase.farmer.identifier})","${purchase.amount_push}","${purchase.cash_amount}"\n`;
@@ -1013,17 +1013,17 @@
 
             // Add duplicate purchase items if available
             if (currentResultsData.duplicate_purchase_items && currentResultsData.duplicate_purchase_items.summary) {
-                csv += '\nDuplicate Purchase Items Summary\n';
-                csv += `Total Duplicate Codes,${currentResultsData.duplicate_purchase_items.summary.codes_count}\n`;
-                csv += `Total Duplicate Items,${currentResultsData.duplicate_purchase_items.summary.duplicate_count}\n`;
-                csv += `Total Weight (kg),${currentResultsData.duplicate_purchase_items.summary.total_weight}\n\n`;
+                csv += '\nRésumé des Articles d\'Achat en Double\n';
+                csv += `Total Codes en Double,${currentResultsData.duplicate_purchase_items.summary.codes_count}\n`;
+                csv += `Total Articles en Double,${currentResultsData.duplicate_purchase_items.summary.duplicate_count}\n`;
+                csv += `Poids Total (kg),${currentResultsData.duplicate_purchase_items.summary.total_weight}\n\n`;
 
                 if (currentResultsData.duplicate_purchase_items.groups && currentResultsData.duplicate_purchase_items.groups.length > 0) {
-                    csv += 'Duplicate Purchase Items Details\n';
-                    csv += 'Code,Occurrences,In Chargement,Same Purchase,Purchase Reference,Date,Weight,Price,Amount,Cooperative,Farmer,User\n';
+                    csv += 'Détails des Articles d\'Achat en Double\n';
+                    csv += 'Code,Occurrences,Dans Chargement,Même Achat,Référence Achat,Date,Poids,Prix,Montant,Coopérative,Producteur,Utilisateur\n';
                     currentResultsData.duplicate_purchase_items.groups.forEach(group => {
                         group.items.forEach(item => {
-                            csv += `"${group.code}",${group.count},${group.in_chargement ? 'Yes' : 'No'},${group.has_same_purchase ? 'Yes' : 'No'},"${item.purchase_reference}","${item.created_at}",${item.weight},${item.price},"${item.amount}","${item.cooperative ? item.cooperative.name + ' (' + item.cooperative.reference + ')' : 'N/A'}","${item.farmer ? item.farmer.name + ' (' + item.farmer.identifier + ')' : 'N/A'}","${item.user ? item.user.name + ' (' + item.user.username + ')' : 'N/A'}"\n`;
+                            csv += `"${group.code}",${group.count},${group.in_chargement ? 'Oui' : 'Non'},${group.has_same_purchase ? 'Oui' : 'Non'},"${item.purchase_reference}","${item.created_at}",${item.weight},${item.price},"${item.amount}","${item.cooperative ? item.cooperative.name + ' (' + item.cooperative.reference + ')' : 'N/A'}","${item.farmer ? item.farmer.name + ' (' + item.farmer.identifier + ')' : 'N/A'}","${item.user ? item.user.name + ' (' + item.user.username + ')' : 'N/A'}"\n`;
                         });
                     });
                 }
