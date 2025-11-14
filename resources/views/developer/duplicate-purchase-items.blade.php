@@ -249,13 +249,13 @@
         <div id="resultsSection" style="display: none;">
             <!-- Statistics Cards -->
             <div class="row mb-4">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <div class="stats-card text-center">
                         <div class="stats-number" id="totalDuplicateCodes">0</div>
                         <div class="stats-label">Duplicate Codes</div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <div class="stats-card text-center">
                         <div class="stats-number" id="totalItems">0</div>
                         <div class="stats-label">Total Items</div>
@@ -267,10 +267,16 @@
                         <div class="stats-label">In Chargement</div>
                     </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <div class="stats-card text-center">
                         <div class="stats-number text-danger" id="notInChargement">0</div>
                         <div class="stats-label">Not In Chargement</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="stats-card text-center">
+                        <div class="stats-number text-warning" id="totalWeight">0</div>
+                        <div class="stats-label">Total Weight (Tonnes)</div>
                     </div>
                 </div>
             </div>
@@ -390,6 +396,16 @@
 
             document.getElementById('inChargement').textContent = inChargementCount;
             document.getElementById('notInChargement').textContent = notInChargementCount;
+
+            // Calculate total weight in tonnes
+            let totalWeightKg = 0;
+            data.duplicates.forEach(group => {
+                group.items.forEach(item => {
+                    totalWeightKg += parseFloat(item.weight) || 0;
+                });
+            });
+            const totalWeightTonnes = (totalWeightKg / 1000).toFixed(2);
+            document.getElementById('totalWeight').textContent = totalWeightTonnes;
 
             const resultsContent = document.getElementById('resultsContent');
 
