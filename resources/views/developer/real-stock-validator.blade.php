@@ -1146,8 +1146,6 @@
                                             <small><strong>Poids :</strong> ${formatNumber(item.weight)} kg</small>
                                         </div>
                                         <div class="col-md-6">
-                                            <small><strong>Prix :</strong> ${item.price} FCFA/kg</small>
-                                            <br>
                                             <small><strong>Montant :</strong> ${item.amount} FCFA</small>
                                         </div>
                                     </div>
@@ -1284,9 +1282,9 @@
 
                 if (currentResultsData.uncharged_purchase_items.items && currentResultsData.uncharged_purchase_items.items.length > 0) {
                     csv += 'Détails des Articles d\'Achat Non Chargés\n';
-                    csv += 'Code,Référence Achat,Date,Poids,Prix,Montant,Producteur,Délégué\n';
+                    csv += 'Code,Référence Achat,Date,Poids,Montant,Producteur,Délégué\n';
                     currentResultsData.uncharged_purchase_items.items.forEach(item => {
-                        csv += `"${item.code}","${item.purchase_reference}","${item.created_at}",${item.weight},${item.price},"${item.amount}","${item.farmer ? item.farmer.name + ' (' + item.farmer.identifier + ')' : 'N/A'}","${item.user ? item.user.name + ' (' + item.user.username + ')' : 'N/A'}"\n`;
+                        csv += `"${item.code}","${item.purchase_reference}","${item.created_at}",${item.weight},"${item.amount}","${item.farmer ? item.farmer.name + ' (' + item.farmer.identifier + ')' : 'N/A'}","${item.user ? item.user.name + ' (' + item.user.username + ')' : 'N/A'}"\n`;
                     });
                 }
             }
