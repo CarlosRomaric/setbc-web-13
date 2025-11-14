@@ -5,7 +5,11 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Purchase;
 use App\Models\Agribusiness;
+use App\Models\PurchaseItem;
+use App\Models\Farmer;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 class DuplicatePurchaseController extends Controller
 {
@@ -62,12 +66,57 @@ class DuplicatePurchaseController extends Controller
 
         $agribusinessId = $agribusiness->id;
 
-        // Get all purchases for this agribusiness
-        $purchases = Purchase::whereHas('user', function($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })
-        ->with(['purchaseItems', 'farmer', 'user'])
-        ->get();
+        // Get all purchases for this agribusiness using JOIN to avoid parameter limit
+        $purchases = Purchase::query()
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->select('purchases.*')
+            ->get();
+
+        // Load relationships in chunks to avoid the 2100 parameter limit
+        // This approach prevents the "2100 parameter" error by:
+        // 1. Loading each relationship type separately in chunks of 2000
+        // 2. Manually attaching relationships instead of using eager loading
+        $chunkSize = 2000; // SQL Server limit is 2100, use 2000 to be safe
+        $purchaseIds = $purchases->pluck('id')->toArray();
+
+        // Load purchase items in chunks
+        $purchaseItems = new Collection();
+        foreach (array_chunk($purchaseIds, $chunkSize) as $purchaseChunk) {
+            $purchaseItems = $purchaseItems->merge(
+                PurchaseItem::whereIn('purchase_id', $purchaseChunk)->get()
+            );
+        }
+
+        // Load farmers in chunks
+        $farmerIds = $purchases->pluck('farmer_id')->unique()->filter()->values()->toArray();
+        $farmers = new Collection();
+        foreach (array_chunk($farmerIds, $chunkSize) as $farmerChunk) {
+            $farmers = $farmers->merge(
+                Farmer::whereIn('id', $farmerChunk)->get()
+            );
+        }
+        $farmerMap = $farmers->keyBy('id');
+
+        // Load users in chunks
+        $userIds = $purchases->pluck('user_id')->unique()->filter()->values()->toArray();
+        $users = new Collection();
+        foreach (array_chunk($userIds, $chunkSize) as $userChunk) {
+            $users = $users->merge(
+                User::whereIn('id', $userChunk)->get()
+            );
+        }
+        $userMap = $users->keyBy('id');
+
+        // Group purchase items by purchase_id for easy attachment
+        $purchaseItemsGrouped = $purchaseItems->groupBy('purchase_id');
+
+        // Manually attach relationships to purchases
+        foreach ($purchases as $purchase) {
+            $purchase->setRelation('purchaseItems', $purchaseItemsGrouped->get($purchase->id, collect()));
+            $purchase->setRelation('farmer', $farmerMap->get($purchase->farmer_id));
+            $purchase->setRelation('user', $userMap->get($purchase->user_id));
+        }
 
         // Group purchases by potential duplicate criteria
         $duplicateGroups = [];
