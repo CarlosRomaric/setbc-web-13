@@ -61,9 +61,9 @@ class RealStockValidatorController extends Controller
             $duplicatePurchasesData = $this->detectDuplicatePurchases($agribusiness->id);
             $duplicatePurchaseItemsData = $this->detectDuplicatePurchaseItems($agribusiness->id);
 
-            // Get detailed breakdowns (limit to recent items for performance)
-            $purchaseBreakdown = $this->getPurchaseBreakdown($agribusiness->id, 100);
-            $chargementBreakdown = $this->getChargementBreakdown($agribusiness->id, 100);
+            // Get detailed breakdowns (no limit - show all)
+            $purchaseBreakdown = $this->getPurchaseBreakdown($agribusiness->id);
+            $chargementBreakdown = $this->getChargementBreakdown($agribusiness->id);
 
             return response()->json([
                 'success' => true,
@@ -480,7 +480,24 @@ class RealStockValidatorController extends Controller
         }
         $userMap = $users->keyBy('id');
 
-        // Attach relationships
+        // Load agribusinesses
+        $agribusinessIds = $users->pluck('agribusiness_id')->unique()->filter()->values()->toArray();
+        $agribusinesses = collect([]);
+        foreach (array_chunk($agribusinessIds, $chunkSize) as $agribusinessChunk) {
+            $agribusinesses = $agribusinesses->merge(
+                Agribusiness::whereIn('id', $agribusinessChunk)->get()
+            );
+        }
+        $agribusinessMap = $agribusinesses->keyBy('id');
+
+        // Attach relationships to users
+        foreach ($users as $user) {
+            if ($user->agribusiness_id) {
+                $user->setRelation('agribusiness', $agribusinessMap->get($user->agribusiness_id));
+            }
+        }
+
+        // Attach relationships to purchases
         foreach ($purchases as $purchase) {
             if ($purchase->farmer_id) {
                 $purchase->setRelation('farmer', $farmerMap->get($purchase->farmer_id));
@@ -494,6 +511,36 @@ class RealStockValidatorController extends Controller
             $item->setRelation('purchase', $purchaseMap->get($item->purchase_id));
         }
 
+        // Check if codes exist in chargement_items
+        $chargementCodesMap = [];
+        $sealedCodes = [];
+        foreach (array_chunk($duplicateCodes, $chunkSize) as $codeChunk) {
+            $sealedChunk = \App\Models\Sealed::whereIn('code', $codeChunk)
+                ->select('id', 'code')
+                ->get();
+
+            foreach ($sealedChunk as $sealed) {
+                $sealedCodes[$sealed->code] = $sealed->id;
+            }
+        }
+
+        if (!empty($sealedCodes)) {
+            $sealedIds = array_values($sealedCodes);
+            foreach (array_chunk($sealedIds, $chunkSize) as $idChunk) {
+                $chargementItems = ChargementItem::whereIn('sealed_id', $idChunk)
+                    ->select('sealed_id')
+                    ->distinct()
+                    ->get();
+
+                foreach ($chargementItems as $item) {
+                    $code = array_search($item->sealed_id, $sealedCodes);
+                    if ($code !== false) {
+                        $chargementCodesMap[$code] = true;
+                    }
+                }
+            }
+        }
+
         // Group by code
         $groupedDuplicates = [];
         foreach ($duplicateItems as $item) {
@@ -501,7 +548,9 @@ class RealStockValidatorController extends Controller
                 $groupedDuplicates[$item->code] = [
                     'code' => $item->code,
                     'count' => 0,
+                    'in_chargement' => isset($chargementCodesMap[$item->code]),
                     'items' => [],
+                    'has_same_purchase' => false,
                 ];
             }
 
@@ -514,6 +563,11 @@ class RealStockValidatorController extends Controller
                 'weight' => round($item->weight / 1000, 2),
                 'price' => $item->price,
                 'amount' => number_format($item->amount, 0, ',', ' '),
+                'cooperative' => $item->purchase && $item->purchase->user && $item->purchase->user->agribusiness ? [
+                    'id' => $item->purchase->user->agribusiness->id,
+                    'name' => $item->purchase->user->agribusiness->name,
+                    'reference' => $item->purchase->user->agribusiness->reference,
+                ] : null,
                 'farmer' => $item->purchase && $item->purchase->farmer ? [
                     'id' => $item->purchase->farmer->id,
                     'name' => $item->purchase->farmer->firstname . ' ' . $item->purchase->farmer->lastname,
@@ -526,6 +580,17 @@ class RealStockValidatorController extends Controller
                 ] : null,
             ];
         }
+
+        // Check for same-purchase duplicates
+        foreach ($groupedDuplicates as $code => &$group) {
+            $purchaseIds = array_map(function($item) {
+                return $item['purchase_id'];
+            }, $group['items']);
+
+            $uniquePurchaseIds = array_unique($purchaseIds);
+            $group['has_same_purchase'] = count($uniquePurchaseIds) < count($purchaseIds);
+        }
+        unset($group);
 
         // Convert to array and sort by count
         $groupedDuplicates = array_values($groupedDuplicates);
