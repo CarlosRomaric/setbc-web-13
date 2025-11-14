@@ -8,6 +8,9 @@ use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Chargement;
 use App\Models\ChargementItem;
+use App\Models\Farmer;
+use App\Models\User;
+use App\Models\Sealed;
 use Illuminate\Support\Facades\DB;
 
 class RealStockValidatorController extends Controller
