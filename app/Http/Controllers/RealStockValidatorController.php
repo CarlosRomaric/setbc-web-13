@@ -92,7 +92,7 @@ class RealStockValidatorController extends Controller
      */
     private function getTotalPurchaseWeight($agribusinessId)
     {
-        return PurchaseItem::whereHas('purchase', function ($query) use ($agribusinessId) {
+        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
         })->sum('weight') ?? 0;
     }
@@ -103,7 +103,7 @@ class RealStockValidatorController extends Controller
     private function getTotalChargedWeight($agribusinessId)
     {
         // Get all purchase item IDs for this agribusiness
-        $purchaseItemIds = PurchaseItem::whereHas('purchase', function ($query) use ($agribusinessId) {
+        $purchaseItemIds = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
         })->pluck('id');
 
@@ -117,7 +117,9 @@ class RealStockValidatorController extends Controller
      */
     private function getPurchaseBreakdown($agribusinessId)
     {
-        $purchases = Purchase::where('agribusiness_id', $agribusinessId)
+        $purchases = Purchase::whereHas('user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        })
             ->with('purchaseItems')
             ->orderBy('created_at', 'desc')
             ->get();
@@ -145,7 +147,9 @@ class RealStockValidatorController extends Controller
     private function getChargementBreakdown($agribusinessId)
     {
         // Get all purchase IDs for this agribusiness
-        $purchaseIds = Purchase::where('agribusiness_id', $agribusinessId)->pluck('id');
+        $purchaseIds = Purchase::whereHas('user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        })->pluck('id');
 
         // Get chargements that have items from these purchases
         $chargements = Chargement::whereHas('chargementItems.purchaseItem', function ($query) use ($purchaseIds) {
