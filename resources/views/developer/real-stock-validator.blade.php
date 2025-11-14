@@ -162,6 +162,72 @@
         .metric-value.neutral {
             color: #667eea;
         }
+
+        .scrollable-list {
+            max-height: 400px;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .scrollable-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scrollable-list::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .scrollable-list::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+
+        .scrollable-list::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+
+        .duplicate-badge {
+            background: #dc3545;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .duplicate-section {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 8px;
+        }
+
+        .duplicate-group {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #dee2e6;
+        }
+
+        .duplicate-item {
+            background: #f8f9fa;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-left: 3px solid #ffc107;
+        }
+
+        .collapse-btn {
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .collapse-btn.collapsed {
+            transform: rotate(-90deg);
+        }
     </style>
 </head>
 <body>
@@ -295,6 +361,32 @@
                 </div>
             </div>
 
+            <!-- Duplicate Purchases Section -->
+            <div class="row mt-4" id="duplicatePurchasesSection" style="display: none;">
+                <div class="col-12">
+                    <div class="main-card">
+                        <h4 class="mb-3">
+                            <i class="fas fa-copy me-2 text-warning"></i>
+                            Duplicate Purchases
+                        </h4>
+                        <div id="duplicatePurchases"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Duplicate Purchase Items Section -->
+            <div class="row mt-4" id="duplicatePurchaseItemsSection" style="display: none;">
+                <div class="col-12">
+                    <div class="main-card">
+                        <h4 class="mb-3">
+                            <i class="fas fa-barcode me-2 text-warning"></i>
+                            Duplicate Purchase Items
+                        </h4>
+                        <div id="duplicatePurchaseItems"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Investigation Tools -->
             <div class="row mt-4">
                 <div class="col-12">
@@ -406,12 +498,6 @@
                         <td><strong>Reference:</strong></td>
                         <td>${data.agribusiness.reference}</td>
                     </tr>
-                    <tr>
-                        <td><strong>Type:</strong></td>
-                        <td>${data.agribusiness.type || 'N/A'}</td>
-                        <td><strong>Department:</strong></td>
-                        <td>${data.agribusiness.department || 'N/A'}</td>
-                    </tr>
                 </table>
             `;
 
@@ -475,6 +561,16 @@
             // Display chargement breakdown
             displayChargementBreakdown(data.chargement_breakdown);
 
+            // Display duplicate purchases
+            if (data.duplicate_purchases) {
+                displayDuplicatePurchases(data.duplicate_purchases);
+            }
+
+            // Display duplicate purchase items
+            if (data.duplicate_purchase_items) {
+                displayDuplicatePurchaseItems(data.duplicate_purchase_items);
+            }
+
             // Display investigation details
             displayInvestigationDetails(data);
 
@@ -495,6 +591,7 @@
 
             let html = '<div class="breakdown-section">';
             html += `<div class="mb-3"><strong>Total Purchases:</strong> ${breakdown.length}</div>`;
+            html += '<div class="scrollable-list">';
 
             breakdown.forEach((purchase, index) => {
                 html += `
@@ -515,7 +612,7 @@
                 `;
             });
 
-            html += '</div>';
+            html += '</div></div>';
             container.innerHTML = html;
         }
 
@@ -529,6 +626,7 @@
 
             let html = '<div class="breakdown-section">';
             html += `<div class="mb-3"><strong>Total Chargements:</strong> ${breakdown.length}</div>`;
+            html += '<div class="scrollable-list">';
 
             breakdown.forEach((chargement, index) => {
                 html += `
@@ -549,8 +647,242 @@
                 `;
             });
 
-            html += '</div>';
+            html += '</div></div>';
             container.innerHTML = html;
+        }
+
+        function displayDuplicatePurchases(duplicateData) {
+            const section = document.getElementById('duplicatePurchasesSection');
+            const container = document.getElementById('duplicatePurchases');
+
+            if (!duplicateData || !duplicateData.summary || duplicateData.summary.groups_count === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+
+            let html = '<div class="duplicate-section">';
+            html += '<h5 class="mb-3">Summary</h5>';
+            html += '<div class="row mb-3">';
+            html += `
+                <div class="col-md-4">
+                    <strong>Duplicate Groups:</strong>
+                    <span class="duplicate-badge ms-2">${duplicateData.summary.groups_count}</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Total Duplicates:</strong>
+                    <span class="duplicate-badge ms-2">${duplicateData.summary.duplicate_count}</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Total Weight:</strong>
+                    <span class="duplicate-badge ms-2">${formatNumber(duplicateData.summary.total_weight)} kg</span>
+                </div>
+            `;
+            html += '</div>';
+            html += '</div>';
+
+            if (duplicateData.groups && duplicateData.groups.length > 0) {
+                html += '<div class="scrollable-list mt-3">';
+
+                duplicateData.groups.forEach((group, groupIndex) => {
+                    const collapseId = `duplicatePurchaseGroup${groupIndex}`;
+                    // Calculate total weight for the group by summing all purchase items weights
+                    let groupTotalWeight = 0;
+                    group.purchases.forEach(purchase => {
+                        purchase.items.forEach(item => {
+                            groupTotalWeight += parseFloat(item.weight);
+                        });
+                    });
+                    html += `
+                        <div class="duplicate-group">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-chevron-down collapse-btn me-2" data-bs-toggle="collapse" data-bs-target="#${collapseId}"></i>
+                                    Duplicate Group #${groupIndex + 1}
+                                    <span class="badge bg-warning text-dark ms-2">${group.count} purchases</span>
+                                </h6>
+                                <span class="text-muted">${formatNumber(groupTotalWeight)} kg</span>
+                            </div>
+                            <div class="collapse show" id="${collapseId}">
+                    `;
+
+                    group.purchases.forEach((purchase, purchaseIndex) => {
+                        html += `
+                            <div class="duplicate-item">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Purchase #${purchaseIndex + 1}:</strong> ${purchase.reference}
+                                        <br>
+                                        <small class="text-muted">Date: ${purchase.created_at}</small>
+                                        <br>
+                                        <small class="text-muted">User: ${purchase.user.name} (${purchase.user.username})</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <small><strong>Farmer:</strong> ${purchase.farmer.name} (${purchase.farmer.identifier})</small>
+                                        <br>
+                                        <small><strong>Amount Push:</strong> ${purchase.amount_push} FCFA</small>
+                                        <br>
+                                        <small><strong>Cash Amount:</strong> ${purchase.cash_amount} FCFA</small>
+                                    </div>
+                                </div>
+                                <div class="mt-2">
+                                    <strong>Items (${purchase.items.length}):</strong>
+                                    <div class="ms-3">
+                        `;
+
+                        purchase.items.forEach(item => {
+                            html += `
+                                <small class="d-block">
+                                    Code: ${item.code} | Weight: ${item.weight} kg | Price: ${item.price} FCFA/kg | Amount: ${item.amount} FCFA
+                                </small>
+                            `;
+                        });
+
+                        html += `
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+            }
+
+            container.innerHTML = html;
+
+            // Add event listeners for collapse icons
+            document.querySelectorAll('.collapse-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.classList.toggle('collapsed');
+                });
+            });
+        }
+
+        function displayDuplicatePurchaseItems(duplicateData) {
+            const section = document.getElementById('duplicatePurchaseItemsSection');
+            const container = document.getElementById('duplicatePurchaseItems');
+
+            if (!duplicateData || !duplicateData.summary || duplicateData.summary.codes_count === 0) {
+                section.style.display = 'none';
+                return;
+            }
+
+            section.style.display = 'block';
+
+            let html = '<div class="duplicate-section">';
+            html += '<h5 class="mb-3">Summary</h5>';
+            html += '<div class="row mb-3">';
+            html += `
+                <div class="col-md-4">
+                    <strong>Duplicate Codes:</strong>
+                    <span class="duplicate-badge ms-2">${duplicateData.summary.codes_count}</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Total Items:</strong>
+                    <span class="duplicate-badge ms-2">${duplicateData.summary.duplicate_count}</span>
+                </div>
+                <div class="col-md-4">
+                    <strong>Total Weight:</strong>
+                    <span class="duplicate-badge ms-2">${formatNumber(duplicateData.summary.total_weight)} kg</span>
+                </div>
+            `;
+            html += '</div>';
+            html += '</div>';
+
+            if (duplicateData.groups && duplicateData.groups.length > 0) {
+                html += '<div class="scrollable-list mt-3">';
+
+                duplicateData.groups.forEach((group, groupIndex) => {
+                    const collapseId = `duplicateItemGroup${groupIndex}`;
+                    // Calculate total weight for the group
+                    const groupTotalWeight = group.items.reduce((sum, item) => sum + parseFloat(item.weight), 0);
+                    html += `
+                        <div class="duplicate-group">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h6 class="mb-0">
+                                    <i class="fas fa-chevron-down collapse-btn me-2" data-bs-toggle="collapse" data-bs-target="#${collapseId}"></i>
+                                    Code: <code>${group.code}</code>
+                                    <span class="badge bg-warning text-dark ms-2">${group.count} occurrences</span>
+                                    ${group.in_chargement ? '<span class="badge bg-info ms-2">In Chargement</span>' : ''}
+                                    ${group.has_same_purchase ? '<span class="badge bg-danger ms-2">Same Purchase</span>' : ''}
+                                </h6>
+                                <span class="text-muted">${formatNumber(groupTotalWeight)} kg</span>
+                            </div>
+                            <div class="collapse show" id="${collapseId}">
+                    `;
+
+                    group.items.forEach((item, itemIndex) => {
+                        html += `
+                            <div class="duplicate-item">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <strong>Item #${itemIndex + 1}</strong>
+                                        <br>
+                                        <small class="text-muted">Purchase: ${item.purchase_reference}</small>
+                                        <br>
+                                        <small class="text-muted">Date: ${item.created_at}</small>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <small><strong>Weight:</strong> ${item.weight} kg</small>
+                                        <br>
+                                        <small><strong>Price:</strong> ${item.price} FCFA/kg</small>
+                                        <br>
+                                        <small><strong>Amount:</strong> ${item.amount} FCFA</small>
+                                    </div>
+                                </div>
+                        `;
+
+                        if (item.cooperative) {
+                            html += `
+                                <div class="mt-2">
+                                    <small><strong>Cooperative:</strong> ${item.cooperative.name} (${item.cooperative.reference})</small>
+                                </div>
+                            `;
+                        }
+
+                        if (item.farmer) {
+                            html += `
+                                <div class="mt-1">
+                                    <small><strong>Farmer:</strong> ${item.farmer.name} (${item.farmer.identifier})</small>
+                                </div>
+                            `;
+                        }
+
+                        if (item.user) {
+                            html += `
+                                <div class="mt-1">
+                                    <small><strong>User:</strong> ${item.user.name} (${item.user.username})</small>
+                                </div>
+                            `;
+                        }
+
+                        html += `</div>`;
+                    });
+
+                    html += `
+                            </div>
+                        </div>
+                    `;
+                });
+
+                html += '</div>';
+            }
+
+            container.innerHTML = html;
+
+            // Add event listeners for collapse icons
+            document.querySelectorAll('.collapse-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    this.classList.toggle('collapsed');
+                });
+            });
         }
 
         function displayInvestigationDetails(data) {
@@ -640,9 +972,7 @@
 
             csv += 'Agribusiness Information\n';
             csv += `Name,${currentResultsData.agribusiness.name}\n`;
-            csv += `Reference,${currentResultsData.agribusiness.reference}\n`;
-            csv += `Type,${currentResultsData.agribusiness.type || 'N/A'}\n`;
-            csv += `Department,${currentResultsData.agribusiness.department || 'N/A'}\n\n`;
+            csv += `Reference,${currentResultsData.agribusiness.reference}\n\n`;
 
             csv += 'Stock Summary\n';
             csv += `Total Purchase Items Weight (kg),${currentResultsData.total_purchase_weight}\n`;
@@ -662,6 +992,42 @@
             currentResultsData.chargement_breakdown.forEach(chargement => {
                 csv += `"${chargement.reference}","${chargement.date}",${chargement.items_count},${chargement.total_weight}\n`;
             });
+
+            // Add duplicate purchases if available
+            if (currentResultsData.duplicate_purchases && currentResultsData.duplicate_purchases.summary) {
+                csv += '\nDuplicate Purchases Summary\n';
+                csv += `Total Duplicate Groups,${currentResultsData.duplicate_purchases.summary.groups_count}\n`;
+                csv += `Total Duplicate Purchases,${currentResultsData.duplicate_purchases.summary.duplicate_count}\n`;
+                csv += `Total Weight (kg),${currentResultsData.duplicate_purchases.summary.total_weight}\n\n`;
+
+                if (currentResultsData.duplicate_purchases.groups && currentResultsData.duplicate_purchases.groups.length > 0) {
+                    csv += 'Duplicate Purchases Details\n';
+                    csv += 'Group,Purchase Reference,Date,User,Farmer,Amount Push,Cash Amount\n';
+                    currentResultsData.duplicate_purchases.groups.forEach((group, groupIndex) => {
+                        group.purchases.forEach(purchase => {
+                            csv += `${groupIndex + 1},"${purchase.reference}","${purchase.created_at}","${purchase.user.name} (${purchase.user.username})","${purchase.farmer.name} (${purchase.farmer.identifier})","${purchase.amount_push}","${purchase.cash_amount}"\n`;
+                        });
+                    });
+                }
+            }
+
+            // Add duplicate purchase items if available
+            if (currentResultsData.duplicate_purchase_items && currentResultsData.duplicate_purchase_items.summary) {
+                csv += '\nDuplicate Purchase Items Summary\n';
+                csv += `Total Duplicate Codes,${currentResultsData.duplicate_purchase_items.summary.codes_count}\n`;
+                csv += `Total Duplicate Items,${currentResultsData.duplicate_purchase_items.summary.duplicate_count}\n`;
+                csv += `Total Weight (kg),${currentResultsData.duplicate_purchase_items.summary.total_weight}\n\n`;
+
+                if (currentResultsData.duplicate_purchase_items.groups && currentResultsData.duplicate_purchase_items.groups.length > 0) {
+                    csv += 'Duplicate Purchase Items Details\n';
+                    csv += 'Code,Occurrences,In Chargement,Same Purchase,Purchase Reference,Date,Weight,Price,Amount,Cooperative,Farmer,User\n';
+                    currentResultsData.duplicate_purchase_items.groups.forEach(group => {
+                        group.items.forEach(item => {
+                            csv += `"${group.code}",${group.count},${group.in_chargement ? 'Yes' : 'No'},${group.has_same_purchase ? 'Yes' : 'No'},"${item.purchase_reference}","${item.created_at}",${item.weight},${item.price},"${item.amount}","${item.cooperative ? item.cooperative.name + ' (' + item.cooperative.reference + ')' : 'N/A'}","${item.farmer ? item.farmer.name + ' (' + item.farmer.identifier + ')' : 'N/A'}","${item.user ? item.user.name + ' (' + item.user.username + ')' : 'N/A'}"\n`;
+                        });
+                    });
+                }
+            }
 
             // Create download link
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });

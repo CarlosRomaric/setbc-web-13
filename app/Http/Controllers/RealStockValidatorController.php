@@ -54,13 +54,13 @@ class RealStockValidatorController extends Controller
             // Calculate real stock (in kg)
             $calculatedRealStock = ($totalPurchaseWeight - $totalChargedWeight) / 1000;
 
-            // Get detailed breakdowns
-            $purchaseBreakdown = $this->getPurchaseBreakdown($agribusiness->id);
-            $chargementBreakdown = $this->getChargementBreakdown($agribusiness->id);
+            // Detect duplicates (do this before breakdowns to reuse loaded data)
+            $duplicatePurchasesData = $this->detectDuplicatePurchases($agribusiness->id);
+            $duplicatePurchaseItemsData = $this->detectDuplicatePurchaseItems($agribusiness->id);
 
-            // Detect duplicates
-            $duplicatePurchases = $this->detectDuplicatePurchases($agribusiness->id);
-            $duplicatePurchaseItems = $this->detectDuplicatePurchaseItems($agribusiness->id);
+            // Get detailed breakdowns (limit to recent items for performance)
+            $purchaseBreakdown = $this->getPurchaseBreakdown($agribusiness->id, 100);
+            $chargementBreakdown = $this->getChargementBreakdown($agribusiness->id, 100);
 
             return response()->json([
                 'success' => true,
@@ -72,8 +72,8 @@ class RealStockValidatorController extends Controller
                 'total_purchase_weight' => round($totalPurchaseWeight / 1000, 2),
                 'total_charged_weight' => round($totalChargedWeight / 1000, 2),
                 'calculated_real_stock' => round($calculatedRealStock, 2),
-                'duplicate_purchases' => $duplicatePurchases,
-                'duplicate_purchase_items' => $duplicatePurchaseItems,
+                'duplicate_purchases' => $duplicatePurchasesData,
+                'duplicate_purchase_items' => $duplicatePurchaseItemsData,
                 'purchase_breakdown' => $purchaseBreakdown,
                 'chargement_breakdown' => $chargementBreakdown,
             ]);
@@ -130,14 +130,19 @@ class RealStockValidatorController extends Controller
     /**
      * Get detailed breakdown of purchases
      */
-    private function getPurchaseBreakdown($agribusinessId)
+    private function getPurchaseBreakdown($agribusinessId, $limit = null)
     {
         // Get purchase IDs first
-        $purchaseIds = Purchase::whereHas('user', function ($query) use ($agribusinessId) {
+        $query = Purchase::whereHas('user', function ($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
         })
-            ->orderBy('created_at', 'desc')
-            ->pluck('id');
+            ->orderBy('created_at', 'desc');
+
+        if ($limit) {
+            $query->limit($limit);
+        }
+
+        $purchaseIds = $query->pluck('id');
 
         // Process in chunks to avoid SQL Server parameter limit
         $allPurchases = collect([]);
@@ -172,7 +177,7 @@ class RealStockValidatorController extends Controller
     /**
      * Get detailed breakdown of chargements
      */
-    private function getChargementBreakdown($agribusinessId)
+    private function getChargementBreakdown($agribusinessId, $limit = null)
     {
         // Get all sealed codes for purchase items from this agribusiness
         $sealedCodes = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
@@ -216,6 +221,11 @@ class RealStockValidatorController extends Controller
         // Remove duplicates (a chargement might appear in multiple chunks)
         $allChargements = $allChargements->unique('id');
 
+        // Apply limit if specified
+        if ($limit) {
+            $allChargements = $allChargements->take($limit);
+        }
+
         return $allChargements->map(function ($chargement) {
             $totalWeight = $chargement->chargementItems->sum('weight');
             $itemsCount = $chargement->chargementItems->count();
@@ -256,17 +266,37 @@ class RealStockValidatorController extends Controller
             );
         }
 
+        // Load related data
+        $farmerIds = $purchases->pluck('farmer_id')->unique()->filter()->values()->toArray();
+        $farmers = collect([]);
+        foreach (array_chunk($farmerIds, $chunkSize) as $farmerChunk) {
+            $farmers = $farmers->merge(
+                Farmer::whereIn('id', $farmerChunk)->get()
+            );
+        }
+        $farmerMap = $farmers->keyBy('id');
+
+        $userIds = $purchases->pluck('user_id')->unique()->filter()->values()->toArray();
+        $users = collect([]);
+        foreach (array_chunk($userIds, $chunkSize) as $userChunk) {
+            $users = $users->merge(
+                User::whereIn('id', $userChunk)->get()
+            );
+        }
+        $userMap = $users->keyBy('id');
+
         // Group purchase items by purchase_id
         $purchaseItemsGrouped = $purchaseItems->groupBy('purchase_id');
 
         // Manually attach relationships
         foreach ($purchases as $purchase) {
             $purchase->setRelation('purchaseItems', $purchaseItemsGrouped->get($purchase->id, collect()));
+            $purchase->setRelation('farmer', $farmerMap->get($purchase->farmer_id));
+            $purchase->setRelation('user', $userMap->get($purchase->user_id));
         }
 
         // Find duplicates
-        $duplicateCount = 0;
-        $totalDuplicateWeight = 0;
+        $duplicateGroups = [];
         $processedIds = [];
 
         foreach ($purchases as $purchase) {
@@ -311,19 +341,64 @@ class RealStockValidatorController extends Controller
 
             if ($duplicates->count() > 0) {
                 $group = collect([$purchase])->merge($duplicates->values());
-                $duplicateCount += $duplicates->count(); // Count only the duplicates, not the original
 
-                // Calculate total weight for this duplicate group
+                $duplicateGroups[] = [
+                    'count' => $group->count(),
+                    'purchases' => $group->map(function($p) {
+                        return [
+                            'id' => $p->id,
+                            'reference' => $p->reference,
+                            'created_at' => \Carbon\Carbon::parse($p->created_at)->format('Y-m-d H:i:s'),
+                            'user' => $p->user ? [
+                                'id' => $p->user->id,
+                                'name' => $p->user->firstname . ' ' . $p->user->lastname,
+                                'username' => $p->user->username,
+                            ] : null,
+                            'farmer' => $p->farmer ? [
+                                'id' => $p->farmer->id,
+                                'name' => $p->farmer->firstname . ' ' . $p->farmer->lastname,
+                                'identifier' => $p->farmer->identifier,
+                            ] : null,
+                            'amount_push' => number_format($p->amount_push, 0, ',', ' '),
+                            'cash_amount' => number_format($p->cash_amount, 0, ',', ' '),
+                            'total_weight' => round($p->purchaseItems->sum('weight') / 1000, 2),
+                            'items' => $p->purchaseItems->map(function($item) {
+                                $calculatedPrice = $item->weight > 0 ? ($item->amount / $item->weight) : $item->price;
+                                return [
+                                    'code' => $item->code ?? 'N/A',
+                                    'weight' => round($item->weight / 1000, 2),
+                                    'price' => number_format($calculatedPrice, 0, ',', ' '),
+                                    'amount' => number_format($item->amount, 0, ',', ' '),
+                                ];
+                            })->toArray(),
+                        ];
+                    })->toArray(),
+                ];
+
+                // Mark all as processed
                 foreach ($group as $p) {
-                    $totalDuplicateWeight += $p->purchaseItems->sum('weight');
                     $processedIds[] = $p->id;
                 }
             }
         }
 
+        // Calculate totals
+        $totalDuplicates = 0;
+        $totalWeight = 0;
+        foreach ($duplicateGroups as $group) {
+            $totalDuplicates += ($group['count'] - 1); // Don't count the original, only duplicates
+            foreach ($group['purchases'] as $purchase) {
+                $totalWeight += $purchase['total_weight'];
+            }
+        }
+
         return [
-            'count' => $duplicateCount,
-            'total_weight' => round($totalDuplicateWeight / 1000, 2), // Convert to kg
+            'summary' => [
+                'duplicate_count' => $totalDuplicates,
+                'total_weight' => round($totalWeight, 2),
+                'groups_count' => count($duplicateGroups),
+            ],
+            'groups' => $duplicateGroups,
         ];
     }
 
@@ -347,8 +422,12 @@ class RealStockValidatorController extends Controller
 
         if (empty($duplicateCodes)) {
             return [
-                'count' => 0,
-                'total_weight' => 0,
+                'summary' => [
+                    'duplicate_count' => 0,
+                    'total_weight' => 0,
+                    'codes_count' => 0,
+                ],
+                'groups' => [],
             ];
         }
 
@@ -363,19 +442,108 @@ class RealStockValidatorController extends Controller
                 ->join('users', 'purchases.user_id', '=', 'users.id')
                 ->where('users.agribusiness_id', $agribusinessId)
                 ->select('purchase_items.*')
+                ->orderBy('purchase_items.code')
+                ->orderBy('purchase_items.created_at')
                 ->get();
 
             $duplicateItems = $duplicateItems->merge($items);
         }
 
-        // Count duplicates (total items - unique codes)
+        // Load relationships
+        $purchaseIds = $duplicateItems->pluck('purchase_id')->unique()->values()->toArray();
+        $purchases = collect([]);
+        foreach (array_chunk($purchaseIds, $chunkSize) as $purchaseChunk) {
+            $purchases = $purchases->merge(
+                Purchase::whereIn('id', $purchaseChunk)->get()
+            );
+        }
+        $purchaseMap = $purchases->keyBy('id');
+
+        $farmerIds = $purchases->pluck('farmer_id')->unique()->filter()->values()->toArray();
+        $farmers = collect([]);
+        foreach (array_chunk($farmerIds, $chunkSize) as $farmerChunk) {
+            $farmers = $farmers->merge(
+                Farmer::whereIn('id', $farmerChunk)->get()
+            );
+        }
+        $farmerMap = $farmers->keyBy('id');
+
+        $userIds = $purchases->pluck('user_id')->unique()->filter()->values()->toArray();
+        $users = collect([]);
+        foreach (array_chunk($userIds, $chunkSize) as $userChunk) {
+            $users = $users->merge(
+                User::whereIn('id', $userChunk)->get()
+            );
+        }
+        $userMap = $users->keyBy('id');
+
+        // Attach relationships
+        foreach ($purchases as $purchase) {
+            if ($purchase->farmer_id) {
+                $purchase->setRelation('farmer', $farmerMap->get($purchase->farmer_id));
+            }
+            if ($purchase->user_id) {
+                $purchase->setRelation('user', $userMap->get($purchase->user_id));
+            }
+        }
+
+        foreach ($duplicateItems as $item) {
+            $item->setRelation('purchase', $purchaseMap->get($item->purchase_id));
+        }
+
+        // Group by code
+        $groupedDuplicates = [];
+        foreach ($duplicateItems as $item) {
+            if (!isset($groupedDuplicates[$item->code])) {
+                $groupedDuplicates[$item->code] = [
+                    'code' => $item->code,
+                    'count' => 0,
+                    'items' => [],
+                ];
+            }
+
+            $groupedDuplicates[$item->code]['count']++;
+            $groupedDuplicates[$item->code]['items'][] = [
+                'id' => $item->id,
+                'purchase_id' => $item->purchase_id,
+                'purchase_reference' => $item->purchase ? $item->purchase->reference : 'N/A',
+                'created_at' => \Carbon\Carbon::parse($item->created_at)->format('Y-m-d H:i:s'),
+                'weight' => round($item->weight / 1000, 2),
+                'price' => $item->price,
+                'amount' => number_format($item->amount, 0, ',', ' '),
+                'farmer' => $item->purchase && $item->purchase->farmer ? [
+                    'id' => $item->purchase->farmer->id,
+                    'name' => $item->purchase->farmer->firstname . ' ' . $item->purchase->farmer->lastname,
+                    'identifier' => $item->purchase->farmer->identifier,
+                ] : null,
+                'user' => $item->purchase && $item->purchase->user ? [
+                    'id' => $item->purchase->user->id,
+                    'name' => $item->purchase->user->firstname . ' ' . $item->purchase->user->lastname,
+                    'username' => $item->purchase->user->username,
+                ] : null,
+            ];
+        }
+
+        // Convert to array and sort by count
+        $groupedDuplicates = array_values($groupedDuplicates);
+        usort($groupedDuplicates, function($a, $b) {
+            return $b['count'] - $a['count'];
+        });
+
+        // Calculate totals
         $totalItems = $duplicateItems->count();
         $uniqueCodes = count($duplicateCodes);
         $duplicateCount = $totalItems - $uniqueCodes;
+        $totalWeight = $duplicateItems->sum('weight') / 1000;
 
         return [
-            'count' => $duplicateCount,
-            'total_weight' => round($duplicateItems->sum('weight') / 1000, 2), // Convert to kg
+            'summary' => [
+                'duplicate_count' => $duplicateCount,
+                'total_weight' => round($totalWeight, 2),
+                'codes_count' => $uniqueCodes,
+                'total_items' => $totalItems,
+            ],
+            'groups' => $groupedDuplicates,
         ];
     }
 }
