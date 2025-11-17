@@ -54,6 +54,10 @@ class RealStockValidatorController extends Controller
             // Get total charged items weight
             $totalChargedWeight = $this->getTotalChargedWeight($agribusiness->id);
 
+            // Get total counts
+            $totalPurchaseItemsCount = $this->getTotalPurchaseItemsCount($agribusiness->id);
+            $totalChargementItemsCount = $this->getTotalChargementItemsCount($agribusiness->id);
+
             // Calculate real stock (already in kg)
             $calculatedRealStock = $totalPurchaseWeight - $totalChargedWeight;
 
@@ -78,6 +82,8 @@ class RealStockValidatorController extends Controller
                 ],
                 'total_purchase_weight' => round($totalPurchaseWeight, 2),
                 'total_charged_weight' => round($totalChargedWeight, 2),
+                'total_purchase_items_count' => $totalPurchaseItemsCount,
+                'total_chargement_items_count' => $totalChargementItemsCount,
                 'calculated_real_stock' => round($calculatedRealStock, 2),
                 'duplicate_purchases' => $duplicatePurchasesData,
                 'duplicate_purchase_items' => $duplicatePurchaseItemsData,
@@ -134,6 +140,47 @@ class RealStockValidatorController extends Controller
         }
 
         return $totalWeight;
+    }
+
+    /**
+     * Get total count of all purchase items for an agribusiness
+     */
+    private function getTotalPurchaseItemsCount($agribusinessId)
+    {
+        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        })->count() ?? 0;
+    }
+
+    /**
+     * Get total count of all chargement items for an agribusiness
+     */
+    private function getTotalChargementItemsCount($agribusinessId)
+    {
+        // Get all sealed codes for purchase items from this agribusiness
+        $sealedCodes = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        })->pluck('code')->unique()->filter();
+
+        if ($sealedCodes->isEmpty()) {
+            return 0;
+        }
+
+        // SQL Server has a limit of 2100 parameters, so we need to chunk the codes
+        $totalCount = 0;
+        $chunks = $sealedCodes->chunk(2000);
+
+        foreach ($chunks as $chunk) {
+            // Get sealed IDs from codes
+            $sealedIds = \App\Models\Sealed::whereIn('code', $chunk->toArray())->pluck('id');
+
+            if ($sealedIds->isNotEmpty()) {
+                $totalCount += ChargementItem::whereIn('sealed_id', $sealedIds->toArray())
+                    ->count() ?? 0;
+            }
+        }
+
+        return $totalCount;
     }
 
     /**

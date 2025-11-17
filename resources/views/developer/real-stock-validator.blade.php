@@ -626,7 +626,11 @@
             }
 
             let html = '<div class="breakdown-section">';
-            html += `<div class="mb-3"><strong>Total des Achats :</strong> ${breakdown.length}</div>`;
+            html += `<div class="mb-3">
+                <strong>Total des Achats :</strong> ${breakdown.length}
+                <span class="ms-3 text-muted">|</span>
+                <strong class="ms-3">Total des Articles :</strong> ${currentResultsData.total_purchase_items_count || 0}
+            </div>`;
             html += '<div class="scrollable-list">';
 
             breakdown.forEach((purchase, index) => {
@@ -661,7 +665,11 @@
             }
 
             let html = '<div class="breakdown-section">';
-            html += `<div class="mb-3"><strong>Total des Chargements :</strong> ${breakdown.length}</div>`;
+            html += `<div class="mb-3">
+                <strong>Total des Chargements :</strong> ${breakdown.length}
+                <span class="ms-3 text-muted">|</span>
+                <strong class="ms-3">Total des Articles :</strong> ${currentResultsData.total_chargement_items_count || 0}
+            </div>`;
             html += '<div class="scrollable-list">';
 
             breakdown.forEach((chargement, index) => {
