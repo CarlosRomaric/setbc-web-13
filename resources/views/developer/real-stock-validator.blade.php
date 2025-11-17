@@ -12,6 +12,9 @@
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
+    <!-- QRCode.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
     <!-- Custom CSS -->
     <style>
         :root {
@@ -227,6 +230,27 @@
 
         .collapse-btn.collapsed {
             transform: rotate(-90deg);
+        }
+
+        .qr-code-container {
+            text-align: center;
+            padding: 15px;
+            background: white;
+            border-radius: 8px;
+            border: 2px solid #dee2e6;
+            margin-top: 10px;
+        }
+
+        .qr-code-container canvas {
+            margin: 0 auto;
+            display: block;
+        }
+
+        .qr-code-label {
+            margin-top: 10px;
+            font-weight: bold;
+            color: #495057;
+            font-size: 14px;
         }
     </style>
 </head>
@@ -1133,6 +1157,7 @@
 
                 unchargedData.items.forEach((item, index) => {
                     const collapseId = `unchargedItem${index}`;
+                    const qrCodeId = `qrcode-uncharged-${index}`;
                     html += `
                         <div class="duplicate-group">
                             <div class="d-flex justify-content-between align-items-center mb-3">
@@ -1155,6 +1180,14 @@
                                         </div>
                                         <div class="col-md-6">
                                             <small><strong>Montant :</strong> ${item.amount} FCFA</small>
+                                        </div>
+                                    </div>
+                                    <div class="row mt-3">
+                                        <div class="col-md-12">
+                                            <div class="qr-code-container">
+                                                <div id="${qrCodeId}"></div>
+                                                <div class="qr-code-label">${item.code}</div>
+                                            </div>
                                         </div>
                                     </div>
                     `;
@@ -1186,6 +1219,29 @@
             }
 
             container.innerHTML = html;
+
+            // Generate QR codes for each uncharged item
+            if (unchargedData.items && unchargedData.items.length > 0) {
+                unchargedData.items.forEach((item, index) => {
+                    const qrCodeId = `qrcode-uncharged-${index}`;
+                    const qrElement = document.getElementById(qrCodeId);
+
+                    if (qrElement) {
+                        // Clear any existing QR code
+                        qrElement.innerHTML = '';
+
+                        // Generate new QR code
+                        new QRCode(qrElement, {
+                            text: item.code,
+                            width: 150,
+                            height: 150,
+                            colorDark: "#000000",
+                            colorLight: "#ffffff",
+                            correctLevel: QRCode.CorrectLevel.H
+                        });
+                    }
+                });
+            }
 
             // Add event listeners for collapse icons
             document.querySelectorAll('.collapse-btn').forEach(btn => {
