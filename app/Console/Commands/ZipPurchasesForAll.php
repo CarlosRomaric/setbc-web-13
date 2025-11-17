@@ -17,14 +17,16 @@ class ZipPurchasesForAll extends Command
      */
     protected $signature = 'zip:purchasesAll
                             {--recent-only : Only process cooperatives with recent transactions}
-                            {--days=1 : Number of days to look back for recent transactions (default: 1)}';
+                            {--days=1 : Number of days to look back for recent transactions (default: 1)}
+                            {--minutes= : Number of minutes to look back (overrides --days, ideal for scheduled runs)}
+                            {--incremental : Use incremental mode - append to existing files instead of full rewrite}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Zip purchase items of all cooperatives (or only those with recent transactions)';
+    protected $description = 'Zip purchase items of all cooperatives (supports incremental updates for scheduled runs)';
 
     /**
      * Create a new command instance.
@@ -44,11 +46,25 @@ class ZipPurchasesForAll extends Command
     public function handle()
     {
         $recentOnly = $this->option('recent-only');
+        $minutes = $this->option('minutes');
         $days = (int) $this->option('days');
+        $incremental = $this->option('incremental');
 
-        if ($recentOnly) {
+        // Minutes takes precedence over days
+        if ($minutes) {
+            $timeWindow = (int) $minutes;
+            $unit = 'minutes';
+            $this->info("Starting to process cooperatives with transactions in the last {$timeWindow} minutes...");
+            if ($incremental) {
+                $this->info("Mode: Incremental (append to existing files)");
+            }
+            return $this->processRecentCooperatives($timeWindow, $unit, $incremental);
+        } elseif ($recentOnly) {
             $this->info("Starting to process cooperatives with transactions in the last {$days} days...");
-            return $this->processRecentCooperatives($days);
+            if ($incremental) {
+                $this->info("Mode: Incremental (append to existing files)");
+            }
+            return $this->processRecentCooperatives($days, 'days', $incremental);
         } else {
             $this->info("Starting to process all cooperatives...");
             return $this->processAllCooperatives();
@@ -103,17 +119,22 @@ class ZipPurchasesForAll extends Command
     /**
      * Process only cooperatives with recent transactions
      *
-     * @param int $days Number of days to look back
+     * @param int $timeWindow Number of time units to look back
+     * @param string $unit Time unit ('days' or 'minutes')
+     * @param bool $incremental Whether to use incremental mode
      * @return int
      */
-    private function processRecentCooperatives($days)
+    private function processRecentCooperatives($timeWindow, $unit = 'days', $incremental = false)
     {
         $processedCount = 0;
         $errorCount = 0;
         $skippedCount = 0;
 
         try {
-            $sinceDate = Carbon::now()->subDays($days);
+            // Calculate the date to look back from
+            $sinceDate = $unit === 'minutes'
+                ? Carbon::now()->subMinutes($timeWindow)
+                : Carbon::now()->subDays($timeWindow);
 
             $this->info("Looking for cooperatives with purchases since: {$sinceDate->format('Y-m-d H:i:s')}");
 
@@ -141,7 +162,7 @@ class ZipPurchasesForAll extends Command
             $this->info("Query completed in " . number_format($queryTime, 3) . "s");
 
             if (empty($agribusinessIdsWithRecentPurchases)) {
-                $this->warn("No cooperatives found with recent transactions in the last {$days} days.");
+                $this->warn("No cooperatives found with recent transactions in the last {$timeWindow} {$unit}.");
                 return 0;
             }
 
@@ -166,9 +187,15 @@ class ZipPurchasesForAll extends Command
                         try {
                             $this->info("Processing cooperative: {$agribusiness->name} ({$agribusiness->reference})");
 
-                            Artisan::call('zip:items', [
-                                '--coop' => $agribusiness->reference
-                            ]);
+                            $commandOptions = ['--coop' => $agribusiness->reference];
+
+                            // Add incremental mode if enabled
+                            if ($incremental) {
+                                $commandOptions['--incremental'] = true;
+                                $commandOptions['--since'] = $sinceDate->format('Y-m-d H:i:s');
+                            }
+
+                            Artisan::call('zip:items', $commandOptions);
 
                             $processedCount++;
                             $this->info("✓ Completed: {$agribusiness->name}");
@@ -184,6 +211,8 @@ class ZipPurchasesForAll extends Command
 
             $this->info("\n" . str_repeat('=', 50));
             $this->info("Summary:");
+            $this->info("- Mode: " . ($incremental ? "Incremental (append)" : "Full rewrite"));
+            $this->info("- Time window: Last {$timeWindow} {$unit}");
             $this->info("- Total cooperatives: {$totalAgribusinesses}");
             $this->info("- Processed (with recent transactions): {$processedCount}");
             $this->info("- Skipped (no recent transactions): {$skippedCount}");
