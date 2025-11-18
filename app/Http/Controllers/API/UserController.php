@@ -179,6 +179,20 @@ class UserController extends Controller
             ], 400);
         }
 
+        // Vérifier si le délégué a un solde supérieur à 0
+        $solde = $user->getSoldeByUser();
+        if ($solde && isset($solde->object) && count($solde->object) > 0) {
+            foreach ($solde->object as $data) {
+                $balance = (float) $data->balance;
+                if ($balance > 0) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Cet utilisateur a un solde supérieur à 0 et ne peut pas être désactivé'
+                    ], 400);
+                }
+            }
+        }
+
         // Inverser le statut actif
         $user->is_active = $user->is_active == 0 ? 1 : 0;
         $user->first_activation = 1;

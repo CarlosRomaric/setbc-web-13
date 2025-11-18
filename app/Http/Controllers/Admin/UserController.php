@@ -112,6 +112,19 @@ class UserController extends Controller
 
     public function status(User $user)
     {
+        // Vérifier si l'utilisateur est un délégué
+        if ($user->type === 'DELEGUE') {
+            // Vérifier si le délégué a un solde supérieur à 0
+            $solde = $user->getSoldeByUser();
+            if ($solde && isset($solde->object) && count($solde->object) > 0) {
+                foreach ($solde->object as $data) {
+                    $balance = (float) $data->balance;
+                    if ($balance > 0) {
+                        return redirect()->back()->with('error', 'Cet utilisateur a un solde supérieur à 0 et ne peut pas être désactivé');
+                    }
+                }
+            }
+        }
 
         $user->is_active = $user->is_active == 0 ? 1 : 0;
         $user->first_activation = 1;
