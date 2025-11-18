@@ -89,56 +89,56 @@ class PurchaseExportYearDataJob implements ShouldQueue
             $purchaseQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
         }
 
-        // Préparer les collections pour les relations
-        $purchaseIds = $purchaseQuery->pluck('id');
-
-        // Charger toutes les relations en une seule requête
-        $depotventeData = Depotvente::whereIn('purchase_id', $purchaseIds)->get()->keyBy('purchase_id');
-
-        // Exécuter la requête principale avec les relations nécessaires
-        $purchaseQuery->select(['purchases.*'])
-            ->with([
+        // Charger les achats sans la relation depotventes pour éviter la limite de 2100 paramètres
+        $purchases = $purchaseQuery->with([
                 'farmer:id,firstname,lastname,phone',
                 'user:id,firstname,lastname,phone',
                 'purchaseItems:id,purchase_id,weight,amount'
-            ])
-            ->lazy(500)
-            ->each(function ($row) use (&$data, $depotventeData) {
-                $hasDepotVente = $depotventeData->has($row->id);
-                $depotvente = $hasDepotVente ? $depotventeData[$row->id] : null;
+            ])->get();
 
-                if ($row->status == 'PAYE') {
-                    $status = 'PAIEMENT EFFECTUÉ';
-                } else {
-                    $status = $hasDepotVente ? 'PAIEMENT NON EFFECTUÉ' : 'PAIEMENT EN ATTENTE';
-                }
+        // Charger les depotventes par lots de 2000 maximum pour respecter la limite SQL Server
+        $purchaseIds = $purchases->pluck('id')->toArray();
+        $depotventes = $this->loadModelsByChunks(Depotvente::class, 'purchase_id', $purchaseIds);
 
-                $typeAchat = $hasDepotVente ? 'DEPOT VENTE' : 'VENTE DIRECTE';
-                $origin = $row->origin == 'ONLINE' ? 'EN LIGNE' : 'HORS LIGNE';
-                $dueDate = $hasDepotVente ? $depotvente->due_date : '';
+        // Créer un tableau d'association pour lier facilement les depotventes aux achats
+        $depotventeData = $depotventes->keyBy('purchase_id');
 
-                // Calculer les totaux une seule fois
-                $totalWeight = $row->purchaseItems->sum('weight');
-                $totalAmount = $row->purchaseItems->sum('amount');
+        foreach ($purchases as $row) {
+            $hasDepotVente = $depotventeData->has($row->id);
+            $depotvente = $hasDepotVente ? $depotventeData[$row->id] : null;
 
-                $data[] = [
-                    'Reférence' => $row->reference,
-                    'Date' => date('d/m/Y', strtotime($row->created_at)),
-                    'Heure' => date('H:i:s', strtotime($row->created_at)),
-                    'Quantité achetée (Kg)' => $this->format_amount($totalWeight),
-                    'Mode d\'achat' => $origin,
-                    'Type d\'achat' => $typeAchat,
-                    'Statut' => $status,
-                    'Montant (FCFA)' => $this->format_amount($totalAmount),
-                    'Montant réglé sur carte' => $this->format_amount($row->amount_push),
-                    'Montant réglé en Espèce (FCFA)' => $hasDepotVente && $depotvente->status == 0 ? 0 : $this->format_amount($totalAmount - $row->amount_push),
-                    'Producteur' => $row->farmer ? $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' : '',
-                    'Numéro de Téléphone Producteur' => $row->farmer ? $row->farmer->phone : '',
-                    'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-                    'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
-                    'Date d\'echeance' => $dueDate
-                ];
-            });
+            if ($row->status == 'PAYE') {
+                $status = 'PAIEMENT EFFECTUÉ';
+            } else {
+                $status = $hasDepotVente ? 'PAIEMENT NON EFFECTUÉ' : 'PAIEMENT EN ATTENTE';
+            }
+
+            $typeAchat = $hasDepotVente ? 'DEPOT VENTE' : 'VENTE DIRECTE';
+            $origin = $row->origin == 'ONLINE' ? 'EN LIGNE' : 'HORS LIGNE';
+            $dueDate = $hasDepotVente ? $depotvente->due_date : '';
+
+            // Calculer les totaux une seule fois
+            $totalWeight = $row->purchaseItems->sum('weight');
+            $totalAmount = $row->purchaseItems->sum('amount');
+
+            $data[] = [
+                'Reférence' => $row->reference,
+                'Date' => date('d/m/Y', strtotime($row->created_at)),
+                'Heure' => date('H:i:s', strtotime($row->created_at)),
+                'Quantité achetée (Kg)' => $this->format_amount($totalWeight),
+                'Mode d\'achat' => $origin,
+                'Type d\'achat' => $typeAchat,
+                'Statut' => $status,
+                'Montant (FCFA)' => $this->format_amount($totalAmount),
+                'Montant réglé sur carte' => $this->format_amount($row->amount_push),
+                'Montant réglé en Espèce (FCFA)' => $hasDepotVente && $depotvente->status == 0 ? 0 : $this->format_amount($totalAmount - $row->amount_push),
+                'Producteur' => $row->farmer ? $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' : '',
+                'Numéro de Téléphone Producteur' => $row->farmer ? $row->farmer->phone : '',
+                'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+                'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
+                'Date d\'echeance' => $dueDate
+            ];
+        }
 
         Log::info('data count: ' . count($data));
         if (empty($data)) {
@@ -358,6 +358,32 @@ class PurchaseExportYearDataJob implements ShouldQueue
 
 
         return $purchases;
+    }
+
+
+    /**
+     * Chargement paginé des modèles par lots pour éviter la limite de 2100 paramètres de SQL Server
+     *
+     * @param string $model
+     * @param string $column
+     * @param array $values
+     * @param int $chunkSize
+     * @return \Illuminate\Support\Collection
+     */
+    private function loadModelsByChunks($model, $column, $values, $chunkSize = 2000)
+    {
+        $results = collect();
+
+        if (empty($values)) {
+            return $results;
+        }
+
+        $chunks = array_chunk($values, $chunkSize);
+        foreach ($chunks as $chunk) {
+            $results = $results->merge($model::whereIn($column, $chunk)->get());
+        }
+
+        return $results;
     }
 
 

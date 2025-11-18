@@ -91,19 +91,30 @@ class PurchaseExportDataJob implements ShouldQueue
             $purchaseQuery->where('created_at', '<=', $this->endDate . ' 23:59:59');
         }
 
-        // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
-        $purchaseQuery->with(['farmer', 'purchaseItems', 'user'])->lazy(500)->each(function ($row) use (&$data) {
+        // Charger les achats sans la relation depotventes pour éviter la limite de 2100 paramètres
+        $purchases = $purchaseQuery->with(['farmer', 'purchaseItems', 'user'])->get();
+
+        // Charger les depotventes par lots de 2000 maximum pour respecter la limite SQL Server
+        $purchaseIds = $purchases->pluck('id')->toArray();
+        $depotventes = $this->loadModelsByChunks(Depotvente::class, 'purchase_id', $purchaseIds);
+
+        // Créer un tableau d'association pour lier facilement les depotventes aux achats
+        $depotventesByPurchaseId = $depotventes->groupBy('purchase_id')->toArray();
+
+        foreach ($purchases as $row) {
+            $rowDepotventes = isset($depotventesByPurchaseId[$row->id]) ? collect($depotventesByPurchaseId[$row->id]) : collect();
+
             if ($row->status == 'PAYE') {
                 $status = 'PAIEMENT EFFECTUÉ';
             } else {
-                if (!empty($row->depotventes->toArray())) {
+                if (!empty($rowDepotventes->toArray())) {
                     $status = 'PAIEMENT NON EFFECTUÉ';
                 } else {
                     $status = 'PAIEMENT EN ATTENTE';
                 }
             }
 
-            if (!empty($row->depotventes->toArray())) {
+            if (!empty($rowDepotventes->toArray())) {
                 $typeAchat = 'DEPOT VENTE';
             } else {
                 $typeAchat = 'VENTE DIRECTE';
@@ -115,8 +126,8 @@ class PurchaseExportDataJob implements ShouldQueue
                 $origin = 'HORS LIGNE';
             }
 
-            if (!empty($row->depotventes->toArray())) {
-                $depotvente = Depotvente::where('purchase_id', $row->id)->first();
+            if (!empty($rowDepotventes->toArray())) {
+                $depotvente = $rowDepotventes->first();
                 $dueDate = $depotvente->due_date;
             } else {
                 $dueDate = '';
@@ -136,7 +147,7 @@ class PurchaseExportDataJob implements ShouldQueue
                     return $total + $item->amount;
                 }, 0)),
                 'Montant réglé sur carte' => $this->format_amount($row->amount_push),
-                'Montant réglé en Espèce (FCFA)' => $row->depotventes->first() && $row->depotventes->first()->status == 0 ? 0 : $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                'Montant réglé en Espèce (FCFA)' => $rowDepotventes->first() && $rowDepotventes->first()->status == 0 ? 0 : $this->format_amount($row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
                 }, 0) - $row->amount_push),
                 'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ',
@@ -145,7 +156,7 @@ class PurchaseExportDataJob implements ShouldQueue
                 'Numéro de Téléphone Délégué' => $row->user ? $row->user->phone : "",
                 'Date d\'echeance' => $dueDate
             ];
-        });
+        }
         Log::info('data count: ' . count($data));
         if (empty($data)) {
             $data[] = [
@@ -392,6 +403,32 @@ class PurchaseExportDataJob implements ShouldQueue
 
 
         return $purchases;
+    }
+
+
+    /**
+     * Chargement paginé des modèles par lots pour éviter la limite de 2100 paramètres de SQL Server
+     *
+     * @param string $model
+     * @param string $column
+     * @param array $values
+     * @param int $chunkSize
+     * @return \Illuminate\Support\Collection
+     */
+    private function loadModelsByChunks($model, $column, $values, $chunkSize = 2000)
+    {
+        $results = collect();
+
+        if (empty($values)) {
+            return $results;
+        }
+
+        $chunks = array_chunk($values, $chunkSize);
+        foreach ($chunks as $chunk) {
+            $results = $results->merge($model::whereIn($column, $chunk)->get());
+        }
+
+        return $results;
     }
 
 
