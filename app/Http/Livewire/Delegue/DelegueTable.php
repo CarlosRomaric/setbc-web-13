@@ -61,7 +61,7 @@ class DelegueTable extends DataTableComponent
             'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
             'userId' => auth()->id()
         ];
-        
+
         $this->emit('openModal', 'delegue.delegue-excel', ['queryDelegue' => $queryDelegue]);
     }
 
@@ -215,7 +215,10 @@ class DelegueTable extends DataTableComponent
                 Column::make('Solde Actuel (FCFA)')
                     ->format(function ($value, $column, $row) {
                         if (!$row->is_active) {
-                            $object_solde = $row->getSoldeByUser();
+                            //$object_solde = $row->getSoldeByUser();
+                            $object_solde = $this->getSoldeForTesting($row);
+
+
                             if (isset($object_solde->object) && count($object_solde->object) > 0) {
                                 $data = '<b class="text-red-500 ">' . format_amount($object_solde->object[0]->balance) . '</b>';
                             } else {
@@ -290,97 +293,6 @@ class DelegueTable extends DataTableComponent
         }
     }
 
-    // public function query(): Builder
-    // {
-
-    //     $this->year = (session()->get('year_id') === 0 || is_null(session()->get('year_id'))) ? Year::where([['state', 1], ['speculation_id', Speculation::where('speculation_name', 'Cacao')->first()->id]])->first() : Year::find(session()->get('year_id'));
-
-    //     if (auth()->user()->type == "CONSEIL" || auth()->user()->type == "AUTRES") {
-
-    //         return User::query()
-    //             ->where('type', '=', 'DELEGUE')  // Ajout de cette condition pour filtrer par type
-    //             ->with('agribusiness')
-    //             ->orderByDesc('created_at')
-    //             ->when($this->getFilter('search'), function ($query, $search) {
-    //                 $query->where(function ($subquery) use ($search) {
-    //                     $subquery->where('type', '=', 'DELEGUE');  // Ajout de cette condition pour filtrer par type
-    //                     $subquery->where('reference', 'like', '%' . $search . '%');
-    //                     $subquery->orWhere('lastname', 'like', '%' . $search . '%');
-    //                     $subquery->orWhere('firstname', 'like', '%' . $search . '%');
-    //                     $subquery->orWhere('email', 'like', '%' . $search . '%');
-    //                     $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
-    //                         $query->where('sigle', 'like', '%' . $search . '%');
-    //                     });
-    //                     $subquery->orWhere('phone', 'like', '%' . $search . '%');
-    //                     $subquery->orWhere('username', 'like', '%' . $search . '%');
-    //                 });
-    //             })->when($this->getFilter('start_date'), function ($query, $startDate) {
-    //                 $query->whereDate('created_at', '>=', $startDate);
-    //             })
-    //             ->when($this->getFilter('end_date'), function ($query, $endDate) {
-    //                 $query->whereDate('created_at', '<=', $endDate);
-    //             });
-    //     }
-
-    //     if (auth()->user()->type == "COOPERATIVE" || auth()->user()->type == "COOPERATIVE-SUPERVISEUR") {
-    //         return User::query()
-    //             ->where('type', '=', 'DELEGUE')
-    //             ->with('agribusiness')
-    //             ->where('agribusiness_id', '=', auth()->user()->agribusiness_id)
-    //             ->orderByDesc('created_at')
-    //             ->when($this->getFilter('search'), function ($query, $search) {
-    //                 $query->where(function ($subquery) use ($search) {
-    //                     $subquery->where('type', '=', 'DELEGUE')
-    //                         ->where('reference', 'like', '%' . $search . '%')
-    //                         ->orWhere('lastname', 'like', '%' . $search . '%')
-    //                         ->orWhere('firstname', 'like', '%' . $search . '%')
-    //                         ->orWhere('email', 'like', '%' . $search . '%')
-    //                         ->orWhereHas('agribusiness', function ($query) use ($search) {
-    //                             $query->where('sigle', 'like', '%' . $search . '%');
-    //                         })
-    //                         ->orWhere('phone', 'like', '%' . $search . '%')
-    //                         ->orWhere('username', 'like', '%' . $search . '%');
-    //                 });
-    //             })->when($this->getFilter('start_date'), function ($query, $startDate) {
-    //                 $query->whereDate('created_at', '>=', $startDate);
-    //             })
-    //             ->when($this->getFilter('end_date'), function ($query, $endDate) {
-    //                 $query->whereDate('created_at', '<=', $endDate);
-    //             });;
-    //     }
-
-    //     if (auth()->user()->type == "DELEGATION") {
-    //         $delegation = auth()->user()->delegation->identifier;
-    //         $departements = Departement::where('delegation_id', $delegation)->pluck('name');
-    //         //dd(auth()->user()->delegation_id);
-    //         $delegue =  User::query()
-    //             ->where('type', '=', 'DELEGUE')
-    //             ->with('agribusiness')
-    //             ->whereIn('departement', $departements)
-    //             ->orderByDesc('created_at')
-    //             ->when($this->getFilter('search'), function ($query, $search) {
-    //                 $query->where(function ($subquery) use ($search) {
-    //                     $subquery->where('type', '=', 'DELEGUE');  // Ajout de cette condition pour filtrer par type
-    //                     $subquery->where('reference', 'like', '%' . $search . '%');
-    //                     $subquery->orWhere('lastname', 'like', '%' . $search . '%');
-    //                     $subquery->orWhere('firstname', 'like', '%' . $search . '%');
-    //                     $subquery->orWhere('email', 'like', '%' . $search . '%');
-    //                     $subquery->orWhereHas('agribusiness', function ($query) use ($search) {
-    //                         $query->where('sigle', 'like', '%' . $search . '%');
-    //                     });
-    //                     $subquery->orWhere('phone', 'like', '%' . $search . '%');
-    //                     $subquery->orWhere('username', 'like', '%' . $search . '%');
-    //                 });
-    //             })->when($this->getFilter('start_date'), function ($query, $startDate) {
-    //                 $query->whereDate('created_at', '>=', $startDate);
-    //             })
-    //             ->when($this->getFilter('end_date'), function ($query, $endDate) {
-    //                 $query->whereDate('created_at', '<=', $endDate);
-    //             });
-
-    //         return $delegue;
-    //     }
-    // }
 
     public function query(): Builder
     {
@@ -488,6 +400,29 @@ class DelegueTable extends DataTableComponent
                     $query->whereDate('users.created_at', '<=', $endDate);
                 });
         }
+    }
+
+    /**
+     * Méthode pour simuler un solde spécifique pour les tests
+     *
+     * @param User $user
+     * @param float|null $balance Montant du solde à simuler, null pour utiliser le solde réel
+     * @return object|null
+     */
+    public function getSoldeForTesting(User $user, ?float $balance = null)
+    {
+        if ($balance !== null) {
+            // Simulation de solde pour les tests
+            $result = new \stdClass();
+            $result->success = true;
+            $result->object = [
+                (object)['balance' => $balance]
+            ];
+            return $result;
+        }
+
+        // Utiliser le solde réel
+        return $user->getSoldeByUser();
     }
 
     // public function filters(): array
