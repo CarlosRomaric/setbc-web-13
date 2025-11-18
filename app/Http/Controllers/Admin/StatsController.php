@@ -69,7 +69,10 @@ class StatsController extends Controller
                 return $total + $chargement->chargementItems->count();
             });
 
-            return response()->json(['result' => abs($total_bags->count() - $total_bags_chargements)]);
+            $remaining_bags = $total_bags->count() - $total_bags_chargements;
+
+            // If negative, return 0 instead
+            return response()->json(['result' => max(0, $remaining_bags)]);
         } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
             $total_bags = Purchase::with('user', 'year')
                 ->whereHas('user', function ($query) {
@@ -967,7 +970,10 @@ class StatsController extends Controller
 
         $total_purchases_weight = $result[0]->TotalWeight ?? 0;
 
-        $actual_stock = abs(($total_purchases_weight - $this->total_stock_loading()) / 1000);
+        $actual_stock = ($total_purchases_weight - $this->total_stock_loading()) / 1000;
+
+        // If negative, return 0 instead
+        $actual_stock = max(0, $actual_stock);
 
         return response()->json(['result' => number_format($actual_stock, 3)]);
     }

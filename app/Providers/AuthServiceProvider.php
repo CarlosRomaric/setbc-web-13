@@ -45,5 +45,10 @@ class AuthServiceProvider extends ServiceProvider
                 });
             });
         }
+
+        // Developer gate
+        Gate::define('viewDeveloper', function ($user) {
+            return $user->roles()->where('name', 'developer')->exists();
+        });
     }
 }

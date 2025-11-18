@@ -138,8 +138,8 @@ class StoreChargementJob implements ShouldQueue
             foreach($items as $item)
             {
 
-                Log::info("item");
-                Log::info(json_encode($item));
+                // Log::info("item");
+                // Log::info(json_encode($item));
                 $sealed = $sealedItems[$item['code']];
 
                 $item = (object)$item;

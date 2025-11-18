@@ -68,17 +68,29 @@ class SealedArchiveController extends Controller
 
     public function infos(Request $request)
     {
+        $specialAgribusinesses = [
+            'SC080019', 'SC080653', 'SC080671', 'SC080798', 'SC080995',
+            'SC081021', 'SC081022', 'SC081109', 'SC081396', 'SC081417', 'SC081427',
+            'SC081428', 'SC081430', 'SC081665', 'SC081718', 'SC081723',
+            'SC082124', 'SC082125', 'SC082126', 'SC082141', 'SC082142', 'SC082150',
+            'SC082353'
+        ];
 
-        $departement = $request->user()->departement;
-        $departement = Departement::where('name',$departement)->get()->first();
-        $delegation_id = $departement->delegation_id;
-        $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
-        $base = $delegation->identifier . "2324";
+        $agribusinessReference = auth()->user()->agribusiness->reference;
 
+        if (in_array($agribusinessReference, $specialAgribusinesses)) {
+            $base = '082425';
+        } else {
+            $departement = $request->user()->departement;
+            $departement = Departement::where('name', $departement)->first();
+            $delegation_id = $departement->delegation_id;
+            $delegation = Delegation::where('identifier', $delegation_id)->first();
+            $base = $delegation->identifier . "2324";
+        }
 
         return response()->json([
-            'status'=>200,
-            'base'=>$base
+            'status' => 200,
+            'base' => $base
         ]);
     }
 

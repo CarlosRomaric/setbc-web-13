@@ -43,6 +43,9 @@
                 <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="last_month">
                     Mois Dernier
                 </button>
+                <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="campaign_start">
+                    Début de Campagne
+                </button>
                 <button class="tab-button px-4 py-2 text-sm font-medium text-gray-500 hover:text-gray-700 border-b-2 border-transparent hover:border-gray-300 focus:outline-none" data-period="custom" id="custom-tab">
                     Personnalisé
                 </button>
@@ -536,7 +539,7 @@
         <!-- Top Cooperatives -->
         <div class="mb-6">
             <div class="flex items-center justify-between mb-4">
-                <h3 class="text-lg font-semibold text-gray-800">Top 10 Coopératives</h3>
+                <h3 class="text-lg font-semibold text-gray-800">Top 25 Coopératives</h3>
                 <div class="flex items-center gap-3">
                     <span class="text-sm text-gray-600">Trier par Montant Push</span>
                     <button id="toggle-sort-cooperatives" class="relative inline-flex h-6 w-11 items-center rounded-full bg-gray-200 transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2" role="switch" aria-checked="false">
@@ -597,6 +600,8 @@
 
 <script>
 let currentPeriod = 'today';
+let currentStartDate = null;
+let currentEndDate = null;
 let statisticsData = null;
 let cooperativeCodesFilter = null;
 let sortByPush = false; // Toggle state for cooperative sorting
@@ -729,6 +734,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
 function loadStatistics(period, startDate = null, endDate = null) {
     currentPeriod = period;
+    currentStartDate = startDate;
+    currentEndDate = endDate;
 
     // Show loading state
     document.getElementById('loading-state').classList.remove('hidden');
@@ -1006,8 +1013,8 @@ function displayTopCooperatives(cooperatives) {
         sortedCooperatives.sort((a, b) => (b.total_amount || 0) - (a.total_amount || 0));
     }
 
-    // Take top 10
-    sortedCooperatives = sortedCooperatives.slice(0, 10);
+    // Take top 25
+    sortedCooperatives = sortedCooperatives.slice(0, 25);
 
     tbody.innerHTML = sortedCooperatives.map((coop, displayIndex) => {
         // Find original index for farmers modal
@@ -1017,7 +1024,7 @@ function displayTopCooperatives(cooperatives) {
         <tr class="hover:bg-gray-50">
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${displayIndex + 1}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                ${coop.cooperative_id ? `<a href="/kpi-statistics/cooperative/${coop.cooperative_id}?period=${currentPeriod}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium">${coop.cooperative_name}</a>` : coop.cooperative_name}
+                ${coop.cooperative_id ? `<a href="/kpi-statistics/cooperative/${coop.cooperative_id}?period=${currentPeriod}${currentStartDate && currentEndDate ? '&start_date=' + currentStartDate + '&end_date=' + currentEndDate : ''}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium">${coop.cooperative_name}</a>` : coop.cooperative_name}
             </td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${coop.delegation_regional}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-semibold text-green-600">${formatAmount(coop.total_amount)} FCFA</td>

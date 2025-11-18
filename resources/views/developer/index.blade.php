@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Developer Dashboard | SETBC</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+
+    <!-- Bootstrap 5.3 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <style>
+        :root {
+            --primary-color: #2c5aa0;
+            --secondary-color: #f8f9fa;
+            --success-color: #198754;
+            --warning-color: #ffc107;
+            --danger-color: #dc3545;
+            --info-color: #0dcaf0;
+            --dark-bg: #1a1d29;
+            --card-bg: #242730;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .navbar {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .developer-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .developer-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .tool-icon {
+            font-size: 3rem;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-developer {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-developer:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .page-header {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 40px;
+            color: white;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .page-header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .page-header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .quick-link {
+            display: block;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            color: #333;
+            text-decoration: none;
+            margin-bottom: 10px;
+            transition: all 0.3s ease;
+        }
+
+        .quick-link:hover {
+            background: white;
+            transform: translateX(5px);
+            color: #667eea;
+        }
+
+        .quick-link i {
+            margin-right: 10px;
+            width: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-code me-2"></i>
+                SETBC Developer Dashboard
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('backend.dashboard') }}">
+                            <i class="fas fa-home me-1"></i> Main Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ route('backend.auth.logout') }}">
+                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="container-fluid px-4">
+        <!-- Page Header -->
+        <div class="page-header text-center">
+            <h1>
+                <i class="fas fa-terminal me-3"></i>
+                Developer Tools & Resources
+            </h1>
+            <p>Access to advanced development tools and system utilities</p>
+        </div>
+
+        <!-- Zip Farmer Tool -->
+        <div class="row mb-5">
+            <div class="col-lg-8 mx-auto">
+                <div class="developer-card">
+                    <div class="text-center mb-4">
+                        <i class="fas fa-file-archive tool-icon"></i>
+                        <h3>Zip Farmer by Delegation</h3>
+                        <p class="text-muted">Create farmers zip files by department</p>
+                    </div>
+
+                    <form id="zipForm">
+                        @csrf
+                        <div class="row align-items-end">
+                            <div class="col-md-8">
+                                <label for="delegationSelect" class="form-label fw-bold">Select Delegation:</label>
+                                <select class="form-select form-select-lg" id="delegationSelect" name="delegation" required>
+                                    <option value="">-- Choose a delegation --</option>
+                                    @foreach($delegations as $delegation)
+                                        <option value="{{ $delegation->delegation_name }}">{{ $delegation->delegation_name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <button type="submit" class="btn btn-developer btn-lg w-100" id="zipBtn">
+                                    <i class="fas fa-play me-2"></i> Start Zip
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+
+                    <!-- Output Console -->
+                    <div id="outputContainer" class="mt-4" style="display: none;">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h5 class="mb-0">
+                                <i class="fas fa-terminal me-2"></i>
+                                Command Output
+                            </h5>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearOutput()">
+                                <i class="fas fa-trash me-1"></i> Clear
+                            </button>
+                        </div>
+                        <div id="outputConsole" style="background: #1a1d29; color: #00ff00; padding: 20px; border-radius: 10px; font-family: 'Courier New', monospace; height: 400px; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word;">
+                            <div id="outputText"></div>
+                            <div id="statusIndicator" class="mt-2">
+                                <span class="badge bg-info">
+                                    <i class="fas fa-spinner fa-spin me-1"></i> Running...
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Developer Tools Grid -->
+        <div class="row g-4">
+            <!-- System Information -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-server tool-icon"></i>
+                    <h3>System Information</h3>
+                    <p class="text-muted">View system configuration and environment details</p>
+                    <button class="btn btn-developer" data-bs-toggle="modal" data-bs-target="#systemInfoModal" onclick="loadSystemInfo()">
+                        View Details
+                    </button>
+                </div>
+            </div>
+
+            <!-- Database Tools -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-database tool-icon"></i>
+                    <h3>Database Tools</h3>
+                    <p class="text-muted">Database inspection and query tools</p>
+                    <a href="/nova" class="btn btn-developer">
+                        Open Nova
+                    </a>
+                </div>
+            </div>
+
+            <!-- API Testing -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-plug tool-icon"></i>
+                    <h3>API Testing</h3>
+                    <p class="text-muted">Test and debug API endpoints</p>
+                    <button class="btn btn-developer" onclick="alert('Feature coming soon!')">
+                        Launch Tester
+                    </button>
+                </div>
+            </div>
+
+            <!-- Log Viewer -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-file-alt tool-icon"></i>
+                    <h3>Log Viewer</h3>
+                    <p class="text-muted">View and analyze application logs</p>
+                    <a href="/telescope" class="btn btn-developer">
+                        Open Telescope
+                    </a>
+                </div>
+            </div>
+
+            <!-- Cache Management -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-bolt tool-icon"></i>
+                    <h3>Cache Management</h3>
+                    <p class="text-muted">Clear and manage application cache</p>
+                    <button class="btn btn-developer" onclick="alert('Feature coming soon!')">
+                        Manage Cache
+                    </button>
+                </div>
+            </div>
+
+            <!-- Queue Monitor -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-tasks tool-icon"></i>
+                    <h3>Queue Monitor</h3>
+                    <p class="text-muted">Monitor background jobs and queues</p>
+                    <a href="/horizon" class="btn btn-developer">
+                        Open Horizon
+                    </a>
+                </div>
+            </div>
+
+            <!-- Duplicate Purchase Checker -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-copy tool-icon"></i>
+                    <h3>Duplicate Checker</h3>
+                    <p class="text-muted">Detect duplicate purchases for cooperatives</p>
+                    <a href="{{ route('developer.duplicate.checker') }}" class="btn btn-developer">
+                        Check Duplicates
+                    </a>
+                </div>
+            </div>
+
+            <!-- Duplicate Purchase Items Checker -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-barcode tool-icon"></i>
+                    <h3>Duplicate Items Checker</h3>
+                    <p class="text-muted">Detect duplicate codes in purchase items</p>
+                    <a href="{{ route('developer.duplicate.items') }}" class="btn btn-developer">
+                        Check Items
+                    </a>
+                </div>
+            </div>
+
+            <!-- Real Stock Validator -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-box-open tool-icon"></i>
+                    <h3>Real Stock Validator</h3>
+                    <p class="text-muted">Validate real stock calculations and investigate discrepancies</p>
+                    <a href="{{ route('developer.real-stock.validator') }}" class="btn btn-developer">
+                        Validate Stock
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links Section -->
+        <div class="row mt-5">
+            <div class="col-lg-6">
+                <div class="developer-card">
+                    <h4 class="mb-4">
+                        <i class="fas fa-link me-2"></i>
+                        Quick Access
+                    </h4>
+                    <a href="{{ route('dev.password.reset') }}" class="quick-link" target="_self">
+                        <i class="fas fa-key"></i> Password Reset Tool
+                    </a>
+                    <a href="{{ route('agribusiness.stats') }}" class="quick-link" target="_self">
+                        <i class="fas fa-chart-bar"></i> Agribusiness Statistics
+                    </a>
+                    <a href="{{ route('support.tickets.visualization') }}" class="quick-link" target="_self">
+                        <i class="fas fa-ticket-alt"></i> Support Tickets Visualization
+                    </a>
+                    <a href="{{ route('backend.logs.authentification') }}" class="quick-link" target="_self">
+                        <i class="fas fa-sign-in-alt"></i> Authentication Logs
+                    </a>
+                    <a href="{{ route('developer.duplicate.checker') }}" class="quick-link" target="_self">
+                        <i class="fas fa-copy"></i> Duplicate Purchase Checker
+                    </a>
+                    <a href="{{ route('developer.duplicate.items') }}" class="quick-link" target="_self">
+                        <i class="fas fa-barcode"></i> Duplicate Purchase Items Checker
+                    </a>
+                </div>
+            </div>
+
+            <div class="col-lg-6">
+                <div class="developer-card">
+                    <h4 class="mb-4">
+                        <i class="fas fa-info-circle me-2"></i>
+                        Environment Info
+                    </h4>
+                    <table class="table table-sm">
+                        <tbody>
+                            <tr>
+                                <td><strong>PHP Version:</strong></td>
+                                <td>{{ phpversion() }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Laravel Version:</strong></td>
+                                <td>{{ app()->version() }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Environment:</strong></td>
+                                <td>{{ app()->environment() }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Debug Mode:</strong></td>
+                                <td>{{ config('app.debug') ? 'Enabled' : 'Disabled' }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- System Information Modal -->
+    <div class="modal fade" id="systemInfoModal" tabindex="-1" aria-labelledby="systemInfoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h5 class="modal-title" id="systemInfoModalLabel">
+                        <i class="fas fa-server me-2"></i>
+                        System Information
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body" id="systemInfoContent">
+                    <div class="text-center py-5">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-3">Loading system information...</p>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-primary" onclick="loadSystemInfo()">
+                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="container-fluid px-4 mt-5 pb-4">
+        <div class="text-center text-white">
+            <p class="mb-0">
+                <i class="fas fa-code me-2"></i>
+                SETBC Developer Dashboard - {{ date('Y') }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Zip Functionality Script -->
+    <script>
+        let pollingInterval = null;
+        let currentProcessId = null;
+
+        document.getElementById('zipForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const delegation = document.getElementById('delegationSelect').value;
+            if (!delegation) {
+                alert('Please select a delegation');
+                return;
+            }
+
+            // Show output container
+            document.getElementById('outputContainer').style.display = 'block';
+            document.getElementById('outputText').innerHTML = '';
+            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-info"><i class="fas fa-spinner fa-spin me-1"></i> Running...</span>';
+
+            // Disable form
+            document.getElementById('zipBtn').disabled = true;
+            document.getElementById('delegationSelect').disabled = true;
+            document.getElementById('zipBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
+
+            // Get CSRF token
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            // Start the zip process
+            fetch('{{ route("developer.zip.execute") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ delegation: delegation })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    currentProcessId = data.process_id;
+                    appendOutput('> Starting zip process for delegation: ' + delegation + '\n');
+                    appendOutput('> Process ID: ' + data.process_id + '\n\n');
+
+                    // Start polling for output
+                    startPolling();
+                } else {
+                    appendOutput('Error: ' + data.message + '\n');
+                    resetForm();
+                }
+            })
+            .catch(error => {
+                appendOutput('Error: ' + error.message + '\n');
+                resetForm();
+            });
+        });
+
+        function startPolling() {
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+            }
+
+            pollingInterval = setInterval(function() {
+                if (!currentProcessId) return;
+
+                fetch('{{ route("developer.zip.output") }}?process_id=' + currentProcessId, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    // Update output regardless of success status
+                    if (data.output) {
+                        document.getElementById('outputText').innerHTML = data.output;
+                    }
+
+                    // Show debug info in console (only in development)
+                    if (data.debug) {
+                        console.log('Debug info:', data.debug);
+                    }
+
+                    // Auto scroll to bottom
+                    const outputConsole = document.getElementById('outputConsole');
+                    outputConsole.scrollTop = outputConsole.scrollHeight;
+
+                    // Check if completed
+                    if (data.completed) {
+                        clearInterval(pollingInterval);
+
+                        // Determine status based on output content
+                        const hasError = data.output && (data.output.includes('Error:') || data.output.includes('error') || data.output.includes('failed'));
+
+                        if (hasError) {
+                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> Failed</span>';
+                        } else if (!data.success) {
+                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-warning"><i class="fas fa-exclamation-triangle me-1"></i> ' + (data.message || 'Unknown error') + '</span>';
+                        } else {
+                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-success"><i class="fas fa-check me-1"></i> Completed</span>';
+                        }
+
+                        resetForm();
+                    }
+                })
+                .catch(error => {
+                    console.error('Polling error:', error);
+                    appendOutput('\n\nConnection error: ' + error.message);
+                    clearInterval(pollingInterval);
+                    document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> Connection Error</span>';
+                    resetForm();
+                });
+            }, 1000); // Poll every 1 second
+        }
+
+        function appendOutput(text) {
+            const outputText = document.getElementById('outputText');
+            outputText.innerHTML += text;
+
+            // Auto scroll to bottom
+            const outputConsole = document.getElementById('outputConsole');
+            outputConsole.scrollTop = outputConsole.scrollHeight;
+        }
+
+        function resetForm() {
+            document.getElementById('zipBtn').disabled = false;
+            document.getElementById('delegationSelect').disabled = false;
+            document.getElementById('zipBtn').innerHTML = '<i class="fas fa-play me-2"></i> Start Zip';
+        }
+
+        function clearOutput() {
+            document.getElementById('outputText').innerHTML = '';
+            document.getElementById('outputContainer').style.display = 'none';
+
+            if (pollingInterval) {
+                clearInterval(pollingInterval);
+                pollingInterval = null;
+            }
+
+            currentProcessId = null;
+        }
+
+        // System Information Functions
+        function loadSystemInfo() {
+            const content = document.getElementById('systemInfoContent');
+            content.innerHTML = `
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p class="mt-3">Loading system information...</p>
+                </div>
+            `;
+
+            fetch('{{ route("developer.system.info") }}', {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displaySystemInfo(data.system_info);
+                } else {
+                    content.innerHTML = '<div class="alert alert-danger">Failed to load system information</div>';
+                }
+            })
+            .catch(error => {
+                content.innerHTML = '<div class="alert alert-danger">Error: ' + error.message + '</div>';
+            });
+        }
+
+        function displaySystemInfo(info) {
+            const content = document.getElementById('systemInfoContent');
+
+            let html = '';
+
+            // CPU Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-primary text-white">
+                        <i class="fas fa-microchip me-2"></i> CPU Information
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <strong>Model:</strong> ${info.cpu.model}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Cores:</strong> ${info.cpu.cores}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Usage:</strong> ${info.cpu.usage_percent}%
+                            </div>
+                        </div>
+                        ${info.cpu.usage_percent > 0 ? `
+                        <div class="progress mb-3" style="height: 25px;">
+                            <div class="progress-bar ${info.cpu.usage_percent > 80 ? 'bg-danger' : info.cpu.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
+                                 role="progressbar"
+                                 style="width: ${info.cpu.usage_percent}%"
+                                 aria-valuenow="${info.cpu.usage_percent}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                ${info.cpu.usage_percent}%
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${info.cpu.core_usage && Object.keys(info.cpu.core_usage).length > 0 ? `
+                        <div class="row mb-2">
+                            <div class="col-12">
+                                <small><strong>Breakdown:</strong> User: ${info.cpu.core_usage.user}%, System: ${info.cpu.core_usage.system}%, Idle: ${info.cpu.core_usage.idle}%</small>
+                            </div>
+                        </div>
+                        ` : ''}
+                        ${info.cpu.load_average && typeof info.cpu.load_average === 'object' ? `
+                        <div class="row">
+                            <div class="col-12">
+                                <strong>Load Average:</strong>
+                                1 min: ${info.cpu.load_average['1_min']},
+                                5 min: ${info.cpu.load_average['5_min']},
+                                15 min: ${info.cpu.load_average['15_min']}
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+
+            // Memory Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-success text-white">
+                        <i class="fas fa-memory me-2"></i> Memory Information
+                    </div>
+                    <div class="card-body">
+                        ${info.memory.system && Object.keys(info.memory.system).length > 0 ? `
+                        <h6 class="mb-3">System Memory</h6>
+                        <div class="row mb-2">
+                            <div class="col-md-3">
+                                <strong>Total:</strong> ${info.memory.system.total || 'N/A'}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Used:</strong> ${info.memory.system.used || 'N/A'}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Free:</strong> ${info.memory.system.free || 'N/A'}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Usage:</strong> ${info.memory.system.usage_percent || 0}%
+                            </div>
+                        </div>
+                        ${info.memory.system.usage_percent ? `
+                        <div class="progress mb-3" style="height: 25px;">
+                            <div class="progress-bar ${info.memory.system.usage_percent > 80 ? 'bg-danger' : info.memory.system.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
+                                 role="progressbar"
+                                 style="width: ${info.memory.system.usage_percent}%"
+                                 aria-valuenow="${info.memory.system.usage_percent}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                ${info.memory.system.usage_percent}%
+                            </div>
+                        </div>
+                        ` : ''}
+                        <hr>
+                        <h6 class="mb-3">PHP Memory</h6>
+                        ` : ''}
+                        <div class="row">
+                            <div class="col-md-4">
+                                <strong>Current Usage:</strong> ${info.memory.php_current_usage}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Peak Usage:</strong> ${info.memory.php_peak_usage}
+                            </div>
+                            <div class="col-md-4">
+                                <strong>Limit:</strong> ${info.memory.php_limit}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Disk Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-warning text-dark">
+                        <i class="fas fa-hdd me-2"></i> Disk Information
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-2">
+                            <div class="col-md-3">
+                                <strong>Total:</strong> ${info.disk.total}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Used:</strong> ${info.disk.used}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Free:</strong> ${info.disk.free}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Usage:</strong> ${info.disk.usage_percent}%
+                            </div>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar ${info.disk.usage_percent > 80 ? 'bg-danger' : info.disk.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
+                                 role="progressbar"
+                                 style="width: ${info.disk.usage_percent}%"
+                                 aria-valuenow="${info.disk.usage_percent}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                ${info.disk.usage_percent}%
+                            </div>
+                        </div>
+                        <small class="text-muted">Path: ${info.disk.path}</small>
+                    </div>
+                </div>
+            `;
+
+            // Storage Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-info text-white">
+                        <i class="fas fa-database me-2"></i> Storage Information
+                    </div>
+                    <div class="card-body">
+                        <div class="row mb-2">
+                            <div class="col-md-3">
+                                <strong>Total:</strong> ${info.storage.total}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Used:</strong> ${info.storage.used}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Free:</strong> ${info.storage.free}
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Usage:</strong> ${info.storage.usage_percent}%
+                            </div>
+                        </div>
+                        <div class="progress" style="height: 25px;">
+                            <div class="progress-bar ${info.storage.usage_percent > 80 ? 'bg-danger' : info.storage.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
+                                 role="progressbar"
+                                 style="width: ${info.storage.usage_percent}%"
+                                 aria-valuenow="${info.storage.usage_percent}"
+                                 aria-valuemin="0"
+                                 aria-valuemax="100">
+                                ${info.storage.usage_percent}%
+                            </div>
+                        </div>
+                        <small class="text-muted">Path: ${info.storage.path}</small>
+                    </div>
+                </div>
+            `;
+
+            // PHP Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-secondary text-white">
+                        <i class="fab fa-php me-2"></i> PHP Configuration
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Version:</strong></td>
+                                    <td>${info.php.version}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Memory Limit:</strong></td>
+                                    <td>${info.php.memory_limit}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Max Execution Time:</strong></td>
+                                    <td>${info.php.max_execution_time}s</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Upload Max Filesize:</strong></td>
+                                    <td>${info.php.upload_max_filesize}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Post Max Size:</strong></td>
+                                    <td>${info.php.post_max_size}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // Laravel Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-danger text-white">
+                        <i class="fab fa-laravel me-2"></i> Laravel Configuration
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Version:</strong></td>
+                                    <td>${info.laravel.version}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Environment:</strong></td>
+                                    <td><span class="badge ${info.laravel.environment === 'production' ? 'bg-danger' : 'bg-success'}">${info.laravel.environment}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Debug Mode:</strong></td>
+                                    <td><span class="badge ${info.laravel.debug_mode === 'Enabled' ? 'bg-warning' : 'bg-success'}">${info.laravel.debug_mode}</span></td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Timezone:</strong></td>
+                                    <td>${info.laravel.timezone}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Locale:</strong></td>
+                                    <td>${info.laravel.locale}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // Database Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header bg-dark text-white">
+                        <i class="fas fa-database me-2"></i> Database Information
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Connection:</strong></td>
+                                    <td>${info.database.connection}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Driver:</strong></td>
+                                    <td>${info.database.driver}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Host:</strong></td>
+                                    <td>${info.database.host}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Database:</strong></td>
+                                    <td>${info.database.database}</td>
+                                </tr>
+                                ${info.database.size ? `
+                                <tr>
+                                    <td><strong>Size:</strong></td>
+                                    <td>${info.database.size}</td>
+                                </tr>
+                                ` : ''}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            // Server Information
+            html += `
+                <div class="card mb-3">
+                    <div class="card-header" style="background: #667eea; color: white;">
+                        <i class="fas fa-server me-2"></i> Server Information
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-sm table-striped">
+                            <tbody>
+                                <tr>
+                                    <td><strong>Software:</strong></td>
+                                    <td>${info.server.software}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Protocol:</strong></td>
+                                    <td>${info.server.protocol}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Operating System:</strong></td>
+                                    <td>${info.server.os}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Hostname:</strong></td>
+                                    <td>${info.server.hostname}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Server Time:</strong></td>
+                                    <td>${info.uptime.server_time}</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Timezone:</strong></td>
+                                    <td>${info.uptime.timezone}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+
+            content.innerHTML = html;
+        }
+    </script>
+</body>
+</html>

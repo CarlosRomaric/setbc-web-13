@@ -18,6 +18,25 @@
         </div>
     </div>
 
+    <!-- Date Range Picker -->
+    <div class="mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+                <label for="detail-start-date" class="block text-sm font-medium text-gray-700 mb-2">Date de début</label>
+                <input type="date" id="detail-start-date" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+            </div>
+            <div>
+                <label for="detail-end-date" class="block text-sm font-medium text-gray-700 mb-2">Date de fin</label>
+                <input type="date" id="detail-end-date" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-green-500 focus:border-green-500">
+            </div>
+            <div>
+                <button id="apply-detail-dates" class="w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2">
+                    Appliquer
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Loading State -->
     <div id="loading-state" class="text-center py-12">
         <svg class="animate-spin h-12 w-12 mx-auto text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -112,7 +131,27 @@
             </div>
         </div>
 
-        <!-- Third Row: Rechargement Statistics -->
+        <!-- Third Row: Balance Statistics -->
+        <div class="mb-6">
+            <h4 class="text-lg font-semibold text-gray-800 mb-4">Soldes Actuels</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                    <p class="text-xs text-gray-600 uppercase mb-1">Solde Actuel de la Coopérative</p>
+                    <p class="text-2xl font-bold text-indigo-600" id="detail-cooperative-balance">
+                        <span class="inline-block animate-pulse">Chargement...</span>
+                    </p>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-lg p-4 shadow-sm">
+                    <p class="text-xs text-gray-600 uppercase mb-1">Solde Total des Délégués</p>
+                    <p class="text-2xl font-bold text-violet-600" id="detail-delegates-balance">
+                        <span class="inline-block animate-pulse">Chargement...</span>
+                    </p>
+                    <p class="text-xs text-gray-500 mt-1">FCFA</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fourth Row: Rechargement Statistics -->
         <div class="mb-6">
             <h4 class="text-lg font-semibold text-gray-800 mb-4">Rechargements</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -125,6 +164,42 @@
                     <p class="text-xs text-gray-600 uppercase mb-1">Rechargement POS</p>
                     <p class="text-2xl font-bold text-teal-600" id="detail-pos-rechargement">-</p>
                     <p class="text-xs text-gray-500 mt-1">FCFA</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Daily Purchases Chart -->
+        <div class="mb-6">
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm p-6">
+                <h4 class="text-lg font-semibold text-gray-800 mb-4">Évolution des Achats par Jour</h4>
+                <div class="relative" style="height: 400px;">
+                    <canvas id="dailyPurchasesChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Top 10 Farmers -->
+        <div class="mb-6">
+            <h4 class="text-lg font-semibold text-gray-800 mb-4">Top 10 Producteurs</h4>
+            <div class="bg-white border border-gray-200 rounded-lg shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">#</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nom Producteur</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Identifiant</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nb Achats</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Total</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Push</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Montant Espèces</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dépôt Vente</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detail-top-farmers-body" class="bg-white divide-y divide-gray-200">
+                            <!-- Data will be inserted here -->
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
@@ -156,6 +231,9 @@
     </div>
 </div>
 
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
 <script>
 // Get period from URL parameters or use 'today' as default
 const urlParams = new URLSearchParams(window.location.search);
@@ -166,18 +244,45 @@ const cooperativeId = '{{ $cooperative->id }}';
 
 // Load data on page load
 document.addEventListener('DOMContentLoaded', function() {
+    // Initialize date inputs with URL params if available
+    if (customStartDate && customEndDate) {
+        document.getElementById('detail-start-date').value = customStartDate;
+        document.getElementById('detail-end-date').value = customEndDate;
+    }
+
     loadCooperativeDetails();
+
+    // Setup apply button for custom date range
+    document.getElementById('apply-detail-dates').addEventListener('click', function() {
+        const startDate = document.getElementById('detail-start-date').value;
+        const endDate = document.getElementById('detail-end-date').value;
+
+        if (!startDate || !endDate) {
+            alert('Veuillez sélectionner les deux dates');
+            return;
+        }
+
+        if (new Date(startDate) > new Date(endDate)) {
+            alert('La date de début doit être antérieure à la date de fin');
+            return;
+        }
+
+        loadCooperativeDetails(startDate, endDate);
+    });
 });
 
-function loadCooperativeDetails() {
+function loadCooperativeDetails(customStart = null, customEnd = null) {
     // Show loading state
     document.getElementById('loading-state').classList.remove('hidden');
     document.getElementById('content-container').classList.add('hidden');
 
-    // Determine date range based on period
+    // Determine date range based on period or custom dates
     let startDate, endDate;
 
-    if (period === 'custom' && customStartDate && customEndDate) {
+    if (customStart && customEnd) {
+        startDate = customStart;
+        endDate = customEnd;
+    } else if (period === 'custom' && customStartDate && customEndDate) {
         startDate = customStartDate;
         endDate = customEndDate;
     } else {
@@ -191,6 +296,10 @@ function loadCooperativeDetails() {
     const end = new Date(endDate).toLocaleDateString('fr-FR');
     document.getElementById('period-display').textContent = `Période: ${start} - ${end}`;
 
+    // Update date inputs
+    document.getElementById('detail-start-date').value = startDate;
+    document.getElementById('detail-end-date').value = endDate;
+
     // Fetch cooperative details
     const apiUrl = `/api/v1/mobile-statistics/cooperative-details?cooperative_id=${cooperativeId}&start_date=${startDate}&end_date=${endDate}`;
 
@@ -199,6 +308,7 @@ function loadCooperativeDetails() {
         .then(data => {
             if (data.status) {
                 displayCooperativeDetails(data.data);
+                loadCooperativeBalances();
             } else {
                 alert('Erreur lors du chargement des détails');
             }
@@ -207,6 +317,38 @@ function loadCooperativeDetails() {
             console.error('Error:', error);
             alert('Erreur de connexion au serveur');
         });
+}
+
+function loadCooperativeBalances() {
+    // Fetch balance data
+    fetch(`/kpi-statistics/cooperative-balances/${cooperativeId}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.status) {
+                // Display cooperative balance
+                const coopBalance = data.data.cooperative_balance;
+                document.getElementById('detail-cooperative-balance').textContent = coopBalance;
+
+                // Display delegates balance
+                const delegatesBalance = formatAmount(data.data.delegates_balance);
+                document.getElementById('detail-delegates-balance').textContent = delegatesBalance + ' FCFA';
+            } else {
+                document.getElementById('detail-cooperative-balance').textContent = 'Indisponible';
+                document.getElementById('detail-delegates-balance').textContent = 'Indisponible';
+            }
+        })
+        .catch(error => {
+            console.error('Error loading balances:', error);
+            document.getElementById('detail-cooperative-balance').textContent = 'Erreur';
+            document.getElementById('detail-delegates-balance').textContent = 'Erreur';
+        });
+}
+
+function formatAmount(amount) {
+    return new Intl.NumberFormat('fr-FR', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    }).format(amount);
 }
 
 function getDateRange(period) {
@@ -230,6 +372,10 @@ function getDateRange(period) {
             end.setDate(today.getDate() - 1);
             start = new Date(end);
             start.setDate(end.getDate() - 29);
+            break;
+        case 'campaign_start':
+            start = new Date(2025, 9, 1); // October 1, 2025 (month is 0-indexed)
+            end = new Date(today);
             break;
         case 'today':
         default:
@@ -271,6 +417,32 @@ function displayCooperativeDetails(data) {
     document.getElementById('detail-bank-rechargement').textContent = formatAmount(data.rechargements.bank_amount);
     document.getElementById('detail-pos-rechargement').textContent = formatAmount(data.rechargements.pos_amount);
 
+    // Top 10 Farmers
+    const farmersBody = document.getElementById('detail-top-farmers-body');
+
+    if (!data.top_farmers || data.top_farmers.length === 0) {
+        farmersBody.innerHTML = '<tr><td colspan="8" class="px-6 py-4 text-center text-gray-500">Aucun producteur</td></tr>';
+    } else {
+        farmersBody.innerHTML = data.top_farmers.map((farmer, index) => {
+            return `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 text-sm font-medium text-gray-900">${index + 1}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">
+                        <a href="/admin/resources/farmers/${farmer.farmer_id}" target="_blank" class="text-blue-600 hover:text-blue-800 font-medium hover:underline">
+                            ${farmer.farmer_name}
+                        </a>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-600">${farmer.identifier || '-'}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">${formatNumber(farmer.purchase_count)}</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-blue-600">${formatAmount(farmer.total_amount)} FCFA</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-green-600">${formatAmount(farmer.total_push)} FCFA</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-yellow-600">${formatAmount(farmer.total_cash)} FCFA</td>
+                    <td class="px-6 py-4 text-sm font-semibold text-purple-600">${formatAmount(farmer.total_depot_vente)} FCFA</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
     // Top 50 Transactions
     const tbody = document.getElementById('detail-transactions-body');
 
@@ -310,6 +482,89 @@ function displayCooperativeDetails(data) {
             </tr>
         `;
     }).join('');
+
+    // Create Daily Purchases Chart
+    createDailyPurchasesChart(data.daily_purchases);
+}
+
+let dailyPurchasesChart = null;
+
+function createDailyPurchasesChart(dailyData) {
+    const ctx = document.getElementById('dailyPurchasesChart');
+
+    // Destroy existing chart if it exists
+    if (dailyPurchasesChart) {
+        dailyPurchasesChart.destroy();
+    }
+
+    // Prepare data
+    const labels = dailyData.map(item => {
+        const date = new Date(item.date);
+        return date.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
+    });
+    const counts = dailyData.map(item => item.count);
+
+    // Create chart
+    dailyPurchasesChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{
+                label: 'Nombre d\'achats',
+                data: counts,
+                borderColor: 'rgb(59, 130, 246)',
+                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                borderWidth: 2,
+                fill: true,
+                tension: 0.4,
+                pointRadius: 4,
+                pointHoverRadius: 6,
+                pointBackgroundColor: 'rgb(59, 130, 246)',
+                pointBorderColor: '#fff',
+                pointBorderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + context.parsed.y + ' achats';
+                        }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1,
+                        callback: function(value) {
+                            return value;
+                        }
+                    },
+                    title: {
+                        display: true,
+                        text: 'Nombre d\'achats'
+                    }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: 'Date'
+                    }
+                }
+            }
+        }
+    });
 }
 
 function formatAmount(amount) {

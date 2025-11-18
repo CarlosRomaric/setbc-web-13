@@ -52,6 +52,7 @@
     use App\Http\Controllers\ExportActivitiesController;
     use App\Http\Controllers\CooperativeMonitoringController;
     use App\Http\Controllers\AgribusinessStatsController;
+    use App\Http\Controllers\SupportTicketVisualizationController;
 
     /*
 |--------------------------------------------------------------------------
@@ -132,6 +133,7 @@
             // KPI Statistics Routes
             Route::get('/kpi-statistics', [KpiStatisticsController::class, 'index'])->name('kpi.statistics');
             Route::get('/kpi-statistics/cooperative/{id}', [KpiStatisticsController::class, 'cooperativeDetails'])->name('kpi.cooperative.details');
+            Route::get('/kpi-statistics/cooperative-balances/{cooperativeId}', [\App\Http\Controllers\API\MobileStatisticsController::class, 'cooperativeBalances'])->name('kpi.cooperative.balances');
 
             // POS Alert Activity Routes
             Route::get('/pos-alert-activity', [PosAlertActivityController::class, 'index'])->name('pos.alert.activity');
@@ -449,4 +451,35 @@
     Route::prefix('dev')->middleware(['auth', 'web'])->group(function () {
         // Agribusiness statistics for developers
         Route::get('/agribusiness-stats', [AgribusinessStatsController::class, 'index'])->name('agribusiness.stats');
+
+        // Developer password reset tool
+        Route::get('/password-reset', [\App\Http\Controllers\Admin\DeveloperPasswordResetController::class, 'index'])->name('dev.password.reset');
+        Route::post('/password-reset/execute', [\App\Http\Controllers\Admin\DeveloperPasswordResetController::class, 'reset'])->name('dev.password.reset.execute');
+    });
+
+    // Support Ticket Visualization (Developer only)
+    Route::middleware(['auth', 'web'])->group(function () {
+        Route::get('/support-tickets/visualization', [SupportTicketVisualizationController::class, 'index'])->name('support.tickets.visualization');
+        Route::get('/support-tickets/data', [SupportTicketVisualizationController::class, 'getData'])->name('support.tickets.data');
+        Route::get('/support-tickets/{id}', [SupportTicketVisualizationController::class, 'show'])->name('support.tickets.show');
+    });
+
+    // Developer Dashboard
+    Route::middleware(['auth', 'web'])->group(function () {
+        Route::get('/developer', [\App\Http\Controllers\DeveloperController::class, 'index'])->name('developer.dashboard');
+        Route::post('/developer/zip/execute', [\App\Http\Controllers\DeveloperController::class, 'executeZip'])->name('developer.zip.execute');
+        Route::get('/developer/zip/output', [\App\Http\Controllers\DeveloperController::class, 'getZipOutput'])->name('developer.zip.output');
+        Route::get('/developer/system-info', [\App\Http\Controllers\DeveloperController::class, 'getSystemInfo'])->name('developer.system.info');
+
+        // Duplicate Purchase Checker
+        Route::get('/developer/duplicate-checker', [\App\Http\Controllers\DuplicatePurchaseController::class, 'index'])->name('developer.duplicate.checker');
+        Route::post('/developer/duplicate-checker/check', [\App\Http\Controllers\DuplicatePurchaseController::class, 'check'])->name('developer.duplicate.check');
+
+        // Duplicate Purchase Items Checker
+        Route::get('/developer/duplicate-items', [\App\Http\Controllers\DuplicatePurchaseItemsController::class, 'index'])->name('developer.duplicate.items');
+        Route::post('/developer/duplicate-items/check', [\App\Http\Controllers\DuplicatePurchaseItemsController::class, 'check'])->name('developer.duplicate.items.check');
+
+        // Real Stock Validator
+        Route::get('/developer/real-stock-validator', [\App\Http\Controllers\RealStockValidatorController::class, 'index'])->name('developer.real-stock.validator');
+        Route::post('/developer/real-stock-validator/validate', [\App\Http\Controllers\RealStockValidatorController::class, 'validateStock'])->name('developer.real-stock.validate');
     });

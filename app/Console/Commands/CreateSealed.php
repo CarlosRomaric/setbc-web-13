@@ -45,9 +45,9 @@ class CreateSealed extends Command
     public function handle()
     {
         $dr = 'DUEKOUE';
-        $nombre = 677000;
-        $start="08232400";
-        $end  ="08232400";
+        $nombre = 88001;
+        $start="08242500";
+        $end  ="08242500";
         $lot = new Lot();
         $departement = Departement::where('name',$dr)->get()->first();
         $departement_code = sprintf('%02d',$departement->code_ccc);
@@ -57,15 +57,16 @@ class CreateSealed extends Command
         $count = Sealed::where('code','like',substr($departement->code_ccc, 0, 2).'%')->count()+1;
         $current_year = date('y');
         $current_month = date('m');
-        $lot->num = 'CCC-'.$departement_code.'-'.$current_year.'-'.sprintf('%04d',Lot::all()->count() + 1);
+        $lot->number = Lot::all()->count() + 1;
+        $lot->num = $lot->number; // Store the numeric value in num column
         $lot->type = 'BARCODE' ;
         $lot->save();
         $lot_id = $lot->id;
 	$this->info($nombre);
-        for ($i=667001; $i <= $nombre ; $i++) { 
+        for ($i=12001; $i <= 100000 ; $i++) {
 
 		$this->info($i);
-        	if ($i % 101 == 0 || $i == 667001) {
+        	if (($i - 12001) % 100 == 0) {
             	$sealed_badge = new SealedBadge;
                 $sealed_badge->created_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
                 $sealed_badge->updated_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
@@ -75,7 +76,7 @@ class CreateSealed extends Command
 
             $sealed = new Sealed;
             $paddedNumber = str_pad($i, 6, "0", STR_PAD_LEFT);
-        $sealed->code = $start.$paddedNumber;
+            $sealed->code = $start.$paddedNumber;
             $sealed->sealed_badge_id = $sealed_badge_id;
             $sealed->statut = 'NO USED';
             $sealed->lot_id = $lot_id;

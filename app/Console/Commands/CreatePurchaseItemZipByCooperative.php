@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Actions\CreateZipFileFromQuery;
+use App\Actions\CreateIncrementalZipFileFromQuery;
 use Carbon\Carbon;
 
 class CreatePurchaseItemZipByCooperative extends Command
@@ -17,7 +18,10 @@ class CreatePurchaseItemZipByCooperative extends Command
      *
      * @var string
      */
-    protected $signature = 'zip:items {--coop= : Specify the reference.}';
+    protected $signature = 'zip:items
+                            {--coop= : Specify the reference.}
+                            {--since= : Only include items created since this datetime}
+                            {--incremental : Use incremental mode (append to existing file)}';
 
     /**
      * The console command description.
@@ -50,19 +54,48 @@ class CreatePurchaseItemZipByCooperative extends Command
             return 1;
         }
 
+        $since = $this->option('since');
+        $incremental = $this->option('incremental');
+
         $this->info("Processing purchases for: {$agribusiness->name}");
 
-        // Use a single optimized query with joins instead of multiple queries
-        // Note: Using ->get() because json_encode() in CreateZipFileFromQuery needs the full dataset
-        $purchaseItemWeights = PurchaseItem::select('purchase_items.code', 'purchase_items.weight', 'purchase_items.purchase_id')
+        // Build query
+        $query = PurchaseItem::select('purchase_items.code', 'purchase_items.weight', 'purchase_items.purchase_id')
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->where('users.agribusiness_id', $agribusiness->id)
-            ->where('users.type', 'delegue')
-            ->get();
+            ->where('users.type', 'delegue');
 
-        (new CreateZipFileFromQuery())->run($purchaseItemWeights, $agribusiness->reference, "zip-files/purchases");
-        $this->info($agribusiness->name . " Purchases Zipped File was created Successfully");
+        // Add time filter if specified
+        if ($since) {
+            $query->where('purchase_items.created_at', '>=', $since);
+            $this->info("Filtering items created since: {$since}");
+        }
+
+        $purchaseItemWeights = $query->get();
+
+        if ($purchaseItemWeights->isEmpty()) {
+            $this->warn("No purchase items found for {$agribusiness->name}");
+            return 0;
+        }
+
+        // Use incremental or full mode
+        if ($incremental) {
+            $stats = (new CreateIncrementalZipFileFromQuery())->run(
+                $purchaseItemWeights,
+                $agribusiness->reference,
+                "zip-files/purchases",
+                true // Enable deduplication
+            );
+
+            $this->info($agribusiness->name . " Purchases - Incremental Update:");
+            $this->info("  - Added: {$stats['added']} new items");
+            $this->info("  - Skipped: {$stats['skipped']} duplicates");
+            $this->info("  - Total items in file: {$stats['total_items']}");
+        } else {
+            (new CreateZipFileFromQuery())->run($purchaseItemWeights, $agribusiness->reference, "zip-files/purchases");
+            $this->info($agribusiness->name . " Purchases Zipped File was created Successfully (Full rewrite: {$purchaseItemWeights->count()} items)");
+        }
 
         return 0;
     }

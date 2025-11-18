@@ -238,6 +238,9 @@ class MobileStatisticsController extends Controller
                 $lastMonthStart = $now->copy()->subMonth()->startOfMonth();
                 $lastMonthEnd = $now->copy()->subMonth()->endOfMonth();
                 return [$lastMonthStart, $lastMonthEnd];
+            case 'campaign_start':
+                $campaignStart = Carbon::create(2025, 10, 1)->startOfDay();
+                return [$campaignStart, $now->copy()->endOfDay()];
             case 'year_to_date':
                 return [$now->copy()->startOfYear(), $now->copy()->endOfDay()];
             default:
@@ -669,7 +672,7 @@ class MobileStatisticsController extends Controller
             )
             ->groupBy('agribusinesses.id', 'agribusinesses.name', 'delegations.delegation_name')
             ->orderBy('total_amount', 'desc')
-            ->limit(10)
+            ->limit(25)
             ->get();
 
         $result = [];
@@ -965,6 +968,85 @@ class MobileStatisticsController extends Controller
             return $transaction;
         });
 
+        // Get top 10 farmers by total purchase amount
+        // We need to use subqueries to avoid multiplying purchase-level amounts when joining with purchase_items
+        $topFarmers = DB::table('farmers')
+            ->select(
+                'farmers.id as farmer_id',
+                DB::raw("CONCAT(farmers.firstname, ' ', farmers.lastname) as farmer_name"),
+                'farmers.identifier',
+                DB::raw('(SELECT COUNT(DISTINCT p.id)
+                         FROM purchases p
+                         INNER JOIN users u ON p.user_id = u.id
+                         WHERE p.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p.created_at BETWEEN ? AND ?) as purchase_count'),
+                DB::raw('(SELECT COALESCE(SUM(pi.amount), 0)
+                         FROM purchase_items pi
+                         INNER JOIN purchases p ON pi.purchase_id = p.id
+                         INNER JOIN users u ON p.user_id = u.id
+                         WHERE p.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p.created_at BETWEEN ? AND ?) as total_amount'),
+                DB::raw('(SELECT COALESCE(SUM(p.amount_push), 0)
+                         FROM purchases p
+                         INNER JOIN users u ON p.user_id = u.id
+                         WHERE p.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p.created_at BETWEEN ? AND ?) as total_push'),
+                DB::raw('(SELECT COALESCE(SUM(p.cash_amount), 0)
+                         FROM purchases p
+                         INNER JOIN users u ON p.user_id = u.id
+                         WHERE p.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p.created_at BETWEEN ? AND ?) as total_cash'),
+                DB::raw('(SELECT COALESCE(SUM(pi2.amount), 0)
+                         FROM purchase_items pi2
+                         INNER JOIN purchases p2 ON pi2.purchase_id = p2.id
+                         INNER JOIN depotventes dv ON p2.id = dv.purchase_id
+                         INNER JOIN users u ON p2.user_id = u.id
+                         WHERE p2.farmer_id = farmers.id
+                         AND u.agribusiness_id = ?
+                         AND p2.created_at BETWEEN ? AND ?) as total_depot_vente')
+            )
+            ->whereExists(function($query) use ($cooperativeId, $start, $end) {
+                $query->select(DB::raw(1))
+                      ->from('purchases')
+                      ->join('users', 'purchases.user_id', '=', 'users.id')
+                      ->whereColumn('purchases.farmer_id', 'farmers.id')
+                      ->where('users.agribusiness_id', $cooperativeId)
+                      ->whereBetween('purchases.created_at', [$start, $end]);
+            })
+            ->setBindings([
+                $cooperativeId, $start, $end,  // purchase_count
+                $cooperativeId, $start, $end,  // total_amount
+                $cooperativeId, $start, $end,  // total_push
+                $cooperativeId, $start, $end,  // total_cash
+                $cooperativeId, $start, $end   // total_depot_vente
+            ], 'select')
+            ->orderByRaw('(SELECT COALESCE(SUM(pi.amount), 0)
+                          FROM purchase_items pi
+                          INNER JOIN purchases p ON pi.purchase_id = p.id
+                          INNER JOIN users u ON p.user_id = u.id
+                          WHERE p.farmer_id = farmers.id
+                          AND u.agribusiness_id = ?
+                          AND p.created_at BETWEEN ? AND ?) DESC', [$cooperativeId, $start, $end])
+            ->limit(10)
+            ->get();
+
+        // Get daily purchase counts for the chart
+        $dailyPurchases = DB::table('purchases')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->select(
+                DB::raw('CAST(purchases.created_at AS DATE) as date'),
+                DB::raw('COUNT(*) as count')
+            )
+            ->groupBy(DB::raw('CAST(purchases.created_at AS DATE)'))
+            ->orderBy('date', 'asc')
+            ->get();
+
         return response()->json([
             'status' => true,
             'data' => [
@@ -1003,8 +1085,73 @@ class MobileStatisticsController extends Controller
                     'pos_amount' => $posRechargement,
                     'total_amount' => $bankRechargement + $posRechargement
                 ],
-                'top_transactions' => $topTransactions
+                'top_farmers' => $topFarmers,
+                'top_transactions' => $topTransactions,
+                'daily_purchases' => $dailyPurchases
             ]
         ]);
+    }
+
+    public function cooperativeBalances($cooperativeId)
+    {
+        // Restrict access to developers only
+        if (!auth()->check() || !auth()->user()->isDeveloper()) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Accès non autorisé'
+            ], 403);
+        }
+
+        try {
+            $agribusiness = Agribusiness::findOrFail($cooperativeId);
+
+            // Get the first user of this agribusiness to access getSolde()
+            $user = $agribusiness->users()->first();
+
+            if (!$user) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Aucun utilisateur trouvé pour cette coopérative'
+                ]);
+            }
+
+            $objectSolde = $user->getSolde();
+
+            if (!$objectSolde) {
+                return response()->json([
+                    'status' => true,
+                    'data' => [
+                        'cooperative_balance' => 'Solde Indisponible',
+                        'delegates_balance' => 0
+                    ]
+                ]);
+            }
+
+            $cooperativeBalance = 'Solde Indisponible';
+            $delegatesBalance = 0;
+
+            if (is_array($objectSolde->object)) {
+                foreach ($objectSolde->object as $data) {
+                    if ($data->isManager) {
+                        $cooperativeBalance = format_amount($data->balance) . ' FCFA';
+                    } else {
+                        $delegatesBalance += $data->balance;
+                    }
+                }
+            }
+
+            return response()->json([
+                'status' => true,
+                'data' => [
+                    'cooperative_balance' => $cooperativeBalance,
+                    'delegates_balance' => $delegatesBalance
+                ]
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Erreur lors de la récupération des soldes: ' . $e->getMessage()
+            ]);
+        }
     }
 }
