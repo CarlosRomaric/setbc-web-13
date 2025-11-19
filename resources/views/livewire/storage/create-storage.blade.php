@@ -16,9 +16,9 @@
                         Nom du magasin
                     </label>
                     <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('storage.name') ? ' border-red-500' : '' }} rounded
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('name') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="storage.name"
+                        wire:model.lazy="name"
                         name="name" id="name" type="text" placeholder="Nom du magasin">
                     @error('storage.name')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
@@ -29,11 +29,11 @@
                         Village
                     </label>
                     <input
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('storage.town') ? ' border-red-500' : '' }} rounded
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('town') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
-                        wire:model.lazy="storage.town"
+                        wire:model.lazy="town"
                         name="town" id="town" type="text" placeholder="Village">
-                    @error('storage.town')
+                    @error('town')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
@@ -42,12 +42,12 @@
                         Localisation
                     </label>
                     <textarea
-                        wire:model.lazy="storage.description"
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('storage.description') ? ' border-red-500' : '' }} rounded
+                        wire:model.lazy="description"
+                        class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('description') ? ' border-red-500' : '' }} rounded
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" placeholder="Description"
                         name="description" id="description" cols="30" rows="5">
                     </textarea>
-                    @error('storage.description')
+                    @error('description')
                     <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
                 </div>
