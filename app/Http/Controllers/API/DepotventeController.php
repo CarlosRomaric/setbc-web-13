@@ -95,6 +95,16 @@ class DepotventeController extends Controller
         $amount = 0;
 
         foreach ($request->get('weights') as $item) {
+            // Check if the code already exists in this purchase
+            $existingItem = PurchaseItem::where('purchase_id', $purchase->id)
+                ->where('code', $item['code'])
+                ->first();
+
+            if ($existingItem) {
+                // Skip this item if it already exists in the purchase
+                continue;
+            }
+
             $purchaseItem = PurchaseItem::create([
                 'purchase_id' => $purchase->id,
                 'code' => $item['code'],
@@ -184,6 +194,16 @@ class DepotventeController extends Controller
         $quantity = 0;
         $amount = 0;
         foreach (json_decode($request->get('weights')) as $item) {
+            // Check if the code already exists in this purchase
+            $existingItem = PurchaseItem::where('purchase_id', $purchase->id)
+                ->where('code', $item->code)
+                ->first();
+
+            if ($existingItem) {
+                // Skip this item if it already exists in the purchase
+                continue;
+            }
+
             $purchaseItem = PurchaseItem::create([
                 'purchase_id' => $purchase->id,
                 'code' => $item->code,
