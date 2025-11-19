@@ -4,13 +4,13 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redis;
-use Mail;
 use App\Models\User;
 use App\Models\Farmer;
-use Log;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
 
 class PreventSameRequestDepotVente
 {
@@ -23,37 +23,93 @@ class PreventSameRequestDepotVente
      */
     public function handle(Request $request, Closure $next)
     {
-
         // Log::info("Received at: " . Carbon::now());
-        $ref = $this->generateRef($request);
-        $request['id'] = $ref;
         $randomNumber = mt_rand(1, 99) / 100;
         usleep($randomNumber * 100000);
+
+        // Get the ID from the request
+        $requestId = $request->input('id');
+
+        // Check if ID exists in Redis
+        $redisKey = "depotvente_request:" . $requestId;
+        if (Redis::exists($redisKey)) {
+            // Log::info("Request ID already exists in Redis: " . $requestId);
+            $this->sendEmail($request);
+            return response()->json(['error' => 'Too Many Requests'], 200);
+        }
+
+        // Store ID in Redis without expiration
+        Redis::set($redisKey, 'processed');
+        // Log::info("Request ID stored in Redis: " . $requestId);
+
         $userId = auth()->user()->id;
         $farmerId = $request->input('farmer_id');
+        $farmer = Farmer::where('identifier', $farmerId)->orWhere('id', $farmerId)->first();
+
+        if (!is_null($farmer)) {
+            $farmerId = $farmer->id;
+        }
+
         $weight = $request->input('weights');
         if (is_string($weight)) {
             $weight = json_decode($weight, true);
         }
         $codes = array_column($weight, 'code');
-        sort($codes);
+        sort($codes); // Sort codes to ensure consistency
         $codesStr = implode(',', $codes);
-        // Log::info("codesStr: " . $codesStr);
+        // Log::info("codesStr");
+        // Log::info($codesStr);
+
+        if ($codesStr == '') {
+            return response()->json(['error' => 'Too Many Requests'], 200);
+        }
+
         // Determine the DBMS and adjust the query accordingly
         $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
-        $dbms = 'sql';
+        // $dbms = 'mysql';
+        $dbms = 'sqlserver';
+        if ($dbms === 'mysql') {
+            // MySQL raw query
+            $exists = DB::select(DB::raw("
+                SELECT p.id AS purchase_id
+                FROM purchases p
+                JOIN purchase_items pi ON p.id = pi.purchase_id
+                WHERE p.user_id = :userId
+                AND p.farmer_id = :farmerId
+                GROUP BY p.id
+                HAVING GROUP_CONCAT(pi.code ORDER BY pi.code) = :codesStr
+                LIMIT 1
+            "), [
+                'userId' => $userId,
+                'farmerId' => $farmerId,
+                'codesStr' => $codesStr
+            ]);
+        } else {
+            // SQL Server raw query
+            // Note: This query uses only 3 parameters (userId, farmerId, codesStr) to avoid the 2100 binding limit
+            // The codes are compared as a concatenated string, not individual parameters
+            $exists = DB::select(DB::raw("
+                WITH AggregatedPurchases AS (
+                    SELECT p.id AS purchase_id,
+                           STRING_AGG(pi.code, ',') WITHIN GROUP (ORDER BY pi.code) AS items_codes
+                    FROM purchases p
+                    JOIN purchase_items pi ON p.id = pi.purchase_id
+                    WHERE p.user_id = :userId
+                    AND p.farmer_id = :farmerId
+                    GROUP BY p.id
+                )
+                SELECT TOP 1 purchase_id
+                FROM AggregatedPurchases
+                WHERE items_codes = :codesStr
+            "), [
+                'userId' => $userId,
+                'farmerId' => $farmerId,
+                'codesStr' => $codesStr
+            ]);
+        }
 
-        $exists = DB::table('purchases as p')
-            ->join('purchase_items as pi', 'p.id', '=', 'pi.purchase_id')
-            ->select('p.id as purchase_id')
-            ->distinct()
-            ->where('p.user_id', $userId)
-            ->where('p.farmer_id', $farmerId)
-            ->whereIn('pi.code', explode(',', $codesStr))
-            ->get()->toArray();
-
-
-
+        // Log::info("exists");
+        // Log::info(json_encode($exists));
 
         if (!empty($exists) && sizeof($weight) > 1) {
             $this->sendEmail($request);
@@ -61,63 +117,71 @@ class PreventSameRequestDepotVente
         }
 
         return $next($request);
-
-
     }
 
     public function sendEmail(Request $request)
     {
+        // Récupération de l'utilisateur
         $user = User::find($request->user_id);
-        $farmer = Farmer::find($request->farmer_id);
-        $cooperative = $user->agribusiness;
+        if (is_null($user)) {
+            $user = auth()->user();
+        }
+
+        // Récupération du producteur avec toutes les conditions possibles
+        $farmer = Farmer::where('id', $request->farmer_id)
+            ->orWhere('identifier', $request->farmer_id)
+            ->orWhere('phone', $request->phone ?? '')
+            ->first();
+
+        // Vérification que les objets existent avant d'accéder à leurs propriétés
+        $userData = 'Utilisateur inconnu';
+        if ($user) {
+            $userData = $user->firstname . ' ' . $user->lastname . ' | ' . $user->username;
+        }
+
+        $farmerData = 'Producteur inconnu';
+        if ($farmer) {
+            $farmerData = $farmer->firstname . ' ' . $farmer->lastname . ' | ' . $farmer->phone;
+        }
+
+        $cooperativeName = 'Coopérative inconnue';
+        if ($user && $user->agribusiness) {
+            $cooperativeName = $user->agribusiness->name;
+        }
 
         $sealeds = '';
         $weights = $request->weights;
-        $weights = json_decode($weights);
-        foreach ($weights as $weight) {
-            $sealeds = $sealeds . ' ' . $weight->code;
+        if (is_string($weights)) {
+            $weights = json_decode($weights, true);
         }
 
+        if (is_array($weights)) {
+            foreach ($weights as $weight) {
+                $sealeds = $sealeds . ' ' . ($weight['code'] ?? '');
+            }
+        }
 
         $data = [
             'channel' => 'Depot Vente',
-            'cooperative' => $cooperative->name,
-            'user' => $user->firstname . ' ' . $user->lastname . ' | ' . $user->username,
-            'farmer' => $farmer->firstname . ' ' . $farmer->lastname . ' | ' . $farmer->phone,
-            'amount' => $request->amount_push,
+            'cooperative' => $cooperativeName,
+            'user' => $userData,
+            'farmer' => $farmerData,
+            'amount' => $request->amount_push ?? 0,
             'sealeds' => $sealeds
         ];
 
-
-
-
         Mail::send('emails.others.multiple-requests', ['data' => $data], function ($message) {
             $message->to([
-                // 'e.botcheme@panelys.com',
+                'e.botcheme@panelys.com',
                 'i.fleifel@panelys.com',
-                // 'agbozia@panelys.com',
-                // 'a.kongo@panelys.com',
-                // 'j.ehui@panelys.com',
-                // 'f.kouadio@panelys.com',
-                // 'c.nguetta@panelys.com',
+                'agbozia@panelys.com',
+                'a.kongo@panelys.com',
+                'j.ehui@panelys.com',
+                'f.kouadio@panelys.com',
+                'c.nguetta@panelys.com',
                 's.ehui@panelys.com'
-
             ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });
     }
 
-
-    public function generateRef(Request $request)
-    {
-        return $request['id'];
-        $obj = [
-            'farmer_id' => $request['farmer_id'],
-            'user_id' => $request['user_id'],
-            'amount_push' => $request['amount_push'],
-            'weights' => $request['weights']
-        ];
-        $payment_json_string = json_encode($obj, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-        $ref = hash("sha256", $payment_json_string);
-        return $ref;
-    }
 }
