@@ -12,36 +12,45 @@ class CreateStorage extends ModalComponent
 {
     use LivewireAlert;
 
-    public $storage;
+    public $name;
+    public $description;
+    public $town;
     public $loading = false;
+
     protected $rules = [
-        'storage.name' => 'required|string',
-        'storage.description' => 'nullable|string',
-        'storage.town' => 'required|string',
+        'name' => 'required|string',
+        'description' => 'nullable|string',
+        'town' => 'required|string',
     ];
 
     public function mount()
     {
-        $this->storage = new Storage();
+        // Initialiser les propriétés individuellement
+        $this->name = '';
+        $this->description = '';
+        $this->town = '';
     }
 
     public function save()
     {
         $this->validate();
+
+        $storage = new Storage();
+        $storage->name = $this->name;
+        $storage->description = $this->description;
+        $storage->town = $this->town;
+
         if (auth()->user()->isBuyerAdmin()) {
-            $this->storage->buyer_id = auth()->user()->buyer_id;
+            $storage->buyer_id = auth()->user()->buyer_id;
         }
 
         if (auth()->user()->isAgribusinessAdmin()) {
-            $this->storage->agribusiness_id = auth()->user()->agribusiness_id;
+            $storage->agribusiness_id = auth()->user()->agribusiness_id;
         }
 
-       
-        $this->storage->created_at = Carbon::now()->format('Y-m-d H:i:s');
-        $this->storage->updated_at = Carbon::now()->format('Y-m-d H:i:s');
-        $this->storage->save();
+        $storage->save();
 
-        $this->reset();
+        $this->reset(['name', 'description', 'town']);
         $this->closeModal();
 
         $this->alert('success', 'Enregistrement reussi.', [
