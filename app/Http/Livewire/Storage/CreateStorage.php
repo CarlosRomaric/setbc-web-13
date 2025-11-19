@@ -12,7 +12,12 @@ class CreateStorage extends ModalComponent
 {
     use LivewireAlert;
 
-    public $storage;
+    public $storage = [
+        'name' => '',
+        'description' => '',
+        'town' => '',
+    ];
+
     public $loading = false;
     protected $rules = [
         'storage.name' => 'required|string',
@@ -28,18 +33,24 @@ class CreateStorage extends ModalComponent
     public function save()
     {
         $this->validate();
-        if (auth()->user()->isBuyerAdmin()) {
-            $this->storage->buyer_id = auth()->user()->buyer_id;
+
+        $model = new Storage();
+        $model->fill($this->storage);
+
+       if (auth()->user()->isBuyerAdmin()) {
+            $model->buyer_id = auth()->user()->buyer_id;
         }
 
-        if (auth()->user()->isAgribusinessAdmin()) {
-            $this->storage->agribusiness_id = auth()->user()->agribusiness_id;
+       if (auth()->user()->isAgribusinessAdmin()) {
+            $model->agribusiness_id = auth()->user()->agribusiness_id;
         }
 
-       
-        $this->storage->created_at = Carbon::now()->format('Y-m-d H:i:s');
-        $this->storage->updated_at = Carbon::now()->format('Y-m-d H:i:s');
-        $this->storage->save();
+
+        $model->save();
+
+        $this->reset('storage');
+        $this->closeModal();
+
 
         $this->reset();
         $this->closeModal();
