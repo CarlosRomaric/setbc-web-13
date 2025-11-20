@@ -103,8 +103,10 @@ class StatsController extends Controller
                         ->pluck('id')
                         ->toArray();
                 } else {
-                    $years = Year::where('state', 1)->pluck('id')->toArray();
-                    $purchases = Purchase::whereIn('year_id', $years)
+                    // SQL Server-safe: Use whereHas instead of whereIn to avoid 2100 parameter limit
+                    $purchases = Purchase::whereHas('year', function ($query) {
+                            $query->where('state', 1);
+                        })
                         ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
                             $query->where('delegation_id', $delegationId);
                         })
@@ -117,8 +119,10 @@ class StatsController extends Controller
                         ->pluck('id')
                         ->toArray();
                 } else {
-                    $years = Year::where('state', 1)->pluck('id')->toArray();
-                    $purchases = Purchase::whereIn('year_id', $years)
+                    // SQL Server-safe: Use whereHas instead of whereIn to avoid 2100 parameter limit
+                    $purchases = Purchase::whereHas('year', function ($query) {
+                            $query->where('state', 1);
+                        })
                         ->pluck('id')
                         ->toArray();
                 }
@@ -187,8 +191,10 @@ class StatsController extends Controller
                         ->pluck('id')
                         ->toArray();
                 } else {
-                    $years = Year::where('state', 1)->pluck('id')->toArray();
-                    $purchases = Purchase::whereIn('year_id', $years)
+                    // SQL Server-safe: Use whereHas instead of whereIn to avoid 2100 parameter limit
+                    $purchases = Purchase::whereHas('year', function ($query) {
+                            $query->where('state', 1);
+                        })
                         ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
                             $query->where('delegation_id', $delegationId);
                         })
@@ -201,8 +207,10 @@ class StatsController extends Controller
                         ->pluck('id')
                         ->toArray();
                 } else {
-                    $years = Year::where('state', 1)->pluck('id')->toArray();
-                    $purchases = Purchase::whereIn('year_id', $years)
+                    // SQL Server-safe: Use whereHas instead of whereIn to avoid 2100 parameter limit
+                    $purchases = Purchase::whereHas('year', function ($query) {
+                            $query->where('state', 1);
+                        })
                         ->pluck('id')
                         ->toArray();
                 }
@@ -272,8 +280,10 @@ class StatsController extends Controller
                         ->pluck('id')
                         ->toArray();
                 } else {
-                    $years = Year::where('state', 1)->pluck('id')->toArray();
-                    $purchases = Purchase::whereIn('year_id', $years)
+                    // SQL Server-safe: Use whereHas instead of whereIn to avoid 2100 parameter limit
+                    $purchases = Purchase::whereHas('year', function ($query) {
+                            $query->where('state', 1);
+                        })
                         ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
                             $query->where('delegation_id', $delegationId);
                         })
@@ -286,8 +296,10 @@ class StatsController extends Controller
                         ->pluck('id')
                         ->toArray();
                 } else {
-                    $years = Year::where('state', 1)->pluck('id')->toArray();
-                    $purchases = Purchase::whereIn('year_id', $years)
+                    // SQL Server-safe: Use whereHas instead of whereIn to avoid 2100 parameter limit
+                    $purchases = Purchase::whereHas('year', function ($query) {
+                            $query->where('state', 1);
+                        })
                         ->pluck('id')
                         ->toArray();
                 }
@@ -476,10 +488,12 @@ class StatsController extends Controller
             if ($user->type == "CONSEIL" && !is_null(session()->get('agribusiness_id'))) {
 
                 if (is_array($years)) {
+                    // SQL Server-safe: Use JOIN with years table instead of whereIn to avoid 2100 parameter limit
                     $total_purchases = DB::table('purchases')
                         ->join('users', 'purchases.user_id', '=', 'users.id')
+                        ->join('years', 'purchases.year_id', '=', 'years.id')
                         ->where('users.agribusiness_id', session()->get('agribusiness_id'))
-                        ->whereIn('purchases.year_id', $years)
+                        ->where('years.state', 1)
                         ->count();
                 } else {
                     $total_purchases = DB::table('purchases')
@@ -491,7 +505,10 @@ class StatsController extends Controller
             } else {
 
                 if (is_array($years)) {
-                    $total_purchases = Purchase::whereIn('year_id', $years)
+                    // SQL Server-safe: Use whereHas with years instead of whereIn to avoid 2100 parameter limit
+                    $total_purchases = Purchase::whereHas('year', function ($query) {
+                            $query->where('state', 1);
+                        })
                         ->count();
                 } else {
                     $total_purchases = Purchase::where('year_id', $years)
@@ -512,13 +529,14 @@ class StatsController extends Controller
                     ->where('purchases.year_id', $this->year->id)
                     ->count();
             } else {
-                $years = Year::where('state', 1)->pluck('id')->toArray();
+                // SQL Server-safe: Use JOIN with years table instead of whereIn to avoid 2100 parameter limit
                 $total_purchases = DB::table('purchases')
                     ->join('users', 'purchases.user_id', '=', 'users.id')
                     ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
                     ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+                    ->join('years', 'purchases.year_id', '=', 'years.id')
                     ->where('delegations.id', $user->delegation->id)
-                    ->whereIn('purchases.year_id', $years)
+                    ->where('years.state', 1)
                     ->count();
             }
         } else {
@@ -957,6 +975,8 @@ class StatsController extends Controller
         }
 
         $params = array_merge([$agribusiness_id], $params);
+
+        // SQL Server-safe query - using JOINs instead of IN clauses to avoid 2100 parameter limit
         $result = DB::select("
             SELECT SUM(purchase_items.weight) as TotalWeight
             FROM purchase_items
@@ -1020,10 +1040,7 @@ class StatsController extends Controller
 
                 $result = DB::select($query, $params);
             } else {
-                $year_id = Year::where('state', 1)->get()->pluck('id')->toArray();
-
-                $yearPlaceholders = implode(',', array_fill(0, count($year_id), '?'));
-
+                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
                 $query = "
                     WITH user_ids AS (
                         SELECT id
@@ -1035,11 +1052,16 @@ class StatsController extends Controller
                         FROM paiement_failed
                         WHERE user_id IN (SELECT id FROM user_ids)
                     ),
-                    purchases_with_references AS (
+                    active_years AS (
                         SELECT id
-                        FROM purchases
-                        WHERE reference IN (SELECT reference FROM failed_references)
-                        AND year_id IN ($yearPlaceholders)
+                        FROM years
+                        WHERE state = 1
+                    ),
+                    purchases_with_references AS (
+                        SELECT p.id
+                        FROM purchases p
+                        INNER JOIN active_years ay ON p.year_id = ay.id
+                        WHERE p.reference IN (SELECT reference FROM failed_references)
                     )
                     SELECT SUM(pi.weight) AS total_weight
                     FROM purchase_items pi
@@ -1049,9 +1071,6 @@ class StatsController extends Controller
                 $params = [
                     auth()->user()->agribusiness->id,
                 ];
-
-                $params = array_merge($params, $year_id);
-
 
                 $result = DB::select($query, $params);
             }
@@ -1100,10 +1119,7 @@ class StatsController extends Controller
 
                 $result = DB::select($query, $params);
             } else {
-                $year_id = Year::where('state', 1)->get()->pluck('id')->toArray();
-
-                $yearPlaceholders = implode(',', array_fill(0, count($year_id), '?'));
-
+                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
                 $query = "
                     WITH user_ids AS (
                         SELECT id
@@ -1115,11 +1131,16 @@ class StatsController extends Controller
                         FROM paiement_failed
                         WHERE user_id IN (SELECT id FROM user_ids)
                     ),
-                    purchases_with_references AS (
+                    active_years AS (
                         SELECT id
-                        FROM purchases
-                        WHERE reference IN (SELECT reference FROM failed_references)
-                        AND year_id IN ($yearPlaceholders)
+                        FROM years
+                        WHERE state = 1
+                    ),
+                    purchases_with_references AS (
+                        SELECT p.id
+                        FROM purchases p
+                        INNER JOIN active_years ay ON p.year_id = ay.id
+                        WHERE p.reference IN (SELECT reference FROM failed_references)
                     )
                     SELECT SUM(pi.weight) AS total_weight
                     FROM purchase_items pi
@@ -1127,9 +1148,6 @@ class StatsController extends Controller
                 ";
 
                 $params = [];
-
-                $params = array_merge($params, $year_id);
-
 
                 $result = DB::select($query, $params);
             }

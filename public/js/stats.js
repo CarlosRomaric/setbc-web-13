@@ -1,4 +1,5 @@
-$(document).ready(function() {
+// Function to load all stats data
+function loadStatsData() {
     // Afficher le message de chargement
     $('#loading-message-total-weight').html('Chargement en cours...');
 
@@ -248,5 +249,17 @@ $(document).ready(function() {
 
 
     });
+}
 
+// Execute on document ready
+$(document).ready(function() {
+    loadStatsData();
+});
+
+// Listen to Livewire events to refresh stats when speculation changes
+document.addEventListener('livewire:load', function () {
+    Livewire.on('refreshList', function () {
+        // Reload all stats data when speculation selector changes
+        loadStatsData();
+    });
 });
