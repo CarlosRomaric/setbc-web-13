@@ -35,7 +35,7 @@ class PreventSameRequestDepotVente
         if (Redis::exists($redisKey)) {
             // Log::info("Request ID already exists in Redis: " . $requestId);
             $this->sendEmail($request);
-            return response()->json(['error' => 'Too Many Requests'], 200);
+            return response()->json(['error' => 'Too Many Requests'], 429);
         }
 
         // Store ID in Redis without expiration
@@ -61,7 +61,7 @@ class PreventSameRequestDepotVente
         // Log::info($codesStr);
 
         if ($codesStr == '') {
-            return response()->json(['error' => 'Too Many Requests'], 200);
+            return response()->json(['error' => 'Too Many Requests'], 429);
         }
 
         // Determine the DBMS and adjust the query accordingly
@@ -113,7 +113,7 @@ class PreventSameRequestDepotVente
 
         if (!empty($exists) && sizeof($weight) > 1) {
             $this->sendEmail($request);
-            return response()->json(['error' => 'Too Many Requests'], 200);
+            return response()->json(['error' => 'Too Many Requests'], 429);
         }
 
         return $next($request);
