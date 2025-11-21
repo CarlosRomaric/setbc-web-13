@@ -44,9 +44,9 @@ class CreateSealed extends Command
      */
     public function handle()
     {
-        $dr = 'DUEKOUE';
-        $start = "08242500";
-        $startNumber = 100000;
+        $dr = 'AGBOVILLE';
+        $start = "04242500";
+        $startNumber = 1;
         $endNumber = 150000;
 
         $lot = new Lot();
@@ -64,8 +64,8 @@ class CreateSealed extends Command
         $lot->save();
         $lot_id = $lot->id;
 
-        $this->info("Creating sealed codes from {$start}{$startNumber} to {$start}{$endNumber}");
-        $this->info("Total codes to create: " . ($endNumber - $startNumber + 1));
+        $this->info("Creating sealed codes from {$start}000001 to {$start}150000");
+        $this->info("Total codes to create: " . $endNumber);
 
         $sealed_badge_id = null;
 
@@ -90,7 +90,7 @@ class CreateSealed extends Command
             Log::info($sealed->code);
         }
 
-        $this->info("Successfully created " . ($endNumber - $startNumber + 1) . " sealed codes");
+        $this->info("Successfully created {$endNumber} sealed codes");
         return 0;
     }
 }
