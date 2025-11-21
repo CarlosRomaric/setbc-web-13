@@ -44,7 +44,7 @@ class PreventSameRequestSync
                 // Log::info("Allowing PAYEE purchase with no items to proceed for update: " . $hash);
             } else {
                 $this->sendEmail($request);
-                return response()->json(['error' => 'Too Many Requests'], 200);
+                return response()->json(['error' => 'Too Many Requests'], 429);
             }
         }
 
@@ -76,7 +76,7 @@ class PreventSameRequestSync
         // Log::info($codesStr);
 
         if ($codesStr == '') {
-            return response()->json(['error' => 'Too Many Requests'], 200);
+            return response()->json(['error' => 'Too Many Requests'], 429);
         }
 
         // Determine the DBMS and adjust the query accordingly
@@ -127,7 +127,7 @@ class PreventSameRequestSync
 
         if (!empty($exists) && sizeof($weight) > 1) {
             $this->sendEmail($request);
-            return response()->json(['error' => 'Too Many Requests'], 200);
+            return response()->json(['error' => 'Too Many Requests'], 429);
         }
 
         return $next($request);
