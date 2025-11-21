@@ -1005,6 +1005,11 @@ class StatsController extends Controller
 
         if (!in_array($user_type, ['CONSEIL', 'DELEGATION', 'AUTRES'])) {
 
+            // Check if user has agribusiness
+            if (!auth()->user()->agribusiness) {
+                return response()->json(['error' => 'Utilisateur non associé à une coopérative.'], 403);
+            }
+
             $speculation_id = session()->get('speculation_id', 'tout');
 
 
@@ -1090,11 +1095,16 @@ class StatsController extends Controller
 
                 $this->year_id = $year->id;
 
+                // Check if user has agribusiness
+                if (!auth()->user()->agribusiness) {
+                    return response()->json(['error' => 'Utilisateur non associé à une coopérative.'], 403);
+                }
+
                 $query = "
                 WITH user_ids AS (
                     SELECT id
                     FROM users
-                    WHERE  type = 'delegue'
+                    WHERE agribusiness_id = ? AND type = 'delegue'
                 ),
                 failed_references AS (
                     SELECT reference
