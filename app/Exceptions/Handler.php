@@ -34,8 +34,22 @@ class Handler extends ExceptionHandler
      */
     public function register()
     {
-        $this->reportable(function (Throwable $e) {
-            //
+        $this->reportable(function (\Throwable $e) {
+            if ($e instanceof \League\OAuth2\Server\Exception\OAuthServerException) {
+                logger()->error('OAuth error', [
+                    'url' => request()->fullUrl(),
+                    'method' => request()->method(),
+                    'message' => $e->getMessage(),
+                    'hint' => $e->getHint(),
+                    'error_type' => $e->getErrorType(),
+                    'http_status' => $e->getHttpStatusCode(),
+                    'ip' => request()->ip(),
+                    'user_agent' => request()->userAgent()
+                ]);
+
+                // Return false to stop this exception from being reported by default exception handler
+                return false;
+            }
         });
     }
 }
