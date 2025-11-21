@@ -45,47 +45,52 @@ class CreateSealed extends Command
     public function handle()
     {
         $dr = 'DUEKOUE';
-        $nombre = 88001;
-        $start="08242500";
-        $end  ="08242500";
+        $start = "08242500";
+        $startNumber = 100000;
+        $endNumber = 150000;
+
         $lot = new Lot();
-        $departement = Departement::where('name',$dr)->get()->first();
-        $departement_code = sprintf('%02d',$departement->code_ccc);
-        $user = User::whereUsername('yeo')->get()->first();
+        $departement = Departement::where('name', $dr)->first();
+        $departement_code = sprintf('%02d', $departement->code_ccc);
+        $user = User::whereUsername('yeo')->first();
         $user_id = $user->id;
-	
-        $count = Sealed::where('code','like',substr($departement->code_ccc, 0, 2).'%')->count()+1;
+
+        $count = Sealed::where('code', 'like', substr($departement->code_ccc, 0, 2).'%')->count() + 1;
         $current_year = date('y');
         $current_month = date('m');
         $lot->number = Lot::all()->count() + 1;
         $lot->num = $lot->number; // Store the numeric value in num column
-        $lot->type = 'BARCODE' ;
+        $lot->type = 'BARCODE';
         $lot->save();
         $lot_id = $lot->id;
-	$this->info($nombre);
-        for ($i=12001; $i <= 100000 ; $i++) {
 
-		$this->info($i);
-        	if (($i - 12001) % 100 == 0) {
-            	$sealed_badge = new SealedBadge;
-                $sealed_badge->created_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
-                $sealed_badge->updated_at = Carbon::parse(Carbon::now())->format('Y-m-d H:i:s');
-            	$sealed_badge->save();
-	            $sealed_badge_id = $sealed_badge->id;
+        $this->info("Creating sealed codes from {$start}{$startNumber} to {$start}{$endNumber}");
+        $this->info("Total codes to create: " . ($endNumber - $startNumber + 1));
+
+        $sealed_badge_id = null;
+
+        for ($i = $startNumber; $i <= $endNumber; $i++) {
+            $this->info($i);
+
+            if (($i - $startNumber) % 100 == 0) {
+                $sealed_badge = new SealedBadge;
+                $sealed_badge->created_at = Carbon::now();
+                $sealed_badge->updated_at = Carbon::now();
+                $sealed_badge->save();
+                $sealed_badge_id = $sealed_badge->id;
             }
 
             $sealed = new Sealed;
             $paddedNumber = str_pad($i, 6, "0", STR_PAD_LEFT);
-            $sealed->code = $start.$paddedNumber;
+            $sealed->code = $start . $paddedNumber;
             $sealed->sealed_badge_id = $sealed_badge_id;
             $sealed->statut = 'NO USED';
             $sealed->lot_id = $lot_id;
             $sealed->save();
-	    Log::info($sealed->code);
-
+            Log::info($sealed->code);
         }
 
-
+        $this->info("Successfully created " . ($endNumber - $startNumber + 1) . " sealed codes");
         return 0;
     }
 }

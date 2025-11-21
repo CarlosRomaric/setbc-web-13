@@ -388,8 +388,15 @@ class PurchaseController extends Controller
             ]);
         } else {
             $sealed = Sealed::where('code', $code)->first();
-            $sealed->statut = 'USED';
-            $sealed->save();
+            if ($sealed) {
+                $sealed->statut = 'USED';
+                $sealed->save();
+            } else {
+                Log::warning("Sealed not found for code: {$code}", [
+                    'user_id' => $user->id,
+                    'purchase_item_id' => $purchaseItem->id
+                ]);
+            }
         }
     }
 
