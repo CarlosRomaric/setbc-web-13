@@ -68,7 +68,7 @@ class SealedArchiveController extends Controller
 
     public function infos(Request $request)
     {
-        $specialAgribusinesses = [
+        $duekoueAgribusinesses = [
             'A01100308', 'A01101208', 'A01101303', 'A01101308',
             'SC080019', 'SC080243', 'SC080407', 'SC080653', 'SC080668', 'SC080671',
             'SC080706', 'SC080762', 'SC080778', 'SC080798', 'SC080847', 'SC080861',
@@ -81,10 +81,19 @@ class SealedArchiveController extends Controller
             'SC082150', 'SC082350', 'SC082353', 'SC082359'
         ];
 
+        $agbovilleAgribusinesses = [
+            'SC040018', 'SC040083', 'SC040184', 'SC040067', 'SC040242',
+            'SC040321', 'SC040015', 'SC040311', 'SC040216', 'SC040023',
+            'SC040177', 'SC040047', 'SC040181', 'SC040157', 'SC040318',
+            'SC040187', 'SC040163', 'SC040269', 'SC040063'
+        ];
+
         $agribusinessReference = auth()->user()->agribusiness->reference;
 
-        if (in_array($agribusinessReference, $specialAgribusinesses)) {
+        if (in_array($agribusinessReference, $duekoueAgribusinesses)) {
             $base = '082425';
+        } elseif (in_array($agribusinessReference, $agbovilleAgribusinesses)) {
+            $base = '042425';
         } else {
             $departement = $request->user()->departement;
             $departement = Departement::where('name', $departement)->first();
