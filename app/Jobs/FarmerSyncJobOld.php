@@ -61,9 +61,11 @@ class FarmerSyncJob implements ShouldQueue
                 );
             }
 
-            // Exécution des opérations en base
+            // Exécution des opérations en base - chunk to avoid SQL Server 2100 parameter limit
             if (!empty($toInsert)) {
-                DB::table('farmers')->insert($toInsert);
+                foreach (array_chunk($toInsert, 100) as $chunk) {
+                    DB::table('farmers')->insert($chunk);
+                }
             }
 
             foreach ($toUpdate as $data) {
@@ -71,7 +73,9 @@ class FarmerSyncJob implements ShouldQueue
             }
 
             if (!empty($syncRecords)) {
-                DB::table('farmer_syncs')->insert($syncRecords);
+                foreach (array_chunk($syncRecords, 400) as $chunk) {
+                    DB::table('farmer_syncs')->insert($chunk);
+                }
                 Log::info("inside if stament of farmer sycRecords");
             }
 

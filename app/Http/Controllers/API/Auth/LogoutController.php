@@ -27,11 +27,12 @@ class LogoutController extends Controller
     public function __invoke(Request $request)
     {
         $user = $request->user();
-        $refreshTokenRepository = app(RefreshTokenRepository::class);
-        foreach($user->tokens as $token) {
-            $token->revoke();
-            $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
-        }
+        // Token revocation disabled to allow multiple device sessions
+        // $refreshTokenRepository = app(RefreshTokenRepository::class);
+        // foreach($user->tokens as $token) {
+        //     $token->revoke();
+        //     $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
+        // }
 
         return response()->json([
             'success' => true,

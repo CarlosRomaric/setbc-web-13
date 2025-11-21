@@ -367,9 +367,12 @@ class FarmerController extends Controller
                 $existingPhoneNumbers = array_unique($existingPhoneNumbers);
             }
 
-            // Mass insert new farmers
+            // Mass insert new farmers - chunk to avoid SQL Server 2100 parameter limit
+            // Each farmer has 16 fields, so 2100 / 16 = 131 farmers max per batch
             if (!empty($toInsert)) {
-                Farmer::insert($toInsert);
+                foreach (array_chunk($toInsert, 100) as $chunk) {
+                    Farmer::insert($chunk);
+                }
             }
 
             // Mass update existing farmers - use individual updates for SQL Server compatibility
@@ -384,9 +387,12 @@ class FarmerController extends Controller
                 }
             }
 
-            // Log sync operations
+            // Log sync operations - chunk to avoid SQL Server 2100 parameter limit
+            // Each sync record has 5 fields, so 2100 / 5 = 420 records max per batch
             if (!empty($syncRecords)) {
-                DB::table('farmer_syncs')->insert($syncRecords);
+                foreach (array_chunk($syncRecords, 400) as $chunk) {
+                    DB::table('farmer_syncs')->insert($chunk);
+                }
             }
 
             // Send SMS to new farmers

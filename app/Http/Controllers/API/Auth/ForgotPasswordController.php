@@ -89,16 +89,16 @@ class ForgotPasswordController extends Controller
         ]);
 
         if ($update) {
-
-            $refreshTokenRepository = app(RefreshTokenRepository::class);
-            foreach(User::find($user->id)->tokens as $token) {
-                $token->revoke();
-                $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
-            }
+            // Token revocation disabled to allow multiple device sessions
+            // $refreshTokenRepository = app(RefreshTokenRepository::class);
+            // foreach(User::find($user->id)->tokens as $token) {
+            //     $token->revoke();
+            //     $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
+            // }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Le mot de passe a bien été changé, veuillez vous reconnectez.'
+                'message' => 'Le mot de passe a bien été changé.'
             ]);
         }
 
@@ -140,18 +140,19 @@ class ForgotPasswordController extends Controller
         ]);
 
         if ($update) {
-            $refreshTokenRepository = app(RefreshTokenRepository::class);
-            foreach(User::find($user->id)->tokens as $token) {
-                $token->revoke();
-                $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
-            }
+            // Token revocation disabled to allow multiple device sessions
+            // $refreshTokenRepository = app(RefreshTokenRepository::class);
+            // foreach(User::find($user->id)->tokens as $token) {
+            //     $token->revoke();
+            //     $refreshTokenRepository->revokeRefreshTokensByAccessTokenId($token->id);
+            // }
 
             $this->clearPasswordResetAttempts($request, $phoneCode->phone);
             $phoneCode->delete();
 
             return response()->json([
                 'success' => true,
-                'message' => 'Le mot de passe a bien été changé, veuillez vous reconnectez.'
+                'message' => 'Le mot de passe a bien été changé.'
             ], 200);
         }
 
