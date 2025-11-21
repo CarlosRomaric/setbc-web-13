@@ -88,12 +88,18 @@ class SealedArchiveController extends Controller
             'SC040187', 'SC040163', 'SC040269', 'SC040063'
         ];
 
+        $soubreAgribusinesses = [
+            'SC120089', 'SC120095'
+        ];
+
         $agribusinessReference = auth()->user()->agribusiness->reference;
 
         if (in_array($agribusinessReference, $duekoueAgribusinesses)) {
             $base = '082425';
         } elseif (in_array($agribusinessReference, $agbovilleAgribusinesses)) {
             $base = '042425';
+        } elseif (in_array($agribusinessReference, $soubreAgribusinesses)) {
+            $base = '122425';
         } else {
             $departement = $request->user()->departement;
             $departement = Departement::where('name', $departement)->first();
