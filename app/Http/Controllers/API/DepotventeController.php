@@ -36,9 +36,18 @@ class DepotventeController extends Controller
     {
         $user = auth()->user();
         $agribusiness = $user->agribusiness;
-        $depotventes = $agribusiness->depotventes()->where('status', 0)->get()->map(function ($dp) {
-            return $dp->purchase->purchaseItems->sum('weight');
-        });
+
+        // Eager load purchase and purchaseItems, filter out null purchases
+        $depotventes = $agribusiness->depotventes()
+            ->where('status', 0)
+            ->with('purchase.purchaseItems')
+            ->get()
+            ->filter(function ($dp) {
+                return $dp->purchase !== null;
+            })
+            ->map(function ($dp) {
+                return $dp->purchase->purchaseItems->sum('weight');
+            });
 
         $utilise = array_sum($depotventes->toArray());
 
