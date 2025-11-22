@@ -89,7 +89,7 @@ class SealedArchiveController extends Controller
         ];
 
         $soubreAgribusinesses = [
-            'SC120089', 'SC120095'
+            'SC120089', 'SC120095','SC120104'
         ];
 
         $agribusinessReference = auth()->user()->agribusiness->reference;
