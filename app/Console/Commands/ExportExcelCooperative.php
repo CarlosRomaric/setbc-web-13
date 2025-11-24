@@ -98,17 +98,16 @@ class ExportExcelCooperative extends Command
 
             $totalPurchaseItemsWeight = 0;
 
-            Purchase::where('created_at', '>=', $starting_date)
-                ->where('created_at', '<=', $ending_date)
-                ->whereIn('user_id', $delegueUsers)
-                ->chunk(1000, function ($purchases) use (&$totalPurchaseItemsWeight) {
-                    $purchaseIds = $purchases->pluck('id');
+            // Process delegue users in chunks of 2000 to avoid SQL Server parameter limit (2100)
+            foreach ($delegueUsers->chunk(2000) as $userBatch) {
+                $weight = PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                    ->where('purchases.created_at', '>=', $starting_date)
+                    ->where('purchases.created_at', '<=', $ending_date)
+                    ->whereIn('purchases.user_id', $userBatch)
+                    ->sum('purchase_items.weight');
 
-                    PurchaseItem::whereIn('purchase_id', $purchaseIds)
-                        ->chunk(1000, function ($purchaseItems) use (&$totalPurchaseItemsWeight) {
-                            $totalPurchaseItemsWeight += $purchaseItems->sum('weight');
-                        });
-                });
+                $totalPurchaseItemsWeight += $weight;
+            }
 
             $obj['quantity'] = $totalPurchaseItemsWeight;
 
@@ -133,17 +132,20 @@ class ExportExcelCooperative extends Command
             $obj['volume_chargements'] = $chargementVolume;
             $obj['dr'] = $agribusiness->delegation->delegation_name;
 
-            $totalUniqueFarmers = 0;
+            // Get unique farmers count - process in chunks to avoid SQL Server parameter limit
+            $uniqueFarmerIds = collect();
 
-            Purchase::where('created_at', '>=', $starting_date)
-                ->where('created_at', '<=', $ending_date)
-                ->whereIn('user_id', $delegueUsers)
-                ->chunk(1000, function ($purchases) use (&$totalUniqueFarmers) {
-                    $uniqueFarmers = $purchases->pluck('farmer_id')->unique();
-                    $totalUniqueFarmers += $uniqueFarmers->count();
-                });
+            foreach ($delegueUsers->chunk(2000) as $userBatch) {
+                $farmerIds = Purchase::where('created_at', '>=', $starting_date)
+                    ->where('created_at', '<=', $ending_date)
+                    ->whereIn('user_id', $userBatch)
+                    ->distinct()
+                    ->pluck('farmer_id');
 
-            $obj['producteurs_unique'] = $totalUniqueFarmers;
+                $uniqueFarmerIds = $uniqueFarmerIds->merge($farmerIds);
+            }
+
+            $obj['producteurs_unique'] = $uniqueFarmerIds->unique()->count();
 
 
 
