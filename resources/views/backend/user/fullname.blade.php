@@ -25,7 +25,7 @@
                 <!-- <div class="text-md" style="font-size:12px">{{ $row->agribusiness ? $row->agribusiness->sigle : "" }}</div> -->
             @endif
             @if ($row->type == "PISTEUR")
-                <div class="text-md">{{$row->buyer->type}}: {{ $row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname }}</div>
+                <div class="text-md">{{ $row->buyer ? ($row->buyer->type . ': ' . ($row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname)) : '' }}</div>
             @endif
         @endif
     @else   
@@ -44,7 +44,7 @@
                 <!-- <div class="text-md" style="font-size:12px">{{ $row->agribusiness ? $row->agribusiness->sigle : "" }}</div> -->
             @endif
             @if ($row->type == "PISTEUR")
-                <div class="text-md">{{$row->buyer->type}}: {{ $row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname }}</div>
+                <div class="text-md">{{ $row->buyer ? ($row->buyer->type . ': ' . ($row->buyer->name ?? $row->buyer->firstname.' '.$row->buyer->lastname)) : '' }}</div>
             @endif
         @endif
     @endif
