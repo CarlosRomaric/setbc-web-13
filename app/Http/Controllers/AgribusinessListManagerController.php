@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Agribusiness;
 use App\Models\AgribusinessDelegationMapping;
+use App\Models\Delegation;
 
 class AgribusinessListManagerController extends Controller
 {
@@ -46,56 +47,61 @@ class AgribusinessListManagerController extends Controller
     }
 
     /**
-     * Get current lists from database
+     * Get all delegations with their assigned agribusinesses
      */
     public function getLists()
     {
         $this->authorize('viewDeveloper');
 
-        $lists = AgribusinessDelegationMapping::getAllGrouped();
-        $delegations = AgribusinessDelegationMapping::getAllDelegations();
+        // Get all delegations from delegations table
+        $delegations = Delegation::orderBy('delegation_name')
+            ->get(['id', 'delegation_name', 'identifier', 'city', 'manager_name'])
+            ->map(function ($delegation) {
+                $agribusinesses = AgribusinessDelegationMapping::where('delegation_group', $delegation->delegation_name)
+                    ->pluck('agribusiness_reference')
+                    ->toArray();
+
+                return [
+                    'id' => $delegation->id,
+                    'name' => $delegation->delegation_name,
+                    'identifier' => $delegation->identifier,
+                    'city' => $delegation->city,
+                    'manager' => $delegation->manager_name,
+                    'agribusiness_count' => count($agribusinesses),
+                    'agribusinesses' => $agribusinesses
+                ];
+            });
 
         return response()->json([
             'success' => true,
-            'lists' => $lists,
             'delegations' => $delegations
         ]);
     }
 
     /**
-     * Save updated lists to database
+     * Save agribusiness assignments for a delegation
      */
     public function saveLists(Request $request)
     {
         $this->authorize('viewDeveloper');
 
         $request->validate([
-            'lists' => 'required|array',
+            'delegation_name' => 'required|string',
+            'agribusinesses' => 'required|array',
         ]);
 
-        $lists = $request->lists;
+        $delegationName = $request->delegation_name;
+        $agribusinesses = $request->agribusinesses;
 
-        // Get all existing delegations
-        $existingDelegations = AgribusinessDelegationMapping::getAllDelegations();
+        // Sort agribusinesses
+        sort($agribusinesses);
 
-        // Sync each group to database
-        foreach ($lists as $delegation => $references) {
-            if (is_array($references)) {
-                sort($references);
-                AgribusinessDelegationMapping::syncGroup($delegation, $references);
-            }
-        }
-
-        // Remove delegations that are no longer in the request (empty delegations)
-        foreach ($existingDelegations as $existingDelegation) {
-            if (!isset($lists[$existingDelegation]) || empty($lists[$existingDelegation])) {
-                AgribusinessDelegationMapping::syncGroup($existingDelegation, []);
-            }
-        }
+        // Sync to database
+        AgribusinessDelegationMapping::syncGroup($delegationName, $agribusinesses);
 
         return response()->json([
             'success' => true,
-            'message' => 'Agribusiness lists updated successfully!'
+            'message' => 'Agribusiness assignments updated successfully!'
         ]);
     }
 

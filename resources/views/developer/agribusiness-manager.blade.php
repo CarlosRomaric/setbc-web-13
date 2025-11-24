@@ -249,6 +249,85 @@
             color: white;
         }
 
+        .delegation-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .delegation-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+            border-color: #4f46e5;
+        }
+
+        .delegation-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .delegation-card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .delegation-card-meta {
+            display: flex;
+            gap: 1rem;
+            color: #64748b;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+
+        .delegation-card-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .delegation-card-count {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #4f46e5;
+        }
+
+        .delegation-card-label {
+            color: #64748b;
+            font-size: 0.875rem;
+        }
+
+        .btn-back {
+            background: #f1f5f9;
+            color: #475569;
+            border: none;
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .btn-back:hover {
+            background: #e2e8f0;
+            transform: translateX(-2px);
+        }
+
+        .view-list {
+            display: block;
+        }
+
+        .view-detail {
+            display: none;
+        }
+
         .btn-save-all {
             background: #4f46e5;
             border: none;
@@ -352,79 +431,106 @@
 
     <!-- Main Content -->
     <div class="container-fluid px-4 py-4">
-        <!-- Page Header -->
-        <div class="page-header">
-            <h1>
-                <i class="fas fa-building me-2"></i>
-                Agribusiness List Manager
-            </h1>
-            <p>Manage agribusiness references for Duekoué, Agboville, and Soubré delegations</p>
-        </div>
-
         <!-- Alert Container -->
         <div id="alertContainer"></div>
 
-        <!-- Add Delegation Button -->
-        <div class="mb-4">
-            <button class="btn btn-primary" onclick="showAddDelegationModal()">
-                <i class="fas fa-plus-circle me-2"></i>
-                Add New Delegation
-            </button>
-        </div>
+        <!-- LIST VIEW -->
+        <div id="list-view" class="view-list">
+            <!-- Page Header -->
+            <div class="page-header">
+                <h1>
+                    <i class="fas fa-map-marked-alt me-2"></i>
+                    Delegation List
+                </h1>
+                <p>Select a delegation to manage its agribusiness assignments</p>
+            </div>
 
-        <!-- Statistics Cards -->
-        <div class="stats-cards" id="stats-container">
-            <div class="stat-card">
-                <div class="stat-card-icon primary">
-                    <i class="fas fa-building"></i>
+            <!-- Statistics Cards -->
+            <div class="stats-cards">
+                <div class="stat-card">
+                    <div class="stat-card-icon primary">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div class="stat-card-value" id="total-delegations">0</div>
+                    <div class="stat-card-label">Total Delegations</div>
                 </div>
-                <div class="stat-card-value" id="total-count">0</div>
-                <div class="stat-card-label">Total Agribusinesses</div>
+                <div class="stat-card">
+                    <div class="stat-card-icon success">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="stat-card-value" id="total-assignments">0</div>
+                    <div class="stat-card-label">Total Assignments</div>
+                </div>
+            </div>
+
+            <!-- Delegations List -->
+            <div class="row" id="delegations-list">
+                <div class="col-12 text-center py-5">
+                    <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
+                    <p class="mt-3 text-muted">Loading delegations...</p>
+                </div>
             </div>
         </div>
 
-        <!-- Delegation Sections Container -->
-        <div class="row" id="delegations-container">
-            <div class="col-12 text-center py-5">
-                <i class="fas fa-spinner fa-spin fa-3x text-primary"></i>
-                <p class="mt-3 text-muted">Loading delegations...</p>
+        <!-- DETAIL VIEW -->
+        <div id="detail-view" class="view-detail">
+            <!-- Back Button -->
+            <div class="mb-4">
+                <button class="btn btn-back" onclick="showListView()">
+                    <i class="fas fa-arrow-left me-2"></i>
+                    Back to Delegations
+                </button>
             </div>
-        </div>
 
-        <!-- Save Button -->
-        <div class="text-center mt-4 mb-5">
-            <button class="btn btn-save-all" onclick="saveAllChanges()">
-                <i class="fas fa-save me-2"></i>
-                Save All Changes
-            </button>
-        </div>
-    </div>
+            <!-- Page Header -->
+            <div class="page-header">
+                <h1>
+                    <i class="fas fa-building me-2"></i>
+                    <span id="detail-delegation-name">Delegation</span>
+                </h1>
+                <p id="detail-delegation-info">Manage agribusiness assignments</p>
+            </div>
 
-    <!-- Add Delegation Modal -->
-    <div class="modal fade" id="addDelegationModal" tabindex="-1">
-        <div class="modal-dialog">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">
-                        <i class="fas fa-plus-circle me-2"></i>
-                        Add New Delegation
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <!-- Statistics -->
+            <div class="stats-cards mb-4">
+                <div class="stat-card">
+                    <div class="stat-card-icon primary">
+                        <i class="fas fa-building"></i>
+                    </div>
+                    <div class="stat-card-value" id="detail-count">0</div>
+                    <div class="stat-card-label">Assigned Agribusinesses</div>
                 </div>
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label for="newDelegationName" class="form-label">Delegation Name</label>
-                        <input type="text" class="form-control" id="newDelegationName" placeholder="Enter delegation name (e.g., San Pedro)">
-                        <div class="form-text">Name will be converted to lowercase and spaces replaced with underscores</div>
+            </div>
+
+            <!-- Add Form -->
+            <div class="section-card">
+                <div class="add-form">
+                    <label class="form-label">Add Agribusiness:</label>
+                    <div class="input-group">
+                        <select class="form-select" id="detail-select">
+                            <option value="">Search agribusiness...</option>
+                        </select>
+                        <button class="btn btn-add" type="button" onclick="addAgribusinessToDetail()">
+                            <i class="fas fa-plus"></i>
+                        </button>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-primary" onclick="createNewDelegation()">
-                        <i class="fas fa-plus me-2"></i>
-                        Create Delegation
-                    </button>
+
+                <!-- List -->
+                <div class="list-container" id="detail-list">
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No agribusinesses assigned yet</p>
+                    </div>
                 </div>
+            </div>
+
+            <!-- Save Button -->
+            <div class="text-center mt-4 mb-5">
+                <button class="btn btn-save-all" onclick="saveDetailChanges()">
+                    <i class="fas fa-save me-2"></i>
+                    Save Changes
+                </button>
             </div>
         </div>
     </div>
@@ -440,22 +546,15 @@
 
     <script>
         const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
-        let agribusinessData = {};
         let allAgribusinesses = [];
-        let delegations = [];
-        let addDelegationModal;
-
-        const badgeColors = ['primary', 'success', 'info', 'warning', 'danger', 'secondary'];
-
-        function getBadgeColor(index) {
-            return badgeColors[index % badgeColors.length];
-        }
+        let allDelegations = [];
+        let currentDelegation = null;
+        let currentAgribusinesses = [];
 
         // Load data on page load
         $(document).ready(function() {
-            addDelegationModal = new bootstrap.Modal(document.getElementById('addDelegationModal'));
             loadAgribusinesses();
-            loadLists();
+            loadDelegations();
         });
 
         function loadAgribusinesses() {
@@ -469,7 +568,6 @@
             .then(data => {
                 if (data.success) {
                     allAgribusinesses = data.agribusinesses;
-                    populateSelects();
                 }
             })
             .catch(error => {
@@ -478,86 +576,7 @@
             });
         }
 
-        function populateSelects() {
-            delegations.forEach(delegation => {
-                const select = $(`#${delegation}-select`);
-                if (!select.length) return;
-
-                select.empty().append('<option value="">Search agribusiness...</option>');
-
-                allAgribusinesses.forEach(agri => {
-                    // Don't show if already in the list
-                    const currentList = agribusinessData[delegation] || [];
-                    if (!currentList.includes(agri.reference)) {
-                        select.append(`<option value="${agri.reference}">${agri.reference} - ${agri.name}</option>`);
-                    }
-                });
-            });
-        }
-
-        function showAddDelegationModal() {
-            document.getElementById('newDelegationName').value = '';
-            addDelegationModal.show();
-        }
-
-        function createNewDelegation() {
-            const input = document.getElementById('newDelegationName');
-            const name = input.value.trim();
-
-            if (!name) {
-                showAlert('warning', 'Please enter a delegation name');
-                return;
-            }
-
-            // Convert to lowercase and replace spaces with underscores
-            const delegationKey = name.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '');
-
-            if (!delegationKey) {
-                showAlert('warning', 'Invalid delegation name');
-                return;
-            }
-
-            // Check if already exists
-            if (delegations.includes(delegationKey)) {
-                showAlert('warning', 'This delegation already exists');
-                return;
-            }
-
-            // Add to delegations
-            delegations.push(delegationKey);
-            agribusinessData[delegationKey] = [];
-
-            // Re-render
-            renderDelegations();
-            renderLists();
-            populateSelects();
-
-            // Close modal
-            addDelegationModal.hide();
-
-            showAlert('success', `Delegation "${name}" created successfully`);
-        }
-
-        function deleteDelegation(delegation) {
-            const displayName = delegation.charAt(0).toUpperCase() + delegation.slice(1).replace(/_/g, ' ');
-
-            if (!confirm(`Are you sure you want to delete the "${displayName}" delegation? All agribusiness assignments will be removed.`)) {
-                return;
-            }
-
-            // Remove from arrays
-            delegations = delegations.filter(d => d !== delegation);
-            delete agribusinessData[delegation];
-
-            // Re-render
-            renderDelegations();
-            renderLists();
-            populateSelects();
-
-            showAlert('info', `Delegation "${displayName}" deleted`);
-        }
-
-        function loadLists() {
+        function loadDelegations() {
             fetch('{{ route("developer.agribusiness.lists") }}', {
                 headers: {
                     'Accept': 'application/json',
@@ -567,175 +586,161 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    agribusinessData = data.lists;
-                    delegations = data.delegations || [];
-
-                    // If no delegations exist, add default ones
-                    if (delegations.length === 0) {
-                        delegations = ['duekoue', 'agboville', 'soubre'];
-                        agribusinessData = {
-                            duekoue: [],
-                            agboville: [],
-                            soubre: []
-                        };
-                    }
-
-                    renderDelegations();
-                    renderLists();
-                    populateSelects();
+                    allDelegations = data.delegations;
+                    renderDelegationsList();
                 }
             })
             .catch(error => {
-                console.error('Error loading lists:', error);
-                showAlert('danger', 'Failed to load agribusiness lists');
+                console.error('Error loading delegations:', error);
+                showAlert('danger', 'Failed to load delegations');
             });
         }
 
-        function renderDelegations() {
-            const container = document.getElementById('delegations-container');
-            const statsContainer = document.getElementById('stats-container');
+        function renderDelegationsList() {
+            const container = document.getElementById('delegations-list');
+            const totalDelegationsEl = document.getElementById('total-delegations');
+            const totalAssignmentsEl = document.getElementById('total-assignments');
 
-            // Clear stats except total
-            const totalCard = statsContainer.querySelector('.stat-card');
-            statsContainer.innerHTML = '';
-            statsContainer.appendChild(totalCard);
-
-            if (delegations.length === 0) {
+            if (!allDelegations || allDelegations.length === 0) {
                 container.innerHTML = `
                     <div class="col-12 text-center py-5">
                         <i class="fas fa-inbox fa-3x text-muted"></i>
-                        <p class="mt-3 text-muted">No delegations yet. Click "Add New Delegation" to create one.</p>
+                        <p class="mt-3 text-muted">No delegations found</p>
                     </div>
                 `;
                 return;
             }
 
+            let totalAssignments = 0;
             container.innerHTML = '';
 
-            delegations.forEach((delegation, index) => {
-                const displayName = delegation.charAt(0).toUpperCase() + delegation.slice(1).replace(/_/g, ' ');
-                const badgeColor = getBadgeColor(index);
+            allDelegations.forEach(delegation => {
+                totalAssignments += delegation.agribusiness_count;
 
-                // Add stat card
-                const statCard = `
-                    <div class="stat-card">
-                        <div class="stat-card-icon ${badgeColor}">
-                            <i class="fas fa-map-marker-alt"></i>
-                        </div>
-                        <div class="stat-card-value" id="${delegation}-stat">0</div>
-                        <div class="stat-card-label">${displayName}</div>
-                    </div>
-                `;
-                statsContainer.insertAdjacentHTML('beforeend', statCard);
-
-                // Add delegation section
-                const section = `
-                    <div class="col-lg-4" id="${delegation}-section">
-                        <div class="section-card">
-                            <div class="section-header">
-                                <h2 class="section-title">
-                                    <i class="fas fa-map-marker-alt"></i>
-                                    ${displayName}
-                                </h2>
-                                <div class="d-flex gap-2 align-items-center">
-                                    <span class="badge bg-${badgeColor} section-badge" id="${delegation}-count">0</span>
-                                    <button class="btn btn-delete-delegation" onclick="deleteDelegation('${delegation}')" title="Delete delegation">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
+                const card = `
+                    <div class="col-md-6 col-lg-4">
+                        <div class="delegation-card" onclick="showDetailView('${delegation.name}')">
+                            <div class="delegation-card-header">
+                                <div>
+                                    <h3 class="delegation-card-title">${delegation.name}</h3>
+                                    <div class="delegation-card-meta">
+                                        <div class="delegation-card-meta-item">
+                                            <i class="fas fa-city"></i>
+                                            ${delegation.city || 'N/A'}
+                                        </div>
+                                        ${delegation.manager ? `
+                                        <div class="delegation-card-meta-item">
+                                            <i class="fas fa-user"></i>
+                                            ${delegation.manager}
+                                        </div>
+                                        ` : ''}
+                                    </div>
                                 </div>
                             </div>
-
-                            <div class="add-form">
-                                <label class="form-label">Add Agribusiness:</label>
-                                <div class="input-group">
-                                    <select class="form-select agribusiness-select" id="${delegation}-select" data-list="${delegation}">
-                                        <option value="">Search agribusiness...</option>
-                                    </select>
-                                    <button class="btn btn-add" type="button" onclick="addAgribusiness('${delegation}')">
-                                        <i class="fas fa-plus"></i>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="list-container" id="${delegation}-list">
-                                <div class="empty-state">
-                                    <i class="fas fa-inbox"></i>
-                                    <p>No agribusinesses yet</p>
-                                </div>
+                            <div class="mt-3">
+                                <div class="delegation-card-count">${delegation.agribusiness_count}</div>
+                                <div class="delegation-card-label">Assigned Agribusinesses</div>
                             </div>
                         </div>
                     </div>
                 `;
-                container.insertAdjacentHTML('beforeend', section);
+                container.insertAdjacentHTML('beforeend', card);
+            });
 
-                // Initialize Select2 for this select
-                $(`#${delegation}-select`).select2({
-                    theme: 'bootstrap-5',
-                    placeholder: 'Search agribusiness...',
-                    allowClear: true,
-                    width: '100%'
-                });
+            totalDelegationsEl.textContent = allDelegations.length;
+            totalAssignmentsEl.textContent = totalAssignments;
+        }
 
-                // Ensure agribusinessData has this delegation
-                if (!agribusinessData[delegation]) {
-                    agribusinessData[delegation] = [];
+        function showDetailView(delegationName) {
+            // Find delegation
+            const delegation = allDelegations.find(d => d.name === delegationName);
+            if (!delegation) return;
+
+            currentDelegation = delegation;
+            currentAgribusinesses = [...delegation.agribusinesses];
+
+            // Update UI
+            document.getElementById('detail-delegation-name').textContent = delegation.name;
+            document.getElementById('detail-delegation-info').textContent = `City: ${delegation.city || 'N/A'}${delegation.manager ? ` • Manager: ${delegation.manager}` : ''}`;
+
+            // Switch views
+            document.getElementById('list-view').style.display = 'none';
+            document.getElementById('detail-view').style.display = 'block';
+
+            // Initialize Select2
+            $('#detail-select').select2({
+                theme: 'bootstrap-5',
+                placeholder: 'Search agribusiness...',
+                allowClear: true,
+                width: '100%'
+            });
+
+            // Populate and render
+            populateDetailSelect();
+            renderDetailList();
+        }
+
+        function showListView() {
+            document.getElementById('list-view').style.display = 'block';
+            document.getElementById('detail-view').style.display = 'none';
+            currentDelegation = null;
+            currentAgribusinesses = [];
+
+            // Reload delegations to get updated counts
+            loadDelegations();
+        }
+
+        function populateDetailSelect() {
+            const select = $('#detail-select');
+            select.empty().append('<option value="">Search agribusiness...</option>');
+
+            allAgribusinesses.forEach(agri => {
+                // Don't show if already assigned
+                if (!currentAgribusinesses.includes(agri.reference)) {
+                    select.append(`<option value="${agri.reference}">${agri.reference} - ${agri.name}</option>`);
                 }
             });
         }
 
-        function renderLists() {
-            let totalCount = 0;
+        function renderDetailList() {
+            const container = document.getElementById('detail-list');
+            const countEl = document.getElementById('detail-count');
 
-            delegations.forEach(delegation => {
-                const container = document.getElementById(`${delegation}-list`);
-                if (!container) return;
+            countEl.textContent = currentAgribusinesses.length;
 
-                const items = agribusinessData[delegation] || [];
-                const count = document.getElementById(`${delegation}-count`);
-                const statCount = document.getElementById(`${delegation}-stat`);
+            if (currentAgribusinesses.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No agribusinesses assigned yet</p>
+                    </div>
+                `;
+                return;
+            }
 
-                if (count) count.textContent = items.length;
-                if (statCount) statCount.textContent = items.length;
-                totalCount += items.length;
+            // Sort
+            currentAgribusinesses.sort();
 
-                if (items.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <i class="fas fa-inbox"></i>
-                            <p>No agribusinesses yet</p>
+            container.innerHTML = currentAgribusinesses.map(ref => {
+                const agri = allAgribusinesses.find(a => a.reference === ref);
+                const name = agri ? agri.name : 'Unknown';
+
+                return `
+                    <div class="list-item">
+                        <div class="list-item-content">
+                            <div class="list-item-reference">${ref}</div>
+                            <div class="list-item-name">${name}</div>
                         </div>
-                    `;
-                    return;
-                }
-
-                // Sort items
-                items.sort();
-
-                container.innerHTML = items.map(ref => {
-                    const agri = allAgribusinesses.find(a => a.reference === ref);
-                    const name = agri ? agri.name : 'Unknown';
-
-                    return `
-                        <div class="list-item">
-                            <div class="list-item-content">
-                                <div class="list-item-reference">${ref}</div>
-                                <div class="list-item-name">${name}</div>
-                            </div>
-                            <button class="btn btn-remove" onclick="removeAgribusiness('${delegation}', '${ref}')">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    `;
-                }).join('');
-            });
-
-            // Update total count
-            const totalCountEl = document.getElementById('total-count');
-            if (totalCountEl) totalCountEl.textContent = totalCount;
+                        <button class="btn btn-remove" onclick="removeAgribusinessFromDetail('${ref}')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
         }
 
-        function addAgribusiness(listName) {
-            const select = $(`#${listName}-select`);
+        function addAgribusinessToDetail() {
+            const select = $('#detail-select');
             const reference = select.val();
 
             if (!reference) {
@@ -744,41 +749,41 @@
             }
 
             // Check if already exists
-            if (agribusinessData[listName].includes(reference)) {
-                showAlert('warning', 'This agribusiness is already in the list');
+            if (currentAgribusinesses.includes(reference)) {
+                showAlert('warning', 'This agribusiness is already assigned');
                 return;
             }
 
             // Add to list
-            agribusinessData[listName].push(reference);
-            agribusinessData[listName].sort();
+            currentAgribusinesses.push(reference);
+            currentAgribusinesses.sort();
 
             // Clear selection
             select.val('').trigger('change');
 
             // Re-render
-            renderLists();
-            populateSelects();
+            renderDetailList();
+            populateDetailSelect();
 
-            showAlert('success', `Added ${reference} to ${listName} list`);
+            showAlert('success', `Added ${reference}`);
         }
 
-        function removeAgribusiness(listName, reference) {
-            if (!confirm(`Remove ${reference} from ${listName} list?`)) {
+        function removeAgribusinessFromDetail(reference) {
+            if (!confirm(`Remove ${reference} from this delegation?`)) {
                 return;
             }
 
             // Remove from list
-            agribusinessData[listName] = agribusinessData[listName].filter(ref => ref !== reference);
+            currentAgribusinesses = currentAgribusinesses.filter(ref => ref !== reference);
 
             // Re-render
-            renderLists();
-            populateSelects();
+            renderDetailList();
+            populateDetailSelect();
 
-            showAlert('info', `Removed ${reference} from ${listName} list`);
+            showAlert('info', `Removed ${reference}`);
         }
 
-        function saveAllChanges() {
+        function saveDetailChanges() {
             const btn = event.target.closest('button');
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
@@ -791,13 +796,20 @@
                     'X-CSRF-TOKEN': csrfToken
                 },
                 body: JSON.stringify({
-                    lists: agribusinessData
+                    delegation_name: currentDelegation.name,
+                    agribusinesses: currentAgribusinesses
                 })
             })
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
                     showAlert('success', data.message || 'Changes saved successfully!');
+                    // Update the delegation in allDelegations
+                    const delegationIndex = allDelegations.findIndex(d => d.name === currentDelegation.name);
+                    if (delegationIndex !== -1) {
+                        allDelegations[delegationIndex].agribusinesses = [...currentAgribusinesses];
+                        allDelegations[delegationIndex].agribusiness_count = currentAgribusinesses.length;
+                    }
                 } else {
                     showAlert('danger', data.message || 'Failed to save changes');
                 }
@@ -808,7 +820,7 @@
             })
             .finally(() => {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-save me-2"></i>Save All Changes';
+                btn.innerHTML = '<i class="fas fa-save me-2"></i>Save Changes';
             });
         }
 
