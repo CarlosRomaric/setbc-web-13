@@ -178,7 +178,7 @@
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg navbar-dark mb-4">
         <div class="container-fluid">
-            <a class="navbar-brand" href="{{ route('backend.developer.dashboard') }}">
+            <a class="navbar-brand" href="{{ route('developer.dashboard') }}">
                 <i class="fas fa-arrow-left me-2"></i>
                 Back to Developer Dashboard
             </a>
@@ -188,7 +188,7 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ route('backend.dashboard') }}">
+                        <a class="nav-link" href="{{ route('dashboard') }}">
                             <i class="fas fa-home me-1"></i> Main Dashboard
                         </a>
                     </li>
@@ -351,7 +351,7 @@
         });
 
         function loadAgribusinesses() {
-            fetch('{{ route("backend.developer.agribusiness.all") }}', {
+            fetch('{{ route("developer.agribusiness.all") }}', {
                 headers: {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken
@@ -387,7 +387,7 @@
         }
 
         function loadLists() {
-            fetch('{{ route("backend.developer.agribusiness.lists") }}', {
+            fetch('{{ route("developer.agribusiness.lists") }}', {
                 headers: {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': csrfToken
@@ -499,7 +499,7 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Saving...';
 
-            fetch('{{ route("backend.developer.agribusiness.save") }}', {
+            fetch('{{ route("developer.agribusiness.save") }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
