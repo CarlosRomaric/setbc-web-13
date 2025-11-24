@@ -37,19 +37,30 @@ class AgribusinessDelegationMapping extends Model
     {
         $mappings = self::orderBy('agribusiness_reference')->get();
 
-        $grouped = [
-            'duekoue' => [],
-            'agboville' => [],
-            'soubre' => []
-        ];
+        $grouped = [];
 
         foreach ($mappings as $mapping) {
-            if (isset($grouped[$mapping->delegation_group])) {
-                $grouped[$mapping->delegation_group][] = $mapping->agribusiness_reference;
+            if (!isset($grouped[$mapping->delegation_group])) {
+                $grouped[$mapping->delegation_group] = [];
             }
+            $grouped[$mapping->delegation_group][] = $mapping->agribusiness_reference;
         }
 
         return $grouped;
+    }
+
+    /**
+     * Get all unique delegation groups
+     *
+     * @return array
+     */
+    public static function getAllDelegations()
+    {
+        return self::select('delegation_group')
+            ->distinct()
+            ->orderBy('delegation_group')
+            ->pluck('delegation_group')
+            ->toArray();
     }
 
     /**
