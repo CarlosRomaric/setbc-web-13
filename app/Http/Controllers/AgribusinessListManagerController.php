@@ -53,10 +53,12 @@ class AgribusinessListManagerController extends Controller
         $this->authorize('viewDeveloper');
 
         $lists = AgribusinessDelegationMapping::getAllGrouped();
+        $delegations = AgribusinessDelegationMapping::getAllDelegations();
 
         return response()->json([
             'success' => true,
-            'lists' => $lists
+            'lists' => $lists,
+            'delegations' => $delegations
         ]);
     }
 
@@ -69,22 +71,27 @@ class AgribusinessListManagerController extends Controller
 
         $request->validate([
             'lists' => 'required|array',
-            'lists.duekoue' => 'required|array',
-            'lists.agboville' => 'required|array',
-            'lists.soubre' => 'required|array',
         ]);
 
         $lists = $request->lists;
 
-        // Sort all lists
-        sort($lists['duekoue']);
-        sort($lists['agboville']);
-        sort($lists['soubre']);
+        // Get all existing delegations
+        $existingDelegations = AgribusinessDelegationMapping::getAllDelegations();
 
         // Sync each group to database
-        AgribusinessDelegationMapping::syncGroup('duekoue', $lists['duekoue']);
-        AgribusinessDelegationMapping::syncGroup('agboville', $lists['agboville']);
-        AgribusinessDelegationMapping::syncGroup('soubre', $lists['soubre']);
+        foreach ($lists as $delegation => $references) {
+            if (is_array($references)) {
+                sort($references);
+                AgribusinessDelegationMapping::syncGroup($delegation, $references);
+            }
+        }
+
+        // Remove delegations that are no longer in the request (empty delegations)
+        foreach ($existingDelegations as $existingDelegation) {
+            if (!isset($lists[$existingDelegation]) || empty($lists[$existingDelegation])) {
+                AgribusinessDelegationMapping::syncGroup($existingDelegation, []);
+            }
+        }
 
         return response()->json([
             'success' => true,
