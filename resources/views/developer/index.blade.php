@@ -320,6 +320,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Agribusiness List Manager -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-building tool-icon"></i>
+                    <h3>Agribusiness Manager</h3>
+                    <p class="text-muted">Manage agribusiness lists for Duekoué, Agboville, and Soubré</p>
+                    <a href="{{ route('developer.agribusiness.manager') }}" class="btn btn-developer">
+                        Manage Lists
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
