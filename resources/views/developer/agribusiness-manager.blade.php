@@ -28,172 +28,319 @@
         }
 
         body {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #f5f7fa;
             min-height: 100vh;
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
         .navbar {
-            background: rgba(0, 0, 0, 0.3);
-            backdrop-filter: blur(10px);
-            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.2);
+            background: white;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            padding: 1rem 0;
         }
 
-        .main-card {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            padding: 30px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+        .navbar-brand {
+            color: #2c5aa0 !important;
+            font-weight: 600;
+        }
+
+        .navbar-brand:hover {
+            color: #1e3a6b !important;
         }
 
         .page-header {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            border-radius: 20px;
-            padding: 40px;
-            margin-bottom: 40px;
-            color: white;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            background: white;
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
         }
 
         .page-header h1 {
-            font-size: 2.5rem;
+            font-size: 1.75rem;
             font-weight: 700;
-            margin-bottom: 10px;
+            color: #1e293b;
+            margin: 0;
+        }
+
+        .page-header p {
+            color: #64748b;
+            margin: 0.5rem 0 0 0;
+            font-size: 0.95rem;
+        }
+
+        .stats-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+            transition: all 0.2s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+        }
+
+        .stat-card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .stat-card-icon.primary { background: #e0e7ff; color: #4f46e5; }
+        .stat-card-icon.success { background: #d1fae5; color: #059669; }
+        .stat-card-icon.info { background: #dbeafe; color: #0284c7; }
+        .stat-card-icon.warning { background: #fef3c7; color: #d97706; }
+
+        .stat-card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1e293b;
+            line-height: 1;
+        }
+
+        .stat-card-label {
+            color: #64748b;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
         }
 
         .section-card {
             background: white;
-            border-radius: 15px;
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
-            border: 2px solid transparent;
-            transition: all 0.3s ease;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
         }
 
-        .section-card:hover {
-            border-color: #667eea;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.2);
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #f1f5f9;
         }
 
         .section-title {
-            font-size: 1.5rem;
+            font-size: 1.25rem;
             font-weight: 600;
-            margin-bottom: 20px;
-            color: #667eea;
+            color: #1e293b;
             display: flex;
             align-items: center;
-            gap: 10px;
+            gap: 0.75rem;
+            margin: 0;
         }
 
-        .badge-custom {
-            font-size: 0.9rem;
-            padding: 8px 12px;
+        .section-title i {
+            color: #4f46e5;
+        }
+
+        .section-badge {
+            font-size: 0.875rem;
+            padding: 0.5rem 1rem;
             border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .add-form {
+            background: #f8fafc;
+            border: 2px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .add-form label {
+            font-weight: 600;
+            color: #475569;
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
         }
 
         .list-item {
-            background: #f8f9fa;
-            padding: 12px 15px;
+            background: #f8fafc;
+            padding: 1rem 1.25rem;
             border-radius: 8px;
-            margin-bottom: 8px;
+            margin-bottom: 0.75rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
             transition: all 0.2s ease;
+            border: 1px solid #e2e8f0;
         }
 
         .list-item:hover {
-            background: #e9ecef;
-            transform: translateX(5px);
+            background: #f1f5f9;
+            border-color: #cbd5e1;
+            transform: translateX(4px);
         }
 
-        .btn-gradient {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        .list-item-content {
+            flex: 1;
+        }
+
+        .list-item-reference {
+            font-weight: 600;
+            color: #1e293b;
+            font-size: 0.95rem;
+        }
+
+        .list-item-name {
+            color: #64748b;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .btn-add {
+            background: #059669;
             border: none;
             color: white;
-            padding: 12px 30px;
-            border-radius: 10px;
+            padding: 0.625rem 1rem;
+            border-radius: 8px;
             font-weight: 600;
-            transition: all 0.3s ease;
+            transition: all 0.2s ease;
         }
 
-        .btn-gradient:hover {
-            transform: scale(1.05);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        .btn-add:hover {
+            background: #047857;
+            transform: translateY(-1px);
+        }
+
+        .btn-remove {
+            background: #fee2e2;
+            color: #dc2626;
+            border: none;
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+        }
+
+        .btn-remove:hover {
+            background: #fecaca;
+        }
+
+        .btn-save-all {
+            background: #4f46e5;
+            border: none;
             color: white;
+            padding: 1rem 2.5rem;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.2);
+        }
+
+        .btn-save-all:hover {
+            background: #4338ca;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(79, 70, 229, 0.3);
         }
 
         .empty-state {
             text-align: center;
-            padding: 40px;
-            color: #6c757d;
+            padding: 3rem 2rem;
+            color: #94a3b8;
         }
 
         .empty-state i {
-            font-size: 4rem;
-            margin-bottom: 20px;
-            opacity: 0.3;
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
         }
 
-        .action-btn {
-            padding: 5px 10px;
-            font-size: 0.85rem;
-            border-radius: 5px;
+        .empty-state p {
+            margin: 0;
+            font-size: 0.95rem;
         }
 
         .select2-container--bootstrap-5 .select2-selection {
-            min-height: 45px;
-            padding: 8px 12px;
+            min-height: 42px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
         }
 
         .list-container {
-            max-height: 500px;
+            max-height: 600px;
             overflow-y: auto;
+            padding-right: 0.5rem;
         }
 
         .list-container::-webkit-scrollbar {
-            width: 8px;
+            width: 6px;
         }
 
         .list-container::-webkit-scrollbar-track {
-            background: #f1f1f1;
+            background: #f1f5f9;
             border-radius: 10px;
         }
 
         .list-container::-webkit-scrollbar-thumb {
-            background: #667eea;
+            background: #cbd5e1;
             border-radius: 10px;
         }
 
         .list-container::-webkit-scrollbar-thumb:hover {
-            background: #764ba2;
+            background: #94a3b8;
+        }
+
+        .alert {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (max-width: 992px) {
+            .stats-cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 576px) {
+            .stats-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .section-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
         }
     </style>
 </head>
 <body>
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
-        <div class="container-fluid">
+    <nav class="navbar navbar-expand-lg">
+        <div class="container-fluid px-4">
             <a class="navbar-brand" href="{{ route('developer.dashboard') }}">
                 <i class="fas fa-arrow-left me-2"></i>
                 Back to Developer Dashboard
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
-                <span class="navbar-toggler-icon"></span>
-            </button>
         </div>
     </nav>
 
     <!-- Main Content -->
-    <div class="container-fluid px-4">
+    <div class="container-fluid px-4 py-4">
         <!-- Page Header -->
-        <div class="page-header text-center">
+        <div class="page-header">
             <h1>
-                <i class="fas fa-building me-3"></i>
+                <i class="fas fa-building me-2"></i>
                 Agribusiness List Manager
             </h1>
             <p>Manage agribusiness references for Duekoué, Agboville, and Soubré delegations</p>
@@ -202,24 +349,58 @@
         <!-- Alert Container -->
         <div id="alertContainer"></div>
 
+        <!-- Statistics Cards -->
+        <div class="stats-cards">
+            <div class="stat-card">
+                <div class="stat-card-icon primary">
+                    <i class="fas fa-building"></i>
+                </div>
+                <div class="stat-card-value" id="total-count">0</div>
+                <div class="stat-card-label">Total Agribusinesses</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-icon info">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="stat-card-value" id="duekoue-stat">0</div>
+                <div class="stat-card-label">Duekoué</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-icon success">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="stat-card-value" id="agboville-stat">0</div>
+                <div class="stat-card-label">Agboville</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-card-icon warning">
+                    <i class="fas fa-map-marker-alt"></i>
+                </div>
+                <div class="stat-card-value" id="soubre-stat">0</div>
+                <div class="stat-card-label">Soubré</div>
+            </div>
+        </div>
+
         <div class="row">
             <!-- Duekoué Section -->
             <div class="col-lg-4">
                 <div class="section-card">
-                    <div class="section-title">
-                        <i class="fas fa-map-marker-alt"></i>
-                        Duekoué
-                        <span class="badge bg-primary badge-custom ms-auto" id="duekoue-count">0</span>
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <i class="fas fa-map-marker-alt"></i>
+                            Duekoué
+                        </h2>
+                        <span class="badge bg-primary section-badge" id="duekoue-count">0</span>
                     </div>
 
                     <!-- Add Form -->
-                    <div class="mb-4">
-                        <label class="form-label fw-bold">Add Agribusiness:</label>
+                    <div class="add-form">
+                        <label class="form-label">Add Agribusiness:</label>
                         <div class="input-group">
                             <select class="form-select agribusiness-select" id="duekoue-select" data-list="duekoue">
-                                <option value="">Select...</option>
+                                <option value="">Search agribusiness...</option>
                             </select>
-                            <button class="btn btn-success" type="button" onclick="addAgribusiness('duekoue')">
+                            <button class="btn btn-add" type="button" onclick="addAgribusiness('duekoue')">
                                 <i class="fas fa-plus"></i>
                             </button>
                         </div>
@@ -228,7 +409,7 @@
                     <!-- List -->
                     <div class="list-container" id="duekoue-list">
                         <div class="empty-state">
-                            <i class="fas fa-inbox"></i>
+                            <i class="fas fa-spinner fa-spin"></i>
                             <p>Loading...</p>
                         </div>
                     </div>
@@ -238,20 +419,22 @@
             <!-- Agboville Section -->
             <div class="col-lg-4">
                 <div class="section-card">
-                    <div class="section-title">
-                        <i class="fas fa-map-marker-alt"></i>
-                        Agboville
-                        <span class="badge bg-success badge-custom ms-auto" id="agboville-count">0</span>
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <i class="fas fa-map-marker-alt"></i>
+                            Agboville
+                        </h2>
+                        <span class="badge bg-success section-badge" id="agboville-count">0</span>
                     </div>
 
                     <!-- Add Form -->
-                    <div class="mb-4">
-                        <label class="form-label fw-bold">Add Agribusiness:</label>
+                    <div class="add-form">
+                        <label class="form-label">Add Agribusiness:</label>
                         <div class="input-group">
                             <select class="form-select agribusiness-select" id="agboville-select" data-list="agboville">
-                                <option value="">Select...</option>
+                                <option value="">Search agribusiness...</option>
                             </select>
-                            <button class="btn btn-success" type="button" onclick="addAgribusiness('agboville')">
+                            <button class="btn btn-add" type="button" onclick="addAgribusiness('agboville')">
                                 <i class="fas fa-plus"></i>
                             </button>
                         </div>
@@ -260,7 +443,7 @@
                     <!-- List -->
                     <div class="list-container" id="agboville-list">
                         <div class="empty-state">
-                            <i class="fas fa-inbox"></i>
+                            <i class="fas fa-spinner fa-spin"></i>
                             <p>Loading...</p>
                         </div>
                     </div>
@@ -270,20 +453,22 @@
             <!-- Soubré Section -->
             <div class="col-lg-4">
                 <div class="section-card">
-                    <div class="section-title">
-                        <i class="fas fa-map-marker-alt"></i>
-                        Soubré
-                        <span class="badge bg-info badge-custom ms-auto" id="soubre-count">0</span>
+                    <div class="section-header">
+                        <h2 class="section-title">
+                            <i class="fas fa-map-marker-alt"></i>
+                            Soubré
+                        </h2>
+                        <span class="badge bg-info section-badge" id="soubre-count">0</span>
                     </div>
 
                     <!-- Add Form -->
-                    <div class="mb-4">
-                        <label class="form-label fw-bold">Add Agribusiness:</label>
+                    <div class="add-form">
+                        <label class="form-label">Add Agribusiness:</label>
                         <div class="input-group">
                             <select class="form-select agribusiness-select" id="soubre-select" data-list="soubre">
-                                <option value="">Select...</option>
+                                <option value="">Search agribusiness...</option>
                             </select>
-                            <button class="btn btn-success" type="button" onclick="addAgribusiness('soubre')">
+                            <button class="btn btn-add" type="button" onclick="addAgribusiness('soubre')">
                                 <i class="fas fa-plus"></i>
                             </button>
                         </div>
@@ -292,7 +477,7 @@
                     <!-- List -->
                     <div class="list-container" id="soubre-list">
                         <div class="empty-state">
-                            <i class="fas fa-inbox"></i>
+                            <i class="fas fa-spinner fa-spin"></i>
                             <p>Loading...</p>
                         </div>
                     </div>
@@ -302,7 +487,7 @@
 
         <!-- Save Button -->
         <div class="text-center mt-4 mb-5">
-            <button class="btn btn-gradient btn-lg" onclick="saveAllChanges()">
+            <button class="btn btn-save-all" onclick="saveAllChanges()">
                 <i class="fas fa-save me-2"></i>
                 Save All Changes
             </button>
@@ -400,13 +585,17 @@
 
         function renderLists() {
             const lists = ['duekoue', 'agboville', 'soubre'];
+            let totalCount = 0;
 
             lists.forEach(listName => {
                 const container = document.getElementById(`${listName}-list`);
                 const items = agribusinessData[listName];
                 const count = document.getElementById(`${listName}-count`);
+                const statCount = document.getElementById(`${listName}-stat`);
 
                 count.textContent = items.length;
+                statCount.textContent = items.length;
+                totalCount += items.length;
 
                 if (items.length === 0) {
                     container.innerHTML = `
@@ -427,18 +616,20 @@
 
                     return `
                         <div class="list-item">
-                            <div>
-                                <strong>${ref}</strong>
-                                <br>
-                                <small class="text-muted">${name}</small>
+                            <div class="list-item-content">
+                                <div class="list-item-reference">${ref}</div>
+                                <div class="list-item-name">${name}</div>
                             </div>
-                            <button class="btn btn-danger btn-sm action-btn" onclick="removeAgribusiness('${listName}', '${ref}')">
+                            <button class="btn btn-remove" onclick="removeAgribusiness('${listName}', '${ref}')">
                                 <i class="fas fa-times"></i>
                             </button>
                         </div>
                     `;
                 }).join('');
             });
+
+            // Update total count
+            document.getElementById('total-count').textContent = totalCount;
         }
 
         function addAgribusiness(listName) {
@@ -520,9 +711,16 @@
         }
 
         function showAlert(type, message) {
+            const iconMap = {
+                'success': 'check-circle',
+                'danger': 'exclamation-circle',
+                'warning': 'exclamation-triangle',
+                'info': 'info-circle'
+            };
+
             const alertHtml = `
                 <div class="alert alert-${type} alert-dismissible fade show" role="alert">
-                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'danger' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                    <i class="fas fa-${iconMap[type]} me-2"></i>
                     ${message}
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
