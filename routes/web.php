@@ -482,4 +482,10 @@
         // Real Stock Validator
         Route::get('/developer/real-stock-validator', [\App\Http\Controllers\RealStockValidatorController::class, 'index'])->name('developer.real-stock.validator');
         Route::post('/developer/real-stock-validator/validate', [\App\Http\Controllers\RealStockValidatorController::class, 'validateStock'])->name('developer.real-stock.validate');
+
+        // Agribusiness List Manager
+        Route::get('/developer/agribusiness-manager', [\App\Http\Controllers\AgribusinessListManagerController::class, 'index'])->name('developer.agribusiness.manager');
+        Route::get('/developer/agribusiness/all', [\App\Http\Controllers\AgribusinessListManagerController::class, 'getAllAgribusinesses'])->name('developer.agribusiness.all');
+        Route::get('/developer/agribusiness/lists', [\App\Http\Controllers\AgribusinessListManagerController::class, 'getLists'])->name('developer.agribusiness.lists');
+        Route::post('/developer/agribusiness/save', [\App\Http\Controllers\AgribusinessListManagerController::class, 'saveLists'])->name('developer.agribusiness.save');
     });
