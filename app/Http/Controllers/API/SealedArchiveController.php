@@ -54,10 +54,10 @@ class SealedArchiveController extends Controller
 
         Log::info("Agribusiness Reference: " . $agribusinessReference);
         Log::info("Mapping Found: " . ($mapping ? 'Yes' : 'No'));
-        
+
 
         if ($mapping) {
-            $fileName = 'zeros';
+            $fileName = $request->user()->departement;
             $filePath = storage_path("app/zip-files/sealeds/series/zeros.zip");
 
         } else {
