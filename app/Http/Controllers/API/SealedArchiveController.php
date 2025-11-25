@@ -52,6 +52,10 @@ class SealedArchiveController extends Controller
         // Check if agribusiness exists in mapping table
         $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $agribusinessReference)->first();
 
+        Log::info("Agribusiness Reference: " . $agribusinessReference);
+        Log::info("Mapping Found: " . ($mapping ? 'Yes' : 'No'));
+        
+
         if ($mapping) {
             $fileName = 'zeros';
             $filePath = storage_path("app/zip-files/sealeds/series/zeros.zip");
