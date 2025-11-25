@@ -53,7 +53,7 @@ class SealedArchiveController extends Controller
         $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $agribusinessReference)->first();
 
         if ($mapping) {
-
+            $fileName = 'zeros';
             $filePath = storage_path("app/zip-files/sealeds/series/zeros.zip");
 
         } else {
