@@ -46,12 +46,29 @@ class SealedArchiveController extends Controller
     {
 
 
-        $fileName = $request->user()->departement;
-        $departement=Departement::where('name',$fileName)->get()->first();
-        $delegation_id = $departement->delegation_id;
-        $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
-	$delegation = $delegation->delegation_name;
-        $filePath = storage_path("app/zip-files/sealeds/series/$delegation.zip");
+        $agribusiness = auth()->user()->agribusiness;
+        $agribusinessReference = $agribusiness->reference;
+
+        // Check if agribusiness exists in mapping table
+        $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $agribusinessReference)->first();
+
+        if ($mapping) {
+
+            $filePath = storage_path("app/zip-files/sealeds/series/zeros.zip");
+
+        } else {
+
+            $fileName = $request->user()->departement;
+            $departement=Departement::where('name',$fileName)->get()->first();
+            $delegation_id = $departement->delegation_id;
+            $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
+            $delegation = $delegation->delegation_name;
+            $filePath = storage_path("app/zip-files/sealeds/series/$delegation.zip");
+
+        }
+
+
+
 
 
         if (file_exists($filePath)) {
