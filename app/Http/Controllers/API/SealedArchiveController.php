@@ -69,20 +69,18 @@ class SealedArchiveController extends Controller
 
     public function infos(Request $request)
     {
-        // Get agribusiness lists from database
-        $duekoueAgribusinesses = AgribusinessDelegationMapping::getByGroup('duekoue');
-        $agbovilleAgribusinesses = AgribusinessDelegationMapping::getByGroup('agboville');
-        $soubreAgribusinesses = AgribusinessDelegationMapping::getByGroup('soubre');
+        $agribusiness = auth()->user()->agribusiness;
+        $agribusinessReference = $agribusiness->reference;
 
-        $agribusinessReference = auth()->user()->agribusiness->reference;
+        // Check if agribusiness exists in mapping table
+        $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $agribusinessReference)->first();
 
-        if (in_array($agribusinessReference, $duekoueAgribusinesses)) {
-            $base = '082425';
-        } elseif (in_array($agribusinessReference, $agbovilleAgribusinesses)) {
-            $base = '042425';
-        } elseif (in_array($agribusinessReference, $soubreAgribusinesses)) {
-            $base = '122425';
+        if ($mapping) {
+            // Get the delegation identifier from the agribusiness relationship
+            $delegation = $agribusiness->delegation;
+            $base = $delegation->identifier . "2425";
         } else {
+            // If not in mapping, use old logic with 2324
             $departement = $request->user()->departement;
             $departement = Departement::where('name', $departement)->first();
             $delegation_id = $departement->delegation_id;
