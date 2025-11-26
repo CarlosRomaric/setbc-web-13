@@ -29,6 +29,8 @@ use App\Jobs\ProcessPurchaseVerification;
 use Illuminate\Database\Eloquent\Builder;
 use Panelys\Push\Facades\Push as PanelysPush;
 use App\Http\Requests\API\PurchaseVerificationRequest;
+use Illuminate\Support\Facades\Mail;
+use App\Mail\DuplicateSealedMail;
 
 class PurchaseController extends Controller
 {
@@ -223,6 +225,18 @@ class PurchaseController extends Controller
         $amount = 0;
         $total = 0;
 
+        // Collect all sealed codes from current purchase
+        $currentSealedCodes = [];
+        foreach (json_decode($request->get('weights')) as $item) {
+            $currentSealedCodes[] = $item->code;
+        }
+
+        // Check for duplicate sealed codes in previous purchases
+        $duplicateSealedCodes = PurchaseItem::whereIn('code', $currentSealedCodes)
+            ->where('purchase_id', '!=', $purchase->id)
+            ->pluck('code')
+            ->toArray();
+
         foreach (json_decode($request->get('weights')) as $item) {
             $total += $year->price * ($item->weight);
             $purchaseItem = PurchaseItem::create([
@@ -238,6 +252,37 @@ class PurchaseController extends Controller
 
             $quantity += $item->weight;
             $amount += $year->price * ($item->weight);
+        }
+
+        // Queue email notification if duplicates found
+        if (!empty($duplicateSealedCodes)) {
+            try {
+                $purchaseDate = Carbon::now()->format('d/m/Y à H:i');
+                $delegateName = $user->lastname . ' ' . $user->firstname;
+                $agribusinessEmail = $user->agribusiness->email ?? null;
+
+                if ($agribusinessEmail) {
+                    Mail::to($agribusinessEmail)
+                        ->cc([
+                            'i.fleifel@push-ci.com',
+                            'e.botcheme@push-ci.com',
+                            's.ehui@push-ci.com',
+                            'a.nadou@push-ci.com'
+                        ])
+                        ->queue(new DuplicateSealedMail($duplicateSealedCodes, $purchaseDate, $delegateName));
+
+                    Log::info('Duplicate sealed notification queued', [
+                        'purchase_id' => $purchase->id,
+                        'duplicate_codes' => $duplicateSealedCodes,
+                        'agribusiness_email' => $agribusinessEmail
+                    ]);
+                }
+            } catch (Exception $e) {
+                Log::error('Failed to queue duplicate sealed notification: ' . $e->getMessage(), [
+                    'purchase_id' => $purchase->id,
+                    'duplicate_codes' => $duplicateSealedCodes
+                ]);
+            }
         }
 
         $cash_amount = $total - $amountPush;
