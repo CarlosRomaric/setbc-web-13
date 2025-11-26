@@ -680,7 +680,16 @@ class YearController extends Controller
     public function calculateActualStock($campagneId)
     {
         $year = Year::find($campagneId);
+
+        if (!$year) {
+            return response()->json([
+                'result' => '0.000',
+                'previous_campaigns' => '0.000'
+            ]);
+        }
+
         $speculationId = $year->speculation_id;
+        $campaignStartDate = $year->year_start_at;
         $user = auth()->user();
 
         if ($user->type == "CONSEIL" && !is_null(session()->get('agribusiness_id'))) {
@@ -689,23 +698,13 @@ class YearController extends Controller
             $agribusinessId = $user->agribusiness_id;
         }
 
-        // Calculate total purchases for THIS campaign
+        // Single query with conditional SUM based on purchase_items.created_at
+        // Purchases created BEFORE campaign start = previous campaigns
+        // Purchases created AFTER campaign start = current campaign
         $result = DB::select("
-            SELECT SUM(purchase_items.weight) as TotalWeight
-            FROM purchase_items
-            JOIN purchases ON purchase_items.purchase_id = purchases.id
-            JOIN users ON purchases.user_id = users.id
-            WHERE users.agribusiness_id = ?
-            AND users.type = 'delegue'
-            AND purchases.year_id = ?
-        ", [$agribusinessId, $campagneId]);
-
-        $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-
-        // Calculate purchases from previous campaigns (excluding current campaign)
-        // SQL Server-safe: Use state = 0 for inactive years
-        $prevResult = DB::select("
-            SELECT SUM(purchase_items.weight) as TotalWeight
+            SELECT
+                SUM(CASE WHEN purchase_items.created_at >= ? THEN purchase_items.weight ELSE 0 END) as CurrentWeight,
+                SUM(CASE WHEN purchase_items.created_at < ? THEN purchase_items.weight ELSE 0 END) as PreviousWeight
             FROM purchase_items
             JOIN purchases ON purchase_items.purchase_id = purchases.id
             JOIN users ON purchases.user_id = users.id
@@ -713,16 +712,16 @@ class YearController extends Controller
             WHERE users.agribusiness_id = ?
             AND users.type = 'delegue'
             AND years.speculation_id = ?
-            AND years.state = 0
-        ", [$agribusinessId, $speculationId]);
+        ", [$campaignStartDate, $campaignStartDate, $agribusinessId, $speculationId]);
 
-        $previous_campaigns_weight = $prevResult[0]->TotalWeight ?? 0;
+        $current_campaign_weight = $result[0]->CurrentWeight ?? 0;
+        $previous_campaigns_weight = $result[0]->PreviousWeight ?? 0;
 
         // Get total stock loading
         $totalStockLoading = $this->total_stock_loading($campagneId);
 
-        // Calculate actual stock (in kg, then convert to tons)
-        $actualStock = ($total_purchases_weight - ($totalStockLoading * 1000)) / 1000;
+        // Calculate actual stock (current campaign purchases - loading, in tons)
+        $actualStock = ($current_campaign_weight - ($totalStockLoading * 1000)) / 1000;
         $previous_campaigns_stock = $previous_campaigns_weight / 1000;
 
         // If negative, return 0 instead
