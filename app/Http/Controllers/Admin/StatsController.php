@@ -983,7 +983,7 @@ class StatsController extends Controller
 
         $params = array_merge([$agribusiness_id], $params);
 
-        // SQL Server-safe query - using JOINs instead of IN clauses to avoid 2100 parameter limit
+        // SQL Server-safe query - Get ONLY current active campaign purchases (state = 1)
         $result = DB::select("
             SELECT SUM(purchase_items.weight) as TotalWeight
             FROM purchase_items
@@ -992,6 +992,7 @@ class StatsController extends Controller
             JOIN years ON years.id = purchases.year_id
             WHERE users.agribusiness_id = ?
             AND users.type = 'delegue'
+            AND years.state = 1
             $speculationCondition
         ", $params);
 
