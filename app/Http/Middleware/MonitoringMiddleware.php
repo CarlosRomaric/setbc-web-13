@@ -42,6 +42,13 @@ class MonitoringMiddleware
     protected function logActivity(Request $request, Response $response, float $processingTime): void
     {
         try {
+            $method = $request->method();
+
+            // Only log POST requests to reduce database load
+            if ($method !== 'POST') {
+                return;
+            }
+
             // Get user from the appropriate guard if authenticated, null otherwise
             $user = null;
             if (Auth::guard('api')->check()) {
@@ -51,7 +58,6 @@ class MonitoringMiddleware
             }
 
             $routeName = $request->route()?->getName();
-            $method = $request->method();
             $path = $request->path();
 
             // Skip logging for certain routes
@@ -183,10 +189,12 @@ class MonitoringMiddleware
 
     protected function determineApiActivityType(string $path, string $method): ?string
     {
+        // POST: Login requests
         if (str_contains($path, 'login') || str_contains($path, 'auth/login')) {
             return MonitoringService::CONNECTION_DELEGUE;
         }
 
+        // POST: Sync endpoints
         if (str_contains($path, 'farmers/sync') || str_contains($path, 'sync/farmers') || str_contains($path, 'farmers-synchronisation')) {
             return MonitoringService::SYNC_FARMERS;
         }
@@ -199,63 +207,65 @@ class MonitoringMiddleware
             return MonitoringService::SYNC_SEALEDS;
         }
 
-        // Archive and series endpoints
-        if (str_contains($path, 'scelles-series/infos') || str_contains($path, 'sealeds-series/infos')) {
-            return MonitoringService::VIEW_SEALEDS_SERIES_INFO;
-        }
+        // GET endpoints - commented out as we only log POST requests now
+        // // Archive and series endpoints
+        // if (str_contains($path, 'scelles-series/infos') || str_contains($path, 'sealeds-series/infos')) {
+        //     return MonitoringService::VIEW_SEALEDS_SERIES_INFO;
+        // }
 
-        if (str_contains($path, 'scelles-series') || str_contains($path, 'sealeds-series')) {
-            return MonitoringService::VIEW_SEALEDS_SERIES;
-        }
+        // if (str_contains($path, 'scelles-series') || str_contains($path, 'sealeds-series')) {
+        //     return MonitoringService::VIEW_SEALEDS_SERIES;
+        // }
 
-        if (str_contains($path, 'scelles-archive') || str_contains($path, 'sealeds-archive')) {
-            return MonitoringService::VIEW_SEALEDS_ARCHIVE;
-        }
+        // if (str_contains($path, 'scelles-archive') || str_contains($path, 'sealeds-archive')) {
+        //     return MonitoringService::VIEW_SEALEDS_ARCHIVE;
+        // }
 
-        if (str_contains($path, 'farmers-archive')) {
-            return MonitoringService::VIEW_FARMERS_ARCHIVE;
-        }
+        // if (str_contains($path, 'farmers-archive')) {
+        //     return MonitoringService::VIEW_FARMERS_ARCHIVE;
+        // }
 
-        // User and system endpoints
-        if (str_contains($path, '/me') || str_ends_with($path, 'me')) {
-            return MonitoringService::VIEW_USER_PROFILE;
-        }
+        // // User and system endpoints
+        // if (str_contains($path, '/me') || str_ends_with($path, 'me')) {
+        //     return MonitoringService::VIEW_USER_PROFILE;
+        // }
 
-        if (str_contains($path, 'balance')) {
-            return MonitoringService::VIEW_BALANCE;
-        }
+        // if (str_contains($path, 'balance')) {
+        //     return MonitoringService::VIEW_BALANCE;
+        // }
 
-        if (str_contains($path, 'years')) {
-            return MonitoringService::VIEW_YEARS;
-        }
+        // if (str_contains($path, 'years')) {
+        //     return MonitoringService::VIEW_YEARS;
+        // }
 
-        if (str_contains($path, 'certifications')) {
-            return MonitoringService::VIEW_CERTIFICATIONS;
-        }
+        // if (str_contains($path, 'certifications')) {
+        //     return MonitoringService::VIEW_CERTIFICATIONS;
+        // }
 
-        // Device and depot endpoints
+        // POST: Device and depot endpoints
         if (str_contains($path, 'device-info') && $method === 'POST') {
             return MonitoringService::DEVICE_INFO_UPDATE;
         }
 
-        if (str_contains($path, 'simbox')) {
-            return MonitoringService::SIMBOX_OPERATION;
-        }
+        // if (str_contains($path, 'simbox')) {
+        //     return MonitoringService::SIMBOX_OPERATION;
+        // }
 
-        if (str_contains($path, 'depotvente/limite') || str_contains($path, 'depot/limite')) {
-            return MonitoringService::VIEW_DEPOT_LIMITE;
-        }
+        // if (str_contains($path, 'depotvente/limite') || str_contains($path, 'depot/limite')) {
+        //     return MonitoringService::VIEW_DEPOT_LIMITE;
+        // }
 
-        // Purchase endpoints
-        if (str_contains($path, 'purchase-items')) {
-            return MonitoringService::VIEW_PURCHASE_ITEMS;
-        }
+        // // Purchase endpoints
+        // if (str_contains($path, 'purchase-items')) {
+        //     return MonitoringService::VIEW_PURCHASE_ITEMS;
+        // }
 
-        // Scan sealed QR code endpoint (GET api/v1/purchase/{code})
-        if (preg_match('#api/v\d+/purchase/[^/]+$#', $path) && $method === 'GET') {
-            return MonitoringService::SCAN_SEALED;
-        }
+        // // Scan sealed QR code endpoint (GET api/v1/purchase/{code})
+        // if (preg_match('#api/v\d+/purchase/[^/]+$#', $path) && $method === 'GET') {
+        //     return MonitoringService::SCAN_SEALED;
+        // }
 
+        // POST: Purchase endpoints
         if (str_contains($path, 'purchase/store') && $method === 'POST') {
             return MonitoringService::PURCHASE_ONLINE;
         }
@@ -264,18 +274,21 @@ class MonitoringMiddleware
             return MonitoringService::PURCHASE_ONLINE;
         }
 
-        if (str_contains($path, 'payments') && $method === 'GET') {
-            return MonitoringService::PENDING_PAYMENTS_VIEW;
-        }
+        // GET endpoint - commented out
+        // if (str_contains($path, 'payments') && $method === 'GET') {
+        //     return MonitoringService::PENDING_PAYMENTS_VIEW;
+        // }
 
+        // POST: Payment endpoints
         if (str_contains($path, 'payments') && $method === 'POST') {
             return MonitoringService::PENDING_PAYMENTS_PAID;
         }
 
-        // System ping/heartbeat
-        if (str_contains($path, 'ping') || str_contains($path, 'heartbeat') || str_contains($path, 'health')) {
-            return MonitoringService::SYSTEM_PING;
-        }
+        // GET endpoints - commented out
+        // // System ping/heartbeat
+        // if (str_contains($path, 'ping') || str_contains($path, 'heartbeat') || str_contains($path, 'health')) {
+        //     return MonitoringService::SYSTEM_PING;
+        // }
 
         // Return generic API request type for all other API endpoints
         return MonitoringService::GENERIC_API_REQUEST;
@@ -283,18 +296,27 @@ class MonitoringMiddleware
 
     protected function determineWebActivityType(?string $routeName, string $method, string $path): ?string
     {
+        // POST: Login
         if ($routeName === 'login' && $method === 'POST') {
             return MonitoringService::CONNECTION_BO;
         }
 
+        // POST: Purchase
         if (str_contains($path, 'purchases') && $method === 'POST') {
             return MonitoringService::PURCHASE_ONLINE;
         }
 
+        // POST: Payments (only POST now, GET commented out)
         if (str_contains($path, 'payments/pending')) {
-            return $method === 'GET' ? MonitoringService::PENDING_PAYMENTS_VIEW : MonitoringService::PENDING_PAYMENTS_PAID;
+            // Only log POST requests
+            if ($method === 'POST') {
+                return MonitoringService::PENDING_PAYMENTS_PAID;
+            }
+            // GET requests no longer logged
+            // return $method === 'GET' ? MonitoringService::PENDING_PAYMENTS_VIEW : MonitoringService::PENDING_PAYMENTS_PAID;
         }
 
+        // POST: Recharge operations
         if (str_contains($path, 'recharge') && $method === 'POST') {
             if (str_contains($path, 'delegue')) {
                 return MonitoringService::RECHARGE_DELEGUE;
@@ -310,26 +332,32 @@ class MonitoringMiddleware
             }
         }
 
-        if (str_contains($path, 'withdrawal') && str_contains($path, 'delegue')) {
+        // POST: Withdrawal
+        if (str_contains($path, 'withdrawal') && str_contains($path, 'delegue') && $method === 'POST') {
             return MonitoringService::WITHDRAWAL_DELEGUE;
         }
 
-        if (str_contains($path, 'loading')) {
-            if ($method === 'POST') {
-                return MonitoringService::CREATE_LOADING;
-            }
-            if ($method === 'PUT' || $method === 'PATCH') {
-                if (str_contains($path, 'finish')) {
-                    return MonitoringService::FINISH_LOADING;
-                }
-                return MonitoringService::LOAD_BAGS;
-            }
+        // POST: Loading operations (only POST, PUT/PATCH commented out)
+        if (str_contains($path, 'loading') && $method === 'POST') {
+            return MonitoringService::CREATE_LOADING;
         }
 
+        // PUT/PATCH: Loading operations - commented out as we only log POST requests now
+        // if (str_contains($path, 'loading')) {
+        //     if ($method === 'PUT' || $method === 'PATCH') {
+        //         if (str_contains($path, 'finish')) {
+        //             return MonitoringService::FINISH_LOADING;
+        //         }
+        //         return MonitoringService::LOAD_BAGS;
+        //     }
+        // }
+
+        // POST: Complaint
         if (str_contains($path, 'complaint') && $method === 'POST') {
             return MonitoringService::SEND_COMPLAINT;
         }
 
+        // POST: Depot sale payment
         if (str_contains($path, 'depot/sale') && $method === 'POST') {
             return MonitoringService::PAYMENT_DEPOT_SALE;
         }
