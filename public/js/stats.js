@@ -153,7 +153,11 @@ function loadStatsData() {
             method: 'GET',
             dataType:'json',
             success: function(data){
-                $('.result-container-actual-stock').html(data.result + '<small>&nbsp; T</small>');
+                var displayHtml = data.result + '<small>&nbsp; T</small>';
+                if (data.previous_campaigns && parseFloat(data.previous_campaigns) > 0) {
+                    displayHtml += '<br><small style="font-size: 0.7em; color: #718096;">' + data.previous_campaigns + ' T achetés en campagnes précédentes</small>';
+                }
+                $('.result-container-actual-stock').html(displayHtml);
                 $('.loading-messages-actual-stock').hide();
             }
     });

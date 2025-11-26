@@ -957,14 +957,21 @@ class StatsController extends Controller
 
         // Initialisation de la variable $total_purchases_weight à 0
         $total_purchases_weight = 0;
+        $previous_campaigns_weight = 0;
 
         // Construction de la condition pour le filtrage par speculation_id
         $speculationCondition = '';
         $params = [];
+        $currentYearIds = [];
 
         if ($speculation_id !== 'tout') {
             $speculationCondition = 'AND years.speculation_id = ?';
             $params[] = $speculation_id;
+            // Get current active year IDs for this speculation
+            $currentYearIds = Year::where('speculation_id', $speculation_id)->where('state', 1)->pluck('id')->toArray();
+        } else {
+            // Get all current active year IDs
+            $currentYearIds = Year::where('state', 1)->pluck('id')->toArray();
         }
 
         $user_type = auth()->user()->type;
@@ -990,12 +997,43 @@ class StatsController extends Controller
 
         $total_purchases_weight = $result[0]->TotalWeight ?? 0;
 
+        // Calculate purchases from previous campaigns (not in current active years)
+        // SQL Server-safe: Use WHERE state = 0 instead of NOT IN to avoid 2100 parameter limit
+        if (!empty($currentYearIds)) {
+            $prevParams = [$agribusiness_id];
+            $prevSpeculationCondition = '';
+
+            if ($speculation_id !== 'tout') {
+                $prevSpeculationCondition = 'AND years.speculation_id = ?';
+                $prevParams[] = $speculation_id;
+            }
+
+            // SQL Server-safe query - use state = 0 (inactive years) instead of NOT IN
+            $prevResult = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                JOIN years ON years.id = purchases.year_id
+                WHERE users.agribusiness_id = ?
+                AND users.type = 'delegue'
+                $prevSpeculationCondition
+                AND years.state = 0
+            ", $prevParams);
+
+            $previous_campaigns_weight = $prevResult[0]->TotalWeight ?? 0;
+        }
+
         $actual_stock = ($total_purchases_weight - $this->total_stock_loading()) / 1000;
+        $previous_campaigns_stock = $previous_campaigns_weight / 1000;
 
         // If negative, return 0 instead
         $actual_stock = max(0, $actual_stock);
 
-        return response()->json(['result' => number_format($actual_stock, 3)]);
+        return response()->json([
+            'result' => number_format($actual_stock, 3),
+            'previous_campaigns' => number_format($previous_campaigns_stock, 3)
+        ]);
     }
 
     public function calculateTotalPaiementFailedWeight()
