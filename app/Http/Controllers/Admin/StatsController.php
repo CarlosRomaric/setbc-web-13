@@ -377,12 +377,43 @@ class StatsController extends Controller
 
 
         if ($speculation_id !== 'tout') {
-            $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
+            // Try to get active year for specific speculation
+            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+
+            if (!$activeYear) {
+                // Fallback: Try to get Cacao campaign as default
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $activeYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                }
+
+                // If still no active year found, return 0
+                if (!$activeYear) {
+                    return response()->json(['result' => '0.000']);
+                }
+            }
+
+            $this->year_id = $activeYear->id;
             $speculationCondition = 'AND years.speculation_id = ? and year_id = ?';
-            $params[] = $speculation_id;
+            $params[] = $activeYear->speculation_id;
             $params[] = $this->year_id;
         } else {
-            $this->year = Year::where('state', 1)->get()->first()->id;
+            // Get first active year, or fallback to Cacao
+            $activeYear = Year::where('state', 1)->first();
+
+            if (!$activeYear) {
+                // Fallback: Try to get Cacao campaign
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $activeYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                }
+
+                if (!$activeYear) {
+                    return response()->json(['result' => '0.000']);
+                }
+            }
+
+            $this->year = $activeYear->id;
             $speculationCondition = 'AND year_id = ?';
             $params[] = $this->year;
         }
