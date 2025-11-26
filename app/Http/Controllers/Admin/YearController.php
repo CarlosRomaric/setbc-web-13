@@ -678,12 +678,60 @@ class YearController extends Controller
     
 
     public function calculateActualStock($campagneId)
-    {        
+    {
+        $year = Year::find($campagneId);
+        $speculationId = $year->speculation_id;
+        $user = auth()->user();
+
+        if ($user->type == "CONSEIL" && !is_null(session()->get('agribusiness_id'))) {
+            $agribusinessId = session()->get('agribusiness_id');
+        } else {
+            $agribusinessId = $user->agribusiness_id;
+        }
+
+        // Calculate total purchases for THIS campaign
+        $result = DB::select("
+            SELECT SUM(purchase_items.weight) as TotalWeight
+            FROM purchase_items
+            JOIN purchases ON purchase_items.purchase_id = purchases.id
+            JOIN users ON purchases.user_id = users.id
+            WHERE users.agribusiness_id = ?
+            AND users.type = 'delegue'
+            AND purchases.year_id = ?
+        ", [$agribusinessId, $campagneId]);
+
+        $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+
+        // Calculate purchases from previous campaigns (excluding current campaign)
+        // SQL Server-safe: Use state = 0 for inactive years
+        $prevResult = DB::select("
+            SELECT SUM(purchase_items.weight) as TotalWeight
+            FROM purchase_items
+            JOIN purchases ON purchase_items.purchase_id = purchases.id
+            JOIN users ON purchases.user_id = users.id
+            JOIN years ON purchases.year_id = years.id
+            WHERE users.agribusiness_id = ?
+            AND users.type = 'delegue'
+            AND years.speculation_id = ?
+            AND years.state = 0
+        ", [$agribusinessId, $speculationId]);
+
+        $previous_campaigns_weight = $prevResult[0]->TotalWeight ?? 0;
+
+        // Get total stock loading
         $totalStockLoading = $this->total_stock_loading($campagneId);
-       // dd($totalPurchasesWeight->original['result'] - $this->total_stock_loading($campagneId));
-        $actualStock = $totalStockLoading;
-        
-        return response()->json(['result' => number_format($actualStock, 3)]);
+
+        // Calculate actual stock (in kg, then convert to tons)
+        $actualStock = ($total_purchases_weight - ($totalStockLoading * 1000)) / 1000;
+        $previous_campaigns_stock = $previous_campaigns_weight / 1000;
+
+        // If negative, return 0 instead
+        $actualStock = max(0, $actualStock);
+
+        return response()->json([
+            'result' => number_format($actualStock, 3),
+            'previous_campaigns' => number_format($previous_campaigns_stock, 3)
+        ]);
     }
 
    
