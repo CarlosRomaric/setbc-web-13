@@ -955,25 +955,6 @@ class StatsController extends Controller
 
         $speculation_id = session()->get('speculation_id', 'tout');
 
-        // Initialisation de la variable $total_purchases_weight à 0
-        $total_purchases_weight = 0;
-        $previous_campaigns_weight = 0;
-
-        // Construction de la condition pour le filtrage par speculation_id
-        $speculationCondition = '';
-        $params = [];
-        $currentYearIds = [];
-
-        if ($speculation_id !== 'tout') {
-            $speculationCondition = 'AND years.speculation_id = ?';
-            $params[] = $speculation_id;
-            // Get current active year IDs for this speculation
-            $currentYearIds = Year::where('speculation_id', $speculation_id)->where('state', 1)->pluck('id')->toArray();
-        } else {
-            // Get all current active year IDs
-            $currentYearIds = Year::where('state', 1)->pluck('id')->toArray();
-        }
-
         $user_type = auth()->user()->type;
         if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
             $agribusiness_id = auth()->user()->agribusiness->id;
@@ -981,51 +962,50 @@ class StatsController extends Controller
             $agribusiness_id = session()->get('agribusiness_id');
         }
 
-        $params = array_merge([$agribusiness_id], $params);
+        // Get active campaign(s) start date
+        $activeYears = Year::where('state', 1);
+        if ($speculation_id !== 'tout') {
+            $activeYears->where('speculation_id', $speculation_id);
+        }
+        $campaignStartDate = $activeYears->min('year_start_at');
 
-        // SQL Server-safe query - Get ONLY current active campaign purchases (state = 1)
+        if (!$campaignStartDate) {
+            // No active campaign found, return zeros
+            return response()->json([
+                'result' => '0.000',
+                'previous_campaigns' => '0.000'
+            ]);
+        }
+
+        // Query for ALL purchases (current + previous campaigns)
+        // Using purchase_items.created_at to determine if it belongs to current or previous campaign
+        $speculationCondition = '';
+        $params = [$agribusiness_id];
+
+        if ($speculation_id !== 'tout') {
+            $speculationCondition = 'AND years.speculation_id = ?';
+            $params[] = $speculation_id;
+        }
+
+        // Single query with conditional SUM based on created_at date
         $result = DB::select("
-            SELECT SUM(purchase_items.weight) as TotalWeight
+            SELECT
+                SUM(CASE WHEN purchase_items.created_at >= ? THEN purchase_items.weight ELSE 0 END) as CurrentWeight,
+                SUM(CASE WHEN purchase_items.created_at < ? THEN purchase_items.weight ELSE 0 END) as PreviousWeight
             FROM purchase_items
             JOIN purchases ON purchase_items.purchase_id = purchases.id
             JOIN users ON purchases.user_id = users.id
             JOIN years ON years.id = purchases.year_id
             WHERE users.agribusiness_id = ?
             AND users.type = 'delegue'
-            AND years.state = 1
             $speculationCondition
-        ", $params);
+        ", array_merge([$campaignStartDate, $campaignStartDate], $params));
 
-        $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+        $current_campaign_weight = $result[0]->CurrentWeight ?? 0;
+        $previous_campaigns_weight = $result[0]->PreviousWeight ?? 0;
 
-        // Calculate purchases from previous campaigns (not in current active years)
-        // SQL Server-safe: Use WHERE state = 0 instead of NOT IN to avoid 2100 parameter limit
-        if (!empty($currentYearIds)) {
-            $prevParams = [$agribusiness_id];
-            $prevSpeculationCondition = '';
-
-            if ($speculation_id !== 'tout') {
-                $prevSpeculationCondition = 'AND years.speculation_id = ?';
-                $prevParams[] = $speculation_id;
-            }
-
-            // SQL Server-safe query - use state = 0 (inactive years) instead of NOT IN
-            $prevResult = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN users ON purchases.user_id = users.id
-                JOIN years ON years.id = purchases.year_id
-                WHERE users.agribusiness_id = ?
-                AND users.type = 'delegue'
-                $prevSpeculationCondition
-                AND years.state = 0
-            ", $prevParams);
-
-            $previous_campaigns_weight = $prevResult[0]->TotalWeight ?? 0;
-        }
-
-        $actual_stock = ($total_purchases_weight - $this->total_stock_loading()) / 1000;
+        // Calculate actual stock (current campaign purchases - total loading)
+        $actual_stock = ($current_campaign_weight - $this->total_stock_loading()) / 1000;
         $previous_campaigns_stock = $previous_campaigns_weight / 1000;
 
         // If negative, return 0 instead
