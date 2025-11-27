@@ -409,6 +409,21 @@
                             <i class="fas fa-shopping-cart me-2 text-primary"></i>
                             Détail des Achats
                         </h4>
+                        <div class="row mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label"><small>Date Début:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="purchaseStartDate">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label"><small>Date Fin:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="purchaseEndDate">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button class="btn btn-sm btn-secondary w-100" onclick="resetPurchaseFilter()">
+                                    <i class="fas fa-redo"></i>
+                                </button>
+                            </div>
+                        </div>
                         <div id="purchaseBreakdown"></div>
                     </div>
                 </div>
@@ -419,6 +434,21 @@
                             <i class="fas fa-truck me-2 text-success"></i>
                             Détail des Chargements
                         </h4>
+                        <div class="row mb-3">
+                            <div class="col-md-5">
+                                <label class="form-label"><small>Date Début:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="chargementStartDate">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label"><small>Date Fin:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="chargementEndDate">
+                            </div>
+                            <div class="col-md-2 d-flex align-items-end">
+                                <button class="btn btn-sm btn-secondary w-100" onclick="resetChargementFilter()">
+                                    <i class="fas fa-redo"></i>
+                                </button>
+                            </div>
+                        </div>
                         <div id="chargementBreakdown"></div>
                     </div>
                 </div>
@@ -432,6 +462,21 @@
                             <i class="fas fa-copy me-2 text-warning"></i>
                             Achats en Double
                         </h4>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label"><small>Date Début:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="dupPurchaseStartDate">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label"><small>Date Fin:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="dupPurchaseEndDate">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button class="btn btn-sm btn-secondary w-100" onclick="resetDupPurchaseFilter()">
+                                    <i class="fas fa-redo me-1"></i> Réinitialiser
+                                </button>
+                            </div>
+                        </div>
                         <div id="duplicatePurchases"></div>
                     </div>
                 </div>
@@ -445,6 +490,21 @@
                             <i class="fas fa-barcode me-2 text-warning"></i>
                             Articles d'Achat en Double
                         </h4>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label"><small>Date Début:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="dupItemStartDate">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label"><small>Date Fin:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="dupItemEndDate">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button class="btn btn-sm btn-secondary w-100" onclick="resetDupItemFilter()">
+                                    <i class="fas fa-redo me-1"></i> Réinitialiser
+                                </button>
+                            </div>
+                        </div>
                         <div id="duplicatePurchaseItems"></div>
                     </div>
                 </div>
@@ -458,6 +518,21 @@
                             <i class="fas fa-truck-loading me-2 text-info"></i>
                             Achats avec Articles Non Chargés
                         </h4>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label"><small>Date Début:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="unchargedPurchaseStartDate">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label"><small>Date Fin:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="unchargedPurchaseEndDate">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button class="btn btn-sm btn-secondary w-100" onclick="resetUnchargedPurchaseFilter()">
+                                    <i class="fas fa-redo me-1"></i> Réinitialiser
+                                </button>
+                            </div>
+                        </div>
                         <div id="unchargedPurchases"></div>
                     </div>
                 </div>
@@ -471,6 +546,21 @@
                             <i class="fas fa-boxes me-2 text-primary"></i>
                             Articles d'Achat Non Chargés
                         </h4>
+                        <div class="row mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label"><small>Date Début:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="unchargedItemStartDate">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label"><small>Date Fin:</small></label>
+                                <input type="date" class="form-control form-control-sm" id="unchargedItemEndDate">
+                            </div>
+                            <div class="col-md-4 d-flex align-items-end">
+                                <button class="btn btn-sm btn-secondary w-100" onclick="resetUnchargedItemFilter()">
+                                    <i class="fas fa-redo me-1"></i> Réinitialiser
+                                </button>
+                            </div>
+                        </div>
                         <div id="unchargedItems"></div>
                     </div>
                 </div>
@@ -1427,6 +1517,253 @@
             link.click();
             document.body.removeChild(link);
         }
+
+        // Date filtering utility function
+        function filterByDate(items, startDateInput, endDateInput, dateField = 'date') {
+            const startDate = document.getElementById(startDateInput).value;
+            const endDate = document.getElementById(endDateInput).value;
+
+            if (!startDate && !endDate) {
+                return items;
+            }
+
+            return items.filter(item => {
+                const itemDate = item[dateField] ? new Date(item[dateField].split(' ')[0]) : null;
+                if (!itemDate) return true;
+
+                if (startDate && endDate) {
+                    return itemDate >= new Date(startDate) && itemDate <= new Date(endDate);
+                } else if (startDate) {
+                    return itemDate >= new Date(startDate);
+                } else if (endDate) {
+                    return itemDate <= new Date(endDate);
+                }
+                return true;
+            });
+        }
+
+        // Purchase breakdown filter
+        function filterPurchaseBreakdown() {
+            if (!currentResultsData || !currentResultsData.purchase_breakdown) return;
+            const filtered = filterByDate(currentResultsData.purchase_breakdown, 'purchaseStartDate', 'purchaseEndDate', 'date');
+            displayPurchaseBreakdown(filtered);
+        }
+
+        function resetPurchaseFilter() {
+            document.getElementById('purchaseStartDate').value = '';
+            document.getElementById('purchaseEndDate').value = '';
+            if (currentResultsData) {
+                displayPurchaseBreakdown(currentResultsData.purchase_breakdown);
+            }
+        }
+
+        // Chargement breakdown filter
+        function filterChargementBreakdown() {
+            if (!currentResultsData || !currentResultsData.chargement_breakdown) return;
+            const filtered = filterByDate(currentResultsData.chargement_breakdown, 'chargementStartDate', 'chargementEndDate', 'date');
+            displayChargementBreakdown(filtered);
+        }
+
+        function resetChargementFilter() {
+            document.getElementById('chargementStartDate').value = '';
+            document.getElementById('chargementEndDate').value = '';
+            if (currentResultsData) {
+                displayChargementBreakdown(currentResultsData.chargement_breakdown);
+            }
+        }
+
+        // Duplicate purchases filter
+        function filterDuplicatePurchases() {
+            if (!currentResultsData || !currentResultsData.duplicate_purchases) return;
+
+            const startDate = document.getElementById('dupPurchaseStartDate').value;
+            const endDate = document.getElementById('dupPurchaseEndDate').value;
+
+            if (!startDate && !endDate) {
+                displayDuplicatePurchases(currentResultsData.duplicate_purchases);
+                return;
+            }
+
+            const filteredGroups = currentResultsData.duplicate_purchases.groups.map(group => {
+                const filteredPurchases = group.purchases.filter(purchase => {
+                    const purchaseDate = new Date(purchase.created_at.split(' ')[0]);
+                    if (startDate && endDate) {
+                        return purchaseDate >= new Date(startDate) && purchaseDate <= new Date(endDate);
+                    } else if (startDate) {
+                        return purchaseDate >= new Date(startDate);
+                    } else if (endDate) {
+                        return purchaseDate <= new Date(endDate);
+                    }
+                    return true;
+                });
+                return { ...group, purchases: filteredPurchases };
+            }).filter(group => group.purchases.length > 0);
+
+            const filteredData = {
+                ...currentResultsData.duplicate_purchases,
+                groups: filteredGroups
+            };
+
+            displayDuplicatePurchases(filteredData);
+        }
+
+        function resetDupPurchaseFilter() {
+            document.getElementById('dupPurchaseStartDate').value = '';
+            document.getElementById('dupPurchaseEndDate').value = '';
+            if (currentResultsData) {
+                displayDuplicatePurchases(currentResultsData.duplicate_purchases);
+            }
+        }
+
+        // Duplicate items filter
+        function filterDuplicateItems() {
+            if (!currentResultsData || !currentResultsData.duplicate_purchase_items) return;
+
+            const startDate = document.getElementById('dupItemStartDate').value;
+            const endDate = document.getElementById('dupItemEndDate').value;
+
+            if (!startDate && !endDate) {
+                displayDuplicatePurchaseItems(currentResultsData.duplicate_purchase_items);
+                return;
+            }
+
+            const filteredGroups = currentResultsData.duplicate_purchase_items.groups.map(group => {
+                const filteredItems = group.items.filter(item => {
+                    const itemDate = new Date(item.created_at.split(' ')[0]);
+                    if (startDate && endDate) {
+                        return itemDate >= new Date(startDate) && itemDate <= new Date(endDate);
+                    } else if (startDate) {
+                        return itemDate >= new Date(startDate);
+                    } else if (endDate) {
+                        return itemDate <= new Date(endDate);
+                    }
+                    return true;
+                });
+                return { ...group, items: filteredItems };
+            }).filter(group => group.items.length > 0);
+
+            const filteredData = {
+                ...currentResultsData.duplicate_purchase_items,
+                groups: filteredGroups
+            };
+
+            displayDuplicatePurchaseItems(filteredData);
+        }
+
+        function resetDupItemFilter() {
+            document.getElementById('dupItemStartDate').value = '';
+            document.getElementById('dupItemEndDate').value = '';
+            if (currentResultsData) {
+                displayDuplicatePurchaseItems(currentResultsData.duplicate_purchase_items);
+            }
+        }
+
+        // Uncharged purchases filter
+        function filterUnchargedPurchases() {
+            if (!currentResultsData || !currentResultsData.purchases_with_uncharged_items) return;
+
+            const startDate = document.getElementById('unchargedPurchaseStartDate').value;
+            const endDate = document.getElementById('unchargedPurchaseEndDate').value;
+
+            if (!startDate && !endDate) {
+                displayPurchasesWithUnchargedItems(currentResultsData.purchases_with_uncharged_items);
+                return;
+            }
+
+            const filteredPurchases = currentResultsData.purchases_with_uncharged_items.purchases.filter(purchase => {
+                const purchaseDate = new Date(purchase.created_at.split(' ')[0]);
+                if (startDate && endDate) {
+                    return purchaseDate >= new Date(startDate) && purchaseDate <= new Date(endDate);
+                } else if (startDate) {
+                    return purchaseDate >= new Date(startDate);
+                } else if (endDate) {
+                    return purchaseDate <= new Date(endDate);
+                }
+                return true;
+            });
+
+            const filteredData = {
+                ...currentResultsData.purchases_with_uncharged_items,
+                purchases: filteredPurchases
+            };
+
+            displayPurchasesWithUnchargedItems(filteredData);
+        }
+
+        function resetUnchargedPurchaseFilter() {
+            document.getElementById('unchargedPurchaseStartDate').value = '';
+            document.getElementById('unchargedPurchaseEndDate').value = '';
+            if (currentResultsData) {
+                displayPurchasesWithUnchargedItems(currentResultsData.purchases_with_uncharged_items);
+            }
+        }
+
+        // Uncharged items filter
+        function filterUnchargedItems() {
+            if (!currentResultsData || !currentResultsData.uncharged_purchase_items) return;
+
+            const startDate = document.getElementById('unchargedItemStartDate').value;
+            const endDate = document.getElementById('unchargedItemEndDate').value;
+
+            if (!startDate && !endDate) {
+                displayUnchargedPurchaseItems(currentResultsData.uncharged_purchase_items);
+                return;
+            }
+
+            const filteredItems = currentResultsData.uncharged_purchase_items.items.filter(item => {
+                const itemDate = new Date(item.created_at.split(' ')[0]);
+                if (startDate && endDate) {
+                    return itemDate >= new Date(startDate) && itemDate <= new Date(endDate);
+                } else if (startDate) {
+                    return itemDate >= new Date(startDate);
+                } else if (endDate) {
+                    return itemDate <= new Date(endDate);
+                }
+                return true;
+            });
+
+            const filteredData = {
+                ...currentResultsData.uncharged_purchase_items,
+                items: filteredItems
+            };
+
+            displayUnchargedPurchaseItems(filteredData);
+        }
+
+        function resetUnchargedItemFilter() {
+            document.getElementById('unchargedItemStartDate').value = '';
+            document.getElementById('unchargedItemEndDate').value = '';
+            if (currentResultsData) {
+                displayUnchargedPurchaseItems(currentResultsData.uncharged_purchase_items);
+            }
+        }
+
+        // Attach event listeners after DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            // Purchase breakdown filters
+            document.getElementById('purchaseStartDate')?.addEventListener('change', filterPurchaseBreakdown);
+            document.getElementById('purchaseEndDate')?.addEventListener('change', filterPurchaseBreakdown);
+
+            // Chargement breakdown filters
+            document.getElementById('chargementStartDate')?.addEventListener('change', filterChargementBreakdown);
+            document.getElementById('chargementEndDate')?.addEventListener('change', filterChargementBreakdown);
+
+            // Duplicate purchases filters
+            document.getElementById('dupPurchaseStartDate')?.addEventListener('change', filterDuplicatePurchases);
+            document.getElementById('dupPurchaseEndDate')?.addEventListener('change', filterDuplicatePurchases);
+
+            // Duplicate items filters
+            document.getElementById('dupItemStartDate')?.addEventListener('change', filterDuplicateItems);
+            document.getElementById('dupItemEndDate')?.addEventListener('change', filterDuplicateItems);
+
+            // Uncharged purchases filters
+            document.getElementById('unchargedPurchaseStartDate')?.addEventListener('change', filterUnchargedPurchases);
+            document.getElementById('unchargedPurchaseEndDate')?.addEventListener('change', filterUnchargedPurchases);
+
+            // Uncharged items filters
+            document.getElementById('unchargedItemStartDate')?.addEventListener('change', filterUnchargedItems);
+            document.getElementById('unchargedItemEndDate')?.addEventListener('change', filterUnchargedItems);
+        });
     </script>
 </body>
 </html>
