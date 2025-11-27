@@ -213,8 +213,8 @@ class RealStockValidatorController extends Controller
     {
         // Use a single optimized query with joins
         return DB::table('chargement_items')
-            ->join('sealed', 'chargement_items.sealed_id', '=', 'sealed.id')
-            ->join('purchase_items', 'sealed.code', '=', 'purchase_items.code')
+            ->join('sealeds', 'chargement_items.sealed_id', '=', 'sealeds.id')
+            ->join('purchase_items', 'sealeds.code', '=', 'purchase_items.code')
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->where('users.agribusiness_id', $agribusinessId)
@@ -239,8 +239,8 @@ class RealStockValidatorController extends Controller
     {
         // Use a single optimized query with joins
         return DB::table('chargement_items')
-            ->join('sealed', 'chargement_items.sealed_id', '=', 'sealed.id')
-            ->join('purchase_items', 'sealed.code', '=', 'purchase_items.code')
+            ->join('sealeds', 'chargement_items.sealed_id', '=', 'sealeds.id')
+            ->join('purchase_items', 'sealeds.code', '=', 'purchase_items.code')
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->where('users.agribusiness_id', $agribusinessId)
@@ -293,8 +293,8 @@ class RealStockValidatorController extends Controller
         // Use a single optimized query with joins and aggregation
         $query = DB::table('chargements')
             ->join('chargement_items', 'chargements.id', '=', 'chargement_items.chargement_id')
-            ->join('sealed', 'chargement_items.sealed_id', '=', 'sealed.id')
-            ->join('purchase_items', 'sealed.code', '=', 'purchase_items.code')
+            ->join('sealeds', 'chargement_items.sealed_id', '=', 'sealeds.id')
+            ->join('purchase_items', 'sealeds.code', '=', 'purchase_items.code')
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->where('users.agribusiness_id', $agribusinessId)
