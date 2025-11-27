@@ -359,6 +359,45 @@
                 </div>
             </div>
 
+            <!-- Campaign Breakdown Section -->
+            <div class="row mb-4" id="campaignBreakdownSection" style="display: none;">
+                <div class="col-12">
+                    <div class="main-card">
+                        <h4 class="mb-3">
+                            <i class="fas fa-calendar-alt me-2 text-info"></i>
+                            Répartition par Campagne
+                        </h4>
+                        <div id="campaignInfo" class="mb-3"></div>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <div class="stats-card text-center">
+                                    <div class="stats-number text-warning" id="weightBeforeCampaign">0</div>
+                                    <div class="stats-label">Poids Avant Campagne (kg)</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card text-center">
+                                    <div class="stats-number text-success" id="weightAfterCampaign">0</div>
+                                    <div class="stats-label">Poids Après Campagne (kg)</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card text-center">
+                                    <div class="stats-number text-warning" id="countBeforeCampaign">0</div>
+                                    <div class="stats-label">Articles Avant Campagne</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stats-card text-center">
+                                    <div class="stats-number text-success" id="countAfterCampaign">0</div>
+                                    <div class="stats-label">Articles Après Campagne</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Discrepancy Alert -->
             <div id="discrepancyAlert"></div>
 
@@ -551,6 +590,27 @@
                 </table>
             `;
 
+            // Display campaign breakdown if available
+            if (data.campaign_info && data.campaign_breakdown) {
+                document.getElementById('campaignBreakdownSection').style.display = 'block';
+
+                const campaignInfo = document.getElementById('campaignInfo');
+                campaignInfo.innerHTML = `
+                    <div class="alert alert-info">
+                        <strong><i class="fas fa-info-circle me-2"></i>Campagne Actuelle :</strong> ${data.campaign_info.name} (${data.campaign_info.year}) - ${data.campaign_info.speculation}
+                        <br>
+                        <strong>Date de Début :</strong> ${data.campaign_info.start_date}
+                    </div>
+                `;
+
+                document.getElementById('weightBeforeCampaign').textContent = formatNumber(data.campaign_breakdown.weight_before_campaign);
+                document.getElementById('weightAfterCampaign').textContent = formatNumber(data.campaign_breakdown.weight_after_campaign);
+                document.getElementById('countBeforeCampaign').textContent = data.campaign_breakdown.count_before_campaign.toLocaleString('fr-FR');
+                document.getElementById('countAfterCampaign').textContent = data.campaign_breakdown.count_after_campaign.toLocaleString('fr-FR');
+            } else {
+                document.getElementById('campaignBreakdownSection').style.display = 'none';
+            }
+
             // Update statistics
             document.getElementById('totalPurchases').textContent = formatNumber(data.total_purchase_weight);
             document.getElementById('totalCharged').textContent = formatNumber(data.total_charged_weight);
@@ -664,9 +724,9 @@
                             <div>
                                 <strong>${purchase.reference}</strong>
                                 <br>
-                                <small class="text-muted">Date : ${purchase.date}</small>
+                                <small class="text-muted"><i class="fas fa-calendar me-1"></i>Créé le : ${purchase.date}</small>
                                 <br>
-                                <small class="text-muted">Articles : ${purchase.items_count}</small>
+                                <small class="text-muted"><i class="fas fa-boxes me-1"></i>Articles : ${purchase.items_count}</small>
                             </div>
                             <div class="text-end">
                                 <div class="metric-value neutral">${formatNumber(purchase.total_weight)} kg</div>
@@ -703,9 +763,9 @@
                             <div>
                                 <strong>${chargement.reference}</strong>
                                 <br>
-                                <small class="text-muted">Date : ${chargement.date}</small>
+                                <small class="text-muted"><i class="fas fa-calendar me-1"></i>Créé le : ${chargement.date}</small>
                                 <br>
-                                <small class="text-muted">Articles : ${chargement.items_count}</small>
+                                <small class="text-muted"><i class="fas fa-boxes me-1"></i>Articles : ${chargement.items_count}</small>
                             </div>
                             <div class="text-end">
                                 <div class="metric-value neutral">${formatNumber(chargement.total_weight)} kg</div>
@@ -782,12 +842,12 @@
                                     <div class="col-md-6">
                                         <strong>Achat #${purchaseIndex + 1} :</strong> ${purchase.reference}
                                         <br>
-                                        <small class="text-muted">Date : ${purchase.created_at}</small>
+                                        <small class="text-muted"><i class="fas fa-calendar me-1"></i>Créé le : ${purchase.created_at}</small>
                                         <br>
-                                        <small class="text-muted">Utilisateur : ${purchase.user.name} (${purchase.user.username})</small>
+                                        <small class="text-muted"><i class="fas fa-user me-1"></i>Utilisateur : ${purchase.user.name} (${purchase.user.username})</small>
                                     </div>
                                     <div class="col-md-6">
-                                        <small><strong>Producteur :</strong> ${purchase.farmer.name} (${purchase.farmer.identifier})</small>
+                                        <small><strong><i class="fas fa-seedling me-1"></i>Producteur :</strong> ${purchase.farmer.name} (${purchase.farmer.identifier})</small>
                                         <br>
                                         <small><strong>Montant Push :</strong> ${purchase.amount_push} FCFA</small>
                                         <br>
@@ -893,12 +953,12 @@
                                     <div class="col-md-6">
                                         <strong>Article #${itemIndex + 1}</strong>
                                         <br>
-                                        <small class="text-muted">Achat : ${item.purchase_reference}</small>
+                                        <small class="text-muted"><i class="fas fa-shopping-cart me-1"></i>Achat : ${item.purchase_reference}</small>
                                         <br>
-                                        <small class="text-muted">Date : ${item.created_at}</small>
+                                        <small class="text-muted"><i class="fas fa-calendar me-1"></i>Créé le : ${item.created_at}</small>
                                     </div>
                                     <div class="col-md-6">
-                                        <small><strong>Poids :</strong> ${item.weight} kg</small>
+                                        <small><strong><i class="fas fa-weight me-1"></i>Poids :</strong> ${item.weight} kg</small>
                                         <br>
                                         <small><strong>Prix :</strong> ${item.price} FCFA/kg</small>
                                         <br>
@@ -1071,14 +1131,14 @@
                                 <div class="duplicate-item">
                                     <div class="row">
                                         <div class="col-md-6">
-                                            <small><strong>Date :</strong> ${purchase.created_at}</small>
+                                            <small><strong><i class="fas fa-calendar me-1"></i>Créé le :</strong> ${purchase.created_at}</small>
                                             <br>
-                                            <small><strong>Poids Total :</strong> ${formatNumber(purchase.total_weight)} kg</small>
+                                            <small><strong><i class="fas fa-weight me-1"></i>Poids Total :</strong> ${formatNumber(purchase.total_weight)} kg</small>
                                             <br>
                                             <small><strong>Poids Non Chargé :</strong> ${formatNumber(purchase.uncharged_weight)} kg</small>
                                         </div>
                                         <div class="col-md-6">
-                                            <small><strong>Total Articles :</strong> ${purchase.total_items}</small>
+                                            <small><strong><i class="fas fa-boxes me-1"></i>Total Articles :</strong> ${purchase.total_items}</small>
                                             <br>
                                             <small><strong>Articles Non Chargés :</strong> ${purchase.uncharged_items}</small>
                                         </div>
@@ -1172,11 +1232,11 @@
                                 <div class="duplicate-item">
                                     <div class="row">
                                         <div class="col-md-6">
-                                            <small><strong>Achat :</strong> ${item.purchase_reference}</small>
+                                            <small><strong><i class="fas fa-shopping-cart me-1"></i>Achat :</strong> ${item.purchase_reference}</small>
                                             <br>
-                                            <small><strong>Date :</strong> ${item.created_at}</small>
+                                            <small><strong><i class="fas fa-calendar me-1"></i>Créé le :</strong> ${item.created_at}</small>
                                             <br>
-                                            <small><strong>Poids :</strong> ${formatNumber(item.weight)} kg</small>
+                                            <small><strong><i class="fas fa-weight me-1"></i>Poids :</strong> ${formatNumber(item.weight)} kg</small>
                                         </div>
                                         <div class="col-md-6">
                                             <small><strong>Montant :</strong> ${item.amount} FCFA</small>
