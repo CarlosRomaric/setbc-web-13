@@ -11,7 +11,10 @@ use App\Models\ChargementItem;
 use App\Models\Farmer;
 use App\Models\User;
 use App\Models\Sealed;
+use App\Models\Year;
+use App\Actions\GetSelectedYear;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class RealStockValidatorController extends Controller
 {
@@ -48,6 +51,36 @@ class RealStockValidatorController extends Controller
         }
 
         try {
+            // Get current campaign year
+            $currentYear = (new GetSelectedYear())->run();
+
+            // Load speculation relationship if year exists
+            if ($currentYear) {
+                $currentYear->load('speculation');
+            }
+
+            $campaignStartDate = null;
+            $campaignInfo = null;
+
+            if ($currentYear) {
+                // Create campaign start date from year_start_at and month_start_at
+                $campaignStartDate = Carbon::create(
+                    $currentYear->year_start_at,
+                    $currentYear->month_start_at,
+                    1,
+                    0,
+                    0,
+                    0
+                );
+
+                $campaignInfo = [
+                    'name' => $currentYear->name,
+                    'year' => $currentYear->year,
+                    'start_date' => $campaignStartDate->format('Y-m-d'),
+                    'speculation' => $currentYear->speculation ? $currentYear->speculation->speculation_name : 'N/A',
+                ];
+            }
+
             // Get total purchase items weight
             $totalPurchaseWeight = $this->getTotalPurchaseWeight($agribusiness->id);
 
@@ -60,6 +93,17 @@ class RealStockValidatorController extends Controller
 
             // Calculate real stock (already in kg)
             $calculatedRealStock = $totalPurchaseWeight - $totalChargedWeight;
+
+            // Get campaign breakdown if campaign start date is available
+            $campaignBreakdown = null;
+            if ($campaignStartDate) {
+                $campaignBreakdown = [
+                    'weight_before_campaign' => round($this->getPurchaseWeightBeforeCampaign($agribusiness->id, $campaignStartDate), 2),
+                    'weight_after_campaign' => round($this->getPurchaseWeightAfterCampaign($agribusiness->id, $campaignStartDate), 2),
+                    'count_before_campaign' => $this->getPurchaseItemsCountBeforeCampaign($agribusiness->id, $campaignStartDate),
+                    'count_after_campaign' => $this->getPurchaseItemsCountAfterCampaign($agribusiness->id, $campaignStartDate),
+                ];
+            }
 
             // Detect duplicates (do this before breakdowns to reuse loaded data)
             $duplicatePurchasesData = $this->detectDuplicatePurchases($agribusiness->id);
@@ -80,6 +124,8 @@ class RealStockValidatorController extends Controller
                     'name' => $agribusiness->name,
                     'reference' => $agribusiness->reference,
                 ],
+                'campaign_info' => $campaignInfo,
+                'campaign_breakdown' => $campaignBreakdown,
                 'total_purchase_weight' => round($totalPurchaseWeight, 2),
                 'total_charged_weight' => round($totalChargedWeight, 2),
                 'total_purchase_items_count' => $totalPurchaseItemsCount,
@@ -109,6 +155,54 @@ class RealStockValidatorController extends Controller
         return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
             $query->where('agribusiness_id', $agribusinessId);
         })->sum('weight') ?? 0;
+    }
+
+    /**
+     * Get total weight of purchase items created before current campaign start date
+     */
+    private function getPurchaseWeightBeforeCampaign($agribusinessId, $campaignStartDate)
+    {
+        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        })
+        ->where('created_at', '<', $campaignStartDate)
+        ->sum('weight') ?? 0;
+    }
+
+    /**
+     * Get total weight of purchase items created after current campaign start date
+     */
+    private function getPurchaseWeightAfterCampaign($agribusinessId, $campaignStartDate)
+    {
+        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        })
+        ->where('created_at', '>=', $campaignStartDate)
+        ->sum('weight') ?? 0;
+    }
+
+    /**
+     * Get count of purchase items created before current campaign start date
+     */
+    private function getPurchaseItemsCountBeforeCampaign($agribusinessId, $campaignStartDate)
+    {
+        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        })
+        ->where('created_at', '<', $campaignStartDate)
+        ->count() ?? 0;
+    }
+
+    /**
+     * Get count of purchase items created after current campaign start date
+     */
+    private function getPurchaseItemsCountAfterCampaign($agribusinessId, $campaignStartDate)
+    {
+        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
+            $query->where('agribusiness_id', $agribusinessId);
+        })
+        ->where('created_at', '>=', $campaignStartDate)
+        ->count() ?? 0;
     }
 
     /**
