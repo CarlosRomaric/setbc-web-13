@@ -255,35 +255,35 @@ class PurchaseController extends Controller
         }
 
         // Queue email notification if duplicates found
-        if (!empty($duplicateSealedCodes)) {
-            try {
-                $purchaseDate = Carbon::now()->format('d/m/Y à H:i');
-                $delegateName = $user->lastname . ' ' . $user->firstname;
-                $agribusinessEmail = $user->agribusiness->email ?? null;
+        // if (!empty($duplicateSealedCodes)) {
+        //     try {
+        //         $purchaseDate = Carbon::now()->format('d/m/Y à H:i');
+        //         $delegateName = $user->lastname . ' ' . $user->firstname;
+        //         $agribusinessEmail = $user->agribusiness->email ?? null;
 
-                if ($agribusinessEmail) {
-                    Mail::to($agribusinessEmail)
-                        ->cc([
-                            'i.fleifel@push-ci.com',
-                            'e.botcheme@push-ci.com',
-                            's.ehui@push-ci.com',
-                            'a.nadou@push-ci.com'
-                        ])
-                        ->queue(new DuplicateSealedMail($duplicateSealedCodes, $purchaseDate, $delegateName));
+        //         if ($agribusinessEmail) {
+        //             Mail::to($agribusinessEmail)
+        //                 ->cc([
+        //                     'i.fleifel@push-ci.com',
+        //                     'e.botcheme@push-ci.com',
+        //                     's.ehui@push-ci.com',
+        //                     'a.nadou@push-ci.com'
+        //                 ])
+        //                 ->queue(new DuplicateSealedMail($duplicateSealedCodes, $purchaseDate, $delegateName));
 
-                    Log::info('Duplicate sealed notification queued', [
-                        'purchase_id' => $purchase->id,
-                        'duplicate_codes' => $duplicateSealedCodes,
-                        'agribusiness_email' => $agribusinessEmail
-                    ]);
-                }
-            } catch (Exception $e) {
-                Log::error('Failed to queue duplicate sealed notification: ' . $e->getMessage(), [
-                    'purchase_id' => $purchase->id,
-                    'duplicate_codes' => $duplicateSealedCodes
-                ]);
-            }
-        }
+        //             Log::info('Duplicate sealed notification queued', [
+        //                 'purchase_id' => $purchase->id,
+        //                 'duplicate_codes' => $duplicateSealedCodes,
+        //                 'agribusiness_email' => $agribusinessEmail
+        //             ]);
+        //         }
+        //     } catch (Exception $e) {
+        //         Log::error('Failed to queue duplicate sealed notification: ' . $e->getMessage(), [
+        //             'purchase_id' => $purchase->id,
+        //             'duplicate_codes' => $duplicateSealedCodes
+        //         ]);
+        //     }
+        // }
 
         $cash_amount = $total - $amountPush;
 
