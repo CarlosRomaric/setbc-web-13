@@ -152,9 +152,10 @@ class RealStockValidatorController extends Controller
      */
     private function getTotalPurchaseWeight($agribusinessId)
     {
-        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })->sum('weight') ?? 0;
+        return PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->sum('purchase_items.weight') ?? 0;
     }
 
     /**
@@ -162,11 +163,11 @@ class RealStockValidatorController extends Controller
      */
     private function getPurchaseWeightBeforeCampaign($agribusinessId, $campaignStartDate)
     {
-        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })
-        ->where('created_at', '<', $campaignStartDate)
-        ->sum('weight') ?? 0;
+        return PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->where('purchase_items.created_at', '<', $campaignStartDate)
+            ->sum('purchase_items.weight') ?? 0;
     }
 
     /**
@@ -174,11 +175,11 @@ class RealStockValidatorController extends Controller
      */
     private function getPurchaseWeightAfterCampaign($agribusinessId, $campaignStartDate)
     {
-        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })
-        ->where('created_at', '>=', $campaignStartDate)
-        ->sum('weight') ?? 0;
+        return PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->where('purchase_items.created_at', '>=', $campaignStartDate)
+            ->sum('purchase_items.weight') ?? 0;
     }
 
     /**
@@ -186,11 +187,11 @@ class RealStockValidatorController extends Controller
      */
     private function getPurchaseItemsCountBeforeCampaign($agribusinessId, $campaignStartDate)
     {
-        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })
-        ->where('created_at', '<', $campaignStartDate)
-        ->count() ?? 0;
+        return PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->where('purchase_items.created_at', '<', $campaignStartDate)
+            ->count() ?? 0;
     }
 
     /**
@@ -198,11 +199,11 @@ class RealStockValidatorController extends Controller
      */
     private function getPurchaseItemsCountAfterCampaign($agribusinessId, $campaignStartDate)
     {
-        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })
-        ->where('created_at', '>=', $campaignStartDate)
-        ->count() ?? 0;
+        return PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->where('purchase_items.created_at', '>=', $campaignStartDate)
+            ->count() ?? 0;
     }
 
     /**
@@ -210,30 +211,14 @@ class RealStockValidatorController extends Controller
      */
     private function getTotalChargedWeight($agribusinessId)
     {
-        // Get all sealed codes for purchase items from this agribusiness
-        $sealedCodes = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })->pluck('code')->unique()->filter();
-
-        if ($sealedCodes->isEmpty()) {
-            return 0;
-        }
-
-        // SQL Server has a limit of 2100 parameters, so we need to chunk the codes
-        $totalWeight = 0;
-        $chunks = $sealedCodes->chunk(2000);
-
-        foreach ($chunks as $chunk) {
-            // Get sealed IDs from codes
-            $sealedIds = \App\Models\Sealed::whereIn('code', $chunk->toArray())->pluck('id');
-
-            if ($sealedIds->isNotEmpty()) {
-                $totalWeight += ChargementItem::whereIn('sealed_id', $sealedIds->toArray())
-                    ->sum('weight') ?? 0;
-            }
-        }
-
-        return $totalWeight;
+        // Use a single optimized query with joins
+        return DB::table('chargement_items')
+            ->join('sealed', 'chargement_items.sealed_id', '=', 'sealed.id')
+            ->join('purchase_items', 'sealed.code', '=', 'purchase_items.code')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->sum('chargement_items.weight') ?? 0;
     }
 
     /**
@@ -241,9 +226,10 @@ class RealStockValidatorController extends Controller
      */
     private function getTotalPurchaseItemsCount($agribusinessId)
     {
-        return PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })->count() ?? 0;
+        return PurchaseItem::join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->count() ?? 0;
     }
 
     /**
@@ -251,30 +237,14 @@ class RealStockValidatorController extends Controller
      */
     private function getTotalChargementItemsCount($agribusinessId)
     {
-        // Get all sealed codes for purchase items from this agribusiness
-        $sealedCodes = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })->pluck('code')->unique()->filter();
-
-        if ($sealedCodes->isEmpty()) {
-            return 0;
-        }
-
-        // SQL Server has a limit of 2100 parameters, so we need to chunk the codes
-        $totalCount = 0;
-        $chunks = $sealedCodes->chunk(2000);
-
-        foreach ($chunks as $chunk) {
-            // Get sealed IDs from codes
-            $sealedIds = \App\Models\Sealed::whereIn('code', $chunk->toArray())->pluck('id');
-
-            if ($sealedIds->isNotEmpty()) {
-                $totalCount += ChargementItem::whereIn('sealed_id', $sealedIds->toArray())
-                    ->count() ?? 0;
-            }
-        }
-
-        return $totalCount;
+        // Use a single optimized query with joins
+        return DB::table('chargement_items')
+            ->join('sealed', 'chargement_items.sealed_id', '=', 'sealed.id')
+            ->join('purchase_items', 'sealed.code', '=', 'purchase_items.code')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->count() ?? 0;
     }
 
     /**
@@ -282,41 +252,32 @@ class RealStockValidatorController extends Controller
      */
     private function getPurchaseBreakdown($agribusinessId, $limit = null)
     {
-        // Get purchase IDs first
-        $query = Purchase::whereHas('user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })
-            ->orderBy('created_at', 'desc');
+        // Use a single optimized query with joins and aggregation
+        $query = DB::table('purchases')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->leftJoin('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->select(
+                'purchases.id',
+                'purchases.reference',
+                'purchases.created_at',
+                DB::raw('COUNT(purchase_items.id) as items_count'),
+                DB::raw('COALESCE(SUM(purchase_items.weight), 0) as total_weight')
+            )
+            ->groupBy('purchases.id', 'purchases.reference', 'purchases.created_at')
+            ->orderBy('purchases.created_at', 'desc');
 
         if ($limit) {
             $query->limit($limit);
         }
 
-        $purchaseIds = $query->pluck('id');
-
-        // Process in chunks to avoid SQL Server parameter limit
-        $allPurchases = collect([]);
-        $chunks = $purchaseIds->chunk(1000);
-
-        foreach ($chunks as $chunk) {
-            $purchases = Purchase::whereIn('id', $chunk->toArray())
-                ->with('purchaseItems')
-                ->orderBy('created_at', 'desc')
-                ->get();
-
-            $allPurchases = $allPurchases->merge($purchases);
-        }
-
-        return $allPurchases->map(function ($purchase) {
-            $totalWeight = $purchase->purchaseItems->sum('weight');
-            $itemsCount = $purchase->purchaseItems->count();
-
+        return collect($query->get())->map(function ($purchase) {
             return [
                 'id' => $purchase->id,
                 'reference' => $purchase->reference,
-                'date' => \Carbon\Carbon::parse($purchase->created_at)->format('Y-m-d H:i'),
-                'items_count' => $itemsCount,
-                'total_weight' => round($totalWeight, 2),
+                'date' => Carbon::parse($purchase->created_at)->format('Y-m-d H:i'),
+                'items_count' => (int) $purchase->items_count,
+                'total_weight' => round((float) $purchase->total_weight, 2),
             ];
         })->filter(function ($purchase) {
             // Only include purchases with items
@@ -329,63 +290,35 @@ class RealStockValidatorController extends Controller
      */
     private function getChargementBreakdown($agribusinessId, $limit = null)
     {
-        // Get all sealed codes for purchase items from this agribusiness
-        $sealedCodes = PurchaseItem::whereHas('purchase.user', function ($query) use ($agribusinessId) {
-            $query->where('agribusiness_id', $agribusinessId);
-        })->pluck('code')->unique()->filter();
+        // Use a single optimized query with joins and aggregation
+        $query = DB::table('chargements')
+            ->join('chargement_items', 'chargements.id', '=', 'chargement_items.chargement_id')
+            ->join('sealed', 'chargement_items.sealed_id', '=', 'sealed.id')
+            ->join('purchase_items', 'sealed.code', '=', 'purchase_items.code')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $agribusinessId)
+            ->select(
+                'chargements.id',
+                'chargements.reference',
+                'chargements.created_at',
+                DB::raw('COUNT(DISTINCT chargement_items.id) as items_count'),
+                DB::raw('SUM(chargement_items.weight) as total_weight')
+            )
+            ->groupBy('chargements.id', 'chargements.reference', 'chargements.created_at')
+            ->orderBy('chargements.created_at', 'desc');
 
-        if ($sealedCodes->isEmpty()) {
-            return collect([]);
-        }
-
-        // Get sealed IDs from codes (handling SQL Server 2100 parameter limit)
-        $sealedIds = collect([]);
-        $codeChunks = $sealedCodes->chunk(2000);
-
-        foreach ($codeChunks as $chunk) {
-            $ids = \App\Models\Sealed::whereIn('code', $chunk->toArray())->pluck('id');
-            $sealedIds = $sealedIds->merge($ids);
-        }
-
-        if ($sealedIds->isEmpty()) {
-            return collect([]);
-        }
-
-        // Get chargements by chunking sealed IDs to avoid SQL Server parameter limit
-        $allChargements = collect([]);
-        $idChunks = $sealedIds->chunk(1000);
-
-        foreach ($idChunks as $chunk) {
-            $chargements = Chargement::whereHas('chargementItems', function ($query) use ($chunk) {
-                $query->whereIn('sealed_id', $chunk->toArray());
-            })
-            ->with(['chargementItems' => function ($query) use ($chunk) {
-                $query->whereIn('sealed_id', $chunk->toArray());
-            }])
-            ->orderBy('created_at', 'desc')
-            ->get();
-
-            $allChargements = $allChargements->merge($chargements);
-        }
-
-        // Remove duplicates (a chargement might appear in multiple chunks)
-        $allChargements = $allChargements->unique('id');
-
-        // Apply limit if specified
         if ($limit) {
-            $allChargements = $allChargements->take($limit);
+            $query->limit($limit);
         }
 
-        return $allChargements->map(function ($chargement) {
-            $totalWeight = $chargement->chargementItems->sum('weight');
-            $itemsCount = $chargement->chargementItems->count();
-
+        return collect($query->get())->map(function ($chargement) {
             return [
                 'id' => $chargement->id,
                 'reference' => $chargement->reference,
-                'date' => \Carbon\Carbon::parse($chargement->created_at)->format('Y-m-d H:i'),
-                'items_count' => $itemsCount,
-                'total_weight' => round($totalWeight, 2),
+                'date' => Carbon::parse($chargement->created_at)->format('Y-m-d H:i'),
+                'items_count' => (int) $chargement->items_count,
+                'total_weight' => round((float) $chargement->total_weight, 2),
             ];
         })->filter(function ($chargement) {
             // Only include chargements with items
