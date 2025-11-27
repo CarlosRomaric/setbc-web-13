@@ -683,13 +683,11 @@ class YearController extends Controller
 
         if (!$year) {
             return response()->json([
-                'result' => '0.000',
-                'previous_campaigns' => '0.000'
+                'result' => '0.000'
             ]);
         }
 
         $speculationId = $year->speculation_id;
-        $campaignStartDate = $year->year_start_at;
         $user = auth()->user();
 
         if ($user->type == "CONSEIL" && !is_null(session()->get('agribusiness_id'))) {
@@ -698,13 +696,9 @@ class YearController extends Controller
             $agribusinessId = $user->agribusiness_id;
         }
 
-        // Single query with conditional SUM based on purchase_items.created_at
-        // Purchases created BEFORE campaign start = previous campaigns
-        // Purchases created AFTER campaign start = current campaign
+        // Get total purchases weight for the speculation
         $result = DB::select("
-            SELECT
-                SUM(CASE WHEN purchase_items.created_at >= ? THEN purchase_items.weight ELSE 0 END) as CurrentWeight,
-                SUM(CASE WHEN purchase_items.created_at < ? THEN purchase_items.weight ELSE 0 END) as PreviousWeight
+            SELECT SUM(purchase_items.weight) as TotalWeight
             FROM purchase_items
             JOIN purchases ON purchase_items.purchase_id = purchases.id
             JOIN users ON purchases.user_id = users.id
@@ -712,24 +706,21 @@ class YearController extends Controller
             WHERE users.agribusiness_id = ?
             AND users.type = 'delegue'
             AND years.speculation_id = ?
-        ", [$campaignStartDate, $campaignStartDate, $agribusinessId, $speculationId]);
+        ", [$agribusinessId, $speculationId]);
 
-        $current_campaign_weight = $result[0]->CurrentWeight ?? 0;
-        $previous_campaigns_weight = $result[0]->PreviousWeight ?? 0;
+        $total_purchases_weight = $result[0]->TotalWeight ?? 0;
 
         // Get total stock loading
         $totalStockLoading = $this->total_stock_loading($campagneId);
 
-        // Calculate actual stock (current campaign purchases - loading, in tons)
-        $actualStock = ($current_campaign_weight - ($totalStockLoading * 1000)) / 1000;
-        $previous_campaigns_stock = $previous_campaigns_weight / 1000;
+        // Calculate actual stock (total purchases - total chargements, in tons)
+        $actualStock = ($total_purchases_weight - ($totalStockLoading * 1000)) / 1000;
 
         // If negative, return 0 instead
         $actualStock = max(0, $actualStock);
 
         return response()->json([
-            'result' => number_format($actualStock, 3),
-            'previous_campaigns' => number_format($previous_campaigns_stock, 3)
+            'result' => number_format($actualStock, 3)
         ]);
     }
 

@@ -375,6 +375,11 @@ class User extends Authenticatable
 
     public function getSolde(): ?object
     {
+        // Add null check for agribusiness relationship
+        if (!$this->agribusiness || !$this->agribusiness->pos_id) {
+            return null;
+        }
+
         $pushClient = new PushClient();
         $data = [
             "posId" => (string) $this->agribusiness->pos_id,
