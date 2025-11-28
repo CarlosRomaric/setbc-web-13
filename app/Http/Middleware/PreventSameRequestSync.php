@@ -135,30 +135,41 @@ class PreventSameRequestSync
 
     public function sendEmail(Request $request)
     {
+        // Only send email notifications if amount_push > 0
+        $amountPush = (int) ($request->amount_push ?? 0);
+
+        if ($amountPush <= 0) {
+            Log::info('PreventSameRequestSync: Skipping email notification (amount_push = 0)', [
+                'farmer_id' => $request->farmer_id,
+                'user_id' => $request->user_id ?? auth()->user()->id ?? null
+            ]);
+            return;
+        }
+
         // Récupération de l'utilisateur
         $user = User::find($request->user_id);
         if (is_null($user)) {
             $user = auth()->user();
         }
-        
+
         // Récupération du producteur avec toutes les conditions possibles
         // Comme dans la méthode storeFromSms du PurchaseController
         $farmer = Farmer::where('id', $request->farmer_id)
             ->orWhere('identifier', $request->farmer_id)
             ->orWhere('phone', $request->phone ?? '')
             ->first();
-        
+
         // Vérification que les objets existent avant d'accéder à leurs propriétés
         $userData = 'Utilisateur inconnu';
         if ($user) {
             $userData = $user->firstname . ' ' . $user->lastname . ' | ' . $user->username;
         }
-        
+
         $farmerData = 'Producteur inconnu';
         if ($farmer) {
             $farmerData = $farmer->firstname . ' ' . $farmer->lastname . ' | ' . $farmer->phone;
         }
-        
+
         $cooperativeName = 'Coopérative inconnue';
         if ($user && $user->agribusiness) {
             $cooperativeName = $user->agribusiness->name;
@@ -181,7 +192,7 @@ class PreventSameRequestSync
             'cooperative' => $cooperativeName,
             'user' => $userData,
             'farmer' => $farmerData,
-            'amount' => $request->amount_push ?? 0,
+            'amount' => $amountPush,
             'sealeds' => $sealeds
         ];
 
@@ -197,6 +208,12 @@ class PreventSameRequestSync
                 's.ehui@panelys.com'
             ])->subject('Alerte ! Transaction identique avec plusieurs tentatives');
         });
+
+        Log::info('PreventSameRequestSync: Email notification sent', [
+            'farmer_id' => $request->farmer_id,
+            'user_id' => $request->user_id ?? auth()->user()->id ?? null,
+            'amount_push' => $amountPush
+        ]);
     }
 
     public function generateRef(Request $request)
