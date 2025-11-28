@@ -32,24 +32,26 @@
         
         <div class="w-full px-3 mb-6 md:mb-0">
             <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="startDate">
-                Date de début
+                Date de début <span class="text-red-500">*</span>
             </label>
             <input
                 class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
                 wire:model.lazy="startDate"
                 type="date"
-                id="startDate">
+                id="startDate"
+                required>
         </div>
 
         <div class="w-full px-3 mb-6 md:mb-0">
             <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="endDate">
-                Date de fin
+                Date de fin <span class="text-red-500">*</span>
             </label>
             <input
                 class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
                 wire:model.lazy="endDate"
                 type="date"
-                id="endDate">
+                id="endDate"
+                required>
             @if(!empty($dateError))
                 <p class="text-red-500 text-sm">{{ $dateError }}</p>
             @endif
