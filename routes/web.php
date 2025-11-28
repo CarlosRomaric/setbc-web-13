@@ -482,6 +482,8 @@
         // Real Stock Validator
         Route::get('/developer/real-stock-validator', [\App\Http\Controllers\RealStockValidatorController::class, 'index'])->name('developer.real-stock.validator');
         Route::post('/developer/real-stock-validator/validate', [\App\Http\Controllers\RealStockValidatorController::class, 'validateStock'])->name('developer.real-stock.validate');
+        Route::post('/developer/real-stock-validator/filter-uncharged-items', [\App\Http\Controllers\RealStockValidatorController::class, 'filterUnchargedItems'])->name('developer.real-stock.filter-uncharged-items');
+        Route::post('/developer/real-stock-validator/filter-uncharged-purchases', [\App\Http\Controllers\RealStockValidatorController::class, 'filterUnchargedPurchases'])->name('developer.real-stock.filter-uncharged-purchases');
 
         // Agribusiness List Manager
         Route::get('/developer/agribusiness-manager', [\App\Http\Controllers\AgribusinessListManagerController::class, 'index'])->name('developer.agribusiness.manager');

@@ -1658,9 +1658,9 @@
             }
         }
 
-        // Uncharged purchases filter
+        // Uncharged purchases filter (server-side)
         function filterUnchargedPurchases() {
-            if (!currentResultsData || !currentResultsData.purchases_with_uncharged_items) return;
+            if (!currentResultsData || !currentResultsData.agribusiness) return;
 
             const startDate = document.getElementById('unchargedPurchaseStartDate').value;
             const endDate = document.getElementById('unchargedPurchaseEndDate').value;
@@ -1670,24 +1670,38 @@
                 return;
             }
 
-            const filteredPurchases = currentResultsData.purchases_with_uncharged_items.purchases.filter(purchase => {
-                const purchaseDate = new Date(purchase.created_at.split(' ')[0]);
-                if (startDate && endDate) {
-                    return purchaseDate >= new Date(startDate) && purchaseDate <= new Date(endDate);
-                } else if (startDate) {
-                    return purchaseDate >= new Date(startDate);
-                } else if (endDate) {
-                    return purchaseDate <= new Date(endDate);
+            // Show loading indicator
+            const container = document.getElementById('unchargedPurchases');
+            container.innerHTML = '<div class="text-center p-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Chargement...</span></div></div>';
+
+            // Get CSRF token
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            // Make server request
+            fetch('{{ route("developer.real-stock.filter-uncharged-purchases") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    agribusiness_id: currentResultsData.agribusiness.id,
+                    start_date: startDate || null,
+                    end_date: endDate || null
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayUnchargedPurchases(data.data);
+                } else {
+                    container.innerHTML = '<div class="alert alert-danger">Erreur: ' + (data.message || 'Erreur inconnue') + '</div>';
                 }
-                return true;
+            })
+            .catch(error => {
+                container.innerHTML = '<div class="alert alert-danger">Erreur: ' + error.message + '</div>';
             });
-
-            const filteredData = {
-                ...currentResultsData.purchases_with_uncharged_items,
-                purchases: filteredPurchases
-            };
-
-            displayUnchargedPurchases(filteredData);
         }
 
         function resetUnchargedPurchaseFilter() {
@@ -1698,9 +1712,9 @@
             }
         }
 
-        // Uncharged items filter
+        // Uncharged items filter (server-side)
         function filterUnchargedItems() {
-            if (!currentResultsData || !currentResultsData.uncharged_purchase_items) return;
+            if (!currentResultsData || !currentResultsData.agribusiness) return;
 
             const startDate = document.getElementById('unchargedItemStartDate').value;
             const endDate = document.getElementById('unchargedItemEndDate').value;
@@ -1710,24 +1724,38 @@
                 return;
             }
 
-            const filteredItems = currentResultsData.uncharged_purchase_items.items.filter(item => {
-                const itemDate = new Date(item.created_at.split(' ')[0]);
-                if (startDate && endDate) {
-                    return itemDate >= new Date(startDate) && itemDate <= new Date(endDate);
-                } else if (startDate) {
-                    return itemDate >= new Date(startDate);
-                } else if (endDate) {
-                    return itemDate <= new Date(endDate);
+            // Show loading indicator
+            const container = document.getElementById('unchargedItems');
+            container.innerHTML = '<div class="text-center p-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Chargement...</span></div></div>';
+
+            // Get CSRF token
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            // Make server request
+            fetch('{{ route("developer.real-stock.filter-uncharged-items") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    agribusiness_id: currentResultsData.agribusiness.id,
+                    start_date: startDate || null,
+                    end_date: endDate || null
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayUnchargedItems(data.data);
+                } else {
+                    container.innerHTML = '<div class="alert alert-danger">Erreur: ' + (data.message || 'Erreur inconnue') + '</div>';
                 }
-                return true;
+            })
+            .catch(error => {
+                container.innerHTML = '<div class="alert alert-danger">Erreur: ' + error.message + '</div>';
             });
-
-            const filteredData = {
-                ...currentResultsData.uncharged_purchase_items,
-                items: filteredItems
-            };
-
-            displayUnchargedItems(filteredData);
         }
 
         function resetUnchargedItemFilter() {

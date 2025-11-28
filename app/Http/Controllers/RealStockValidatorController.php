@@ -148,6 +148,70 @@ class RealStockValidatorController extends Controller
     }
 
     /**
+     * Filter uncharged purchase items by date
+     */
+    public function filterUnchargedItems(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        $request->validate([
+            'agribusiness_id' => 'required|integer',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date',
+        ]);
+
+        try {
+            $unchargedPurchaseItems = $this->getUnchargedPurchaseItems(
+                $request->agribusiness_id,
+                $request->start_date,
+                $request->end_date
+            );
+
+            return response()->json([
+                'success' => true,
+                'data' => $unchargedPurchaseItems
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error filtering uncharged items: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Filter purchases with uncharged items by date
+     */
+    public function filterUnchargedPurchases(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        $request->validate([
+            'agribusiness_id' => 'required|integer',
+            'start_date' => 'nullable|date',
+            'end_date' => 'nullable|date',
+        ]);
+
+        try {
+            $purchasesWithUnchargedItems = $this->getPurchasesWithUnchargedItems(
+                $request->agribusiness_id,
+                $request->start_date,
+                $request->end_date
+            );
+
+            return response()->json([
+                'success' => true,
+                'data' => $purchasesWithUnchargedItems
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error filtering uncharged purchases: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
      * Get total weight of all purchase items for an agribusiness
      */
     private function getTotalPurchaseWeight($agribusinessId)
@@ -250,14 +314,23 @@ class RealStockValidatorController extends Controller
     /**
      * Get detailed breakdown of purchases
      */
-    private function getPurchaseBreakdown($agribusinessId, $limit = null)
+    private function getPurchaseBreakdown($agribusinessId, $limit = null, $startDate = null, $endDate = null)
     {
         // Use a single optimized query with joins and aggregation
         $query = DB::table('purchases')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->leftJoin('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-            ->where('users.agribusiness_id', $agribusinessId)
-            ->select(
+            ->where('users.agribusiness_id', $agribusinessId);
+
+        // Apply date filters
+        if ($startDate) {
+            $query->where('purchases.created_at', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->where('purchases.created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        $query->select(
                 'purchases.id',
                 'purchases.reference',
                 'purchases.created_at',
@@ -288,7 +361,7 @@ class RealStockValidatorController extends Controller
     /**
      * Get detailed breakdown of chargements
      */
-    private function getChargementBreakdown($agribusinessId, $limit = null)
+    private function getChargementBreakdown($agribusinessId, $limit = null, $startDate = null, $endDate = null)
     {
         // Use a single optimized query with joins and aggregation
         $query = DB::table('chargements')
@@ -297,8 +370,17 @@ class RealStockValidatorController extends Controller
             ->join('purchase_items', 'sealeds.code', '=', 'purchase_items.code')
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
-            ->where('users.agribusiness_id', $agribusinessId)
-            ->select(
+            ->where('users.agribusiness_id', $agribusinessId);
+
+        // Apply date filters
+        if ($startDate) {
+            $query->where('chargements.created_at', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->where('chargements.created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        $query->select(
                 'chargements.id',
                 'chargements.reference',
                 'chargements.created_at',
@@ -698,14 +780,22 @@ class RealStockValidatorController extends Controller
     /**
      * Get uncharged purchase items for an agribusiness
      */
-    private function getUnchargedPurchaseItems($agribusinessId)
+    private function getUnchargedPurchaseItems($agribusinessId, $startDate = null, $endDate = null)
     {
         // Get all purchase items for this agribusiness
-        $purchaseIds = Purchase::query()
+        $query = Purchase::query()
             ->join('users', 'purchases.user_id', '=', 'users.id')
-            ->where('users.agribusiness_id', $agribusinessId)
-            ->pluck('purchases.id')
-            ->toArray();
+            ->where('users.agribusiness_id', $agribusinessId);
+
+        // Apply date filters
+        if ($startDate) {
+            $query->where('purchases.created_at', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->where('purchases.created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        $purchaseIds = $query->pluck('purchases.id')->toArray();
 
         if (empty($purchaseIds)) {
             return [
@@ -859,14 +949,22 @@ class RealStockValidatorController extends Controller
     /**
      * Get purchases with uncharged items
      */
-    private function getPurchasesWithUnchargedItems($agribusinessId)
+    private function getPurchasesWithUnchargedItems($agribusinessId, $startDate = null, $endDate = null)
     {
         // Get all purchases for this agribusiness
-        $purchases = Purchase::query()
+        $query = Purchase::query()
             ->join('users', 'purchases.user_id', '=', 'users.id')
-            ->where('users.agribusiness_id', $agribusinessId)
-            ->select('purchases.*')
-            ->get();
+            ->where('users.agribusiness_id', $agribusinessId);
+
+        // Apply date filters
+        if ($startDate) {
+            $query->where('purchases.created_at', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->where('purchases.created_at', '<=', $endDate . ' 23:59:59');
+        }
+
+        $purchases = $query->select('purchases.*')->get();
 
         if ($purchases->isEmpty()) {
             return [
