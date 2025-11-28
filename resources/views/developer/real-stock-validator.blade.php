@@ -1666,7 +1666,7 @@
             const endDate = document.getElementById('unchargedPurchaseEndDate').value;
 
             if (!startDate && !endDate) {
-                displayPurchasesWithUnchargedItems(currentResultsData.purchases_with_uncharged_items);
+                displayUnchargedPurchases(currentResultsData.purchases_with_uncharged_items);
                 return;
             }
 
@@ -1687,14 +1687,14 @@
                 purchases: filteredPurchases
             };
 
-            displayPurchasesWithUnchargedItems(filteredData);
+            displayUnchargedPurchases(filteredData);
         }
 
         function resetUnchargedPurchaseFilter() {
             document.getElementById('unchargedPurchaseStartDate').value = '';
             document.getElementById('unchargedPurchaseEndDate').value = '';
             if (currentResultsData) {
-                displayPurchasesWithUnchargedItems(currentResultsData.purchases_with_uncharged_items);
+                displayUnchargedPurchases(currentResultsData.purchases_with_uncharged_items);
             }
         }
 
@@ -1706,7 +1706,7 @@
             const endDate = document.getElementById('unchargedItemEndDate').value;
 
             if (!startDate && !endDate) {
-                displayUnchargedPurchaseItems(currentResultsData.uncharged_purchase_items);
+                displayUnchargedItems(currentResultsData.uncharged_purchase_items);
                 return;
             }
 
@@ -1727,14 +1727,14 @@
                 items: filteredItems
             };
 
-            displayUnchargedPurchaseItems(filteredData);
+            displayUnchargedItems(filteredData);
         }
 
         function resetUnchargedItemFilter() {
             document.getElementById('unchargedItemStartDate').value = '';
             document.getElementById('unchargedItemEndDate').value = '';
             if (currentResultsData) {
-                displayUnchargedPurchaseItems(currentResultsData.uncharged_purchase_items);
+                displayUnchargedItems(currentResultsData.uncharged_purchase_items);
             }
         }
 
