@@ -391,8 +391,26 @@ class User extends Authenticatable
 
     public function RechargementS3AwsPanelys($data): ?object
     {
+        \Log::info("User::RechargementS3AwsPanelys CALLED", [
+            'user_id' => $this->id,
+            'user_username' => $this->username,
+            'agribusiness_id' => $this->agribusiness_id,
+            'raw_data' => $data,
+            'decoded_data' => json_decode($data),
+            'timestamp' => now()->toDateTimeString()
+        ]);
+
         $pushClient = new PushClient();
-        return $pushClient->doCorporateProvision(get_object_vars(json_decode($data)), true);
+        $result = $pushClient->doCorporateProvision(get_object_vars(json_decode($data)), true);
+
+        \Log::info("User::RechargementS3AwsPanelys RESULT", [
+            'user_id' => $this->id,
+            'user_username' => $this->username,
+            'result' => $result,
+            'timestamp' => now()->toDateTimeString()
+        ]);
+
+        return $result;
     }
 
     public function fee($amount, $number): ?object
