@@ -575,22 +575,13 @@ class StatsController extends Controller
 
             $speculation_id = session()->get('speculation_id', 'tout');
 
-            if ($speculation_id !== 'tout') {
-                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-                $speculationCondition = " And year_id = '" . $this->year_id . "'";
-            } else {
-                $years = Year::where('state', 1)->get()->pluck('id')->toArray();
-                $years = array_map(function ($year) {
-                    return "'" . $year . "'";
-                }, $years);
-                $year = implode(',', $years);
-                $speculationCondition = ' And year_id in (' . $year . ')';
-            }
-
             $agribusinessId = auth()->user()->agribusiness->id;
             $type = 'delegue';
 
-            $query = "
+            if ($speculation_id !== 'tout') {
+                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
+
+                $query = "
                     SELECT COUNT(*) AS total_count
                     FROM purchases p
                     WHERE p.user_id IN (
@@ -598,10 +589,26 @@ class StatsController extends Controller
                         FROM users u
                         WHERE u.agribusiness_id = ? AND u.type = ?
                     )
-                    $speculationCondition
+                    AND year_id = ?
                 ";
 
-            $params = [$agribusinessId, $type];
+                $params = [$agribusinessId, $type, $this->year_id];
+            } else {
+                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
+                $query = "
+                    SELECT COUNT(*) AS total_count
+                    FROM purchases p
+                    INNER JOIN years y ON p.year_id = y.id
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND y.state = 1
+                ";
+
+                $params = [$agribusinessId, $type];
+            }
 
             $result = DB::select($query, $params);
 
@@ -1365,37 +1372,39 @@ class StatsController extends Controller
         try {
             if (isset(auth()->user()->agribusiness->id)) {
 
-                $speculationCondition = '';
-                $params = [];
+                $agribusinessId = auth()->user()->agribusiness->id;
 
                 if ($speculation_id !== 'tout') {
                     $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-                    $speculationCondition = 'AND years.speculation_id = ? and year_id = ?';
-                    $params[] = $speculation_id;
-                    $params[] = $this->year_id;
+
+                    $sql = "
+                        SELECT SUM(purchase_items.weight) as TotalWeight
+                        FROM purchase_items
+                        JOIN purchases ON purchase_items.purchase_id = purchases.id
+                        JOIN depotventes ON purchases.id = depotventes.purchase_id
+                        JOIN years ON purchases.year_id = years.id
+                        WHERE depotventes.agribusiness_id = ?
+                        AND depotventes.status = 0
+                        AND years.speculation_id = ?
+                        AND year_id = ?
+                    ";
+
+                    $params = [$agribusinessId, $speculation_id, $this->year_id];
                 } else {
-                    $years = Year::where('state', 1)->get()->pluck('id')->toArray();
-                    $years = array_map(function ($year) {
-                        return "'" . $year . "'";
-                    }, $years);
-                    $year = implode(',', $years);
-                    $speculationCondition = ' And year_id in (' . $year . ')';
+                    // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
+                    $sql = "
+                        SELECT SUM(purchase_items.weight) as TotalWeight
+                        FROM purchase_items
+                        JOIN purchases ON purchase_items.purchase_id = purchases.id
+                        JOIN depotventes ON purchases.id = depotventes.purchase_id
+                        JOIN years ON purchases.year_id = years.id
+                        WHERE depotventes.agribusiness_id = ?
+                        AND depotventes.status = 0
+                        AND years.state = 1
+                    ";
+
+                    $params = [$agribusinessId];
                 }
-
-
-                $sql = "
-                    SELECT SUM(purchase_items.weight) as TotalWeight
-                    FROM purchase_items
-                    JOIN purchases ON purchase_items.purchase_id = purchases.id
-                    JOIN depotventes ON purchases.id = depotventes.purchase_id
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE depotventes.agribusiness_id = '" . auth()->user()->agribusiness->id . "'
-                    AND depotventes.status = 0
-                    $speculationCondition
-                ";
-
-
-
 
                 $result = DB::select($sql, $params);
             } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
@@ -1491,39 +1500,42 @@ class StatsController extends Controller
             $speculation_id = session()->get('speculation_id', 'tout');
             $user = auth()->user();
 
-            $params = [$this->year_id, $user->agribusiness->id];
-            $speculationCondition = '';
-
-            if ($speculation_id !== 'tout') {
-                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-                $speculationCondition = " And year_id = '" . $this->year_id . "'";
-            } else {
-                $years = Year::where('state', 1)->get()->pluck('id')->toArray();
-                $years = array_map(function ($year) {
-                    return "'" . $year . "'";
-                }, $years);
-                $year = implode(',', $years);
-                $speculationCondition = ' And year_id in (' . $year . ')';
-            }
-
             $agribusinessId = $user->agribusiness->id;
             $type = 'delegue';
 
-            $query = "
-                SELECT SUM(p.amount_push) AS TotalAmount
-                FROM purchases p
-                WHERE p.user_id IN (
-                    SELECT u.id
-                    FROM users u
-                    WHERE u.agribusiness_id = ? AND u.type = ?
-                )
-                And status='PAYE'
+            if ($speculation_id !== 'tout') {
+                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
 
-                $speculationCondition
+                $query = "
+                    SELECT SUM(p.amount_push) AS TotalAmount
+                    FROM purchases p
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND status='PAYE'
+                    AND year_id = ?
+                ";
 
-            ";
+                $params = [$agribusinessId, $type, $this->year_id];
+            } else {
+                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
+                $query = "
+                    SELECT SUM(p.amount_push) AS TotalAmount
+                    FROM purchases p
+                    INNER JOIN years y ON p.year_id = y.id
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND status='PAYE'
+                    AND y.state = 1
+                ";
 
-            $params = [$agribusinessId, $type];
+                $params = [$agribusinessId, $type];
+            }
 
             $result = DB::select($query, $params);
         } else {
@@ -1659,38 +1671,40 @@ class StatsController extends Controller
         $speculation_id = session()->get('speculation_id', 'tout');
         $user = auth()->user();
         if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
-            $params = [$this->year_id, $user->agribusiness->id];
-            $speculationCondition = '';
-
-            if ($speculation_id !== 'tout') {
-                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-                $speculationCondition = " And year_id = '" . $this->year_id . "'";
-            } else {
-                $years = Year::where('state', 1)->get()->pluck('id')->toArray();
-                $years = array_map(function ($year) {
-                    return "'" . $year . "'";
-                }, $years);
-                $year = implode(',', $years);
-                $speculationCondition = ' And year_id in (' . $year . ')';
-            }
-
             $agribusinessId = $user->agribusiness->id;
             $type = 'delegue';
 
-            $query = "
-                SELECT SUM(p.cash_amount) AS TotalCashAmount
-                FROM purchases p
-                WHERE p.user_id IN (
-                    SELECT u.id
-                    FROM users u
-                    WHERE u.agribusiness_id = ? AND u.type = ?
-                )
+            if ($speculation_id !== 'tout') {
+                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
 
-                $speculationCondition
+                $query = "
+                    SELECT SUM(p.cash_amount) AS TotalCashAmount
+                    FROM purchases p
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND year_id = ?
+                ";
 
-            ";
+                $params = [$agribusinessId, $type, $this->year_id];
+            } else {
+                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
+                $query = "
+                    SELECT SUM(p.cash_amount) AS TotalCashAmount
+                    FROM purchases p
+                    INNER JOIN years y ON p.year_id = y.id
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND y.state = 1
+                ";
 
-            $params = [$agribusinessId, $type];
+                $params = [$agribusinessId, $type];
+            }
 
             $result = DB::select($query, $params);
         } else {
@@ -1756,18 +1770,6 @@ class StatsController extends Controller
     {
         $speculation_id = session()->get('speculation_id', 'tout');
 
-        if ($speculation_id !== 'tout') {
-            $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-            $speculationCondition = " And year_id = '" . $this->year_id . "'";
-        } else {
-            $years = Year::where('state', 1)->get()->pluck('id')->toArray();
-            $years = array_map(function ($year) {
-                return "'" . $year . "'";
-            }, $years);
-            $year = implode(',', $years);
-            $speculationCondition = ' And year_id in (' . $year . ')';
-        }
-
         $user_type = auth()->user()->type;
         if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
             $agribusinessId = auth()->user()->agribusiness->id;
@@ -1777,23 +1779,47 @@ class StatsController extends Controller
         $type = 'delegue';
         $origin = 'OFFLINE';
 
-        $query = "
-            WITH user_ids AS (
-                SELECT id
-                FROM users
-                WHERE agribusiness_id = ? AND type = ?
-            ),
-            purchases_with_user_ids AS (
-                SELECT id
-                FROM purchases
-                WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? $speculationCondition
-            )
-            SELECT SUM(pi.weight) AS total_weight
-            FROM purchase_items pi
-            JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
-        ";
+        if ($speculation_id !== 'tout') {
+            $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
 
-        $params = [$agribusinessId, $type, $origin];
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE agribusiness_id = ? AND type = ?
+                ),
+                purchases_with_user_ids AS (
+                    SELECT id
+                    FROM purchases
+                    WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? AND year_id = ?
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
+            ";
+
+            $params = [$agribusinessId, $type, $origin, $this->year_id];
+        } else {
+            // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE agribusiness_id = ? AND type = ?
+                ),
+                purchases_with_user_ids AS (
+                    SELECT p.id
+                    FROM purchases p
+                    INNER JOIN years y ON p.year_id = y.id
+                    WHERE p.user_id IN (SELECT id FROM user_ids) AND p.origin = ? AND y.state = 1
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
+            ";
+
+            $params = [$agribusinessId, $type, $origin];
+        }
 
         $result = DB::select($query, $params);
 
