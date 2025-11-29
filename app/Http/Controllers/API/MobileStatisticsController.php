@@ -563,24 +563,53 @@ class MobileStatisticsController extends Controller
         $uniquePushFarmers = $regularPushFarmerIds->merge($depotVentePushFarmerIds)->unique()->count();
 
         // Get delegations distribution for push farmers
+        // SQL Server-safe: Use JOIN with original queries instead of whereIn to avoid 2100 parameter limit
         $allPushFarmerIds = $regularPushFarmerIds->merge($depotVentePushFarmerIds)->unique();
 
         $pushFarmersDelegations = [];
         if ($allPushFarmerIds->count() > 0) {
-            $pushFarmersDelegations = DB::table('farmers')
-                ->whereIn('id', $allPushFarmerIds)
-                ->whereNotNull('delegation')
-                ->select('delegation', DB::raw('COUNT(DISTINCT id) as count'))
-                ->groupBy('delegation')
-                ->orderBy('count', 'desc')
-                ->get()
-                ->map(function($item) {
-                    return [
-                        'delegation' => $item->delegation,
-                        'count' => $item->count
-                    ];
+            // Build query that recreates the farmer ID selection without using whereIn
+            $pushFarmersQuery = DB::table('farmers')
+                ->whereExists(function($query) use ($startDate, $endDate, $delegationId, $cooperativeCodes) {
+                    $query->select(DB::raw('1'))
+                        ->from('purchases')
+                        ->whereColumn('purchases.farmer_id', 'farmers.id')
+                        ->whereBetween('purchases.created_at', [$startDate, $endDate])
+                        ->where(function($q) {
+                            $q->where('purchases.amount_push', '>', 0)
+                              ->orWhereExists(function($subq) {
+                                  $subq->select(DB::raw('1'))
+                                      ->from('depotventes')
+                                      ->whereColumn('depotventes.purchase_id', 'purchases.id')
+                                      ->where('depotventes.status', '1');
+                              });
+                        });
+
+                    if ($delegationId || $cooperativeCodes) {
+                        $query->join('users', 'purchases.user_id', '=', 'users.id')
+                              ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+                        if ($delegationId) {
+                            $query->where('agribusinesses.delegation_id', $delegationId);
+                        }
+
+                        if ($cooperativeCodes && is_array($cooperativeCodes)) {
+                            $query->whereIn('agribusinesses.reference', $cooperativeCodes);
+                        }
+                    }
                 })
-                ->toArray();
+                ->whereNotNull('farmers.delegation')
+                ->select('farmers.delegation', DB::raw('COUNT(DISTINCT farmers.id) as count'))
+                ->groupBy('farmers.delegation')
+                ->orderBy('count', 'desc')
+                ->get();
+
+            $pushFarmersDelegations = $pushFarmersQuery->map(function($item) {
+                return [
+                    'delegation' => $item->delegation,
+                    'count' => $item->count
+                ];
+            })->toArray();
         }
 
         return [
@@ -900,17 +929,45 @@ class MobileStatisticsController extends Controller
         $uniqueFarmersCount = $farmerIds->count();
 
         // Get farmer details (KYC status)
-        $farmers = Farmer::whereIn('id', $farmerIds)->get();
-        $preRegisteredCount = $farmers->where('kyc', -2)->count();
-        $withCardCCCCount = $farmers->where('kyc', '<>', -2)->count();
+        // SQL Server-safe: Use JOIN instead of whereIn to avoid 2100 parameter limit
+        $preRegisteredCount = DB::table('farmers')
+            ->join('purchases', 'farmers.id', '=', 'purchases.farmer_id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->where('farmers.kyc', -2)
+            ->distinct()
+            ->count('farmers.id');
+
+        $withCardCCCCount = DB::table('farmers')
+            ->join('purchases', 'farmers.id', '=', 'purchases.farmer_id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->where(function($q) {
+                $q->where('farmers.kyc', '<>', -2)
+                  ->orWhereNull('farmers.kyc');
+            })
+            ->distinct()
+            ->count('farmers.id');
 
         // Calculate total weight and value
-        $purchaseIds = $purchases->pluck('id');
-        $totalWeight = PurchaseItem::whereIn('purchase_id', $purchaseIds)->sum('weight');
+        // SQL Server-safe: Use JOIN instead of whereIn to avoid 2100 parameter limit
+        $totalWeight = DB::table('purchase_items')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->sum('purchase_items.weight');
         $totalWeightTonnes = $totalWeight / 1000;
 
         // Get total amount before division
-        $totalAmount = PurchaseItem::whereIn('purchase_id', $purchaseIds)->sum('amount');
+        $totalAmount = DB::table('purchase_items')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->where('users.agribusiness_id', $cooperativeId)
+            ->whereBetween('purchases.created_at', [$start, $end])
+            ->sum('purchase_items.amount');
         $equivalentValue = $totalAmount; // Already in FCFA
 
         // Payment statistics
