@@ -58,7 +58,15 @@ class PurchaseItem extends Resource
         return [
             ID::make(__('ID'), 'id')->sortable(),
         
-            BelongsTo::make('Purchase', 'purchase', 'App\Nova\Purchase')->sortable(),
+            BelongsTo::make('Purchase', 'purchase', 'App\Nova\Purchase')
+                ->sortable()
+                ->searchable()
+                ->withoutTrashed()
+                ->relatableQueryUsing(function (NovaRequest $request, $query) {
+                    // Prevent loading purchaseItems relationship which causes memory exhaustion
+                    // Limit results for performance
+                    return $query->without('purchaseItems')->limit(1000);
+                }),
 
             Text::make('Code')->sortable(),
 
