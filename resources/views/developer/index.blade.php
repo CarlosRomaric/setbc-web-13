@@ -332,6 +332,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Chargement Duplicate Remover -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-truck-loading tool-icon"></i>
+                    <h3>Chargement Duplicates</h3>
+                    <p class="text-muted">Remove duplicate items from chargements by sealed_id and weight</p>
+                    <a href="{{ route('developer.chargement.duplicates') }}" class="btn btn-developer">
+                        Remove Duplicates
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->

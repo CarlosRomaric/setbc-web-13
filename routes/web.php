@@ -490,4 +490,8 @@
         Route::get('/developer/agribusiness/all', [\App\Http\Controllers\AgribusinessListManagerController::class, 'getAllAgribusinesses'])->name('developer.agribusiness.all');
         Route::get('/developer/agribusiness/lists', [\App\Http\Controllers\AgribusinessListManagerController::class, 'getLists'])->name('developer.agribusiness.lists');
         Route::post('/developer/agribusiness/save', [\App\Http\Controllers\AgribusinessListManagerController::class, 'saveLists'])->name('developer.agribusiness.save');
+        // Chargement Duplicate Remover
+        Route::get('/developer/chargement-duplicate-remover', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'index'])->name('developer.chargement.duplicates');
+        Route::post('/developer/chargement-duplicate-remover/check', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'checkDuplicates'])->name('developer.chargement.duplicates.check');
+        Route::post('/developer/chargement-duplicate-remover/remove', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'removeDuplicates'])->name('developer.chargement.duplicates.remove');
     });
