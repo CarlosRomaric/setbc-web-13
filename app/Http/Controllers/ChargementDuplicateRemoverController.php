@@ -195,7 +195,9 @@ class ChargementDuplicateRemoverController extends Controller
                             'id' => $item->id,
                             'sealed_code' => $code,
                             'weight' => (float) $weight,
-                            'created_at' => $item->created_at->format('Y-m-d H:i:s'),
+                            'created_at' => $item->created_at instanceof \Carbon\Carbon
+                                ? $item->created_at->format('Y-m-d H:i:s')
+                                : $item->created_at,
                         ];
 
                         $item->delete();
