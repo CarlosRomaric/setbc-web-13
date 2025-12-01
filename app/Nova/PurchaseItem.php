@@ -61,12 +61,7 @@ class PurchaseItem extends Resource
             BelongsTo::make('Purchase', 'purchase', 'App\Nova\Purchase')
                 ->sortable()
                 ->searchable()
-                ->withoutTrashed()
-                ->relatableQueryUsing(function (NovaRequest $request, $query) {
-                    // Prevent loading purchaseItems relationship which causes memory exhaustion
-                    // Limit results for performance
-                    return $query->without('purchaseItems')->limit(1000);
-                }),
+                ->withoutTrashed(),
 
             Text::make('Code')->sortable(),
 
@@ -161,5 +156,21 @@ class PurchaseItem extends Resource
     public function actions(Request $request)
     {
         return [];
+    }
+
+    /**
+     * Build a "relatable" query for the given resource.
+     *
+     * This method may be used to eager load related resources.
+     *
+     * @param  \Laravel\Nova\Http\Requests\NovaRequest  $request
+     * @param  \Illuminate\Database\Eloquent\Builder  $query
+     * @return \Illuminate\Database\Eloquent\Builder
+     */
+    public static function relatablePurchases(NovaRequest $request, $query)
+    {
+        // Limit the query to prevent loading too many records
+        // This helps prevent memory exhaustion when loading the dropdown
+        return $query->limit(1000);
     }
 }
