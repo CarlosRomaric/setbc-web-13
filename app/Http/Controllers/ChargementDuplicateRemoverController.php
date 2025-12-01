@@ -51,7 +51,9 @@ class ChargementDuplicateRemoverController extends Controller
                 'chargement' => [
                     'id' => $chargement->id,
                     'reference' => $chargement->reference,
-                    'created_at' => $chargement->created_at->format('Y-m-d H:i:s'),
+                    'created_at' => $chargement->created_at instanceof \Carbon\Carbon
+                        ? $chargement->created_at->format('Y-m-d H:i:s')
+                        : $chargement->created_at,
                 ],
                 'total_items' => 0,
                 'duplicates' => [],
@@ -88,7 +90,9 @@ class ChargementDuplicateRemoverController extends Controller
                         'weight' => (float) $item->weight,
                         'storage' => $item->storage ? $item->storage->label : 'N/A',
                         'user' => $item->user ? $item->user->name : 'N/A',
-                        'created_at' => $item->created_at->format('Y-m-d H:i:s'),
+                        'created_at' => $item->created_at instanceof \Carbon\Carbon
+                            ? $item->created_at->format('Y-m-d H:i:s')
+                            : $item->created_at,
                         'is_first' => $index === 0,
                         'will_be_removed' => $index !== 0,
                     ];
@@ -104,7 +108,9 @@ class ChargementDuplicateRemoverController extends Controller
             'chargement' => [
                 'id' => $chargement->id,
                 'reference' => $chargement->reference,
-                'created_at' => $chargement->created_at->format('Y-m-d H:i:s'),
+                'created_at' => $chargement->created_at instanceof \Carbon\Carbon
+                    ? $chargement->created_at->format('Y-m-d H:i:s')
+                    : $chargement->created_at,
                 'speculation' => $chargement->speculation ? $chargement->speculation->label : 'N/A',
             ],
             'total_items' => $items->count(),
