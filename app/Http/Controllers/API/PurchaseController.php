@@ -988,7 +988,7 @@ class PurchaseController extends Controller
                 if (!is_null($sealed)) {
                     Redis::zrem('chrg:' . request()->get('reference'), $code);
                     //verifier si le scelle existe dans chargement_items
-                    $chargement_item = ChargementItem::where('sealed_id', $sealed->id)->get()->first();
+                    $chargement_item = ChargementItem::where('sealed_id', $sealed->id)->first();
                     if (!is_null($chargement_item)) {
                         $chargement_item->delete();
                     }
