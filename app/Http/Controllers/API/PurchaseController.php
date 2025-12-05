@@ -857,18 +857,6 @@ class PurchaseController extends Controller
            6 - retourner une reponse au mobile
 
            */
-        // Log request entry for race condition tracking
-        \Log::info('findByCode request received', [
-            'sealed_code' => $code,
-            'user_id' => auth()->user()->id,
-            'user_email' => auth()->user()->email,
-            'user_type' => auth()->user()->type,
-            'agribusiness_id' => auth()->user()->agribusiness_id,
-            'reference' => $request->get('reference'),
-            'request_timestamp' => now()->toDateTimeString(),
-            'request_id' => uniqid('req_', true)
-        ]);
-
         //dd($request->all());
         $data = Purchase::with(['user', 'farmer', 'purchaseItems'])
             ->whereHas('purchaseItems', function (Builder $q) use ($code) {
@@ -878,6 +866,11 @@ class PurchaseController extends Controller
         //dd($data);
 
         if (is_null($data) || empty($data)) {
+            \Log::warning('Sealed not used in any purchase', [
+                'sealed_code' => $code,
+                'user_id' => auth()->user()->id
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Ce scellé n\'a pas été utilisé pour un achat.',
@@ -888,6 +881,11 @@ class PurchaseController extends Controller
         $sealed = Sealed::where('code', $code)->first();
 
         if (!$sealed) {
+            \Log::warning('Sealed not found in database', [
+                'sealed_code' => $code,
+                'user_id' => auth()->user()->id
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Scellé introuvable.',
@@ -914,14 +912,14 @@ class PurchaseController extends Controller
             ], 400);
         }
 
-        \Log::info('Sealed validation passed, proceeding to create chargement item', [
-            'sealed_id' => $sealed->id,
-            'sealed_code' => $sealed->code,
-            'user_id' => auth()->user()->id,
-            'timestamp' => now()->toDateTimeString()
-        ]);
-
         if ($data->user->agribusiness_id !== $request->user()->agribusiness_id) {
+            \Log::warning('Sealed does not belong to user agribusiness', [
+                'sealed_code' => $code,
+                'sealed_agribusiness_id' => $data->user->agribusiness_id,
+                'user_agribusiness_id' => $request->user()->agribusiness_id,
+                'user_id' => auth()->user()->id
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Ce scellé n\'appartient pas à votre périmètre d\'achat.',
@@ -945,6 +943,14 @@ class PurchaseController extends Controller
 
                 //check if the speculation of the chargement is the same as the speculation of the purchase
                 if ($speculation_chargement != $speculation_achat) {
+                    \Log::warning('Sealed speculation mismatch with chargement', [
+                        'sealed_code' => $code,
+                        'chargement_speculation_id' => $speculation_chargement,
+                        'purchase_speculation_id' => $speculation_achat,
+                        'chargement_reference' => request()->get('reference'),
+                        'user_id' => auth()->user()->id
+                    ]);
+
                     return response()->json([
                         'success' => false,
                         'message' => 'Le scellé n\'appartient pas à la spéculation du chargement.',
@@ -990,17 +996,6 @@ class PurchaseController extends Controller
                         $chargementItem->weight = $scelle->weight;
                         $chargementItem->sealed_id = $sealed->id;
                         $chargementItem->save();
-
-                        \Log::info('ChargementItem created successfully', [
-                            'chargement_item_id' => $chargementItem->id,
-                            'chargement_id' => $chargement->id,
-                            'chargement_reference' => $chargement->reference,
-                            'sealed_id' => $sealed->id,
-                            'sealed_code' => $sealed->code,
-                            'user_id' => auth()->user()->id,
-                            'weight' => $scelle->weight,
-                            'timestamp' => now()->toDateTimeString()
-                        ]);
                     } catch (\Illuminate\Database\QueryException $e) {
                         // Check if it's a duplicate key error
                         if ($e->getCode() === '23000' || str_contains($e->getMessage(), 'duplicate key')) {
