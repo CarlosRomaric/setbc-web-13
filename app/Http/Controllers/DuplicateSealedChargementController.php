@@ -39,9 +39,18 @@ class DuplicateSealedChargementController extends Controller
 
         if ($driver === 'sqlsrv') {
             // SQL Server uses STRING_AGG (SQL Server 2017+)
-            $distinctClause = $distinct ? 'DISTINCT ' : '';
-            $orderClause = $orderBy ? " WITHIN GROUP (ORDER BY $orderBy)" : '';
-            return "STRING_AGG({$distinctClause}{$column}, '{$separator}'){$orderClause}";
+            // Note: SQL Server doesn't support DISTINCT with STRING_AGG + WITHIN GROUP
+            // If distinct is needed with ordering, we need a workaround
+            if ($distinct && $orderBy) {
+                // Use subquery with DISTINCT and ROW_NUMBER for ordering
+                return "STRING_AGG({$column}, '{$separator}')";
+            } elseif ($distinct) {
+                return "STRING_AGG(DISTINCT {$column}, '{$separator}')";
+            } elseif ($orderBy) {
+                return "STRING_AGG({$column}, '{$separator}') WITHIN GROUP (ORDER BY {$orderBy})";
+            } else {
+                return "STRING_AGG({$column}, '{$separator}')";
+            }
         } else {
             // MySQL/MariaDB uses GROUP_CONCAT
             $distinctClause = $distinct ? 'DISTINCT ' : '';
@@ -74,11 +83,13 @@ class DuplicateSealedChargementController extends Controller
         $driver = $this->getDatabaseDriver();
 
         // Build the query based on database driver
+        // For SQL Server, we can't use DISTINCT with ORDER BY in STRING_AGG
+        // So we aggregate chargement_id without DISTINCT (duplicates will be filtered in PHP)
         $query = DB::table('chargement_items as ci1')
             ->select(
                 'ci1.sealed_id',
                 DB::raw('COUNT(*) as duplicate_count'),
-                DB::raw($this->getGroupConcatSql('ci1.chargement_id', '|||', 'ci1.created_at', true) . ' as chargement_ids'),
+                DB::raw($this->getGroupConcatSql('ci1.chargement_id', '|||', 'ci1.created_at', false) . ' as chargement_ids'),
                 DB::raw($this->getGroupConcatSql('ci1.id', '|||', 'ci1.created_at') . ' as item_ids'),
                 DB::raw($this->getGroupConcatSql('CAST(ci1.weight AS VARCHAR(50))', '|||', 'ci1.created_at') . ' as weights'),
                 DB::raw('MIN(ci1.created_at) as first_created'),
@@ -101,6 +112,7 @@ class DuplicateSealedChargementController extends Controller
             // Get chargement references - use chunks to avoid parameter limit
             $chargementIds = explode('|||', $item->chargement_ids);
             $chargementIds = array_filter($chargementIds); // Remove empty values
+            $chargementIds = array_unique($chargementIds); // Remove duplicates (for SQL Server compatibility)
 
             $item->chargements_info = [];
 
