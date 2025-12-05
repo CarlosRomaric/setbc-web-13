@@ -126,11 +126,25 @@ class DuplicateSealedChargementController extends Controller
 
                 foreach ($chunk as $chargementId) {
                     if (isset($chargements[$chargementId])) {
+                        $chargement = $chargements[$chargementId];
+
+                        // Handle created_at - it could be a Carbon instance or string
+                        $createdAt = $chargement->created_at;
+                        if (is_string($createdAt)) {
+                            // It's a string from DB::table query
+                            $createdAt = date('Y-m-d H:i:s', strtotime($createdAt));
+                        } elseif ($createdAt instanceof \Carbon\Carbon) {
+                            // It's a Carbon instance from Eloquent
+                            $createdAt = $createdAt->format('Y-m-d H:i:s');
+                        } else {
+                            $createdAt = (string) $createdAt;
+                        }
+
                         $item->chargements_info[] = [
                             'id' => $chargementId,
-                            'reference' => $chargements[$chargementId]->reference,
-                            'status' => $chargements[$chargementId]->status,
-                            'created_at' => $chargements[$chargementId]->created_at->format('Y-m-d H:i:s'),
+                            'reference' => $chargement->reference,
+                            'status' => $chargement->status,
+                            'created_at' => $createdAt,
                         ];
                     }
                 }
