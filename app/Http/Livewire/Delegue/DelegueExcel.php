@@ -42,21 +42,28 @@ class DelegueExcel extends ModalComponent
 
     public function exportSelected()
     {
-        $this->validate();
+        // Réinitialiser les erreurs
+        $this->emailError = '';
+        $this->dateError = '';
 
-        // Validation des dates
-        if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
-            $this->dateError = "La date de début ne peut pas être postérieure à la date de fin.";
+        // Validation de l'email
+        if (empty($this->email)) {
+            $this->emailError = 'Veuillez renseigner l\'email';
+            $this->alert('error', 'Veuillez renseigner l\'email');
             return;
         }
 
-        if ($this->startDate && !$this->endDate) {
-            $this->dateError = "Veuillez spécifier la date de fin.";
+        // Validation des dates - maintenant obligatoires
+        if (empty($this->startDate) || empty($this->endDate)) {
+            $this->dateError = 'Veuillez sélectionner une période complète (date de début et date de fin)';
+            $this->alert('error', 'Veuillez sélectionner une période complète');
             return;
         }
 
-        if (!$this->startDate && $this->endDate) {
-            $this->dateError = "Veuillez spécifier la date de début.";
+        // Validation pour s'assurer que la date de début est avant la date de fin
+        if ($this->startDate > $this->endDate) {
+            $this->dateError = 'La date de début doit être antérieure ou égale à la date de fin';
+            $this->alert('error', 'La date de début doit être antérieure ou égale à la date de fin');
             return;
         }
 
@@ -64,11 +71,9 @@ class DelegueExcel extends ModalComponent
         $this->queryDelegue['start_date'] = $this->startDate;
         $this->queryDelegue['end_date'] = $this->endDate;
 
-        $userId = auth()->user()->id;
-
-        DelegueExcelJob::dispatch($this->queryDelegue, $this->email, 'document-liste-des-délégués-'.date('d-m-Y-H-m'), session()->get('year_id'), $this->startDate, $this->endDate);
+        DelegueExcelJob::dispatch($this->queryDelegue, $this->email, 'document-liste-des-délégués-'.date('d-m-Y-H-i'), session()->get('year_id'), $this->startDate, $this->endDate);
         $this->closeModal();
-        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt.');
+        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt.');
     }
 
 
