@@ -857,6 +857,18 @@ class PurchaseController extends Controller
            6 - retourner une reponse au mobile
 
            */
+        // Log request entry for race condition tracking
+        \Log::info('findByCode request received', [
+            'sealed_code' => $code,
+            'user_id' => auth()->user()->id,
+            'user_email' => auth()->user()->email,
+            'user_type' => auth()->user()->type,
+            'agribusiness_id' => auth()->user()->agribusiness_id,
+            'reference' => $request->get('reference'),
+            'request_timestamp' => now()->toDateTimeString(),
+            'request_id' => uniqid('req_', true)
+        ]);
+
         //dd($request->all());
         $data = Purchase::with(['user', 'farmer', 'purchaseItems'])
             ->whereHas('purchaseItems', function (Builder $q) use ($code) {
@@ -886,12 +898,28 @@ class PurchaseController extends Controller
         $chargementItem = ChargementItem::where('sealed_id', $sealed->id)->first();
 
         if ($chargementItem) {
+            \Log::warning('Sealed already used in chargement - early detection', [
+                'sealed_id' => $sealed->id,
+                'sealed_code' => $sealed->code,
+                'existing_chargement_item_id' => $chargementItem->id,
+                'existing_chargement_id' => $chargementItem->chargement_id,
+                'user_id' => auth()->user()->id,
+                'timestamp' => now()->toDateTimeString()
+            ]);
+
             return response()->json([
                 'success' => false,
                 'message' => 'Scellé déjà utilisé.',
                 'data' => $chargementItem
             ], 400);
         }
+
+        \Log::info('Sealed validation passed, proceeding to create chargement item', [
+            'sealed_id' => $sealed->id,
+            'sealed_code' => $sealed->code,
+            'user_id' => auth()->user()->id,
+            'timestamp' => now()->toDateTimeString()
+        ]);
 
         if ($data->user->agribusiness_id !== $request->user()->agribusiness_id) {
             return response()->json([
@@ -954,13 +982,73 @@ class PurchaseController extends Controller
 
 
 
-                    $chargementItem = new ChargementItem();
-                    $chargementItem->chargement_id = $chargement->id;
-                    $chargementItem->storage_id = $chargement->storages->first()->id;
-                    $chargementItem->user_id = auth()->user()->id;
-                    $chargementItem->weight = $scelle->weight;
-                    $chargementItem->sealed_id = $sealed->id;
-                    $chargementItem->save();
+                    try {
+                        $chargementItem = new ChargementItem();
+                        $chargementItem->chargement_id = $chargement->id;
+                        $chargementItem->storage_id = $chargement->storages->first()->id;
+                        $chargementItem->user_id = auth()->user()->id;
+                        $chargementItem->weight = $scelle->weight;
+                        $chargementItem->sealed_id = $sealed->id;
+                        $chargementItem->save();
+
+                        \Log::info('ChargementItem created successfully', [
+                            'chargement_item_id' => $chargementItem->id,
+                            'chargement_id' => $chargement->id,
+                            'chargement_reference' => $chargement->reference,
+                            'sealed_id' => $sealed->id,
+                            'sealed_code' => $sealed->code,
+                            'user_id' => auth()->user()->id,
+                            'weight' => $scelle->weight,
+                            'timestamp' => now()->toDateTimeString()
+                        ]);
+                    } catch (\Illuminate\Database\QueryException $e) {
+                        // Check if it's a duplicate key error
+                        if ($e->getCode() === '23000' || str_contains($e->getMessage(), 'duplicate key')) {
+                            \Log::error('Duplicate ChargementItem insertion attempted', [
+                                'error_code' => $e->getCode(),
+                                'error_message' => $e->getMessage(),
+                                'sealed_id' => $sealed->id,
+                                'sealed_code' => $sealed->code,
+                                'chargement_id' => $chargement->id,
+                                'chargement_reference' => $chargement->reference,
+                                'user_id' => auth()->user()->id,
+                                'user_email' => auth()->user()->email,
+                                'agribusiness_id' => auth()->user()->agribusiness_id,
+                                'request_data' => $request->all(),
+                                'timestamp' => now()->toDateTimeString(),
+                                'existing_chargement_item' => ChargementItem::where('sealed_id', $sealed->id)->first(),
+                                'stack_trace' => $e->getTraceAsString()
+                            ]);
+
+                            // Check again if the item was created by another request
+                            $existingItem = ChargementItem::where('sealed_id', $sealed->id)->first();
+
+                            if ($existingItem) {
+                                return response()->json([
+                                    'success' => false,
+                                    'message' => 'Ce scellé a déjà été ajouté au chargement. Il s\'agit probablement d\'une double soumission.',
+                                    'error_type' => 'DUPLICATE_SEALED_IN_CHARGEMENT',
+                                    'data' => [
+                                        'sealed_code' => $sealed->code,
+                                        'existing_chargement_item' => $existingItem,
+                                        'timestamp' => now()->toDateTimeString()
+                                    ]
+                                ], 409); // 409 Conflict
+                            }
+                        }
+
+                        // Re-throw if it's not a duplicate key error or if no existing item found
+                        \Log::error('ChargementItem creation failed with unexpected error', [
+                            'error_code' => $e->getCode(),
+                            'error_message' => $e->getMessage(),
+                            'sealed_id' => $sealed->id,
+                            'sealed_code' => $sealed->code,
+                            'chargement_id' => $chargement->id,
+                            'timestamp' => now()->toDateTimeString()
+                        ]);
+
+                        throw $e;
+                    }
                 }
             } else {
                 $user_id = auth()->user()->id;
