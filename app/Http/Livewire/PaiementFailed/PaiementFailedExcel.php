@@ -44,8 +44,15 @@ class PaiementFailedExcel extends ModalComponent
             return;
         }
 
-        // Validation des dates
-        if ($this->startDate && $this->endDate && $this->startDate > $this->endDate) {
+        // Validation des dates - maintenant obligatoires
+        if (empty($this->startDate) || empty($this->endDate)) {
+            $this->dateError = 'Veuillez sélectionner une période complète (date de début et date de fin)';
+            $this->alert('error', 'Veuillez sélectionner une période complète');
+            return;
+        }
+
+        // Validation pour s'assurer que la date de début est avant la date de fin
+        if ($this->startDate > $this->endDate) {
             $this->dateError = 'La date de début doit être antérieure ou égale à la date de fin';
             $this->alert('error', 'La date de début doit être antérieure ou égale à la date de fin');
             return;
@@ -54,7 +61,7 @@ class PaiementFailedExcel extends ModalComponent
         ExportPaiementFailedDataJob::dispatch(
             $this->queryPaiementFailed,
             $this->email,
-            'document-liste-des-paiements-attente-' . date('d-m-Y-H-m'),
+            'document-liste-des-paiements-attente-' . date('d-m-Y-H-i'),
             $this->startDate,
             $this->endDate
         );

@@ -120,7 +120,7 @@
 </head>
 <body>
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+    <nav class="mb-4 navbar navbar-expand-lg navbar-dark">
         <div class="container-fluid">
             <a class="navbar-brand" href="#">
                 <i class="fas fa-code me-2"></i>
@@ -147,9 +147,9 @@
     </nav>
 
     <!-- Main Content -->
-    <div class="container-fluid px-4">
+    <div class="px-4 container-fluid">
         <!-- Page Header -->
-        <div class="page-header text-center">
+        <div class="text-center page-header">
             <h1>
                 <i class="fas fa-terminal me-3"></i>
                 Developer Tools & Resources
@@ -158,10 +158,10 @@
         </div>
 
         <!-- Zip Farmer Tool -->
-        <div class="row mb-5">
-            <div class="col-lg-8 mx-auto">
+        <div class="mb-5 row">
+            <div class="mx-auto col-lg-8">
                 <div class="developer-card">
-                    <div class="text-center mb-4">
+                    <div class="mb-4 text-center">
                         <i class="fas fa-file-archive tool-icon"></i>
                         <h3>Zip Farmer by Delegation</h3>
                         <p class="text-muted">Create farmers zip files by department</p>
@@ -189,7 +189,7 @@
 
                     <!-- Output Console -->
                     <div id="outputContainer" class="mt-4" style="display: none;">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="mb-2 d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">
                                 <i class="fas fa-terminal me-2"></i>
                                 Command Output
@@ -215,7 +215,7 @@
         <div class="row g-4">
             <!-- System Information -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-server tool-icon"></i>
                     <h3>System Information</h3>
                     <p class="text-muted">View system configuration and environment details</p>
@@ -227,7 +227,7 @@
 
             <!-- Database Tools -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-database tool-icon"></i>
                     <h3>Database Tools</h3>
                     <p class="text-muted">Database inspection and query tools</p>
@@ -239,7 +239,7 @@
 
             <!-- API Testing -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-plug tool-icon"></i>
                     <h3>API Testing</h3>
                     <p class="text-muted">Test and debug API endpoints</p>
@@ -251,7 +251,7 @@
 
             <!-- Log Viewer -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-file-alt tool-icon"></i>
                     <h3>Log Viewer</h3>
                     <p class="text-muted">View and analyze application logs</p>
@@ -263,7 +263,7 @@
 
             <!-- Cache Management -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-bolt tool-icon"></i>
                     <h3>Cache Management</h3>
                     <p class="text-muted">Clear and manage application cache</p>
@@ -275,7 +275,7 @@
 
             <!-- Queue Monitor -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-tasks tool-icon"></i>
                     <h3>Queue Monitor</h3>
                     <p class="text-muted">Monitor background jobs and queues</p>
@@ -287,7 +287,7 @@
 
             <!-- Duplicate Purchase Checker -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-copy tool-icon"></i>
                     <h3>Duplicate Checker</h3>
                     <p class="text-muted">Detect duplicate purchases for cooperatives</p>
@@ -299,7 +299,7 @@
 
             <!-- Duplicate Purchase Items Checker -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-barcode tool-icon"></i>
                     <h3>Duplicate Items Checker</h3>
                     <p class="text-muted">Detect duplicate codes in purchase items</p>
@@ -311,7 +311,7 @@
 
             <!-- Real Stock Validator -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-box-open tool-icon"></i>
                     <h3>Real Stock Validator</h3>
                     <p class="text-muted">Validate real stock calculations and investigate discrepancies</p>
@@ -323,7 +323,7 @@
 
             <!-- Agribusiness List Manager -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-building tool-icon"></i>
                     <h3>Agribusiness Manager</h3>
                     <p class="text-muted">Manage agribusiness lists for Duekoué, Agboville, and Soubré</p>
@@ -335,7 +335,7 @@
 
             <!-- Chargement Duplicate Remover -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-truck-loading tool-icon"></i>
                     <h3>Chargement Duplicates</h3>
                     <p class="text-muted">Remove duplicate items from chargements by sealed_id and weight</p>
@@ -347,7 +347,7 @@
 
             <!-- Duplicate Sealed Analyzer -->
             <div class="col-md-6 col-lg-4">
-                <div class="developer-card text-center">
+                <div class="text-center developer-card">
                     <i class="fas fa-clone tool-icon"></i>
                     <h3>Sealed Duplicates Analyzer</h3>
                     <p class="text-muted">Analyze and visualize duplicate sealed_id entries in chargement_items</p>
@@ -359,7 +359,7 @@
         </div>
 
         <!-- Quick Links Section -->
-        <div class="row mt-5">
+        <div class="mt-5 row">
             <div class="col-lg-6">
                 <div class="developer-card">
                     <h4 class="mb-4">
@@ -433,7 +433,7 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" id="systemInfoContent">
-                    <div class="text-center py-5">
+                    <div class="py-5 text-center">
                         <div class="spinner-border text-primary" role="status">
                             <span class="visually-hidden">Loading...</span>
                         </div>
@@ -451,7 +451,7 @@
     </div>
 
     <!-- Footer -->
-    <div class="container-fluid px-4 mt-5 pb-4">
+    <div class="px-4 pb-4 mt-5 container-fluid">
         <div class="text-center text-white">
             <p class="mb-0">
                 <i class="fas fa-code me-2"></i>
@@ -610,7 +610,7 @@
         function loadSystemInfo() {
             const content = document.getElementById('systemInfoContent');
             content.innerHTML = `
-                <div class="text-center py-5">
+                <div class="py-5 text-center">
                     <div class="spinner-border text-primary" role="status">
                         <span class="visually-hidden">Loading...</span>
                     </div>
@@ -645,12 +645,12 @@
 
             // CPU Information
             html += `
-                <div class="card mb-3">
-                    <div class="card-header bg-primary text-white">
+                <div class="mb-3 card">
+                    <div class="text-white card-header bg-primary">
                         <i class="fas fa-microchip me-2"></i> CPU Information
                     </div>
                     <div class="card-body">
-                        <div class="row mb-3">
+                        <div class="mb-3 row">
                             <div class="col-md-4">
                                 <strong>Model:</strong> ${info.cpu.model}
                             </div>
@@ -662,7 +662,7 @@
                             </div>
                         </div>
                         ${info.cpu.usage_percent > 0 ? `
-                        <div class="progress mb-3" style="height: 25px;">
+                        <div class="mb-3 progress" style="height: 25px;">
                             <div class="progress-bar ${info.cpu.usage_percent > 80 ? 'bg-danger' : info.cpu.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
                                  role="progressbar"
                                  style="width: ${info.cpu.usage_percent}%"
@@ -674,7 +674,7 @@
                         </div>
                         ` : ''}
                         ${info.cpu.core_usage && Object.keys(info.cpu.core_usage).length > 0 ? `
-                        <div class="row mb-2">
+                        <div class="mb-2 row">
                             <div class="col-12">
                                 <small><strong>Breakdown:</strong> User: ${info.cpu.core_usage.user}%, System: ${info.cpu.core_usage.system}%, Idle: ${info.cpu.core_usage.idle}%</small>
                             </div>
@@ -696,14 +696,14 @@
 
             // Memory Information
             html += `
-                <div class="card mb-3">
-                    <div class="card-header bg-success text-white">
+                <div class="mb-3 card">
+                    <div class="text-white card-header bg-success">
                         <i class="fas fa-memory me-2"></i> Memory Information
                     </div>
                     <div class="card-body">
                         ${info.memory.system && Object.keys(info.memory.system).length > 0 ? `
                         <h6 class="mb-3">System Memory</h6>
-                        <div class="row mb-2">
+                        <div class="mb-2 row">
                             <div class="col-md-3">
                                 <strong>Total:</strong> ${info.memory.system.total || 'N/A'}
                             </div>
@@ -718,7 +718,7 @@
                             </div>
                         </div>
                         ${info.memory.system.usage_percent ? `
-                        <div class="progress mb-3" style="height: 25px;">
+                        <div class="mb-3 progress" style="height: 25px;">
                             <div class="progress-bar ${info.memory.system.usage_percent > 80 ? 'bg-danger' : info.memory.system.usage_percent > 60 ? 'bg-warning' : 'bg-success'}"
                                  role="progressbar"
                                  style="width: ${info.memory.system.usage_percent}%"
@@ -749,12 +749,12 @@
 
             // Disk Information
             html += `
-                <div class="card mb-3">
+                <div class="mb-3 card">
                     <div class="card-header bg-warning text-dark">
                         <i class="fas fa-hdd me-2"></i> Disk Information
                     </div>
                     <div class="card-body">
-                        <div class="row mb-2">
+                        <div class="mb-2 row">
                             <div class="col-md-3">
                                 <strong>Total:</strong> ${info.disk.total}
                             </div>
@@ -785,12 +785,12 @@
 
             // Storage Information
             html += `
-                <div class="card mb-3">
-                    <div class="card-header bg-info text-white">
+                <div class="mb-3 card">
+                    <div class="text-white card-header bg-info">
                         <i class="fas fa-database me-2"></i> Storage Information
                     </div>
                     <div class="card-body">
-                        <div class="row mb-2">
+                        <div class="mb-2 row">
                             <div class="col-md-3">
                                 <strong>Total:</strong> ${info.storage.total}
                             </div>
@@ -821,8 +821,8 @@
 
             // PHP Information
             html += `
-                <div class="card mb-3">
-                    <div class="card-header bg-secondary text-white">
+                <div class="mb-3 card">
+                    <div class="text-white card-header bg-secondary">
                         <i class="fab fa-php me-2"></i> PHP Configuration
                     </div>
                     <div class="card-body">
@@ -856,8 +856,8 @@
 
             // Laravel Information
             html += `
-                <div class="card mb-3">
-                    <div class="card-header bg-danger text-white">
+                <div class="mb-3 card">
+                    <div class="text-white card-header bg-danger">
                         <i class="fab fa-laravel me-2"></i> Laravel Configuration
                     </div>
                     <div class="card-body">
@@ -891,8 +891,8 @@
 
             // Database Information
             html += `
-                <div class="card mb-3">
-                    <div class="card-header bg-dark text-white">
+                <div class="mb-3 card">
+                    <div class="text-white card-header bg-dark">
                         <i class="fas fa-database me-2"></i> Database Information
                     </div>
                     <div class="card-body">
@@ -928,7 +928,7 @@
 
             // Server Information
             html += `
-                <div class="card mb-3">
+                <div class="mb-3 card">
                     <div class="card-header" style="background: #667eea; color: white;">
                         <i class="fas fa-server me-2"></i> Server Information
                     </div>

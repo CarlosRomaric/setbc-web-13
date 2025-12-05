@@ -126,7 +126,7 @@
             Route::get('/farmer-scoring-dashboard', [FarmerScoringDashboardController::class, 'index'])->name('farmer.scoring.dashboard');
             Route::get('/farmer-scoring-dashboard/data', [FarmerScoringDashboardController::class, 'getData'])->name('farmer.scoring.data');
             Route::get('/farmer-scoring-dashboard/farmer/{farmerId}', [FarmerScoringDashboardController::class, 'getFarmerDetail'])->name('farmer.scoring.detail');
-            
+
             // Monitoring Dashboard Routes
             Route::get('/monitoring-dashboard', [MonitoringDashboardController::class, 'index'])->name('monitoring.dashboard');
 
