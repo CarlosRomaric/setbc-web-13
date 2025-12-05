@@ -304,6 +304,139 @@ class DuplicateSealedChargementController extends Controller
         ]);
     }
 
+    public function getItemsToDelete(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        $raceConditionFilter = $request->get('race_condition');
+        $chargementStatusFilter = $request->get('chargement_status');
+
+        // Get all sealed_ids that have duplicates with filters applied
+        $query = DB::table('chargement_items as ci1')
+            ->select('ci1.sealed_id')
+            ->whereNotNull('ci1.sealed_id')
+            ->groupBy('ci1.sealed_id')
+            ->havingRaw('COUNT(*) > 1');
+
+        // Apply race condition filter
+        if ($raceConditionFilter === 'yes') {
+            $query->havingRaw($this->getTimeDiffSql('MIN(ci1.created_at)', 'MAX(ci1.created_at)') . ' <= 5');
+        } elseif ($raceConditionFilter === 'no') {
+            $query->havingRaw($this->getTimeDiffSql('MIN(ci1.created_at)', 'MAX(ci1.created_at)') . ' > 5');
+        }
+
+        // Apply chargement status filter
+        if ($chargementStatusFilter) {
+            $query->whereExists(function ($subquery) use ($chargementStatusFilter) {
+                $subquery->select(DB::raw(1))
+                    ->from('chargements as c')
+                    ->whereRaw('c.id = ci1.chargement_id')
+                    ->where('c.status', '=', $chargementStatusFilter);
+            });
+        }
+
+        $duplicateSealedIds = $query->pluck('sealed_id');
+
+        // For each sealed_id, get items to delete (all except the first one by created_at)
+        $itemsToDelete = [];
+        $totalToDelete = 0;
+
+        foreach ($duplicateSealedIds as $sealedId) {
+            $items = ChargementItem::where('sealed_id', $sealedId)
+                ->orderBy('created_at')
+                ->get();
+
+            // Skip the first (oldest) item, mark the rest for deletion
+            foreach ($items->skip(1) as $item) {
+                $itemsToDelete[] = [
+                    'id' => $item->id,
+                    'sealed_id' => $item->sealed_id,
+                    'chargement_id' => $item->chargement_id,
+                    'weight' => $item->weight,
+                    'created_at' => $item->created_at,
+                ];
+                $totalToDelete++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'items_to_delete' => $itemsToDelete,
+            'total_to_delete' => $totalToDelete,
+            'total_sealed_ids' => count($duplicateSealedIds)
+        ]);
+    }
+
+    public function bulkDeleteDuplicates(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        $raceConditionFilter = $request->get('race_condition');
+        $chargementStatusFilter = $request->get('chargement_status');
+
+        try {
+            DB::beginTransaction();
+
+            // Get all sealed_ids that have duplicates with filters applied
+            $query = DB::table('chargement_items as ci1')
+                ->select('ci1.sealed_id')
+                ->whereNotNull('ci1.sealed_id')
+                ->groupBy('ci1.sealed_id')
+                ->havingRaw('COUNT(*) > 1');
+
+            // Apply race condition filter
+            if ($raceConditionFilter === 'yes') {
+                $query->havingRaw($this->getTimeDiffSql('MIN(ci1.created_at)', 'MAX(ci1.created_at)') . ' <= 5');
+            } elseif ($raceConditionFilter === 'no') {
+                $query->havingRaw($this->getTimeDiffSql('MIN(ci1.created_at)', 'MAX(ci1.created_at)') . ' > 5');
+            }
+
+            // Apply chargement status filter
+            if ($chargementStatusFilter) {
+                $query->whereExists(function ($subquery) use ($chargementStatusFilter) {
+                    $subquery->select(DB::raw(1))
+                        ->from('chargements as c')
+                        ->whereRaw('c.id = ci1.chargement_id')
+                        ->where('c.status', '=', $chargementStatusFilter);
+                });
+            }
+
+            $duplicateSealedIds = $query->pluck('sealed_id')->toArray();
+            $deletedCount = 0;
+
+            // Process in chunks to avoid memory issues
+            foreach (array_chunk($duplicateSealedIds, 100) as $chunk) {
+                foreach ($chunk as $sealedId) {
+                    // Get all items for this sealed_id, ordered by created_at
+                    $items = ChargementItem::where('sealed_id', $sealedId)
+                        ->orderBy('created_at')
+                        ->get();
+
+                    // Delete all except the first (oldest) one
+                    foreach ($items->skip(1) as $item) {
+                        $item->delete();
+                        $deletedCount++;
+                    }
+                }
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "Successfully deleted {$deletedCount} duplicate items, keeping the first occurrence for each sealed_id.",
+                'deleted_count' => $deletedCount
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Error deleting duplicates: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
     public function deleteDuplicate(Request $request)
     {
         $this->authorize('viewDeveloper');
