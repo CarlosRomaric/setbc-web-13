@@ -873,14 +873,19 @@ class PurchaseController extends Controller
             ], 400);
         }
 
-        $sealed = Sealed::where('code', $code)->get();
+        $sealed = Sealed::where('code', $code)->first();
 
-        $chargementItem = ChargementItem::where('sealed_id', $sealed->first()->id)->get();
+        if (!$sealed) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Scellé introuvable.',
+                'data' => null
+            ], 400);
+        }
 
-        // Log::info("chargemetnItemREsult");
-        // Log::info(json_encode($chargementItem));
+        $chargementItem = ChargementItem::where('sealed_id', $sealed->id)->first();
 
-        if (sizeof($chargementItem) > 0) {
+        if ($chargementItem) {
             return response()->json([
                 'success' => false,
                 'message' => 'Scellé déjà utilisé.',
@@ -905,6 +910,20 @@ class PurchaseController extends Controller
 
                 //check if the total weight of the purchase is greater than the maximum weight of the storage
                 $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
+
+                //get the speculation of the chargement
+                $speculation_chargement = $chargement->speculation_id;
+                $speculation_achat = $data->year->speculation_id;
+
+                //check if the speculation of the chargement is the same as the speculation of the purchase
+                if ($speculation_chargement != $speculation_achat) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Le scellé n\'appartient pas à la spéculation du chargement.',
+                        'data' => $data
+                    ], 400);
+                }
+
 
                 //get all the sealeds from redis
                 $sealeds = Redis::zrange('chrg:' . request()->get('reference'), 0, -1);
@@ -940,7 +959,7 @@ class PurchaseController extends Controller
                     $chargementItem->storage_id = $chargement->storages->first()->id;
                     $chargementItem->user_id = auth()->user()->id;
                     $chargementItem->weight = $scelle->weight;
-                    $chargementItem->sealed_id = $sealed->first()->id;
+                    $chargementItem->sealed_id = $sealed->id;
                     $chargementItem->save();
                 }
             } else {
@@ -969,7 +988,7 @@ class PurchaseController extends Controller
                 if (!is_null($sealed)) {
                     Redis::zrem('chrg:' . request()->get('reference'), $code);
                     //verifier si le scelle existe dans chargement_items
-                    $chargement_item = ChargementItem::where('sealed_id', $sealed->id)->get()->first();
+                    $chargement_item = ChargementItem::where('sealed_id', $sealed->id)->first();
                     if (!is_null($chargement_item)) {
                         $chargement_item->delete();
                     }

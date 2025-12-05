@@ -126,7 +126,7 @@
             Route::get('/farmer-scoring-dashboard', [FarmerScoringDashboardController::class, 'index'])->name('farmer.scoring.dashboard');
             Route::get('/farmer-scoring-dashboard/data', [FarmerScoringDashboardController::class, 'getData'])->name('farmer.scoring.data');
             Route::get('/farmer-scoring-dashboard/farmer/{farmerId}', [FarmerScoringDashboardController::class, 'getFarmerDetail'])->name('farmer.scoring.detail');
-            
+
             // Monitoring Dashboard Routes
             Route::get('/monitoring-dashboard', [MonitoringDashboardController::class, 'index'])->name('monitoring.dashboard');
 
@@ -494,4 +494,11 @@
         Route::get('/developer/chargement-duplicate-remover', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'index'])->name('developer.chargement.duplicates');
         Route::post('/developer/chargement-duplicate-remover/check', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'checkDuplicates'])->name('developer.chargement.duplicates.check');
         Route::post('/developer/chargement-duplicate-remover/remove', [\App\Http\Controllers\ChargementDuplicateRemoverController::class, 'removeDuplicates'])->name('developer.chargement.duplicates.remove');
+
+        // Duplicate Sealed Chargement Items Analyzer
+        Route::get('/developer/sealed-duplicates', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'index'])->name('developer.sealed-duplicates');
+        Route::get('/developer/sealed-duplicates/data', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'getDuplicates'])->name('developer.sealed-duplicates.data');
+        Route::get('/developer/sealed-duplicates/statistics', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'getStatistics'])->name('developer.sealed-duplicates.stats');
+        Route::post('/developer/sealed-duplicates/delete', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'deleteDuplicate'])->name('developer.sealed-duplicates.delete');
+        Route::get('/developer/sealed-duplicates/export', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'exportDuplicates'])->name('developer.sealed-duplicates.export');
     });

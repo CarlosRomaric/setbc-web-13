@@ -46,19 +46,16 @@ class PurchaseItem extends Model
 
     public function getStatusAttribute()
     {
-        $chargementItems = ChargementItem::with('sealed')->get();
-        $codeChargement = $chargementItems->pluck('sealed.code')->toArray();
-    
-        if (in_array($this->code, $codeChargement)) {
-            if ($this->search === 'chargé') {
-                return "chargé";
-            }
-            return "chargé"; // Return "chargé" if the search is not specified or if it's "chargé"
+        // Use exists query instead of loading all chargement items into memory
+        // This checks if this purchase item's code exists in any chargement via the sealed relationship
+        $isCharged = ChargementItem::whereHas('sealed', function($query) {
+            $query->where('code', $this->code);
+        })->exists();
+
+        if ($isCharged) {
+            return "chargé";
         } else {
-            if ($this->search === 'non chargé') {
-                return "non chargé";
-            }
-            return "non chargé"; // Return "non chargé" if the search is not specified or if it's "non chargé"
+            return "non chargé";
         }
     }
     

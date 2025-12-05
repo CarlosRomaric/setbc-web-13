@@ -332,8 +332,10 @@ class LotTable extends DataTableComponent
                     $query->whereDate('created_at', '<=', $endDate);
                 });
                 
-                // Obtenez $codeChargement ici
-                $codeChargement = ChargementItem::with('sealed')->get()->pluck('sealed.code')->toArray();
+                // Optimized: Use a direct join query instead of loading all chargement items into memory
+                $codeChargement = ChargementItem::join('sealeds', 'chargement_items.sealed_id', '=', 'sealeds.id')
+                    ->pluck('sealeds.code')
+                    ->toArray();
 
                 if ($this->selectedStatus !=='tout') {
 
