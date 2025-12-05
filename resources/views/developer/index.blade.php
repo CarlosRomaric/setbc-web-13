@@ -344,6 +344,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Duplicate Sealed Analyzer -->
+            <div class="col-md-6 col-lg-4">
+                <div class="developer-card text-center">
+                    <i class="fas fa-clone tool-icon"></i>
+                    <h3>Sealed Duplicates Analyzer</h3>
+                    <p class="text-muted">Analyze and visualize duplicate sealed_id entries in chargement_items</p>
+                    <a href="{{ route('developer.sealed-duplicates') }}" class="btn btn-developer">
+                        Analyze Duplicates
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
@@ -371,6 +383,9 @@
                     </a>
                     <a href="{{ route('developer.duplicate.items') }}" class="quick-link" target="_self">
                         <i class="fas fa-barcode"></i> Duplicate Purchase Items Checker
+                    </a>
+                    <a href="{{ route('developer.sealed-duplicates') }}" class="quick-link" target="_self">
+                        <i class="fas fa-clone"></i> Sealed Duplicates Analyzer
                     </a>
                 </div>
             </div>
