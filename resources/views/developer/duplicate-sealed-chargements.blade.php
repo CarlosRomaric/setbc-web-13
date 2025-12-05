@@ -261,6 +261,41 @@
             </div>
         </div>
 
+        <!-- Filters -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="content-card">
+                    <h4 class="mb-3">
+                        <i class="fas fa-filter me-2"></i>
+                        Filters
+                    </h4>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="raceConditionFilter" class="form-label fw-bold">Race Condition:</label>
+                            <select id="raceConditionFilter" class="form-select" onchange="applyFilters()">
+                                <option value="">All Records</option>
+                                <option value="yes">Only Race Conditions (≤5s)</option>
+                                <option value="no">Exclude Race Conditions (>5s)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="chargementStatusFilter" class="form-label fw-bold">Chargement Status:</label>
+                            <select id="chargementStatusFilter" class="form-select" onchange="applyFilters()">
+                                <option value="">All Statuses</option>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                                <i class="fas fa-times me-2"></i>
+                                Clear Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Actions -->
         <div class="row mb-4">
             <div class="col-12">
@@ -336,9 +371,12 @@
         let currentPage = 1;
         let perPage = 20;
         let chartInstance = null;
+        let raceConditionFilter = '';
+        let chargementStatusFilter = '';
 
         document.addEventListener('DOMContentLoaded', function() {
             loadStatistics();
+            loadChargementStatuses();
             loadDuplicates();
         });
 
@@ -424,11 +462,58 @@
             });
         }
 
+        function loadChargementStatuses() {
+            fetch('{{ route("developer.sealed-duplicates.statuses") }}', {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const select = document.getElementById('chargementStatusFilter');
+                    data.statuses.forEach(status => {
+                        const option = document.createElement('option');
+                        option.value = status;
+                        option.textContent = status;
+                        select.appendChild(option);
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error loading statuses:', error);
+            });
+        }
+
+        function applyFilters() {
+            raceConditionFilter = document.getElementById('raceConditionFilter').value;
+            chargementStatusFilter = document.getElementById('chargementStatusFilter').value;
+            loadDuplicates(1);
+        }
+
+        function clearFilters() {
+            document.getElementById('raceConditionFilter').value = '';
+            document.getElementById('chargementStatusFilter').value = '';
+            raceConditionFilter = '';
+            chargementStatusFilter = '';
+            loadDuplicates(1);
+        }
+
         function loadDuplicates(page = 1) {
             showLoading();
             currentPage = page;
 
-            fetch(`{{ route("developer.sealed-duplicates.data") }}?page=${page}&perPage=${perPage}`, {
+            // Build query string with filters
+            let queryParams = `page=${page}&perPage=${perPage}`;
+            if (raceConditionFilter) {
+                queryParams += `&race_condition=${raceConditionFilter}`;
+            }
+            if (chargementStatusFilter) {
+                queryParams += `&chargement_status=${encodeURIComponent(chargementStatusFilter)}`;
+            }
+
+            fetch(`{{ route("developer.sealed-duplicates.data") }}?${queryParams}`, {
                 headers: {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content

@@ -499,6 +499,7 @@
         Route::get('/developer/sealed-duplicates', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'index'])->name('developer.sealed-duplicates');
         Route::get('/developer/sealed-duplicates/data', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'getDuplicates'])->name('developer.sealed-duplicates.data');
         Route::get('/developer/sealed-duplicates/statistics', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'getStatistics'])->name('developer.sealed-duplicates.stats');
+        Route::get('/developer/sealed-duplicates/statuses', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'getChargementStatuses'])->name('developer.sealed-duplicates.statuses');
         Route::post('/developer/sealed-duplicates/delete', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'deleteDuplicate'])->name('developer.sealed-duplicates.delete');
         Route::get('/developer/sealed-duplicates/export', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'exportDuplicates'])->name('developer.sealed-duplicates.export');
     });

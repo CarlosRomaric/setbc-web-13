@@ -80,6 +80,8 @@ class DuplicateSealedChargementController extends Controller
         $this->authorize('viewDeveloper');
 
         $perPage = $request->get('perPage', 20);
+        $raceConditionFilter = $request->get('race_condition'); // 'yes', 'no', or null (all)
+        $chargementStatusFilter = $request->get('chargement_status'); // 'Terminé', 'En cours', etc.
         $driver = $this->getDatabaseDriver();
 
         // Build the query based on database driver
@@ -98,8 +100,28 @@ class DuplicateSealedChargementController extends Controller
             )
             ->whereNotNull('ci1.sealed_id')
             ->groupBy('ci1.sealed_id')
-            ->havingRaw('COUNT(*) > 1')
-            ->orderByDesc('duplicate_count');
+            ->havingRaw('COUNT(*) > 1');
+
+        // Apply race condition filter
+        if ($raceConditionFilter === 'yes') {
+            // Only show race conditions (time diff <= 5 seconds)
+            $query->havingRaw($this->getTimeDiffSql('MIN(ci1.created_at)', 'MAX(ci1.created_at)') . ' <= 5');
+        } elseif ($raceConditionFilter === 'no') {
+            // Exclude race conditions (time diff > 5 seconds)
+            $query->havingRaw($this->getTimeDiffSql('MIN(ci1.created_at)', 'MAX(ci1.created_at)') . ' > 5');
+        }
+
+        // Apply chargement status filter
+        if ($chargementStatusFilter) {
+            $query->whereExists(function ($subquery) use ($chargementStatusFilter) {
+                $subquery->select(DB::raw(1))
+                    ->from('chargements as c')
+                    ->whereRaw('c.id = ci1.chargement_id')
+                    ->where('c.status', '=', $chargementStatusFilter);
+            });
+        }
+
+        $query->orderByDesc('duplicate_count');
 
         $duplicates = $query->paginate($perPage);
 
@@ -163,6 +185,31 @@ class DuplicateSealedChargementController extends Controller
         return response()->json([
             'success' => true,
             'data' => $duplicates
+        ]);
+    }
+
+    public function getChargementStatuses(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        // Get distinct chargement statuses from duplicates
+        $statuses = DB::table('chargement_items as ci')
+            ->join(DB::raw('(
+                SELECT sealed_id
+                FROM chargement_items
+                WHERE sealed_id IS NOT NULL
+                GROUP BY sealed_id
+                HAVING COUNT(*) > 1
+            ) as duplicates'), 'ci.sealed_id', '=', 'duplicates.sealed_id')
+            ->join('chargements as c', 'ci.chargement_id', '=', 'c.id')
+            ->select('c.status')
+            ->distinct()
+            ->orderBy('c.status')
+            ->pluck('status');
+
+        return response()->json([
+            'success' => true,
+            'statuses' => $statuses
         ]);
     }
 
