@@ -3,8 +3,8 @@
 namespace App\Http\Livewire\Sealeds;
 
 use App\Models\Agribusiness;
-use App\Models\AgribusinessSealed;
-use App\Models\Sealed;
+use App\Models\AgribusinessDelegationMapping;
+use App\Models\AgribusinessSealedRange;
 use Livewire\Component;
 use Illuminate\Support\Facades\DB;
 
@@ -13,6 +13,7 @@ class ManageSealeds extends Component
     protected $listeners = ['removeSealed'];
 
     public $agribusiness;
+    public $delegationMapping;
     public $showAddForm = false;
     public $sealedRanges = [];
 
@@ -34,7 +35,7 @@ class ManageSealeds extends Component
     public function mount($agribusinessId)
     {
         $this->agribusiness = Agribusiness::findOrFail($agribusinessId);
-        
+
         // Check permissions
         $user = auth()->user();
         if ($user->isDelegation()) {
@@ -48,56 +49,45 @@ class ManageSealeds extends Component
             abort(403, 'Accès non autorisé');
         }
 
+        // Get or create delegation mapping
+        $this->ensureDelegationMapping();
         $this->loadSealedRanges();
+    }
+
+    private function ensureDelegationMapping()
+    {
+        // Try to find existing mapping
+        $this->delegationMapping = AgribusinessDelegationMapping::where('agribusiness_reference', $this->agribusiness->reference)
+            ->first();
+
+        // If no mapping exists, create one based on agribusiness delegation
+        if (!$this->delegationMapping && $this->agribusiness->delegation) {
+            $this->delegationMapping = AgribusinessDelegationMapping::create([
+                'agribusiness_reference' => $this->agribusiness->reference,
+                'delegation_group' => $this->agribusiness->delegation->delegation_name,
+            ]);
+        }
     }
 
     public function loadSealedRanges()
     {
-        // Get all sealeds assigned to this agribusiness and group them into ranges
-        $sealeds = AgribusinessSealed::where('agribusiness_id', $this->agribusiness->id)
-            ->join('sealeds', 'agribusiness_sealeds.sealed_id', '=', 'sealeds.id')
-            ->orderBy('sealeds.code')
-            ->pluck('sealeds.code')
-            ->toArray();
-
-        $this->sealedRanges = $this->groupIntoRanges($sealeds);
-    }
-
-    private function groupIntoRanges($codes)
-    {
-        if (empty($codes)) {
-            return [];
+        if (!$this->delegationMapping) {
+            $this->sealedRanges = [];
+            return;
         }
 
-        $ranges = [];
-        $currentRange = ['from' => $codes[0], 'to' => $codes[0], 'count' => 1];
+        // Get all sealed ranges for this agribusiness
+        $ranges = AgribusinessSealedRange::where('agribusiness_delegation_mapping_id', $this->delegationMapping->id)
+            ->orderBy('start_range')
+            ->get();
 
-        for ($i = 1; $i < count($codes); $i++) {
-            // Check if codes are consecutive
-            if ($this->areConsecutive($currentRange['to'], $codes[$i])) {
-                $currentRange['to'] = $codes[$i];
-                $currentRange['count']++;
-            } else {
-                $ranges[] = $currentRange;
-                $currentRange = ['from' => $codes[$i], 'to' => $codes[$i], 'count' => 1];
-            }
-        }
-        $ranges[] = $currentRange;
-
-        return $ranges;
-    }
-
-    private function areConsecutive($code1, $code2)
-    {
-        // Extract numeric parts and check if consecutive
-        $num1 = preg_replace('/[^0-9]/', '', $code1);
-        $num2 = preg_replace('/[^0-9]/', '', $code2);
-        
-        if (is_numeric($num1) && is_numeric($num2)) {
-            return (intval($num2) - intval($num1)) === 1;
-        }
-        
-        return false;
+        $this->sealedRanges = $ranges->map(function($range) {
+            return [
+                'id' => $range->id,
+                'from' => $range->start_range,
+                'to' => $range->end_range,
+            ];
+        })->toArray();
     }
 
     public function render()
@@ -130,32 +120,26 @@ class ManageSealeds extends Component
         $this->resetValidation();
     }
 
-    public function removeSealed($agribusinessSealedId)
+    public function removeSealed($rangeId)
     {
         try {
-            $agribusinessSealed = AgribusinessSealed::findOrFail($agribusinessSealedId);
-            
-            // Check if the sealed belongs to this agribusiness
-            if ($agribusinessSealed->agribusiness_id !== $this->agribusiness->id) {
+            $range = AgribusinessSealedRange::findOrFail($rangeId);
+
+            // Check if the range belongs to this agribusiness mapping
+            if ($range->agribusiness_delegation_mapping_id !== $this->delegationMapping->id) {
                 session()->flash('error', 'Action non autorisée.');
                 return;
             }
-            
-            // Check if the sealed has been used
-            if ($agribusinessSealed->sealed->statut === 'USED') {
-                session()->flash('error', 'Ce scellé a déjà été utilisé et ne peut pas être retiré.');
-                return;
-            }
-            
-            $sealedCode = $agribusinessSealed->sealed->code;
-            $agribusinessSealed->delete();
-            
-            session()->flash('success', "Le scellé {$sealedCode} a été retiré avec succès.");
+
+            $rangeDisplay = "{$range->start_range} - {$range->end_range}";
+            $range->delete();
+
+            session()->flash('success', "La plage de scellés {$rangeDisplay} a été retirée avec succès.");
             $this->loadSealedRanges();
-            
+
             // Refresh the table
             $this->emit('refreshDatatable');
-            
+
         } catch (\Exception $e) {
             session()->flash('error', 'Une erreur est survenue: ' . $e->getMessage());
         }
@@ -165,90 +149,48 @@ class ManageSealeds extends Component
     {
         $this->validate();
 
+        // Ensure we have a delegation mapping
+        if (!$this->delegationMapping) {
+            session()->flash('error', 'Aucune délégation associée à cette coopérative.');
+            return;
+        }
+
         DB::beginTransaction();
         try {
             $totalAssigned = 0;
             $errors = [];
-            $missingSealeds = [];
+            $duplicates = [];
 
             foreach ($this->newRanges as $range) {
-                $from = $range['from'];
-                $to = $range['to'];
+                $from = trim($range['from']);
+                $to = trim($range['to']);
 
-                // Extract parts from the codes - support both formats
-                $fromIsNumeric = preg_match('/^\d+$/', $from);
-                $toIsNumeric = preg_match('/^\d+$/', $to);
-                
-                $prefix = '';
-                $numberLength = 0;
-                
-                if ($fromIsNumeric && $toIsNumeric) {
-                    // Pure numeric format
-                    $startNum = intval($from);
-                    $endNum = intval($to);
-                    $numberLength = strlen($from);
-                } else {
-                    // Alphanumeric format
-                    preg_match('/([A-Z]+)(\d+)/', $from, $fromMatches);
-                    preg_match('/([A-Z]+)(\d+)/', $to, $toMatches);
-                    
-                    if (empty($fromMatches) || empty($toMatches)) {
-                        $errors[] = "Format invalide pour la plage: {$from} - {$to}";
-                        continue;
-                    }
-                    
-                    $prefix = $fromMatches[1];
-                    $toPrefix = $toMatches[1];
-                    
-                    if ($prefix !== $toPrefix) {
-                        $errors[] = "Préfixe différent dans la plage: {$from} - {$to}";
-                        continue;
-                    }
-                    
-                    $startNum = intval($fromMatches[2]);
-                    $endNum = intval($toMatches[2]);
-                    $numberLength = strlen($fromMatches[2]);
-                }
-
-                if ($startNum > $endNum) {
-                    $errors[] = "Plage invalide: {$from} - {$to}";
+                if (empty($from) || empty($to)) {
                     continue;
                 }
 
-                // Check and assign sealeds
-                for ($i = $startNum; $i <= $endNum; $i++) {
-                    if ($prefix === '') {
-                        $code = str_pad($i, $numberLength, '0', STR_PAD_LEFT);
-                    } else {
-                        $code = $prefix . str_pad($i, $numberLength, '0', STR_PAD_LEFT);
-                    }
-                    
-                    $sealed = Sealed::where('code', $code)->first();
-                    
-                    if (!$sealed) {
-                        $missingSealeds[] = $code;
-                        continue;
-                    }
-                    
-                    // Check if already assigned to this agribusiness
-                    $exists = AgribusinessSealed::where('agribusiness_id', $this->agribusiness->id)
-                        ->where('sealed_id', $sealed->id)
-                        ->exists();
-                    
-                    if (!$exists) {
-                        AgribusinessSealed::create([
-                            'agribusiness_id' => $this->agribusiness->id,
-                            'sealed_id' => $sealed->id,
-                            'assigned_by' => auth()->id(),
-                            'assigned_at' => now(),
-                        ]);
-                        $totalAssigned++;
-                    }
+                // Check if this exact range already exists
+                $existingRange = AgribusinessSealedRange::where('agribusiness_delegation_mapping_id', $this->delegationMapping->id)
+                    ->where('start_range', $from)
+                    ->where('end_range', $to)
+                    ->first();
+
+                if ($existingRange) {
+                    $duplicates[] = "{$from} - {$to}";
+                    continue;
                 }
+
+                // Create the sealed range
+                AgribusinessSealedRange::create([
+                    'agribusiness_delegation_mapping_id' => $this->delegationMapping->id,
+                    'start_range' => $from,
+                    'end_range' => $to,
+                ]);
+                $totalAssigned++;
             }
 
-            if (!empty($missingSealeds)) {
-                session()->flash('warning', 'Certains scellés n\'existent pas: ' . implode(', ', array_slice($missingSealeds, 0, 5)) . (count($missingSealeds) > 5 ? '...' : ''));
+            if (!empty($duplicates)) {
+                session()->flash('warning', 'Certaines plages existent déjà: ' . implode(', ', $duplicates));
             }
 
             if (!empty($errors)) {
@@ -257,15 +199,17 @@ class ManageSealeds extends Component
 
             if ($totalAssigned > 0) {
                 DB::commit();
-                session()->flash('success', $totalAssigned . ' scellés ont été assignés avec succès.');
+                session()->flash('success', $totalAssigned . ' plage(s) de scellés ont été assignées avec succès.');
                 $this->loadSealedRanges();
                 $this->toggleAddForm();
-                
+
                 // Refresh the table
                 $this->emit('refreshDatatable');
             } else {
                 DB::rollBack();
-                session()->flash('error', 'Aucun scellé n\'a pu être assigné.');
+                if (empty($duplicates)) {
+                    session()->flash('error', 'Aucune plage de scellés n\'a pu être assignée.');
+                }
             }
 
         } catch (\Exception $e) {

@@ -39,7 +39,6 @@
                             <tr>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">De</th>
                                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">À</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantité</th>
                             </tr>
                         </thead>
                         <tbody class="bg-white divide-y divide-gray-200">
@@ -50,12 +49,6 @@
                                     </td>
                                     <td class="px-6 py-4 whitespace-nowrap">
                                         <code class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm font-mono">{{ $range['to'] }}</code>
-                                    </td>
-                                    <td class="px-6 py-4 whitespace-nowrap">
-                                        <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium bg-green-100 text-green-800">
-                                            <i class="fas fa-tags mr-1"></i>
-                                            {{ number_format($range['count']) }} scellés
-                                        </span>
                                     </td>
                                 </tr>
                             @endforeach
@@ -146,9 +139,9 @@
         </div>
     @endif
 
-    {{-- List of Individual Sealeds --}}
+    {{-- List of Individual Sealed Ranges --}}
     <div class="mt-4">
-        <h5>Liste Détaillée des Scellés</h5>
-        @livewire('sealeds.assigned-sealeds-table', ['agribusinessId' => $agribusiness->id])
+        <h5>Liste Détaillée des Plages de Scellés</h5>
+        @livewire('sealeds.assigned-sealeds-table', ['agribusinessId' => $agribusiness->id, 'agribusinessReference' => $agribusiness->reference])
     </div>
 </div>

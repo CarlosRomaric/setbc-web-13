@@ -3,6 +3,7 @@
 namespace App\Http\Livewire\Sealeds;
 
 use App\Models\Agribusiness;
+use App\Models\AgribusinessDelegationMapping;
 use Illuminate\Database\Eloquent\Builder;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
@@ -37,10 +38,20 @@ class CooperativesTable extends DataTableComponent
             Column::make('Sigle', 'sigle')
                 ->sortable()
                 ->searchable(),
-            Column::make('Scellés Assignés', 'agribusiness_sealeds_count')
-                ->sortable()
+            Column::make('Plages de Scellés', 'sealed_ranges_count')
                 ->format(function($value, $row) {
-                    $data = '<span class="badge badge-info">' . $value . ' scellés</span>';
+                    // Get sealed ranges count for this agribusiness
+                    $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $row->reference)
+                        ->with('sealedRanges')
+                        ->first();
+
+                    $rangesCount = $mapping && $mapping->sealedRanges ? $mapping->sealedRanges->count() : 0;
+
+                    if ($rangesCount > 0) {
+                        $data = '<span class="badge badge-success">' . $rangesCount . ' plage(s)</span>';
+                    } else {
+                        $data = '<span class="badge badge-secondary">Aucune plage</span>';
+                    }
                     return view('backend.actions.html', compact('data'));
                 }),
             Column::make('Actions')
@@ -53,7 +64,7 @@ class CooperativesTable extends DataTableComponent
     public function query(): Builder
     {
         $user = auth()->user();
-        $query = Agribusiness::query()->withCount('agribusinessSealeds');
+        $query = Agribusiness::query();
 
         // Filter based on user role
         if ($user->isDelegation()) {
