@@ -103,4 +103,12 @@ class AgribusinessDelegationMapping extends Model
             ->where('delegation_group', $group)
             ->exists();
     }
+
+    /**
+     * Get the sealed ranges for this agribusiness delegation mapping.
+     */
+    public function sealedRanges()
+    {
+        return $this->hasMany(AgribusinessSealedRange::class);
+    }
 }

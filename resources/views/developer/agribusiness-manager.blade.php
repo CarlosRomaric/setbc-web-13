@@ -525,6 +525,48 @@
                 </div>
             </div>
 
+            <!-- Sealed Ranges Section -->
+            <div class="section-card" id="sealed-ranges-section" style="display: none;">
+                <div class="section-header">
+                    <h3 class="section-title">
+                        <i class="fas fa-barcode"></i>
+                        Sealed Ranges for <span id="selected-agribusiness-name"></span>
+                    </h3>
+                    <button class="btn btn-sm btn-back" onclick="closeSealedRanges()">
+                        <i class="fas fa-times me-1"></i>
+                        Close
+                    </button>
+                </div>
+
+                <!-- Add Range Form -->
+                <div class="add-form">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label">Start Range:</label>
+                            <input type="text" class="form-control" id="start-range-input" placeholder="e.g., 1000">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">End Range:</label>
+                            <input type="text" class="form-control" id="end-range-input" placeholder="e.g., 2000">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button class="btn btn-add w-100" onclick="addSealedRange()">
+                                <i class="fas fa-plus me-1"></i>
+                                Add
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ranges List -->
+                <div class="list-container" id="sealed-ranges-list">
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No sealed ranges added yet</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- Save Button -->
             <div class="text-center mt-4 mb-5">
                 <button class="btn btn-save-all" onclick="saveDetailChanges()">
@@ -550,6 +592,8 @@
         let allDelegations = [];
         let currentDelegation = null;
         let currentAgribusinesses = [];
+        let agribusinessesWithRanges = {};
+        let selectedAgribusiness = null;
 
         // Load data on page load
         $(document).ready(function() {
@@ -658,6 +702,7 @@
 
             currentDelegation = delegation;
             currentAgribusinesses = [...delegation.agribusinesses];
+            agribusinessesWithRanges = delegation.agribusinesses_with_ranges || {};
 
             // Update UI
             document.getElementById('detail-delegation-name').textContent = delegation.name;
@@ -666,6 +711,7 @@
             // Switch views
             document.getElementById('list-view').style.display = 'none';
             document.getElementById('detail-view').style.display = 'block';
+            document.getElementById('sealed-ranges-section').style.display = 'none';
 
             // Initialize Select2
             $('#detail-select').select2({
@@ -724,16 +770,25 @@
             container.innerHTML = currentAgribusinesses.map(ref => {
                 const agri = allAgribusinesses.find(a => a.reference === ref);
                 const name = agri ? agri.name : 'Unknown';
+                const rangesData = agribusinessesWithRanges[ref];
+                const rangesCount = rangesData && rangesData.sealed_ranges ? rangesData.sealed_ranges.length : 0;
 
                 return `
                     <div class="list-item">
                         <div class="list-item-content">
                             <div class="list-item-reference">${ref}</div>
                             <div class="list-item-name">${name}</div>
+                            ${rangesCount > 0 ? `<div class="text-muted small mt-1"><i class="fas fa-barcode me-1"></i>${rangesCount} sealed range(s)</div>` : ''}
                         </div>
-                        <button class="btn btn-remove" onclick="removeAgribusinessFromDetail('${ref}')">
-                            <i class="fas fa-times"></i>
-                        </button>
+                        <div class="d-flex gap-2">
+                            <button class="btn btn-sm" style="background: #e0e7ff; color: #4f46e5; border: none; padding: 0.5rem 0.75rem; border-radius: 6px; font-size: 0.875rem;" onclick="openSealedRanges('${ref}')">
+                                <i class="fas fa-barcode me-1"></i>
+                                Ranges
+                            </button>
+                            <button class="btn btn-remove" onclick="removeAgribusinessFromDetail('${ref}')">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -853,6 +908,152 @@
 
             // Scroll to top
             window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Sealed Ranges Management
+        function openSealedRanges(agribusinessRef) {
+            selectedAgribusiness = agribusinessesWithRanges[agribusinessRef];
+            if (!selectedAgribusiness) {
+                showAlert('danger', 'Agribusiness data not found');
+                return;
+            }
+
+            const agri = allAgribusinesses.find(a => a.reference === agribusinessRef);
+            const agriName = agri ? agri.name : 'Unknown';
+
+            document.getElementById('selected-agribusiness-name').textContent = `${agribusinessRef} - ${agriName}`;
+            document.getElementById('sealed-ranges-section').style.display = 'block';
+            document.getElementById('start-range-input').value = '';
+            document.getElementById('end-range-input').value = '';
+
+            renderSealedRanges();
+
+            // Scroll to sealed ranges section
+            document.getElementById('sealed-ranges-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function closeSealedRanges() {
+            document.getElementById('sealed-ranges-section').style.display = 'none';
+            selectedAgribusiness = null;
+            renderDetailList(); // Refresh to show updated counts
+        }
+
+        function renderSealedRanges() {
+            const container = document.getElementById('sealed-ranges-list');
+
+            if (!selectedAgribusiness || !selectedAgribusiness.sealed_ranges || selectedAgribusiness.sealed_ranges.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>No sealed ranges added yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = selectedAgribusiness.sealed_ranges.map(range => {
+                return `
+                    <div class="list-item">
+                        <div class="list-item-content">
+                            <div class="list-item-reference">
+                                <i class="fas fa-barcode me-2"></i>
+                                Range: ${range.start_range} - ${range.end_range}
+                            </div>
+                        </div>
+                        <button class="btn btn-remove" onclick="deleteSealedRange(${range.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addSealedRange() {
+            const startRange = document.getElementById('start-range-input').value.trim();
+            const endRange = document.getElementById('end-range-input').value.trim();
+
+            if (!startRange || !endRange) {
+                showAlert('warning', 'Please enter both start and end range');
+                return;
+            }
+
+            if (!selectedAgribusiness || !selectedAgribusiness.mapping_id) {
+                showAlert('danger', 'Invalid agribusiness selected');
+                return;
+            }
+
+            fetch('{{ route("developer.agribusiness.sealed-range.add") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                    mapping_id: selectedAgribusiness.mapping_id,
+                    start_range: startRange,
+                    end_range: endRange
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('success', data.message || 'Sealed range added successfully!');
+
+                    // Add to local data
+                    if (!selectedAgribusiness.sealed_ranges) {
+                        selectedAgribusiness.sealed_ranges = [];
+                    }
+                    selectedAgribusiness.sealed_ranges.push(data.range);
+
+                    // Clear inputs
+                    document.getElementById('start-range-input').value = '';
+                    document.getElementById('end-range-input').value = '';
+
+                    // Re-render
+                    renderSealedRanges();
+                } else {
+                    showAlert('danger', data.message || 'Failed to add sealed range');
+                }
+            })
+            .catch(error => {
+                console.error('Error adding sealed range:', error);
+                showAlert('danger', 'An error occurred while adding sealed range');
+            });
+        }
+
+        function deleteSealedRange(rangeId) {
+            if (!confirm('Are you sure you want to delete this sealed range?')) {
+                return;
+            }
+
+            fetch(`{{ url('/developer/agribusiness/sealed-range') }}/${rangeId}`, {
+                method: 'DELETE',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showAlert('success', data.message || 'Sealed range deleted successfully!');
+
+                    // Remove from local data
+                    if (selectedAgribusiness && selectedAgribusiness.sealed_ranges) {
+                        selectedAgribusiness.sealed_ranges = selectedAgribusiness.sealed_ranges.filter(r => r.id !== rangeId);
+                    }
+
+                    // Re-render
+                    renderSealedRanges();
+                } else {
+                    showAlert('danger', data.message || 'Failed to delete sealed range');
+                }
+            })
+            .catch(error => {
+                console.error('Error deleting sealed range:', error);
+                showAlert('danger', 'An error occurred while deleting sealed range');
+            });
         }
     </script>
 </body>
