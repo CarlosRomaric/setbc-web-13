@@ -40,6 +40,12 @@ class CooperativesTable extends DataTableComponent
                 ->searchable(),
             Column::make('Plages de Scellés', 'sealed_ranges_count')
                 ->format(function($value, $row) {
+                    // Check if row and reference exist
+                    if (!$row || !$row->reference) {
+                        $data = '<span class="badge badge-secondary">Aucune plage</span>';
+                        return view('backend.actions.html', compact('data'));
+                    }
+
                     // Get sealed ranges count for this agribusiness
                     $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $row->reference)
                         ->with('sealedRanges')
