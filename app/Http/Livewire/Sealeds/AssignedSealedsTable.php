@@ -15,6 +15,12 @@ class AssignedSealedsTable extends DataTableComponent
     protected string $pageName = 'assigned-sealeds';
     protected $listeners = ['refreshDatatable' => '$refresh'];
 
+    public function mount($agribusinessId = null, $agribusinessReference = null): void
+    {
+        $this->agribusinessId = $agribusinessId;
+        $this->agribusinessReference = $agribusinessReference;
+    }
+
     public function configure(): void
     {
         $this->setPrimaryKey('id')
