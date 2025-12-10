@@ -937,6 +937,22 @@ class PurchaseController extends Controller
                 //check if the total weight of the purchase is greater than the maximum weight of the storage
                 $chargement = Chargement::where('reference', '=', request()->get('reference'))->first();
 
+                // Check if chargement status is "Termine"
+                if ($chargement && $chargement->status === 'Terminé') {
+                    \Log::warning('Attempting to add sealed to terminated chargement', [
+                        'sealed_code' => $code,
+                        'chargement_reference' => $chargement->reference,
+                        'chargement_status' => $chargement->status,
+                        'user_id' => auth()->user()->id
+                    ]);
+
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Ce chargement est déjà terminé. Impossible d\'ajouter des scellés.',
+                        'data' => null
+                    ], 400);
+                }
+
                 //get the speculation of the chargement
                 $speculation_chargement = $chargement->speculation_id;
                 $speculation_achat = $data->year->speculation_id;
