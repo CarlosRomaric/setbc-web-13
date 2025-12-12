@@ -133,6 +133,7 @@ class CreateMagasinier extends ModalComponent
 
         if (is_null($this->agribusiness_id)) {
             $this->user->departement = $agribusiness->departement;
+            $this->user->delegation_id = $agribusiness->delegation_id;
         } else {
             $this->user->departement = request()->user()->agribusiness_id;
         }

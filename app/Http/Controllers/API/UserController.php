@@ -121,6 +121,7 @@ class UserController extends Controller
         $user->agribusiness_id = $delegue_save->agribusiness_id;
         $agribusiness = Agribusiness::find($user->agribusiness_id);
         $user->departement = $agribusiness->departement;
+        $user->delegation_id = $agribusiness->delegation_id;
         $user->first_activation = 1;
         $user->is_active = 1;
 	    $user->last_password_change_date = "2023-01-01 00:00:00";
