@@ -39,6 +39,16 @@ class Sealed extends Resource
 
     public static $group = 'Compagne';
 
+    /**
+     * Get the displayable label of the resource.
+     *
+     * @return string
+     */
+    public static function label()
+    {
+        return 'Scellés';
+    }
+
 
     /**
      * Get the fields displayed by the resource.
@@ -59,24 +69,24 @@ class Sealed extends Resource
                 ->sortable()
                 ->rules('nullable', 'max:255'),
 
-            Text::make('Created At', 'created_at')
+            Text::make('Créé le', 'created_at')
                 ->sortable()
                 ->nullable()
                 ->displayUsing(function ($createdAt) {
                     return $createdAt ? \Carbon\Carbon::parse($createdAt)->format('d/m/Y H:i:s') : '';
                 }),
 
-            Text::make('Updated At', 'updated_at')
+            Text::make('Mis à jour le', 'updated_at')
                 ->sortable()
                 ->nullable()
                 ->displayUsing(function ($updatedAt) {
                     return $updatedAt ? \Carbon\Carbon::parse($updatedAt)->format('d/m/Y H:i:s') : '';
                 }),
 
-            Text::make('Activities', function () {
+            Text::make('Activités', function () {
                 $url = route('backend.sealed.activities', ['sealedId' => $this->id]);
                 return '<a href="' . $url . '" class="no-underline dim font-bold" style="color: #3b82f6;">
-                            View Activities →
+                            Voir les activités →
                         </a>';
             })->asHtml()->onlyOnDetail(),
         ];

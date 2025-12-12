@@ -39,6 +39,16 @@ class UserActivity extends Resource
     ];
 
     /**
+     * Get the displayable label of the resource.
+     *
+     * @return string
+     */
+    public static function label()
+    {
+        return 'Activités des utilisateurs';
+    }
+
+    /**
      * Default ordering for index queries.
      *
      * @param  \Illuminate\Database\Eloquent\Builder  $query
@@ -61,12 +71,12 @@ class UserActivity extends Resource
         return [
             ID::make(__('ID'), 'id')->sortable(),
 
-            BelongsTo::make('User', 'user', User::class)
+            BelongsTo::make('Utilisateur', 'user', User::class)
                 ->searchable()
                 ->sortable()
                 ->exceptOnForms(),
 
-            Text::make('Activity Type', 'activity_type')
+            Text::make('Type d\'activité', 'activity_type')
                 ->sortable()
                 ->readonly()
                 ->displayUsing(function ($value) {
@@ -77,16 +87,16 @@ class UserActivity extends Resource
                 ->alwaysShow()
                 ->readonly(),
 
-            Code::make('Metadata', 'metadata')
+            Code::make('Métadonnées', 'metadata')
                 ->json()
                 ->onlyOnDetail()
                 ->nullable(),
 
-            DateTime::make('Created At', 'created_at')
+            DateTime::make('Créé le', 'created_at')
                 ->sortable()
                 ->exceptOnForms(),
 
-            DateTime::make('Updated At', 'updated_at')
+            DateTime::make('Mis à jour le', 'updated_at')
                 ->onlyOnDetail(),
         ];
     }
