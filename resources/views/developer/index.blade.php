@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Developer Dashboard | SETBC</title>
+    <title>Tableau de bord développeur | SETBC</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <!-- Bootstrap 5.3 CSS -->
@@ -124,7 +124,7 @@
         <div class="container-fluid">
             <a class="navbar-brand" href="#">
                 <i class="fas fa-code me-2"></i>
-                SETBC Developer Dashboard
+                Tableau de bord développeur SETBC
             </a>
             <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
@@ -133,12 +133,12 @@
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('backend.dashboard') }}">
-                            <i class="fas fa-home me-1"></i> Main Dashboard
+                            <i class="fas fa-home me-1"></i> Tableau de bord principal
                         </a>
                     </li>
                     <li class="nav-item">
                         <a class="nav-link" href="{{ route('backend.auth.logout') }}">
-                            <i class="fas fa-sign-out-alt me-1"></i> Logout
+                            <i class="fas fa-sign-out-alt me-1"></i> Déconnexion
                         </a>
                     </li>
                 </ul>
@@ -152,9 +152,9 @@
         <div class="text-center page-header">
             <h1>
                 <i class="fas fa-terminal me-3"></i>
-                Developer Tools & Resources
+                Outils et ressources développeur
             </h1>
-            <p>Access to advanced development tools and system utilities</p>
+            <p>Accès aux outils de développement avancés et utilitaires système</p>
         </div>
 
         <!-- Zip Farmer Tool -->
@@ -163,17 +163,17 @@
                 <div class="developer-card">
                     <div class="mb-4 text-center">
                         <i class="fas fa-file-archive tool-icon"></i>
-                        <h3>Zip Farmer by Delegation</h3>
-                        <p class="text-muted">Create farmers zip files by department</p>
+                        <h3>Archiver les producteurs par délégation</h3>
+                        <p class="text-muted">Créer des fichiers zip des producteurs par délégation</p>
                     </div>
 
                     <form id="zipForm">
                         @csrf
                         <div class="row align-items-end">
                             <div class="col-md-8">
-                                <label for="delegationSelect" class="form-label fw-bold">Select Delegation:</label>
+                                <label for="delegationSelect" class="form-label fw-bold">Sélectionner une délégation :</label>
                                 <select class="form-select form-select-lg" id="delegationSelect" name="delegation" required>
-                                    <option value="">-- Choose a delegation --</option>
+                                    <option value="">-- Choisir une délégation --</option>
                                     @foreach($delegations as $delegation)
                                         <option value="{{ $delegation->delegation_name }}">{{ $delegation->delegation_name }}</option>
                                     @endforeach
@@ -181,7 +181,7 @@
                             </div>
                             <div class="col-md-4">
                                 <button type="submit" class="btn btn-developer btn-lg w-100" id="zipBtn">
-                                    <i class="fas fa-play me-2"></i> Start Zip
+                                    <i class="fas fa-play me-2"></i> Démarrer l'archivage
                                 </button>
                             </div>
                         </div>
@@ -192,17 +192,17 @@
                         <div class="mb-2 d-flex justify-content-between align-items-center">
                             <h5 class="mb-0">
                                 <i class="fas fa-terminal me-2"></i>
-                                Command Output
+                                Sortie de la commande
                             </h5>
                             <button type="button" class="btn btn-sm btn-outline-secondary" onclick="clearOutput()">
-                                <i class="fas fa-trash me-1"></i> Clear
+                                <i class="fas fa-trash me-1"></i> Effacer
                             </button>
                         </div>
                         <div id="outputConsole" style="background: #1a1d29; color: #00ff00; padding: 20px; border-radius: 10px; font-family: 'Courier New', monospace; height: 400px; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word;">
                             <div id="outputText"></div>
                             <div id="statusIndicator" class="mt-2">
                                 <span class="badge bg-info">
-                                    <i class="fas fa-spinner fa-spin me-1"></i> Running...
+                                    <i class="fas fa-spinner fa-spin me-1"></i> En cours...
                                 </span>
                             </div>
                         </div>
@@ -217,10 +217,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-server tool-icon"></i>
-                    <h3>System Information</h3>
-                    <p class="text-muted">View system configuration and environment details</p>
+                    <h3>Informations système</h3>
+                    <p class="text-muted">Voir la configuration système et les détails de l'environnement</p>
                     <button class="btn btn-developer" data-bs-toggle="modal" data-bs-target="#systemInfoModal" onclick="loadSystemInfo()">
-                        View Details
+                        Voir les détails
                     </button>
                 </div>
             </div>
@@ -229,10 +229,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-database tool-icon"></i>
-                    <h3>Database Tools</h3>
-                    <p class="text-muted">Database inspection and query tools</p>
+                    <h3>Outils de base de données</h3>
+                    <p class="text-muted">Outils d'inspection et de requêtes de base de données</p>
                     <a href="/nova" class="btn btn-developer">
-                        Open Nova
+                        Ouvrir Nova
                     </a>
                 </div>
             </div>
@@ -241,10 +241,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-plug tool-icon"></i>
-                    <h3>API Testing</h3>
-                    <p class="text-muted">Test and debug API endpoints</p>
-                    <button class="btn btn-developer" onclick="alert('Feature coming soon!')">
-                        Launch Tester
+                    <h3>Tests API</h3>
+                    <p class="text-muted">Tester et déboguer les points de terminaison API</p>
+                    <button class="btn btn-developer" onclick="alert('Fonctionnalité à venir !')">
+                        Lancer le testeur
                     </button>
                 </div>
             </div>
@@ -253,10 +253,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-file-alt tool-icon"></i>
-                    <h3>Log Viewer</h3>
-                    <p class="text-muted">View and analyze application logs</p>
+                    <h3>Visualiseur de journaux</h3>
+                    <p class="text-muted">Voir et analyser les journaux de l'application</p>
                     <a href="/telescope" class="btn btn-developer">
-                        Open Telescope
+                        Ouvrir Telescope
                     </a>
                 </div>
             </div>
@@ -265,10 +265,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-bolt tool-icon"></i>
-                    <h3>Cache Management</h3>
-                    <p class="text-muted">Clear and manage application cache</p>
-                    <button class="btn btn-developer" onclick="alert('Feature coming soon!')">
-                        Manage Cache
+                    <h3>Gestion du cache</h3>
+                    <p class="text-muted">Effacer et gérer le cache de l'application</p>
+                    <button class="btn btn-developer" onclick="alert('Fonctionnalité à venir !')">
+                        Gérer le cache
                     </button>
                 </div>
             </div>
@@ -277,10 +277,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-tasks tool-icon"></i>
-                    <h3>Queue Monitor</h3>
-                    <p class="text-muted">Monitor background jobs and queues</p>
+                    <h3>Moniteur de files d'attente</h3>
+                    <p class="text-muted">Surveiller les tâches en arrière-plan et les files d'attente</p>
                     <a href="/horizon" class="btn btn-developer">
-                        Open Horizon
+                        Ouvrir Horizon
                     </a>
                 </div>
             </div>
@@ -289,10 +289,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-copy tool-icon"></i>
-                    <h3>Duplicate Checker</h3>
-                    <p class="text-muted">Detect duplicate purchases for cooperatives</p>
+                    <h3>Vérificateur de doublons</h3>
+                    <p class="text-muted">Détecter les achats en double pour les coopératives</p>
                     <a href="{{ route('developer.duplicate.checker') }}" class="btn btn-developer">
-                        Check Duplicates
+                        Vérifier les doublons
                     </a>
                 </div>
             </div>
@@ -301,10 +301,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-barcode tool-icon"></i>
-                    <h3>Duplicate Items Checker</h3>
-                    <p class="text-muted">Detect duplicate codes in purchase items</p>
+                    <h3>Vérificateur d'articles en double</h3>
+                    <p class="text-muted">Détecter les codes en double dans les articles d'achat</p>
                     <a href="{{ route('developer.duplicate.items') }}" class="btn btn-developer">
-                        Check Items
+                        Vérifier les articles
                     </a>
                 </div>
             </div>
@@ -313,10 +313,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-box-open tool-icon"></i>
-                    <h3>Real Stock Validator</h3>
-                    <p class="text-muted">Validate real stock calculations and investigate discrepancies</p>
+                    <h3>Validateur de stock réel</h3>
+                    <p class="text-muted">Valider les calculs de stock réel et enquêter sur les écarts</p>
                     <a href="{{ route('developer.real-stock.validator') }}" class="btn btn-developer">
-                        Validate Stock
+                        Valider le stock
                     </a>
                 </div>
             </div>
@@ -325,10 +325,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-building tool-icon"></i>
-                    <h3>Agribusiness Manager</h3>
-                    <p class="text-muted">Manage agribusiness lists for Duekoué, Agboville, and Soubré</p>
+                    <h3>Gestionnaire d'agribusiness</h3>
+                    <p class="text-muted">Gérer les listes d'agribusiness pour Duekoué, Agboville et Soubré</p>
                     <a href="{{ route('developer.agribusiness.manager') }}" class="btn btn-developer">
-                        Manage Lists
+                        Gérer les listes
                     </a>
                 </div>
             </div>
@@ -337,10 +337,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-truck-loading tool-icon"></i>
-                    <h3>Chargement Duplicates</h3>
-                    <p class="text-muted">Remove duplicate items from chargements by sealed_id and weight</p>
+                    <h3>Doublons de chargement</h3>
+                    <p class="text-muted">Supprimer les éléments en double des chargements par sealed_id et poids</p>
                     <a href="{{ route('developer.chargement.duplicates') }}" class="btn btn-developer">
-                        Remove Duplicates
+                        Supprimer les doublons
                     </a>
                 </div>
             </div>
@@ -349,10 +349,10 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-clone tool-icon"></i>
-                    <h3>Sealed Duplicates Analyzer</h3>
-                    <p class="text-muted">Analyze and visualize duplicate sealed_id entries in chargement_items</p>
+                    <h3>Analyseur de doublons scellés</h3>
+                    <p class="text-muted">Analyser et visualiser les entrées sealed_id en double dans chargement_items</p>
                     <a href="{{ route('developer.sealed-duplicates') }}" class="btn btn-developer">
-                        Analyze Duplicates
+                        Analyser les doublons
                     </a>
                 </div>
             </div>
@@ -364,28 +364,28 @@
                 <div class="developer-card">
                     <h4 class="mb-4">
                         <i class="fas fa-link me-2"></i>
-                        Quick Access
+                        Accès rapide
                     </h4>
                     <a href="{{ route('dev.password.reset') }}" class="quick-link" target="_self">
-                        <i class="fas fa-key"></i> Password Reset Tool
+                        <i class="fas fa-key"></i> Outil de réinitialisation de mot de passe
                     </a>
                     <a href="{{ route('agribusiness.stats') }}" class="quick-link" target="_self">
-                        <i class="fas fa-chart-bar"></i> Agribusiness Statistics
+                        <i class="fas fa-chart-bar"></i> Statistiques d'agribusiness
                     </a>
                     <a href="{{ route('support.tickets.visualization') }}" class="quick-link" target="_self">
-                        <i class="fas fa-ticket-alt"></i> Support Tickets Visualization
+                        <i class="fas fa-ticket-alt"></i> Visualisation des tickets de support
                     </a>
                     <a href="{{ route('backend.logs.authentification') }}" class="quick-link" target="_self">
-                        <i class="fas fa-sign-in-alt"></i> Authentication Logs
+                        <i class="fas fa-sign-in-alt"></i> Journaux d'authentification
                     </a>
                     <a href="{{ route('developer.duplicate.checker') }}" class="quick-link" target="_self">
-                        <i class="fas fa-copy"></i> Duplicate Purchase Checker
+                        <i class="fas fa-copy"></i> Vérificateur d'achats en double
                     </a>
                     <a href="{{ route('developer.duplicate.items') }}" class="quick-link" target="_self">
-                        <i class="fas fa-barcode"></i> Duplicate Purchase Items Checker
+                        <i class="fas fa-barcode"></i> Vérificateur d'articles d'achat en double
                     </a>
                     <a href="{{ route('developer.sealed-duplicates') }}" class="quick-link" target="_self">
-                        <i class="fas fa-clone"></i> Sealed Duplicates Analyzer
+                        <i class="fas fa-clone"></i> Analyseur de doublons scellés
                     </a>
                 </div>
             </div>
@@ -394,25 +394,25 @@
                 <div class="developer-card">
                     <h4 class="mb-4">
                         <i class="fas fa-info-circle me-2"></i>
-                        Environment Info
+                        Informations sur l'environnement
                     </h4>
                     <table class="table table-sm">
                         <tbody>
                             <tr>
-                                <td><strong>PHP Version:</strong></td>
+                                <td><strong>Version PHP :</strong></td>
                                 <td>{{ phpversion() }}</td>
                             </tr>
                             <tr>
-                                <td><strong>Laravel Version:</strong></td>
+                                <td><strong>Version Laravel :</strong></td>
                                 <td>{{ app()->version() }}</td>
                             </tr>
                             <tr>
-                                <td><strong>Environment:</strong></td>
+                                <td><strong>Environnement :</strong></td>
                                 <td>{{ app()->environment() }}</td>
                             </tr>
                             <tr>
-                                <td><strong>Debug Mode:</strong></td>
-                                <td>{{ config('app.debug') ? 'Enabled' : 'Disabled' }}</td>
+                                <td><strong>Mode débogage :</strong></td>
+                                <td>{{ config('app.debug') ? 'Activé' : 'Désactivé' }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -428,22 +428,22 @@
                 <div class="modal-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
                     <h5 class="modal-title" id="systemInfoModalLabel">
                         <i class="fas fa-server me-2"></i>
-                        System Information
+                        Informations système
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body" id="systemInfoContent">
                     <div class="py-5 text-center">
                         <div class="spinner-border text-primary" role="status">
-                            <span class="visually-hidden">Loading...</span>
+                            <span class="visually-hidden">Chargement...</span>
                         </div>
-                        <p class="mt-3">Loading system information...</p>
+                        <p class="mt-3">Chargement des informations système...</p>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
                     <button type="button" class="btn btn-primary" onclick="loadSystemInfo()">
-                        <i class="fas fa-sync-alt me-1"></i> Refresh
+                        <i class="fas fa-sync-alt me-1"></i> Actualiser
                     </button>
                 </div>
             </div>
@@ -455,7 +455,7 @@
         <div class="text-center text-white">
             <p class="mb-0">
                 <i class="fas fa-code me-2"></i>
-                SETBC Developer Dashboard - {{ date('Y') }}
+                Tableau de bord développeur SETBC - {{ date('Y') }}
             </p>
         </div>
     </div>
@@ -473,7 +473,7 @@
 
             const delegation = document.getElementById('delegationSelect').value;
             if (!delegation) {
-                alert('Please select a delegation');
+                alert('Veuillez sélectionner une délégation');
                 return;
             }
 
@@ -485,7 +485,7 @@
             // Disable form
             document.getElementById('zipBtn').disabled = true;
             document.getElementById('delegationSelect').disabled = true;
-            document.getElementById('zipBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Processing...';
+            document.getElementById('zipBtn').innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Traitement...';
 
             // Get CSRF token
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
@@ -559,11 +559,11 @@
                         const hasError = data.output && (data.output.includes('Error:') || data.output.includes('error') || data.output.includes('failed'));
 
                         if (hasError) {
-                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> Failed</span>';
+                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> Échec</span>';
                         } else if (!data.success) {
                             document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-warning"><i class="fas fa-exclamation-triangle me-1"></i> ' + (data.message || 'Unknown error') + '</span>';
                         } else {
-                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-success"><i class="fas fa-check me-1"></i> Completed</span>';
+                            document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-success"><i class="fas fa-check me-1"></i> Terminé</span>';
                         }
 
                         resetForm();
@@ -573,7 +573,7 @@
                     console.error('Polling error:', error);
                     appendOutput('\n\nConnection error: ' + error.message);
                     clearInterval(pollingInterval);
-                    document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> Connection Error</span>';
+                    document.getElementById('statusIndicator').innerHTML = '<span class="badge bg-danger"><i class="fas fa-times me-1"></i> Erreur de connexion</span>';
                     resetForm();
                 });
             }, 1000); // Poll every 1 second
@@ -591,7 +591,7 @@
         function resetForm() {
             document.getElementById('zipBtn').disabled = false;
             document.getElementById('delegationSelect').disabled = false;
-            document.getElementById('zipBtn').innerHTML = '<i class="fas fa-play me-2"></i> Start Zip';
+            document.getElementById('zipBtn').innerHTML = '<i class="fas fa-play me-2"></i> Démarrer l\'archivage';
         }
 
         function clearOutput() {
@@ -614,7 +614,7 @@
                     <div class="spinner-border text-primary" role="status">
                         <span class="visually-hidden">Loading...</span>
                     </div>
-                    <p class="mt-3">Loading system information...</p>
+                    <p class="mt-3">Chargement des informations système...</p>
                 </div>
             `;
 
@@ -630,7 +630,7 @@
                 if (data.success) {
                     displaySystemInfo(data.system_info);
                 } else {
-                    content.innerHTML = '<div class="alert alert-danger">Failed to load system information</div>';
+                    content.innerHTML = '<div class="alert alert-danger">Échec du chargement des informations système</div>';
                 }
             })
             .catch(error => {
