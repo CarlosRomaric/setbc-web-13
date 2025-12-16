@@ -1034,6 +1034,48 @@ class StatsController extends Controller
         ]);
     }
 
+    /**
+     * Calcule la somme totale des poids des chargements pour la campagne en cours
+     */
+    public function calculateTotalStockLoaded()
+    {
+        // Récupérer la campagne en cours (année avec state = 1)
+        $currentYear = (new GetSelectedYear())->run();
+
+        if (!$currentYear) {
+            return response()->json(['result' => '0.000']);
+        }
+
+        // Récupération de speculation_id de la session
+        $speculation_id = session()->get('speculation_id', 'tout');
+
+        // Construction de la condition pour le filtrage par speculation_id
+        $speculationCondition = '';
+        $params = [];
+
+        if ($speculation_id !== 'tout') {
+            $speculationCondition = 'AND y.speculation_id = ?';
+            $params[] = $speculation_id;
+        }
+
+        // Calculer la somme totale des poids des chargement_items
+        $result = DB::select("
+            SELECT SUM(ci.weight) as TotalWeight
+            FROM chargement_items ci
+            JOIN chargements c ON ci.chargement_id = c.id
+            JOIN years y ON c.year_id = y.id
+            WHERE y.state = 1
+            $speculationCondition
+        ", $params);
+
+        $totalWeight = $result[0]->TotalWeight ?? 0;
+
+        // Convertir en tonnes et arrondir à 3 décimales
+        $totalWeightInTons = round($totalWeight / 1000, 3);
+
+        return response()->json(['result' => $totalWeightInTons]);
+    }
+
     public function calculateTotalPaiementFailedWeight()
     {
 
