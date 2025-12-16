@@ -47,6 +47,16 @@ class Year extends Resource
 
     public static $group = 'Compagne';
 
+    /**
+     * Get the displayable label of the resource.
+     *
+     * @return string
+     */
+    public static function label()
+    {
+        return 'Campagnes';
+    }
+
 
     /**
      * Get the fields displayed by the resource.
@@ -66,11 +76,11 @@ class Year extends Resource
                 ])
                 ->sortable(),
 
-            Text::make('Name')
+            Text::make('Nom', 'name')
                 ->default('Campagne principale 2024 - 2025')
                 ->nullable(),
 
-            Number::make('Price')
+            Number::make('Prix', 'price')
                 ->default(3000)
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
@@ -78,35 +88,35 @@ class Year extends Resource
                 ->sortable()
                 ->step('0.01'),
 
-            Number::make('Tare')
+            Number::make('Tare', 'tare')
                 ->default(1)
                 ->sortable(),
 
-            Number::make('Push Percent')
+            Number::make('Pourcentage de poussée', 'push_percent')
                 ->default(10)
                 ->nullable(),
 
-            Text::make('Year')
+            Text::make('Année', 'year')
                 ->default(2024)
                 ->sortable(),
 
-            Text::make('Month Start At')
+            Text::make('Mois de début', 'month_start_at')
                 ->default(10)
                 ->sortable(),
 
-            Text::make('Year Start At')
+            Text::make('Année de début', 'year_start_at')
                 ->default(2024)
                 ->sortable(),
 
-            Text::make('Month End At')
+            Text::make('Mois de fin', 'month_end_at')
                 ->default(3)
                 ->sortable(),
 
-            Text::make('Year End At')
+            Text::make('Année de fin', 'year_end_at')
                 ->default(2025)
                 ->sortable(),
 
-            Number::make('Yield')
+            Number::make('Rendement', 'yield')
                 ->default(999)
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
@@ -114,7 +124,7 @@ class Year extends Resource
                 ->sortable()
                 ->step('0.01'),
 
-            Number::make('Min Weight')
+            Number::make('Poids min', 'min_weight')
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
                 })
@@ -122,45 +132,45 @@ class Year extends Resource
                 ->sortable()
                 ->step('0.01'),
 
-            Number::make('Max Weight')
+            Number::make('Poids max', 'max_weight')
                 ->default(1000)
                 ->sortable()
                 ->step('0.01'),
 
-            Number::make('State')
+            Number::make('État', 'state')
                 ->default(1)
                 ->sortable(),
 
-            Select::make('Speculation Id')
+            Select::make('Spéculation', 'speculation_id')
                 ->options(Speculation::all()->pluck("speculation_name","id")->toArray())
                 ->sortable(),
 
-            Text::make('Code CCC')->nullable(),
+            Text::make('Code CCC', 'code_ccc')->nullable(),
 
-            Text::make('Created At', 'created_at')
+            Text::make('Créé le', 'created_at')
                 ->sortable()
                 ->displayUsing(function ($createdAt) {
                     return Carbon::parse($createdAt)->format('d/m/Y H:i:s');
             }),
-            
-            Text::make('Updated At')->sortable(),
 
-            Number::make('Tolerance Min Chargement')
+            Text::make('Mis à jour le', 'updated_at')->sortable(),
+
+            Number::make('Tolérance min chargement', 'tolerance_min_chargement')
                 ->default(0)
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
                 })
                 ->sortable(),
 
-            Number::make('Tolerance Max Chargement')
+            Number::make('Tolérance max chargement', 'tolerance_max_chargement')
                 ->default(0)
                 ->displayUsing(function($value){
                     return number_format($value,2,"."," ");
                 })
                 ->sortable(),
 
-            Text::make('CCC Id')->nullable(),
-            HasMany::make("Purchases")
+            Text::make('ID CCC', 'ccc_id')->nullable(),
+            HasMany::make("Achats", 'purchases', Purchase::class)
         ];
     }
 

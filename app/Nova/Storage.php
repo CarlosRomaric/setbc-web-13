@@ -38,6 +38,16 @@ class Storage extends Resource
     ];
 
     /**
+     * Get the displayable label of the resource.
+     *
+     * @return string
+     */
+    public static function label()
+    {
+        return 'Magasins';
+    }
+
+    /**
      * Get the fields displayed by the resource.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -48,12 +58,12 @@ class Storage extends Resource
         return [
             ID::make(__('ID'), 'id')->sortable(),
 
-            BelongsTo::make('Agribusiness', 'agribusiness', \App\Nova\Agribusiness::class)
+            BelongsTo::make('Coopérative', 'agribusiness', \App\Nova\Agribusiness::class)
                 ->sortable()
                 ->nullable()
                 ->rules('nullable'),
 
-            Text::make('Name', 'name')
+            Text::make('Nom', 'name')
                 ->sortable()
                 ->rules('required', 'max:255'),
 
@@ -62,18 +72,18 @@ class Storage extends Resource
                 ->nullable()
                 ->rules('nullable'),
 
-            Text::make('Town', 'town')
+            Text::make('Ville', 'town')
                 ->sortable()
                 ->rules('required', 'max:255'),
 
-            Text::make('Created At', 'created_at')
+            Text::make('Créé le', 'created_at')
                 ->sortable()
                 ->nullable()
                 ->displayUsing(function ($createdAt) {
                     return $createdAt ? \Carbon\Carbon::parse($createdAt)->format('d/m/Y H:i:s') : '';
                 }),
 
-            Text::make('Updated At', 'updated_at')
+            Text::make('Mis à jour le', 'updated_at')
                 ->sortable()
                 ->nullable()
                 ->hideFromIndex()

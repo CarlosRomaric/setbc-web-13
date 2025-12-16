@@ -44,7 +44,7 @@ class CreateStorage extends ModalComponent
             $storage->buyer_id = auth()->user()->buyer_id;
         }
 
-        if (auth()->user()->isAgribusinessAdmin()) {
+        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()) {
             $storage->agribusiness_id = auth()->user()->agribusiness_id;
         }
 

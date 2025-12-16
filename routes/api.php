@@ -34,6 +34,7 @@ use App\Http\Controllers\API\WebhookController;
 use App\Http\Controllers\API\MobileStatisticsController;
 use App\Http\Controllers\API\ReclamationController;
 use App\Http\Controllers\API\SupportTicketController;
+use App\Http\Controllers\API\FarmerSyncController;
 use Illuminate\Http\Request;
 //use Mail;
 
@@ -229,5 +230,14 @@ Route::prefix('v1/')->group(function () {
         Route::delete('/{id}', [SupportTicketController::class, 'destroy']);
         Route::patch('/{id}/status', [SupportTicketController::class, 'updateStatus']);
         Route::delete('/{ticketId}/attachments/{attachmentId}', [SupportTicketController::class, 'deleteAttachment']);
+    });
+
+    // Farmer Sync routes
+    Route::prefix('farmer-sync')->group(function () {
+        Route::post('/upload', [FarmerSyncController::class, 'upload']);
+        Route::get('/status/{id}', [FarmerSyncController::class, 'status']);
+        Route::get('/list', [FarmerSyncController::class, 'list']);
+        Route::post('/cancel/{id}', [FarmerSyncController::class, 'cancel']);
+        Route::delete('/{id}', [FarmerSyncController::class, 'delete']);
     });
 });

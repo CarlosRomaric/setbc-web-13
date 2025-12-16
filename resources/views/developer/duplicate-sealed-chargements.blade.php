@@ -261,16 +261,55 @@
             </div>
         </div>
 
+        <!-- Filters -->
+        <div class="row mb-4">
+            <div class="col-12">
+                <div class="content-card">
+                    <h4 class="mb-3">
+                        <i class="fas fa-filter me-2"></i>
+                        Filters
+                    </h4>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="raceConditionFilter" class="form-label fw-bold">Race Condition:</label>
+                            <select id="raceConditionFilter" class="form-select" onchange="applyFilters()">
+                                <option value="">All Records</option>
+                                <option value="yes">Only Race Conditions (≤5s)</option>
+                                <option value="no">Exclude Race Conditions (>5s)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="chargementStatusFilter" class="form-label fw-bold">Chargement Status:</label>
+                            <select id="chargementStatusFilter" class="form-select" onchange="applyFilters()">
+                                <option value="">All Statuses</option>
+                                <!-- Populated dynamically -->
+                            </select>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <button class="btn btn-secondary w-100" onclick="clearFilters()">
+                                <i class="fas fa-times me-2"></i>
+                                Clear Filters
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- Actions -->
         <div class="row mb-4">
             <div class="col-12">
                 <div class="content-card">
-                    <div class="d-flex justify-content-between align-items-center">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
                         <h4 class="mb-0">
                             <i class="fas fa-tools me-2"></i>
                             Actions
                         </h4>
-                        <div>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <button class="btn btn-danger" onclick="previewDeletion()">
+                                <i class="fas fa-trash-alt me-2"></i>
+                                Delete Duplicates (Keep First)
+                            </button>
                             <button class="btn btn-success" onclick="exportDuplicates()">
                                 <i class="fas fa-download me-2"></i>
                                 Export to CSV
@@ -336,9 +375,12 @@
         let currentPage = 1;
         let perPage = 20;
         let chartInstance = null;
+        let raceConditionFilter = '';
+        let chargementStatusFilter = '';
 
         document.addEventListener('DOMContentLoaded', function() {
             loadStatistics();
+            loadChargementStatuses();
             loadDuplicates();
         });
 
@@ -424,11 +466,58 @@
             });
         }
 
+        function loadChargementStatuses() {
+            fetch('{{ route("developer.sealed-duplicates.statuses") }}', {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const select = document.getElementById('chargementStatusFilter');
+                    data.statuses.forEach(status => {
+                        const option = document.createElement('option');
+                        option.value = status;
+                        option.textContent = status;
+                        select.appendChild(option);
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error loading statuses:', error);
+            });
+        }
+
+        function applyFilters() {
+            raceConditionFilter = document.getElementById('raceConditionFilter').value;
+            chargementStatusFilter = document.getElementById('chargementStatusFilter').value;
+            loadDuplicates(1);
+        }
+
+        function clearFilters() {
+            document.getElementById('raceConditionFilter').value = '';
+            document.getElementById('chargementStatusFilter').value = '';
+            raceConditionFilter = '';
+            chargementStatusFilter = '';
+            loadDuplicates(1);
+        }
+
         function loadDuplicates(page = 1) {
             showLoading();
             currentPage = page;
 
-            fetch(`{{ route("developer.sealed-duplicates.data") }}?page=${page}&perPage=${perPage}`, {
+            // Build query string with filters
+            let queryParams = `page=${page}&perPage=${perPage}`;
+            if (raceConditionFilter) {
+                queryParams += `&race_condition=${raceConditionFilter}`;
+            }
+            if (chargementStatusFilter) {
+                queryParams += `&chargement_status=${encodeURIComponent(chargementStatusFilter)}`;
+            }
+
+            fetch(`{{ route("developer.sealed-duplicates.data") }}?${queryParams}`, {
                 headers: {
                     'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
@@ -655,6 +744,173 @@
             .catch(error => {
                 hideLoading();
                 alert('Error deleting item: ' + error.message);
+            });
+        }
+
+        function previewDeletion() {
+            showLoading();
+
+            // Build query string with filters
+            let queryParams = '';
+            if (raceConditionFilter) {
+                queryParams += `&race_condition=${raceConditionFilter}`;
+            }
+            if (chargementStatusFilter) {
+                queryParams += `&chargement_status=${encodeURIComponent(chargementStatusFilter)}`;
+            }
+
+            fetch(`{{ route("developer.sealed-duplicates.items-to-delete") }}?${queryParams}`, {
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    showDeleteConfirmationModal(data);
+                } else {
+                    alert('Error loading items to delete');
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                alert('Error: ' + error.message);
+            });
+        }
+
+        function showDeleteConfirmationModal(data) {
+            const totalToDelete = data.total_to_delete;
+            const totalSealedIds = data.total_sealed_ids;
+
+            if (totalToDelete === 0) {
+                alert('No duplicate items to delete with current filters.');
+                return;
+            }
+
+            // Create modal HTML
+            let modalHtml = `<div class="modal fade" id="deleteConfirmationModal" tabindex="-1">`;
+            modalHtml += `<div class="modal-dialog modal-xl">`;
+            modalHtml += `<div class="modal-content">`;
+            modalHtml += `<div class="modal-header bg-danger text-white">`;
+            modalHtml += `<h5 class="modal-title"><i class="fas fa-exclamation-triangle me-2"></i>Confirm Bulk Deletion</h5>`;
+            modalHtml += `<button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>`;
+            modalHtml += `</div>`;
+            modalHtml += `<div class="modal-body">`;
+
+            // Summary
+            modalHtml += `<div class="alert alert-warning">`;
+            modalHtml += `<h5><i class="fas fa-info-circle me-2"></i>Deletion Summary</h5>`;
+            modalHtml += `<p class="mb-2"><strong>Total Sealed IDs with duplicates:</strong> ${totalSealedIds}</p>`;
+            modalHtml += `<p class="mb-2"><strong>Total items to DELETE:</strong> <span class="text-danger fs-5 fw-bold">${totalToDelete}</span></p>`;
+            modalHtml += `<p class="mb-0"><strong>Strategy:</strong> Keep the FIRST (oldest) occurrence, delete all subsequent duplicates</p>`;
+            modalHtml += `</div>`;
+
+            // Applied Filters
+            if (raceConditionFilter || chargementStatusFilter) {
+                modalHtml += `<div class="alert alert-info">`;
+                modalHtml += `<h6><i class="fas fa-filter me-2"></i>Active Filters:</h6>`;
+                if (raceConditionFilter) {
+                    const filterText = raceConditionFilter === 'yes' ? 'Only Race Conditions (≤5s)' : 'Exclude Race Conditions (>5s)';
+                    modalHtml += `<p class="mb-1"><strong>Race Condition:</strong> ${filterText}</p>`;
+                }
+                if (chargementStatusFilter) {
+                    modalHtml += `<p class="mb-0"><strong>Chargement Status:</strong> ${chargementStatusFilter}</p>`;
+                }
+                modalHtml += `</div>`;
+            }
+
+            // Show preview of items (first 50)
+            modalHtml += `<h6>Items to be DELETED (showing first 50):</h6>`;
+            modalHtml += `<div style="max-height: 400px; overflow-y: auto;">`;
+            modalHtml += `<table class="table table-sm table-striped table-bordered">`;
+            modalHtml += `<thead class="table-danger sticky-top"><tr>`;
+            modalHtml += `<th>Item ID</th><th>Sealed ID</th><th>Chargement ID</th><th>Weight</th><th>Created At</th>`;
+            modalHtml += `</tr></thead><tbody>`;
+
+            const itemsToShow = data.items_to_delete.slice(0, 50);
+            itemsToShow.forEach(item => {
+                modalHtml += `<tr>`;
+                modalHtml += `<td><small>${item.id}</small></td>`;
+                modalHtml += `<td><small>${item.sealed_id}</small></td>`;
+                modalHtml += `<td><small>${item.chargement_id}</small></td>`;
+                modalHtml += `<td>${parseFloat(item.weight).toFixed(2)} kg</td>`;
+                modalHtml += `<td><small>${item.created_at}</small></td>`;
+                modalHtml += `</tr>`;
+            });
+
+            if (data.items_to_delete.length > 50) {
+                modalHtml += `<tr><td colspan="5" class="text-center text-muted">... and ${data.items_to_delete.length - 50} more items</td></tr>`;
+            }
+
+            modalHtml += `</tbody></table></div>`;
+
+            // Warning
+            modalHtml += `<div class="alert alert-danger mt-3">`;
+            modalHtml += `<h6><i class="fas fa-exclamation-circle me-2"></i>WARNING</h6>`;
+            modalHtml += `<p class="mb-0">This action will <strong>PERMANENTLY DELETE ${totalToDelete} records</strong>. This cannot be undone!</p>`;
+            modalHtml += `</div>`;
+
+            modalHtml += `</div>`;
+            modalHtml += `<div class="modal-footer">`;
+            modalHtml += `<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>`;
+            modalHtml += `<button type="button" class="btn btn-danger" onclick="confirmBulkDelete()">`;
+            modalHtml += `<i class="fas fa-trash-alt me-2"></i>Yes, Delete ${totalToDelete} Items`;
+            modalHtml += `</button>`;
+            modalHtml += `</div>`;
+            modalHtml += `</div></div></div>`;
+
+            // Remove existing modal if any
+            const existingModal = document.getElementById('deleteConfirmationModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+            const modal = new bootstrap.Modal(document.getElementById('deleteConfirmationModal'));
+            modal.show();
+        }
+
+        function confirmBulkDelete() {
+            // Close the modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('deleteConfirmationModal'));
+            if (modal) modal.hide();
+
+            showLoading();
+
+            // Build query string with filters
+            let queryParams = '';
+            if (raceConditionFilter) {
+                queryParams += `&race_condition=${raceConditionFilter}`;
+            }
+            if (chargementStatusFilter) {
+                queryParams += `&chargement_status=${encodeURIComponent(chargementStatusFilter)}`;
+            }
+
+            fetch(`{{ route("developer.sealed-duplicates.bulk-delete") }}?${queryParams}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                hideLoading();
+                if (data.success) {
+                    alert(`✓ Success!\n\n${data.message}`);
+                    // Reload data
+                    loadStatistics();
+                    loadDuplicates(1);
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            })
+            .catch(error => {
+                hideLoading();
+                alert('Error during deletion: ' + error.message);
             });
         }
 
