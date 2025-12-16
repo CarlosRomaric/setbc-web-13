@@ -44,8 +44,8 @@ class CreateSealed extends Command
      */
     public function handle()
     {
-        $dr = 'SOUBRE';
-        $start = "12242500";
+        $dr = 'DUEKOUE';
+        $start = "08242500";
         $startNumber = 300001;
         $endNumber = 400000;
 
