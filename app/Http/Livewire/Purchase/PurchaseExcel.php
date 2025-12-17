@@ -18,6 +18,18 @@ class PurchaseExcel extends ModalComponent
     public $emailError = '';
     public $dateError = '';
 
+    public function updatedStartDate()
+    {
+        if ($this->startDate) {
+            $start = new \DateTime($this->startDate);
+            $end = clone $start;
+            $end->modify('+7 days');
+            $this->endDate = $end->format('Y-m-d');
+        } else {
+            $this->endDate = null;
+        }
+    }
+
     public function exportSelected()
     {
         // Réinitialiser les erreurs
@@ -48,7 +60,7 @@ class PurchaseExcel extends ModalComponent
         PurchaseExportDataJob::dispatch(
             $this->queryPurchase,
             $this->email,
-            'document-historique-des-achats-'.date('d-m-Y-H-i'),
+            'document-historique-des-achats-'.$this->startDate.'-au-'.$this->endDate,
             $this->startDate,
             $this->endDate
         );

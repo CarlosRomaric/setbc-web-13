@@ -22,8 +22,8 @@ class DepotVenteExcel extends ModalComponent
 {
     use LivewireAlert;
     public $email, $queryDepotVente;
-    public $startDate;
-    public $endDate;
+    public $startDate = null;
+    public $endDate = null;
     public $emailError;
     public $dateError;
 
@@ -35,6 +35,18 @@ class DepotVenteExcel extends ModalComponent
         ];
 
         return $rules;
+    }
+
+    public function updatedStartDate()
+    {
+        if ($this->startDate) {
+            $start = new \DateTime($this->startDate);
+            $end = clone $start;
+            $end->modify('+7 days');
+            $this->endDate = $end->format('Y-m-d');
+        } else {
+            $this->endDate = null;
+        }
     }
 
     public function exportSelected()
@@ -68,7 +80,7 @@ class DepotVenteExcel extends ModalComponent
         $this->queryDepotVente['start_date'] = $this->startDate;
         $this->queryDepotVente['end_date'] = $this->endDate;
 
-         DepotVenteDataJob::dispatch($this->queryDepotVente, $this->email, 'document-depot-vente-'.date('d-m-Y-H-m'), $this->startDate, $this->endDate);
+         DepotVenteDataJob::dispatch($this->queryDepotVente, $this->email, 'document-depot-vente-'.$this->startDate.'-au-'.$this->endDate.'.xlsx', $this->startDate, $this->endDate);
          $this->closeModal();
          $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
     }

@@ -15,8 +15,8 @@ class ChargementExcel extends ModalComponent
 
     public $queryChargement;
     public $email;
-    public $startDate;
-    public $endDate;
+    public $startDate = null;
+    public $endDate = null;
     public $emailError;
     public $dateError;
 
@@ -29,6 +29,18 @@ class ChargementExcel extends ModalComponent
         ];
 
         return $rules;
+    }
+
+    public function updatedStartDate()
+    {
+        if ($this->startDate) {
+            $start = new \DateTime($this->startDate);
+            $end = clone $start;
+            $end->modify('+7 days');
+            $this->endDate = $end->format('Y-m-d');
+        } else {
+            $this->endDate = null;
+        }
     }
 
     public function exportSelected()
@@ -62,7 +74,7 @@ class ChargementExcel extends ModalComponent
         $this->queryChargement['start_date'] = $this->startDate;
         $this->queryChargement['end_date'] = $this->endDate;
 
-        ExportChargementDataJob::dispatch($this->queryChargement, $this->email, 'document-liste-des-chargements-'.date('d-m-Y-H-i'), $this->startDate, $this->endDate);
+        ExportChargementDataJob::dispatch($this->queryChargement, $this->email, 'document-liste-des-chargements-'.$this->startDate.'-au-'.$this->endDate, $this->startDate, $this->endDate);
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt');
     }

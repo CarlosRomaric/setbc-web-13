@@ -23,6 +23,23 @@ class PaiementFailedExcel extends ModalComponent
     public $dateError = '';
 
 
+    public function updatedStartDate()
+    {
+        $this->dispatchBrowserEvent('date-loading');
+
+        if ($this->startDate) {
+            $start = new \DateTime($this->startDate);
+            $end = clone $start;
+            $end->modify('+7 days');
+            $this->endDate = $end->format('Y-m-d');
+        } else {
+            $this->endDate = null;
+        }
+
+        $this->dispatchBrowserEvent('date-loaded');
+    }
+
+
 
     public function rules()
     {
@@ -61,7 +78,7 @@ class PaiementFailedExcel extends ModalComponent
         ExportPaiementFailedDataJob::dispatch(
             $this->queryPaiementFailed,
             $this->email,
-            'document-liste-des-paiements-attente-' . date('d-m-Y-H-i'),
+            'document-liste-des-paiements-attente-'.$this->startDate.'-au-'.$this->endDate.'.xlsx',
             $this->startDate,
             $this->endDate
         );
