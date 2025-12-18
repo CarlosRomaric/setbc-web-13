@@ -485,9 +485,10 @@
                         </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
+                        <p class="text-xs text-gray-400 uppercase g-s">Stock Chargé pour campagne en cours </p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s loading-message-offline">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
                         </div>
                     </div>
                 </div>
@@ -513,7 +514,7 @@
 
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g-l">Solde Disponible</p>
+                            <p class="text-xs text-gray-400 uppercase g-l">Solde Compte Coopérative </p>
                             <div class="flex items-center space-x-2">
                                 <h1 class="text-base font-semibold g-title-s">{{ $data['agribusiness_solde'] }} @if ($data['agribusiness_solde'] !== 'Solde Indisponible') <small>FCFA</small> @endif</h1>
                             </div>
@@ -542,7 +543,7 @@
                                 </svg>
                             </div>
                             <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-s">Solde total des délégués</p>
+                                <p class="text-xs text-gray-400 uppercase g-s">Solde Comptes délégués</p>
                                 <div class="flex items-center space-x-2">
                                     <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['solde_delegue']) }} <small class="text-xs">FCFA</small></h1>
                                 </div>
@@ -564,7 +565,7 @@
                                         </svg>
                                     </div>
                                     <div class="space-y-2">
-                                        <p class="text-xs text-gray-400 uppercase g-s">Paiements en attente</p>
+                                        <p class="text-xs text-gray-400 uppercase g-s">Montant à régler</p>
                                         <div class="flex items-center space-x-1">
                                             <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small class="text-xs">FCFA</small></h1> -->
                                             <h1 class="text-base font-semibold g-title-s loading-messages-amount-paiement-failed">Chargement en cours ...</h1>
@@ -678,10 +679,22 @@
 
 
                 @endif
-
             </div>
 
         </div>
+
+        <!-- Bouton pour afficher le graphe d'évolution des achats -->
+        {{-- <div class="py-4">
+            <button id="toggleEvolutionChart" class="btn-primary">
+                Graphe Évolution des Types d'Achats
+            </button>
+
+            <!-- Conteneur pour le graphe d'évolution des types d'achat (caché par défaut) -->
+            <div id="evolutionChartContainer" class="py-6" style="display: none;">
+                @livewire('purchase.purchase-evolution-chart')
+            </div>
+        </div> --}}
+
 
         <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2">
             <div>
@@ -699,6 +712,21 @@
         <p>
                <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
         </p>
+
+
+
+        <script>
+            document.getElementById('toggleEvolutionChart').addEventListener('click', function() {
+                const container = document.getElementById('evolutionChartContainer');
+                if (container.style.display === 'none') {
+                    container.style.display = 'block';
+                    this.textContent = 'Cacher Graphe Évolution des Types d\'Achats';
+                } else {
+                    container.style.display = 'none';
+                    this.textContent = 'Graphe Évolution des Types d\'Achats';
+                }
+            });
+        </script>
 
     @else
     <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2 row">
@@ -798,7 +826,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g-s">Stock Paiements en attente</p>
+                            <p class="text-xs text-gray-400 uppercase g-s">Stock Montant à régler</p>
                             <div class="flex items-center space-x-2">
                                 <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
                                 <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
@@ -893,9 +921,9 @@
                         </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-s">Achats hors ligne</p>
+                        <p class="text-xs text-gray-400 uppercase g-s"> Stock Charger campagne en cours</p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s loading-message-offline">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s">Chargement en cours...</h1>
                         </div>
                     </div>
                 </div>

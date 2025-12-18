@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call(PermissionsTableSeeder::class);
         $this->call(UsersTableSeeder::class);
         $this->call(AssignPermissionsToAdministratorSeeder::class);
+        $this->call(YearsSeeder::class);
     }
 
 }

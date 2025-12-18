@@ -235,6 +235,18 @@ function loadStatsData() {
             }
     });
 
+    // Appel AJAX pour le stock total chargé
+    $('.loading-message-total-loaded-stock').html('Chargement en cours... <small>&nbsp; T</small>');
+    $.ajax({
+            url:'/calculate-total-stock-loaded',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-total-loaded-stock').html(data.result + '<small>&nbsp; T</small>');
+                $('.loading-message-total-loaded-stock').hide();
+            }
+    });
+
 
     $('.loading-messages-impacted-farmers').html('Chargement en Cours ...')
     $.ajax({

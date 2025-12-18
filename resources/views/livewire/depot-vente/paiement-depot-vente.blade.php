@@ -239,7 +239,7 @@
         cashAmount: 0,
 
         maxCardAmount: {{ $maxCardAmount ?? 0 }},
-        minCardAmount: {{ $amountTotal * 0.5 }},
+        minCardAmount: {{ $amountTotal * 0.2 }},
 
         init() {
             this.updateCashAmount();

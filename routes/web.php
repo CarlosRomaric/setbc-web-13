@@ -158,6 +158,7 @@
             Route::get('/calculate-number-bags-purchase-year-old/{yearId}', [StatsController::class, 'calculateTotalnumberBagsYearOld']);
             Route::get('/calculate-total-purchases', [StatsController::class, 'calculateTotalPurchase']);
             Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class, 'calculateTotalPurchaseYearOld']);
+            Route::get('/calculate-total-stock-loaded', [StatsController::class, 'calculateTotalStockLoaded']);
             Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay']);
             Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
             Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
@@ -328,6 +329,10 @@
             Route::prefix('producteurs-importation')->group(function () {
                 Route::get('/', [FarmerImportController::class, 'index'])->name('farmers-import.index');
                 Route::post('/create', [FarmerImportController::class, 'create'])->name('farmers-import.create');
+            });
+
+            Route::prefix('producteurs-anonymes')->group(function () {
+                Route::get('/', [FarmerAnonymousController::class, 'index'])->name('farmers-anonymous.index');
             });
 
             Route::prefix('producteurs')->group(function () {
@@ -506,4 +511,10 @@
         Route::post('/developer/sealed-duplicates/bulk-delete', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'bulkDeleteDuplicates'])->name('developer.sealed-duplicates.bulk-delete');
         Route::post('/developer/sealed-duplicates/delete', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'deleteDuplicate'])->name('developer.sealed-duplicates.delete');
         Route::get('/developer/sealed-duplicates/export', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'exportDuplicates'])->name('developer.sealed-duplicates.export');
+    });
+
+    // Purchase Evolution Chart Routes
+    Route::prefix('purchase-evolution')->name('admin.purchase.evolution.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\PurchaseEvolutionController::class, 'showEvolutionChart'])->name('chart');
+        Route::get('/data', [\App\Http\Controllers\Admin\PurchaseEvolutionController::class, 'getPurchaseEvolution'])->name('data');
     });

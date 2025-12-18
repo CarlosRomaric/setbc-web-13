@@ -25,8 +25,6 @@ class CertificationExcel extends ModalComponent
     {
         $rules = [
             'email' => 'required|email',
-            'startDate' => 'nullable|date',
-            'endDate' => 'nullable|date',
         ];
 
         return $rules;

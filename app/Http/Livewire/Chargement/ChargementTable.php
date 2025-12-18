@@ -175,7 +175,7 @@ class ChargementTable extends DataTableComponent
                     return $t + $item->weight;
                 }, 0);
 
-                 return 'Chargement '.$row->status;
+                 return $row->status;
 
             }),
             Column::make('Date','')
