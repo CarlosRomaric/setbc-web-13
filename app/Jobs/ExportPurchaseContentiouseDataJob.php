@@ -46,8 +46,8 @@ class ExportPurchaseContentiouseDataJob implements ShouldQueue
     {
         $purchaseContentiousIds = collect($this->queryPurchaseContentiouse['ids']);
         
-        $query = PurchaseContentious::with('user')->whereIn('id', $purchaseContentiousIds);
-        
+        $query = PurchaseContentious::with('user')->whereIn('id', $purchaseContentiousIds)->latest('created_at');
+
         if ($this->startDate && $this->endDate) {
             $query = $query->whereBetween('created_at', [$this->startDate, $this->endDate]);
         } elseif ($this->startDate) {

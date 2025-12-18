@@ -86,7 +86,7 @@ class CreateMagasinier extends ModalComponent
         // Récupérer l'agribusiness_id actuel
         $currentAgribusinessId = request()->user()->agribusiness_id;
         $agribusiness = Agribusiness::find($currentAgribusinessId);
-        
+
         if ($agribusiness) {
             // Compter le nombre de magasiniers existants pour la coopérative
             $existingMagasinierCount = User::where('type', 'MAGASINIER')
@@ -123,7 +123,7 @@ class CreateMagasinier extends ModalComponent
 
         // Récupérer l'agribusiness actuel
         $agribusiness = Agribusiness::find($this->user->agribusiness_id);
-        
+
         // Compter le nombre de magasiniers existants pour la coopérative
         $existingMagasinierCount = User::where('type', 'MAGASINIER')
                                        ->where('agribusiness_id', $this->user->agribusiness_id)
@@ -164,7 +164,7 @@ class CreateMagasinier extends ModalComponent
             'text' => '',
             'width' => '300',
         ]);
-        sleep(5);
+
         $this->loading = false;
         $this->emit('refreshList');
     }

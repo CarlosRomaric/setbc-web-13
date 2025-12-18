@@ -287,8 +287,8 @@ class PurchaseExportYearDataJob implements ShouldQueue
         $users = User::where('agribusiness_id', session()->get('agribusiness_id'))->where('type', 'delegue')->pluck('id')->toArray();
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
-            ->whereIn('user_id', $users)
             ->latest('created_at')
+            ->whereIn('user_id', $users)
             ->where('year_id', '=', $year_id);
 
         return $purchases;
@@ -300,8 +300,8 @@ class PurchaseExportYearDataJob implements ShouldQueue
 
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->orderByDesc('created_at')
             ->where('year_id', $this->queryPurchase['year_id'])
-            ->latest('created_at')
             ->WhereIn('user_id', $users);
 
         return $purchases;
@@ -322,15 +322,15 @@ class PurchaseExportYearDataJob implements ShouldQueue
         $user = $this->user;
         if (is_array($year_purchase_id)) {
             $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
+                ->orderByDesc('created_at')
                 ->whereIn('year_id', $year_purchase_id)
-                ->latest('created_at')
                 ->whereHas('user.agribusiness', function ($query) use ($user) {
                     $query->where('agribusiness_id', '=', $user->agribusiness->id);
                 });
         } else {
             $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
+                ->orderByDesc('created_at')
                 ->where('year_id', $year_purchase_id)
-                ->latest('created_at')
                 ->whereHas('user.agribusiness', function ($query) use ($user) {
                     $query->where('agribusiness_id', '=', $user->agribusiness->id);
                 });
@@ -348,8 +348,8 @@ class PurchaseExportYearDataJob implements ShouldQueue
         $user = $this->user;
         $purchases = Purchase::query()
             ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->orderByDesc('created_at')
             ->where('year_id', $this->queryPurchase['year_id'])
-            ->latest('created_at')
             ->whereHas('user', function ($query) use ($user) {
                 $query->whereHas('agribusiness', function ($query) use ($user) {
                     $query->where('agribusiness_id', '=', $user->agribusiness->id);

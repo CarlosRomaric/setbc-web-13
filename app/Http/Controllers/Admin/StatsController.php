@@ -158,9 +158,9 @@ class StatsController extends Controller
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
                 ->distinct()
-                ->get();
+                ->count();
 
-            return response()->json(['result' => $total_bags->count()]);
+            return response()->json(['result' => $total_bags]);
         } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
             $total_bags = Purchase::with('user', 'year')
                 ->whereHas('user', function ($query) {
@@ -175,9 +175,9 @@ class StatsController extends Controller
                 ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->select('purchase_items.code')
                 ->distinct()
-                ->get();
+                ->count();
 
-            return response()->json(['result' => $total_bags->count()]);
+            return response()->json(['result' => $total_bags]);
         } else {
             $speculation_id = session()->get('speculation_id');
             $delegationId = trim(auth()->user()->delegation_id);
@@ -216,14 +216,16 @@ class StatsController extends Controller
                 }
             }
 
-            $total_bags = collect();
+            $total_bags = 0;
             $chunks = array_chunk($purchases, 2000); // Adjust chunk size if needed
 
             foreach ($chunks as $chunk) {
-                $total_bags = $total_bags->merge(PurchaseItem::whereIn('purchase_id', $chunk)->get());
+                if (!empty($chunk)) {
+                    $total_bags += PurchaseItem::whereIn('purchase_id', $chunk)->count();
+                }
             }
 
-            return response()->json(['result' => $total_bags->count()]);
+            return response()->json(['result' => $total_bags]);
         }
     }
 

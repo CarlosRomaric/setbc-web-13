@@ -41,7 +41,7 @@
                     @enderror
                 </div>
                 @endif
-                <div class="w-full px-3 mb-6 md:mb-0"  x-data="{ mask: '0000000000000' }" x-init="IMask($refs.reference, { mask })">
+                <div class="w-full px-3 mb-6 md:mb-0"  x-data="{ mask: '00 00 00 00 00' }" x-init="IMask($refs.reference, { mask })">
                     <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="reference">
                         Matricule
                     </label>
