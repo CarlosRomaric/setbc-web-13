@@ -24,6 +24,18 @@ class PurchaseExcel extends ModalComponent
         $this->farmer = Farmer::find($this->queryPurchase['farmer_id']);
     }
 
+    public function updatedStartDate()
+    {
+        if ($this->startDate) {
+            $start = new \DateTime($this->startDate);
+            $end = clone $start;
+            $end->modify('+7 days');
+            $this->endDate = $end->format('Y-m-d');
+        } else {
+            $this->endDate = null;
+        }
+    }
+
     public function exportSelected()
     {
         // Réinitialiser les erreurs

@@ -13,6 +13,12 @@
     </x-slot>
 
     <x-slot name="content">
+        <div class="w-full px-3 mb-4">
+            <div class="p-3 text-sm text-blue-800 rounded-lg bg-blue-50">
+                <strong>Information :</strong> Veuillez renseigner votre adresse e-mail ainsi que la date de début de l'extraction. Vous recevrez par e-mail les données correspondant à une période d'une semaine à partir de la date sélectionnée.
+            </div>
+        </div>
+
         <div class="w-full px-3 mb-6 md:mb-0">
             <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="email">
                 Email
@@ -49,7 +55,8 @@
                 class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('endDate') ? ' border-red-500' : '' }} rounded
                         py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                 wire:model.lazy="endDate"
-                name="endDate" id="endDate" type="date">
+                name="endDate" id="endDate" type="date"
+                readonly>
             @error('endDate')
                 <p class="text-red-500 text-sm">{{ $message }}</p>
             @enderror

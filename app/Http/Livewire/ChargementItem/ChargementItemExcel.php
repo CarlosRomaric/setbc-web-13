@@ -16,8 +16,8 @@ class ChargementItemExcel extends ModalComponent
     use LivewireAlert;
     public $email, $queryChargementItem;
     public $referenceChargement;
-    public $startDate;
-    public $endDate;
+    public $startDate = null;
+    public $endDate = null;
     public $emailError;
     public $dateError;
 
@@ -32,6 +32,18 @@ class ChargementItemExcel extends ModalComponent
         ];
 
         return $rules;
+    }
+
+    public function updatedStartDate()
+    {
+        if ($this->startDate) {
+            $start = new \DateTime($this->startDate);
+            $end = clone $start;
+            $end->modify('+7 days');
+            $this->endDate = $end->format('Y-m-d');
+        } else {
+            $this->endDate = null;
+        }
     }
 
     public function exportSelected()
@@ -65,7 +77,7 @@ class ChargementItemExcel extends ModalComponent
         $this->queryChargementItem['start_date'] = $this->startDate;
         $this->queryChargementItem['end_date'] = $this->endDate;
 
-        ExportChargementItemDataJob ::dispatch($this->queryChargementItem, $this->email, 'document-liste-des-éléments-du-chargement-'.$this->referenceChargement.date('d-m-Y-H-i'), $this->startDate, $this->endDate);
+        ExportChargementItemDataJob ::dispatch($this->queryChargementItem, $this->email, 'document-liste-des-éléments-du-chargement-'.$this->referenceChargement.'-'.$this->startDate.'-au-'.$this->endDate, $this->startDate, $this->endDate);
         $this->closeModal();
         $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt');
     }

@@ -13,6 +13,12 @@
     </x-slot>
 
     <x-slot name="content">
+        <div class="w-full px-3 mb-4">
+            <div class="bg-blue-50 text-blue-800 p-3 rounded-lg text-sm">
+                <strong>Information :</strong> La période d'extraction est automatiquement limitée à 1 semaine à partir de la date de début sélectionnée. La date de fin est calculée automatiquement et ne peut pas être modifiée.
+            </div>
+        </div>
+
         <div class="w-full px-3 mb-6 md:mb-0">
             <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="email">
                 Email
@@ -51,6 +57,7 @@
                 wire:model.lazy="endDate"
                 type="date"
                 id="endDate"
+                readonly
                 required>
             @if(!empty($dateError))
                 <p class="text-sm text-red-500">{{ $dateError }}</p>

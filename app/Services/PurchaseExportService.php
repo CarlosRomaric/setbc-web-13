@@ -65,7 +65,7 @@ class PurchaseExportService
         }
         
         // Construire la requête de base
-        $purchaseQuery = $this->buildPurchaseQuery($queryPurchase, $startDate, $endDate);
+        $purchaseQuery = $this->buildPurchaseQuery($queryPurchase, $startDate, $endDate)->latest('created_at');
         
         // Traiter les achats par lots
         $currentRow = 2;
