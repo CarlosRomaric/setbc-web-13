@@ -400,24 +400,28 @@ class StatsController extends Controller
             $params[] = $activeYear->speculation_id;
             $params[] = $this->year_id;
         } else {
-            // Get first active year, or fallback to Cacao
-            $activeYear = Year::where('state', 1)->first();
+            // Handle all active years when 'tout' is selected
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
 
-            if (!$activeYear) {
+            if (empty($activeYears)) {
                 // Fallback: Try to get Cacao campaign
                 $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
                 if ($cacaoSpeculation) {
-                    $activeYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
                 }
 
-                if (!$activeYear) {
+                if (empty($activeYears)) {
                     return response()->json(['result' => '0.000']);
                 }
             }
 
-            $this->year = $activeYear->id;
-            $speculationCondition = 'AND year_id = ?';
-            $params[] = $this->year;
+            // Build query to include all active years
+            $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+            $speculationCondition = "AND purchases.year_id IN ($yearPlaceholders)";
+            $params = array_merge($params, $activeYears);
         }
 
 
@@ -701,35 +705,70 @@ class StatsController extends Controller
 
     public function calculateTotalPurchaseWeightDay()
     {
-
-        $this->year = (new GetSelectedYear())->run();
         $total_purchases_weight_day = 0;
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+        $speculation_id = session()->get('speculation_id', 'tout');
 
-            $total_purchases_weight_day = $this->year->purchases()->whereDate('created_at', date('Y-m-d'))->get()->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0));
-            }, 0);
-        } elseif (auth()->user()->type == 'DELEGATION') {
+        // Handle multiple years when 'tout' is selected
+        if ($speculation_id == 'tout') {
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
 
-            $total_purchases_weight_day = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) {
-                    return $total + $users->purchases()->where('year_id', $this->year->id)->whereDate('created_at', date('Y-m-d'))->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-                }, 0);
-            }, 0);
+            if (empty($activeYears)) {
+                // Fallback: Try to get Cacao campaign
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
+                }
+
+                if (empty($activeYears)) {
+                    return response()->json(['result' => 0]);
+                }
+            }
         } else {
+            // Get specific year for the selected speculation
+            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+            if (!$activeYear) {
+                return response()->json(['result' => 0]);
+            }
+            $activeYears = [$activeYear->id];
+        }
 
-            $total_purchases_weight_day = auth()->user()->agribusiness->users->reduce(function ($total, $users) {
-                return $total + $users->purchases()->where('year_id', $this->year->id)->whereDate('created_at', date('Y-m-d'))->get()->reduce(function ($total, $purchase) {
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            $total_purchases_weight_day = Purchase::whereIn('year_id', $activeYears)
+                ->whereDate('created_at', date('Y-m-d'))
+                ->get()
+                ->reduce(function ($total, $purchase) {
                     return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
                         return $t + $item->weight;
                     }, 0));
                 }, 0);
+        } elseif (auth()->user()->type == 'DELEGATION') {
+            $total_purchases_weight_day = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($activeYears) {
+                return $total + $agribusiness->users->reduce(function ($total, $users) use ($activeYears) {
+                    return $total + $users->purchases()
+                        ->whereIn('year_id', $activeYears)
+                        ->whereDate('created_at', date('Y-m-d'))
+                        ->get()
+                        ->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                return $t + $item->weight;
+                            }, 0));
+                        }, 0);
+                }, 0);
+            }, 0);
+        } else {
+            $total_purchases_weight_day = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($activeYears) {
+                return $total + $users->purchases()
+                    ->whereIn('year_id', $activeYears)
+                    ->whereDate('created_at', date('Y-m-d'))
+                    ->get()
+                    ->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                            return $t + $item->weight;
+                        }, 0));
+                    }, 0);
             }, 0);
         }
         //dd($total_purchases_weight_day);
@@ -738,22 +777,51 @@ class StatsController extends Controller
 
     public function calculateTotalPurchaseWeightMonth()
     {
-        $this->year = (new GetSelectedYear())->run();
-
-        $yearId = $this->year->id;
         $currentYear = date('Y');
         $currentMonth = date('m');
         $total_purchases_weight_month = 0; // Initialize as 0
+
+        $speculation_id = session()->get('speculation_id', 'tout');
+
+        // Handle multiple years when 'tout' is selected
+        if ($speculation_id == 'tout') {
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+
+            if (empty($activeYears)) {
+                // Fallback: Try to get Cacao campaign
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
+                }
+
+                if (empty($activeYears)) {
+                    return response()->json(['result' => 0]);
+                }
+            }
+        } else {
+            // Get specific year for the selected speculation
+            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+            if (!$activeYear) {
+                return response()->json(['result' => 0]);
+            }
+            $activeYears = [$activeYear->id];
+        }
+
+        // Build placeholders for IN clause
+        $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
 
         if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             $result = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
                 FROM purchase_items
                 JOIN purchases ON purchase_items.purchase_id = purchases.id
-                WHERE purchases.year_id = ?
+                WHERE purchases.year_id IN ($yearPlaceholders)
                 AND YEAR(purchases.created_at) = ?
                 AND MONTH(purchases.created_at) = ?
-            ", [$yearId, $currentYear, $currentMonth]);
+            ", array_merge($activeYears, [$currentYear, $currentMonth]));
             $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
         } elseif (auth()->user()->type == 'DELEGATION') {
             $result = DB::select("
@@ -764,11 +832,11 @@ class StatsController extends Controller
                 JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
                 JOIN delegations ON agribusinesses.delegation_id = delegations.id
                 WHERE users.type = 'delegue'
-                AND purchases.year_id = ?
+                AND purchases.year_id IN ($yearPlaceholders)
                 AND YEAR(purchases.created_at) = ?
                 AND MONTH(purchases.created_at) = ?
                 AND delegations.id = ?
-            ", [$yearId, $currentYear, $currentMonth, auth()->user()->delegation->id]);
+            ", array_merge($activeYears, [$currentYear, $currentMonth, auth()->user()->delegation->id]));
             $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
         } else {
             $result = DB::select("
@@ -778,11 +846,10 @@ class StatsController extends Controller
                 JOIN users ON purchases.user_id = users.id
                 WHERE users.agribusiness_id = ?
                 AND users.type = 'delegue'
-                AND purchases.year_id = ?
+                AND purchases.year_id IN ($yearPlaceholders)
                 AND YEAR(purchases.created_at) = ?
                 AND MONTH(purchases.created_at) = ?
-            ", [auth()->user()->agribusiness->id, $yearId, $currentYear, $currentMonth]);
-            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
+            ", array_merge([auth()->user()->agribusiness->id], $activeYears, [$currentYear, $currentMonth]));
         }
 
 
@@ -879,15 +946,160 @@ class StatsController extends Controller
         return response()->json(['result' => $achat_attendue]);
     }
 
+    public function calculateAchatAttendue()
+    {
+        $attendue = 0;
+        $achat = 0;
+        $speculation_id = session()->get('speculation_id', 'tout');
+
+        // Handle multiple years when 'tout' is selected
+        if ($speculation_id == 'tout') {
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+
+            if (empty($activeYears)) {
+                // Fallback: Try to get Cacao campaign
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
+                }
+
+                if (empty($activeYears)) {
+                    return response()->json(['result' => 0]);
+                }
+            }
+        } else {
+            // Get specific year for the selected speculation
+            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+            if (!$activeYear) {
+                return response()->json(['result' => 0]);
+            }
+            $activeYears = [$activeYear->id];
+        }
+
+        // Build placeholders for IN clause
+        $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            // Calculate expected quota
+            $quotas = DB::select("
+                SELECT SUM(quota) as TotalQuota
+                FROM quota_farmers
+                WHERE year_id IN ($yearPlaceholders)
+            ", $activeYears);
+
+            $attendue = $quotas[0]->TotalQuota ?? 0;
+
+            // Calculate actual purchases
+            $purchases = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                WHERE purchases.year_id IN ($yearPlaceholders)
+            ", $activeYears);
+
+            $achat = $purchases[0]->TotalWeight ?? 0;
+        } elseif (auth()->user()->type == "DELEGATION") {
+            // Calculate expected quota
+            $quotas = DB::select("
+                SELECT SUM(quota_farmers.quota) as TotalQuota
+                FROM quota_farmers
+                JOIN farmers ON quota_farmers.farmer_id = farmers.id
+                JOIN agribusinesses ON farmers.agribusiness_id = agribusinesses.id
+                WHERE agribusinesses.delegation_id = ?
+                AND quota_farmers.year_id IN ($yearPlaceholders)
+            ", array_merge([auth()->user()->delegation_id], $activeYears));
+
+            $attendue = $quotas[0]->TotalQuota ?? 0;
+
+            // Calculate actual purchases
+            $purchases = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                WHERE agribusinesses.delegation_id = ?
+                AND purchases.year_id IN ($yearPlaceholders)
+            ", array_merge([auth()->user()->delegation_id], $activeYears));
+
+            $achat = $purchases[0]->TotalWeight ?? 0;
+        } else {
+            if (!is_null(auth()->user()->agribusiness)) {
+                // Calculate expected quota
+                $quotas = DB::select("
+                    SELECT SUM(quota_farmers.quota) as TotalQuota
+                    FROM quota_farmers
+                    JOIN farmers ON quota_farmers.farmer_id = farmers.id
+                    WHERE farmers.agribusiness_id = ?
+                    AND quota_farmers.year_id IN ($yearPlaceholders)
+                ", array_merge([auth()->user()->agribusiness->id], $activeYears));
+
+                $attendue = $quotas[0]->TotalQuota ?? 0;
+
+                // Calculate actual purchases
+                $purchases = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    WHERE users.agribusiness_id = ?
+                    AND purchases.year_id IN ($yearPlaceholders)
+                ", array_merge([auth()->user()->agribusiness->id], $activeYears));
+
+                $achat = $purchases[0]->TotalWeight ?? 0;
+            }
+        }
+
+        $achat_attendue = $attendue == 0 ? 0 : ($achat / $attendue) * 100;
+        return response()->json(['result' => $achat_attendue]);
+    }
+
     public function calculateTotalPurchaseWeightAgribusiness($without_year = null)
     {
-        $this->year = (new GetSelectedYear())->run();
-
         $total_purchases_weight = 0;
+        $speculation_id = session()->get('speculation_id', 'tout');
+
+        // Handle multiple years when 'tout' is selected
+        if ($speculation_id == 'tout' && !$without_year) {
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+
+            if (empty($activeYears)) {
+                // Fallback: Try to get Cacao campaign
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
+                }
+
+                if (empty($activeYears)) {
+                    return response()->json(['result' => 0]);
+                }
+            }
+        } else if (!$without_year) {
+            // Get specific year for the selected speculation
+            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+            if (!$activeYear) {
+                return response()->json(['result' => 0]);
+            }
+            $activeYears = [$activeYear->id];
+        } else {
+            $activeYears = []; // Using without_year parameter
+        }
 
         if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            $yearCondition = $without_year ? '' : 'AND purchases.year_id = ?';
-            $params = $without_year ? [] : [$this->year->id];
+            if ($without_year) {
+                $yearCondition = '';
+                $params = [];
+            } else {
+                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+                $yearCondition = "AND purchases.year_id IN ($yearPlaceholders)";
+                $params = $activeYears;
+            }
 
             $result = DB::select("
                 SELECT SUM(purchase_items.weight) as TotalWeight
@@ -899,30 +1111,53 @@ class StatsController extends Controller
 
             $total_purchases_weight = $result[0]->TotalWeight ?? 0;
         } elseif (auth()->user()->type == 'DELEGATION') {
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN users ON purchases.user_id = users.id
-                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
-                WHERE agribusinesses.delegation_id = ?
-                AND users.type = 'delegue'
-                AND purchases.year_id = ?
-            ", [auth()->user()->delegation->id, $this->year->id]);
+            if ($without_year) {
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    WHERE agribusinesses.delegation_id = ?
+                    AND users.type = 'delegue'
+                ", [auth()->user()->delegation->id]);
+            } else {
+                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    WHERE agribusinesses.delegation_id = ?
+                    AND users.type = 'delegue'
+                    AND purchases.year_id IN ($yearPlaceholders)
+                ", array_merge([auth()->user()->delegation->id], $activeYears));
+            }
 
             $total_purchases_weight = $result[0]->TotalWeight ?? 0;
         } else {
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN users ON purchases.user_id = users.id
-                WHERE users.agribusiness_id = ?
-                AND users.type = 'delegue'
-                AND purchases.year_id IN (
-                    SELECT id FROM years WHERE speculation_id = ?
-                )
-            ", [auth()->user()->agribusiness->id, $this->year->speculation->id]);
+            if ($without_year) {
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    WHERE users.agribusiness_id = ?
+                    AND users.type = 'delegue'
+                ", [auth()->user()->agribusiness->id]);
+            } else {
+                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    WHERE users.agribusiness_id = ?
+                    AND users.type = 'delegue'
+                    AND purchases.year_id IN ($yearPlaceholders)
+                ", array_merge([auth()->user()->agribusiness->id], $activeYears));
+            }
 
             $total_purchases_weight = $result[0]->TotalWeight ?? 0;
         }
