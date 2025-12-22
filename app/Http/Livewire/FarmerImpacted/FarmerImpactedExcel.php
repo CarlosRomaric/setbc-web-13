@@ -19,11 +19,17 @@ class FarmerImpactedExcel extends ModalComponent
     public $emailError = '';
     public $dateError = '';
 
-
-
-    public $rules = [
-        'email' => 'required|email',
-    ];
+    public function updatedStartDate()
+    {
+        if ($this->startDate) {
+            $start = new \DateTime($this->startDate);
+            $end = clone $start;
+            $end->modify('+7 days');
+            $this->endDate = $end->format('Y-m-d');
+        } else {
+            $this->endDate = null;
+        }
+    }
 
     public function exportSelected()
     {
@@ -60,7 +66,7 @@ class FarmerImpactedExcel extends ModalComponent
             $this->queryFarmerImpacted,
             $this->email,
             $this->yearId,
-            'document-liste-des-producteurs-impactés-' . date('d-m-Y-H-i'),
+            'document-liste-des-producteurs-impactés-' . $this->startDate . '-au-' . $this->endDate,
             $this->startDate,
             $this->endDate
         );
