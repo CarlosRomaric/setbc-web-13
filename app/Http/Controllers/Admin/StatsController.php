@@ -141,92 +141,62 @@ class StatsController extends Controller
 
     public function calculateTotalnumberBagsYearActive(Request $request)
     {
-        $this->year = (new GetSelectedYear())->run();
-        $this->year_id = $this->year->id;
+        $year = (new GetSelectedYear())->run();
+        $yearId = $year->id;
+        $speculationId = session()->get('speculation_id');
 
-        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
-            $total_bags = Purchase::with('user', 'year')
-                ->whereHas('user', function ($query) {
-                    $query->where('agribusiness_id', auth()->user()->agribusiness->id);
-                })
-                ->whereHas('year', function ($query) {
-                    if (session()->get('speculation_id') != 'tout') {
-                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id : session()->get('speculation_id');
-                        $query->where('speculation_id', $speculationId);
-                    }
-                })
-                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-                ->select('purchase_items.code')
-                ->distinct()
-                ->count();
+        $query = PurchaseItem::query()
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('years', 'purchases.year_id', '=', 'years.id');
 
-            return response()->json(['result' => $total_bags]);
-        } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
-            $total_bags = Purchase::with('user', 'year')
-                ->whereHas('user', function ($query) {
-                    $query->where('agribusiness_id', session()->get('agribusiness_id'));
-                })
-                ->whereHas('year', function ($query) {
-                    if (session()->get('speculation_id') != 'tout') {
-                        $speculationId = (session()->get('speculation_id') === null) ? Speculation::first()->id : session()->get('speculation_id');
-                        $query->where('speculation_id', $speculationId);
-                    }
-                })
-                ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
-                ->select('purchase_items.code')
-                ->distinct()
-                ->count();
+        /**
+         * ADMIN / ADG / SUPERVISEUR
+         */
+        if (
+            auth()->user()->isAgribusinessAdmin() ||
+            auth()->user()->isAgribusinessAdg() ||
+            auth()->user()->isAgribusinessAdminSupervieur()
+        ) {
+            $query->where('users.agribusiness_id', auth()->user()->agribusiness->id);
+        }
 
-            return response()->json(['result' => $total_bags]);
-        } else {
-            $speculation_id = session()->get('speculation_id');
+        /**
+         * CONSEIL
+         */
+        elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type === "CONSEIL") {
+            $query->where('users.agribusiness_id', session()->get('agribusiness_id'));
+        }
+
+        /**
+         * AUTRES PROFILS (delegation)
+         */
+        else {
             $delegationId = trim(auth()->user()->delegation_id);
 
-            if ($delegationId != "") {
-                if ($speculation_id != 'tout') {
-                    $purchases = Purchase::where('year_id', $this->year_id)
-                        ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
-                            $query->where('delegation_id', $delegationId);
-                        })
-                        ->pluck('id')
-                        ->toArray();
-                } else {
-                    // SQL Server-safe: Use whereHas instead of whereIn to avoid 2100 parameter limit
-                    $purchases = Purchase::whereHas('year', function ($query) {
-                            $query->where('state', 1);
-                        })
-                        ->whereHas('user.agribusiness', function ($query) use ($delegationId) {
-                            $query->where('delegation_id', $delegationId);
-                        })
-                        ->pluck('id')
-                        ->toArray();
-                }
-            } else {
-                if ($speculation_id != 'tout') {
-                    $purchases = Purchase::where('year_id', $this->year_id)
-                        ->pluck('id')
-                        ->toArray();
-                } else {
-                    // SQL Server-safe: Use whereHas instead of whereIn to avoid 2100 parameter limit
-                    $purchases = Purchase::whereHas('year', function ($query) {
-                            $query->where('state', 1);
-                        })
-                        ->pluck('id')
-                        ->toArray();
-                }
+            if ($delegationId !== '') {
+                $query->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                      ->where('agribusinesses.delegation_id', $delegationId);
             }
-
-            $total_bags = 0;
-            $chunks = array_chunk($purchases, 2000); // Adjust chunk size if needed
-
-            foreach ($chunks as $chunk) {
-                if (!empty($chunk)) {
-                    $total_bags += PurchaseItem::whereIn('purchase_id', $chunk)->count();
-                }
-            }
-
-            return response()->json(['result' => $total_bags]);
         }
+
+        /**
+         * Filtre année / spéculation
+         */
+        if ($speculationId !== 'tout') {
+            $query->where('purchases.year_id', $yearId);
+        } else {
+            $query->where('years.state', 1);
+        }
+
+        /**
+         * COUNT DISTINCT pour éviter les doublons
+         */
+        $totalBags = $query
+            ->distinct('purchase_items.code')
+            ->count('purchase_items.code');
+
+        return response()->json(['result' => $totalBags]);
     }
 
     public function calculateTotalnumberBagsYearOld(Request $request, $yearId)
