@@ -123,17 +123,22 @@ class DelegueExcelJob implements ShouldQueue
 
         // Utilisation de lazy() pour une meilleure gestion de la mémoire pour de grandes quantités de données
         $query->lazy(500)->each(function ($row) use (&$data) {
+            // Charger les achats avec les items pour éviter les requêtes N+1
+            $purchases = $row->purchases()
+                ->where('year_id', $this->year->id)
+                ->with('purchaseItems:id,purchase_id,weight')
+                ->get();
+
+            $totalWeight = $purchases->sum(function ($purchase) {
+                return $purchase->purchaseItems->sum('weight');
+            });
+
             $data[] = [
                 'Matricule' => $row->reference,
                 'Nom & Prénoms' => $row->lastname . ' ' . $row->firstname,
                 'Contacts' => $row->phone,
                 'Coopérative' => $row->agribusiness->sigle,
-
-                'Qte achetée (Kg)' => $row->purchases()->where('year_id', $this->year->id)->get()->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
-                }, 0),
+                'Qte achetée (Kg)' => $totalWeight,
             ];
         });
 
