@@ -497,32 +497,34 @@ class PurchaseTable extends DataTableComponent
     private function applySearchFilters($query)
     {
         $query->when($this->getFilter('search'), function ($query, $search) {
-            $query->where('reference', 'like', '%' . $search . '%')
-                ->orWhere('type', 'like', '%' . $search . '%')
-                ->orWhere('origin', 'like', '%' . $search . '%')
-                ->orWhere('status', 'like', '%' . $search . '%')
-                ->orWhere('certifications', 'like', '%' . $search . '%')
-                ->orWhereHas('purchaseItems', function ($query) use ($search) {
-                    $query->where('code', 'like', '%' . $search . '%');
-                })
-                ->orWhereHas('farmer', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%' . $search . '%')
-                        ->orWhere('firstname', 'like', '%' . $search . '%')
-                        ->orWhere('phone', 'like', '%' . $search . '%')
-                        ->orWhere('residence', 'like', '%' . $search . '%')
-                        ->orWhere('delegation', 'like', '%' . $search . '%');
-                })
-                ->orWhereHas('user', function ($query) use ($search) {
-                    $query->where('lastname', 'like', '%' . $search . '%')
-                        ->orWhere('firstname', 'like', '%' . $search . '%')
-                        ->orWhere('phone', 'like', '%' . $search . '%')
-                        ->orWhere('email', 'like', '%' . $search . '%')
-                        ->orWhere('username', 'like', '%' . $search . '%');
-                })
-                ->orWhereHas('year', function ($query) use ($search) {
-                    $query->where('name', 'like', '%' . $search . '%')
-                        ->orWhere('price', 'like', '%' . $search . '%');
-                });
+            $query->where(function($query) use ($search) {
+                $query->where('purchases.reference', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.type', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.origin', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.status', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
+                    ->orWhereHas('purchaseItems', function ($query) use ($search) {
+                        $query->where('code', 'like', '%' . $search . '%');
+                    })
+                    ->orWhereHas('farmer', function ($query) use ($search) {
+                        $query->where('lastname', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('phone', 'like', '%' . $search . '%')
+                            ->orWhere('residence', 'like', '%' . $search . '%')
+                            ->orWhere('delegation', 'like', '%' . $search . '%');
+                    })
+                    ->orWhereHas('user', function ($query) use ($search) {
+                        $query->where('lastname', 'like', '%' . $search . '%')
+                            ->orWhere('firstname', 'like', '%' . $search . '%')
+                            ->orWhere('phone', 'like', '%' . $search . '%')
+                            ->orWhere('email', 'like', '%' . $search . '%')
+                            ->orWhere('username', 'like', '%' . $search . '%');
+                    })
+                    ->orWhereHas('year', function ($query) use ($search) {
+                        $query->where('name', 'like', '%' . $search . '%')
+                            ->orWhere('price', 'like', '%' . $search . '%');
+                    });
+            });
         });
     }
 
