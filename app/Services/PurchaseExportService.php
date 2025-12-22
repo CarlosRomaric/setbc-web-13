@@ -39,7 +39,7 @@ class PurchaseExportService
         // Créer une feuille de calcul temporaire
         $spreadsheet = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
         $sheet = $spreadsheet->getActiveSheet();
-        
+
         // Ajouter les en-têtes
         $headers = [
             'Reférence',
@@ -58,82 +58,39 @@ class PurchaseExportService
             'Numéro de Téléphone Délégué',
             'Date d\'echeance'
         ];
-        
+
         // Écrire les en-têtes
         for ($i = 0; $i < count($headers); $i++) {
             $sheet->setCellValueByColumnAndRow($i + 1, 1, $headers[$i]);
         }
-        
-        // Construire la requête de base
-        $purchaseQuery = $this->buildPurchaseQuery($queryPurchase, $startDate, $endDate)->latest('created_at');
-        
+
+        // Construire la requête de base avec les relations nécessaires seulement
+        $purchaseQuery = $this->buildPurchaseQuery($queryPurchase, $startDate, $endDate)
+            ->select('purchases.*')
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'purchaseItems:id,purchase_id,weight,amount',
+                'depotventes:id,purchase_id,due_date,status'
+            ])
+            ->latest('created_at');
+
         // Traiter les achats par lots
         $currentRow = 2;
-        $purchaseQuery->chunk(1000, function ($purchases) use ($sheet, &$currentRow) {
-            // Charger les relations par lots pour optimiser les performances
-            $purchaseIds = $purchases->pluck('id')->toArray();
-
-            // Charger les relations pour tous les achats du chunk à la fois, en respectant la limite de 2100 paramètres
-            $farmerIds = $purchases->pluck('farmer_id')->unique()->toArray();
-            $userIds = $purchases->pluck('user_id')->unique()->toArray();
-
-            $farmers = collect();
-            if (!empty($farmerIds)) {
-                $farmerChunks = array_chunk($farmerIds, 2000);
-                foreach ($farmerChunks as $chunk) {
-                    $farmers = $farmers->merge(\App\Models\Farmer::whereIn('id', $chunk)->get());
-                }
-            }
-            $farmers = $farmers->keyBy('id');
-
-            $users = collect();
-            if (!empty($userIds)) {
-                $userChunks = array_chunk($userIds, 2000);
-                foreach ($userChunks as $chunk) {
-                    $users = $users->merge(\App\Models\User::whereIn('id', $chunk)->get());
-                }
-            }
-            $users = $users->keyBy('id');
-
-            $purchaseItems = collect();
-            if (!empty($purchaseIds)) {
-                $purchaseItemChunks = array_chunk($purchaseIds, 2000);
-                foreach ($purchaseItemChunks as $chunk) {
-                    $purchaseItems = $purchaseItems->merge(\App\Models\PurchaseItem::whereIn('purchase_id', $chunk)->get());
-                }
-            }
-
-            $depotventes = collect();
-            if (!empty($purchaseIds)) {
-                $depotventeChunks = array_chunk($purchaseIds, 2000);
-                foreach ($depotventeChunks as $chunk) {
-                    $depotventes = $depotventes->merge(\App\Models\Depotvente::whereIn('purchase_id', $chunk)->get());
-                }
-            }
-
-            // Grouper les purchaseItems et depotventes par purchase_id
-            $purchaseItemsByPurchase = $purchaseItems->groupBy('purchase_id');
-            $depotventesByPurchase = $depotventes->groupBy('purchase_id');
-
+        $purchaseQuery->chunk(500, function ($purchases) use ($sheet, &$currentRow) { // Réduit la taille du chunk
             foreach ($purchases as $purchase) {
-                // Utiliser les données pré-chargées
-                $farmer = isset($farmers[$purchase->farmer_id]) ? $farmers[$purchase->farmer_id] : null;
-                $user = isset($users[$purchase->user_id]) ? $users[$purchase->user_id] : null;
-                $purchaseItemsForPurchase = $purchaseItemsByPurchase->get($purchase->id, collect());
-                $depotventesForPurchase = $depotventesByPurchase->get($purchase->id, collect());
-
                 // Déterminer le statut et le type d'achat
                 if ($purchase->status == 'PAYE') {
                     $status = 'PAIEMENT EFFECTUÉ';
                 } else {
-                    if ($depotventesForPurchase->count() > 0) {
+                    if ($purchase->depotventes->count() > 0) {
                         $status = 'PAIEMENT NON EFFECTUÉ';
                     } else {
                         $status = 'PAIEMENT EN ATTENTE';
                     }
                 }
 
-                if ($depotventesForPurchase->count() > 0) {
+                if ($purchase->depotventes->count() > 0) {
                     $typeAchat = 'DEPOT VENTE';
                 } else {
                     $typeAchat = 'VENTE DIRECTE';
@@ -145,8 +102,8 @@ class PurchaseExportService
                     $origin = 'HORS LIGNE';
                 }
 
-                if ($depotventesForPurchase->count() > 0) {
-                    $depotvente = $depotventesForPurchase->first();
+                if ($purchase->depotventes->count() > 0) {
+                    $depotvente = $purchase->depotventes->first();
                     $dueDate = $depotvente->due_date;
                 } else {
                     $dueDate = '';
@@ -156,29 +113,23 @@ class PurchaseExportService
                 $sheet->setCellValueByColumnAndRow(1, $currentRow, $purchase->reference);
                 $sheet->setCellValueByColumnAndRow(2, $currentRow, date('d/m/Y', strtotime($purchase->created_at)));
                 $sheet->setCellValueByColumnAndRow(3, $currentRow, date('H:i:s', strtotime($purchase->created_at)));
-                $sheet->setCellValueByColumnAndRow(4, $currentRow, $purchaseItemsForPurchase->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0));
+                $sheet->setCellValueByColumnAndRow(4, $currentRow, $purchase->purchaseItems->sum('weight'));
                 $sheet->setCellValueByColumnAndRow(5, $currentRow, $origin);
                 $sheet->setCellValueByColumnAndRow(6, $currentRow, $typeAchat);
                 $sheet->setCellValueByColumnAndRow(7, $currentRow, $status);
-                $sheet->setCellValueByColumnAndRow(8, $currentRow, $this->format_amount($purchaseItemsForPurchase->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0)));
+                $sheet->setCellValueByColumnAndRow(8, $currentRow, $this->format_amount($purchase->purchaseItems->sum('amount')));
                 $sheet->setCellValueByColumnAndRow(9, $currentRow, $this->format_amount($purchase->amount_push));
-                $sheet->setCellValueByColumnAndRow(10, $currentRow, $depotventesForPurchase->first() && $depotventesForPurchase->first()->status == 0 ? 0 : $this->format_amount($purchaseItemsForPurchase->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0) - $purchase->amount_push));
-                $sheet->setCellValueByColumnAndRow(11, $currentRow, $farmer ? $farmer->lastname . ' ' . $farmer->firstname . ' ' : '');
-                $sheet->setCellValueByColumnAndRow(12, $currentRow, $farmer ? $farmer->phone : '');
-                $sheet->setCellValueByColumnAndRow(13, $currentRow, $user ? "{$user->lastname} {$user->firstname}" : "");
-                $sheet->setCellValueByColumnAndRow(14, $currentRow, $user ? $user->phone : "");
+                $sheet->setCellValueByColumnAndRow(10, $currentRow, $purchase->depotventes->first() && $purchase->depotventes->first()->status == 0 ? 0 : $this->format_amount($purchase->purchaseItems->sum('amount') - $purchase->amount_push));
+                $sheet->setCellValueByColumnAndRow(11, $currentRow, $purchase->farmer ? $purchase->farmer->lastname . ' ' . $purchase->farmer->firstname . ' ' : '');
+                $sheet->setCellValueByColumnAndRow(12, $currentRow, $purchase->farmer ? $purchase->farmer->phone : '');
+                $sheet->setCellValueByColumnAndRow(13, $currentRow, $purchase->user ? "{$purchase->user->lastname} {$purchase->user->firstname}" : "");
+                $sheet->setCellValueByColumnAndRow(14, $currentRow, $purchase->user ? $purchase->user->phone : "");
                 $sheet->setCellValueByColumnAndRow(15, $currentRow, $dueDate);
 
                 $currentRow++;
             }
         });
-        
+
         // Enregistrer le fichier Excel
         $writer = new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($spreadsheet);
         $writer->save($outputPath);
