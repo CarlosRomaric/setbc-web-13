@@ -29,25 +29,28 @@ class DepotventeController extends Controller
 
         $depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)
                         ->where('status','=',0)
-                        ->with('purchase')
+                        ->with(['purchase' => function($query) {
+                            $query->where('year_id', $this->year_id);
+                        }, 'purchase.purchaseItems:id,purchase_id,amount,weight'])
                         ->whereHas('purchase', function($query){
                             $query->where('year_id','=',$this->year_id);
                         })->get();
 
-        //$depotventes = Depotvente::where('agribusiness_id','=',auth()->user()->agribusiness->id)->get();
+        // Calculer les totaux de manière plus efficace
+        $montantTotal = 0;
+        $quantiteTotal = 0;
 
-        $montantTotal = format_amount($depotventes->reduce(function($total, $depotventesItem){
-            return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
-                return $total + $item->amount;
-            }, 0);
-        }, 0)). ' FCFA';
+        foreach ($depotventes as $depotvente) {
+            if ($depotvente->purchase) {
+                foreach ($depotvente->purchase->purchaseItems as $item) {
+                    $montantTotal += $item->amount;
+                    $quantiteTotal += $item->weight;
+                }
+            }
+        }
 
-
-        $quantiteTotal = ($depotventes->reduce(function($total, $depotventesItem){
-            return $total + $depotventesItem->purchase->purchaseItems->reduce(function ($total, $item) {
-                return $total + $item->weight;
-            }, 0);
-        }, 0)/1000). 'T';
+        $montantTotal = format_amount($montantTotal) . ' FCFA';
+        $quantiteTotal = ($quantiteTotal / 1000) . 'T';
 
         $currentUser = Auth::user();
         session()->put('currentUser',$currentUser);

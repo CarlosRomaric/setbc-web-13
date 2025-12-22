@@ -37,19 +37,12 @@ class DepotventeController extends Controller
         $user = auth()->user();
         $agribusiness = $user->agribusiness;
 
-        // Eager load purchase and purchaseItems, filter out null purchases
-        $depotventes = $agribusiness->depotventes()
+        // Calculer directement en base de données sans charger les objets en mémoire
+        $utilise = Depotvente::where('agribusiness_id', $agribusiness->id)
             ->where('status', 0)
-            ->with('purchase.purchaseItems')
-            ->get()
-            ->filter(function ($dp) {
-                return $dp->purchase !== null;
-            })
-            ->map(function ($dp) {
-                return $dp->purchase->purchaseItems->sum('weight');
-            });
-
-        $utilise = array_sum($depotventes->toArray());
+            ->join('purchases', 'depotventes.purchase_id', '=', 'purchases.id')
+            ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->sum('purchase_items.weight');
 
         return response()->json([
             'depotVentesUtilise' => $utilise,
