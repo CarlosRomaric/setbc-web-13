@@ -192,9 +192,44 @@ class StatsController extends Controller
         /**
          * COUNT DISTINCT pour éviter les doublons
          */
-        $totalBags = $query
-            ->distinct('purchase_items.code')
-            ->count('purchase_items.code');
+        $totalBags = DB::table('purchase_items')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('years', 'purchases.year_id', '=', 'years.id')
+            ->when(
+                auth()->user()->isAgribusinessAdmin() ||
+                auth()->user()->isAgribusinessAdg() ||
+                auth()->user()->isAgribusinessAdminSupervieur(),
+                function ($query) {
+                    return $query->where('users.agribusiness_id', auth()->user()->agribusiness->id);
+                }
+            )
+            ->when(
+                !is_null(session()->get('agribusiness_id')) && auth()->user()->type === "CONSEIL",
+                function ($query) {
+                    return $query->where('users.agribusiness_id', session()->get('agribusiness_id'));
+                }
+            )
+            ->when(
+                !(auth()->user()->isAgribusinessAdmin() ||
+                  auth()->user()->isAgribusinessAdg() ||
+                  auth()->user()->isAgribusinessAdminSupervieur() ||
+                  (!is_null(session()->get('agribusiness_id')) && auth()->user()->type === "CONSEIL")),
+                function ($query) {
+                    $delegationId = trim(auth()->user()->delegation_id);
+                    if ($delegationId !== '') {
+                        return $query->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                                     ->where('agribusinesses.delegation_id', $delegationId);
+                    }
+                    return $query;
+                }
+            )
+            ->when($speculationId !== 'tout', function ($query) use ($yearId) {
+                return $query->where('purchases.year_id', $yearId);
+            }, function ($query) {
+                return $query->where('years.state', 1);
+            })
+            ->count(DB::raw('DISTINCT purchase_items.code'));
 
         return response()->json(['result' => $totalBags]);
     }
