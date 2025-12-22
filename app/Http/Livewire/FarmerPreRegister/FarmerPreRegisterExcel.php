@@ -18,13 +18,16 @@ class FarmerPreRegisterExcel extends ModalComponent
     public $emailError = '';
     public $dateError = '';
 
-
-
-    public function rules()
+    public function updatedStartDate()
     {
-        return [
-            'email' => 'required|email',
-        ];
+        if ($this->startDate) {
+            $start = new \DateTime($this->startDate);
+            $end = clone $start;
+            $end->modify('+7 days');
+            $this->endDate = $end->format('Y-m-d');
+        } else {
+            $this->endDate = null;
+        }
     }
 
     public function exportSelected()
@@ -57,7 +60,7 @@ class FarmerPreRegisterExcel extends ModalComponent
         FarmerPreRegisterExcelJob::dispatch(
             $this->queryFarmerPreRegister,
             $this->email,
-            'document-liste-des-producteurs-pré-enregistrés-' . date('d-m-Y-H-i'),
+            'document-liste-des-producteurs-pré-enregistrés-' . $this->startDate . '-au-' . $this->endDate,
             $this->startDate,
             $this->endDate
         );
