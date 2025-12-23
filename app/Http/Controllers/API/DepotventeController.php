@@ -38,8 +38,8 @@ class DepotventeController extends Controller
         $agribusiness = $user->agribusiness;
 
         // Calculer directement en base de données sans charger les objets en mémoire
-        $utilise = Depotvente::where('agribusiness_id', $agribusiness->id)
-            ->where('status', 0)
+        $utilise = Depotvente::where('depotventes.agribusiness_id', $agribusiness->id)
+            ->where('depotventes.status', 0)
             ->join('purchases', 'depotventes.purchase_id', '=', 'purchases.id')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->sum('purchase_items.weight');
