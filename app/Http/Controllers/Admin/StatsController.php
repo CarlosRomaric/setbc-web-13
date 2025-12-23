@@ -1246,22 +1246,37 @@ class StatsController extends Controller
         // Récupération de speculation_id de la session
         $speculation_id = session()->get('speculation_id', 'tout');
 
+        // Déterminer l'agribusiness_id selon le type d'utilisateur
+        $user_type = auth()->user()->type;
+        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+            $agribusiness_id = auth()->user()->agribusiness->id ?? null;
+        } else {
+            $agribusiness_id = session()->get('agribusiness_id');
+        }
+
+        // Si pas d'agribusiness, retourner 0
+        if (!$agribusiness_id) {
+            return response()->json(['result' => '0.000']);
+        }
+
         // Construction de la condition pour le filtrage par speculation_id
         $speculationCondition = '';
-        $params = [];
+        $params = [$agribusiness_id];
 
         if ($speculation_id !== 'tout') {
             $speculationCondition = 'AND y.speculation_id = ?';
             $params[] = $speculation_id;
         }
 
-        // Calculer la somme totale des poids des chargement_items
+        // Calculer la somme totale des poids des chargement_items pour cette coopérative
         $result = DB::select("
             SELECT SUM(ci.weight) as TotalWeight
             FROM chargement_items ci
             JOIN chargements c ON ci.chargement_id = c.id
+            JOIN users u ON c.user_id = u.id
             JOIN years y ON c.year_id = y.id
             WHERE y.state = 1
+            AND u.agribusiness_id = ?
             $speculationCondition
         ", $params);
 
