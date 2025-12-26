@@ -13,14 +13,13 @@ return new class extends Migration
      */
     public function up()
     {
-        // Ajouter des indexes sur la table purchases pour améliorer les performances
+        // Ajouter des index sur la table purchases pour améliorer les performances
         Schema::table('purchases', function (Blueprint $table) {
-            // Index sur les colonnes fréquemment utilisées dans les WHERE
+            // Index sur les colonnes fréquemment utilisées dans les WHERE et les recherches
             $table->index(['year_id'], 'purchases_year_id_index');
             $table->index(['user_id'], 'purchases_user_id_index');
             $table->index(['farmer_id'], 'purchases_farmer_id_index');
             $table->index(['status'], 'purchases_status_index');
-            $table->index(['created_at'], 'purchases_created_at_index');
             $table->index(['reference'], 'purchases_reference_index');
             
             // Index composés pour les requêtes fréquentes
@@ -28,33 +27,29 @@ return new class extends Migration
             $table->index(['year_id', 'created_at'], 'purchases_year_created_at_index');
             $table->index(['user_id', 'created_at'], 'purchases_user_created_at_index');
             $table->index(['status', 'created_at'], 'purchases_status_created_at_index');
+            $table->index(['reference', 'year_id'], 'purchases_reference_year_index');
         });
 
-        // Ajouter des indexes sur la table purchase_items
+        // Ajouter des index sur la table purchase_items
         Schema::table('purchase_items', function (Blueprint $table) {
             $table->index(['purchase_id'], 'purchase_items_purchase_id_index');
             $table->index(['code'], 'purchase_items_code_index');
         });
 
-        // Ajouter des indexes sur la table users
+        // Ajouter des index sur la table users
         Schema::table('users', function (Blueprint $table) {
             $table->index(['agribusiness_id'], 'users_agribusiness_id_index');
             $table->index(['type'], 'users_type_index');
         });
 
-        // Ajouter des indexes sur la table farmers
+        // Ajouter des index sur la table farmers
         Schema::table('farmers', function (Blueprint $table) {
             $table->index(['phone'], 'farmers_phone_index');
         });
 
-        // Ajouter des indexes sur la table years
+        // Ajouter des index sur la table years
         Schema::table('years', function (Blueprint $table) {
             $table->index(['state'], 'years_state_index');
-        });
-
-        // Ajouter des indexes sur la table depotventes
-        Schema::table('depotventes', function (Blueprint $table) {
-            $table->index(['purchase_id'], 'depotventes_purchase_id_index');
         });
     }
 
@@ -71,12 +66,12 @@ return new class extends Migration
             $table->dropIndex(['purchases_user_id_index']);
             $table->dropIndex(['purchases_farmer_id_index']);
             $table->dropIndex(['purchases_status_index']);
-            $table->dropIndex(['purchases_created_at_index']);
             $table->dropIndex(['purchases_reference_index']);
             $table->dropIndex(['purchases_year_user_index']);
             $table->dropIndex(['purchases_year_created_at_index']);
             $table->dropIndex(['purchases_user_created_at_index']);
             $table->dropIndex(['purchases_status_created_at_index']);
+            $table->dropIndex(['purchases_reference_year_index']);
         });
 
         Schema::table('purchase_items', function (Blueprint $table) {
@@ -95,10 +90,6 @@ return new class extends Migration
 
         Schema::table('years', function (Blueprint $table) {
             $table->dropIndex(['years_state_index']);
-        });
-
-        Schema::table('depotventes', function (Blueprint $table) {
-            $table->dropIndex(['depotventes_purchase_id_index']);
         });
     }
 };

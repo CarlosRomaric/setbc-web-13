@@ -210,7 +210,7 @@
                     </div>
             </div>
 
-            {{-- <div class="col-md-4">
+            <div class="col-md-4">
                 @if(auth()->user()->type=='CONSEIL')
                     <h4 class="h4-prime"><b>COOPERATIVE</b></h4>
                     <div class="bg bg-6 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
@@ -265,7 +265,7 @@
                         <img class="fa-icon " src="{{ asset('assets/images/cleaning-staff.png') }}" alt="banner" alt="">
                     </div>
                 @endif
-            </div> --}}
+            </div>
         </div>
 
 
@@ -682,7 +682,7 @@
             </div>
 
         </div>
-  {{--
+
         <!-- Bouton pour afficher le graphe d'évolution des achats -->
          <div class="py-4">
             <button id="toggleEvolutionChart" class="btn-primary">
@@ -694,7 +694,7 @@
                 @livewire('purchase.purchase-evolution-chart')
             </div>
         </div>
---}}
+
 
         <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2">
             <div>
