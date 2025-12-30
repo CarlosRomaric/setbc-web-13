@@ -98,11 +98,17 @@ class DepotVenteCheckerController extends Controller
                 }
             }
 
+            // Parse created_at in case it's a string
+            $purchaseDate = $purchase->created_at;
+            if ($purchaseDate && is_string($purchaseDate)) {
+                $purchaseDate = \Carbon\Carbon::parse($purchaseDate);
+            }
+
             $transactions[] = [
                 'id' => $depotvente->id,
                 'purchase_id' => $purchase->id,
                 'reference' => $purchase->reference,
-                'date' => $purchase->created_at ? $purchase->created_at->format('d/m/Y H:i') : 'N/A',
+                'date' => $purchaseDate ? $purchaseDate->format('d/m/Y H:i') : 'N/A',
                 'farmer' => [
                     'name' => $depotvente->farmer ? ($depotvente->farmer->first_name . ' ' . $depotvente->farmer->last_name) : 'N/A',
                     'identifier' => $depotvente->farmer ? $depotvente->farmer->identifier : 'N/A',
