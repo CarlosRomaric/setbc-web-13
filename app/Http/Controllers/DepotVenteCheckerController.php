@@ -51,7 +51,7 @@ class DepotVenteCheckerController extends Controller
         ])->value('id');
 
         // Get unpaid depot-vente transactions (status = 0 or null means unpaid)
-        $unpaidDepotventes = Depotvente::with(['purchase.items', 'purchase.user', 'farmer'])
+        $unpaidDepotventes = Depotvente::with(['purchase.purchaseItems', 'purchase.user', 'farmer'])
             ->where('agribusiness_id', $agribusiness->id)
             ->where(function ($query) {
                 $query->where('status', 0)
@@ -78,7 +78,7 @@ class DepotVenteCheckerController extends Controller
             $purchaseAmount = 0;
             $purchaseWeight = 0;
 
-            foreach ($purchase->items as $item) {
+            foreach ($purchase->purchaseItems as $item) {
                 $purchaseAmount += $item->amount;
                 $purchaseWeight += $item->weight;
             }
@@ -117,7 +117,7 @@ class DepotVenteCheckerController extends Controller
                 'due_date' => $dueDate ? $dueDate->format('d/m/Y') : 'Non définie',
                 'days_until_expiry' => $daysUntilExpiry,
                 'status' => $this->getExpiryStatus($daysUntilExpiry),
-                'items' => $purchase->items->map(function ($item) {
+                'items' => $purchase->purchaseItems->map(function ($item) {
                     return [
                         'code' => $item->code,
                         'weight' => $item->weight,
