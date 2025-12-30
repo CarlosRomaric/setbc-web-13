@@ -510,6 +510,10 @@
         Route::post('/developer/sealed-duplicates/bulk-delete', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'bulkDeleteDuplicates'])->name('developer.sealed-duplicates.bulk-delete');
         Route::post('/developer/sealed-duplicates/delete', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'deleteDuplicate'])->name('developer.sealed-duplicates.delete');
         Route::get('/developer/sealed-duplicates/export', [\App\Http\Controllers\DuplicateSealedChargementController::class, 'exportDuplicates'])->name('developer.sealed-duplicates.export');
+
+        // Depot-Vente Checker
+        Route::get('/developer/depot-vente-checker', [\App\Http\Controllers\DepotVenteCheckerController::class, 'index'])->name('developer.depot-vente.checker');
+        Route::post('/developer/depot-vente-checker/check', [\App\Http\Controllers\DepotVenteCheckerController::class, 'check'])->name('developer.depot-vente.check');
     });
 
     // Purchase Evolution Chart Routes

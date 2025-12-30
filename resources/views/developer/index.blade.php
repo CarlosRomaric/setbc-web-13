@@ -356,6 +356,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Depot-Vente Checker -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-hand-holding-usd tool-icon"></i>
+                    <h3>Vérificateur Dépôt-Vente</h3>
+                    <p class="text-muted">Consulter les dépôts-ventes impayés d'une coopérative et leurs échéances</p>
+                    <a href="{{ route('developer.depot-vente.checker') }}" class="btn btn-developer">
+                        Vérifier les dépôts-ventes
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
@@ -386,6 +398,9 @@
                     </a>
                     <a href="{{ route('developer.sealed-duplicates') }}" class="quick-link" target="_self">
                         <i class="fas fa-clone"></i> Analyseur de doublons scellés
+                    </a>
+                    <a href="{{ route('developer.depot-vente.checker') }}" class="quick-link" target="_self">
+                        <i class="fas fa-hand-holding-usd"></i> Vérificateur Dépôt-Vente
                     </a>
                 </div>
             </div>
