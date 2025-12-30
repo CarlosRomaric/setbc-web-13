@@ -157,14 +157,19 @@ class DepotVenteCheckerController extends Controller
         $remainingLimit = max(0, $maxLimit - $usedLimit);
         $limitPercentage = min(100, round(($usedLimit / $maxLimit) * 100, 2));
 
+        // Get agribusiness solde (balance)
+        $soldeInfo = $this->getAgribusinessSolde($agribusiness);
+
         return response()->json([
             'success' => true,
             'agribusiness' => [
                 'id' => $agribusiness->id,
                 'name' => $agribusiness->name,
                 'reference' => $agribusiness->reference,
-                'delegation' => $agribusiness->delegation ? $agribusiness->delegation->delegation_name : 'N/A'
+                'delegation' => $agribusiness->delegation ? $agribusiness->delegation->delegation_name : 'N/A',
+                'pos_id' => $agribusiness->pos_id
             ],
+            'solde' => $soldeInfo,
             'statistics' => [
                 'total_transactions' => count($transactions),
                 'total_amount' => $totalAmount,
@@ -202,5 +207,60 @@ class DepotVenteCheckerController extends Controller
             return 'normal';
         }
         return 'safe';
+    }
+
+    private function getAgribusinessSolde($agribusiness)
+    {
+        $result = [
+            'available' => false,
+            'manager_balance' => 0,
+            'manager_balance_formatted' => 'Indisponible',
+            'delegue_balance' => 0,
+            'delegue_balance_formatted' => '0 FCFA',
+            'total_balance' => 0,
+            'total_balance_formatted' => '0 FCFA',
+            'accounts' => []
+        ];
+
+        try {
+            $objectSolde = $agribusiness->getSolde();
+
+            if (!$objectSolde || !isset($objectSolde->object) || !is_array($objectSolde->object)) {
+                return $result;
+            }
+
+            $result['available'] = true;
+            $managerBalance = 0;
+            $delegueBalance = 0;
+
+            foreach ($objectSolde->object as $data) {
+                $account = [
+                    'username' => $data->username ?? 'N/A',
+                    'balance' => $data->balance ?? 0,
+                    'balance_formatted' => number_format($data->balance ?? 0, 0, ',', ' ') . ' FCFA',
+                    'is_manager' => $data->isManager ?? false
+                ];
+
+                $result['accounts'][] = $account;
+
+                if ($data->isManager) {
+                    $managerBalance += $data->balance ?? 0;
+                } else {
+                    $delegueBalance += $data->balance ?? 0;
+                }
+            }
+
+            $result['manager_balance'] = $managerBalance;
+            $result['manager_balance_formatted'] = number_format($managerBalance, 0, ',', ' ') . ' FCFA';
+            $result['delegue_balance'] = $delegueBalance;
+            $result['delegue_balance_formatted'] = number_format($delegueBalance, 0, ',', ' ') . ' FCFA';
+            $result['total_balance'] = $managerBalance + $delegueBalance;
+            $result['total_balance_formatted'] = number_format($managerBalance + $delegueBalance, 0, ',', ' ') . ' FCFA';
+
+        } catch (\Exception $e) {
+            \Log::error('Error fetching agribusiness solde: ' . $e->getMessage());
+        }
+
+        return $result;
     }
 }

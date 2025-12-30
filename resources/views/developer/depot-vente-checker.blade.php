@@ -269,6 +269,15 @@
                 </div>
             </div>
 
+            <!-- Solde Section -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="main-card" id="soldeSection">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+            </div>
+
             <!-- Statistics Cards -->
             <div class="row g-4 mb-4" id="statsCards">
                 <!-- Filled by JS -->
@@ -394,6 +403,93 @@
                     </div>
                 </div>
             `;
+
+            // Solde Section
+            const solde = data.solde;
+            let soldeHtml = `<h5 class="mb-3"><i class="fas fa-wallet me-2"></i>Solde de la coopérative</h5>`;
+
+            if (solde.available) {
+                soldeHtml += `
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <div class="p-3 rounded" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-user-tie fa-2x me-3"></i>
+                                    <div>
+                                        <div class="small opacity-75">Solde Manager</div>
+                                        <div class="h4 mb-0">${solde.manager_balance_formatted}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); color: white;">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-users fa-2x me-3"></i>
+                                    <div>
+                                        <div class="small opacity-75">Solde Délégués</div>
+                                        <div class="h4 mb-0">${solde.delegue_balance_formatted}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-3 rounded" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white;">
+                                <div class="d-flex align-items-center">
+                                    <i class="fas fa-coins fa-2x me-3"></i>
+                                    <div>
+                                        <div class="small opacity-75">Solde Total</div>
+                                        <div class="h4 mb-0">${solde.total_balance_formatted}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Show accounts details if available
+                if (solde.accounts && solde.accounts.length > 0) {
+                    soldeHtml += `
+                        <div class="mt-3">
+                            <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#accountsDetail">
+                                <i class="fas fa-eye me-1"></i> Voir les détails des comptes (${solde.accounts.length})
+                            </button>
+                            <div class="collapse mt-2" id="accountsDetail">
+                                <table class="table table-sm table-striped">
+                                    <thead>
+                                        <tr>
+                                            <th>Utilisateur</th>
+                                            <th>Type</th>
+                                            <th class="text-end">Solde</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                    `;
+                    solde.accounts.forEach(account => {
+                        soldeHtml += `
+                            <tr>
+                                <td>${account.username}</td>
+                                <td><span class="badge ${account.is_manager ? 'bg-primary' : 'bg-secondary'}">${account.is_manager ? 'Manager' : 'Délégué'}</span></td>
+                                <td class="text-end">${account.balance_formatted}</td>
+                            </tr>
+                        `;
+                    });
+                    soldeHtml += `
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                }
+            } else {
+                soldeHtml += `
+                    <div class="alert alert-warning mb-0">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        Solde indisponible - Impossible de récupérer les informations de solde pour cette coopérative.
+                    </div>
+                `;
+            }
+            document.getElementById('soldeSection').innerHTML = soldeHtml;
 
             // Statistics Cards
             const stats = data.statistics;
