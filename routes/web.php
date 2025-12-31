@@ -514,6 +514,12 @@
         // Depot-Vente Checker
         Route::get('/developer/depot-vente-checker', [\App\Http\Controllers\DepotVenteCheckerController::class, 'index'])->name('developer.depot-vente.checker');
         Route::post('/developer/depot-vente-checker/check', [\App\Http\Controllers\DepotVenteCheckerController::class, 'check'])->name('developer.depot-vente.check');
+
+        // Sealed Range Import (Mass Assignment)
+        Route::get('/developer/sealed-range-import', [\App\Http\Controllers\SealedRangeImportController::class, 'index'])->name('developer.sealed-range.import.index');
+        Route::post('/developer/sealed-range-import/process', [\App\Http\Controllers\SealedRangeImportController::class, 'processExcel'])->name('developer.sealed-range.process');
+        Route::post('/developer/sealed-range-import/import', [\App\Http\Controllers\SealedRangeImportController::class, 'importData'])->name('developer.sealed-range.import');
+        Route::post('/developer/sealed-range-import/preview', [\App\Http\Controllers\SealedRangeImportController::class, 'preview'])->name('developer.sealed-range.preview');
     });
 
     // Purchase Evolution Chart Routes

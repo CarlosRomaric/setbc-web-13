@@ -368,6 +368,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Sealed Range Mass Import -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-file-import tool-icon"></i>
+                    <h3>Import massif des scellés</h3>
+                    <p class="text-muted">Importer des plages de scellés en masse à partir de fichiers Excel</p>
+                    <a href="{{ route('developer.sealed-range.import.index') }}" class="btn btn-developer">
+                        Importer les scellés
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
@@ -401,6 +413,9 @@
                     </a>
                     <a href="{{ route('developer.depot-vente.checker') }}" class="quick-link" target="_self">
                         <i class="fas fa-hand-holding-usd"></i> Vérificateur Dépôt-Vente
+                    </a>
+                    <a href="{{ route('developer.sealed-range.import.index') }}" class="quick-link" target="_self">
+                        <i class="fas fa-file-import"></i> Import massif des scellés
                     </a>
                 </div>
             </div>
