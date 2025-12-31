@@ -28,11 +28,15 @@
         </a>
     </div>
 
-    {{-- Add New Sealeds Button --}}
-    <div class="flex justify-start pb-2">
+    {{-- Action Buttons --}}
+    <div class="flex justify-start pb-2 space-x-2">
         <button wire:click="toggleAddForm" class="btn-primary">
             <i class="fas {{ $showAddForm ? 'fa-times' : 'fa-plus' }}"></i>
             {{ $showAddForm ? 'Annuler' : 'Assigner de Nouveaux Scellés' }}
+        </button>
+        <button wire:click="toggleExcelUpload" class="btn btn-success">
+            <i class="fas {{ $showExcelUpload ? 'fa-times' : 'fa-file-excel' }}"></i>
+            {{ $showExcelUpload ? 'Annuler Import Excel' : 'Importer depuis Excel' }}
         </button>
     </div>
 
@@ -92,6 +96,106 @@
                     </button>
                 </div>
             </form>
+        </div>
+    @endif
+
+    {{-- Excel Upload Form --}}
+    @if($showExcelUpload)
+        <div class="bg-white p-4 rounded-lg shadow mb-4">
+            <h5 class="mb-3">
+                <i class="fas fa-file-excel text-success mr-2"></i>
+                Importer des Scellés depuis un fichier Excel
+            </h5>
+            <p class="text-gray-600 text-sm mb-4">
+                Téléchargez un fichier Excel contenant les plages de scellés. Le système extraira automatiquement les données pour la coopérative <strong>{{ $agribusiness->reference }}</strong>.
+            </p>
+
+            {{-- File Upload --}}
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">Fichier Excel (.xlsx, .xls)</label>
+                <div class="flex items-center">
+                    <input type="file"
+                           wire:model="excelFile"
+                           accept=".xlsx,.xls"
+                           class="form-control @error('excelFile') is-invalid @enderror">
+                    @if($isProcessingExcel)
+                        <span class="ml-3 text-blue-600">
+                            <i class="fas fa-spinner fa-spin"></i> Traitement en cours...
+                        </span>
+                    @endif
+                </div>
+                @error('excelFile')
+                    <span class="text-red-500 text-sm">{{ $message }}</span>
+                @enderror
+            </div>
+
+            {{-- Excel Preview --}}
+            @if($showExcelPreview)
+                <div class="border rounded-lg p-4 bg-gray-50">
+                    {{-- Statistics --}}
+                    <div class="grid grid-cols-3 gap-4 mb-4">
+                        <div class="bg-blue-100 p-3 rounded-lg text-center">
+                            <div class="text-2xl font-bold text-blue-700">{{ $excelStats['total_cooperatives_in_file'] ?? 0 }}</div>
+                            <div class="text-sm text-blue-600">Coopératives dans le fichier</div>
+                        </div>
+                        <div class="bg-green-100 p-3 rounded-lg text-center">
+                            <div class="text-2xl font-bold text-green-700">{{ $excelStats['this_cooperative_ranges'] ?? 0 }}</div>
+                            <div class="text-sm text-green-600">Plages pour {{ $agribusiness->reference }}</div>
+                        </div>
+                        <div class="bg-gray-100 p-3 rounded-lg text-center">
+                            <div class="text-2xl font-bold text-gray-700">{{ $excelStats['other_cooperatives'] ?? 0 }}</div>
+                            <div class="text-sm text-gray-600">Autres coopératives (ignorées)</div>
+                        </div>
+                    </div>
+
+                    {{-- Preview Table --}}
+                    @if(count($excelPreviewData) > 0)
+                        <h6 class="font-medium mb-2">Aperçu des plages à importer :</h6>
+                        <div class="max-h-64 overflow-y-auto">
+                            <table class="table table-sm table-striped w-full">
+                                <thead class="bg-gray-200">
+                                    <tr>
+                                        <th class="px-2 py-1">#</th>
+                                        <th class="px-2 py-1">Code de début</th>
+                                        <th class="px-2 py-1">Code de fin</th>
+                                        <th class="px-2 py-1">Délégation</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($excelPreviewData as $index => $range)
+                                        <tr>
+                                            <td class="px-2 py-1">{{ $index + 1 }}</td>
+                                            <td class="px-2 py-1 font-mono text-sm">{{ $range['start_range'] }}</td>
+                                            <td class="px-2 py-1 font-mono text-sm">{{ $range['end_range'] }}</td>
+                                            <td class="px-2 py-1">{{ $range['delegation'] ?? 'N/A' }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {{-- Import Button --}}
+                        <div class="flex space-x-2 mt-4">
+                            <button type="button" wire:click="importExcelData" class="btn btn-success" wire:loading.attr="disabled">
+                                <span wire:loading.remove wire:target="importExcelData">
+                                    <i class="fas fa-database"></i> Importer {{ count($excelPreviewData) }} plage(s)
+                                </span>
+                                <span wire:loading wire:target="importExcelData">
+                                    <i class="fas fa-spinner fa-spin"></i> Importation...
+                                </span>
+                            </button>
+                            <button type="button" wire:click="resetExcelForm" class="btn btn-secondary">
+                                <i class="fas fa-redo"></i> Annuler
+                            </button>
+                        </div>
+                    @else
+                        <div class="text-center py-4 text-gray-500">
+                            <i class="fas fa-info-circle text-2xl mb-2"></i>
+                            <p>Aucune plage de scellés trouvée pour cette coopérative dans le fichier.</p>
+                        </div>
+                    @endif
+                </div>
+            @endif
         </div>
     @endif
 
