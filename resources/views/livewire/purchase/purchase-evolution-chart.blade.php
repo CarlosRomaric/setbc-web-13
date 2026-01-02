@@ -60,7 +60,15 @@
                         },
                         legend: {
                             display: true,
-                            position: 'top'
+                            position: 'top',
+                            labels: {
+                                // Rendre les légendes avec des rectangles pleins
+                                usePointStyle: true,
+                                pointStyle: 'rect',
+                                font: {
+                                    size: 12
+                                }
+                            }
                         }
                     },
                     scales: {
