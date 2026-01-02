@@ -151,29 +151,50 @@ class PurchaseTable extends DataTableComponent
         ];
     }
 
+    public int $perPage = 25;
+    public array $perPageAccepted = [10, 25, 50, 100];
+
+    protected array $computableProperties = ['search'];
+
     public function query(): Builder
     {
-        return Purchase::query()
-            ->orderByDesc('created_at')
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+        $query = Purchase::query()
             ->where('farmer_id', '=', $this->farmer->id)
-            ->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            })
-            ->whereHas('user', function ($query) {
-                //$query->where('agribusiness_id', '=', $this->farmer->agribusiness_id);
-            })
-            ->when($this->getFilter('search'), function ($query, $search) {
-                $query->whereHas('farmer', function ($query) use ($search) {
-                    $query->where('identifier', 'like', '%' . $search . '%');
-                    $query->orWhere('lastname', 'like', '%' . $search . '%');
-                    $query->orWhere('firstname', 'like', '%' . $search . '%');
-                    $query->orWhere('phone', 'like', '%' . $search . '%');
-                    $query->orWhere('residence', 'like', '%' . $search . '%');
-                    $query->orWhere('delegation', 'like', '%' . $search . '%');
-                });
-                $query->orWhere('created_at', 'like', '%' . $search . '%');
-                $query->orWhere('reference', 'like', '%' . $search . '%');
+            ->whereHas('year', function ($q) {
+                $q->where('state', '=', 1);
             });
+
+        // Optimisation : charger uniquement les relations nécessaires pour l'affichage
+        $query->select('purchases.*') // Sélectionner uniquement les colonnes nécessaires
+            ->with([
+                'user:id,firstname,lastname,phone,email,username',
+                'farmer:id,firstname,lastname,phone,identifier,residence,delegation',
+                'year:id,name',
+                'purchaseItems:id,purchase_id,weight,amount,code'
+            ])
+            ->orderByDesc('created_at');
+
+        // Appliquer la recherche seulement si un terme de recherche est fourni
+        if ($this->getFilter('search')) {
+            $search = $this->getFilter('search');
+            $phoneSearch = preg_replace('/[^0-9]/', '', $search); // Extraire uniquement les chiffres pour la recherche de téléphone
+
+            $query->where(function($q) use ($search, $phoneSearch) {
+                $q->where('purchases.reference', 'like', '%' . $search . '%')
+                  ->orWhereDate('purchases.created_at', $search) // Utiliser la date complète de la table principale
+                  ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
+                      $q->where(function($subQ) use ($search, $phoneSearch) {
+                          $subQ->where('farmers.identifier', 'like', '%' . $search . '%')
+                               ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
+                               ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                               ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
+                               ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                               ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
+                      });
+                  });
+            });
+        }
+
+        return $query;
     }
 }

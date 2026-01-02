@@ -24,6 +24,11 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 class PurchaseTable extends DataTableComponent
 {
     use LivewireAlert;
+
+    protected int $defaultPerPage = 25;
+
+    protected array $computableProperties = ['search'];
+
     public $selectedTypePurchase;
     public $agribusiness_id;
     public $year_id;
@@ -707,44 +712,45 @@ class PurchaseTable extends DataTableComponent
 
     private function applySearchFilters($query)
     {
-        $query->when($this->getFilter('search'), function ($query, $search) {
+        $search = $this->getFilter('search');
+        if ($search) {
             // Pour les recherches de numéros de téléphone, on privilégie la recherche par préfixe
             // qui utilise efficacement les index
             $phoneSearch = preg_replace('/[^0-9]/', '', $search); // Ne garder que les chiffres pour la recherche de téléphone
 
-            $query->where(function($query) use ($search, $phoneSearch) {
-                $query->where('purchases.reference', 'like', '%' . $search . '%')
+            $query->where(function($q) use ($search, $phoneSearch) {
+                $q->where('purchases.reference', 'like', '%' . $search . '%')
                     ->orWhere('purchases.type', 'like', '%' . $search . '%')
                     ->orWhere('purchases.origin', 'like', '%' . $search . '%')
                     ->orWhere('purchases.status', 'like', '%' . $search . '%')
                     ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
-                    ->orWhereHas('purchaseItems', function ($query) use ($search) {
-                        $query->where('purchase_items.code', 'like', '%' . $search . '%'); // Spécifier le nom de la table
+                    ->orWhereHas('purchaseItems', function ($q) use ($search) {
+                        $q->where('purchase_items.code', 'like', '%' . $search . '%'); // Spécifier le nom de la table
                     })
-                    ->orWhereHas('farmer', function ($query) use ($search, $phoneSearch) {
-                        $query->where(function($query) use ($search, $phoneSearch) {
-                            $query->where('farmers.lastname', 'like', '%' . $search . '%')
+                    ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
+                        $q->where(function($subQ) use ($search, $phoneSearch) {
+                            $subQ->where('farmers.lastname', 'like', '%' . $search . '%')
                                 ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
                                 ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
                                 ->orWhere('farmers.residence', 'like', '%' . $search . '%')
                                 ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
                         });
                     })
-                    ->orWhereHas('user', function ($query) use ($search, $phoneSearch) {
-                        $query->where(function($query) use ($search, $phoneSearch) {
-                            $query->where('users.lastname', 'like', '%' . $search . '%')
+                    ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
+                        $q->where(function($subQ) use ($search, $phoneSearch) {
+                            $subQ->where('users.lastname', 'like', '%' . $search . '%')
                                 ->orWhere('users.firstname', 'like', '%' . $search . '%')
                                 ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
                                 ->orWhere('users.email', 'like', '%' . $search . '%')
                                 ->orWhere('users.username', 'like', '%' . $search . '%');
                         });
                     })
-                    ->orWhereHas('year', function ($query) use ($search) {
-                        $query->where('years.name', 'like', '%' . $search . '%')
+                    ->orWhereHas('year', function ($q) use ($search) {
+                        $q->where('years.name', 'like', '%' . $search . '%')
                             ->orWhere('years.price', 'like', '%' . $search . '%');
                     });
             });
-        });
+        }
     }
 
     private function applySelectedTypePurchaseFilter($query)
