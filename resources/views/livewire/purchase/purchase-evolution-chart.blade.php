@@ -1,6 +1,6 @@
 <div class="purchase-evolution-chart">
     <div class="bg-white rounded-lg shadow-md p-6">
-        <h2 class="text-xl font-bold mb-4 text-gray-800">Évolution des Types d'Achats</h2>
+        <h2 class="text-2xl font-bold mb-4 text-gray-800">Évolution des Types d'Achats</h2>
         
         <div class="mb-4">
             <div class="bg-blue-50 border-l-4 border-blue-500 p-3 mb-3">
@@ -52,7 +52,11 @@
                     plugins: {
                         title: {
                             display: true,
-                            text: 'Évolution des Types d\'Achats (en tonnes)'
+                            text: 'Évolution des Types d\'Achats (en tonnes)',
+                            font: {
+                                size: 18,  // Augmenter la taille de la police du titre
+                                weight: 'bold'
+                            }
                         },
                         legend: {
                             display: true,
