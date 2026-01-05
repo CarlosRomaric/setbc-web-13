@@ -1,14 +1,14 @@
 <div class="purchase-evolution-chart">
-    <div class="bg-white rounded-lg shadow-md p-6">
-        <h2 class="text-2xl font-bold mb-4 text-gray-800">Évolution des Types d'Achats</h2>
-        
+    <div class="p-6 bg-white rounded-lg shadow-md">
+        <h2 class="mb-4 text-2xl font-bold text-gray-800">Évolution des Types d'Achats</h2>
+
         <div class="mb-4">
-            <div class="bg-blue-50 border-l-4 border-blue-500 p-3 mb-3">
-                <p class="text-blue-700 text-sm"><strong>Campagne:</strong> <span x-ref="campaignInfo"></span></p>
-                <p class="text-blue-700 text-sm"><strong>Période:</strong> <span x-ref="periodInfo"></span></p>
+            <div class="p-3 mb-3 border-l-4 border-blue-500 bg-blue-50">
+                <p class="text-sm text-blue-700"><strong>Campagne:</strong> <span x-ref="campaignInfo"></span></p>
+                <p class="text-sm text-blue-700"><strong>Période:</strong> <span x-ref="periodInfo"></span></p>
             </div>
         </div>
-        
+
         <div class="mb-6">
             <canvas x-ref="chartCanvas" width="400" height="200"></canvas>
         </div>
@@ -20,21 +20,21 @@
         document.addEventListener('livewire:load', function () {
             // Récupérer les données via Livewire
             let data = @json($this->getEvolutionData());
-            
+
             if (data.error) {
                 console.error('Erreur:', data.error);
                 return;
             }
-            
+
             // Mettre à jour les informations de la campagne
             if (document.querySelector('[x-ref="campaignInfo"]')) {
                 document.querySelector('[x-ref="campaignInfo"]').textContent = data.period.campaign_name;
             }
             if (document.querySelector('[x-ref="periodInfo"]')) {
-                document.querySelector('[x-ref="periodInfo"]').textContent = 
+                document.querySelector('[x-ref="periodInfo"]').textContent =
                     data.period.start + ' au ' + data.period.end;
             }
-            
+
             // Créer le graphique
             const ctx = document.querySelector('[x-ref="chartCanvas"]').getContext('2d');
             if(window.purchaseEvolutionChart) {
@@ -62,11 +62,30 @@
                             display: true,
                             position: 'top',
                             labels: {
-                                // Rendre les légendes avec des rectangles pleins
+                                // Utiliser la couleur de fond (backgroundColor) pour les légendes
                                 usePointStyle: true,
                                 pointStyle: 'rect',
                                 font: {
                                     size: 12
+                                },
+                                generateLabels: function(chart) {
+                                    const datasets = chart.data.datasets;
+                                    return datasets.map((dataset, i) => {
+                                        return {
+                                            text: dataset.label,
+                                            fillStyle: dataset.backgroundColor, // Utiliser la couleur de fond
+                                            hidden: !chart.isDatasetVisible(i),
+                                            lineCap: dataset.borderCapStyle,
+                                            lineDash: dataset.borderDash,
+                                            lineDashOffset: dataset.borderDashOffset,
+                                            lineJoin: dataset.borderJoinStyle,
+                                            lineWidth: dataset.borderWidth,
+                                            strokeStyle: dataset.borderColor,
+                                            pointStyle: 'rect',
+                                            rotation: 0,
+                                            datasetIndex: i
+                                        };
+                                    });
                                 }
                             }
                         }
@@ -89,7 +108,7 @@
                 }
             });
         });
-        
+
         // Nettoyer le graphique quand le composant est supprimé
         document.addEventListener('livewire:navigating', () => {
             if(window.purchaseEvolutionChart) {
