@@ -24,6 +24,11 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 class PurchaseTable extends DataTableComponent
 {
     use LivewireAlert;
+
+    protected int $defaultPerPage = 25;
+
+    protected array $computableProperties = ['search'];
+
     public $selectedTypePurchase;
     public $agribusiness_id;
     public $year_id;
@@ -242,9 +247,9 @@ class PurchaseTable extends DataTableComponent
 
         $year_purchase_id = session()->get('year_purchase_id');
         if ($speculation_id !== 'tout') {
-            $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
+            $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->first()->id; // Use first() instead of get()->first()
         } else {
-            $years = Year::where('state', 1)->get()->pluck('id')->toArray();
+            $years = Year::where('state', 1)->pluck('id')->toArray(); // Use pluck instead of get()->pluck()
             $this->year_id = $years;
         }
 
@@ -325,12 +330,27 @@ class PurchaseTable extends DataTableComponent
 
     private function handleDelegationType($year_purchase_id): Builder
     {
-        $purchases = Purchase::select('purchases.*')
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
                 'year:id,name',
-                'purchaseItems:id,purchase_id,weight,amount,code'
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date' // Add depotventes to avoid additional queries
             ])
             ->orderByDesc('created_at');
 
@@ -356,12 +376,27 @@ class PurchaseTable extends DataTableComponent
 
     private function handleConseilType(): Builder
     {
-        $purchases = Purchase::select('purchases.*')
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
                 'year:id,name',
-                'purchaseItems:id,purchase_id,weight,amount,code'
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
             ])
             ->orderByDesc('created_at');
 
@@ -388,9 +423,24 @@ class PurchaseTable extends DataTableComponent
             $year_purchase_id = Year::select('id')->where('state', 1)->pluck('id')->toArray();
         }
 
+        $users = User::select('id')->where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
+
         if (!is_array($year_purchase_id)) {
-            $users = User::select('id')->where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
-            $purchases = Purchase::select('purchases.*')
+            $purchases = Purchase::select([
+                    'purchases.id',
+                    'purchases.reference',
+                    'purchases.type',
+                    'purchases.origin',
+                    'purchases.status',
+                    'purchases.certifications',
+                    'purchases.amount_push',
+                    'purchases.created_at',
+                    'purchases.date_paiement',
+                    'purchases.year_id',
+                    'purchases.user_id',
+                    'purchases.farmer_id',
+                    'purchases.reference_synchro'
+                ])
                 ->whereIn('user_id', $users)
                 ->where('year_id', '=', $year_purchase_id)
                 ->orderByDesc('created_at')
@@ -398,11 +448,25 @@ class PurchaseTable extends DataTableComponent
                     'user:id,firstname,lastname,phone',
                     'farmer:id,firstname,lastname,phone',
                     'year:id,name',
-                    'purchaseItems:id,purchase_id,weight,amount,code'
+                    'purchaseItems:id,purchase_id,weight,amount,code',
+                    'depotventes:id,purchase_id,due_date'
                 ]);
         } else {
-            $users = User::select('id')->where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
-            $purchases = Purchase::select('purchases.*')
+            $purchases = Purchase::select([
+                    'purchases.id',
+                    'purchases.reference',
+                    'purchases.type',
+                    'purchases.origin',
+                    'purchases.status',
+                    'purchases.certifications',
+                    'purchases.amount_push',
+                    'purchases.created_at',
+                    'purchases.date_paiement',
+                    'purchases.year_id',
+                    'purchases.user_id',
+                    'purchases.farmer_id',
+                    'purchases.reference_synchro'
+                ])
                 ->whereIn('user_id', $users)
                 ->whereIn('year_id', $year_purchase_id)
                 ->orderByDesc('created_at')
@@ -410,7 +474,8 @@ class PurchaseTable extends DataTableComponent
                     'user:id,firstname,lastname,phone',
                     'farmer:id,firstname,lastname,phone',
                     'year:id,name',
-                    'purchaseItems:id,purchase_id,weight,amount,code'
+                    'purchaseItems:id,purchase_id,weight,amount,code',
+                    'depotventes:id,purchase_id,due_date'
                 ]);
         }
 
@@ -430,7 +495,21 @@ class PurchaseTable extends DataTableComponent
                      ->pluck('id')
                      ->toArray();
 
-        $purchases = Purchase::select('purchases.*')
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
             ->whereIn('user_id', $users)
             ->where('year_id', '=', $year_id)
             ->orderByDesc('created_at')
@@ -438,7 +517,8 @@ class PurchaseTable extends DataTableComponent
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
                 'year:id,name',
-                'purchaseItems:id,purchase_id,weight,amount,code'
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
             ]);
 
         $this->applySearchFilters($purchases);
@@ -455,7 +535,21 @@ class PurchaseTable extends DataTableComponent
                      ->pluck('id')
                      ->toArray();
 
-        $purchases = Purchase::select('purchases.*')
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
             ->whereIn('user_id', $users)
             ->where('year_id', $this->year_id)
             ->orderByDesc('created_at')
@@ -463,7 +557,8 @@ class PurchaseTable extends DataTableComponent
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
                 'year:id,name',
-                'purchaseItems:id,purchase_id,weight,amount,code'
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
             ]);
 
         $this->applySearchFilters($purchases);
@@ -474,13 +569,28 @@ class PurchaseTable extends DataTableComponent
 
     private function handleAdminDeveloperAgent(): Builder
     {
-        $purchases = Purchase::select('purchases.*')
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
             ->orderByDesc('created_at')
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
                 'year:id,name',
-                'purchaseItems:id,purchase_id,weight,amount,code'
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
             ])
             ->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);
@@ -495,27 +605,57 @@ class PurchaseTable extends DataTableComponent
     private function handleUserWithYearPurchase($year_purchase_id): Builder
     {
         if (is_array($this->year_id)) {
-            $purchases = Purchase::select('purchases.*')
+            $purchases = Purchase::select([
+                    'purchases.id',
+                    'purchases.reference',
+                    'purchases.type',
+                    'purchases.origin',
+                    'purchases.status',
+                    'purchases.certifications',
+                    'purchases.amount_push',
+                    'purchases.created_at',
+                    'purchases.date_paiement',
+                    'purchases.year_id',
+                    'purchases.user_id',
+                    'purchases.farmer_id',
+                    'purchases.reference_synchro'
+                ])
                 ->whereIn('year_id', $this->year_id)
                 ->orderByDesc('created_at')
                 ->with([
                     'user:id,firstname,lastname,phone',
                     'farmer:id,firstname,lastname,phone',
                     'year:id,name',
-                    'purchaseItems:id,purchase_id,weight,amount,code'
+                    'purchaseItems:id,purchase_id,weight,amount,code',
+                    'depotventes:id,purchase_id,due_date'
                 ])
                 ->whereHas('user.agribusiness', function ($query) {
                     $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
                 });
         } else {
-            $purchases = Purchase::select('purchases.*')
+            $purchases = Purchase::select([
+                    'purchases.id',
+                    'purchases.reference',
+                    'purchases.type',
+                    'purchases.origin',
+                    'purchases.status',
+                    'purchases.certifications',
+                    'purchases.amount_push',
+                    'purchases.created_at',
+                    'purchases.date_paiement',
+                    'purchases.year_id',
+                    'purchases.user_id',
+                    'purchases.farmer_id',
+                    'purchases.reference_synchro'
+                ])
                 ->where('year_id', $this->year_id)
                 ->orderByDesc('created_at')
                 ->with([
                     'user:id,firstname,lastname,phone',
                     'farmer:id,firstname,lastname,phone',
                     'year:id,name',
-                    'purchaseItems:id,purchase_id,weight,amount,code'
+                    'purchaseItems:id,purchase_id,weight,amount,code',
+                    'depotventes:id,purchase_id,due_date'
                 ])
                 ->whereHas('user.agribusiness', function ($query) {
                     $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
@@ -532,13 +672,28 @@ class PurchaseTable extends DataTableComponent
 
     private function defaultPurchaseQuery(): Builder
     {
-        $purchases = Purchase::select('purchases.*')
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
             ->orderByDesc('created_at')
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
                 'year:id,name',
-                'purchaseItems:id,purchase_id,weight,amount,code'
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
             ])
             ->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);
@@ -557,40 +712,45 @@ class PurchaseTable extends DataTableComponent
 
     private function applySearchFilters($query)
     {
-        $query->when($this->getFilter('search'), function ($query, $search) {
+        $search = $this->getFilter('search');
+        if ($search) {
             // Pour les recherches de numéros de téléphone, on privilégie la recherche par préfixe
             // qui utilise efficacement les index
             $phoneSearch = preg_replace('/[^0-9]/', '', $search); // Ne garder que les chiffres pour la recherche de téléphone
 
-            $query->where(function($query) use ($search, $phoneSearch) {
-                $query->where('purchases.reference', 'like', '%' . $search . '%')
+            $query->where(function($q) use ($search, $phoneSearch) {
+                $q->where('purchases.reference', 'like', '%' . $search . '%')
                     ->orWhere('purchases.type', 'like', '%' . $search . '%')
                     ->orWhere('purchases.origin', 'like', '%' . $search . '%')
                     ->orWhere('purchases.status', 'like', '%' . $search . '%')
                     ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
-                    ->orWhereHas('purchaseItems', function ($query) use ($search) {
-                        $query->where('code', 'like', '%' . $search . '%');
+                    ->orWhereHas('purchaseItems', function ($q) use ($search) {
+                        $q->where('purchase_items.code', 'like', '%' . $search . '%'); // Spécifier le nom de la table
                     })
-                    ->orWhereHas('farmer', function ($query) use ($search, $phoneSearch) {
-                        $query->where('farmers.lastname', 'like', '%' . $search . '%')
-                            ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                            ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
-                            ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                            ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
+                    ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
+                        $q->where(function($subQ) use ($search, $phoneSearch) {
+                            $subQ->where('farmers.lastname', 'like', '%' . $search . '%')
+                                ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                                ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
+                                ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                                ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
+                        });
                     })
-                    ->orWhereHas('user', function ($query) use ($search, $phoneSearch) {
-                        $query->where('users.lastname', 'like', '%' . $search . '%')
-                            ->orWhere('users.firstname', 'like', '%' . $search . '%')
-                            ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
-                            ->orWhere('users.email', 'like', '%' . $search . '%')
-                            ->orWhere('users.username', 'like', '%' . $search . '%');
+                    ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
+                        $q->where(function($subQ) use ($search, $phoneSearch) {
+                            $subQ->where('users.lastname', 'like', '%' . $search . '%')
+                                ->orWhere('users.firstname', 'like', '%' . $search . '%')
+                                ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
+                                ->orWhere('users.email', 'like', '%' . $search . '%')
+                                ->orWhere('users.username', 'like', '%' . $search . '%');
+                        });
                     })
-                    ->orWhereHas('year', function ($query) use ($search) {
-                        $query->where('years.name', 'like', '%' . $search . '%')
+                    ->orWhereHas('year', function ($q) use ($search) {
+                        $q->where('years.name', 'like', '%' . $search . '%')
                             ->orWhere('years.price', 'like', '%' . $search . '%');
                     });
             });
-        });
+        }
     }
 
     private function applySelectedTypePurchaseFilter($query)

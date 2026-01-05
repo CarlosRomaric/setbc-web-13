@@ -210,62 +210,7 @@
                     </div>
             </div>
 
-            {{-- <div class="col-md-4">
-                @if(auth()->user()->type=='CONSEIL')
-                    <h4 class="h4-prime"><b>COOPERATIVE</b></h4>
-                    <div class="bg bg-6 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
-                        <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase">Nombre total cooperative</p>
-                            <div class="flex items-center space-x-2">
-                                <h1 class="text-xl font-semibold">{{ $data['agribusiness'] }}</h1>
-                            </div>
-                        </div>
-                        <img class="fa-icon " src="{{ asset('assets/images/cooperation.png') }}" alt="banner" alt="">
-                    </div>
-                @endif
-                <h4 class="h4-prime"><b>PRODUCTEUR</b></h4>
-                <div class="bg bg-11 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
-                    <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase">Nombre total de producteurs</p>
-                        <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold">{{ $data['farmers'] }}</h1>
-                        </div>
-                    </div>
-                    <img class="fa-icon " src="{{ asset('assets/images/famer.png') }}" alt="banner" alt="">
-                </div>
-                <h4 class="h4"><b>DELEGUE</b></h4>
-                <div class="bg bg-1 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
-                    <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase">Nombre total de délégué</p>
-                        <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold">{{ $data['total_delegue'] }}</h1>
-                        </div>
-                    </div>
-                    <img class="fa-icon " src="{{ asset('assets/images/administrator.png') }}" alt="banner" alt="">
-                </div>
-                <h4 class="h4"><b>MAGASIN</b></h4>
-                <div class="bg bg-7 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
-                    <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase">Nombre total de magasin</p>
-                        <div class="flex items-center space-x-2">
-                            <h1 class="text-xl font-semibold">{{ $data['total_storage'] }}</h1>
-                        </div>
-                    </div>
-                    <img class="fa-icon " src="{{ asset('assets/images/store.png') }}" alt="banner" alt="">
-                </div>
-                @if(auth()->user()->type!='CONSEIL')
-                    <h4 class="h4"><b>MAGASINIER</b></h4>
-                    <div class="bg bg-6 shadow rounded-sm flex justify-between items-center py-3.5 px-3.5">
-                        <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase">Nombre total magasinier</p>
-                            <div class="flex items-center space-x-2">
-                                <h1 class="text-xl font-semibold">{{ $data['total_magasinier'] }}</h1>
-                            </div>
-                        </div>
-                        <img class="fa-icon " src="{{ asset('assets/images/cleaning-staff.png') }}" alt="banner" alt="">
-                    </div>
-                @endif
-            </div> --}}
+
         </div>
 
 
@@ -682,7 +627,7 @@
             </div>
 
         </div>
-  {{--
+
         <!-- Bouton pour afficher le graphe d'évolution des achats -->
          <div class="py-4">
             <button id="toggleEvolutionChart" class="btn-primary">
@@ -694,7 +639,7 @@
                 @livewire('purchase.purchase-evolution-chart')
             </div>
         </div>
---}}
+
 
         <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2">
             <div>

@@ -1,0 +1,786 @@
+<?php
+
+namespace App\Http\Livewire\Purchase;
+
+use Redis;
+use Swift;
+use App\Models\User;
+use App\Models\Year;
+use App\Models\Purchase;
+use App\Models\Depotvente;
+use App\Models\Speculation;
+use App\Models\Agribusiness;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
+use Maatwebsite\Excel\Facades\Excel;
+use Illuminate\Database\Eloquent\Builder;
+use Jantinnerezo\LivewireAlert\LivewireAlert;
+use App\Http\Livewire\ExportExcel\ExportExcel;
+use Rappasoft\LaravelLivewireTables\Views\Column;
+use Rappasoft\LaravelLivewireTables\Views\Filter;
+use Rappasoft\LaravelLivewireTables\DataTableComponent;
+
+class PurchaseTable extends DataTableComponent
+{
+    use LivewireAlert;
+    public $selectedTypePurchase;
+    public $agribusiness_id;
+    public $year_id;
+    public $year;
+
+    protected $listeners = [
+        'refreshList' => 'query',
+        'getTypePurchase',
+    ];
+
+    public array $sortNames = [
+        'created_at' => 'Crée le',
+    ];
+
+    public array $bulkActions = [
+        'exportSelected' => 'Exporter en EXCEL',
+        //'destroySelected' => 'Suppression',
+    ];
+
+    protected string $tableName = 'purchases';
+
+    public function __construct()
+    {
+        parent::__construct();
+        $this->selectedTypePurchase = 'TOUT';
+    }
+
+    public function getTypePurchase($value)
+    {
+        $this->selectedTypePurchase = $value;
+        //dd($this->selectedTypePurchase);
+    }
+
+    public function exportSelected()
+    {
+        $queryPurchase = [
+            'userId' => auth()->user()->id,
+            'year_id' => $this->year_id,
+            'purchase_type' => $this->selectedTypePurchase,
+            'user_id' => auth()->user()->id,
+        ];
+
+
+        if (!is_null(session()->get('agribusiness_id'))) {
+            $queryPurchase['agribusiness_id'] = session()->get('agribusiness_id');
+        }
+
+        $this->emit('openModal', 'purchase.purchase-excel', ['queryPurchase' => $queryPurchase]);
+    }
+
+    public function getDataForExcel()
+    {
+        $data = [];
+        foreach ($this->query()->get() as $row) {
+            if ($row->status == 'PAYE') {
+
+                $status = 'PAIEMENT EFFECTUÉ';
+            } elseif (!empty($row->depotventes->toArray())) {
+
+                $status = 'DEPOT VENTE';
+            } else {
+
+                $status = 'PAIEMENT EN ATTENTE';
+            }
+
+            $data[] = [
+                'Ref/Date' => $row->reference . ' / ' . date_format_fr($row->created_at),
+                'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->weight;
+                }, 0),
+                'Type d\'achat/statut' => $row->origin . ' - ' . $status,
+                'Coût (FCFA)' => format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0)),
+                'Montant réglé : carte / espèce (FCFA)' => format_amount($row->amount_push) . ' / ' . format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                    return $total + $item->amount;
+                }, 0) - $row->amount_push),
+                'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
+                'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
+            ];
+        }
+        return $data;
+    }
+
+    public function destroySelected()
+    {
+        if ($this->selectedKeys() < 1) {
+            $this->alert('success', 'Sélectionnez les lignes à supprimer.', [
+                'position' => 'top-end',
+                'timer' => 3000,
+                'toast' => true,
+                'text' => '',
+                'width' => '300',
+            ]);
+        } else {
+            DB::table($this->tableName)
+                ->whereIn('id', $this->selectedKeys())
+                ->delete();
+        }
+
+        $this->resetAll();
+    }
+
+    public function columns(): array
+    {
+        return [
+            Column::make('Reférence', 'reference')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.purchase.reference', compact('row'));
+                }),
+            Column::make('Date de paiement', 'created_at')
+                ->format(function ($value, $column, $row) {
+                    return (!empty($row->date_paiement)) ? date('d-m-Y', strtotime($row->created_at)) : 'N/A';
+                }),
+            Column::make('Quantité achetée (Kg)', 'id')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.purchase.quantity', compact('row'));
+                })->addClass('text-center'),
+
+            Column::make("Type d'achat/statut", 'origin')
+                ->format(function ($value, $column, $row) {
+
+                    return view('backend.purchase.origin', compact('row'));
+                }),
+
+            Column::make('Montant (FCFA)', 'id')
+                ->format(function ($value, $column, $row) {
+                    if ($row->purchaseItems->isEmpty()) {
+                        // Get the Redis instance
+                        $redis = app('redis');
+
+                        // Check if the Redis key exists
+                        $redisKey = $row->reference . ':amount';
+                        if ($redis->exists($redisKey)) {
+                            return format_amount($redis->get($redisKey));
+                        } else {
+                            return format_amount(0);
+                        }
+                    } else {
+                        return format_amount($row->purchaseItems->reduce(function ($total, $item) {
+                            return $total + $item->amount;
+                        }, 0));
+                    }
+                }),
+
+            Column::make('Montant réglé : carte / espèce (FCFA)', 'amount_push')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.purchase.amount', compact('row'));
+                }),
+            Column::make('Producteur', 'id')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.purchase.fullname', compact('row'));
+                })
+                ->asHtml(),
+            Column::make('Délégué', 'id')
+                ->format(function ($value, $column, $row) {
+                    //return $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "";
+                    return view('backend.purchase.fullnameDelegue', compact('row'));
+                }),
+            Column::make('Date d\'échéance', 'id')
+                ->format(function ($value, $column, $row) {
+                    if (!empty($row->depotventes->toArray())) {
+                        $depotvente = Depotvente::where('purchase_id', $row->id)->first();
+                        return date('d-m-Y', strtotime($depotvente->due_date));
+                    } else {
+                        return "";
+                    }
+                }),
+            Column::make('Actions', 'id')
+                ->format(function ($value, $column, $row) {
+                    $nameOne = "";
+                    $linkOne = "";
+                    $nameTwo = "";
+                    $linkTwo = "";
+                    $nameThree = "";
+                    $linkThree = "";
+                    if (Gate::check('ACHAT DETAIL')) {
+
+                        $nameTwo = "Consulter";
+                        $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
+                        $nameSix = "Reclamation";
+                        $linkSix = "Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '" . $row->id . "' })";
+                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row', 'nameSix', 'linkSix'));
+                    }
+                    return null;
+                })
+        ];
+    }
+
+
+
+    public function filters(): array
+    {
+        return [
+            'start_date' => Filter::make('Date de début')
+                ->date([]),
+            'end_date' => Filter::make('Date de fin')
+                ->date([])
+        ];
+    }
+
+
+    public function query(): Builder
+    {
+        $user_type = auth()->user()->type;
+        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+            $agribusiness_id = auth()->user()->agribusiness->id;
+        } else {
+            $agribusiness_id = session()->get('agribusiness_id');
+        }
+
+        $speculation_id = session()->get('speculation_id');
+        if (is_null($speculation_id)) {
+            $speculation_id = Speculation::first()->id;
+        }
+
+        $year_purchase_id = session()->get('year_purchase_id');
+        if ($speculation_id !== 'tout') {
+            $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->first()->id; // Use first() instead of get()->first()
+        } else {
+            $years = Year::where('state', 1)->pluck('id')->toArray(); // Use pluck instead of get()->pluck()
+            $this->year_id = $years;
+        }
+
+
+        $year_id = $this->year_id;
+        if (auth()->user()->type == "DELEGATION") {
+            return $this->handleDelegationType($year_purchase_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        if (auth()->user()->type == "CONSEIL") {
+            return $this->handleConseilType()->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
+            return $this->handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
+            return $this->handleAdminWithYear($year_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        if (isset($agribusiness_id) && !is_null($agribusiness_id)) {
+            //access cooperative
+            return $this->handleAgribusiness($agribusiness_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            return $this->handleAdminDeveloperAgent()->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
+
+            return $this->handleUserWithYearPurchase($year_purchase_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
+                $query->whereDate('created_at', '>=', $startDate);
+            })
+                ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                    $query->whereDate('created_at', '<=', $endDate);
+                });
+        }
+
+        return $this->defaultPurchaseQuery()->when($this->getFilter('start_date'), function ($query, $startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        })
+            ->when($this->getFilter('end_date'), function ($query, $endDate) {
+                $query->whereDate('created_at', '<=', $endDate);
+            });
+    }
+
+    private function handleDelegationType($year_purchase_id): Builder
+    {
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'year:id,name',
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date' // Add depotventes to avoid additional queries
+            ])
+            ->orderByDesc('created_at');
+
+        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
+            $purchases->where('year_id', $year_purchase_id);
+        } else {
+            $purchases->whereHas('year', function ($query) {
+                $query->where('state', '=', 1);
+            });
+        }
+
+        $purchases->whereHas('user', function ($query) {
+            $query->whereHas('agribusiness', function ($query) {
+                $query->where('delegation_id', '=', auth()->user()->delegation_id);
+            });
+        });
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }
+
+    private function handleConseilType(): Builder
+    {
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'year:id,name',
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
+            ])
+            ->orderByDesc('created_at');
+
+        if (!is_null(session()->get('agribusiness_id'))) {
+            $purchases->whereHas('user', function ($q) {
+                $q->where('agribusiness_id', session()->get('agribusiness_id'));
+            });
+        }
+
+        if (is_array($this->year_id)) {
+            $purchases->whereIn('year_id', $this->year_id);
+        } else {
+            $purchases->where('year_id', $this->year_id);
+        }
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }
+    private function handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id): Builder
+    {
+        if ($year_purchase_id == 0) {
+            $year_purchase_id = Year::select('id')->where('state', 1)->pluck('id')->toArray();
+        }
+
+        $users = User::select('id')->where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
+
+        if (!is_array($year_purchase_id)) {
+            $purchases = Purchase::select([
+                    'purchases.id',
+                    'purchases.reference',
+                    'purchases.type',
+                    'purchases.origin',
+                    'purchases.status',
+                    'purchases.certifications',
+                    'purchases.amount_push',
+                    'purchases.created_at',
+                    'purchases.date_paiement',
+                    'purchases.year_id',
+                    'purchases.user_id',
+                    'purchases.farmer_id',
+                    'purchases.reference_synchro'
+                ])
+                ->whereIn('user_id', $users)
+                ->where('year_id', '=', $year_purchase_id)
+                ->orderByDesc('created_at')
+                ->with([
+                    'user:id,firstname,lastname,phone',
+                    'farmer:id,firstname,lastname,phone',
+                    'year:id,name',
+                    'purchaseItems:id,purchase_id,weight,amount,code',
+                    'depotventes:id,purchase_id,due_date'
+                ]);
+        } else {
+            $purchases = Purchase::select([
+                    'purchases.id',
+                    'purchases.reference',
+                    'purchases.type',
+                    'purchases.origin',
+                    'purchases.status',
+                    'purchases.certifications',
+                    'purchases.amount_push',
+                    'purchases.created_at',
+                    'purchases.date_paiement',
+                    'purchases.year_id',
+                    'purchases.user_id',
+                    'purchases.farmer_id',
+                    'purchases.reference_synchro'
+                ])
+                ->whereIn('user_id', $users)
+                ->whereIn('year_id', $year_purchase_id)
+                ->orderByDesc('created_at')
+                ->with([
+                    'user:id,firstname,lastname,phone',
+                    'farmer:id,firstname,lastname,phone',
+                    'year:id,name',
+                    'purchaseItems:id,purchase_id,weight,amount,code',
+                    'depotventes:id,purchase_id,due_date'
+                ]);
+        }
+
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }
+
+
+    private function handleAdminWithYear($year_id): Builder
+    {
+        $users = User::select('id')
+                     ->where('agribusiness_id', session()->get('agribusiness_id'))
+                     ->where('type', 'delegue')
+                     ->pluck('id')
+                     ->toArray();
+
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
+            ->whereIn('user_id', $users)
+            ->where('year_id', '=', $year_id)
+            ->orderByDesc('created_at')
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'year:id,name',
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
+            ]);
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }
+
+    private function handleAgribusiness($agribusiness_id): Builder
+    {
+        $users = User::select('id')
+                     ->where('agribusiness_id', $agribusiness_id)
+                     ->where('type', 'delegue')
+                     ->pluck('id')
+                     ->toArray();
+
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
+            ->whereIn('user_id', $users)
+            ->where('year_id', $this->year_id)
+            ->orderByDesc('created_at')
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'year:id,name',
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
+            ]);
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }
+
+    private function handleAdminDeveloperAgent(): Builder
+    {
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
+            ->orderByDesc('created_at')
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'year:id,name',
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
+            ])
+            ->whereHas('year', function ($query) {
+                $query->where('state', '=', 1);
+            });
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }
+
+    private function handleUserWithYearPurchase($year_purchase_id): Builder
+    {
+        if (is_array($this->year_id)) {
+            $purchases = Purchase::select([
+                    'purchases.id',
+                    'purchases.reference',
+                    'purchases.type',
+                    'purchases.origin',
+                    'purchases.status',
+                    'purchases.certifications',
+                    'purchases.amount_push',
+                    'purchases.created_at',
+                    'purchases.date_paiement',
+                    'purchases.year_id',
+                    'purchases.user_id',
+                    'purchases.farmer_id',
+                    'purchases.reference_synchro'
+                ])
+                ->whereIn('year_id', $this->year_id)
+                ->orderByDesc('created_at')
+                ->with([
+                    'user:id,firstname,lastname,phone',
+                    'farmer:id,firstname,lastname,phone',
+                    'year:id,name',
+                    'purchaseItems:id,purchase_id,weight,amount,code',
+                    'depotventes:id,purchase_id,due_date'
+                ])
+                ->whereHas('user.agribusiness', function ($query) {
+                    $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+                });
+        } else {
+            $purchases = Purchase::select([
+                    'purchases.id',
+                    'purchases.reference',
+                    'purchases.type',
+                    'purchases.origin',
+                    'purchases.status',
+                    'purchases.certifications',
+                    'purchases.amount_push',
+                    'purchases.created_at',
+                    'purchases.date_paiement',
+                    'purchases.year_id',
+                    'purchases.user_id',
+                    'purchases.farmer_id',
+                    'purchases.reference_synchro'
+                ])
+                ->where('year_id', $this->year_id)
+                ->orderByDesc('created_at')
+                ->with([
+                    'user:id,firstname,lastname,phone',
+                    'farmer:id,firstname,lastname,phone',
+                    'year:id,name',
+                    'purchaseItems:id,purchase_id,weight,amount,code',
+                    'depotventes:id,purchase_id,due_date'
+                ])
+                ->whereHas('user.agribusiness', function ($query) {
+                    $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+                });
+        }
+
+
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }
+
+    private function defaultPurchaseQuery(): Builder
+    {
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
+            ->orderByDesc('created_at')
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'year:id,name',
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
+            ])
+            ->whereHas('year', function ($query) {
+                $query->where('state', '=', 1);
+            })
+            ->whereHas('user', function ($query) {
+                $query->whereHas('agribusiness', function ($query) {
+                    $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+                });
+            });
+
+        $this->applySearchFilters($purchases);
+        $this->applySelectedTypePurchaseFilter($purchases);
+
+        return $purchases;
+    }
+
+    private function applySearchFilters($query)
+    {
+        $query->when($this->getFilter('search'), function ($query, $search) {
+            // Pour les recherches de numéros de téléphone, on privilégie la recherche par préfixe
+            // qui utilise efficacement les index
+            $phoneSearch = preg_replace('/[^0-9]/', '', $search); // Ne garder que les chiffres pour la recherche de téléphone
+
+            $query->where(function($query) use ($search, $phoneSearch) {
+                $query->where('purchases.reference', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.type', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.origin', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.status', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
+                    ->orWhereHas('purchaseItems', function ($query) use ($search) {
+                        $query->where('purchase_items.code', 'like', '%' . $search . '%'); // Spécifier le nom de la table
+                    })
+                    ->orWhereHas('farmer', function ($query) use ($search, $phoneSearch) {
+                        $query->where(function($query) use ($search, $phoneSearch) {
+                            $query->where('farmers.lastname', 'like', '%' . $search . '%')
+                                ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                                ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
+                                ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                                ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
+                        });
+                    })
+                    ->orWhereHas('user', function ($query) use ($search, $phoneSearch) {
+                        $query->where(function($query) use ($search, $phoneSearch) {
+                            $query->where('users.lastname', 'like', '%' . $search . '%')
+                                ->orWhere('users.firstname', 'like', '%' . $search . '%')
+                                ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
+                                ->orWhere('users.email', 'like', '%' . $search . '%')
+                                ->orWhere('users.username', 'like', '%' . $search . '%');
+                        });
+                    })
+                    ->orWhereHas('year', function ($query) use ($search) {
+                        $query->where('years.name', 'like', '%' . $search . '%')
+                            ->orWhere('years.price', 'like', '%' . $search . '%');
+                    });
+            });
+        });
+    }
+
+    private function applySelectedTypePurchaseFilter($query)
+    {
+
+        if ($this->selectedTypePurchase === 'TOUT') {
+            return $query;
+        }
+
+        if ($this->selectedTypePurchase === 'VENTE DIRECTE') {
+            // Transactions sans "depotventes"
+            $query->whereDoesntHave('depotventes');
+        }
+
+        if ($this->selectedTypePurchase === 'DEPOT VENTE') {
+            // Transactions ayant "depotventes"
+            $query->whereHas('depotventes');
+        }
+
+        if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
+            // Statut "IMPAYE" ou NULL (attente de paiement)
+            $query->where(function ($subQuery) {
+                $subQuery->where('status', 'IMPAYE');
+            });
+        }
+
+        if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
+            // Statut "PAYE"
+            $query->where('status', 'PAYE');
+        }
+
+        if ($this->selectedTypePurchase === 'PAIEMENT NON EFFECTUÉ') {
+            // Statut "IMPAYE" ou NULL (attente de paiement)
+            $query->where(function ($subQuery) {
+                $subQuery->whereNull('status');
+            });
+        }
+    }
+}
