@@ -138,7 +138,7 @@ class Chargement extends Resource
             Text::make('Total Weight', function () {
                 $total = $this->chargementItems->sum('weight');
                 return number_format($total, 2, ".", " ") . ' kg';
-            }),
+            })->onlyOnDetail(),
 
             Text::make('Duplicate Sealeds', function () {
                 $codes = $this->chargementItems->pluck('code');
@@ -149,7 +149,7 @@ class Chargement extends Resource
                 }
 
                 return '<span style="color: red;">⚠ ' . $duplicates->count() . ' duplicate(s): ' . $duplicates->unique()->implode(', ') . '</span>';
-            })->asHtml(),
+            })->asHtml()->onlyOnDetail(),
 
             HasMany::make('ChargementItems'),
 
