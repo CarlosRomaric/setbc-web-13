@@ -376,14 +376,14 @@
             Route::prefix('gestion-scelles')->group(function () {
                 Route::get('/', function () {
                     $user = auth()->user();
-                    if (!$user->isDeveloper() && !$user->isDelegation()) {
+                    if (!$user->isDeveloper() && !$user->isDelegation() && !$user->isConseil()) {
                         abort(403, 'Accès non autorisé');
                     }
                     return view('admin.sealeds.index');
                 })->name('sealeds.index');
                 Route::get('/{agribusiness}/gerer', function ($agribusiness) {
                     $user = auth()->user();
-                    if (!$user->isDeveloper() && !$user->isDelegation()) {
+                    if (!$user->isDeveloper() && !$user->isDelegation() && !$user->isConseil()) {
                         abort(403, 'Accès non autorisé');
                     }
                     return view('admin.sealeds.manage', ['agribusinessId' => $agribusiness]);

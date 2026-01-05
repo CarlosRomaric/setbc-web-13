@@ -38,7 +38,7 @@ class ManageSealeds extends Component
 
         // Check permissions
         $user = auth()->user();
-        if ($user->isDelegation()) {
+        if ($user->isDelegation() || $user->isAdmin()) {
             if ($user->delegation_id && $this->agribusiness->delegation_id !== $user->delegation_id) {
                 abort(403, 'Accès non autorisé');
             }

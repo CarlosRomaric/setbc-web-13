@@ -73,7 +73,7 @@ class CooperativesTable extends DataTableComponent
         $query = Agribusiness::query();
 
         // Filter based on user role
-        if ($user->isDelegation()) {
+        if ($user->isDelegation() || $user->isAdmin()) {
             // Show only cooperatives in the same delegation or department
             if ($user->delegation_id) {
                 $query->where('delegation_id', $user->delegation_id);
@@ -81,7 +81,7 @@ class CooperativesTable extends DataTableComponent
                 $query->where('departement_id', $user->departement_id);
             }
         } elseif (!$user->isDeveloper()) {
-            // If not developer or delegation, show nothing
+            // If not developer, delegation or conseil, show nothing
             $query->whereRaw('1 = 0');
         }
         // If developer, show all cooperatives (no filter needed)

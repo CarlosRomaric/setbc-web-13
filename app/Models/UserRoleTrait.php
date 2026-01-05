@@ -148,6 +148,14 @@ trait UserRoleTrait
     /**
      * @return bool
      */
+    public function isConseil()
+    {
+        return self::hasRole('CONSEIL');
+    }
+
+    /**
+     * @return bool
+     */
     public function isAgribusinessAdmin()
     {
         return self::hasRole('ADMIN. COOPERATIVE');
