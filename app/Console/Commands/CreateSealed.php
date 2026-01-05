@@ -44,10 +44,10 @@ class CreateSealed extends Command
      */
     public function handle()
     {
-        $dr = 'DUEKOUE';
+        $dr = 'SAN-PEDRO';
         $start = "08242500";
-        $startNumber = 300001;
-        $endNumber = 400000;
+        $startNumber = 150001;
+        $endNumber = 300000;
 
         $lot = new Lot();
         $departement = Departement::where('name', $dr)->first();
