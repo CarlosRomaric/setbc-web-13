@@ -233,7 +233,7 @@ Route::prefix('v1/')->group(function () {
     });
 
     // Farmer Sync routes
-    Route::prefix('farmer-sync')->group(function () {
+    Route::prefix('farmer-sync')->middleware('auth:api')->group(function () {
         Route::post('/upload', [FarmerSyncController::class, 'upload']);
         Route::get('/status/{id}', [FarmerSyncController::class, 'status']);
         Route::get('/list', [FarmerSyncController::class, 'list']);
