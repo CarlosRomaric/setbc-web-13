@@ -47,7 +47,7 @@ return [
     'storage' => [
         'database' => [
             'connection' => env('DB_CONNECTION', 'mysql'),
-            'chunk' => 1000,
+            'chunk' => 100, // Reduced from 1000 to avoid SQL Server 2100 binding parameter limit
         ],
     ],
 
