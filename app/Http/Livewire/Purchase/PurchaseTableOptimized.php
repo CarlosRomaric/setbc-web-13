@@ -21,7 +21,7 @@ use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
-class PurchaseTable extends DataTableComponent
+class PurchaseTableOptimized extends DataTableComponent
 {
     use LivewireAlert;
     public $selectedTypePurchase;
