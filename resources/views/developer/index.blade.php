@@ -380,6 +380,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Sealed Range Visualization -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-chart-bar tool-icon"></i>
+                    <h3>Plages de scellés</h3>
+                    <p class="text-muted">Visualiser les plages de scellés disponibles par délégation et par année</p>
+                    <a href="{{ route('developer.sealed-range.visualization') }}" class="btn btn-developer">
+                        Voir les plages
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
@@ -416,6 +428,9 @@
                     </a>
                     <a href="{{ route('developer.sealed-range.import.index') }}" class="quick-link" target="_self">
                         <i class="fas fa-file-import"></i> Import massif des scellés
+                    </a>
+                    <a href="{{ route('developer.sealed-range.visualization') }}" class="quick-link" target="_self">
+                        <i class="fas fa-chart-bar"></i> Plages de scellés par délégation
                     </a>
                 </div>
             </div>

@@ -520,6 +520,11 @@
         Route::post('/developer/sealed-range-import/process', [\App\Http\Controllers\SealedRangeImportController::class, 'processExcel'])->name('developer.sealed-range.process');
         Route::post('/developer/sealed-range-import/import', [\App\Http\Controllers\SealedRangeImportController::class, 'importData'])->name('developer.sealed-range.import');
         Route::post('/developer/sealed-range-import/preview', [\App\Http\Controllers\SealedRangeImportController::class, 'preview'])->name('developer.sealed-range.preview');
+
+        // Sealed Range Visualization
+        Route::get('/developer/sealed-range-visualization', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'index'])->name('developer.sealed-range.visualization');
+        Route::get('/developer/sealed-range-visualization/years', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getAvailableYears'])->name('developer.sealed-range.years');
+        Route::post('/developer/sealed-range-visualization/data', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getSealedRanges'])->name('developer.sealed-range.data');
     });
 
     // Purchase Evolution Chart Routes
