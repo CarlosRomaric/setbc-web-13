@@ -51,7 +51,7 @@ class DebiterDelegue extends ModalComponent
 	}
 
     public function denied()
-    {  
+    {
         $this->amount = str_replace(' ','',$this->amount);
         $this->solde = str_replace(' ','',$this->solde);
 
@@ -72,7 +72,7 @@ class DebiterDelegue extends ModalComponent
                     $operations->libelle = 'DEBIT';
                     $operations->initiator_id = auth()->user()->id;
                     $operations->delegue_id = $this->user->id;
-                    
+
                     $operations->amount = $this->amount;
                     $operations->save();
 
@@ -85,13 +85,13 @@ class DebiterDelegue extends ModalComponent
                     $sms->getTokenFromConsumerKey();
                     $sms->sendSms('tel:+225'.$this->user->phone,'tel:+225'.$this->user->phone, "Votre compte à été  débité de $this->amount FCFA [SETBC]");
                 } else {
-                    $this->alert('warning', "Une erreur c'est produite merci de contacter le support technique");
+                    $this->alert('warning', "Une erreur s'est produite merci de contacter le support technique");
                 }
             }
         }else{
-            $this->alert('warning','Le montant à débiter est doit solde de la coopérative');
+            $this->alert('warning','Le montant à débiter est supérieur au    solde de la coopérative');
         }
-    	
+
     }
 
     public function cancelled()

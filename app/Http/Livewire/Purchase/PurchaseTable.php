@@ -25,6 +25,12 @@ class PurchaseTable extends DataTableComponent
 {
     use LivewireAlert;
 
+    public function configure(): void
+    {
+        $this->setPrimaryKey('id');
+        $this->disableSearch();
+    }
+
     protected int $defaultPerPage = 25;
 
     protected array $computableProperties = ['search'];
@@ -40,6 +46,7 @@ class PurchaseTable extends DataTableComponent
         'getTypePurchase' => 'getTypePurchase',
         'applyAdvancedFilters' => 'applyAdvancedFilters',
         'resetAdvancedFilters' => 'resetAdvancedFilters',
+        'resetPurchaseTable' => 'resetTable',
     ];
 
     public array $sortNames = [
@@ -51,6 +58,7 @@ class PurchaseTable extends DataTableComponent
         //'destroySelected' => 'Suppression',
     ];
 
+
     protected string $tableName = 'purchases';
 
     public function __construct()
@@ -58,6 +66,8 @@ class PurchaseTable extends DataTableComponent
         parent::__construct();
         $this->selectedTypePurchase = 'TOUT';
     }
+
+
 
     public function getTypePurchase($value)
     {
@@ -76,6 +86,25 @@ class PurchaseTable extends DataTableComponent
     {
         $this->advancedFilters = [];
         $this->setPage(1);
+        // Réinitialiser d'autres propriétés potentiellement affectées par les filtres
+        $this->search = null;
+    }
+
+    public function resetTable()
+    {
+        // Réinitialiser tous les filtres et revenir à l'état d'origine
+        $this->advancedFilters = [];
+        $this->selectedTypePurchase = 'TOUT'; // Valeur par défaut
+        $this->setPage(1);
+        $this->search = null;
+
+        // Réinitialiser les filtres de date si présents
+        if (property_exists($this, 'filters')) {
+            $this->resetFilters();
+        }
+
+        // Réinitialiser la recherche et forcer le rafraîchissement
+        $this->fill(['search' => '']);
     }
 
     public function exportSelected()

@@ -8,6 +8,7 @@ class AdvancedPurchaseFilter extends Component
 {
     public $activeFilters = [];
     public $filterValues = [];
+    public $showFilterMenu = false;
     public $availableFilters = [
         'reference' => 'Référence d\'achat',
         'delegue_nom' => 'Nom du délégué',
@@ -22,19 +23,12 @@ class AdvancedPurchaseFilter extends Component
         'resetAdvancedFilters' => 'resetFilters',
     ];
 
-    public function updatedActiveFilters($value, $key)
-    {
-        if (!in_array($key, $value)) {
-            // Si le filtre est décoché, supprimer sa valeur
-            unset($this->filterValues[$key]);
-        }
-    }
-
     public function addFilter($filterKey)
     {
         if (!in_array($filterKey, $this->activeFilters)) {
             $this->activeFilters[] = $filterKey;
             $this->filterValues[$filterKey] = '';
+            $this->showFilterMenu = false;
         }
     }
 
@@ -46,13 +40,34 @@ class AdvancedPurchaseFilter extends Component
 
     public function applyFilters()
     {
-        $this->emit('applyAdvancedFilters', $this->filterValues);
+        // Nettoyer les valeurs de téléphone pour ne conserver que les chiffres
+        $cleanedFilterValues = $this->filterValues;
+
+        if (isset($cleanedFilterValues['delegue_telephone'])) {
+            $cleanedFilterValues['delegue_telephone'] = preg_replace('/[^0-9]/', '', $cleanedFilterValues['delegue_telephone']);
+        }
+
+        if (isset($cleanedFilterValues['producteur_telephone'])) {
+            $cleanedFilterValues['producteur_telephone'] = preg_replace('/[^0-9]/', '', $cleanedFilterValues['producteur_telephone']);
+        }
+
+        $this->emit('applyAdvancedFilters', $cleanedFilterValues);
+    }
+
+    public function refreshQuery()
+    {
+        $this->emit('refreshList');
     }
 
     public function resetFilters()
     {
+
         $this->activeFilters = [];
         $this->filterValues = [];
+        $this->showFilterMenu = false;
+
+        // Émettre un événement pour réinitialiser le composant PurchaseTable
+        $this->emit('resetPurchaseTable');
     }
 
     public function render()
