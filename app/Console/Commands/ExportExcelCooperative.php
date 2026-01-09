@@ -191,7 +191,7 @@ class ExportExcelCooperative extends Command
         // Determine email recipients
         $recipients = $email ? [$email] : [
             'i.fleifel@panelys.com',
-            'e.botcheme@panelys.com'
+            'a.nadou@push-ci.com'
         ];
 
         Mail::send([], [], function ($message) use ($csvFilePath, $recipients, $starting_date, $ending_date) {
