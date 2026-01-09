@@ -629,7 +629,7 @@
         </div>
 
         <!-- Bouton pour afficher le graphe d'évolution des achats -->
-         {{-- <div class="py-4">
+         <div class="py-4">
             <button id="toggleEvolutionChart" class="btn-primary">
                 Graphe Évolution des Types d'Achats
             </button>
@@ -638,7 +638,7 @@
             <div id="evolutionChartContainer" class="py-6" style="display: none;">
                 @livewire('purchase.purchase-evolution-chart')
             </div>
-        </div> --}}
+        </div>
 
 
         <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2">
