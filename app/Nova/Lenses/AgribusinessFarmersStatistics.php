@@ -109,7 +109,9 @@ class AgribusinessFarmersStatistics extends Lens
      */
     public function actions(Request $request)
     {
-        return parent::actions($request);
+        return [
+            new \App\Nova\Actions\ExportFarmersToCsv,
+        ];
     }
 
     /**
