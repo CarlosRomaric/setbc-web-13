@@ -138,6 +138,17 @@ class Agribusiness extends Resource
                 </a>';
             })->asHtml()->onlyOnDetail(),
 
+            // Link to farmers with purchases page
+            Text::make('Producteurs avec Achats', function () {
+                $url = route('backend.cooperative.farmers.index', ['agribusiness' => $this->id]);
+                return '<a href="' . $url . '" class="btn btn-success btn-sm" target="_blank" style="display: inline-flex; align-items: center; gap: 0.5rem; background-color: #10B981; color: white; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M15 14s1 0 1-1-1-4-5-4-5 3-5 4 1 1 1 1h8zm-7.978-1A.261.261 0 0 1 7 12.996c.001-.264.167-1.03.76-1.72C8.312 10.629 9.282 10 11 10c1.717 0 2.687.63 3.24 1.276.593.69.758 1.457.76 1.72l-.008.002a.274.274 0 0 1-.014.002H7.022zM11 7a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm3-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM6.936 9.28a5.88 5.88 0 0 0-1.23-.247A7.35 7.35 0 0 0 5 9c-4 0-5 3-5 4 0 .667.333 1 1 1h4.216A2.238 2.238 0 0 1 5 13c0-1.01.377-2.042 1.09-2.904.243-.294.526-.569.846-.816zM4.92 10A5.493 5.493 0 0 0 4 13H1c0-.26.164-1.03.76-1.724.545-.636 1.492-1.256 3.16-1.275zM1.5 5.5a3 3 0 1 1 6 0 3 3 0 0 1-6 0zm3-2a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/>
+                    </svg>
+                    Voir les Producteurs
+                </a>';
+            })->asHtml()->onlyOnDetail(),
+
             // Purchase & Chargement Statistics (only on detail page for performance)
             Text::make('Total Purchase Weight (kg)', function() {
                 // Calculate total weight of purchases from delegates
@@ -275,9 +286,7 @@ class Agribusiness extends Resource
      */
     public function lenses(Request $request)
     {
-        return [
-            new \App\Nova\Lenses\AgribusinessFarmersStatistics,
-        ];
+        return [];
     }
 
     /**

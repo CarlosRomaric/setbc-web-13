@@ -447,6 +447,11 @@
                 Route::get('/monitoring-activities', [CooperativeMonitoringController::class, 'index'])->name('monitoring.index');
                 Route::get('/monitoring-activities/data', [CooperativeMonitoringController::class, 'getActivities'])->name('monitoring.data');
                 Route::post('/monitoring-activities/export', [CooperativeMonitoringController::class, 'export'])->name('monitoring.export');
+
+                // Cooperative farmers with purchases
+                Route::get('/farmers', [\App\Http\Controllers\CooperativeFarmersController::class, 'index'])->name('farmers.index');
+                Route::get('/farmers/data', [\App\Http\Controllers\CooperativeFarmersController::class, 'getFarmers'])->name('farmers.data');
+                Route::get('/farmers/export', [\App\Http\Controllers\CooperativeFarmersController::class, 'export'])->name('farmers.export');
             });
         });
     });
