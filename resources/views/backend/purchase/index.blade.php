@@ -14,7 +14,12 @@
 
 	</div>
 
+    @livewire('purchase.advanced-purchase-filter')
+
     @livewire('purchase.dropdown-type-purchase')
+
+
+
 
 	@if(!empty($agribusiness_id))
 

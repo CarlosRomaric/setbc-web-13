@@ -90,7 +90,7 @@ class RechargementTable extends DataTableComponent
             'userId' => auth()->id(),
             'selectedStatus' => $this->selectedStatus
         ];
-        
+
         $this->emit('openModal', 'rechargement.rechargement-export-excel', ['queryRechargement' => $queryRechargement]);
     }
 
@@ -194,11 +194,11 @@ class RechargementTable extends DataTableComponent
                             break;
 
                         case 'TOP UP DONE':
-                            $status = 'TRAITE';
+                            $status = 'VALIDEE';
                             break;
 
                         case 'TOP UP FAILED':
-                            $status = 'TRAITE';
+                            $status = 'ECHOUEE';
                             break;
 
                         default:
