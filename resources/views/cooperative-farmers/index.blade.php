@@ -1,6 +1,181 @@
 @extends('backend.layouts.app')
 
 @section('content')
+<script>
+const AGRIBUSINESS_ID = '{{ $agribusiness->id }}';
+let currentPage = 1;
+let currentSortBy = 'total_amount';
+let currentSortDir = 'desc';
+let debounceTimer = null;
+
+function getFilters() {
+    return {
+        search: document.getElementById('search').value,
+        date_from: document.getElementById('dateFrom').value,
+        date_to: document.getElementById('dateTo').value,
+        sort_by: currentSortBy,
+        sort_dir: currentSortDir,
+        page: currentPage
+    };
+}
+
+function sortBy(column) {
+    if (currentSortBy === column) {
+        currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
+    } else {
+        currentSortBy = column;
+        currentSortDir = 'desc';
+    }
+
+    // Update sort icons
+    document.querySelectorAll('[id^="sort-"]').forEach(function(icon) {
+        icon.className = 'fas fa-sort ml-1';
+    });
+    var currentIcon = document.getElementById('sort-' + column);
+    if (currentIcon) {
+        currentIcon.className = 'fas fa-sort-' + (currentSortDir === 'asc' ? 'up' : 'down') + ' ml-1';
+    }
+
+    currentPage = 1;
+    loadFarmers();
+}
+
+function loadFarmers() {
+    var filters = getFilters();
+    var queryString = new URLSearchParams(filters).toString();
+
+    document.getElementById('farmersTableBody').innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-spinner fa-spin text-3xl"></i><p class="mt-2">Chargement des producteurs...</p></td></tr>';
+
+    fetch('/cooperative/' + AGRIBUSINESS_ID + '/farmers/data?' + queryString)
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            displayFarmers(data);
+        })
+        .catch(function(error) {
+            console.error('Error loading farmers:', error);
+            document.getElementById('farmersTableBody').innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-red-600"><i class="fas fa-exclamation-triangle text-3xl"></i><p class="mt-2">Erreur lors du chargement: ' + error.message + '</p></td></tr>';
+        });
+}
+
+function displayFarmers(data) {
+    var tbody = document.getElementById('farmersTableBody');
+    var countElement = document.getElementById('resultCount');
+
+    countElement.textContent = data.total + ' producteurs trouvés';
+
+    if (data.data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-gray-500"><i class="fas fa-inbox text-3xl"></i><p class="mt-2">Aucun producteur trouvé</p></td></tr>';
+        return;
+    }
+
+    var html = '';
+
+    data.data.forEach(function(farmer) {
+        var totalAmount = farmer.total_amount ? Number(farmer.total_amount).toLocaleString('fr-FR') : '0';
+        var firstDate = farmer.first_purchase_date ? new Date(farmer.first_purchase_date).toLocaleDateString('fr-FR') : '-';
+        var lastDate = farmer.last_purchase_date ? new Date(farmer.last_purchase_date).toLocaleDateString('fr-FR') : '-';
+
+        html += '<tr class="hover:bg-gray-50">';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">' + (farmer.identifier || '-') + '</td>';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">' + (farmer.lastname || '-') + '</td>';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">' + (farmer.firstname || '-') + '</td>';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">' + (farmer.phone || '-') + '</td>';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">' + farmer.purchase_count + '</td>';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-sm text-right font-semibold text-green-600">' + totalAmount + ' XOF</td>';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">' + firstDate + '</td>';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">' + lastDate + '</td>';
+        html += '<td class="px-4 py-3 whitespace-nowrap text-center text-sm"><a href="/admin/resources/farmers/' + farmer.id + '" target="_blank" class="text-blue-600 hover:text-blue-800" title="Voir dans Nova"><i class="fas fa-external-link-alt"></i></a></td>';
+        html += '</tr>';
+    });
+
+    tbody.innerHTML = html;
+    displayPagination(data);
+}
+
+function displayPagination(data) {
+    var container = document.getElementById('paginationContainer');
+
+    if (data.last_page <= 1) {
+        container.innerHTML = '';
+        return;
+    }
+
+    var html = '<div class="flex justify-between items-center">';
+    html += '<div class="text-sm text-gray-600">Page ' + data.current_page + ' sur ' + data.last_page + ' (' + data.total + ' résultats)</div>';
+    html += '<div class="space-x-2">';
+
+    if (data.current_page > 1) {
+        html += '<button onclick="changePage(' + (data.current_page - 1) + ')" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Précédent</button>';
+    }
+
+    if (data.current_page < data.last_page) {
+        html += '<button onclick="changePage(' + (data.current_page + 1) + ')" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Suivant</button>';
+    }
+
+    html += '</div></div>';
+    container.innerHTML = html;
+}
+
+function changePage(page) {
+    currentPage = page;
+    loadFarmers();
+    window.scrollTo(0, 0);
+}
+
+function resetFilters() {
+    document.getElementById('search').value = '';
+    document.getElementById('dateFrom').value = '';
+    document.getElementById('dateTo').value = '';
+
+    currentPage = 1;
+    currentSortBy = 'total_amount';
+    currentSortDir = 'desc';
+
+    document.querySelectorAll('[id^="sort-"]').forEach(function(icon) {
+        icon.className = 'fas fa-sort ml-1';
+    });
+    document.getElementById('sort-total_amount').className = 'fas fa-sort-down ml-1';
+
+    loadFarmers();
+}
+
+function exportFarmers() {
+    var filters = getFilters();
+    delete filters.page;
+    delete filters.sort_by;
+    delete filters.sort_dir;
+
+    var queryString = new URLSearchParams(filters).toString();
+    window.location.href = '/cooperative/' + AGRIBUSINESS_ID + '/farmers/export?' + queryString;
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadFarmers();
+
+    var filterInputs = ['search', 'dateFrom', 'dateTo'];
+
+    filterInputs.forEach(function(id) {
+        var element = document.getElementById(id);
+        if (element) {
+            element.addEventListener('change', function() {
+                currentPage = 1;
+                loadFarmers();
+            });
+
+            if (element.type === 'text') {
+                element.addEventListener('input', function() {
+                    clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(function() {
+                        currentPage = 1;
+                        loadFarmers();
+                    }, 500);
+                });
+            }
+        }
+    });
+});
+</script>
+
 <div class="py-5">
     <div class="mb-4">
         <div class="flex justify-between items-center">
@@ -113,213 +288,3 @@
     </div>
 </div>
 @endsection
-
-@push('scripts')
-<script>
-const AGRIBUSINESS_ID = '{{ $agribusiness->id }}';
-let currentPage = 1;
-let currentSortBy = 'total_amount';
-let currentSortDir = 'desc';
-let debounceTimer = null;
-
-// Initialize on page load
-document.addEventListener('DOMContentLoaded', function() {
-    loadFarmers();
-
-    // Add event listeners to filters
-    const filterInputs = ['search', 'dateFrom', 'dateTo'];
-
-    filterInputs.forEach(id => {
-        const element = document.getElementById(id);
-        if (element) {
-            element.addEventListener('change', function() {
-                currentPage = 1;
-                loadFarmers();
-            });
-
-            // For text inputs, use debounce
-            if (element.type === 'text') {
-                element.addEventListener('input', function() {
-                    clearTimeout(debounceTimer);
-                    debounceTimer = setTimeout(() => {
-                        currentPage = 1;
-                        loadFarmers();
-                    }, 500);
-                });
-            }
-        }
-    });
-});
-
-function getFilters() {
-    return {
-        search: document.getElementById('search').value,
-        date_from: document.getElementById('dateFrom').value,
-        date_to: document.getElementById('dateTo').value,
-        sort_by: currentSortBy,
-        sort_dir: currentSortDir,
-        page: currentPage
-    };
-}
-
-function sortBy(column) {
-    if (currentSortBy === column) {
-        currentSortDir = currentSortDir === 'asc' ? 'desc' : 'asc';
-    } else {
-        currentSortBy = column;
-        currentSortDir = 'desc';
-    }
-
-    // Update sort icons
-    document.querySelectorAll('[id^="sort-"]').forEach(icon => {
-        icon.className = 'fas fa-sort ml-1';
-    });
-    const currentIcon = document.getElementById('sort-' + column);
-    if (currentIcon) {
-        currentIcon.className = 'fas fa-sort-' + (currentSortDir === 'asc' ? 'up' : 'down') + ' ml-1';
-    }
-
-    currentPage = 1;
-    loadFarmers();
-}
-
-function loadFarmers() {
-    const filters = getFilters();
-    const queryString = new URLSearchParams(filters).toString();
-
-    document.getElementById('farmersTableBody').innerHTML = `
-        <tr>
-            <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                <i class="fas fa-spinner fa-spin text-3xl"></i>
-                <p class="mt-2">Chargement des producteurs...</p>
-            </td>
-        </tr>
-    `;
-
-    fetch('/cooperative/' + AGRIBUSINESS_ID + '/farmers/data?' + queryString)
-        .then(response => response.json())
-        .then(data => {
-            displayFarmers(data);
-        })
-        .catch(error => {
-            console.error('Error loading farmers:', error);
-            document.getElementById('farmersTableBody').innerHTML = `
-                <tr>
-                    <td colspan="9" class="px-4 py-8 text-center text-red-600">
-                        <i class="fas fa-exclamation-triangle text-3xl"></i>
-                        <p class="mt-2">Erreur lors du chargement: ${error.message}</p>
-                    </td>
-                </tr>
-            `;
-        });
-}
-
-function displayFarmers(data) {
-    const tbody = document.getElementById('farmersTableBody');
-    const countElement = document.getElementById('resultCount');
-
-    countElement.textContent = data.total + ' producteurs trouvés';
-
-    if (data.data.length === 0) {
-        tbody.innerHTML = `
-            <tr>
-                <td colspan="9" class="px-4 py-8 text-center text-gray-500">
-                    <i class="fas fa-inbox text-3xl"></i>
-                    <p class="mt-2">Aucun producteur trouvé</p>
-                </td>
-            </tr>
-        `;
-        return;
-    }
-
-    let html = '';
-
-    data.data.forEach(farmer => {
-        const totalAmount = farmer.total_amount ? Number(farmer.total_amount).toLocaleString('fr-FR') : '0';
-        const firstDate = farmer.first_purchase_date ? new Date(farmer.first_purchase_date).toLocaleDateString('fr-FR') : '-';
-        const lastDate = farmer.last_purchase_date ? new Date(farmer.last_purchase_date).toLocaleDateString('fr-FR') : '-';
-
-        html += `
-            <tr class="hover:bg-gray-50">
-                <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900">${farmer.identifier || '-'}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${farmer.lastname || '-'}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-900">${farmer.firstname || '-'}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${farmer.phone || '-'}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-right text-gray-900">${farmer.purchase_count}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-right font-semibold text-green-600">${totalAmount} XOF</td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${firstDate}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-500">${lastDate}</td>
-                <td class="px-4 py-3 whitespace-nowrap text-center text-sm">
-                    <a href="/admin/resources/farmers/${farmer.id}" target="_blank" class="text-blue-600 hover:text-blue-800" title="Voir dans Nova">
-                        <i class="fas fa-external-link-alt"></i>
-                    </a>
-                </td>
-            </tr>
-        `;
-    });
-
-    tbody.innerHTML = html;
-
-    // Display pagination
-    displayPagination(data);
-}
-
-function displayPagination(data) {
-    const container = document.getElementById('paginationContainer');
-
-    if (data.last_page <= 1) {
-        container.innerHTML = '';
-        return;
-    }
-
-    let html = '<div class="flex justify-between items-center">';
-    html += '<div class="text-sm text-gray-600">Page ' + data.current_page + ' sur ' + data.last_page + ' (' + data.total + ' résultats)</div>';
-    html += '<div class="space-x-2">';
-
-    if (data.current_page > 1) {
-        html += '<button onclick="changePage(' + (data.current_page - 1) + ')" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Précédent</button>';
-    }
-
-    if (data.current_page < data.last_page) {
-        html += '<button onclick="changePage(' + (data.current_page + 1) + ')" class="px-3 py-1 bg-gray-200 rounded hover:bg-gray-300">Suivant</button>';
-    }
-
-    html += '</div></div>';
-    container.innerHTML = html;
-}
-
-function changePage(page) {
-    currentPage = page;
-    loadFarmers();
-    window.scrollTo(0, 0);
-}
-
-function resetFilters() {
-    document.getElementById('search').value = '';
-    document.getElementById('dateFrom').value = '';
-    document.getElementById('dateTo').value = '';
-
-    currentPage = 1;
-    currentSortBy = 'total_amount';
-    currentSortDir = 'desc';
-
-    // Reset sort icons
-    document.querySelectorAll('[id^="sort-"]').forEach(icon => {
-        icon.className = 'fas fa-sort ml-1';
-    });
-    document.getElementById('sort-total_amount').className = 'fas fa-sort-down ml-1';
-
-    loadFarmers();
-}
-
-function exportFarmers() {
-    const filters = getFilters();
-    delete filters.page;
-    delete filters.sort_by;
-    delete filters.sort_dir;
-
-    const queryString = new URLSearchParams(filters).toString();
-    window.location.href = '/cooperative/' + AGRIBUSINESS_ID + '/farmers/export?' + queryString;
-}
-</script>
-@endpush
