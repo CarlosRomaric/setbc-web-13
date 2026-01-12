@@ -52,7 +52,6 @@ class CooperativeFarmersController extends Controller
                 'farmers.firstname',
                 'farmers.lastname',
                 'farmers.phone',
-                'farmers.cni',
                 DB::raw('COUNT(DISTINCT purchases.id) as purchase_count'),
                 DB::raw('SUM(purchases.amount_push) as total_amount'),
                 DB::raw('MIN(purchases.created_at) as first_purchase_date'),
@@ -69,8 +68,7 @@ class CooperativeFarmersController extends Controller
                 $q->where('farmers.identifier', 'like', '%' . $search . '%')
                     ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
                     ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.cni', 'like', '%' . $search . '%');
+                    ->orWhere('farmers.phone', 'like', '%' . $search . '%');
             });
         }
 
@@ -84,7 +82,7 @@ class CooperativeFarmersController extends Controller
         }
 
         // Group by farmer
-        $query->groupBy('farmers.id', 'farmers.identifier', 'farmers.firstname', 'farmers.lastname', 'farmers.phone', 'farmers.cni');
+        $query->groupBy('farmers.id', 'farmers.identifier', 'farmers.firstname', 'farmers.lastname', 'farmers.phone');
 
         // Apply sorting
         $allowedSortColumns = ['identifier', 'firstname', 'lastname', 'phone', 'purchase_count', 'total_amount', 'first_purchase_date', 'last_purchase_date'];
@@ -122,7 +120,6 @@ class CooperativeFarmersController extends Controller
                 'farmers.firstname',
                 'farmers.lastname',
                 'farmers.phone',
-                'farmers.cni',
                 DB::raw('COUNT(DISTINCT purchases.id) as purchase_count'),
                 DB::raw('SUM(purchases.amount_push) as total_amount'),
                 DB::raw('MIN(purchases.created_at) as first_purchase_date'),
@@ -139,8 +136,7 @@ class CooperativeFarmersController extends Controller
                 $q->where('farmers.identifier', 'like', '%' . $search . '%')
                     ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
                     ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
-                    ->orWhere('farmers.cni', 'like', '%' . $search . '%');
+                    ->orWhere('farmers.phone', 'like', '%' . $search . '%');
             });
         }
 
@@ -154,7 +150,7 @@ class CooperativeFarmersController extends Controller
         }
 
         // Group by farmer
-        $query->groupBy('farmers.id', 'farmers.identifier', 'farmers.firstname', 'farmers.lastname', 'farmers.phone', 'farmers.cni');
+        $query->groupBy('farmers.id', 'farmers.identifier', 'farmers.firstname', 'farmers.lastname', 'farmers.phone');
 
         // Order by total amount descending
         $query->orderBy('total_amount', 'desc');
@@ -187,7 +183,6 @@ class CooperativeFarmersController extends Controller
                 'Nom',
                 'Prénom',
                 'Téléphone',
-                'CNI',
                 'Nombre d\'achats',
                 'Montant total (XOF)',
                 'Premier achat',
@@ -201,7 +196,6 @@ class CooperativeFarmersController extends Controller
                     $farmer->lastname,
                     $farmer->firstname,
                     $farmer->phone,
-                    $farmer->cni,
                     $farmer->purchase_count,
                     number_format($farmer->total_amount, 0, ',', ' '),
                     $farmer->first_purchase_date ? \Carbon\Carbon::parse($farmer->first_purchase_date)->format('d/m/Y H:i') : '',
