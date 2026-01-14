@@ -29,19 +29,18 @@ class ReplayCreationDelegue extends Action
         {
             $agribusiness = Agribusiness::find($model->agribusiness_id);
 
-            $data = '{
-                "lastname": "'.$model->lastname.'",
-                "firstname": "'.$model->firstname.'",
-                "username": "'.$model->username.'",
-                "contact": "'.$model->phone.'",
-                "address": "'.$model->address.'",
-                "birthdate": "'.$model->birthdate.'",
-                "birthplace": "'.$model->birthplace.'",
-                "city": "'.$model->city.'",
-                "email": "'.$model->email.'",
-                "posId": "'.$agribusiness->pos_id.'"
-            }';
-            $data = json_decode($data,true);
+            $data = [
+                'lastname' => $model->lastname,
+                'firstname' => $model->firstname,
+                'username' => $model->username,
+                'contact' => $model->phone,
+                'address' => $model->address,
+                'birthdate' => $model->birthdate,
+                'birthplace' => $model->birthplace,
+                'city' => $model->city,
+                'email' => $model->email,
+                'posId' => $agribusiness->pos_id,
+            ];
 
             return DelegueSave::retry($data);   
         }
