@@ -10,6 +10,18 @@ class Purchase extends Model
 {
     protected $appends = ['purchase_type'];
 
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::deleting(function ($purchase) {
+            foreach ($purchase->verifiedPurchase as $verifiedPurchase) {
+                $verifiedPurchase->items()->delete();
+                $verifiedPurchase->delete();
+            }
+        });
+    }
+
     public function farmer()
     {
         return $this->belongsTo(Farmer::class);

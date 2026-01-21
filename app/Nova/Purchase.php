@@ -145,7 +145,8 @@ class Purchase extends Resource
             Text::make('Updated At')->sortable()->hideFromIndex(),
             HasMany::make('PurchaseItems'),
             HasMany::make('PaiementFaileds'),
-            HasMany::make('DepotVentes')
+            HasMany::make('DepotVentes'),
+            HasMany::make('Verified Purchases', 'verifiedPurchase', 'App\Nova\VerifiedPurchase')
 
         ];
     }
