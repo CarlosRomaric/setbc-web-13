@@ -336,15 +336,21 @@ class CooperativesList extends Component
         foreach ($data as &$coop) {
             $reference = $coop['reference'];
             $delegation = $coop['delegation'] ?? null;
+            $ranges = $coop['ranges'] ?? [];
 
-            // If no delegation found, extract from reference
+            // If no delegation found, extract from reference or sealed range
             if (!$delegation) {
+                $identifier = null;
+
                 if (stripos($reference, 'SC') === 0) {
+                    // SC format: SC + 2-digit delegation code (e.g., SC01, SC07)
                     $identifier = substr($reference, 2, 2);
-                } elseif (stripos($reference, 'A') === 0) {
-                    $identifier = substr($reference, 1, 2);
-                } else {
-                    $identifier = null;
+                } elseif (stripos($reference, 'A') === 0 && !empty($ranges)) {
+                    // A format: get identifier from first 2 digits of the sealed range
+                    $firstRange = $ranges[0]['start_range'] ?? null;
+                    if ($firstRange) {
+                        $identifier = substr((string)$firstRange, 0, 2);
+                    }
                 }
 
                 if ($identifier && isset($this->delegationMapping_codes[$identifier])) {
