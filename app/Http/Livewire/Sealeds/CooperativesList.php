@@ -313,13 +313,8 @@ class CooperativesList extends Component
             $filteredRanges = [];
             foreach ($coop['ranges'] as $rangeItem) {
                 $start = (string)$rangeItem['start_range'];
-                // Check if start_range begins with 0, 8, 10, 11, 12, or 13
-                if (strpos($start, '0') === 0 ||
-                    strpos($start, '8') === 0 ||
-                    strpos($start, '10') === 0 ||
-                    strpos($start, '11') === 0 ||
-                    strpos($start, '12') === 0 ||
-                    strpos($start, '13') === 0) {
+                // Check if start_range begins with 0-13 (all delegations)
+                if (preg_match('/^(0|1[0-3]?|[2-9])/', $start)) {
                     $filteredRanges[] = $rangeItem;
                 }
             }
