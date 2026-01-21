@@ -10,7 +10,7 @@ class Purchase extends Model
 {
     protected $appends = ['purchase_type'];
 
-    protected static function boot()
+    public static function boot()
     {
         parent::boot();
 
