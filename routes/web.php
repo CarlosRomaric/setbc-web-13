@@ -402,6 +402,7 @@
                 Route::get('/{user}/edit', [UserController::class, 'edit'])->name('edit');
                 Route::post('/{user}/update', [UserController::class, 'update'])->name('update');
                 Route::get('/{user}/status', [UserController::class, 'status'])->name('status');
+                Route::get('/{user}/check-balance', [UserController::class, 'checkBalance'])->name('check-balance');
                 Route::delete('/{user}', [UserController::class, 'destroy'])->name('delete');
 
                 Route::get('/{user}/roles', [UserRoleController::class, 'create'])->name('role.create');
