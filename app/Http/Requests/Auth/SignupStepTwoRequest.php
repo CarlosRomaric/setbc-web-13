@@ -128,7 +128,7 @@ class SignupStepTwoRequest extends FormRequest
 
             'portrait_photo_manager' => 'required|image|max:2048',
             'picture_front_identity_document_manager' => 'required|image|max:2048',
-            'picture_back_identity_document_manager' => 'image|max:2048',
+            'picture_back_identity_document_manager' => 'required|image|max:2048',
         ];
 
         if ($this->input('managerAndFocalPoint') == 'on') {

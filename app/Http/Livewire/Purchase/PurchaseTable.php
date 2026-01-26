@@ -25,11 +25,8 @@ class PurchaseTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    public function configure(): void
-    {
-        $this->setPrimaryKey('id');
-        $this->disableSearch();
-    }
+    //permet de masquer le champ de recherche par defaut
+    public bool $showSearch = false;
 
     protected int $defaultPerPage = 25;
 

@@ -146,15 +146,41 @@ class PurchaseEvolutionChart extends Component
             }
         }
 
+        // Préparer les données pour chaque type d'achat individuel
+        $individualCharts = [];
+        foreach ($typesAchats as $type => $label) {
+            if (isset($colors[$type])) {
+                $individualCharts[$type] = [
+                    'label' => $label,
+                    'data' => [
+                        'labels' => array_values($labels),
+                        'datasets' => [[
+                            'label' => $label,
+                            'data' => array_values($monthlyWeights[$type]),
+                            'backgroundColor' => $colors[$type]['bg'],
+                            'borderColor' => $colors[$type]['border'],
+                            'borderWidth' => 2,
+                            'tension' => 0.1,
+                            'fill' => false, // Ne pas remplir l'aire sous la courbe
+                            'pointBackgroundColor' => $colors[$type]['bg'], // Utiliser la couleur de fond pour les points
+                            'pointBorderColor' => $colors[$type]['border']  // Utiliser la couleur de bord pour les points
+                        ]]
+                    ]
+                ];
+            }
+        }
+
         // Préparer les données pour le graphique
         $chartData = [
             'labels' => array_values($labels),
             'datasets' => $datasets,
+            'individual_charts' => $individualCharts,
             'period' => [
                 'start' => $startDate->format('Y-m-d'),
                 'end' => $endDate->format('Y-m-d'),
                 'campaign_name' => $currentYear->name . ' ' . $currentYear->type
-            ]
+            ],
+            'tabs' => $typesAchats
         ];
 
         return $chartData;

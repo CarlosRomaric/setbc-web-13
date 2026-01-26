@@ -81,7 +81,7 @@ trait UserRoleTrait
      */
     public function isMagasinier()
     {
-        return self::hasRole('MAGASINIER');
+        return $this->hasRole('MAGASINIER');
     }
 
     /**
@@ -89,7 +89,7 @@ trait UserRoleTrait
      */
     public function isPisteur()
     {
-        return self::hasRole('PISTEUR');
+        return $this->hasRole('PISTEUR');
     }
 
     /**
@@ -97,7 +97,7 @@ trait UserRoleTrait
      */
     public function isDelegue()
     {
-        return self::hasRole('DELEGUE');
+        return $this->hasRole('DELEGUE');
     }
 
 	/**
@@ -105,7 +105,7 @@ trait UserRoleTrait
      */
     public function isPartner()
     {
-        return self::hasRole('PARTNER');
+        return $this->hasRole('PARTNER');
     }
 
     /**
@@ -113,7 +113,7 @@ trait UserRoleTrait
      */
     public function isAdmin()
     {
-        return self::hasRole('ADMINISTRATEUR');
+        return $this->hasRole('ADMINISTRATEUR');
     }
 
     /**
@@ -121,7 +121,7 @@ trait UserRoleTrait
      */
     public function isADG()
     {
-        return self::hasRole('ADG');
+        return $this->hasRole('ADG');
     }
 
     /**
@@ -129,7 +129,7 @@ trait UserRoleTrait
      */
     public function isDeveloper()
     {
-        return self::hasRole('DEVELOPER');
+        return $this->hasRole('DEVELOPER');
     }
 
     /**
@@ -137,12 +137,12 @@ trait UserRoleTrait
      */
     public function isPanelysAgent()
     {
-        return self::hasRole('PANELYS');
+        return $this->hasRole('PANELYS');
     }
-    
+
     public function isDelegation()
     {
-        return self::hasRole('DELEGATION');
+        return $this->hasRole('DELEGATION');
     }
 
     /**
@@ -150,7 +150,7 @@ trait UserRoleTrait
      */
     public function isConseil()
     {
-        return self::hasRole('CONSEIL');
+        return $this->hasRole('CONSEIL');
     }
 
     /**
@@ -158,7 +158,7 @@ trait UserRoleTrait
      */
     public function isAgribusinessAdmin()
     {
-        return self::hasRole('ADMIN. COOPERATIVE');
+        return $this->hasRole('ADMIN. COOPERATIVE');
     }
 
     /**
@@ -166,7 +166,7 @@ trait UserRoleTrait
      */
     public function isAgribusinessAdminSupervieur()
     {
-        return self::hasRole('ADMIN. COOPERATIVE SUPERVISEUR');
+        return $this->hasRole('ADMIN. COOPERATIVE SUPERVISEUR');
     }
 
 
@@ -175,7 +175,7 @@ trait UserRoleTrait
      */
     public function isAgribusinessAdg()
     {
-        return self::hasRole('ADG');
+        return $this->hasRole('ADG');
     }
 
     /**
@@ -183,7 +183,7 @@ trait UserRoleTrait
      */
     public function isBuyerAdmin()
     {
-        return self::hasRole('ADMIN. ACHETEUR');
+        return $this->hasRole('ADMIN. ACHETEUR');
     }
 
 }
