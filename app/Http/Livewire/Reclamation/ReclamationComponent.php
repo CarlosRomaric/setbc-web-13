@@ -174,6 +174,14 @@ class ReclamationComponent extends ModalComponent
             $reclamation->message_content = json_encode($data);
             $reclamation->statut = 'En attente';
             $reclamation->agribusiness_id = $this->purchase->user->agribusiness->id;
+            if(auth()->user()->type=="ADG")
+            {
+                $reclamation->user_id = auth()->user()->id;
+            }
+            else
+            {
+                $reclamation->user_id = null;
+            }
             $reclamation->save();
 
             //$data['reference'] = $reclamation->reference;
