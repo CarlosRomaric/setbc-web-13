@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use App\Mail\ExpiringDepotVentesMail;
 use App\Models\Agribusiness;
+use App\Models\Depotvente;
 use Carbon\Carbon;
 use Log;
 
@@ -24,7 +25,7 @@ class ExpiringDepotVentes extends Command
      *
      * @var string
      */
-    protected $description = 'Récupère la liste des coopératives ayant des achats en dépôt vente qui expirent dans 2 semaines ou qui ont déjà expiré';
+    protected $description = 'Envoie des rappels pour les dépôts vente expirant dans 5 jours ou en retard de 1 semaine';
 
     /**
      * Create a new command instance.
@@ -43,93 +44,120 @@ class ExpiringDepotVentes extends Command
      */
     public function handle()
     {
-        // Date d'expiration dans 2 semaines
-        $futureDueDate = Carbon::now()->addWeeks(2);
-        // Date d'aujourd'hui
-        $currentDate = Carbon::now();
-        
+        $currentDate = Carbon::now()->startOfDay();
 
-        // Requête pour récupérer les coopératives avec des dépôts vente expirant dans 2 semaines ou déjà expirés
-        // $agribusinesses = DB::table('agribusinesses')
-        //     ->join('depotventes', 'agribusinesses.id', '=', 'depotventes.agribusiness_id')
-        //     ->where('depotventes.due_date', '<=', $futureDueDate)
-        //     ->select(
-        //         'agribusinesses.id',
-        //         'agribusinesses.name',
-        //         'agribusinesses.reference',
-        //         'agribusinesses.sigle',
-        //         'agribusinesses.departement',
-        //         'agribusinesses.city',
-        //         'agribusinesses.phone',
-        //         'agribusinesses.manager',
-        //         'depotventes.due_date'
-        //     )
-        //     ->get();
-        $agribusinesses = Agribusiness::with(['depotventes.farmer','farmers'])
-                                 ->whereHas('depotventes',function($query) use ($futureDueDate){
-                                    $query->where('due_date','<=',$futureDueDate);
-                                 })
-                                 ->get();
+        // 1. Dépôts vente expirant dans 5 jours (entre aujourd'hui et J+5)
+        $futureDueDate = Carbon::now()->addDays(5)->endOfDay();
 
-       
+        // 2. Dépôts vente en retard d'une semaine (date d'échéance = il y a 7 jours)
+        $oneWeekOverdueStart = Carbon::now()->subDays(7)->startOfDay();
+        $oneWeekOverdueEnd = Carbon::now()->subDays(7)->endOfDay();
 
-       
+        $this->info('=== Traitement des dépôts vente ===');
 
-        Log::info($futureDueDate);
-        Log::info($currentDate);
-        Log::info($agribusinesses);
-        
-         // Afficher les résultats
-         if ($agribusinesses->isEmpty()) {
-            $this->info('Aucune coopérative n\'a de dépôt vente arrivant à expiration dans 2 semaines ou déjà expiré.');
-        } else {
-            $this->info('Liste des coopératives avec des dépôts vente qui expirent bientôt ou sont expirés :');
-            
-            foreach ($agribusinesses as $agribusiness) {
-                
-                foreach ($agribusiness->depotventes as $depotvente) {
-                    $status = ($depotvente->due_date < $currentDate) ? 'Expiré' : 'Expirant bientôt';
-                    $producteur = $depotvente->farmer ? $depotvente->farmer : 'N/A'; // Assurez-vous que le producteur est récupéré
-                    
-                    $montant = $depotvente->purchase->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->amount;
-                    }, 0);
-                    $montant = format_amount($montant);
-                    
-                    // Récupérer les utilisateurs de la coopérative avec le type "COOPERATIVE"
-                    $users = DB::table('users')
-                        ->where('agribusiness_id', $agribusiness->id)
-                        ->where('type', 'COOPERATIVE')
-                        ->where('is_active', true)
-                        ->select('email', 'firstname', 'lastname')
-                        ->get();
+        // Traiter les dépôts vente expirant dans 5 jours
+        $this->info('');
+        $this->info('>> Dépôts vente expirant dans les 5 prochains jours :');
+        $this->processDepotVentes(
+            $currentDate,
+            $futureDueDate,
+            'Expirant bientôt',
+            function($query) use ($currentDate, $futureDueDate) {
+                $query->where('due_date', '>=', $currentDate)
+                      ->where('due_date', '<=', $futureDueDate)
+                      ->where('status', 0);
+            }
+        );
 
-                                                                                                                     
-            
-                    // Envoi d'un email à chaque utilisateur trouvé
-                    foreach ($users as $user) {
-                        if ($user->email) {
-                            $this->info("Envoi de l'email à : " . $user->firstname . " " . $user->lastname . " - " . $user->email);
-            
-                            // Inclure le nom du producteur et le montant dans l'email
-                            Mail::to($user->email)->send(new ExpiringDepotVentesMail(
-                                $user, 
-                                $agribusiness, 
-                                $depotvente->due_date, 
-                                $status, 
-                                $producteur, 
-                                $montant
-                            ));
-                        } else {
-                            $this->warn('L\'utilisateur ' . $user->firstname . ' ' . $user->lastname . ' n\'a pas d\'adresse email.');
-                        }
+        // Traiter les dépôts vente en retard d'une semaine
+        $this->info('');
+        $this->info('>> Dépôts vente en retard de 1 semaine :');
+        $this->processDepotVentes(
+            $currentDate,
+            $futureDueDate,
+            'En retard de 1 semaine',
+            function($query) use ($oneWeekOverdueStart, $oneWeekOverdueEnd) {
+                $query->where('due_date', '>=', $oneWeekOverdueStart)
+                      ->where('due_date', '<=', $oneWeekOverdueEnd)
+                      ->where('status', 0);
+            }
+        );
+
+        return 0;
+    }
+
+    /**
+     * Traite et envoie les emails pour les dépôts vente correspondant aux critères.
+     */
+    private function processDepotVentes($currentDate, $futureDueDate, $status, $queryCallback)
+    {
+        // Utiliser le constrained eager loading pour charger uniquement les depotventes qui correspondent
+        $agribusinesses = Agribusiness::with([
+                'depotventes' => function($query) use ($queryCallback) {
+                    $queryCallback($query);
+                    $query->with(['farmer', 'purchase.purchaseItems']);
+                }
+            ])
+            ->whereHas('depotventes', $queryCallback)
+            ->get();
+
+        if ($agribusinesses->isEmpty()) {
+            $this->info('Aucun dépôt vente trouvé.');
+            return;
+        }
+
+        foreach ($agribusinesses as $agribusiness) {
+            // Les depotventes sont déjà filtrés grâce au constrained eager loading
+            foreach ($agribusiness->depotventes as $depotvente) {
+                $producteur = $depotvente->farmer ?: null;
+
+                $montant = $depotvente->purchase && $depotvente->purchase->purchaseItems
+                    ? $depotvente->purchase->purchaseItems->sum('amount')
+                    : 0;
+                $montant = format_amount($montant);
+
+                // TODO: Remettre la récupération des utilisateurs de la coopérative après les tests
+                // $users = DB::table('users')
+                //     ->where('agribusiness_id', $agribusiness->id)
+                //     ->where('type', 'COOPERATIVE')
+                //     ->where('is_active', true)
+                //     ->select('email', 'firstname', 'lastname')
+                //     ->get();
+
+                // Emails de test
+                $testEmails = [
+                    'i.fleifel@push-ci.com',
+                    'a.nadou@push-ci.com',
+                    'r.gnaba@push-ci.com',
+                    's.ehui@push-ci.com',
+                ];
+
+                $users = collect($testEmails)->map(function($email) {
+                    return (object) [
+                        'email' => $email,
+                        'firstname' => 'Test',
+                        'lastname' => 'User',
+                    ];
+                });
+
+                // Envoi d'un email à chaque utilisateur trouvé
+                foreach ($users as $user) {
+                    if ($user->email) {
+                        $this->info("Envoi de l'email à : " . $user->firstname . " " . $user->lastname . " - " . $user->email . " [" . $status . "]");
+
+                        Mail::to($user->email)->send(new ExpiringDepotVentesMail(
+                            $user,
+                            $agribusiness,
+                            $depotvente->due_date,
+                            $status,
+                            $producteur,
+                            $montant
+                        ));
+                    } else {
+                        $this->warn('L\'utilisateur ' . $user->firstname . ' ' . $user->lastname . ' n\'a pas d\'adresse email.');
                     }
                 }
             }
-            
-            
         }
-
-        return 0;
     }
 }
