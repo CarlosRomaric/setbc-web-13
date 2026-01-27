@@ -31,8 +31,9 @@ class SealedRangeVisualizationController extends Controller
             // Sealed format: DDYYYYNNNNNN (DD=dept code 2 chars, YYYY=year 4 chars, NNNNNN=seq 6 chars)
             $years = DB::table('sealeds')
                 ->selectRaw('DISTINCT SUBSTRING(code, 3, 4) as year_code')
-                ->whereRaw('LENGTH(code) >= 8')
-                ->whereRaw('SUBSTRING(code, 3, 4) REGEXP "^[0-9]{4}$"')
+                ->whereRaw('LEN(code) >= 8')
+                ->whereRaw('SUBSTRING(code, 3, 4) NOT LIKE \'%[^0-9]%\'')
+                ->whereRaw('LEN(SUBSTRING(code, 3, 4)) = 4')
                 ->orderByDesc('year_code')
                 ->limit(10)
                 ->pluck('year_code')
@@ -80,11 +81,11 @@ class SealedRangeVisualizationController extends Controller
                     MIN(code) as min_code,
                     MAX(code) as max_code,
                     COUNT(*) as total_count,
-                    SUM(CASE WHEN statut = "USED" OR statut = "Utilisé" THEN 1 ELSE 0 END) as used_count,
-                    SUM(CASE WHEN statut = "NO USED" OR statut = "Non utilisé" THEN 1 ELSE 0 END) as unused_count
+                    SUM(CASE WHEN statut = \'USED\' OR statut = \'Utilisé\' THEN 1 ELSE 0 END) as used_count,
+                    SUM(CASE WHEN statut = \'NO USED\' OR statut = \'Non utilisé\' THEN 1 ELSE 0 END) as unused_count
                 ')
                 ->whereRaw('SUBSTRING(code, 3, 4) = ?', [$year])
-                ->whereRaw('LENGTH(code) >= 12')
+                ->whereRaw('LEN(code) >= 12')
                 ->groupByRaw('SUBSTRING(code, 1, 2)')
                 ->orderByRaw('SUBSTRING(code, 1, 2)')
                 ->get();
