@@ -106,28 +106,26 @@ class SealedRangeVisualizationController extends Controller
                     ->whereRaw("SUBSTRING(code, 1, 2) IN ({$placeholders})", $deptCodes)
                     ->first();
 
-                if ($result && $result->total_count > 0) {
-                    // Extract the sequential numbers from min/max codes
-                    $minSeq = substr($result->min_code, 6, 6);
-                    $maxSeq = substr($result->max_code, 6, 6);
+                // Extract the sequential numbers from min/max codes
+                $minSeq = $result && $result->min_code ? substr($result->min_code, 6, 6) : '0';
+                $maxSeq = $result && $result->max_code ? substr($result->max_code, 6, 6) : '0';
 
-                    $sealedRanges[] = [
-                        'dept_codes' => $deptCodes,
-                        'delegation_name' => $delegation->delegation_name,
-                        'min_code' => $result->min_code,
-                        'max_code' => $result->max_code,
-                        'min_seq' => ltrim($minSeq, '0') ?: '0',
-                        'max_seq' => ltrim($maxSeq, '0') ?: '0',
-                        'total_count' => (int)$result->total_count,
-                        'used_count' => (int)$result->used_count,
-                        'unused_count' => (int)$result->unused_count,
-                        'usage_percent' => $result->total_count > 0
-                            ? round(($result->used_count / $result->total_count) * 100, 1)
-                            : 0,
-                    ];
+                $sealedRanges[] = [
+                    'dept_code' => $delegation->identifier,
+                    'delegation_name' => $delegation->delegation_name,
+                    'min_code' => $result->min_code ?? '-',
+                    'max_code' => $result->max_code ?? '-',
+                    'min_seq' => ltrim($minSeq, '0') ?: '0',
+                    'max_seq' => ltrim($maxSeq, '0') ?: '0',
+                    'total_count' => (int)($result->total_count ?? 0),
+                    'used_count' => (int)($result->used_count ?? 0),
+                    'unused_count' => (int)($result->unused_count ?? 0),
+                    'usage_percent' => ($result && $result->total_count > 0)
+                        ? round(($result->used_count / $result->total_count) * 100, 1)
+                        : 0,
+                ];
 
-                    $totalSealeds += $result->total_count;
-                }
+                $totalSealeds += (int)($result->total_count ?? 0);
             }
 
             // Sort by delegation name
