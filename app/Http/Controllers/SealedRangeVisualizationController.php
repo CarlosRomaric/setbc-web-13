@@ -75,65 +75,63 @@ class SealedRangeVisualizationController extends Controller
         $year = $request->year;
 
         try {
-            // Get delegation groups with min/max ranges
-            $results = DB::table('sealeds')
-                ->selectRaw('
-                    SUBSTRING(code, 1, 2) as dept_code,
-                    MIN(code) as min_code,
-                    MAX(code) as max_code,
-                    COUNT(*) as total_count,
-                    SUM(CASE WHEN statut = \'USED\' OR statut = \'Utilisé\' THEN 1 ELSE 0 END) as used_count,
-                    SUM(CASE WHEN statut = \'NO USED\' OR statut = \'Non utilisé\' THEN 1 ELSE 0 END) as unused_count
-                ')
-                ->whereRaw('SUBSTRING(code, 3, 4) = ?', [$year])
-                ->whereRaw('LEN(code) >= 12')
-                ->groupByRaw('SUBSTRING(code, 1, 2)')
-                ->orderByRaw('SUBSTRING(code, 1, 2)')
-                ->get();
+            // Get all delegations with their departements
+            $delegations = Delegation::with('departements')->get();
 
             $sealedRanges = [];
             $totalSealeds = 0;
 
-            // Get all delegations and departements for mapping
-            $delegations = Delegation::all()->keyBy('identifier');
-            $departements = Departement::all()->keyBy('code_ccc');
+            foreach ($delegations as $delegation) {
+                // Get all department codes (code_ccc) for this delegation
+                $deptCodes = $delegation->departements->pluck('code_ccc')->filter()->toArray();
 
-            foreach ($results as $result) {
-                $deptCode = $result->dept_code;
-
-                // Find the delegation for this department code
-                $delegationName = 'Inconnu';
-                if (isset($departements[$deptCode])) {
-                    $dept = $departements[$deptCode];
-                    if (isset($delegations[$dept->delegation_id])) {
-                        $delegationName = $delegations[$dept->delegation_id]->delegation_name;
-                    }
+                if (empty($deptCodes)) {
+                    continue;
                 }
 
-                // Extract the sequential numbers from min/max codes
-                $minSeq = substr($result->min_code, 6, 6);
-                $maxSeq = substr($result->max_code, 6, 6);
+                // Build placeholders for IN clause
+                $placeholders = implode(',', array_fill(0, count($deptCodes), '?'));
 
-                $sealedRanges[] = [
-                    'dept_code' => $deptCode,
-                    'delegation_name' => $delegationName,
-                    'min_code' => $result->min_code,
-                    'max_code' => $result->max_code,
-                    'min_seq' => ltrim($minSeq, '0') ?: '0',
-                    'max_seq' => ltrim($maxSeq, '0') ?: '0',
-                    'total_count' => (int)$result->total_count,
-                    'used_count' => (int)$result->used_count,
-                    'unused_count' => (int)$result->unused_count,
-                    'usage_percent' => $result->total_count > 0
-                        ? round(($result->used_count / $result->total_count) * 100, 1)
-                        : 0,
-                ];
+                // Query sealeds for all department codes belonging to this delegation
+                $result = DB::table('sealeds')
+                    ->selectRaw('
+                        MIN(code) as min_code,
+                        MAX(code) as max_code,
+                        COUNT(*) as total_count,
+                        SUM(CASE WHEN statut = \'USED\' OR statut = \'Utilisé\' THEN 1 ELSE 0 END) as used_count,
+                        SUM(CASE WHEN statut = \'NO USED\' OR statut = \'Non utilisé\' THEN 1 ELSE 0 END) as unused_count
+                    ')
+                    ->whereRaw('SUBSTRING(code, 3, 4) = ?', [$year])
+                    ->whereRaw('LEN(code) >= 12')
+                    ->whereRaw("SUBSTRING(code, 1, 2) IN ({$placeholders})", $deptCodes)
+                    ->first();
 
-                $totalSealeds += $result->total_count;
+                if ($result && $result->total_count > 0) {
+                    // Extract the sequential numbers from min/max codes
+                    $minSeq = substr($result->min_code, 6, 6);
+                    $maxSeq = substr($result->max_code, 6, 6);
+
+                    $sealedRanges[] = [
+                        'dept_codes' => $deptCodes,
+                        'delegation_name' => $delegation->delegation_name,
+                        'min_code' => $result->min_code,
+                        'max_code' => $result->max_code,
+                        'min_seq' => ltrim($minSeq, '0') ?: '0',
+                        'max_seq' => ltrim($maxSeq, '0') ?: '0',
+                        'total_count' => (int)$result->total_count,
+                        'used_count' => (int)$result->used_count,
+                        'unused_count' => (int)$result->unused_count,
+                        'usage_percent' => $result->total_count > 0
+                            ? round(($result->used_count / $result->total_count) * 100, 1)
+                            : 0,
+                    ];
+
+                    $totalSealeds += $result->total_count;
+                }
             }
 
             // Sort by delegation name
-            usort($sealedRanges, function($a, $b) {
+            usort($sealedRanges, function ($a, $b) {
                 return strcmp($a['delegation_name'], $b['delegation_name']);
             });
 
