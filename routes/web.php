@@ -520,6 +520,10 @@
         Route::get('/developer/depot-vente-checker', [\App\Http\Controllers\DepotVenteCheckerController::class, 'index'])->name('developer.depot-vente.checker');
         Route::post('/developer/depot-vente-checker/check', [\App\Http\Controllers\DepotVenteCheckerController::class, 'check'])->name('developer.depot-vente.check');
 
+        // Paiement Failed Checker
+        Route::get('/developer/paiement-failed-checker', [\App\Http\Controllers\PaiementFailedCheckerController::class, 'index'])->name('developer.paiement-failed.checker');
+        Route::post('/developer/paiement-failed-checker/check', [\App\Http\Controllers\PaiementFailedCheckerController::class, 'check'])->name('developer.paiement-failed.check');
+
         // Sealed Range Import (Mass Assignment)
         Route::get('/developer/sealed-range-import', [\App\Http\Controllers\SealedRangeImportController::class, 'index'])->name('developer.sealed-range.import.index');
         Route::post('/developer/sealed-range-import/process', [\App\Http\Controllers\SealedRangeImportController::class, 'processExcel'])->name('developer.sealed-range.process');
