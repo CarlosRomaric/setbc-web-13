@@ -30,10 +30,11 @@ class SealedRangeVisualizationController extends Controller
             // Extract unique year codes from sealed codes
             // Sealed format: DDYYYYNNNNNN (DD=dept code 2 chars, YYYY=year 4 chars, NNNNNN=seq 6 chars)
             $years = DB::table('sealeds')
-                ->selectRaw('DISTINCT SUBSTRING(code, 3, 4) as year_code')
+                ->selectRaw('SUBSTRING(code, 3, 4) as year_code')
                 ->whereRaw('LEN(code) >= 8')
                 ->whereRaw('SUBSTRING(code, 3, 4) NOT LIKE \'%[^0-9]%\'')
                 ->whereRaw('LEN(SUBSTRING(code, 3, 4)) = 4')
+                ->groupBy(DB::raw('SUBSTRING(code, 3, 4)'))
                 ->orderByDesc('year_code')
                 ->limit(10)
                 ->pluck('year_code')
