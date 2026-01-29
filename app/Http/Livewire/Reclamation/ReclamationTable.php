@@ -180,6 +180,7 @@ class ReclamationTable extends DataTableComponent
             $query = Reclamation::query()
             ->orderByDesc('created_at')
             ->where('agribusiness_id','=', $this->agribusiness_id)
+            ->where('user_id','=', auth()->user()->id)
             ->where('canal', 'Chargement')
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where('initiator', 'like', '%' . $search . '%')

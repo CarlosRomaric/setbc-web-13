@@ -104,6 +104,14 @@ class ReclamationChargement extends ModalComponent
             $reclamation->message_content = json_encode($data);
             $reclamation->statut = 'En attente';
             $reclamation->agribusiness_id = auth()->user()->agribusiness->id;
+            if(auth()->user()->type=="ADG")
+            {
+                $reclamation->user_id = auth()->user()->id;
+            }
+            else
+            {
+                $reclamation->user_id = null;
+            }
             $reclamation->save();
             $data['dateReclamation'] = date('d/m/Y', strtotime($reclamation->created_at));
 
