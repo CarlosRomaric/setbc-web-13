@@ -25,7 +25,7 @@ class AdvancedPurchaseFilter extends Component
 
     public function addFilter($filterKey)
     {
-        if (!in_array($filterKey, $this->activeFilters)) {
+        if (!in_array($filterKey, $this->activeFilters) && count($this->activeFilters) < 4) {
             $this->activeFilters[] = $filterKey;
             $this->filterValues[$filterKey] = '';
             $this->showFilterMenu = false;

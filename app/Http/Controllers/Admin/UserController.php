@@ -133,6 +133,33 @@ class UserController extends Controller
         return redirect()->back();
     }
 
+    public function checkBalance(User $user)
+    {
+        // Vérifier si l'utilisateur est un délégué
+        if ($user->type === 'DELEGUE') {
+            // Vérifier le solde du délégué
+            $solde = $user->getSoldeByUser();
+            if ($solde && isset($solde->object) && count($solde->object) > 0) {
+                foreach ($solde->object as $data) {
+                    $balance = (float) $data->balance;
+                    if ($balance > 0) {
+                        return response()->json([
+                            'has_balance' => true,
+                            'balance' => $balance,
+                            'message' => 'Le délégué a un solde supérieur à 0'
+                        ]);
+                    }
+                }
+            }
+        }
+
+        return response()->json([
+            'has_balance' => false,
+            'balance' => 0,
+            'message' => 'Le solde du délégué est acceptable pour la désactivation'
+        ]);
+    }
+
     public function reclamation($delegueId)
     {
 

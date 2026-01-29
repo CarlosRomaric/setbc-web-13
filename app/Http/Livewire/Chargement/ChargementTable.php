@@ -227,6 +227,7 @@ class ChargementTable extends DataTableComponent
 
                 $nameFive = 'reclamation';
                 $linkFive = 'chargement.reclamation-chargement';
+                $currentUser = Auth::user();
 
 
                 // if(Gate::check('CHARGEMENT EDITION') ) {
@@ -235,7 +236,7 @@ class ChargementTable extends DataTableComponent
 
                 //$linkTwo = route('backend.chargement_items.index',['id'=>$row->id]);
                 //return view('backend.chargement.actions', compact('nameOne','nameThree','nameTwo','linkTwo','row'));
-                return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour', 'nameFive', 'linkFive','row'));
+                return view('backend.chargement.actions', compact('nameOne','nameTwo','nameFour','linkTwo','linkFour', 'nameFive', 'linkFive','row', 'currentUser'));
             })->addAttributes(['style' => 'width: 30px;'])
         ];
     }

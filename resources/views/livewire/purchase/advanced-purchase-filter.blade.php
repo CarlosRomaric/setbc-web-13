@@ -20,23 +20,29 @@
             @click.away="showFilterMenu = false"
             class="absolute z-10 w-64 mt-1 overflow-auto bg-white border border-gray-200 rounded-md shadow-lg max-h-60"
         >
-            @foreach(array_diff_key($availableFilters, array_flip($activeFilters)) as $key => $label)
-                <div
-                    @click="
-                        $wire.call('addFilter', '{{ $key }}');
-                        showFilterMenu = false;
-                    "
-                    class="w-64 px-4 py-2 border-b border-gray-100 cursor-pointer hover:bg-gray-100 last:border-b-0"
-                >
-                    {{ $label }}
+            @if(count($activeFilters) >= 4)
+                <div class="w-64 px-4 py-2 text-gray-500 italic">
+                    Maximum de 4 filtres atteint
                 </div>
-            @endforeach
+            @else
+                @foreach(array_diff_key($availableFilters, array_flip($activeFilters)) as $key => $label)
+                    <div
+                        @click="
+                            $wire.call('addFilter', '{{ $key }}');
+                            showFilterMenu = false;
+                        "
+                        class="w-64 px-4 py-2 border-b border-gray-100 cursor-pointer hover:bg-gray-100 last:border-b-0"
+                    >
+                        {{ $label }}
+                    </div>
+                @endforeach
+            @endif
         </div>
     </div>
 
     <!-- Filtres actifs -->
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        @foreach($activeFilters as $filter)
+        @foreach(array_slice($activeFilters, 0, 4) as $filter)
             <div class="p-4 border rounded bg-gray-50">
                 <div class="flex items-center justify-between mb-2">
                     <label class="block text-sm font-bold text-gray-700">
@@ -59,6 +65,12 @@
                 >
             </div>
         @endforeach
+
+        @if(count($activeFilters) > 4)
+            <div class="p-4 border rounded bg-yellow-50 text-center">
+                <p class="text-sm text-gray-600">{{ count($activeFilters) - 4 }} autres filtres sont masqués</p>
+            </div>
+        @endif
     </div>
 
     <div class="flex mt-4 space-x-2">
