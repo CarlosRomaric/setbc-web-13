@@ -1661,8 +1661,28 @@ class StatsController extends Controller
                 }
 
                 $result = DB::select($sql, $params);
+            } elseif (!is_null(session()->get('agribusiness_id'))) {
+                // Handle users (CONSEIL or DELEGATION) viewing a specific agribusiness
+                $sql = "
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN depotventes ON purchases.id = depotventes.purchase_id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE depotventes.agribusiness_id = ?
+                    AND depotventes.status = 0
+                ";
+
+                $params = [session()->get('agribusiness_id')];
+
+                if ($speculation_id !== 'tout') {
+                    $sql .= " AND years.speculation_id = ?";
+                    $params[] = $speculation_id;
+                }
+
+                $result = DB::select($sql, $params);
             } elseif (auth()->user()->type == 'DELEGATION') {
-                // Handle DELEGATION users - filter by delegation_id
+                // Handle DELEGATION users viewing delegation aggregate - filter by delegation_id
                 if ($speculation_id !== 'tout') {
                     $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
                     if (!$activeYear) {
@@ -1700,7 +1720,7 @@ class StatsController extends Controller
                 }
 
                 $result = DB::select($sql, $params);
-            } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
+            } elseif (auth()->user()->type == "CONSEIL") {
                 $sql = "
                     SELECT SUM(purchase_items.weight) as TotalWeight
                     FROM purchase_items
@@ -2017,8 +2037,27 @@ class StatsController extends Controller
             }
 
             $result = DB::select($query, $params);
+        } elseif (!is_null(session()->get('agribusiness_id'))) {
+            // Handle users (CONSEIL or DELEGATION) viewing a specific agribusiness
+            $params = [$this->year_id, session()->get('agribusiness_id')];
+            $speculationCondition = '';
+
+            if ($speculation_id !== 'tout') {
+                $speculationCondition = 'AND years.speculation_id = ?';
+                $params[] = $speculation_id;
+            }
+
+            $result = DB::select("
+                SELECT SUM(purchases.cash_amount) as TotalCashAmount
+                FROM purchases
+                JOIN users ON purchases.user_id = users.id
+                JOIN years ON purchases.year_id = years.id
+                WHERE purchases.year_id = ?
+                AND users.agribusiness_id = ?
+                $speculationCondition
+            ", $params);
         } elseif ($user->type == 'DELEGATION') {
-            // Handle DELEGATION users - filter by delegation_id
+            // Handle DELEGATION users viewing delegation aggregate - filter by delegation_id
             if ($speculation_id !== 'tout') {
                 $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
                 if (!$activeYear) {
@@ -2047,7 +2086,7 @@ class StatsController extends Controller
                 ", [auth()->user()->delegation_id]);
             }
         } else {
-            if ($user->type == "CONSEIL" && !is_null(session()->get('agribusiness_id'))) {
+            if ($user->type == "CONSEIL") {
                 $params = [$this->year_id, session()->get('agribusiness_id')];
                 $speculationCondition = '';
 
