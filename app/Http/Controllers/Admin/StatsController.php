@@ -1681,21 +1681,38 @@ class StatsController extends Controller
 
                 $result = DB::select($sql, $params);
             } else {
-                $sql = "
-                    SELECT SUM(purchase_items.weight) as TotalWeight
-                    FROM purchase_items
-                    JOIN purchases ON purchase_items.purchase_id = purchases.id
-                    JOIN depotventes ON purchases.id = depotventes.purchase_id
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE depotventes.status = 0
-                    AND purchases.year_id = ?
-                ";
-
-                $params = [$this->year_id];
-
+                // For CONSEIL users without agribusiness_id: aggregate all data
                 if ($speculation_id !== 'tout') {
-                    $sql .= " AND years.speculation_id = ?";
-                    $params[] = $speculation_id;
+                    // Get active year for specific speculation
+                    $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+                    if (!$activeYear) {
+                        // No active year found for this speculation
+                        return response()->json(['result' => 0]);
+                    }
+
+                    $sql = "
+                        SELECT SUM(purchase_items.weight) as TotalWeight
+                        FROM purchase_items
+                        JOIN purchases ON purchase_items.purchase_id = purchases.id
+                        JOIN depotventes ON purchases.id = depotventes.purchase_id
+                        JOIN years ON purchases.year_id = years.id
+                        WHERE depotventes.status = 0
+                        AND years.speculation_id = ?
+                        AND years.state = 1
+                    ";
+                    $params = [$speculation_id];
+                } else {
+                    // For 'tout': aggregate across ALL active years
+                    $sql = "
+                        SELECT SUM(purchase_items.weight) as TotalWeight
+                        FROM purchase_items
+                        JOIN purchases ON purchase_items.purchase_id = purchases.id
+                        JOIN depotventes ON purchases.id = depotventes.purchase_id
+                        JOIN years ON purchases.year_id = years.id
+                        WHERE depotventes.status = 0
+                        AND years.state = 1
+                    ";
+                    $params = [];
                 }
 
                 $result = DB::select($sql, $params);
@@ -1981,19 +1998,24 @@ class StatsController extends Controller
                     $speculationCondition
                 ", $params);
             } else {
-                $params = [$this->year_id];
+                // For CONSEIL users without agribusiness_id: aggregate all data
+                $params = [];
                 $speculationCondition = '';
 
                 if ($speculation_id !== 'tout') {
-                    $speculationCondition = 'AND years.speculation_id = ?';
+                    // Filter by specific speculation's active year(s)
+                    $speculationCondition = 'AND years.speculation_id = ? AND years.state = 1';
                     $params[] = $speculation_id;
+                } else {
+                    // For 'tout': aggregate across ALL active years
+                    $speculationCondition = 'AND years.state = 1';
                 }
 
                 $result = DB::select("
                     SELECT SUM(purchases.cash_amount) as TotalCashAmount
                     FROM purchases
                     JOIN years ON purchases.year_id = years.id
-                    WHERE purchases.year_id = ?
+                    WHERE 1=1
                     $speculationCondition
                 ", $params);
             }
