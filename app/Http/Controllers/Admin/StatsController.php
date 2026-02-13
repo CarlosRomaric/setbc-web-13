@@ -1625,6 +1625,16 @@ class StatsController extends Controller
       */
         // Récupérer speculation_id de la session
         $speculation_id = session()->get('speculation_id', 'tout');
+
+        // DEBUG: Log what we're seeing
+        Log::info('calculateTotalPurchaseWeightSaleDeposit DEBUG', [
+            'user_type' => auth()->user()->type,
+            'session_agribusiness_id' => session()->get('agribusiness_id'),
+            'user_agribusiness_id' => auth()->user()->agribusiness->id ?? null,
+            'speculation_id' => $speculation_id,
+            'has_agribusiness_obj' => isset(auth()->user()->agribusiness->id)
+        ]);
+
         //dd($speculation_id);
         try {
             if (isset(auth()->user()->agribusiness->id)) {
@@ -1666,6 +1676,10 @@ class StatsController extends Controller
                 $result = DB::select($sql, $params);
             } elseif (!is_null(session()->get('agribusiness_id'))) {
                 // Handle users (CONSEIL or DELEGATION) viewing a specific agribusiness
+                Log::info('BRANCH: Viewing specific agribusiness', [
+                    'agribusiness_id' => session()->get('agribusiness_id')
+                ]);
+
                 $sql = "
                     SELECT SUM(purchase_items.weight) as TotalWeight
                     FROM purchase_items
@@ -1683,8 +1697,11 @@ class StatsController extends Controller
                     $params[] = $speculation_id;
                 }
 
+                Log::info('SQL QUERY', ['sql' => $sql, 'params' => $params]);
+
                 $result = DB::select($sql, $params);
             } elseif (auth()->user()->type == 'DELEGATION') {
+                Log::info('BRANCH: DELEGATION user viewing delegation dashboard');
                 // Handle DELEGATION users viewing delegation aggregate - filter by delegation_id
                 if ($speculation_id !== 'tout') {
                     $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
