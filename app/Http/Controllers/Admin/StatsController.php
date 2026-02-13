@@ -72,7 +72,8 @@ class StatsController extends Controller
 
             // If negative, return 0 instead
             return response()->json(['result' => max(0, $remaining_bags)]);
-        } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
+        } elseif (!is_null(session()->get('agribusiness_id'))) {
+            // Handle users (CONSEIL or DELEGATION) viewing a specific agribusiness
             $speculationId = session()->get('speculation_id');
 
             $query = DB::table('purchase_items')
@@ -385,33 +386,21 @@ class StatsController extends Controller
         }
 
 
-        // Si l'utilisateur est un administrateur, développeur ou agent Panelys
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            if (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
-                $params = array_merge([session()->get('agribusiness_id')], $params);
-                $result = DB::select("
-                        SELECT SUM(purchase_items.weight) as TotalWeight
-                        FROM purchase_items
-                        JOIN purchases ON purchase_items.purchase_id = purchases.id
-                        JOIN users ON purchases.user_id = users.id
-                        JOIN years ON purchases.year_id = years.id
-                        WHERE users.agribusiness_id = ?
-                        AND users.type = 'delegue'
-                        $speculationCondition
-                    ", $params);
-                $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-            } else {
-                $result = DB::select("
+        // Check for specific agribusiness view first (for both CONSEIL and DELEGATION users)
+        if (!is_null(session()->get('agribusiness_id'))) {
+            // Handle users (CONSEIL or DELEGATION) viewing a specific agribusiness
+            $params = array_merge([session()->get('agribusiness_id')], $params);
+            $result = DB::select("
                     SELECT SUM(purchase_items.weight) as TotalWeight
                     FROM purchase_items
                     JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
                     JOIN years ON purchases.year_id = years.id
-                    WHERE 1=1
+                    WHERE users.agribusiness_id = ?
+                    AND users.type = 'delegue'
                     $speculationCondition
-                    ", $params);
-                $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-            }
-
+                ", $params);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
 
             // Si l'utilisateur a un type 'DELEGATION'
         } elseif (auth()->user()->type == 'DELEGATION') {
@@ -429,7 +418,19 @@ class StatsController extends Controller
                 ", $params);
             $total_purchases_weight = $result[0]->TotalWeight ?? 0;
 
-            // Pour tous les autres types d'utilisateurs
+            // Si l'utilisateur est un administrateur, développeur ou agent Panelys (viewing global data)
+        } elseif (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN years ON purchases.year_id = years.id
+                WHERE 1=1
+                $speculationCondition
+                ", $params);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+
+            // Pour tous les autres types d'utilisateurs (COOPERATIVE users)
         } else {
             $params = array_merge([auth()->user()->agribusiness->id], $params);
             $query = "
@@ -480,37 +481,23 @@ class StatsController extends Controller
         }
 
 
-        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+        // Check for specific agribusiness view first (for both CONSEIL and DELEGATION users)
+        if (!is_null(session()->get('agribusiness_id'))) {
 
-            if ($user->type == "CONSEIL" && !is_null(session()->get('agribusiness_id'))) {
-
-                if (is_array($years)) {
-                    // SQL Server-safe: Use JOIN with years table instead of whereIn to avoid 2100 parameter limit
-                    $total_purchases = DB::table('purchases')
-                        ->join('users', 'purchases.user_id', '=', 'users.id')
-                        ->join('years', 'purchases.year_id', '=', 'years.id')
-                        ->where('users.agribusiness_id', session()->get('agribusiness_id'))
-                        ->where('years.state', 1)
-                        ->count();
-                } else {
-                    $total_purchases = DB::table('purchases')
-                        ->join('users', 'purchases.user_id', '=', 'users.id')
-                        ->where('users.agribusiness_id', session()->get('agribusiness_id'))
-                        ->where('purchases.year_id', $years)
-                        ->count();
-                }
+            if (is_array($years)) {
+                // SQL Server-safe: Use JOIN with years table instead of whereIn to avoid 2100 parameter limit
+                $total_purchases = DB::table('purchases')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->join('years', 'purchases.year_id', '=', 'years.id')
+                    ->where('users.agribusiness_id', session()->get('agribusiness_id'))
+                    ->where('years.state', 1)
+                    ->count();
             } else {
-
-                if (is_array($years)) {
-                    // SQL Server-safe: Use whereHas with years instead of whereIn to avoid 2100 parameter limit
-                    $total_purchases = Purchase::whereHas('year', function ($query) {
-                            $query->where('state', 1);
-                        })
-                        ->count();
-                } else {
-                    $total_purchases = Purchase::where('year_id', $years)
-                        ->count();
-                }
+                $total_purchases = DB::table('purchases')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->where('users.agribusiness_id', session()->get('agribusiness_id'))
+                    ->where('purchases.year_id', $years)
+                    ->count();
             }
         } elseif ($user->type == 'DELEGATION') {
 
@@ -536,8 +523,20 @@ class StatsController extends Controller
                     ->where('years.state', 1)
                     ->count();
             }
+        } elseif ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            // Admin/Developer/PanelysAgent viewing global data
+            if (is_array($years)) {
+                // SQL Server-safe: Use whereHas with years instead of whereIn to avoid 2100 parameter limit
+                $total_purchases = Purchase::whereHas('year', function ($query) {
+                        $query->where('state', 1);
+                    })
+                    ->count();
+            } else {
+                $total_purchases = Purchase::where('year_id', $years)
+                    ->count();
+            }
         } else {
-
+            // COOPERATIVE users viewing their own data
 
             $speculation_id = session()->get('speculation_id', 'tout');
 
@@ -1149,7 +1148,8 @@ class StatsController extends Controller
         return ceil($totalWeight);
         */
         $user = auth()->user();
-        if ($user->type == "CONSEIL" && !is_null(session()->get('agribusiness_id'))) {
+        // Check for specific agribusiness view (for both CONSEIL and DELEGATION users)
+        if (!is_null(session()->get('agribusiness_id'))) {
             $agribusinessId = session()->get('agribusiness_id');
         } else {
             $agribusinessId = $user->agribusiness_id;
@@ -1542,8 +1542,11 @@ class StatsController extends Controller
         return response()->json(['result' => $totalAmountDepotVente]);*/
         $speculation_id = session()->get('speculation_id', 'tout');
 
-        if (isset(auth()->user()->agribusiness->id)) {
-            $params = [auth()->user()->agribusiness->id];
+        // Check for specific agribusiness view first (session takes priority)
+        $agribusiness_id = session()->get('agribusiness_id') ?? auth()->user()->agribusiness->id ?? null;
+
+        if ($agribusiness_id) {
+            $params = [$agribusiness_id];
             $speculationCondition = '';
 
             if ($speculation_id !== 'tout') {
