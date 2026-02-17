@@ -27,8 +27,9 @@ class AgribusinessDashboardSnapshotController extends Controller
         $this->authorize('viewDeveloper');
 
         $request->validate([
-            'reference' => 'required|string|max:255',
-            'date'      => 'required|date',
+            'reference'  => 'required|string|max:255',
+            'date_from'  => 'required|date',
+            'date_to'    => 'required|date|after_or_equal:date_from',
         ]);
 
         $agribusiness = Agribusiness::with('delegation')
@@ -41,54 +42,55 @@ class AgribusinessDashboardSnapshotController extends Controller
             ], 404);
         }
 
-        $dateTo = Carbon::parse($request->date)->endOfDay();
+        $dateFrom = Carbon::parse($request->date_from)->startOfDay();
+        $dateTo   = Carbon::parse($request->date_to)->endOfDay();
 
         $years = Year::with('speculation')->get();
 
         $statsPerYear = [];
 
         foreach ($years as $year) {
-            // Total purchase weight (kg) for this year up to the given date
+            // Total purchase weight (kg) for this year within the date range
             $purchaseWeight = DB::table('purchase_items')
                 ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->join('users', 'users.id', '=', 'purchases.user_id')
                 ->where('users.agribusiness_id', $agribusiness->id)
                 ->where('purchases.year_id', $year->id)
-                ->where('purchases.created_at', '<=', $dateTo)
+                ->whereBetween('purchases.created_at', [$dateFrom, $dateTo])
                 ->sum('purchase_items.weight');
 
-            // Number of purchase transactions up to date
+            // Number of purchase transactions within the date range
             $totalTransactions = DB::table('purchases')
                 ->join('users', 'users.id', '=', 'purchases.user_id')
                 ->where('users.agribusiness_id', $agribusiness->id)
                 ->where('purchases.year_id', $year->id)
-                ->where('purchases.created_at', '<=', $dateTo)
+                ->whereBetween('purchases.created_at', [$dateFrom, $dateTo])
                 ->count();
 
-            // Number of bags (purchase items) up to date
+            // Number of bags (purchase items) within the date range
             $totalBags = DB::table('purchase_items')
                 ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
                 ->join('users', 'users.id', '=', 'purchases.user_id')
                 ->where('users.agribusiness_id', $agribusiness->id)
                 ->where('purchases.year_id', $year->id)
-                ->where('purchases.created_at', '<=', $dateTo)
+                ->whereBetween('purchases.created_at', [$dateFrom, $dateTo])
                 ->count();
 
-            // Total chargement weight (kg) for this year up to date
+            // Total chargement weight (kg) for this year within the date range
             $chargementWeight = DB::table('chargement_items')
                 ->join('chargements', 'chargements.id', '=', 'chargement_items.chargement_id')
                 ->join('users', 'users.id', '=', 'chargements.user_id')
                 ->where('users.agribusiness_id', $agribusiness->id)
                 ->where('chargements.year_id', $year->id)
-                ->where('chargements.created_at', '<=', $dateTo)
+                ->whereBetween('chargements.created_at', [$dateFrom, $dateTo])
                 ->sum('chargement_items.weight');
 
-            // Number of chargements up to date
+            // Number of chargements within the date range
             $totalChargements = DB::table('chargements')
                 ->join('users', 'users.id', '=', 'chargements.user_id')
                 ->where('users.agribusiness_id', $agribusiness->id)
                 ->where('chargements.year_id', $year->id)
-                ->where('chargements.created_at', '<=', $dateTo)
+                ->whereBetween('chargements.created_at', [$dateFrom, $dateTo])
                 ->count();
 
             $chargedPct = $purchaseWeight > 0
@@ -127,7 +129,8 @@ class AgribusinessDashboardSnapshotController extends Controller
                 'phone'      => $agribusiness->phone,
                 'status'     => $agribusiness->status == 1 ? 'Actif' : 'Inactif',
             ],
-            'snapshot_date' => $dateTo->format('d/m/Y'),
+            'date_from' => $dateFrom->format('d/m/Y'),
+            'date_to'   => $dateTo->format('d/m/Y'),
             'stats_per_year' => $statsPerYear,
             'totals' => [
                 'purchase_weight_kg'   => $totalPurchaseKg,

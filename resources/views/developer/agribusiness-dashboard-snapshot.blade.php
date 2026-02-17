@@ -309,7 +309,7 @@
                     <form id="snapshotForm">
                         @csrf
                         <div class="row g-3 align-items-end">
-                            <div class="col-md-5">
+                            <div class="col-md-4">
                                 <label for="referenceInput" class="form-label fw-bold">
                                     Référence coopérative
                                     <small class="text-muted fw-normal">(matricule)</small>
@@ -325,21 +325,34 @@
                                     style="font-family: monospace; letter-spacing: 0.05em;"
                                 >
                             </div>
-                            <div class="col-md-4">
-                                <label for="dateInput" class="form-label fw-bold">
-                                    Date limite (incluse)
+                            <div class="col-md-3">
+                                <label for="dateFromInput" class="form-label fw-bold">
+                                    Du
                                 </label>
                                 <input
                                     type="date"
                                     class="form-control form-control-lg"
-                                    id="dateInput"
-                                    name="date"
+                                    id="dateFromInput"
+                                    name="date_from"
+                                    max="{{ date('Y-m-d') }}"
+                                    required
+                                >
+                            </div>
+                            <div class="col-md-3">
+                                <label for="dateToInput" class="form-label fw-bold">
+                                    Au
+                                </label>
+                                <input
+                                    type="date"
+                                    class="form-control form-control-lg"
+                                    id="dateToInput"
+                                    name="date_to"
                                     max="{{ date('Y-m-d') }}"
                                     value="{{ date('Y-m-d') }}"
                                     required
                                 >
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <button type="submit" class="btn btn-developer btn-lg w-100" id="searchBtn">
                                     <i class="fas fa-chart-line me-2"></i>
                                     Afficher
@@ -372,9 +385,10 @@
 
         function loadSnapshot() {
             const reference = document.getElementById('referenceInput').value.trim();
-            const date      = document.getElementById('dateInput').value;
+            const date_from = document.getElementById('dateFromInput').value;
+            const date_to   = document.getElementById('dateToInput').value;
 
-            if (!reference || !date) return;
+            if (!reference || !date_from || !date_to) return;
 
             // Show loading
             searchBtn.disabled = true;
@@ -400,7 +414,7 @@
                     'X-CSRF-TOKEN': csrfToken,
                     'Accept': 'application/json',
                 },
-                body: JSON.stringify({ reference, date }),
+                body: JSON.stringify({ reference, date_from, date_to }),
             })
             .then(res => res.json().then(data => ({ ok: res.ok, data })))
             .then(({ ok, data }) => {
@@ -434,7 +448,7 @@
         }
 
         function renderDashboard(data) {
-            const { agribusiness, snapshot_date, stats_per_year, totals } = data;
+            const { agribusiness, date_from, date_to, stats_per_year, totals } = data;
 
             // Build year rows
             const yearRows = stats_per_year.map(s => {
@@ -486,13 +500,15 @@
                 <div class="row mb-4">
                     <div class="mx-auto col-lg-10">
 
-                        <!-- Snapshot date banner -->
+                        <!-- Date range banner -->
                         <div class="snapshot-banner">
-                            <i class="fas fa-calendar-check"></i>
+                            <i class="fas fa-calendar-alt"></i>
                             <div>
-                                <strong>Snapshot au :</strong> ${escapeHtml(snapshot_date)}
+                                <strong>Période :</strong>
+                                du <strong>${escapeHtml(date_from)}</strong>
+                                au <strong>${escapeHtml(date_to)}</strong>
                                 &nbsp;&mdash;&nbsp;
-                                Toutes les données affichées sont cumulées <strong>jusqu'à cette date incluse</strong>.
+                                Toutes les données affichées couvrent <strong>cette période incluse</strong>.
                             </div>
                         </div>
 
