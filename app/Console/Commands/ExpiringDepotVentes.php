@@ -116,36 +116,28 @@ class ExpiringDepotVentes extends Command
                     : 0;
                 $montant = format_amount($montant);
 
-                // TODO: Remettre la récupération des utilisateurs de la coopérative après les tests
-                // $users = DB::table('users')
-                //     ->where('agribusiness_id', $agribusiness->id)
-                //     ->where('type', 'COOPERATIVE')
-                //     ->where('is_active', true)
-                //     ->select('email', 'firstname', 'lastname')
-                //     ->get();
+                // Récupérer les utilisateurs de la coopérative avec les rôles ADMIN. COOPERATIVE SUPERVISEUR et ADMIN. COOPERATIVE
+                $users = DB::table('users')
+                    ->where('agribusiness_id', $agribusiness->id)
+                    ->whereIn('type', ['ADMIN. COOPERATIVE SUPERVISEUR', 'ADMIN. COOPERATIVE'])
+                    ->where('is_active', true)
+                    ->select('email', 'firstname', 'lastname')
+                    ->get();
 
-                // Emails de test
-                $testEmails = [
+                // Emails en copie pour le suivi
+                $ccEmails = [
                     'i.fleifel@push-ci.com',
                     'a.nadou@push-ci.com',
                     'r.gnaba@push-ci.com',
                     's.ehui@push-ci.com',
                 ];
 
-                $users = collect($testEmails)->map(function($email) {
-                    return (object) [
-                        'email' => $email,
-                        'firstname' => 'Test',
-                        'lastname' => 'User',
-                    ];
-                });
-
                 // Envoi d'un email à chaque utilisateur trouvé
                 foreach ($users as $user) {
                     if ($user->email) {
                         $this->info("Envoi de l'email à : " . $user->firstname . " " . $user->lastname . " - " . $user->email . " [" . $status . "]");
 
-                        Mail::to($user->email)->send(new ExpiringDepotVentesMail(
+                        Mail::to($user->email)->cc($ccEmails)->send(new ExpiringDepotVentesMail(
                             $user,
                             $agribusiness,
                             $depotvente->due_date,

@@ -149,6 +149,18 @@
             box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
         }
 
+        .btn-success {
+            background: #10b981;
+            color: white;
+            align-self: flex-end;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(16, 185, 129, 0.3);
+        }
+
         .charts-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
@@ -654,6 +666,15 @@
                     <label style="visibility: hidden;">Action</label>
                     <button class="btn btn-primary" onclick="applyFilters()">Appliquer</button>
                 </div>
+                <div class="filter-item">
+                    <label style="visibility: hidden;">Export</label>
+                    <button class="btn btn-success" onclick="exportToExcel()">
+                        <svg xmlns="http://www.w3.org/2000/svg" style="width: 16px; height: 16px; display: inline-block; vertical-align: middle; margin-right: 6px;" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                        Exporter Excel
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -778,6 +799,23 @@
             if (endDate) params.append('end_date', endDate);
 
             loadData(params.toString());
+        }
+
+        // Export to Excel
+        function exportToExcel() {
+            const status = document.getElementById('filter-status').value;
+            const callType = document.getElementById('filter-call-type').value;
+            const startDate = document.getElementById('filter-start-date').value;
+            const endDate = document.getElementById('filter-end-date').value;
+
+            const params = new URLSearchParams();
+            if (status !== 'all') params.append('status', status);
+            if (callType !== 'all') params.append('call_type', callType);
+            if (startDate) params.append('start_date', startDate);
+            if (endDate) params.append('end_date', endDate);
+
+            const exportUrl = '/support-tickets/export' + (params.toString() ? '?' + params.toString() : '');
+            window.location.href = exportUrl;
         }
 
         // Load data from API

@@ -471,6 +471,7 @@
     Route::middleware(['auth', 'web'])->group(function () {
         Route::get('/support-tickets/visualization', [SupportTicketVisualizationController::class, 'index'])->name('support.tickets.visualization');
         Route::get('/support-tickets/data', [SupportTicketVisualizationController::class, 'getData'])->name('support.tickets.data');
+        Route::get('/support-tickets/export', [SupportTicketVisualizationController::class, 'export'])->name('support.tickets.export');
         Route::get('/support-tickets/{id}', [SupportTicketVisualizationController::class, 'show'])->name('support.tickets.show');
     });
 

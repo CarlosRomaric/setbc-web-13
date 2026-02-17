@@ -7,6 +7,11 @@ use App\Models\Purchase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
 
 class SupportTicketVisualizationController extends Controller
 {
@@ -229,5 +234,164 @@ class SupportTicketVisualizationController extends Controller
         $ticket = SupportTicket::with('supportUser')->findOrFail($id);
 
         return response()->json($ticket);
+    }
+
+    /**
+     * Export support tickets to Excel
+     */
+    public function export(Request $request)
+    {
+        // Check if user has developer role
+        if (!$request->user()->hasRole('DEVELOPER')) {
+            abort(403, 'Accès non autorisé. Seuls les développeurs peuvent accéder à cette fonctionnalité.');
+        }
+
+        $query = SupportTicket::with('supportUser');
+
+        // Apply filters if provided
+        if ($request->has('status') && $request->status !== 'all') {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->has('call_type') && $request->call_type !== 'all') {
+            $query->where('call_type', $request->call_type);
+        }
+
+        if ($request->has('start_date')) {
+            $query->whereDate('call_time', '>=', $request->start_date);
+        }
+
+        if ($request->has('end_date')) {
+            $query->whereDate('call_time', '<=', $request->end_date);
+        }
+
+        // Get all tickets ordered by call_time
+        $tickets = $query->orderBy('call_time', 'desc')->get();
+
+        // Create spreadsheet
+        $spreadsheet = new Spreadsheet();
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Tickets Support');
+
+        // Define headers
+        $headers = [
+            'A1' => 'Numéro de téléphone',
+            'B1' => 'Date et heure de l\'appel',
+            'C1' => 'Canal de contact',
+            'D1' => 'Durée de l\'appel (secondes)',
+            'E1' => 'Nom de la coopérative',
+            'F1' => 'Matricule',
+            'G1' => 'Délégation régionale',
+            'H1' => 'Localité',
+            'I1' => 'Fonction de l\'appelant',
+            'J1' => 'Motif d\'appel',
+            'K1' => 'Notes',
+            'L1' => 'Statut de support',
+        ];
+
+        // Write headers
+        foreach ($headers as $cell => $value) {
+            $sheet->setCellValue($cell, $value);
+        }
+
+        // Style headers
+        $headerStyle = [
+            'font' => [
+                'bold' => true,
+                'color' => ['rgb' => 'FFFFFF'],
+            ],
+            'fill' => [
+                'fillType' => Fill::FILL_SOLID,
+                'startColor' => ['rgb' => '667eea'],
+            ],
+            'alignment' => [
+                'horizontal' => Alignment::HORIZONTAL_CENTER,
+                'vertical' => Alignment::VERTICAL_CENTER,
+            ],
+            'borders' => [
+                'allBorders' => [
+                    'borderStyle' => Border::BORDER_THIN,
+                ],
+            ],
+        ];
+        $sheet->getStyle('A1:L1')->applyFromArray($headerStyle);
+
+        // Write data
+        $row = 2;
+        foreach ($tickets as $ticket) {
+            // Format call_time
+            $callTime = $ticket->call_time ? Carbon::parse($ticket->call_time)->format('d/m/Y H:i:s') : '';
+
+            // Format status
+            $status = $ticket->status === 'pending' ? 'En attente' : ($ticket->status === 'done' ? 'Terminé' : $ticket->status);
+
+            // Format call type as canal de contact
+            $canalContact = $ticket->canal_contact;
+            if (empty($canalContact)) {
+                // Fallback to call_type if canal_contact is empty
+                switch ($ticket->call_type) {
+                    case 'incoming':
+                        $canalContact = 'Appel entrant';
+                        break;
+                    case 'outgoing':
+                        $canalContact = 'Appel sortant';
+                        break;
+                    case 'missed':
+                        $canalContact = 'Appel manqué';
+                        break;
+                    default:
+                        $canalContact = $ticket->call_type;
+                }
+            }
+
+            $sheet->setCellValue('A' . $row, $ticket->phone_number ?? '');
+            $sheet->setCellValue('B' . $row, $callTime);
+            $sheet->setCellValue('C' . $row, $canalContact);
+            $sheet->setCellValue('D' . $row, $ticket->call_duration ?? '');
+            $sheet->setCellValue('E' . $row, $ticket->cooperative ?? '');
+            $sheet->setCellValue('F' . $row, $ticket->matricule ?? '');
+            $sheet->setCellValue('G' . $row, $ticket->delegation_regionale ?? '');
+            $sheet->setCellValue('H' . $row, $ticket->localite ?? '');
+            $sheet->setCellValue('I' . $row, $ticket->fonction_appelant ?? '');
+            $sheet->setCellValue('J' . $row, $ticket->motif_appel ?? '');
+            $sheet->setCellValue('K' . $row, $ticket->notes ?? '');
+            $sheet->setCellValue('L' . $row, $status);
+
+            $row++;
+        }
+
+        // Auto-size columns
+        foreach (range('A', 'L') as $col) {
+            $sheet->getColumnDimension($col)->setAutoSize(true);
+        }
+
+        // Apply borders to data rows
+        if ($row > 2) {
+            $dataStyle = [
+                'borders' => [
+                    'allBorders' => [
+                        'borderStyle' => Border::BORDER_THIN,
+                    ],
+                ],
+                'alignment' => [
+                    'vertical' => Alignment::VERTICAL_CENTER,
+                ],
+            ];
+            $sheet->getStyle('A2:L' . ($row - 1))->applyFromArray($dataStyle);
+        }
+
+        // Generate filename
+        $filename = 'tickets_support_' . date('Y-m-d_H-i-s') . '.xlsx';
+
+        // Create response
+        $writer = new Xlsx($spreadsheet);
+
+        // Create temp file
+        $tempFile = tempnam(sys_get_temp_dir(), 'export');
+        $writer->save($tempFile);
+
+        return response()->download($tempFile, $filename, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 }
