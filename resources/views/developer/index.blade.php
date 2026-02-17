@@ -404,6 +404,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Agribusiness Dashboard Snapshot -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-history tool-icon"></i>
+                    <h3>Snapshot coopérative</h3>
+                    <p class="text-muted">Consulter le tableau de bord d'une coopérative à une date donnée (achats, chargements, stocks)</p>
+                    <a href="{{ route('developer.agribusiness-snapshot.index') }}" class="btn btn-developer">
+                        Voir le snapshot
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->

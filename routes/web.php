@@ -536,6 +536,10 @@
         Route::get('/developer/sealed-range-visualization', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'index'])->name('developer.sealed-range.visualization');
         Route::get('/developer/sealed-range-visualization/years', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getAvailableYears'])->name('developer.sealed-range.years');
         Route::post('/developer/sealed-range-visualization/data', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getSealedRanges'])->name('developer.sealed-range.data');
+
+        // Agribusiness Dashboard Snapshot (view coop stats at a given date)
+        Route::get('/developer/agribusiness-snapshot', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'index'])->name('developer.agribusiness-snapshot.index');
+        Route::post('/developer/agribusiness-snapshot/data', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'getData'])->name('developer.agribusiness-snapshot.data');
     });
 
     // Purchase Evolution Chart Routes
