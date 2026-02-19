@@ -38,6 +38,10 @@ class PurchaseTable extends DataTableComponent
     public $year;
     public $advancedFilters = [];
 
+    protected $queryString = [
+        'agribusiness_id' => ['except' => ''],
+    ];
+
     protected $listeners = [
         'refreshList' => 'query',
         'getTypePurchase' => 'getTypePurchase',
@@ -62,6 +66,14 @@ class PurchaseTable extends DataTableComponent
     {
         parent::__construct();
         $this->selectedTypePurchase = 'TOUT';
+    }
+
+    public function mount()
+    {
+        // Read agribusiness_id from query parameter if present
+        if (request()->has('agribusiness_id')) {
+            $this->agribusiness_id = request()->get('agribusiness_id');
+        }
     }
 
 
@@ -276,12 +288,15 @@ class PurchaseTable extends DataTableComponent
     public function query(): Builder
     {
         $user_type = auth()->user()->type;
-        // For admin/privileged users or delegation/conseil/autres, use session agribusiness_id
-        if (in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES']) ||
-            auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+        // Prioritize query parameter, then session, then user's agribusiness
+        if (!empty($this->agribusiness_id)) {
+            $agribusiness_id = $this->agribusiness_id;
+        } elseif (in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
             $agribusiness_id = session()->get('agribusiness_id');
-        } else {
+        } elseif (!in_array($user_type, ['ADMIN', 'DEVELOPER', 'PANELYS'])) {
             $agribusiness_id = auth()->user()->agribusiness->id;
+        } else {
+            $agribusiness_id = session()->get('agribusiness_id');
         }
 
         $speculation_id = session()->get('speculation_id');
