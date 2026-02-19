@@ -276,10 +276,12 @@ class PurchaseTable extends DataTableComponent
     public function query(): Builder
     {
         $user_type = auth()->user()->type;
-        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
-            $agribusiness_id = auth()->user()->agribusiness->id;
-        } else {
+        // For admin/privileged users or delegation/conseil/autres, use session agribusiness_id
+        if (in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES']) ||
+            auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
             $agribusiness_id = session()->get('agribusiness_id');
+        } else {
+            $agribusiness_id = auth()->user()->agribusiness->id;
         }
 
         $speculation_id = session()->get('speculation_id');
