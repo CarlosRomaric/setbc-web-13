@@ -122,29 +122,30 @@ class StatsController extends Controller
         $yearId = $year->id;
         $speculationId = session()->get('speculation_id');
 
+        // Prioritize query parameter over session for agribusiness_id
+        $agribusinessId = $request->get('agribusiness_id') ?? session()->get('agribusiness_id');
+
         $query = PurchaseItem::query()
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->join('years', 'purchases.year_id', '=', 'years.id');
 
         /**
+         * If agribusiness_id is explicitly provided (from query param or session), use it
+         */
+        if (!is_null($agribusinessId)) {
+            $query->where('users.agribusiness_id', $agribusinessId);
+        }
+        /**
          * ADMIN / ADG / SUPERVISEUR
          */
-        if (
+        elseif (
             auth()->user()->isAgribusinessAdmin() ||
             auth()->user()->isAgribusinessAdg() ||
             auth()->user()->isAgribusinessAdminSupervieur()
         ) {
             $query->where('users.agribusiness_id', auth()->user()->agribusiness->id);
         }
-
-        /**
-         * CONSEIL
-         */
-        elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type === "CONSEIL") {
-            $query->where('users.agribusiness_id', session()->get('agribusiness_id'));
-        }
-
         /**
          * AUTRES PROFILS (delegation)
          */
@@ -173,25 +174,24 @@ class StatsController extends Controller
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->join('years', 'purchases.year_id', '=', 'years.id')
+            ->when(!is_null($agribusinessId), function ($query) use ($agribusinessId) {
+                return $query->where('users.agribusiness_id', $agribusinessId);
+            })
             ->when(
-                auth()->user()->isAgribusinessAdmin() ||
-                auth()->user()->isAgribusinessAdg() ||
-                auth()->user()->isAgribusinessAdminSupervieur(),
+                is_null($agribusinessId) && (
+                    auth()->user()->isAgribusinessAdmin() ||
+                    auth()->user()->isAgribusinessAdg() ||
+                    auth()->user()->isAgribusinessAdminSupervieur()
+                ),
                 function ($query) {
                     return $query->where('users.agribusiness_id', auth()->user()->agribusiness->id);
                 }
             )
             ->when(
-                !is_null(session()->get('agribusiness_id')) && auth()->user()->type === "CONSEIL",
-                function ($query) {
-                    return $query->where('users.agribusiness_id', session()->get('agribusiness_id'));
-                }
-            )
-            ->when(
+                is_null($agribusinessId) &&
                 !(auth()->user()->isAgribusinessAdmin() ||
                   auth()->user()->isAgribusinessAdg() ||
-                  auth()->user()->isAgribusinessAdminSupervieur() ||
-                  (!is_null(session()->get('agribusiness_id')) && auth()->user()->type === "CONSEIL")),
+                  auth()->user()->isAgribusinessAdminSupervieur()),
                 function ($query) {
                     $delegationId = trim(auth()->user()->delegation_id);
                     if ($delegationId !== '') {
@@ -460,13 +460,16 @@ class StatsController extends Controller
         return response()->json(['result' => round($total_purchases_weight / 1000, 3)]);
     }
 
-    public function calculateTotalPurchase()
+    public function calculateTotalPurchase(Request $request)
     {
         $this->year = (new GetSelectedYear())->run();
 
 
         $total_purchases = 0;
         $user = auth()->user();
+
+        // Prioritize query parameter over session for agribusiness_id
+        $agribusinessId = $request->get('agribusiness_id') ?? session()->get('agribusiness_id');
 
         $speculation_id = session()->get('speculation_id');
         if (!is_null($speculation_id)) {
@@ -481,21 +484,21 @@ class StatsController extends Controller
         }
 
 
-        // Check for specific agribusiness view first (for both CONSEIL and DELEGATION users)
-        if (!is_null(session()->get('agribusiness_id'))) {
+        // Check for specific agribusiness view first (from query param or session)
+        if (!is_null($agribusinessId)) {
 
             if (is_array($years)) {
                 // SQL Server-safe: Use JOIN with years table instead of whereIn to avoid 2100 parameter limit
                 $total_purchases = DB::table('purchases')
                     ->join('users', 'purchases.user_id', '=', 'users.id')
                     ->join('years', 'purchases.year_id', '=', 'years.id')
-                    ->where('users.agribusiness_id', session()->get('agribusiness_id'))
+                    ->where('users.agribusiness_id', $agribusinessId)
                     ->where('years.state', 1)
                     ->count();
             } else {
                 $total_purchases = DB::table('purchases')
                     ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->where('users.agribusiness_id', session()->get('agribusiness_id'))
+                    ->where('users.agribusiness_id', $agribusinessId)
                     ->where('purchases.year_id', $years)
                     ->count();
             }
