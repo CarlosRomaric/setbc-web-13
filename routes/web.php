@@ -536,6 +536,11 @@
         Route::get('/developer/sealed-range-visualization', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'index'])->name('developer.sealed-range.visualization');
         Route::get('/developer/sealed-range-visualization/years', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getAvailableYears'])->name('developer.sealed-range.years');
         Route::post('/developer/sealed-range-visualization/data', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getSealedRanges'])->name('developer.sealed-range.data');
+        Route::get('/developer/sealed-range-visualization/delegations', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getDelegations'])->name('developer.sealed-range.delegations');
+        Route::post('/developer/sealed-range-visualization/validate', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'validateSealedCreation'])->name('developer.sealed-range.validate');
+        Route::post('/developer/sealed-range-visualization/create', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'createSealeds'])->name('developer.sealed-range.create');
+        Route::get('/developer/sealed-range-visualization/progress', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getCreationProgress'])->name('developer.sealed-range.progress');
+        Route::post('/developer/sealed-range-visualization/next-sequence', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getNextSequence'])->name('developer.sealed-range.next-sequence');
 
         // Agribusiness Dashboard Snapshot (view coop stats at a given date)
         Route::get('/developer/agribusiness-snapshot', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'index'])->name('developer.agribusiness-snapshot.index');

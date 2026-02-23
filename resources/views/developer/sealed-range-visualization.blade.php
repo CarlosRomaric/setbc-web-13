@@ -201,6 +201,238 @@
             border-radius: 4px;
             font-size: 0.85rem;
         }
+
+        /* Creation Form Styles */
+        .creation-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #198754;
+        }
+
+        .creation-card .form-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .creation-card .form-control,
+        .creation-card .form-select {
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            padding: 10px 15px;
+        }
+
+        .creation-card .form-control:focus,
+        .creation-card .form-select:focus {
+            border-color: #198754;
+            box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.25);
+        }
+
+        .btn-create {
+            background: linear-gradient(135deg, #198754 0%, #20c997 100%);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-create:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 20px rgba(25, 135, 84, 0.4);
+            color: white;
+        }
+
+        .btn-validate {
+            background: linear-gradient(135deg, #0dcaf0 0%, #6610f2 100%);
+            border: none;
+            color: white;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-validate:hover {
+            transform: scale(1.02);
+            box-shadow: 0 5px 20px rgba(13, 202, 240, 0.4);
+            color: white;
+        }
+
+        .preview-card {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 15px;
+        }
+
+        .preview-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        .preview-item:last-child {
+            border-bottom: none;
+        }
+
+        .preview-label {
+            color: #6c757d;
+            font-weight: 500;
+        }
+
+        .preview-value {
+            font-weight: 600;
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        /* Progress Display Styles */
+        .progress-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #0dcaf0;
+        }
+
+        .progress-large {
+            height: 25px;
+            border-radius: 12px;
+            background: #e9ecef;
+            overflow: hidden;
+        }
+
+        .progress-large .progress-bar {
+            border-radius: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: width 0.5s ease;
+        }
+
+        .progress-status {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .progress-status.status-queued {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .progress-status.status-checking {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .progress-status.status-starting {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .progress-status.status-creating {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .progress-status.status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .progress-status.status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .progress-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .progress-stat {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+
+        .progress-stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .progress-stat-label {
+            font-size: 0.85rem;
+            color: #6c757d;
+        }
+
+        .console-output {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 10px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .console-line {
+            padding: 2px 0;
+        }
+
+        .console-line.info {
+            color: #4fc3f7;
+        }
+
+        .console-line.success {
+            color: #81c784;
+        }
+
+        .console-line.error {
+            color: #e57373;
+        }
+
+        .console-line.warning {
+            color: #ffb74d;
+        }
+
+        .nav-tabs-custom {
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 5px;
+            margin-bottom: 20px;
+        }
+
+        .nav-tabs-custom .nav-link {
+            border: none;
+            border-radius: 8px;
+            color: white;
+            padding: 10px 25px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .nav-tabs-custom .nav-link:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-tabs-custom .nav-link.active {
+            background: white;
+            color: #667eea;
+        }
     </style>
 </head>
 <body>
@@ -224,10 +456,29 @@
         <div class="page-header text-center">
             <h1>
                 <i class="fas fa-barcode me-3"></i>
-                Visualisation des plages de scellés
+                Gestion des plages de scellés
             </h1>
-            <p>Consultez les plages de scellés disponibles par délégation régionale et par année</p>
+            <p>Consultez et créez des plages de scellés par délégation régionale</p>
+
+            <!-- Tab Navigation -->
+            <ul class="nav nav-tabs-custom justify-content-center mt-4" id="mainTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="visualization-tab" data-bs-toggle="tab" data-bs-target="#visualization" type="button" role="tab">
+                        <i class="fas fa-chart-bar me-2"></i> Visualisation
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="creation-tab" data-bs-toggle="tab" data-bs-target="#creation" type="button" role="tab">
+                        <i class="fas fa-plus-circle me-2"></i> Créer des scellés
+                    </button>
+                </li>
+            </ul>
         </div>
+
+        <!-- Tab Content -->
+        <div class="tab-content" id="mainTabContent">
+            <!-- Visualization Tab -->
+            <div class="tab-pane fade show active" id="visualization" role="tabpanel">
 
         <!-- Year Selection -->
         <div class="row justify-content-center mb-4">
@@ -341,6 +592,141 @@
                 </div>
             </div>
         </div>
+
+            </div> <!-- End Visualization Tab -->
+
+            <!-- Creation Tab -->
+            <div class="tab-pane fade" id="creation" role="tabpanel">
+                <div class="row justify-content-center">
+                    <div class="col-lg-8">
+                        <!-- Creation Form -->
+                        <div class="creation-card mb-4">
+                            <h4 class="mb-4">
+                                <i class="fas fa-plus-circle me-2 text-success"></i>
+                                Créer une nouvelle plage de scellés
+                            </h4>
+
+                            <form id="createSealedForm">
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="delegationSelect" class="form-label">
+                                            <i class="fas fa-building me-1"></i> Délégation
+                                        </label>
+                                        <select class="form-select" id="delegationSelect" required>
+                                            <option value="">-- Chargement... --</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="yearInput" class="form-label">
+                                            <i class="fas fa-calendar me-1"></i> Année (format YYYY)
+                                        </label>
+                                        <input type="text" class="form-control" id="yearInput" placeholder="Ex: 2526 pour 2025/26" maxlength="4" pattern="[0-9]{4}" required>
+                                        <small class="text-muted">Format: 2 chiffres année début + 2 chiffres année fin (ex: 2526 pour 2025/26)</small>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="startInput" class="form-label">
+                                            <i class="fas fa-arrow-right me-1"></i> Numéro de début
+                                        </label>
+                                        <div class="input-group">
+                                            <input type="number" class="form-control" id="startInput" placeholder="Ex: 1" min="1" max="999999" required>
+                                            <button class="btn btn-outline-secondary" type="button" id="autoFillBtn" title="Remplir automatiquement avec le prochain numéro disponible">
+                                                <i class="fas fa-magic"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6 mb-3">
+                                        <label for="endInput" class="form-label">
+                                            <i class="fas fa-flag-checkered me-1"></i> Numéro de fin
+                                        </label>
+                                        <input type="number" class="form-control" id="endInput" placeholder="Ex: 100000" min="1" max="999999" required>
+                                    </div>
+                                </div>
+
+                                <div class="row mt-3">
+                                    <div class="col-md-6">
+                                        <button type="button" class="btn btn-validate w-100" id="validateBtn" onclick="validateCreation()">
+                                            <i class="fas fa-check-circle me-2"></i> Valider la plage
+                                        </button>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <button type="button" class="btn btn-create w-100" id="createBtn" onclick="startCreation()" disabled>
+                                            <i class="fas fa-rocket me-2"></i> Créer les scellés
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+
+                            <!-- Validation Preview -->
+                            <div id="validationPreview" style="display: none;">
+                                <div class="preview-card">
+                                    <h5 class="mb-3"><i class="fas fa-eye me-2"></i> Aperçu de la création</h5>
+                                    <div id="previewContent"></div>
+                                </div>
+                            </div>
+
+                            <!-- Validation Error -->
+                            <div id="validationError" class="alert alert-danger mt-3" style="display: none;">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                <span id="validationErrorText"></span>
+                            </div>
+                        </div>
+
+                        <!-- Progress Section -->
+                        <div id="progressSection" class="progress-card" style="display: none;">
+                            <h4 class="mb-4">
+                                <i class="fas fa-tasks me-2 text-info"></i>
+                                Progression de la création
+                            </h4>
+
+                            <!-- Status Message -->
+                            <div id="progressStatus" class="progress-status status-queued">
+                                <i class="fas fa-spinner fa-spin me-3"></i>
+                                <span id="progressMessage">En attente...</span>
+                            </div>
+
+                            <!-- Progress Bar -->
+                            <div class="progress progress-large">
+                                <div id="progressBar" class="progress-bar bg-info" role="progressbar" style="width: 0%">
+                                    0%
+                                </div>
+                            </div>
+
+                            <!-- Progress Stats -->
+                            <div class="progress-stats">
+                                <div class="progress-stat">
+                                    <div class="progress-stat-value" id="statCurrent">0</div>
+                                    <div class="progress-stat-label">Créés</div>
+                                </div>
+                                <div class="progress-stat">
+                                    <div class="progress-stat-value" id="statTotal">0</div>
+                                    <div class="progress-stat-label">Total</div>
+                                </div>
+                                <div class="progress-stat">
+                                    <div class="progress-stat-value" id="statPercent">0%</div>
+                                    <div class="progress-stat-label">Progression</div>
+                                </div>
+                            </div>
+
+                            <!-- Console Output -->
+                            <div class="console-output" id="consoleOutput">
+                                <div class="console-line info">En attente de démarrage...</div>
+                            </div>
+
+                            <!-- Close Button (shown when completed) -->
+                            <div id="progressComplete" class="text-center mt-4" style="display: none;">
+                                <button class="btn btn-success btn-lg" onclick="resetCreationForm()">
+                                    <i class="fas fa-check me-2"></i> Terminé - Créer une autre plage
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div> <!-- End Creation Tab -->
+
+        </div> <!-- End Tab Content -->
     </div>
 
     <!-- Bootstrap JS -->
@@ -550,6 +936,393 @@
                 loadSealedRanges();
             }
         });
+
+        // ========================================
+        // SEALED CREATION FUNCTIONS
+        // ========================================
+
+        let delegationsData = [];
+        let currentProgressKey = null;
+        let progressInterval = null;
+        let consoleLines = [];
+
+        // Load delegations when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadDelegations();
+
+            // Auto-fill button handler
+            document.getElementById('autoFillBtn').addEventListener('click', autoFillNextSequence);
+        });
+
+        function loadDelegations() {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            fetch('{{ route("developer.sealed-range.delegations") }}', {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                const select = document.getElementById('delegationSelect');
+
+                if (data.success && data.delegations.length > 0) {
+                    delegationsData = data.delegations;
+                    select.innerHTML = '<option value="">-- Sélectionner une délégation --</option>';
+
+                    data.delegations.forEach(delegation => {
+                        const option = document.createElement('option');
+                        option.value = delegation.identifier;
+                        option.textContent = `${delegation.name} (${delegation.dept_codes.join(', ')})`;
+                        select.appendChild(option);
+                    });
+                } else {
+                    select.innerHTML = '<option value="">-- Aucune délégation disponible --</option>';
+                }
+            })
+            .catch(error => {
+                console.error('Error loading delegations:', error);
+                document.getElementById('delegationSelect').innerHTML = '<option value="">-- Erreur de chargement --</option>';
+            });
+        }
+
+        function autoFillNextSequence() {
+            const delegation = document.getElementById('delegationSelect').value;
+            const year = document.getElementById('yearInput').value;
+
+            if (!delegation || !year || year.length !== 4) {
+                alert('Veuillez d\'abord sélectionner une délégation et saisir l\'année');
+                return;
+            }
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const btn = document.getElementById('autoFillBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+            fetch('{{ route("developer.sealed-range.next-sequence") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({ delegation: delegation, year: year })
+            })
+            .then(response => response.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-magic"></i>';
+
+                if (data.success) {
+                    document.getElementById('startInput').value = data.next_sequence;
+                    addConsoleLine(`Prochain numéro disponible: ${data.next_sequence} (préfixe: ${data.prefix})`, 'info');
+                } else {
+                    alert(data.message || 'Erreur lors de la récupération du prochain numéro');
+                }
+            })
+            .catch(error => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-magic"></i>';
+                alert('Erreur: ' + error.message);
+            });
+        }
+
+        function validateCreation() {
+            const delegation = document.getElementById('delegationSelect').value;
+            const year = document.getElementById('yearInput').value;
+            const start = document.getElementById('startInput').value;
+            const end = document.getElementById('endInput').value;
+
+            // Reset UI
+            document.getElementById('validationPreview').style.display = 'none';
+            document.getElementById('validationError').style.display = 'none';
+            document.getElementById('createBtn').disabled = true;
+
+            if (!delegation || !year || !start || !end) {
+                showValidationError('Veuillez remplir tous les champs');
+                return;
+            }
+
+            if (year.length !== 4 || !/^\d{4}$/.test(year)) {
+                showValidationError('L\'année doit être au format 4 chiffres (ex: 2526)');
+                return;
+            }
+
+            if (parseInt(start) > parseInt(end)) {
+                showValidationError('Le numéro de début doit être inférieur au numéro de fin');
+                return;
+            }
+
+            const validateBtn = document.getElementById('validateBtn');
+            validateBtn.disabled = true;
+            validateBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i> Validation...';
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            fetch('{{ route("developer.sealed-range.validate") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                    delegation: delegation,
+                    year: year,
+                    start: parseInt(start),
+                    end: parseInt(end)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                validateBtn.disabled = false;
+                validateBtn.innerHTML = '<i class="fas fa-check-circle me-2"></i> Valider la plage';
+
+                if (data.success && data.valid) {
+                    showValidationPreview(data.preview);
+                    document.getElementById('createBtn').disabled = false;
+                } else {
+                    showValidationError(data.message);
+                    if (data.overlap_samples) {
+                        let errorText = data.message + '<br><br>Exemples de codes existants:<br>';
+                        data.overlap_samples.forEach(code => {
+                            errorText += `<code>${code}</code><br>`;
+                        });
+                        document.getElementById('validationErrorText').innerHTML = errorText;
+                    }
+                }
+            })
+            .catch(error => {
+                validateBtn.disabled = false;
+                validateBtn.innerHTML = '<i class="fas fa-check-circle me-2"></i> Valider la plage';
+                showValidationError('Erreur: ' + error.message);
+            });
+        }
+
+        function showValidationPreview(preview) {
+            const content = document.getElementById('previewContent');
+            content.innerHTML = `
+                <div class="preview-item">
+                    <span class="preview-label">Délégation</span>
+                    <span class="preview-value">${preview.delegation}</span>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Code département</span>
+                    <span class="preview-value">${preview.dept_code}</span>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Année</span>
+                    <span class="preview-value">20${preview.year.substring(0,2)}/20${preview.year.substring(2,4)}</span>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Premier code</span>
+                    <span class="preview-value">${preview.start_code}</span>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Dernier code</span>
+                    <span class="preview-value">${preview.end_code}</span>
+                </div>
+                <div class="preview-item">
+                    <span class="preview-label">Nombre à créer</span>
+                    <span class="preview-value" style="color: #198754; font-size: 1.2rem;">${formatNumber(preview.total)}</span>
+                </div>
+            `;
+            document.getElementById('validationPreview').style.display = 'block';
+            document.getElementById('validationError').style.display = 'none';
+        }
+
+        function showValidationError(message) {
+            document.getElementById('validationErrorText').innerHTML = message;
+            document.getElementById('validationError').style.display = 'block';
+            document.getElementById('validationPreview').style.display = 'none';
+        }
+
+        function startCreation() {
+            const delegation = document.getElementById('delegationSelect').value;
+            const year = document.getElementById('yearInput').value;
+            const start = document.getElementById('startInput').value;
+            const end = document.getElementById('endInput').value;
+
+            if (!confirm(`Êtes-vous sûr de vouloir créer ${formatNumber(parseInt(end) - parseInt(start) + 1)} scellés?`)) {
+                return;
+            }
+
+            // Disable form
+            document.getElementById('createBtn').disabled = true;
+            document.getElementById('validateBtn').disabled = true;
+            document.querySelectorAll('#createSealedForm input, #createSealedForm select').forEach(el => el.disabled = true);
+
+            // Show progress section
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('progressComplete').style.display = 'none';
+            resetProgressUI();
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            fetch('{{ route("developer.sealed-range.create") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                },
+                body: JSON.stringify({
+                    delegation: delegation,
+                    year: year,
+                    start: parseInt(start),
+                    end: parseInt(end)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    currentProgressKey = data.progress_key;
+                    addConsoleLine('Tâche de création démarrée...', 'success');
+                    startProgressPolling();
+                } else {
+                    addConsoleLine('Erreur: ' + data.message, 'error');
+                    enableForm();
+                }
+            })
+            .catch(error => {
+                addConsoleLine('Erreur: ' + error.message, 'error');
+                enableForm();
+            });
+        }
+
+        function startProgressPolling() {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+            }
+
+            progressInterval = setInterval(checkProgress, 1000);
+        }
+
+        function checkProgress() {
+            if (!currentProgressKey) {
+                return;
+            }
+
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            fetch(`{{ route("developer.sealed-range.progress") }}?key=${currentProgressKey}`, {
+                method: 'GET',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success && data.progress) {
+                    updateProgressUI(data.progress);
+
+                    if (data.progress.status === 'completed' || data.progress.status === 'error') {
+                        stopProgressPolling();
+                        document.getElementById('progressComplete').style.display = 'block';
+
+                        if (data.progress.status === 'completed') {
+                            addConsoleLine('Création terminée avec succès!', 'success');
+                        } else {
+                            addConsoleLine('Erreur: ' + data.progress.message, 'error');
+                        }
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Progress check error:', error);
+            });
+        }
+
+        function updateProgressUI(progress) {
+            // Update status
+            const statusEl = document.getElementById('progressStatus');
+            statusEl.className = `progress-status status-${progress.status}`;
+            document.getElementById('progressMessage').textContent = progress.message;
+
+            // Update progress bar
+            const percent = progress.percent || 0;
+            const progressBar = document.getElementById('progressBar');
+            progressBar.style.width = `${percent}%`;
+            progressBar.textContent = `${percent}%`;
+
+            if (progress.status === 'completed') {
+                progressBar.classList.remove('bg-info');
+                progressBar.classList.add('bg-success');
+            } else if (progress.status === 'error') {
+                progressBar.classList.remove('bg-info');
+                progressBar.classList.add('bg-danger');
+            }
+
+            // Update stats
+            document.getElementById('statCurrent').textContent = formatNumber(progress.current || 0);
+            document.getElementById('statTotal').textContent = formatNumber(progress.total || 0);
+            document.getElementById('statPercent').textContent = `${percent}%`;
+
+            // Add console line for progress updates
+            if (progress.last_code && progress.status === 'creating') {
+                addConsoleLine(`Créé: ${progress.current}/${progress.total} - Dernier: ${progress.last_code}`, 'info');
+            }
+        }
+
+        function resetProgressUI() {
+            document.getElementById('progressStatus').className = 'progress-status status-queued';
+            document.getElementById('progressMessage').textContent = 'En attente...';
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressBar').textContent = '0%';
+            document.getElementById('progressBar').classList.remove('bg-success', 'bg-danger');
+            document.getElementById('progressBar').classList.add('bg-info');
+            document.getElementById('statCurrent').textContent = '0';
+            document.getElementById('statTotal').textContent = '0';
+            document.getElementById('statPercent').textContent = '0%';
+            consoleLines = [];
+            document.getElementById('consoleOutput').innerHTML = '<div class="console-line info">En attente de démarrage...</div>';
+        }
+
+        function stopProgressPolling() {
+            if (progressInterval) {
+                clearInterval(progressInterval);
+                progressInterval = null;
+            }
+        }
+
+        function addConsoleLine(message, type = 'info') {
+            const consoleOutput = document.getElementById('consoleOutput');
+            const timestamp = new Date().toLocaleTimeString('fr-FR');
+            const line = document.createElement('div');
+            line.className = `console-line ${type}`;
+            line.textContent = `[${timestamp}] ${message}`;
+            consoleOutput.appendChild(line);
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+
+            // Keep only last 50 lines
+            while (consoleOutput.children.length > 50) {
+                consoleOutput.removeChild(consoleOutput.firstChild);
+            }
+        }
+
+        function enableForm() {
+            document.getElementById('createBtn').disabled = false;
+            document.getElementById('validateBtn').disabled = false;
+            document.querySelectorAll('#createSealedForm input, #createSealedForm select').forEach(el => el.disabled = false);
+        }
+
+        function resetCreationForm() {
+            // Reset form
+            document.getElementById('createSealedForm').reset();
+            document.getElementById('validationPreview').style.display = 'none';
+            document.getElementById('validationError').style.display = 'none';
+            document.getElementById('progressSection').style.display = 'none';
+            document.getElementById('createBtn').disabled = true;
+            enableForm();
+
+            // Reload data in visualization tab
+            loadSealedRanges();
+            loadDelegations();
+        }
     </script>
 </body>
 </html>
