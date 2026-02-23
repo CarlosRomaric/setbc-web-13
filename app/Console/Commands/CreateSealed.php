@@ -179,7 +179,6 @@ class CreateSealed extends Command
                     }
 
                     $sealed_badge = new SealedBadge;
-                    $sealed_badge->lot_id = $lot_id;
                     $sealed_badge->created_at = Carbon::now();
                     $sealed_badge->updated_at = Carbon::now();
                     $sealed_badge->save();

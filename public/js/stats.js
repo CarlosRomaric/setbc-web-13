@@ -1,3 +1,18 @@
+// Function to get agribusiness_id from URL query parameter
+function getAgribusinessIdFromUrl() {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get('agribusiness_id');
+}
+
+// Function to build URL with agribusiness_id if present
+function buildUrlWithAgribusiness(baseUrl) {
+    const agribusinessId = getAgribusinessIdFromUrl();
+    if (agribusinessId) {
+        return baseUrl + '?agribusiness_id=' + encodeURIComponent(agribusinessId);
+    }
+    return baseUrl;
+}
+
 // Function to load all stats data
 function loadStatsData() {
     // Afficher le message de chargement
@@ -45,7 +60,7 @@ function loadStatsData() {
 
      // Faire la requête AJAX
      $.ajax({
-         url: '/calculate-number-bags-purchase-year-active',
+         url: buildUrlWithAgribusiness('/calculate-number-bags-purchase-year-active'),
          method: 'GET',
          dataType: 'json',
          success: function(data) {
@@ -67,7 +82,7 @@ function loadStatsData() {
     // Faire la requête AJAX
 
     $.ajax({
-        url: '/calculate-total-purchases',
+        url: buildUrlWithAgribusiness('/calculate-total-purchases'),
         method: 'GET',
         dataType: 'json',
         success: function(data) {
