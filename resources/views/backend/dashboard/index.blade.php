@@ -257,7 +257,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs uppercase g">Stock Campagne </p>
+                            <p class="text-xs uppercase g">Stock campagne </p>
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s" id="loading-messages-total-stock">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
@@ -410,7 +410,7 @@
                         </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-s">Stock Chargé pour campagne en cours </p>
+                        <p class="text-xs text-gray-400 uppercase g-s">Stock chargé pour campagne en cours </p>
                         <div class="flex items-center space-x-4">
                             <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
                             <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
@@ -439,7 +439,7 @@
 
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g-l">Solde Compte Coopérative </p>
+                            <p class="text-xs text-gray-400 uppercase g-l">Solde compte coopérative </p>
                             <div class="flex items-center space-x-2">
                                 <h1 class="text-base font-semibold g-title-s">{{ $data['agribusiness_solde'] }} @if ($data['agribusiness_solde'] !== 'Solde Indisponible') <small>FCFA</small> @endif</h1>
                             </div>
@@ -468,7 +468,7 @@
                                 </svg>
                             </div>
                             <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-s">Solde Comptes délégués</p>
+                                <p class="text-xs text-gray-400 uppercase g-s">Solde comptes délégués</p>
                                 <div class="flex items-center space-x-2">
                                     <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['solde_delegue']) }} <small class="text-xs">FCFA</small></h1>
                                 </div>
@@ -608,7 +608,7 @@
         <!-- Bouton pour afficher le graphe d'évolution des achats -->
          <div class="py-4">
             <button id="toggleEvolutionChart" class="btn-primary">
-                Graphe Évolution des Types d'Achats
+                Graphe évolution des types d'achats
             </button>
 
             <!-- Conteneur pour le graphe d'évolution des types d'achat (caché par défaut) -->
