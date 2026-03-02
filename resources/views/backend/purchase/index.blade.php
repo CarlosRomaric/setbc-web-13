@@ -18,9 +18,6 @@
 
     @livewire('purchase.dropdown-type-purchase')
 
-
-
-
 	@if(!empty($agribusiness_id))
 
 		@livewire('purchase.index', ['agribusiness_id'=>$agribusiness_id])
