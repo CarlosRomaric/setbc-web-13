@@ -1,34 +1,33 @@
-<div class="mx-auto max-w-sm z-50">
+<div class="w-full">
     <x-custom-modal
         formAction="false"
-        headerClasses="p-3 border-b border-secondary-100 dark:border-secondary-700"
+        headerClasses="p-3 border-b border-secondary-100 dark:border-secondary-700 justify-center"
         contentClasses="relative p-4"
         footerClasses="p-3 flex justify-center space-x-2"
     >
-        <x-slot name="title">
-            <span class="px-3">
-                @if($status == 1)
-                    Désactiver le délégué
-                @else
-                    Activer le délégué
-                @endif
-            </span>
+        <x-slot name="title" >
+            <div class="flex items-center justify-center w-full h-full">
+                <span class="items-center justify-center block px-3">
+                    @if($status == 1)
+                        Désactiver le délégué
+                    @else
+                        Activer le délégué
+                    @endif
+                </span>
+            </div>
         </x-slot>
 
         <x-slot name="content">
-            <div class="text-center"> <!-- Centrer le texte pour l'effet popup -->
+            <div class="text-center">
                 <div class="flex flex-col items-center">
-                   <!-- Icône de Cadenas style Popup -->
                     <div class="mx-auto flex items-center justify-center h-16 w-16 rounded-full {{ $status == 1 ? 'bg-red-100' : 'bg-green-100' }} mb-4">
                         @if($status == 1)
-                            <!-- Cadenas Fermé (Désactivation) -->
-                            <svg xmlns="http://www.w3.org" class="h-8 w-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                             </svg>
                         @else
-                            <!-- Cadenas Ouvert (Activation) -->
-                            <svg xmlns="http://www.w3.org" class="h-8 w-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z" />
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/>
                             </svg>
                         @endif
                     </div>
@@ -39,7 +38,7 @@
                     </p>
 
                     @if($status == 1 && $soldeDelegue > 0)
-                        <p class="mt-2 text-xs font-semibold text-red-600 bg-red-50 p-2 rounded">
+                        <p class="p-2 mt-2 text-xs font-semibold text-red-600 rounded bg-red-50">
                             Solde actuel: {{ number_format($soldeDelegue, 0, ',', ' ') }} FCFA
                         </p>
                     @endif
@@ -48,8 +47,9 @@
         </x-slot>
 
         <x-slot name="buttons">
-            <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
-                <button class="inline-block bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none focus:shadow-outline rounded shadow mx-1 btn-green"
+            <span class="flex w-full rounded-md shadow-sm sm:mr-3 sm:w-auto">
+                <button class="inline-block px-6 py-2 mx-1 font-semibold text-white border border-gray-400 rounded-md shadow outline-none hover:bg-white-100 hover:text-gray-100 focus:shadow-outline "
+                        style="background-color: #678635;"
                         wire:loading.attr="disabled"
                         wire:click="activeDelegue"
                         type="button">
@@ -57,18 +57,13 @@
                         Traitement en cours ...
                     </span>
                     <span wire:loading.remove>
-                        {{-- @if($status == 1)
-                            Oui, Confirmer la désactivation
-                        @else
-                            Oui, Confirmer l'activation
-                        @endif --}}
-                        Oui
+                       {{ __('Oui') }}
                     </span>
                 </button>
             </span>
 
-            <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
-                <button class="btn-primary inline-block bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none focus:shadow-outline rounded shadow mx-1"
+            <span class="flex w-full rounded-md shadow-sm sm:w-auto">
+                <button class="inline-block px-6 py-2 mx-1 font-semibold text-white border border-gray-400 rounded-md shadow outline-none bg-customPrimary-dark hover:bg-gray-100 hover:text-gray-800 focus:shadow-outline"
                         wire:click="$emit('closeModal')"
                         type="button">
                     {{ __('Non') }}

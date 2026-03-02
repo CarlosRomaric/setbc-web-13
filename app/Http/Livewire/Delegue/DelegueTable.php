@@ -214,7 +214,7 @@ class DelegueTable extends DataTableComponent
                 // ->sortable(),
                 Column::make('Solde Actuel (FCFA)')
                     ->format(function ($value, $column, $row) {
-                        if (!$row->is_active) {
+                        /*if (!$row->is_active) {
                             //$object_solde = $row->getSoldeByUser();
                             $object_solde = $this->getSoldeForTesting($row);
 
@@ -232,7 +232,8 @@ class DelegueTable extends DataTableComponent
                             } else {
                                 $data = 0;
                             }
-                        }
+                        }*/
+                            $data =0;
 
                         return view('backend.actions.html', compact('data'));
                     }),

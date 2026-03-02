@@ -38,7 +38,7 @@
                             <p class="text-xs uppercase g-sd">Total acheté </p>
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
-                                    <h1 class="text-base font-semibold g-title-s" id="loading-message-total-weight">Chargement en Cours...</h1>
+                                    <h1 class="text-base font-semibold g-title-s" id="loading-message-total-weight">Chargement en cours...</h1>
                                     <h1 class="text-base font-semibold g-title-s" id="result-container-total-weight"></h1>
 
                                 </div>
@@ -331,7 +331,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g-s">Stock Paiements en attente</p>
+                            <p class="text-xs text-gray-400 uppercase g-s">Stock paiements en attente</p>
                             <div class="flex items-center space-x-2">
                                 <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
                                 <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
@@ -396,24 +396,47 @@
                 </div>
                 @endif
 
-                <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
-                    <div class="fa-icon ">
-                        <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
-                        <g id="Groupe_49" data-name="Groupe 49" transform="translate(-3619 -1204)">
-                            <path id="Tracé_44" data-name="Tracé 44" d="M18.577,0a11.306,11.306,0,0,1,11.51,9.854c.047.333.168.411.475.443a9.235,9.235,0,0,1,7.779,7.6,9.507,9.507,0,0,1-6.856,11.069,3.686,3.686,0,0,1-.79.124,1.282,1.282,0,0,1-1.259-1.128,1.332,1.332,0,0,1,.9-1.5c.487-.142.99-.219,1.467-.411a6.864,6.864,0,0,0,4.116-6.951,6.658,6.658,0,0,0-5.479-6.084,10.942,10.942,0,0,0-1.361-.074,1.322,1.322,0,0,1-1.417-1.454,8.723,8.723,0,0,0-7.434-8.723c-4.264-.609-8.522,2.7-9.245,7.172a11.175,11.175,0,0,0-.147,1.472c-.029,1.053-.493,1.54-1.5,1.527a6.418,6.418,0,0,0-3.774,1.057,6.934,6.934,0,0,0-2.9,6.967,6.611,6.611,0,0,0,5.234,5.428,1.377,1.377,0,0,1,.257,2.661,1.324,1.324,0,0,1-.635.028A9.322,9.322,0,0,1,.053,20.839c-.53-5.379,2.962-9.974,8.035-10.554.316-.036.278-.248.3-.435A11.32,11.32,0,0,1,10.159,5.1,10.51,10.51,0,0,1,18.577,0" transform="translate(3619 1204)" fill="#063844"/>
-                            <path id="Tracé_46" data-name="Tracé 46" d="M162.147,180.505a8.568,8.568,0,1,1,8.1-8.556,8.348,8.348,0,0,1-8.1,8.556m0-15.465a6.92,6.92,0,1,0,6.544,6.909,6.742,6.742,0,0,0-6.544-6.909" transform="translate(3479.44 1060.797)" fill="#063844"/>
-                            <g id="Groupe_22" data-name="Groupe 22" transform="translate(3640.467 1228.704)">
-                            <path id="Tracé_47" data-name="Tracé 47" d="M235.895,211.909h-.268a.433.433,0,0,1-.421-.4l-.469-4.38a.439.439,0,0,1,.421-.5h1.11a.439.439,0,0,1,.422.488l-.373,4.38a.434.434,0,0,1-.422.407" transform="translate(-234.593 -206.634)" fill="#063844"/>
-                            <path id="Tracé_48" data-name="Tracé 48" d="M235.121,279.008a1.121,1.121,0,1,1-1.12-1.182,1.152,1.152,0,0,1,1.12,1.182" transform="translate(-232.881 -272.105)" fill="#063844"/>
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
+                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                        <div class="fa-icon ">
+                            <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
+                            <g id="Groupe_49" data-name="Groupe 49" transform="translate(-3619 -1204)">
+                                <path id="Tracé_44" data-name="Tracé 44" d="M18.577,0a11.306,11.306,0,0,1,11.51,9.854c.047.333.168.411.475.443a9.235,9.235,0,0,1,7.779,7.6,9.507,9.507,0,0,1-6.856,11.069,3.686,3.686,0,0,1-.79.124,1.282,1.282,0,0,1-1.259-1.128,1.332,1.332,0,0,1,.9-1.5c.487-.142.99-.219,1.467-.411a6.864,6.864,0,0,0,4.116-6.951,6.658,6.658,0,0,0-5.479-6.084,10.942,10.942,0,0,0-1.361-.074,1.322,1.322,0,0,1-1.417-1.454,8.723,8.723,0,0,0-7.434-8.723c-4.264-.609-8.522,2.7-9.245,7.172a11.175,11.175,0,0,0-.147,1.472c-.029,1.053-.493,1.54-1.5,1.527a6.418,6.418,0,0,0-3.774,1.057,6.934,6.934,0,0,0-2.9,6.967,6.611,6.611,0,0,0,5.234,5.428,1.377,1.377,0,0,1,.257,2.661,1.324,1.324,0,0,1-.635.028A9.322,9.322,0,0,1,.053,20.839c-.53-5.379,2.962-9.974,8.035-10.554.316-.036.278-.248.3-.435A11.32,11.32,0,0,1,10.159,5.1,10.51,10.51,0,0,1,18.577,0" transform="translate(3619 1204)" fill="#063844"/>
+                                <path id="Tracé_46" data-name="Tracé 46" d="M162.147,180.505a8.568,8.568,0,1,1,8.1-8.556,8.348,8.348,0,0,1-8.1,8.556m0-15.465a6.92,6.92,0,1,0,6.544,6.909,6.742,6.742,0,0,0-6.544-6.909" transform="translate(3479.44 1060.797)" fill="#063844"/>
+                                <g id="Groupe_22" data-name="Groupe 22" transform="translate(3640.467 1228.704)">
+                                <path id="Tracé_47" data-name="Tracé 47" d="M235.895,211.909h-.268a.433.433,0,0,1-.421-.4l-.469-4.38a.439.439,0,0,1,.421-.5h1.11a.439.439,0,0,1,.422.488l-.373,4.38a.434.434,0,0,1-.422.407" transform="translate(-234.593 -206.634)" fill="#063844"/>
+                                <path id="Tracé_48" data-name="Tracé 48" d="M235.121,279.008a1.121,1.121,0,1,1-1.12-1.182,1.152,1.152,0,0,1,1.12,1.182" transform="translate(-232.881 -272.105)" fill="#063844"/>
+                                </g>
                             </g>
-                        </g>
-                        </svg>
+                            </svg>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-gray-400 uppercase g-s">Stock chargé</p>
+                            <div class="flex items-center space-x-4">
+                                <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
+                                <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
+                            </div>
+                        </div>
                     </div>
-                    <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-s">Stock chargé pour campagne en cours </p>
-                        <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
-                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
+                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                        <div class="fa-icon ">
+                            <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
+                            <g id="Groupe_49" data-name="Groupe 49" transform="translate(-3619 -1204)">
+                                <path id="Tracé_44" data-name="Tracé 44" d="M18.577,0a11.306,11.306,0,0,1,11.51,9.854c.047.333.168.411.475.443a9.235,9.235,0,0,1,7.779,7.6,9.507,9.507,0,0,1-6.856,11.069,3.686,3.686,0,0,1-.79.124,1.282,1.282,0,0,1-1.259-1.128,1.332,1.332,0,0,1,.9-1.5c.487-.142.99-.219,1.467-.411a6.864,6.864,0,0,0,4.116-6.951,6.658,6.658,0,0,0-5.479-6.084,10.942,10.942,0,0,0-1.361-.074,1.322,1.322,0,0,1-1.417-1.454,8.723,8.723,0,0,0-7.434-8.723c-4.264-.609-8.522,2.7-9.245,7.172a11.175,11.175,0,0,0-.147,1.472c-.029,1.053-.493,1.54-1.5,1.527a6.418,6.418,0,0,0-3.774,1.057,6.934,6.934,0,0,0-2.9,6.967,6.611,6.611,0,0,0,5.234,5.428,1.377,1.377,0,0,1,.257,2.661,1.324,1.324,0,0,1-.635.028A9.322,9.322,0,0,1,.053,20.839c-.53-5.379,2.962-9.974,8.035-10.554.316-.036.278-.248.3-.435A11.32,11.32,0,0,1,10.159,5.1,10.51,10.51,0,0,1,18.577,0" transform="translate(3619 1204)" fill="#063844"/>
+                                <path id="Tracé_46" data-name="Tracé 46" d="M162.147,180.505a8.568,8.568,0,1,1,8.1-8.556,8.348,8.348,0,0,1-8.1,8.556m0-15.465a6.92,6.92,0,1,0,6.544,6.909,6.742,6.742,0,0,0-6.544-6.909" transform="translate(3479.44 1060.797)" fill="#063844"/>
+                                <g id="Groupe_22" data-name="Groupe 22" transform="translate(3640.467 1228.704)">
+                                <path id="Tracé_47" data-name="Tracé 47" d="M235.895,211.909h-.268a.433.433,0,0,1-.421-.4l-.469-4.38a.439.439,0,0,1,.421-.5h1.11a.439.439,0,0,1,.422.488l-.373,4.38a.434.434,0,0,1-.422.407" transform="translate(-234.593 -206.634)" fill="#063844"/>
+                                <path id="Tracé_48" data-name="Tracé 48" d="M235.121,279.008a1.121,1.121,0,1,1-1.12-1.182,1.152,1.152,0,0,1,1.12,1.182" transform="translate(-232.881 -272.105)" fill="#063844"/>
+                                </g>
+                            </g>
+                            </svg>
+                        </div>
+                        <div class="space-y-2">
+                            <p class="text-xs text-gray-400 uppercase g-s">Nombre de chargements</p>
+                            <div class="flex items-center space-x-4">
+                                <h1 class="text-base font-semibold g-title-s loading-message-number-of-chargements">Chargement en cours...</h1>
+                                <h1 class="text-base font-semibold g-title-s result-container-number-of-chargements"></h1>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -490,7 +513,7 @@
                                         </svg>
                                     </div>
                                     <div class="space-y-2">
-                                        <p class="text-xs text-gray-400 uppercase g-s">Montant à régler</p>
+                                        <p class="text-xs text-gray-400 uppercase g-s">Montant à régler paiements en attente</p>
                                         <div class="flex items-center space-x-1">
                                             <!-- <h1 class="text-base font-semibold g-title-s">{{ format_amount($data['paiement_failed_total_amount']) }} <small class="text-xs">FCFA</small></h1> -->
                                             <h1 class="text-base font-semibold g-title-s loading-messages-amount-paiement-failed">Chargement en cours ...</h1>
@@ -619,6 +642,7 @@
 
 
         <div class="grid grid-cols-1 gap-4 py-6 md:grid-cols-2">
+
             <div>
                 <label>Quantités achetées</label>
                 <div id="chart-1" style="height:400px"></div>
@@ -634,8 +658,6 @@
         <p>
                <strong>NB</strong> : Veuillez cliquer sur l'année pour la masquer
         </p>
-
-
 
         <script>
             document.getElementById('toggleEvolutionChart').addEventListener('click', function() {
@@ -674,7 +696,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs uppercase g">Stock Campagne</p>
+                            <p class="text-xs uppercase g">Stock campagne</p>
                             <div class="flex items-center justify-between space-x-2">
                                 <div class="w-full col-md-6">
                                     <!-- <h1 class="text-base font-semibold g-title-s">{{ ($data['total_purchase_weight']) }} <small>T</small></h1> -->
@@ -748,7 +770,7 @@
                             </svg>
                         </div>
                         <div class="space-y-2">
-                            <p class="text-xs text-gray-400 uppercase g-s">Stock Montant à régler</p>
+                            <p class="text-xs text-gray-400 uppercase g-s">Stock montant à régler</p>
                             <div class="flex items-center space-x-2">
                                 <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_paiement_failed_weight'] }} <small>T</small></h1> -->
                                 <h1 class="text-base font-semibold g-title-s loading-messages-stock-paiement-failed">Chargement en cours ...</h1>
@@ -843,7 +865,7 @@
                         </svg>
                     </div>
                     <div class="space-y-2">
-                        <p class="text-xs text-gray-400 uppercase g-s"> Stock Charger campagne en cours</p>
+                        <p class="text-xs text-gray-400 uppercase g-s"> Stock charger campagne en cours</p>
                         <div class="flex items-center space-x-4">
                             <h1 class="text-base font-semibold g-title-s">Chargement en cours...</h1>
                         </div>

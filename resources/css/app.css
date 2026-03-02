@@ -7,7 +7,8 @@
 
 @font-face {
     font-family: "interregular";
-    src: url("/assets/webfonts/inter-regular-webfont.woff2") format("woff2"),
+    src:
+        url("/assets/webfonts/inter-regular-webfont.woff2") format("woff2"),
         url("/assets/webfonts/inter-regular-webfont.woff") format("woff");
     font-weight: normal;
     font-style: normal;
@@ -15,7 +16,8 @@
 
 @font-face {
     font-family: "interbold";
-    src: url("/assets/webfonts/inter-bold-webfont.woff2") format("woff2"),
+    src:
+        url("/assets/webfonts/inter-bold-webfont.woff2") format("woff2"),
         url("/assets/webfonts/inter-bold-webfont.woff") format("woff");
     font-weight: normal;
     font-style: normal;
@@ -23,7 +25,8 @@
 
 @font-face {
     font-family: "interlight";
-    src: url("/assets/webfonts/inter-light-webfont.woff2") format("woff2"),
+    src:
+        url("/assets/webfonts/inter-light-webfont.woff2") format("woff2"),
         url("/assets/webfonts/inter-light-webfont.woff") format("woff");
     font-weight: normal;
     font-style: normal;
