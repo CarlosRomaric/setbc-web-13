@@ -96,11 +96,11 @@
                         </div>
                         <div>
                             <p class="font-medium text-gray-600">Poids total</p>
-                            <p class="font-semibold">{{ format_amount($purchase->purchaseItems->sum('weight')) }} kg</p>
+                            <p class="font-semibold">{{ format_amount($purchase->purchaseItems->sum('weight')) + $purchase->purchaseItems->count() }} kg</p>
                         </div>
                         <div>
                             <p class="font-medium text-gray-600">Poids net</p>
-                            <p class="font-semibold">{{ format_amount($purchase->purchaseItems->sum('weight') - 1) }} kg</p>
+                            <p class="font-semibold">{{ format_amount($purchase->purchaseItems->sum('weight')) }} kg</p>
                         </div>
                         <div>
                             <p class="font-medium text-gray-600">Tare</p>

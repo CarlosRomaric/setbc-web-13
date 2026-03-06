@@ -259,7 +259,7 @@
                     </div>
                     <div class="data-row">
                         <span class="data-label">Tare:</span>
-                        <span class="data-value">1.00 kg</span>
+                        <span class="data-value">{{ $tare }} kg</span>
                     </div>
                 </div>
             </div>

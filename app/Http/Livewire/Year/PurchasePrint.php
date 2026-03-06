@@ -18,6 +18,7 @@ class PurchasePrint extends ModalComponent
     public $montantRegler;
     public $montantPush;
     public $montantCash;
+    public $tare; // Poids de tare en kg
     public $typePaiement;
     public $poidsTotal;
     public $poidsNet;
@@ -33,8 +34,9 @@ class PurchasePrint extends ModalComponent
         ])->findOrFail($this->purchaseId);
 
         $this->montantRegler = $this->purchase->purchaseItems->sum('amount');
-        $this->poidsTotal = $this->purchase->purchaseItems->sum('weight');
-        $this->poidsNet = $this->poidsTotal - 1;
+        $this->tare = $this->purchase->purchaseItems->count();
+        $this->poidsTotal = $this->purchase->purchaseItems->sum('weight') + $this->tare; // Ajout de 1 kg pour le poids net
+        $this->poidsNet = $this->purchase->purchaseItems->sum('weight');
 
         $this->montantPush = $this->purchase->amount_push;
         $this->montantCash = $this->montantRegler - $this->montantPush;
@@ -68,6 +70,7 @@ class PurchasePrint extends ModalComponent
             'typePaiement' => $this->typePaiement,
             'poidsTotal' => $this->poidsTotal,
             'poidsNet' => $this->poidsNet,
+            'tare' => $this->tare,
             'logo' => $logo = base64_encode(file_get_contents(public_path('assets/images/embleme_civ.png')))
         ];
 
