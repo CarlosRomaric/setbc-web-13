@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use App\Models\FarmerSyncJob;
+use Illuminate\Support\Facades\Log;
 
 class FarmerSyncController extends Controller
 {
@@ -19,8 +20,26 @@ class FarmerSyncController extends Controller
      */
     public function upload(Request $request)
     {
+        // TODO: Temporary debug logging - remove after resolving CSV MIME type issue
+        if ($request->hasFile('file')) {
+            $uploadedFile = $request->file('file');
+            Log::info('FarmerSync upload debug', [
+                'getMimeType'              => $uploadedFile->getMimeType(),        // PHP finfo detection
+                'getClientOriginalExtension' => $uploadedFile->getClientOriginalExtension(), // Extension from filename
+                'getClientMimeType'        => $uploadedFile->getClientMimeType(), // Content-Type sent by client
+                'getSize'                  => $uploadedFile->getSize(),           // File size in bytes
+                'getClientOriginalName'    => $uploadedFile->getClientOriginalName(),
+            ]);
+        } else {
+            Log::warning('FarmerSync upload: no file found in request', [
+                'hasFile'    => $request->hasFile('file'),
+                'allFiles'   => array_keys($request->allFiles()),
+                'contentType' => $request->header('Content-Type'),
+            ]);
+        }
+
         $validator = Validator::make($request->all(), [
-            'file' => 'required|file|mimes:csv,txt|max:512000', // Max 500MB
+            'file' => 'required|file|mimetypes:text/plain,text/csv,application/csv,application/vnd.ms-excel|max:512000', // Max 500MB
             'chunk_size' => 'nullable|integer|min:100|max:10000',
         ]);
 
