@@ -31,10 +31,24 @@ class FarmerSyncController extends Controller
                 'getClientOriginalName'    => $uploadedFile->getClientOriginalName(),
             ]);
         } else {
-            Log::warning('FarmerSync upload: no file found in request', [
-                'hasFile'    => $request->hasFile('file'),
-                'allFiles'   => array_keys($request->allFiles()),
-                'contentType' => $request->header('Content-Type'),
+            // Dig deeper: file key exists in allFiles but hasFile() is false
+            // This means PHP received the part but it's not a valid UploadedFile
+            $rawFile = $request->file('file');
+            $filesGlobal = $_FILES['file'] ?? null;
+            Log::warning('FarmerSync upload: no valid file in request', [
+                'hasFile'      => $request->hasFile('file'),
+                'allFiles'     => array_keys($request->allFiles()),
+                'contentType'  => $request->header('Content-Type'),
+                'rawFileClass' => $rawFile ? get_class($rawFile) : null,
+                'rawFileValid' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->isValid() : null,
+                'rawFileError' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->getError() : null,
+                'rawFileErrorMessage' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->getErrorMessage() : null,
+                'rawFileTmpName' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->getPathname() : null,
+                'rawFileOrigName' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->getClientOriginalName() : null,
+                'phpFilesGlobal' => $filesGlobal,
+                'phpFileError'   => $filesGlobal['error'] ?? null,
+                'uploadMaxFilesize' => ini_get('upload_max_filesize'),
+                'postMaxSize'       => ini_get('post_max_size'),
             ]);
         }
 
