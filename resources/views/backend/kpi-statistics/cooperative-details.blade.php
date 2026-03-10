@@ -377,6 +377,10 @@ function getDateRange(period) {
             start = new Date(2025, 9, 1); // October 1, 2025 (month is 0-indexed)
             end = new Date(today);
             break;
+        case 'mid_campaign':
+            start = new Date(2026, 2, 1); // March 1, 2026 (month is 0-indexed)
+            end = new Date(today);
+            break;
         case 'today':
         default:
             start = new Date(today);

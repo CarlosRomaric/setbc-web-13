@@ -174,12 +174,13 @@ class MobileStatisticsController extends Controller
             'top_total_rechargement_delegations' => $this->getTopTotalRechargementDelegations($startDate, $endDate, $delegationId, $cooperativeCodes)
         ];
 
-        // Cache the data for 5 minutes (300 seconds)
+        // Cache duration: 6 months for campaign_start, 5 minutes for others
+        $cacheDuration = $period === 'campaign_start' ? 15552000 : 300;
         $cachedAt = Carbon::now()->format('Y-m-d H:i:s');
         Cache::put($cacheKey, [
             'data' => $data,
             'cached_at' => $cachedAt
-        ], 300);
+        ], $cacheDuration);
 
         return response()->json([
             'status' => true,
@@ -241,6 +242,9 @@ class MobileStatisticsController extends Controller
             case 'campaign_start':
                 $campaignStart = Carbon::create(2025, 10, 1)->startOfDay();
                 return [$campaignStart, $now->copy()->endOfDay()];
+            case 'mid_campaign':
+                $midCampaignStart = Carbon::create(2026, 3, 1)->startOfDay();
+                return [$midCampaignStart, $now->copy()->endOfDay()];
             case 'year_to_date':
                 return [$now->copy()->startOfYear(), $now->copy()->endOfDay()];
             default:
