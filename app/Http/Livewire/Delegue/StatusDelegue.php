@@ -80,7 +80,7 @@ class StatusDelegue extends ModalComponent
                 if ($solde > 0) {
                     $this->alert('error', 'Action impossible : le solde du compte doit être égal à 0 F pour désactiver ce délégué. Retirez les fonds du délégué, puis réessayez.', [
                         'position' => 'top-end',
-                        'timer' => 5000,
+                        'timer' => 10000,
                         'toast' => true,
                     ]);
                     return;

@@ -247,6 +247,18 @@ function loadStatsData() {
             }
     });
 
+    // Appel AJAX pour le nombre de chargements
+    $('.loading-message-number-of-chargements').html('Chargement en cours...');
+    $.ajax({
+            url:'/calculate-number-of-chargements',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-number-of-chargements').html(data.result);
+                $('.loading-message-number-of-chargements').hide();
+            }
+    });
+
 
     $('.loading-messages-impacted-farmers').html('Chargement en Cours ...')
     $.ajax({

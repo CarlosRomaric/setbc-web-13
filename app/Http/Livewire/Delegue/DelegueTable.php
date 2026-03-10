@@ -234,6 +234,7 @@ class DelegueTable extends DataTableComponent
                             }
                         }
 
+
                         return view('backend.actions.html', compact('data'));
                     }),
 
