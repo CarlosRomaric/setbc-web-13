@@ -2,6 +2,7 @@
 
 namespace App\Models;
 use App\Models\ChargementItem;
+use Illuminate\Support\Facades\DB;
 
 class Storage extends Model
 {
@@ -16,6 +17,11 @@ class Storage extends Model
         'cafe_stock',
         'cacao_stock',
     ];
+
+    /**
+     * Cache speculation lookups to avoid repeated queries.
+     */
+    private static $speculationCache = [];
 
     public function agribusiness()
     {
@@ -49,29 +55,28 @@ class Storage extends Model
 
     private function getStockBySpeculation($speculationName)
     {
-        $speculation = Speculation::query()->where('speculation_name', '=', $speculationName)->first();
-        $total = 0;
-        foreach ($this->verifiedPurchases()->get() as $verifiedPurchase) {
-            if(!is_null($verifiedPurchase->purchase))
-            {
-                if(!is_null($verifiedPurchase->purchase->year))
-                {
-                    if ($speculation->id == $verifiedPurchase->purchase->year->speculation->id) {
-                        $t = 0;
-                        foreach ($verifiedPurchase->items as $item) {
-        
-                            $t += $item->purchaseItem->weight;
-                        }
-                        $total += $t;
-                    } 
-                }
-                
-
-            }
-
+        if (!isset(self::$speculationCache[$speculationName])) {
+            self::$speculationCache[$speculationName] = Speculation::query()
+                ->where('speculation_name', '=', $speculationName)
+                ->first();
         }
 
-        $total_charged_weight = ChargementItem::getTotalWeightChargedByStore($this->id,$speculation->id);
+        $speculation = self::$speculationCache[$speculationName];
+
+        if (!$speculation) {
+            return 0.0;
+        }
+
+        // Single query: sum weights via joins instead of N+1 loops
+        $total = (float) $this->verifiedPurchases()
+            ->join('purchases', 'verified_purchases.purchase_id', '=', 'purchases.id')
+            ->join('years', 'purchases.year_id', '=', 'years.id')
+            ->join('verified_purchase_items', 'verified_purchases.id', '=', 'verified_purchase_items.verified_purchase_id')
+            ->join('purchase_items', 'verified_purchase_items.purchase_item_id', '=', 'purchase_items.id')
+            ->where('years.speculation_id', '=', $speculation->id)
+            ->sum('purchase_items.weight');
+
+        $total_charged_weight = ChargementItem::getTotalWeightChargedByStore($this->id, $speculation->id);
 
         $remaining_weight = abs($total - $total_charged_weight);
 
