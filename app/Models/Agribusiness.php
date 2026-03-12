@@ -33,7 +33,26 @@ class Agribusiness extends Model
 
     public static function agribusinessBuyQuery($agribusinessId)
     {
-        // Determine the year
+        $speculationId = session()->get('speculation_id');
+
+        // When "TOUT" is selected, sum across all active years (Cacao + Café)
+        if ($speculationId === 'tout') {
+            $yearIds = Year::where('state', 1)->pluck('id')->toArray();
+
+            if (empty($yearIds)) {
+                return 0;
+            }
+
+            return DB::table('agribusinesses')
+                ->join('users', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->join('purchases', 'purchases.user_id', '=', 'users.id')
+                ->join('purchase_items', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->where('agribusinesses.id', $agribusinessId)
+                ->whereIn('purchases.year_id', $yearIds)
+                ->sum('purchase_items.weight');
+        }
+
+        // Specific speculation selected (or null → default to Cacao)
         $yearId = session()->get('year_id') === 0 || is_null(session()->get('year_id'))
             ? Year::where([
                 ['state', 1],
@@ -42,10 +61,9 @@ class Agribusiness extends Model
             : session()->get('year_id');
 
         if (!$yearId) {
-            return 0; // Handle the case where no year is found
+            return 0;
         }
 
-        // Query to calculate the total weight directly
         return DB::table('agribusinesses')
             ->join('users', 'users.agribusiness_id', '=', 'agribusinesses.id')
             ->join('purchases', 'purchases.user_id', '=', 'users.id')

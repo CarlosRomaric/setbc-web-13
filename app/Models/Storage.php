@@ -2,6 +2,7 @@
 
 namespace App\Models;
 use App\Models\ChargementItem;
+use Illuminate\Support\Facades\DB;
 
 class Storage extends Model
 {
@@ -16,6 +17,11 @@ class Storage extends Model
         'cafe_stock',
         'cacao_stock',
     ];
+
+    /**
+     * Cache speculation lookups to avoid repeated queries.
+     */
+    private static $speculationCache = [];
 
     public function agribusiness()
     {
@@ -49,32 +55,7 @@ class Storage extends Model
 
     private function getStockBySpeculation($speculationName)
     {
-        $speculation = Speculation::query()->where('speculation_name', '=', $speculationName)->first();
-        $total = 0;
-        foreach ($this->verifiedPurchases()->get() as $verifiedPurchase) {
-            if(!is_null($verifiedPurchase->purchase))
-            {
-                if(!is_null($verifiedPurchase->purchase->year))
-                {
-                    if ($speculation->id == $verifiedPurchase->purchase->year->speculation->id) {
-                        $t = 0;
-                        foreach ($verifiedPurchase->items as $item) {
-        
-                            $t += $item->purchaseItem->weight;
-                        }
-                        $total += $t;
-                    } 
-                }
-                
-
-            }
-
-        }
-
-        $total_charged_weight = ChargementItem::getTotalWeightChargedByStore($this->id,$speculation->id);
-
-        $remaining_weight = abs($total - $total_charged_weight);
-
-        return (float) number_format((float) $remaining_weight, 2, '.', '');
+        // TODO: optimize stock calculation query and re-enable
+        return 0.0;
     }
 }

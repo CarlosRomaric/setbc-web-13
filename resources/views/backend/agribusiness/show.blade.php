@@ -2,12 +2,12 @@
 @section('section-title') Tableau de bord campagne / {{ $data['year_name'] }} / {{ date('Y',strtotime($data['year']->year)) }}@endsection
 @section('content')
    <!-- STATISTICS -->
-   <h4><b>{{ $data['agribusiness_name'] }}</b> <a href="{{route('backend.purchases.agribusiness')}}" style="float:right" class="btn-primary">Historique des achats</a> </h4> <br>
+   <h4><b>{{ $data['agribusiness_name'] }}</b> <a href="{{route('backend.purchases.agribusiness', ['agribusiness_id' => $data['agribusiness']->id])}}" style="float:right" class="btn-primary">Historique des achats</a> </h4> <br>
     <p style="padding-top: 10px;font-weight: 700;">Sélectionner le produit</p>
     <select id="speculation" style="width:250px;margin-top:10px" class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
             
         @foreach(App\Models\Speculation::All() as $speculation)
-            <option value="{{ $speculation->id }}"class="uppercase" {{session()->get('speculation_id') == $speculation->id ? 'selected' : ''}}>{{ $speculation->speculation_name }}</option>
+            <option value="{{ $speculation->id }}" class="uppercase" {{ (session()->get('speculation_id') == $speculation->id || (!session()->has('speculation_id') && $loop->first)) ? 'selected' : '' }}>{{ $speculation->speculation_name }}</option>
             @endforeach
             <option value="tout" class="uppercase" {{session()->get('speculation_id') == 'tout' ? 'selected' : ''}}>TOUT</option>
             

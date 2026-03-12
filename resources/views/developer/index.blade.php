@@ -369,6 +369,18 @@
                 </div>
             </div>
 
+            <!-- Paiement Failed Checker -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-exclamation-triangle tool-icon" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%); -webkit-background-clip: text;"></i>
+                    <h3>Vérificateur Paiements Échoués</h3>
+                    <p class="text-muted">Consulter les paiements échoués d'une coopérative et leurs raisons</p>
+                    <a href="{{ route('developer.paiement-failed.checker') }}" class="btn btn-developer" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);">
+                        Vérifier les paiements échoués
+                    </a>
+                </div>
+            </div>
+
             <!-- Sealed Range Mass Import -->
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
@@ -389,6 +401,18 @@
                     <p class="text-muted">Visualiser les plages de scellés disponibles par délégation et par année</p>
                     <a href="{{ route('developer.sealed-range.visualization') }}" class="btn btn-developer">
                         Voir les plages
+                    </a>
+                </div>
+            </div>
+
+            <!-- Agribusiness Dashboard Snapshot -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-history tool-icon"></i>
+                    <h3>Snapshot coopérative</h3>
+                    <p class="text-muted">Consulter le tableau de bord d'une coopérative à une date donnée (achats, chargements, stocks)</p>
+                    <a href="{{ route('developer.agribusiness-snapshot.index') }}" class="btn btn-developer">
+                        Voir le snapshot
                     </a>
                 </div>
             </div>
@@ -425,6 +449,9 @@
                     </a>
                     <a href="{{ route('developer.depot-vente.checker') }}" class="quick-link" target="_self">
                         <i class="fas fa-hand-holding-usd"></i> Vérificateur Dépôt-Vente
+                    </a>
+                    <a href="{{ route('developer.paiement-failed.checker') }}" class="quick-link" target="_self">
+                        <i class="fas fa-exclamation-triangle"></i> Vérificateur Paiements Échoués
                     </a>
                     <a href="{{ route('developer.sealed-range.import.index') }}" class="quick-link" target="_self">
                         <i class="fas fa-file-import"></i> Import massif des scellés

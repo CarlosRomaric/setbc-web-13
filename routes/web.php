@@ -472,6 +472,7 @@
     Route::middleware(['auth', 'web'])->group(function () {
         Route::get('/support-tickets/visualization', [SupportTicketVisualizationController::class, 'index'])->name('support.tickets.visualization');
         Route::get('/support-tickets/data', [SupportTicketVisualizationController::class, 'getData'])->name('support.tickets.data');
+        Route::get('/support-tickets/export', [SupportTicketVisualizationController::class, 'export'])->name('support.tickets.export');
         Route::get('/support-tickets/{id}', [SupportTicketVisualizationController::class, 'show'])->name('support.tickets.show');
     });
 
@@ -522,6 +523,10 @@
         Route::get('/developer/depot-vente-checker', [\App\Http\Controllers\DepotVenteCheckerController::class, 'index'])->name('developer.depot-vente.checker');
         Route::post('/developer/depot-vente-checker/check', [\App\Http\Controllers\DepotVenteCheckerController::class, 'check'])->name('developer.depot-vente.check');
 
+        // Paiement Failed Checker
+        Route::get('/developer/paiement-failed-checker', [\App\Http\Controllers\PaiementFailedCheckerController::class, 'index'])->name('developer.paiement-failed.checker');
+        Route::post('/developer/paiement-failed-checker/check', [\App\Http\Controllers\PaiementFailedCheckerController::class, 'check'])->name('developer.paiement-failed.check');
+
         // Sealed Range Import (Mass Assignment)
         Route::get('/developer/sealed-range-import', [\App\Http\Controllers\SealedRangeImportController::class, 'index'])->name('developer.sealed-range.import.index');
         Route::post('/developer/sealed-range-import/process', [\App\Http\Controllers\SealedRangeImportController::class, 'processExcel'])->name('developer.sealed-range.process');
@@ -532,6 +537,15 @@
         Route::get('/developer/sealed-range-visualization', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'index'])->name('developer.sealed-range.visualization');
         Route::get('/developer/sealed-range-visualization/years', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getAvailableYears'])->name('developer.sealed-range.years');
         Route::post('/developer/sealed-range-visualization/data', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getSealedRanges'])->name('developer.sealed-range.data');
+        Route::get('/developer/sealed-range-visualization/delegations', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getDelegations'])->name('developer.sealed-range.delegations');
+        Route::post('/developer/sealed-range-visualization/validate', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'validateSealedCreation'])->name('developer.sealed-range.validate');
+        Route::post('/developer/sealed-range-visualization/create', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'createSealeds'])->name('developer.sealed-range.create');
+        Route::get('/developer/sealed-range-visualization/progress', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getCreationProgress'])->name('developer.sealed-range.progress');
+        Route::post('/developer/sealed-range-visualization/next-sequence', [\App\Http\Controllers\SealedRangeVisualizationController::class, 'getNextSequence'])->name('developer.sealed-range.next-sequence');
+
+        // Agribusiness Dashboard Snapshot (view coop stats at a given date)
+        Route::get('/developer/agribusiness-snapshot', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'index'])->name('developer.agribusiness-snapshot.index');
+        Route::post('/developer/agribusiness-snapshot/data', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'getData'])->name('developer.agribusiness-snapshot.data');
     });
 
     // Purchase Evolution Chart Routes

@@ -7,6 +7,9 @@ use App\Models\Sealed;
 use App\Models\Delegation;
 use App\Models\Departement;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Str;
 
 class SealedRangeVisualizationController extends Controller
 {
@@ -30,9 +33,11 @@ class SealedRangeVisualizationController extends Controller
             // Extract unique year codes from sealed codes
             // Sealed format: DDYYYYNNNNNN (DD=dept code 2 chars, YYYY=year 4 chars, NNNNNN=seq 6 chars)
             $years = DB::table('sealeds')
-                ->selectRaw('DISTINCT SUBSTRING(code, 3, 4) as year_code')
-                ->whereRaw('LENGTH(code) >= 8')
-                ->whereRaw('SUBSTRING(code, 3, 4) REGEXP "^[0-9]{4}$"')
+                ->selectRaw('SUBSTRING(code, 3, 4) as year_code')
+                ->whereRaw('LEN(code) >= 8')
+                ->whereRaw('SUBSTRING(code, 3, 4) NOT LIKE \'%[^0-9]%\'')
+                ->whereRaw('LEN(SUBSTRING(code, 3, 4)) = 4')
+                ->groupBy(DB::raw('SUBSTRING(code, 3, 4)'))
                 ->orderByDesc('year_code')
                 ->limit(10)
                 ->pluck('year_code')
@@ -73,65 +78,61 @@ class SealedRangeVisualizationController extends Controller
         $year = $request->year;
 
         try {
-            // Get delegation groups with min/max ranges
-            $results = DB::table('sealeds')
-                ->selectRaw('
-                    SUBSTRING(code, 1, 2) as dept_code,
-                    MIN(code) as min_code,
-                    MAX(code) as max_code,
-                    COUNT(*) as total_count,
-                    SUM(CASE WHEN statut = "USED" OR statut = "Utilisé" THEN 1 ELSE 0 END) as used_count,
-                    SUM(CASE WHEN statut = "NO USED" OR statut = "Non utilisé" THEN 1 ELSE 0 END) as unused_count
-                ')
-                ->whereRaw('SUBSTRING(code, 3, 4) = ?', [$year])
-                ->whereRaw('LENGTH(code) >= 12')
-                ->groupByRaw('SUBSTRING(code, 1, 2)')
-                ->orderByRaw('SUBSTRING(code, 1, 2)')
-                ->get();
+            // Get all delegations with their departements
+            $delegations = Delegation::with('departements')->get();
 
             $sealedRanges = [];
             $totalSealeds = 0;
 
-            // Get all delegations and departements for mapping
-            $delegations = Delegation::all()->keyBy('identifier');
-            $departements = Departement::all()->keyBy('code_ccc');
+            foreach ($delegations as $delegation) {
+                // Get all department codes (code_ccc) for this delegation
+                $deptCodes = $delegation->departements->pluck('code_ccc')->filter()->toArray();
 
-            foreach ($results as $result) {
-                $deptCode = $result->dept_code;
-
-                // Find the delegation for this department code
-                $delegationName = 'Inconnu';
-                if (isset($departements[$deptCode])) {
-                    $dept = $departements[$deptCode];
-                    if (isset($delegations[$dept->delegation_id])) {
-                        $delegationName = $delegations[$dept->delegation_id]->delegation_name;
-                    }
+                if (empty($deptCodes)) {
+                    continue;
                 }
 
+                // Build placeholders for IN clause
+                $placeholders = implode(',', array_fill(0, count($deptCodes), '?'));
+
+                // Query sealeds for all department codes belonging to this delegation
+                $result = DB::table('sealeds')
+                    ->selectRaw('
+                        MIN(code) as min_code,
+                        MAX(code) as max_code,
+                        COUNT(*) as total_count,
+                        SUM(CASE WHEN statut = \'USED\' OR statut = \'Utilisé\' THEN 1 ELSE 0 END) as used_count,
+                        SUM(CASE WHEN statut = \'NO USED\' OR statut = \'Non utilisé\' THEN 1 ELSE 0 END) as unused_count
+                    ')
+                    ->whereRaw('SUBSTRING(code, 3, 4) = ?', [$year])
+                    ->whereRaw('LEN(code) >= 12')
+                    ->whereRaw("SUBSTRING(code, 1, 2) IN ({$placeholders})", $deptCodes)
+                    ->first();
+
                 // Extract the sequential numbers from min/max codes
-                $minSeq = substr($result->min_code, 6, 6);
-                $maxSeq = substr($result->max_code, 6, 6);
+                $minSeq = $result && $result->min_code ? substr($result->min_code, 6, 6) : '0';
+                $maxSeq = $result && $result->max_code ? substr($result->max_code, 6, 6) : '0';
 
                 $sealedRanges[] = [
-                    'dept_code' => $deptCode,
-                    'delegation_name' => $delegationName,
-                    'min_code' => $result->min_code,
-                    'max_code' => $result->max_code,
+                    'dept_code' => $delegation->identifier,
+                    'delegation_name' => $delegation->delegation_name,
+                    'min_code' => $result->min_code ?? '-',
+                    'max_code' => $result->max_code ?? '-',
                     'min_seq' => ltrim($minSeq, '0') ?: '0',
                     'max_seq' => ltrim($maxSeq, '0') ?: '0',
-                    'total_count' => (int)$result->total_count,
-                    'used_count' => (int)$result->used_count,
-                    'unused_count' => (int)$result->unused_count,
-                    'usage_percent' => $result->total_count > 0
+                    'total_count' => (int)($result->total_count ?? 0),
+                    'used_count' => (int)($result->used_count ?? 0),
+                    'unused_count' => (int)($result->unused_count ?? 0),
+                    'usage_percent' => ($result && $result->total_count > 0)
                         ? round(($result->used_count / $result->total_count) * 100, 1)
                         : 0,
                 ];
 
-                $totalSealeds += $result->total_count;
+                $totalSealeds += (int)($result->total_count ?? 0);
             }
 
             // Sort by delegation name
-            usort($sealedRanges, function($a, $b) {
+            usort($sealedRanges, function ($a, $b) {
                 return strcmp($a['delegation_name'], $b['delegation_name']);
             });
 
@@ -146,6 +147,288 @@ class SealedRangeVisualizationController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Erreur lors du chargement des données: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Get all delegations with their department codes
+     */
+    public function getDelegations()
+    {
+        $this->authorize('viewDeveloper');
+
+        try {
+            $delegations = Delegation::with(['departements' => function ($query) {
+                $query->whereNotNull('code_ccc');
+            }])->get();
+
+            $result = [];
+            foreach ($delegations as $delegation) {
+                if ($delegation->departements->isEmpty()) {
+                    continue;
+                }
+
+                $deptCodes = $delegation->departements->pluck('code_ccc')->filter()->map(function ($code) {
+                    return sprintf('%02d', $code);
+                })->toArray();
+
+                $result[] = [
+                    'identifier' => $delegation->identifier,
+                    'name' => $delegation->delegation_name,
+                    'dept_codes' => $deptCodes,
+                ];
+            }
+
+            // Sort by name
+            usort($result, function ($a, $b) {
+                return strcmp($a['name'], $b['name']);
+            });
+
+            return response()->json([
+                'success' => true,
+                'delegations' => $result,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors du chargement des délégations: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Validate sealed creation parameters and check for overlaps
+     */
+    public function validateSealedCreation(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        $request->validate([
+            'delegation' => 'required|string',
+            'year' => 'required|string|size:4',
+            'start' => 'required|integer|min:1|max:999999',
+            'end' => 'required|integer|min:1|max:999999',
+        ]);
+
+        try {
+            $delegation = Delegation::where('identifier', $request->delegation)->first();
+            if (!$delegation) {
+                return response()->json([
+                    'success' => false,
+                    'valid' => false,
+                    'message' => 'Délégation non trouvée',
+                ]);
+            }
+
+            // Get department code
+            $departement = $delegation->departements()->whereNotNull('code_ccc')->first();
+            if (!$departement) {
+                return response()->json([
+                    'success' => false,
+                    'valid' => false,
+                    'message' => 'Aucun code département trouvé pour cette délégation',
+                ]);
+            }
+
+            $deptCode = sprintf('%02d', $departement->code_ccc);
+            $prefix = $deptCode . $request->year;
+
+            $startNumber = (int) $request->start;
+            $endNumber = (int) $request->end;
+
+            if ($startNumber > $endNumber) {
+                return response()->json([
+                    'success' => false,
+                    'valid' => false,
+                    'message' => 'Le numéro de début doit être inférieur au numéro de fin',
+                ]);
+            }
+
+            // Check for overlapping sealeds
+            $startCode = $prefix . str_pad($startNumber, 6, "0", STR_PAD_LEFT);
+            $endCode = $prefix . str_pad($endNumber, 6, "0", STR_PAD_LEFT);
+
+            $existingCount = Sealed::where('code', '>=', $startCode)
+                ->where('code', '<=', $endCode)
+                ->count();
+
+            if ($existingCount > 0) {
+                $existingSamples = Sealed::where('code', '>=', $startCode)
+                    ->where('code', '<=', $endCode)
+                    ->limit(5)
+                    ->pluck('code')
+                    ->toArray();
+
+                return response()->json([
+                    'success' => true,
+                    'valid' => false,
+                    'message' => "Il existe déjà {$existingCount} scellé(s) dans cette plage",
+                    'overlap_count' => $existingCount,
+                    'overlap_samples' => $existingSamples,
+                ]);
+            }
+
+            $totalToCreate = $endNumber - $startNumber + 1;
+
+            return response()->json([
+                'success' => true,
+                'valid' => true,
+                'message' => 'La plage est disponible',
+                'preview' => [
+                    'delegation' => $delegation->delegation_name,
+                    'dept_code' => $deptCode,
+                    'year' => $request->year,
+                    'start_code' => $startCode,
+                    'end_code' => $endCode,
+                    'total' => $totalToCreate,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors de la validation: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Start sealed creation process
+     */
+    public function createSealeds(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        $request->validate([
+            'delegation' => 'required|string',
+            'year' => 'required|string|size:4',
+            'start' => 'required|integer|min:1|max:999999',
+            'end' => 'required|integer|min:1|max:999999',
+        ]);
+
+        try {
+            // Generate unique progress key
+            $progressKey = 'sealed_creation_' . Str::random(16);
+
+            // Initialize progress
+            Cache::put($progressKey, [
+                'status' => 'queued',
+                'message' => 'Tâche en attente de démarrage...',
+                'timestamp' => now()->toIso8601String(),
+            ], now()->addHours(1));
+
+            // Run command in background using exec
+            $command = sprintf(
+                'cd %s && php artisan sealed:create --delegation=%s --year=%s --start=%d --end=%d --progress-key=%s > /dev/null 2>&1 &',
+                base_path(),
+                escapeshellarg($request->delegation),
+                escapeshellarg($request->year),
+                (int) $request->start,
+                (int) $request->end,
+                escapeshellarg($progressKey)
+            );
+
+            exec($command);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Création des scellés démarrée',
+                'progress_key' => $progressKey,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur lors du démarrage de la création: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Get creation progress
+     */
+    public function getCreationProgress(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        $progressKey = $request->query('key');
+
+        if (!$progressKey) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Clé de progression manquante',
+            ], 400);
+        }
+
+        $progress = Cache::get($progressKey);
+
+        if (!$progress) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Progression non trouvée',
+            ], 404);
+        }
+
+        return response()->json([
+            'success' => true,
+            'progress' => $progress,
+        ]);
+    }
+
+    /**
+     * Get next available sequence for a delegation and year
+     */
+    public function getNextSequence(Request $request)
+    {
+        $this->authorize('viewDeveloper');
+
+        $request->validate([
+            'delegation' => 'required|string',
+            'year' => 'required|string|size:4',
+        ]);
+
+        try {
+            $delegation = Delegation::where('identifier', $request->delegation)->first();
+            if (!$delegation) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Délégation non trouvée',
+                ]);
+            }
+
+            // Get department code
+            $departement = $delegation->departements()->whereNotNull('code_ccc')->first();
+            if (!$departement) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Aucun code département trouvé pour cette délégation',
+                ]);
+            }
+
+            $deptCode = sprintf('%02d', $departement->code_ccc);
+            $prefix = $deptCode . $request->year;
+
+            // Find max existing sequence for this delegation and year
+            $maxCode = Sealed::where('code', 'like', $prefix . '%')
+                ->orderByDesc('code')
+                ->first();
+
+            if ($maxCode) {
+                $maxSeq = (int) substr($maxCode->code, 6, 6);
+                $nextSeq = $maxSeq + 1;
+            } else {
+                $nextSeq = 1;
+            }
+
+            return response()->json([
+                'success' => true,
+                'next_sequence' => $nextSeq,
+                'dept_code' => $deptCode,
+                'prefix' => $prefix,
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Erreur: ' . $e->getMessage(),
             ], 500);
         }
     }

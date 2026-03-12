@@ -264,7 +264,7 @@
 			<select id="speculation" style="width:250px;margin-top:10px" class="block w-full px-4 py-3 mb-1 leading-tight text-gray-700 bg-gray-100 border rounded appearance-none focus:outline-none focus:bg-white">
 
 				@foreach(App\Models\Speculation::All() as $speculation)
-    				<option value="{{ $speculation->id }}"class="uppercase" {{session()->get('speculation_id') == $speculation->id ? 'selected' : ''}}>{{ $speculation->speculation_name }}</option>
+    				<option value="{{ $speculation->id }}" class="uppercase" {{ (session()->get('speculation_id') == $speculation->id || (!session()->has('speculation_id') && $loop->first)) ? 'selected' : '' }}>{{ $speculation->speculation_name }}</option>
    				 @endforeach
                     <option value="tout" class="uppercase" {{session()->get('speculation_id') == 'tout' ? 'selected' : ''}}>TOUT</option>
 

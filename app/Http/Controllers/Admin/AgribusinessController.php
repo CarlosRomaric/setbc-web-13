@@ -9,7 +9,9 @@ use App\Models\Chargement;
 use App\Models\Delegation;
 use App\Models\Depotvente;
 use App\Models\PurchaseSms;
+use App\Models\Year;
 use App\Models\Agribusiness;
+use App\Models\Speculation;
 use App\Models\PaiementFailed;
 use App\Actions\GetSelectedYear;
 use Illuminate\Contracts\View\View;
@@ -75,7 +77,20 @@ class AgribusinessController extends Controller
 
         session()->put('agribusiness_id', $agribusiness->id);
 
-       
+        // Default speculation to Cacao when no product has been selected yet,
+        // so the stats match what the dropdown visually shows on first load.
+        if (!session()->has('speculation_id')) {
+            $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+            if ($cacaoSpeculation) {
+                session()->put('speculation_id', $cacaoSpeculation->id);
+                $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                if ($cacaoYear) {
+                    session()->put('year_id', $cacaoYear->id);
+                    session()->put('year_purchase_id', $cacaoYear->id);
+                }
+            }
+        }
+
         //dd($this->agribusiness->id, session()->get('agribusiness_id'));
         return view('backend.agribusiness.show', [
             'data' => $this->formatData()

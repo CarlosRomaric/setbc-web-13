@@ -41,7 +41,11 @@ class ExpiringDepotVentesMail extends Mailable
      */
     public function build()
     {
-        return $this->subject('SETBC| Alerte: Expiration de dépôt vente')
+        $subject = $this->status == 'En retard de 1 semaine'
+            ? 'SETBC | URGENT: Dépôt vente en retard de paiement'
+            : 'SETBC | Alerte: Expiration de dépôt vente';
+
+        return $this->subject($subject)
                     ->view('emails.others.expiringDepotVentes')
                     ->with([
                         'user' => $this->user,
@@ -51,6 +55,6 @@ class ExpiringDepotVentesMail extends Mailable
                         'producteur'=>$this->producteur,
                         'montant'=>$this->montant,
                         'reference'=>$this->reference
-                    ]);;
+                    ]);
     }
 }

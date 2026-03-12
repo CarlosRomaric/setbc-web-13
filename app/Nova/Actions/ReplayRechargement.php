@@ -24,8 +24,16 @@ class ReplayRechargement extends Action
     {
         foreach($models as $model)
         {
-            $pos_id = $model->user->agribusiness->pos_id;
-            $senderNumber = $model->user->username_panelys;
+            // Explicitly fetch the original user who created the rechargement
+            // using the stored user_id to avoid getting the authenticated user
+            $originalUser = \App\Models\User::find($model->user_id);
+
+            if (!$originalUser) {
+                continue;
+            }
+
+            $pos_id = $originalUser->agribusiness->pos_id;
+            $senderNumber = $originalUser->username_panelys;
             $refpartner = $model->reference;
             $uridocument = $model->pj;
             $bankAppro = $model->bank;
@@ -43,8 +51,8 @@ class ReplayRechargement extends Action
             "comment":"$comment",
             "amount":"$amount"}
             DATA;
-            
-            $model->user->RechargementS3AwsPanelys($data);
+
+            $originalUser->RechargementS3AwsPanelys($data);
         }
         return true;
     }

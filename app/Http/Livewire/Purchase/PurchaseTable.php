@@ -38,6 +38,10 @@ class PurchaseTable extends DataTableComponent
     public $year;
     public $advancedFilters = [];
 
+    protected $queryString = [
+        'agribusiness_id' => ['except' => ''],
+    ];
+
     protected $listeners = [
         'refreshList' => 'query',
         'getTypePurchase' => 'getTypePurchase',
@@ -62,6 +66,14 @@ class PurchaseTable extends DataTableComponent
     {
         parent::__construct();
         $this->selectedTypePurchase = 'TOUT';
+    }
+
+    public function mount()
+    {
+        // Read agribusiness_id from query parameter if present
+        if (request()->has('agribusiness_id')) {
+            $this->agribusiness_id = request()->get('agribusiness_id');
+        }
     }
 
 
@@ -114,8 +126,10 @@ class PurchaseTable extends DataTableComponent
         ];
 
 
-        if (!is_null(session()->get('agribusiness_id'))) {
-            $queryPurchase['agribusiness_id'] = session()->get('agribusiness_id');
+        // Prioritize query parameter over session
+        $agribusiness_id = !empty($this->agribusiness_id) ? $this->agribusiness_id : session()->get('agribusiness_id');
+        if (!is_null($agribusiness_id)) {
+            $queryPurchase['agribusiness_id'] = $agribusiness_id;
         }
 
         $this->emit('openModal', 'purchase.purchase-excel', ['queryPurchase' => $queryPurchase]);
@@ -276,7 +290,12 @@ class PurchaseTable extends DataTableComponent
     public function query(): Builder
     {
         $user_type = auth()->user()->type;
-        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+        // Prioritize query parameter, then session, then user's agribusiness
+        if (!empty($this->agribusiness_id)) {
+            $agribusiness_id = $this->agribusiness_id;
+        } elseif (in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+            $agribusiness_id = session()->get('agribusiness_id');
+        } elseif (!in_array($user_type, ['ADMIN', 'DEVELOPER', 'PANELYS'])) {
             $agribusiness_id = auth()->user()->agribusiness->id;
         } else {
             $agribusiness_id = session()->get('agribusiness_id');
@@ -404,11 +423,18 @@ class PurchaseTable extends DataTableComponent
             });
         }
 
-        $purchases->whereHas('user', function ($query) {
-            $query->whereHas('agribusiness', function ($query) {
-                $query->where('delegation_id', '=', auth()->user()->delegation_id);
+        // If agribusiness_id is specified (from query param), filter by it instead of showing all delegation
+        if (!empty($this->agribusiness_id)) {
+            $purchases->whereHas('user', function ($query) {
+                $query->where('agribusiness_id', $this->agribusiness_id);
             });
-        });
+        } else {
+            $purchases->whereHas('user', function ($query) {
+                $query->whereHas('agribusiness', function ($query) {
+                    $query->where('delegation_id', '=', auth()->user()->delegation_id);
+                });
+            });
+        }
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
@@ -443,9 +469,11 @@ class PurchaseTable extends DataTableComponent
             ])
             ->orderByDesc('created_at');
 
-        if (!is_null(session()->get('agribusiness_id'))) {
-            $purchases->whereHas('user', function ($q) {
-                $q->where('agribusiness_id', session()->get('agribusiness_id'));
+        // Prioritize query parameter over session
+        $agribusiness_id = !empty($this->agribusiness_id) ? $this->agribusiness_id : session()->get('agribusiness_id');
+        if (!is_null($agribusiness_id)) {
+            $purchases->whereHas('user', function ($q) use ($agribusiness_id) {
+                $q->where('agribusiness_id', $agribusiness_id);
             });
         }
 
@@ -534,8 +562,11 @@ class PurchaseTable extends DataTableComponent
 
     private function handleAdminWithYear($year_id): Builder
     {
+        // Prioritize query parameter over session
+        $agribusiness_id = !empty($this->agribusiness_id) ? $this->agribusiness_id : session()->get('agribusiness_id');
+
         $users = User::select('id')
-                     ->where('agribusiness_id', session()->get('agribusiness_id'))
+                     ->where('agribusiness_id', $agribusiness_id)
                      ->where('type', 'delegue')
                      ->pluck('id')
                      ->toArray();

@@ -50,7 +50,8 @@ class DashboardController extends Controller
 
     	$this->year = (new GetSelectedYear())->run();
         $this->year_id = $this->year->id;
-        if(auth()->user()->type=="CONSEIL")
+        // Clear agribusiness_id from session for users who can view multiple cooperatives
+        if(in_array(auth()->user()->type, ['CONSEIL', 'DELEGATION', 'ADMIN', 'DEVELOPER', 'PANELYS', 'AUTRES']))
         {
             session()->forget('agribusiness_id');
         }

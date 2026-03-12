@@ -123,12 +123,21 @@
                                 <tr>
                                     <td class="content-block">
                                         Bonjour {{ $user->firstname }} {{ $user->lastname }},
-                                        <br/>
-                                        Nous vous informons que le dépôt-vente  de la coopérative <strong>{{ $agribusiness->name }}</strong> d'un montant  de <strong>{{ $montant }} FCFA</strong> à régler au producteur <strong>{{ ($producteur) ? "$producteur->firstname  $producteur->lastname":"NA" }}</strong> matricule : {{ $producteur->identifier }} arrive à échéance le <strong>{{ date('d/m/Y',strtotime($dueDate)) }}</strong>.
-                                        <br/>
+                                        <br/><br/>
+                                        @if($status == 'En retard de 1 semaine')
+                                        <strong style="color: #dc3545;">RAPPEL URGENT :</strong> Le dépôt-vente de la coopérative <strong>{{ $agribusiness->name }}</strong> d'un montant de <strong>{{ $montant }} FCFA</strong> à régler au producteur <strong>{{ ($producteur) ? "$producteur->firstname  $producteur->lastname":"NA" }}</strong> matricule : {{ $producteur->identifier ?? 'N/A' }} a dépassé sa date d'échéance du <strong>{{ date('d/m/Y',strtotime($dueDate)) }}</strong> depuis <strong>1 semaine</strong>.
+                                        <br/><br/>
+                                        Nous vous prions de régulariser cette situation dans les plus brefs délais.
+                                        @else
+                                        Nous vous informons que le dépôt-vente de la coopérative <strong>{{ $agribusiness->name }}</strong> d'un montant de <strong>{{ $montant }} FCFA</strong> à régler au producteur <strong>{{ ($producteur) ? "$producteur->firstname  $producteur->lastname":"NA" }}</strong> matricule : {{ $producteur->identifier ?? 'N/A' }} arrive à échéance le <strong>{{ date('d/m/Y',strtotime($dueDate)) }}</strong>.
+                                        @endif
+                                        <br/><br/>
+                                        <strong>Important :</strong> Vous pouvez effectuer le règlement de ce dépôt-vente directement en ligne. Nous vous rappelons également que vous avez la possibilité de verser jusqu'à <strong>20% du montant</strong> directement sur la carte CCC du producteur.
+                                        <br/><br/>
                                         Nous vous remercions de bien vouloir procéder au règlement de cette transaction dans le respect des délais.
-                                        <br/>
+                                        <br/><br/>
                                         Cordialement,
+                                        <br/>
                                         SETBC
                                     </td>
                                 </tr>

@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use App\Models\FarmerSyncJob;
+use Illuminate\Support\Facades\Log;
 
 class FarmerSyncController extends Controller
 {
@@ -19,8 +20,40 @@ class FarmerSyncController extends Controller
      */
     public function upload(Request $request)
     {
+        // TODO: Temporary debug logging - remove after resolving CSV MIME type issue
+        if ($request->hasFile('file')) {
+            $uploadedFile = $request->file('file');
+            Log::info('FarmerSync upload debug', [
+                'getMimeType'              => $uploadedFile->getMimeType(),        // PHP finfo detection
+                'getClientOriginalExtension' => $uploadedFile->getClientOriginalExtension(), // Extension from filename
+                'getClientMimeType'        => $uploadedFile->getClientMimeType(), // Content-Type sent by client
+                'getSize'                  => $uploadedFile->getSize(),           // File size in bytes
+                'getClientOriginalName'    => $uploadedFile->getClientOriginalName(),
+            ]);
+        } else {
+            // Dig deeper: file key exists in allFiles but hasFile() is false
+            // This means PHP received the part but it's not a valid UploadedFile
+            $rawFile = $request->file('file');
+            $filesGlobal = $_FILES['file'] ?? null;
+            Log::warning('FarmerSync upload: no valid file in request', [
+                'hasFile'      => $request->hasFile('file'),
+                'allFiles'     => array_keys($request->allFiles()),
+                'contentType'  => $request->header('Content-Type'),
+                'rawFileClass' => $rawFile ? get_class($rawFile) : null,
+                'rawFileValid' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->isValid() : null,
+                'rawFileError' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->getError() : null,
+                'rawFileErrorMessage' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->getErrorMessage() : null,
+                'rawFileTmpName' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->getPathname() : null,
+                'rawFileOrigName' => $rawFile instanceof \Symfony\Component\HttpFoundation\File\UploadedFile ? $rawFile->getClientOriginalName() : null,
+                'phpFilesGlobal' => $filesGlobal,
+                'phpFileError'   => $filesGlobal['error'] ?? null,
+                'uploadMaxFilesize' => ini_get('upload_max_filesize'),
+                'postMaxSize'       => ini_get('post_max_size'),
+            ]);
+        }
+
         $validator = Validator::make($request->all(), [
-            'file' => 'required|file|mimes:csv,txt|max:512000', // Max 500MB
+            'file' => 'required|file|mimetypes:text/plain,text/csv,application/csv,application/vnd.ms-excel|max:512000', // Max 500MB
             'chunk_size' => 'nullable|integer|min:100|max:10000',
         ]);
 
