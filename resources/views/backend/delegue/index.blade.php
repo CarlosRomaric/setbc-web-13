@@ -14,7 +14,6 @@
     @if(empty($recharge_request))
         @livewire('delegue.index')
     @else
-        
        @livewire('delegue.recharger-delegue',['recharge_request'=>$recharge_request])
     @endif
 

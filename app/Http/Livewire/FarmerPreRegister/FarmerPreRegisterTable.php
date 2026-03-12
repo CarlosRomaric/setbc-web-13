@@ -214,6 +214,9 @@ class FarmerPreRegisterTable extends DataTableComponent
         $baseQuery = Farmer::where('kyc', '=', '-2')
             ->with([
                 'agribusiness',
+                'syncUsers' => function ($query) {
+                    $query->orderByDesc('pivot_synced_at')->limit(1);
+                }
             ])
             ->select('farmers.*')
             ->orderBy('farmers.created_at', 'desc');
@@ -229,53 +232,31 @@ class FarmerPreRegisterTable extends DataTableComponent
 
         // Gestion de la recherche
         return $baseQuery->when($this->getFilter('search'), function ($query, $search) use ($user) {
-            $query->where(function ($q) use ($search, $user) {
+            $query->where(function ($q) use ($search) {
                 // Recherche sur les champs du farmer
+                $q->where('farmers.identifier', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.phone', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.other_phone', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.civility', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                    ->orWhere('farmers.departement', 'like', '%' . $search . '%');
+            })
+            // Recherche sur les utilisateurs de synchronisation
+            ->orWhereHas('syncUsers', function ($q) use ($search) {
                 $q->where(function ($subQuery) use ($search) {
-                    $subQuery->where('farmers.identifier', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.phone', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.other_phone', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.civility', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.lastname', 'like', '%' . $search . '%')
-                        ->orWhere('farmers.residence', 'like', '%' . $search . '%');
-                });
-
-                // Filtre supplémentaire pour les DELEGATION
-                if ($user->type == "DELEGATION") {
-                    $q->whereHas('agribusiness', function ($q) use ($user, $search) {
-                        $q->where('delegation_id', $user->delegation_id)
-                            ->where(function ($subQuery) use ($search) {
-                                $subQuery->where('name', 'like', '%' . $search . '%')
-                                    ->orWhere('departement', 'like', '%' . $search . '%');
-                            });
-                    });
-                }
-                // Filtre pour COOPERATIVE et types similaires
-                elseif (in_array($user->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR', 'ADG'])) {
-                    $q->where('agribusiness_id', $user->agribusiness_id);
-                }
-
-                // Recherche sur les utilisateurs de synchronisation
-                $q->orWhereHas('syncUsers', function ($q) use ($search, $user) {
-                    $q->where(function ($subQuery) use ($search) {
-                        $subQuery->where('users.firstname', 'like', '%' . $search . '%')
-                            ->orWhere('users.lastname', 'like', '%' . $search . '%')
-                            ->orWhereRaw("CONCAT(users.firstname, ' ', users.lastname) like ?", ['%' . $search . '%']);
-                    });
-
-                    if ($user->type == "DELEGATION") {
-                        $q->whereHas('delegation', function ($q) use ($user) {
-                            $q->where('id', $user->delegation_id);
-                        });
-                    }
+                    $subQuery->where('users.firstname', 'like', '%' . $search . '%')
+                        ->orWhere('users.lastname', 'like', '%' . $search . '%');
                 });
             });
-        })->when($this->getFilter('start_date'), function ($query, $startDate) {
+        })
+        // Filtres de date
+        ->when($this->getFilter('start_date'), function ($query, $startDate) {
             $query->whereDate('farmers.created_at', '>=', $startDate);
         })
-            ->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('farmers.created_at', '<=', $endDate);
-            });
+        ->when($this->getFilter('end_date'), function ($query, $endDate) {
+            $query->whereDate('farmers.created_at', '<=', $endDate);
+        });
     }
 }

@@ -1291,6 +1291,60 @@ class StatsController extends Controller
         return response()->json(['result' => $totalWeightInTons]);
     }
 
+    /**
+     * Calcule le nombre total de chargements pour la campagne en cours
+     */
+    public function calculateNumberOfChargements()
+    {
+        // Récupérer la campagne en cours (année avec state = 1)
+        $currentYear = (new GetSelectedYear())->run();
+
+        if (!$currentYear) {
+            return response()->json(['result' => '0']);
+        }
+
+        // Récupération de speculation_id de la session
+        $speculation_id = session()->get('speculation_id', 'tout');
+
+        // Déterminer l'agribusiness_id selon le type d'utilisateur
+        $user_type = auth()->user()->type;
+        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+            $agribusiness_id = auth()->user()->agribusiness->id ?? null;
+        } else {
+            $agribusiness_id = session()->get('agribusiness_id');
+        }
+
+        // Si pas d'agribusiness, retourner 0
+        if (!$agribusiness_id) {
+            return response()->json(['result' => '0']);
+        }
+
+        // Construction de la condition pour le filtrage par speculation_id
+        $speculationCondition = '';
+        $params = [$agribusiness_id];
+
+        if ($speculation_id !== 'tout') {
+            $speculationCondition = 'AND y.speculation_id = ?';
+            $params[] = $speculation_id;
+        }
+
+        // Calculer le nombre de chargements distincts pour cette coopérative
+        $result = DB::select("
+            SELECT COUNT(DISTINCT c.id) as TotalChargements
+            FROM chargements c
+            JOIN users u ON c.user_id = u.id
+            JOIN years y ON c.year_id = y.id
+            WHERE y.state = 1
+            AND u.agribusiness_id = ?
+            AND c.status = 'Terminé'
+            $speculationCondition
+        ", $params);
+
+        $totalChargements = $result[0]->TotalChargements ?? 0;
+
+        return response()->json(['result' => $totalChargements]);
+    }
+
     public function calculateTotalPaiementFailedWeight()
     {
 
