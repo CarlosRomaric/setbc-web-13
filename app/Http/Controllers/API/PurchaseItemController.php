@@ -83,15 +83,25 @@ class PurchaseItemController extends Controller
             ], 400);
         }
 
-        $purchase = VerifiedPurchaseItem::with('purchaseItem', 'verifiedPurchase.storage', 'verifiedPurchase.purchase', 'verifiedPurchase.user')
+        $purchase = VerifiedPurchaseItem::with('purchaseItem.purchase.year.speculation', 'verifiedPurchase.storage', 'verifiedPurchase.purchase', 'verifiedPurchase.user')
                         ->where('code', '=', $code)
                         ->whereHas('verifiedPurchase', fn ($query) => $query->where('storage_id', '=', $storage))
                         ->first();
 
+        // Récupérer speculation_name via la relation purchase -> year -> speculation
+        $speculationName = $purchase->purchaseItem->purchase->year->speculation->speculation_name ?? null;
+
+        // Ajouter speculation_name dans l'objet purchaseItem
+        $purchaseItemData = $purchase->purchaseItem->toArray();
+        $purchaseItemData['speculation_name'] = $speculationName;
+
         return response()->json([
             'success' => true,
             'message' => 'Purchase detail successfully returned.',
-            'data' => $purchase
+            'data' => [
+                ...$purchase->toArray(),
+                'purchaseItem' => $purchaseItemData
+            ]
         ], 200);
     }
 
