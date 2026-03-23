@@ -167,6 +167,6 @@ class Farmer extends Model
 
     public function lastSyncUser()
     {
-        return $this->syncUsers()->first();
+        return $this->syncUsers->first();
     }
 }
