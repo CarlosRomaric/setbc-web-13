@@ -215,7 +215,7 @@ class FarmerPreRegisterTable extends DataTableComponent
             ->with([
                 'agribusiness',
                 'syncUsers' => function ($query) {
-                    $query->orderByDesc('pivot_synced_at')->limit(1);
+                    $query->orderByDesc('farmer_syncs.synced_at')->limit(1);
                 }
             ])
             ->select('farmers.*')

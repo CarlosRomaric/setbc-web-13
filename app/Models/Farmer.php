@@ -162,7 +162,7 @@ class Farmer extends Model
     {
         return $this->belongsToMany(User::class, 'farmer_syncs', 'farmer_id', 'user_id')
             ->withPivot(['action', 'synced_at'])
-            ->orderByPivot('synced_at', 'desc');
+            ->orderBy('farmer_syncs.synced_at', 'desc');
     }
 
     public function lastSyncUser()
