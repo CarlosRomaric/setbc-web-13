@@ -90,8 +90,8 @@ class FarmerPreRegisterTable extends DataTableComponent
 
                 Column::make('Délégué')
                     ->format(function ($value, $column, $row) {
-                        if ($row->relationLoaded('lastSyncUser') && $row->lastSyncUser) {
-                            return $row->lastSyncUser->firstname . ' ' . $row->lastSyncUser->lastname;
+                        if ($row->relationLoaded('syncUsers') && $row->syncUsers->isNotEmpty()) {
+                            return $row->syncUsers->first()->firstname . ' ' . $row->syncUsers->first()->lastname;
                         }
 
                         // Solution de fallback
@@ -159,8 +159,8 @@ class FarmerPreRegisterTable extends DataTableComponent
 
                 Column::make('Délégué')
                     ->format(function ($value, $column, $row) {
-                        if ($row->relationLoaded('lastSyncUser') && $row->lastSyncUser) {
-                            return $row->lastSyncUser->firstname . ' ' . $row->lastSyncUser->lastname;
+                        if ($row->relationLoaded('syncUsers') && $row->syncUsers->isNotEmpty()) {
+                            return $row->syncUsers->first()->firstname . ' ' . $row->syncUsers->first()->lastname;
                         }
 
                         // Solution de fallback
@@ -212,12 +212,7 @@ class FarmerPreRegisterTable extends DataTableComponent
     {
         $user = auth()->user();
         $baseQuery = Farmer::where('kyc', '=', '-2')
-            ->with([
-                'agribusiness',
-                'syncUsers' => function ($query) {
-                    $query->orderByDesc('farmer_syncs.synced_at')->limit(1);
-                }
-            ])
+            ->with(['agribusiness', 'syncUsers'])
             ->select('farmers.*')
             ->orderBy('farmers.created_at', 'desc');
 
