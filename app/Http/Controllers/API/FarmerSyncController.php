@@ -53,7 +53,7 @@ class FarmerSyncController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'file' => 'required|file|mimetypes:text/plain,text/csv,application/csv,application/vnd.ms-excel|max:512000', // Max 500MB
+            'file' => 'required|file|mimetypes:text/plain,text/csv,application/csv,application/vnd.ms-excel,application/octet-stream|max:512000', // Max 500MB
             'chunk_size' => 'nullable|integer|min:100|max:10000',
         ]);
 
