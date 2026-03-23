@@ -22,7 +22,7 @@ echo ""
 run_query() {
     local query="$1"
     if [ "$DB_CONNECTION" = "sqlsrv" ] || [ "$DB_CONNECTION" = "sqlserver" ]; then
-        sqlcmd -S "$DB_HOST,$DB_PORT" -U "$DB_USERNAME" -P "$DB_PASSWORD" -d "$DB_DATABASE" -h -1 -W -Q "$query" 2>&1
+        sqlcmd -S "$DB_HOST,$DB_PORT" -U "$DB_USERNAME" -P "$DB_PASSWORD" -d "$DB_DATABASE" -C -h -1 -W -Q "$query" 2>&1
     else
         mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" -p"$DB_PASSWORD" "$DB_DATABASE" -N -s -e "$query" 2>&1
     fi
@@ -31,7 +31,7 @@ run_query() {
 run_query_clean() {
     local query="$1"
     if [ "$DB_CONNECTION" = "sqlsrv" ] || [ "$DB_CONNECTION" = "sqlserver" ]; then
-        sqlcmd -S "$DB_HOST,$DB_PORT" -U "$DB_USERNAME" -P "$DB_PASSWORD" -d "$DB_DATABASE" -h -1 -W -Q "$query" 2>/dev/null | grep -v "^-" | grep -v "rows affected" | sed '/^$/d'
+        sqlcmd -S "$DB_HOST,$DB_PORT" -U "$DB_USERNAME" -P "$DB_PASSWORD" -d "$DB_DATABASE" -C -h -1 -W -Q "$query" 2>/dev/null | grep -v "^-" | grep -v "rows affected" | sed '/^$/d'
     else
         mysql -h "$DB_HOST" -P "$DB_PORT" -u "$DB_USERNAME" -p"$DB_PASSWORD" "$DB_DATABASE" -N -s -e "$query" 2>/dev/null
     fi
