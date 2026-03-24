@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rapport de Migration - Filtre Type d'Achat</title>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-dark: #4338ca;
+            --secondary: #06b6d4;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --gray: #64748b;
+            --light: #f1f5f9;
+            --white: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 40px 20px;
+            line-height: 1.6;
+            color: var(--dark);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary), var(--success));
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header .subtitle {
+            color: var(--gray);
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        .header .badge {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: var(--white);
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card {
+            background: var(--white);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.25);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--light);
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 1.5rem;
+        }
+
+        .card-icon.blue { background: linear-gradient(135deg, #667eea, #764ba2); }
+        .card-icon.green { background: linear-gradient(135deg, #11998e, #38ef7d); }
+        .card-icon.orange { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .card-icon.cyan { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+
+        .card-title {
+            font-size: 1.4rem;
+            color: var(--dark);
+            font-weight: 600;
+        }
+
+        .content {
+            color: var(--gray);
+        }
+
+        .file-list {
+            list-style: none;
+            margin-top: 15px;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            background: var(--light);
+            border-radius: 8px;
+            margin-bottom: 10px;
+            transition: background 0.3s ease;
+        }
+
+        .file-item:hover {
+            background: #e2e8f0;
+        }
+
+        .file-icon {
+            margin-right: 12px;
+            font-size: 1.2rem;
+        }
+
+        .file-path {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: var(--dark);
+            flex: 1;
+        }
+
+        .file-status {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .file-status.modified {
+            background: linear-gradient(135deg, var(--warning), #fbbf24);
+            color: var(--dark);
+        }
+
+        .file-status.new {
+            background: linear-gradient(135deg, var(--success), #34d399);
+            color: var(--white);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .code-block {
+            background: var(--dark);
+            color: #e2e8f0;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85rem;
+            line-height: 1.8;
+        }
+
+        .code-block .keyword { color: #c084fc; }
+        .code-block .string { color: #86efac; }
+        .code-block .comment { color: #64748b; font-style: italic; }
+        .code-block .function { color: #60a5fa; }
+
+        .feature-list {
+            list-style: none;
+        }
+
+        .feature-item {
+            display: flex;
+            align-items: flex-start;
+            padding: 15px 0;
+            border-bottom: 1px solid var(--light);
+        }
+
+        .feature-item:last-child {
+            border-bottom: none;
+        }
+
+        .feature-check {
+            color: var(--success);
+            margin-right: 15px;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .feature-text {
+            color: var(--gray);
+        }
+
+        .feature-text strong {
+            color: var(--dark);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(180deg, var(--primary), var(--secondary));
+            border-radius: 3px;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 25px;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -24px;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: 3px solid var(--white);
+            box-shadow: 0 0 0 3px var(--primary);
+        }
+
+        .timeline-title {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+
+        .timeline-desc {
+            color: var(--gray);
+            font-size: 0.95rem;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 30px;
+            color: var(--white);
+            font-size: 0.9rem;
+        }
+
+        .footer a {
+            color: var(--white);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <span class="badge">Rapport de Migration</span>
+            <h1>🔄 Filtre Type d'Achat</h1>
+            <p class="subtitle">Migration du dropdown séparé vers la recherche multicritère</p>
+            <p style="color: var(--gray); font-size: 0.9rem; margin-top: 15px;">
+                <strong>Date :</strong> 24 Mars 2026 &nbsp;|&nbsp; 
+                <strong>Branche :</strong> feature/22768-multi-criteria-search-old-campaign
+            </p>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-number">6</span>
+                <span class="stat-label">Fichiers modifiés</span>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #10b981, #059669);">
+                <span class="stat-number">+126</span>
+                <span class="stat-label">Lignes ajoutées</span>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #f59e0b, #d97706);">
+                <span class="stat-number">-56</span>
+                <span class="stat-label">Lignes supprimées</span>
+            </div>
+            <div class="stat-card" style="background: linear-gradient(135deg, #ef4444, #dc2626);">
+                <span class="stat-number">1</span>
+                <span class="stat-label">Composant déprécié</span>
+            </div>
+        </div>
+
+        <!-- Objectif -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon blue">🎯</div>
+                <h2 class="card-title">Objectif de la Migration</h2>
+            </div>
+            <div class="content">
+                <p>Déplacer le critère <strong>"Type d'achat"</strong> du dropdown séparé (<code>dropdown-type-purchase</code>) vers le système de recherche multicritère (<code>advanced-purchase-filter</code>), permettant ainsi aux utilisateurs de combiner ce filtre avec d'autres critères de recherche.</p>
+                
+                <ul class="feature-list" style="margin-top: 20px;">
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Centralisation des filtres</strong> - Tous les critères de recherche sont maintenant au même endroit
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Filtrage combiné</strong> - Possibilité de combiner le type d'achat avec d'autres critères (référence, délégué, producteur...)
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Interface unifiée</strong> - Expérience utilisateur cohérente pour tous les filtres
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Code maintenable</strong> - Suppression de la duplication de logique de filtrage
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Fichiers Modifiés -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon green">📁</div>
+                <h2 class="card-title">Fichiers Modifiés</h2>
+            </div>
+            <div class="content">
+                <ul class="file-list">
+                    <li class="file-item">
+                        <span class="file-icon">🔧</span>
+                        <span class="file-path">app/Http/Livewire/Purchase/AdvancedPurchaseFilter.php</span>
+                        <span class="file-status modified">Modifié</span>
+                    </li>
+                    <li class="file-item">
+                        <span class="file-icon">🎨</span>
+                        <span class="file-path">resources/views/livewire/purchase/advanced-purchase-filter.blade.php</span>
+                        <span class="file-status modified">Modifié</span>
+                    </li>
+                    <li class="file-item">
+                        <span class="file-icon">📊</span>
+                        <span class="file-path">app/Http/Livewire/Purchase/PurchaseTable.php</span>
+                        <span class="file-status modified">Modifié</span>
+                    </li>
+                    <li class="file-item">
+                        <span class="file-icon">👥</span>
+                        <span class="file-path">app/Http/Livewire/Purchase/PurchaseUserTable.php</span>
+                        <span class="file-status modified">Modifié</span>
+                    </li>
+                    <li class="file-item">
+                        <span class="file-icon">📄</span>
+                        <span class="file-path">resources/views/backend/purchase/index.blade.php</span>
+                        <span class="file-status modified">Modifié</span>
+                    </li>
+                    <li class="file-item">
+                        <span class="file-icon">📄</span>
+                        <span class="file-path">resources/views/backend/purchase/purchase-user.blade.php</span>
+                        <span class="file-status modified">Modifié</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Détails des Modifications -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon orange">⚙️</div>
+                <h2 class="card-title">Détails des Modifications</h2>
+            </div>
+            <div class="content">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-title">1. AdvancedPurchaseFilter.php</div>
+                        <div class="timeline-desc">
+                            Ajout du critère <code>type_achat</code> dans le tableau <code>$availableFilters</code>
+                            <div class="code-block">
+<span class="keyword">public</span> $availableFilters = [
+    <span class="string">'reference'</span> => <span class="string">'Référence d\'achat'</span>,
+    <span class="string">'type_achat'</span> => <span class="string">'Type d\'achat'</span>, <span class="comment">// ← Nouveau</span>
+    <span class="string">'delegue_nom'</span> => <span class="string">'Nom du délégué'</span>,
+    <span class="comment">// ... autres filtres</span>
+];
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-title">2. advanced-purchase-filter.blade.php</div>
+                        <div class="timeline-desc">
+                            Ajout d'un <code>&lt;select&gt;</code> dynamique pour le type d'achat avec toutes les options
+                            <div class="code-block">
+<span class="comment">&lt;!-- Affichage conditionnel pour type_achat --&gt;</span>
+@if($filter === <span class="string">'type_achat'</span>)
+    &lt;select wire:model=<span class="string">"filterValues.{{ $filter }}"</span>&gt;
+        &lt;option value=<span class="string">"TOUT"</span>&gt;TOUT&lt;/option&gt;
+        &lt;option value=<span class="string">"VENTE DIRECTE"</span>&gt;VENTE DIRECTE&lt;/option&gt;
+        &lt;option value=<span class="string">"DEPOT VENTE"</span>&gt;DEPOT VENTE&lt;/option&gt;
+        &lt;option value=<span class="string">"PAIEMENT EN ATTENTE"</span>&gt;PAIEMENT EN ATTENTE&lt;/option&gt;
+        &lt;option value=<span class="string">"PAIEMENT EFFECTUÉ"</span>&gt;PAIEMENT EFFECTUÉ&lt;/option&gt;
+        &lt;option value=<span class="string">"PAIEMENT NON EFFECTUÉ"</span>&gt;PAIEMENT NON EFFECTUÉ&lt;/option&gt;
+    &lt;/select&gt;
+@endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-title">3. PurchaseTable.php</div>
+                        <div class="timeline-desc">
+                            Intégration du filtre <code>type_achat</code> dans la méthode <code>applySearchFilters()</code>
+                            <div class="code-block">
+<span class="keyword">case</span> <span class="string">'type_achat'</span>:
+    <span class="keyword">if</span> ($value === <span class="string">'TOUT'</span>) {
+        <span class="keyword">break</span>;
+    }
+    <span class="keyword">switch</span> ($value) {
+        <span class="keyword">case</span> <span class="string">'VENTE DIRECTE'</span>:
+            $query-&gt;whereDoesntHave(<span class="string">'depotventes'</span>);
+            <span class="keyword">break</span>;
+        <span class="keyword">case</span> <span class="string">'DEPOT VENTE'</span>:
+            $query-&gt;whereHas(<span class="string">'depotventes'</span>);
+            <span class="keyword">break</span>;
+        <span class="comment">// ... autres cas</span>
+    }
+    <span class="keyword">break</span>;
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-title">4. PurchaseUserTable.php</div>
+                        <div class="timeline-desc">
+                            <ul style="margin-top: 10px; margin-left: 20px;">
+                                <li>Ajout de <code>$advancedFilters</code> et des listeners</li>
+                                <li>Ajout des méthodes <code>applyAdvancedFilters()</code> et <code>resetAdvancedFilters()</code></li>
+                                <li>Intégration du filtre <code>type_achat</code> dans <code>applySearchFilters()</code></li>
+                                <li>Suppression de tous les appels à <code>applySelectedTypePurchaseFilter()</code></li>
+                                <li>Suppression de la méthode dépréciée <code>applySelectedTypePurchaseFilter()</code></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="timeline-item">
+                        <div class="timeline-title">5. Vues Blade</div>
+                        <div class="timeline-desc">
+                            <ul style="margin-top: 10px; margin-left: 20px;">
+                                <li><strong>index.blade.php</strong> : Suppression de <code>@livewire('purchase.dropdown-type-purchase')</code></li>
+                                <li><strong>purchase-user.blade.php</strong> : Remplacement par <code>@livewire('purchase.advanced-purchase-filter')</code></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fonctionnalités -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon cyan">✨</div>
+                <h2 class="card-title">Fonctionnalités du Filtre Type d'Achat</h2>
+            </div>
+            <div class="content">
+                <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
+                    <thead>
+                        <tr style="background: var(--light);">
+                            <th style="padding: 12px; text-align: left; border-radius: 8px 0 0 0;">Option</th>
+                            <th style="padding: 12px; text-align: left;">Description</th>
+                            <th style="padding: 12px; text-align: left; border-radius: 0 8px 0 0;">Filtre SQL</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr style="border-bottom: 1px solid var(--light);">
+                            <td style="padding: 12px;"><strong>TOUT</strong></td>
+                            <td style="padding: 12px;">Affiche tous les achats</td>
+                            <td style="padding: 12px;"><code style="background: var(--light); padding: 4px 8px; border-radius: 4px;">Aucun filtre</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--light);">
+                            <td style="padding: 12px;"><strong>VENTE DIRECTE</strong></td>
+                            <td style="padding: 12px;">Achats sans dépôt-vente</td>
+                            <td style="padding: 12px;"><code style="background: var(--light); padding: 4px 8px; border-radius: 4px;">whereDoesntHave('depotventes')</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--light);">
+                            <td style="padding: 12px;"><strong>DÉPÔT VENTE</strong></td>
+                            <td style="padding: 12px;">Achats avec dépôt-vente</td>
+                            <td style="padding: 12px;"><code style="background: var(--light); padding: 4px 8px; border-radius: 4px;">whereHas('depotventes')</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--light);">
+                            <td style="padding: 12px;"><strong>PAIEMENT EN ATTENTE</strong></td>
+                            <td style="padding: 12px;">Achats impayés</td>
+                            <td style="padding: 12px;"><code style="background: var(--light); padding: 4px 8px; border-radius: 4px;">where('status', 'IMPAYE')</code></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--light);">
+                            <td style="padding: 12px;"><strong>PAIEMENT EFFECTUÉ</strong></td>
+                            <td style="padding: 12px;">Achats payés</td>
+                            <td style="padding: 12px;"><code style="background: var(--light); padding: 4px 8px; border-radius: 4px;">where('status', 'PAYE')</code></td>
+                        </tr>
+                        <tr>
+                            <td style="padding: 12px;"><strong>PAIEMENT NON EFFECTUÉ</strong></td>
+                            <td style="padding: 12px;">Achats sans statut</td>
+                            <td style="padding: 12px;"><code style="background: var(--light); padding: 4px 8px; border-radius: 4px;">whereNull('status')</code></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Avantages -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-icon blue">🚀</div>
+                <h2 class="card-title">Avantages de la Migration</h2>
+            </div>
+            <div class="content">
+                <ul class="feature-list">
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Expérience utilisateur améliorée</strong> - Interface de filtrage unifiée et intuitive
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Recherche puissante</strong> - Combinaison de jusqu'à 4 critères simultanément
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Code plus propre</strong> - Élimination de la duplication de logique
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Meilleure maintenabilité</strong> - Un seul endroit pour modifier la logique de filtrage
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Extensibilité</strong> - Facile d'ajouter de nouveaux critères de filtre
+                        </div>
+                    </li>
+                    <li class="feature-item">
+                        <span class="feature-check">✓</span>
+                        <div class="feature-text">
+                            <strong>Performance</strong> - Réduction des composants Livewire inutiles
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <p>📋 Rapport généré automatiquement | Projet: setbc-web</p>
+            <p style="margin-top: 10px; opacity: 0.8;">Développé avec ❤️ pour l'équipe SETBC</p>
+        </div>
+    </div>
+</body>
+</html>

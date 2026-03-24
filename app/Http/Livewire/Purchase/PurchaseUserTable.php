@@ -25,10 +25,13 @@ class PurchaseUserTable extends DataTableComponent
     public $year_id;
     public $year;
     public $delegueId;
+    public $advancedFilters = [];
 
     protected $listeners = [
         'refreshList' => 'query',
         'getTypePurchase',
+        'applyAdvancedFilters' => 'applyAdvancedFilters',
+        'resetAdvancedFilters' => 'resetAdvancedFilters',
     ];
 
     public array $sortNames = [
@@ -44,7 +47,18 @@ class PurchaseUserTable extends DataTableComponent
     public function getTypePurchase($value)
     {
         $this->selectedTypePurchase = $value;
-        //dd($this->selectedTypePurchase);
+    }
+
+    public function applyAdvancedFilters($filters)
+    {
+        $this->advancedFilters = $filters;
+        $this->setPage(1);
+    }
+
+    public function resetAdvancedFilters()
+    {
+        $this->advancedFilters = [];
+        $this->setPage(1);
     }
 
     public array $bulkActions = [
@@ -315,7 +329,6 @@ class PurchaseUserTable extends DataTableComponent
         });
 
         $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -341,7 +354,6 @@ class PurchaseUserTable extends DataTableComponent
         }
 
         $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -371,7 +383,6 @@ class PurchaseUserTable extends DataTableComponent
 
 
         $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -387,7 +398,6 @@ class PurchaseUserTable extends DataTableComponent
             ->where('year_id', '=', $year_id);
 
         $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -403,7 +413,6 @@ class PurchaseUserTable extends DataTableComponent
             ->Where('user_id', $this->delegueId);
 
         $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -419,7 +428,6 @@ class PurchaseUserTable extends DataTableComponent
             });
 
         $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -447,7 +455,6 @@ class PurchaseUserTable extends DataTableComponent
 
 
         $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -468,7 +475,6 @@ class PurchaseUserTable extends DataTableComponent
             });
 
         $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -503,43 +509,72 @@ class PurchaseUserTable extends DataTableComponent
                         ->orWhere('price', 'like', '%' . $search . '%');
                 });
         });
-    }
 
-    private function applySelectedTypePurchaseFilter($query)
-    {
+        // Appliquer les filtres avancés
+        if (!empty($this->advancedFilters)) {
+            foreach ($this->advancedFilters as $filter => $value) {
+                if (empty($value)) continue;
 
-        if ($this->selectedTypePurchase === 'TOUT') {
-            // Pas de filtre, on retourne tous les éléments
-            return $query;
-        }
-
-        if ($this->selectedTypePurchase === 'VENTE DIRECTE') {
-            // Transactions sans "depotventes"
-            $query->whereDoesntHave('depotventes');
-        }
-
-        if ($this->selectedTypePurchase === 'DEPOT VENTE') {
-            // Transactions ayant "depotventes"
-            $query->whereHas('depotventes');
-        }
-
-        if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
-            // Statut "IMPAYE" ou NULL (attente de paiement)
-            $query->where(function ($subQuery) {
-                $subQuery->where('status', 'IMPAYE');
-            });
-        }
-
-        if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
-            // Statut "PAYE"
-            $query->where('status', 'PAYE');
-        }
-
-        if ($this->selectedTypePurchase === 'PAIEMENT NON EFFECTUÉ') {
-            // Statut "IMPAYE" ou NULL (attente de paiement)
-            $query->where(function ($subQuery) {
-                $subQuery->whereNull('status');
-            });
+                switch ($filter) {
+                    case 'reference':
+                        $query->where('purchases.reference', 'like', '%' . $value . '%');
+                        break;
+                    case 'type_achat':
+                        if ($value === 'TOUT') {
+                            break;
+                        }
+                        switch ($value) {
+                            case 'VENTE DIRECTE':
+                                $query->whereDoesntHave('depotventes');
+                                break;
+                            case 'DEPOT VENTE':
+                                $query->whereHas('depotventes');
+                                break;
+                            case 'PAIEMENT EN ATTENTE':
+                                $query->where('status', 'IMPAYE');
+                                break;
+                            case 'PAIEMENT EFFECTUÉ':
+                                $query->where('status', 'PAYE');
+                                break;
+                            case 'PAIEMENT NON EFFECTUÉ':
+                                $query->whereNull('status');
+                                break;
+                        }
+                        break;
+                    case 'delegue_nom':
+                        $query->whereHas('user', function ($q) use ($value) {
+                            $q->where('users.lastname', 'like', '%' . $value . '%');
+                        });
+                        break;
+                    case 'delegue_prenom':
+                        $query->whereHas('user', function ($q) use ($value) {
+                            $q->where('users.firstname', 'like', '%' . $value . '%');
+                        });
+                        break;
+                    case 'delegue_telephone':
+                        $phoneValue = preg_replace('/[^0-9]/', '', $value);
+                        $query->whereHas('user', function ($q) use ($phoneValue) {
+                            $q->whereRaw("users.phone LIKE ?", [$phoneValue . '%']);
+                        });
+                        break;
+                    case 'producteur_nom':
+                        $query->whereHas('farmer', function ($q) use ($value) {
+                            $q->where('farmers.lastname', 'like', '%' . $value . '%');
+                        });
+                        break;
+                    case 'producteur_prenom':
+                        $query->whereHas('farmer', function ($q) use ($value) {
+                            $q->where('farmers.firstname', 'like', '%' . $value . '%');
+                        });
+                        break;
+                    case 'producteur_telephone':
+                        $phoneValue = preg_replace('/[^0-9]/', '', $value);
+                        $query->whereHas('farmer', function ($q) use ($phoneValue) {
+                            $q->whereRaw("farmers.phone LIKE ?", [$phoneValue . '%']);
+                        });
+                        break;
+                }
+            }
         }
     }
 }

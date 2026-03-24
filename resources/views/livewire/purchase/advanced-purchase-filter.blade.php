@@ -56,13 +56,27 @@
                     </button>
                 </div>
 
-                <input
-                    type="text"
-                    wire:model="filterValues.{{ $filter }}"
-                    placeholder="Entrez {{ strtolower($availableFilters[$filter]) }}"
-                    class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
-                    @if(in_array($filter, ['delegue_telephone', 'producteur_telephone'])) onkeypress="return allowOnlyNumbers(event)" @endif
-                >
+                @if($filter === 'type_achat')
+                    <select
+                        wire:model="filterValues.{{ $filter }}"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                    >
+                        <option value="TOUT">TOUT</option>
+                        <option value="VENTE DIRECTE">VENTE DIRECTE</option>
+                        <option value="DEPOT VENTE">DEPOT VENTE</option>
+                        <option value="PAIEMENT EN ATTENTE">PAIEMENT EN ATTENTE</option>
+                        <option value="PAIEMENT EFFECTUÉ">PAIEMENT EFFECTUÉ</option>
+                        <option value="PAIEMENT NON EFFECTUÉ">PAIEMENT NON EFFECTUÉ</option>
+                    </select>
+                @else
+                    <input
+                        type="text"
+                        wire:model="filterValues.{{ $filter }}"
+                        placeholder="Entrez {{ strtolower($availableFilters[$filter]) }}"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                        @if(in_array($filter, ['delegue_telephone', 'producteur_telephone'])) onkeypress="return allowOnlyNumbers(event)" @endif
+                    >
+                @endif
             </div>
         @endforeach
 

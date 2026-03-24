@@ -11,6 +11,7 @@ class AdvancedPurchaseFilter extends Component
     public $showFilterMenu = false;
     public $availableFilters = [
         'reference' => 'Référence d\'achat',
+        'type_achat' => 'Type d\'achat',
         'delegue_nom' => 'Nom du délégué',
         'delegue_prenom' => 'Prénom du délégué',
         'delegue_telephone' => 'Téléphone délégué',

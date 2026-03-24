@@ -844,6 +844,28 @@ class PurchaseTable extends DataTableComponent
                     case 'reference':
                         $query->where('purchases.reference', 'like', '%' . $value . '%');
                         break;
+                    case 'type_achat':
+                        if ($value === 'TOUT') {
+                            break;
+                        }
+                        switch ($value) {
+                            case 'VENTE DIRECTE':
+                                $query->whereDoesntHave('depotventes');
+                                break;
+                            case 'DEPOT VENTE':
+                                $query->whereHas('depotventes');
+                                break;
+                            case 'PAIEMENT EN ATTENTE':
+                                $query->where('status', 'IMPAYE');
+                                break;
+                            case 'PAIEMENT EFFECTUÉ':
+                                $query->where('status', 'PAYE');
+                                break;
+                            case 'PAIEMENT NON EFFECTUÉ':
+                                $query->whereNull('status');
+                                break;
+                        }
+                        break;
                     case 'delegue_nom':
                         $query->whereHas('user', function ($q) use ($value) {
                             $q->where('users.lastname', 'like', '%' . $value . '%');
