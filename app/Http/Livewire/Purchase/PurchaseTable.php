@@ -48,16 +48,14 @@ class PurchaseTable extends DataTableComponent
         'applyAdvancedFilters' => 'applyAdvancedFilters',
         'resetAdvancedFilters' => 'resetAdvancedFilters',
         'resetPurchaseTable' => 'resetTable',
+        'triggerExport' => 'exportSelected',
     ];
 
     public array $sortNames = [
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
 
     protected string $tableName = 'purchases';

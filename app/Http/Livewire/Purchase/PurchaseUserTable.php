@@ -32,6 +32,7 @@ class PurchaseUserTable extends DataTableComponent
         'getTypePurchase',
         'applyAdvancedFilters' => 'applyAdvancedFilters',
         'resetAdvancedFilters' => 'resetAdvancedFilters',
+        'triggerExport' => 'exportSelected',
     ];
 
     public array $sortNames = [
@@ -61,10 +62,7 @@ class PurchaseUserTable extends DataTableComponent
         $this->setPage(1);
     }
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     protected string $tableName = 'purchases';
 
