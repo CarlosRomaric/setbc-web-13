@@ -133,32 +133,24 @@ class CreateChargement extends ModalComponent
     public function updatedSpeculation($value)
     {
         $this->storages = [];
+        $this->certificationData = [];
 
         $speculation_data = Speculation::find($this->speculation);
+        
         if (isset($speculation_data)) {
-            foreach (auth()->user()->agribusiness->storages as $data):
-
-                $data->stock = $speculation_data->speculation_name == 'Cacao' ? $data->getCacaoStockAttribute() : $data->getCafeStockAttribute();
-                $this->storages[] = $data;
-            endforeach;
-        }
-        //$this->disableCertification = true;
-
-    }
-
-    public function toggleStores()
-    {
-        if (!empty($this->speculation)) {
+            // Charger les certifications
+            $this->certificationData = Certification::where('speculation_id', '=', $this->speculation)->get();
+            
+            // Récupérer la liste des magasins SANS calculer le stock (inutile car non affiché)
+            $this->storages = auth()->user()->agribusiness->storages->toArray();
+            
+            // Afficher les champs immédiatement
             $this->showStores = true;
             $this->quantityToLoad = true;
-            $this->certificationData = Certification::where('speculation_id', '=', $this->speculation)->get();
         } else {
             $this->showStores = false;
             $this->quantityToLoad = false;
-            //$this->type_produit = '';
         }
-
-
     }
 
 
