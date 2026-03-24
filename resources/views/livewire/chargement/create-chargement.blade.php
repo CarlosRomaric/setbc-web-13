@@ -112,9 +112,8 @@
                                         <input name="storage_id" type="radio" wire:model.lazy="storage_id" value="{{ $storage['id'] }}">
                                     </div>
                                     <span class="select-none">
-                                        {{ $storage['name'] }} 
-                                        <!-- Stock : {{ $storage['stock'] }} 
-                                        <small>Kg</small></span><br> -->
+                                        {{ $storage['name'] }}
+                                    </span>
                                 </label>
                             @endforeach
                        @endif
