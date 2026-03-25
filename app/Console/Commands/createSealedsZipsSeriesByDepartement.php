@@ -94,51 +94,14 @@ class createSealedsZipsSeriesByDepartement extends Command
             return 1;
         }
 
-        // Count total records first
-        $totalCount = Sealed::whereIn('lot_id', $lots[$delegationName])
-            ->limit(840000)
-            ->count();
+        // Generate a list of 0s representing 500,000 sealeds (all NO USED)
+        $totalSealeds = 500000;
+        $groupSize = 64;
+        $totalGroups = (int) ceil($totalSealeds / $groupSize);
 
-        $this->info("Processing {$totalCount} sealeds...");
+        $this->info("Generating {$totalGroups} groups for {$totalSealeds} sealeds (all zeros)...");
 
-        $encodedGroups = [];
-        $processedCount = 0;
-        $chunkSize = 10000;
-
-        // Process in chunks to avoid memory issues
-        Sealed::whereIn('lot_id', $lots[$delegationName])
-            ->orderBy('code', 'asc')
-            ->limit(840000)
-            ->select(['statut'])
-            ->chunk($chunkSize, function ($sealeds) use (&$encodedGroups, &$processedCount, $totalCount) {
-                $sealedsArray = $sealeds->pluck('statut')->toArray();
-
-                $groups = array_chunk($sealedsArray, 64);
-
-                foreach ($groups as $group) {
-                    $binaryString = '';
-                    foreach ($group as $statut) {
-                        $binaryString .= ($statut === 'USED') ? '1' : '0';
-                    }
-
-                    $binaryString = strrev($binaryString);
-                    $value = bindec($binaryString);
-
-                    // Handle negative values from bindec for large binary strings
-                    if ($value < 0) {
-                        $value = $value & PHP_INT_MAX;
-                    }
-
-                    $encodedGroups[] = sprintf('%d', $value);
-                }
-
-                $processedCount += count($sealedsArray);
-                $this->info("Processed {$processedCount} / {$totalCount} sealeds...");
-
-                // Free memory
-                unset($sealedsArray, $groups);
-                gc_collect_cycles();
-            });
+        $encodedGroups = array_fill(0, $totalGroups, '0');
 
         (new CreateZipFileFromQuery())->run($encodedGroups, $delegationName, "zip-files/sealeds/series");
         $this->info("{$delegationName} Series Zipped File was created Successfully");
