@@ -45,7 +45,7 @@
                     </div>
                     <div class="w-full">
                     <button class="flex items-center text-center mt-7 mx-1" wire:click="export">
-                            <span class="bg-white btn-primary hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 cursor-pointer outline-none focus:shadow-outline rounded shadow mx-1">
+                            <span class="bg-white btn-primary hover:bg-gray-100 hover:border-primary hover:border-2 text-gray-800 font-semibold py-2 px-4 border border-gray-400 cursor-pointer outline-none focus:shadow-outline rounded shadow mx-1">
                             Exporter
                             </span>
                     </button>
