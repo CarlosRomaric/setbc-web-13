@@ -21,17 +21,26 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 class PurchaseTable extends DataTableComponent
 {
     use LivewireAlert;
+    //permet de masquer le champ de recherche par defaut
+    public bool $showSearch = false;
+
 
     protected int $defaultPerPage = 25;
 
     protected array $computableProperties = ['search'];
 
-    protected $listeners = ['refreshList' => '$refresh'];
+    protected $listeners = [
+        'refreshList' => '$refresh',
+        'applyAdvancedFilters' => 'applyAdvancedFilters',
+        'resetAdvancedFilters' => 'resetAdvancedFilters',
+        'resetPurchaseTable' => 'resetTable',
+        'triggerExport' => 'exportSelected',
+    ];
 
     public $year;
     public $agribusiness_id;
     public $selectedTypePurchase = 'TOUT';
-    
+
     // Propriétés pour les filtres multi-critères
     public $startDate;
     public $endDate;
@@ -39,14 +48,14 @@ class PurchaseTable extends DataTableComponent
     public $paymentStatusFilter;
     public $searchText;
 
+    // Propriété pour les filtres avancés (multi-critères) - identique à Purchase/PurchaseTable
+    public $advancedFilters = [];
+
     public array $sortNames = [
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     public function exportSelected()
     {
@@ -64,6 +73,30 @@ class PurchaseTable extends DataTableComponent
 
 
         $this->emit('openModal', 'year.purchase-excel', ['queryPurchase' => $queryPurchase]);
+    }
+
+    public function applyAdvancedFilters($filters)
+    {
+        $this->advancedFilters = $filters;
+        $this->setPage(1);
+    }
+
+    public function resetAdvancedFilters()
+    {
+        $this->advancedFilters = [];
+        $this->setPage(1);
+        $this->searchText = null;
+    }
+
+    public function resetTable()
+    {
+        // Réinitialiser tous les filtres et revenir à l'état d'origine
+        $this->advancedFilters = [];
+        $this->selectedTypePurchase = 'TOUT';
+        $this->startDate = null;
+        $this->endDate = null;
+        $this->searchText = null;
+        $this->setPage(1);
     }
 
     public function columns(): array
@@ -324,44 +357,111 @@ class PurchaseTable extends DataTableComponent
     private function applySearchFilters($query)
     {
         $search = $this->searchText;
-        if (!$search) {
-            return;
+
+        // Application de la recherche textuelle générale
+        if ($search) {
+            $phoneSearch = preg_replace('/[^0-9]/', '', $search);
+
+            $query->where(function($q) use ($search, $phoneSearch) {
+                $q->where('purchases.reference', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.type', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.origin', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.status', 'like', '%' . $search . '%')
+                    ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
+                    ->orWhereHas('purchaseItems', function ($q) use ($search) {
+                        $q->where('purchase_items.code', 'like', '%' . $search . '%');
+                    })
+                    ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
+                        $q->where(function($subQ) use ($search, $phoneSearch) {
+                            $subQ->where('farmers.lastname', 'like', '%' . $search . '%')
+                                ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                                ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%'])
+                                ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                                ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
+                        });
+                    })
+                    ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
+                        $q->where(function($subQ) use ($search, $phoneSearch) {
+                            $subQ->where('users.lastname', 'like', '%' . $search . '%')
+                                ->orWhere('users.firstname', 'like', '%' . $search . '%')
+                                ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%'])
+                                ->orWhere('users.email', 'like', '%' . $search . '%')
+                                ->orWhere('users.username', 'like', '%' . $search . '%');
+                        });
+                    })
+                    ->orWhereHas('year', function ($q) use ($search) {
+                        $q->where('years.name', 'like', '%' . $search . '%')
+                            ->orWhere('years.price', 'like', '%' . $search . '%');
+                    });
+            });
         }
 
-        $phoneSearch = preg_replace('/[^0-9]/', '', $search);
+        // Application des filtres avancés multi-critères (identique à Purchase/PurchaseTable)
+        if (!empty($this->advancedFilters)) {
+            foreach ($this->advancedFilters as $filter => $value) {
+                if (empty($value)) continue;
 
-        $query->where(function($q) use ($search, $phoneSearch) {
-            $q->where('purchases.reference', 'like', '%' . $search . '%')
-                ->orWhere('purchases.type', 'like', '%' . $search . '%')
-                ->orWhere('purchases.origin', 'like', '%' . $search . '%')
-                ->orWhere('purchases.status', 'like', '%' . $search . '%')
-                ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
-                ->orWhereHas('purchaseItems', function ($q) use ($search) {
-                    $q->where('purchase_items.code', 'like', '%' . $search . '%');
-                })
-                ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
-                    $q->where(function($subQ) use ($search, $phoneSearch) {
-                        $subQ->where('farmers.lastname', 'like', '%' . $search . '%')
-                            ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                            ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%'])
-                            ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                            ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
-                    });
-                })
-                ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
-                    $q->where(function($subQ) use ($search, $phoneSearch) {
-                        $subQ->where('users.lastname', 'like', '%' . $search . '%')
-                            ->orWhere('users.firstname', 'like', '%' . $search . '%')
-                            ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%'])
-                            ->orWhere('users.email', 'like', '%' . $search . '%')
-                            ->orWhere('users.username', 'like', '%' . $search . '%');
-                    });
-                })
-                ->orWhereHas('year', function ($q) use ($search) {
-                    $q->where('years.name', 'like', '%' . $search . '%')
-                        ->orWhere('years.price', 'like', '%' . $search . '%');
-                });
-        });
+                switch ($filter) {
+                    case 'reference':
+                        $query->where('purchases.reference', 'like', '%' . $value . '%');
+                        break;
+                    case 'type_achat':
+                        if ($value === 'TOUT') {
+                            break;
+                        }
+                        switch ($value) {
+                            case 'VENTE DIRECTE':
+                                $query->whereDoesntHave('depotventes');
+                                break;
+                            case 'DEPOT VENTE':
+                                $query->whereHas('depotventes');
+                                break;
+                            case 'PAIEMENT EN ATTENTE':
+                                $query->where('status', 'IMPAYE');
+                                break;
+                            case 'PAIEMENT EFFECTUÉ':
+                                $query->where('status', 'PAYE');
+                                break;
+                            case 'PAIEMENT NON EFFECTUÉ':
+                                $query->whereNull('status');
+                                break;
+                        }
+                        break;
+                    case 'delegue_nom':
+                        $query->whereHas('user', function ($q) use ($value) {
+                            $q->where('users.lastname', 'like', '%' . $value . '%');
+                        });
+                        break;
+                    case 'delegue_prenom':
+                        $query->whereHas('user', function ($q) use ($value) {
+                            $q->where('users.firstname', 'like', '%' . $value . '%');
+                        });
+                        break;
+                    case 'delegue_telephone':
+                        $phoneValue = preg_replace('/[^0-9]/', '', $value);
+                        $query->whereHas('user', function ($q) use ($phoneValue) {
+                            $q->whereRaw("users.phone LIKE ?", [$phoneValue . '%']);
+                        });
+                        break;
+                    case 'producteur_nom':
+                        $query->whereHas('farmer', function ($q) use ($value) {
+                            $q->where('farmers.lastname', 'like', '%' . $value . '%');
+                        });
+                        break;
+                    case 'producteur_prenom':
+                        $query->whereHas('farmer', function ($q) use ($value) {
+                            $q->where('farmers.firstname', 'like', '%' . $value . '%');
+                        });
+                        break;
+                    case 'producteur_telephone':
+                        $phoneValue = preg_replace('/[^0-9]/', '', $value);
+                        $query->whereHas('farmer', function ($q) use ($phoneValue) {
+                            $q->whereRaw("farmers.phone LIKE ?", [$phoneValue . '%']);
+                        });
+                        break;
+                }
+            }
+        }
     }
 
     /**
