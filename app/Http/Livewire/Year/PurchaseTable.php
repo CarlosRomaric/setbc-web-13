@@ -26,9 +26,18 @@ class PurchaseTable extends DataTableComponent
 
     protected array $computableProperties = ['search'];
 
+    protected $listeners = ['refreshList' => '$refresh'];
+
     public $year;
     public $agribusiness_id;
-    public $selectedTypePurchase;
+    public $selectedTypePurchase = 'TOUT';
+    
+    // Propriétés pour les filtres multi-critères
+    public $startDate;
+    public $endDate;
+    public $speculationFilter;
+    public $paymentStatusFilter;
+    public $searchText;
 
     public array $sortNames = [
         'created_at' => 'Crée le',
@@ -125,14 +134,11 @@ class PurchaseTable extends DataTableComponent
 
     public function query(): Builder
     {
-
-
         session()->put('agribusiness_id', auth()->user()->agribusiness_id);
         $agribusiness_id = session()->get('agribusiness_id');
 
         $year_id = $this->year->id;
         $year_purchase_id = $this->year->id;
-
 
         $user_type = auth()->user()->type;
 
@@ -147,83 +153,49 @@ class PurchaseTable extends DataTableComponent
             $speculation_id = Speculation::first()->id;
         }
 
-
-
         if ($speculation_id !== 'tout') {
-
             $year_id = Year::where('speculation_id', $speculation_id)->get()->first()->id;
         } else {
-
             $years = Year::get()->pluck('id')->toArray();
             $year_id = $years;
         }
 
         $year_id = $this->year->id;
 
+        // Construction de la query de base selon le type d'utilisateur
         if (auth()->user()->type == "DELEGATION") {
-            return $this->handleDelegationType($year_purchase_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
+            $query = $this->handleDelegationType($year_purchase_id);
+        } elseif (auth()->user()->type == "CONSEIL") {
+            $query = $this->handleConseilType();
+        } elseif (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
+            $query = $this->handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id);
+        } elseif (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
+            $query = $this->handleAdminWithYear($year_id);
+        } elseif (isset($agribusiness_id) && !is_null($agribusiness_id)) {
+            $query = $this->handleAgribusiness($agribusiness_id);
+        } elseif (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
+            $query = $this->handleAdminDeveloperAgent();
+        } elseif (isset($year_purchase_id) && !is_null($year_purchase_id)) {
+            $query = $this->handleUserWithYearPurchase($year_purchase_id);
+        } else {
+            $query = $this->defaultPurchaseQuery();
         }
 
-        if (auth()->user()->type == "CONSEIL") {
-            return $this->handleConseilType()->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-        }
-
-        if (isset($year_purchase_id) && !is_null($year_purchase_id) && auth()->user()->isAdmin()) {
-            return $this->handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-        }
-
-        if (isset($year_id) && !is_null($year_id) && auth()->user()->isAdmin()) {
-            return $this->handleAdminWithYear($year_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-        }
-
-        if (isset($agribusiness_id) && !is_null($agribusiness_id)) {
-            //access cooperative
-            return $this->handleAgribusiness($agribusiness_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-        }
-
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-
-            return $this->handleAdminDeveloperAgent()->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-        }
-
-        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
-
-            return $this->handleUserWithYearPurchase($year_purchase_id)->when($this->getFilter('start_date'), function ($query, $startDate) {
-                $query->whereDate('created_at', '>=', $startDate);
-            })->when($this->getFilter('end_date'), function ($query, $endDate) {
-                $query->whereDate('created_at', '<=', $endDate);
-            });
-        }
-
-        return $this->defaultPurchaseQuery()->when($this->getFilter('start_date'), function ($query, $startDate) {
-            $query->whereDate('created_at', '>=', $startDate);
-        })->when($this->getFilter('end_date'), function ($query, $endDate) {
-            $query->whereDate('created_at', '<=', $endDate);
+        // Application des filtres multi-critères
+        $query->when($this->startDate, function ($q, $startDate) {
+            $q->whereDate('created_at', '>=', $startDate);
+        })
+        ->when($this->endDate, function ($q, $endDate) {
+            $q->whereDate('created_at', '<=', $endDate);
         });
+
+        // Application du filtre type d'achat
+        $this->applyTypePurchaseFilter($query);
+
+        // Application de la recherche textuelle
+        $this->applySearchFilters($query);
+
+        return $query;
     }
 
 
@@ -247,9 +219,6 @@ class PurchaseTable extends DataTableComponent
             });
         });
 
-        $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
-
         return $purchases;
     }
 
@@ -265,9 +234,6 @@ class PurchaseTable extends DataTableComponent
             });
         }
         $purchases->where('year_id', $this->year->id);
-
-        $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -286,10 +252,6 @@ class PurchaseTable extends DataTableComponent
             ->whereIn('year_id', $year_purchase_id)
             ->WhereIn('user_id', $users);
 
-
-        $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
-
         return $purchases;
     }
 
@@ -301,9 +263,6 @@ class PurchaseTable extends DataTableComponent
             ->whereIn('user_id', $users)
             ->latest('created_at')
             ->where('year_id', '=', $this->year->id);
-
-        $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -318,9 +277,6 @@ class PurchaseTable extends DataTableComponent
             ->latest('created_at')
             ->WhereIn('user_id', $users);
 
-        $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
-
         return $purchases;
     }
 
@@ -330,10 +286,6 @@ class PurchaseTable extends DataTableComponent
             ->where('year_id', $this->year->id)
             ->with('user', 'farmer', 'purchaseItems', 'year')
             ->latest('created_at');
-
-
-        $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -347,9 +299,6 @@ class PurchaseTable extends DataTableComponent
             ->whereHas('user.agribusiness', function ($query) {
                 $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
             });
-
-        $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
 
         return $purchases;
     }
@@ -366,88 +315,82 @@ class PurchaseTable extends DataTableComponent
                 });
             });
 
-        $this->applySearchFilters($purchases);
-        $this->applySelectedTypePurchaseFilter($purchases);
-
         return $purchases;
     }
 
+    /**
+     * Applique les filtres de recherche textuelle
+     */
     private function applySearchFilters($query)
     {
-        $search = $this->getFilter('search');
-        if ($search) {
-            $phoneSearch = preg_replace('/[^0-9]/', '', $search); // Extract only digits for phone search
-
-            $query->where(function($q) use ($search, $phoneSearch) {
-                $q->where('purchases.reference', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.type', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.origin', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.status', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
-                    ->orWhereHas('purchaseItems', function ($q) use ($search) {
-                        $q->where('purchase_items.code', 'like', '%' . $search . '%');
-                    })
-                    ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
-                        $q->where(function($subQ) use ($search, $phoneSearch) {
-                            $subQ->where('farmers.lastname', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                                ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%']) // Use prefix search for phone numbers
-                                ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
-                        });
-                    })
-                    ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
-                        $q->where(function($subQ) use ($search, $phoneSearch) {
-                            $subQ->where('users.lastname', 'like', '%' . $search . '%')
-                                ->orWhere('users.firstname', 'like', '%' . $search . '%')
-                                ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%']) // Use prefix search for phone numbers
-                                ->orWhere('users.email', 'like', '%' . $search . '%')
-                                ->orWhere('users.username', 'like', '%' . $search . '%');
-                        });
-                    })
-                    ->orWhereHas('year', function ($q) use ($search) {
-                        $q->where('years.name', 'like', '%' . $search . '%')
-                            ->orWhere('years.price', 'like', '%' . $search . '%');
-                    });
-            });
+        $search = $this->searchText;
+        if (!$search) {
+            return;
         }
+
+        $phoneSearch = preg_replace('/[^0-9]/', '', $search);
+
+        $query->where(function($q) use ($search, $phoneSearch) {
+            $q->where('purchases.reference', 'like', '%' . $search . '%')
+                ->orWhere('purchases.type', 'like', '%' . $search . '%')
+                ->orWhere('purchases.origin', 'like', '%' . $search . '%')
+                ->orWhere('purchases.status', 'like', '%' . $search . '%')
+                ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
+                ->orWhereHas('purchaseItems', function ($q) use ($search) {
+                    $q->where('purchase_items.code', 'like', '%' . $search . '%');
+                })
+                ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
+                    $q->where(function($subQ) use ($search, $phoneSearch) {
+                        $subQ->where('farmers.lastname', 'like', '%' . $search . '%')
+                            ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
+                            ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%'])
+                            ->orWhere('farmers.residence', 'like', '%' . $search . '%')
+                            ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
+                    });
+                })
+                ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
+                    $q->where(function($subQ) use ($search, $phoneSearch) {
+                        $subQ->where('users.lastname', 'like', '%' . $search . '%')
+                            ->orWhere('users.firstname', 'like', '%' . $search . '%')
+                            ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%'])
+                            ->orWhere('users.email', 'like', '%' . $search . '%')
+                            ->orWhere('users.username', 'like', '%' . $search . '%');
+                    });
+                })
+                ->orWhereHas('year', function ($q) use ($search) {
+                    $q->where('years.name', 'like', '%' . $search . '%')
+                        ->orWhere('years.price', 'like', '%' . $search . '%');
+                });
+        });
     }
 
-    private function applySelectedTypePurchaseFilter($query)
+    /**
+     * Applique le filtre par type d'achat
+     */
+    private function applyTypePurchaseFilter($query)
     {
-
         if ($this->selectedTypePurchase === 'TOUT') {
-            // Pas de filtre, on retourne tous les éléments
-            return $query;
+            return;
         }
 
         if ($this->selectedTypePurchase === 'VENTE DIRECTE') {
-            // Transactions sans "depotventes"
             $query->whereDoesntHave('depotventes');
         }
 
         if ($this->selectedTypePurchase === 'DEPOT VENTE') {
-            // Transactions ayant "depotventes"
             $query->whereHas('depotventes');
         }
 
         if ($this->selectedTypePurchase === 'PAIEMENT EN ATTENTE') {
-            // Statut "IMPAYE" ou NULL (attente de paiement)
-            $query->where(function ($subQuery) {
-                $subQuery->where('status', 'IMPAYE');
-            });
+            $query->where('status', 'IMPAYE');
         }
 
         if ($this->selectedTypePurchase === 'PAIEMENT EFFECTUÉ') {
-            // Statut "PAYE"
             $query->where('status', 'PAYE');
         }
 
         if ($this->selectedTypePurchase === 'PAIEMENT NON EFFECTUÉ') {
-            // Statut "IMPAYE" ou NULL (attente de paiement)
-            $query->where(function ($subQuery) {
-                $subQuery->whereNull('status');
-            });
+            $query->whereNull('status');
         }
     }
 }
