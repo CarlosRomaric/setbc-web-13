@@ -223,6 +223,7 @@
                     @endif
                     @yield('section-title')
                 </h1>
+                <div class="flex items-center gap-4">
                     @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue() || auth()->user()->isAgribusinessAdminSupervieur())
                         <div class="flex flex-col items-end justify-center">
                             <h1 class="text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
@@ -254,9 +255,7 @@
                     @if (auth()->user()->type=="DELEGATION")
                         <h1 class="pt-2 pb-6 text-base font-semibold">DELEGATION REGIONALE  {{ auth()->user()->delegation ? auth()->user()->delegation->delegation_name : "N/A" }}</h1>
                     @endif
-
                 </div>
-
             </div>
 
 			@php

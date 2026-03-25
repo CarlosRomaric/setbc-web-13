@@ -120,7 +120,7 @@
             wire:click="applyFilters"
             wire:loading.attr="disabled"
             class="px-4 py-2 font-bold text-white btn-green border rounded hover:bg-gray-100 hover:text-[#678635] hover:border-[#678635] transition-colors duration-200"
-            style=" border-color: #678635;"
+            style="background-color: #678635; border-color: #678635;"
             type="button"
         >
             <span wire:loading.remove wire:target="applyFilters">Valider</span>
