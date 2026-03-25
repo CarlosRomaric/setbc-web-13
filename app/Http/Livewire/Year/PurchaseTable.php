@@ -427,6 +427,19 @@ class PurchaseTable extends DataTableComponent
                                 break;
                         }
                         break;
+                    case 'periode':
+                        if (is_array($value)) {
+                            $startDate = $value['start'] ?? null;
+                            $endDate = $value['end'] ?? null;
+                            
+                            if ($startDate) {
+                                $query->whereDate('purchases.created_at', '>=', $startDate);
+                            }
+                            if ($endDate) {
+                                $query->whereDate('purchases.created_at', '<=', $endDate);
+                            }
+                        }
+                        break;
                     case 'delegue_nom':
                         $query->whereHas('user', function ($q) use ($value) {
                             $q->where('users.lastname', 'like', '%' . $value . '%');

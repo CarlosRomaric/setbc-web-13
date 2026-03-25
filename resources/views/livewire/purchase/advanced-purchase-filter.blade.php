@@ -68,6 +68,34 @@
                         <option value="PAIEMENT EFFECTUÉ">PAIEMENT EFFECTUÉ</option>
                         <option value="PAIEMENT NON EFFECTUÉ">PAIEMENT NON EFFECTUÉ</option>
                     </select>
+                @elseif($filter === 'periode')
+                    <div class="space-y-2">
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Date de début</label>
+                            <input
+                                type="date"
+                                wire:model="filterValues.{{ $filter }}.start"
+                                class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control text-sm"
+                                max="{{ date('Y-m-d') }}"
+                            >
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-600 mb-1">Date de fin</label>
+                            <input
+                                type="date"
+                                wire:model="filterValues.{{ $filter }}.end"
+                                class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control text-sm"
+                                max="{{ date('Y-m-d') }}"
+                            >
+                        </div>
+                        @if(isset($filterValues[$filter]['start']) && isset($filterValues[$filter]['end']))
+                            @if($filterValues[$filter]['start'] > $filterValues[$filter]['end'])
+                                <p class="text-xs text-red-600 mt-1">
+                                    ⚠ La date de début doit être antérieure à la date de fin
+                                </p>
+                            @endif
+                        @endif
+                    </div>
                 @else
                     <input
                         type="text"

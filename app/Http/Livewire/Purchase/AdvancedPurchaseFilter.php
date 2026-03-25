@@ -12,6 +12,7 @@ class AdvancedPurchaseFilter extends Component
     public $availableFilters = [
         'reference' => 'Référence d\'achat',
         'type_achat' => 'Type d\'achat',
+        'periode' => 'Période (dates)',
         'delegue_nom' => 'Nom du délégué',
         'delegue_prenom' => 'Prénom du délégué',
         'delegue_telephone' => 'Téléphone délégué',
@@ -50,6 +51,20 @@ class AdvancedPurchaseFilter extends Component
 
         if (isset($cleanedFilterValues['producteur_telephone'])) {
             $cleanedFilterValues['producteur_telephone'] = preg_replace('/[^0-9]/', '', $cleanedFilterValues['producteur_telephone']);
+        }
+
+        // Valider la période (date de début <= date de fin)
+        if (isset($cleanedFilterValues['periode']) && is_array($cleanedFilterValues['periode'])) {
+            $start = $cleanedFilterValues['periode']['start'] ?? null;
+            $end = $cleanedFilterValues['periode']['end'] ?? null;
+            
+            // Si les deux dates sont remplies mais start > end, on inverse
+            if ($start && $end && $start > $end) {
+                $cleanedFilterValues['periode'] = [
+                    'start' => $end,
+                    'end' => $start
+                ];
+            }
         }
 
         $this->emit('applyAdvancedFilters', $cleanedFilterValues);
