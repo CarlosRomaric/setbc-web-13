@@ -223,12 +223,21 @@
                     @endif
                     @yield('section-title')
                 </h1>
-                <div class="items-center">
                     @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue() || auth()->user()->isAgribusinessAdminSupervieur())
-                        <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                        <div class="flex flex-col items-end justify-center">
+                            <h1 class="text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                            @if(auth()->user()->agribusiness && auth()->user()->agribusiness->sigle)
+                                <span class="text-xs font-bold tracking-wider text-gray-600">{{ auth()->user()->agribusiness->sigle }}</span>
+                            @endif
+                        </div>
                     @endif
                     @if (auth()->user()->isAgribusinessAdg())
-                        <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                        <div class="flex flex-col items-end justify-center">
+                            <h1 class="text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                            @if(auth()->user()->agribusiness && auth()->user()->agribusiness->sigle)
+                                <span class="text-xs font-bold tracking-wider text-gray-600">{{ auth()->user()->agribusiness->sigle }}</span>
+                            @endif
+                        </div>
                     @endif
                     @if (auth()->user()->isBuyerAdmin() || auth()->user()->isPisteur())
                         <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
