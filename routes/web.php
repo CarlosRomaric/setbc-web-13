@@ -546,6 +546,11 @@
         // Agribusiness Dashboard Snapshot (view coop stats at a given date)
         Route::get('/developer/agribusiness-snapshot', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'index'])->name('developer.agribusiness-snapshot.index');
         Route::post('/developer/agribusiness-snapshot/data', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'getData'])->name('developer.agribusiness-snapshot.data');
+
+        // Chargement Item Migration
+        Route::get('/developer/chargement-item-migration', [\App\Http\Controllers\ChargementItemMigrationController::class, 'index'])->name('developer.chargement-item-migration.index');
+        Route::post('/developer/chargement-item-migration/preview', [\App\Http\Controllers\ChargementItemMigrationController::class, 'preview'])->name('developer.chargement-item-migration.preview');
+        Route::post('/developer/chargement-item-migration/migrate', [\App\Http\Controllers\ChargementItemMigrationController::class, 'migrate'])->name('developer.chargement-item-migration.migrate');
     });
 
     // Purchase Evolution Chart Routes

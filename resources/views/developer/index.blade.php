@@ -345,6 +345,18 @@
                 </div>
             </div>
 
+            <!-- Chargement Item Migration -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-exchange-alt tool-icon"></i>
+                    <h3>Migration Elements Chargement</h3>
+                    <p class="text-muted">Deplacer des elements d'un chargement vers un autre par plage de dates</p>
+                    <a href="{{ route('developer.chargement-item-migration.index') }}" class="btn btn-developer">
+                        Migrer des elements
+                    </a>
+                </div>
+            </div>
+
             <!-- Duplicate Sealed Analyzer -->
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
