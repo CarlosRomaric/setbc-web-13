@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Chargement;
 use App\Models\ChargementItem;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -32,8 +33,8 @@ class ChargementItemMigrationController extends Controller
 
         $sourceRef = $request->input('source_reference');
         $targetRef = $request->input('target_reference');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
+        $dateFrom = Carbon::parse($request->input('date_from'))->format('Y-m-d');
+        $dateTo = Carbon::parse($request->input('date_to'))->format('Y-m-d');
 
         // Find both chargements
         $source = Chargement::where('reference', $sourceRef)->with('speculation')->first();
@@ -138,8 +139,8 @@ class ChargementItemMigrationController extends Controller
 
         $sourceRef = $request->input('source_reference');
         $targetRef = $request->input('target_reference');
-        $dateFrom = $request->input('date_from');
-        $dateTo = $request->input('date_to');
+        $dateFrom = Carbon::parse($request->input('date_from'))->format('Y-m-d');
+        $dateTo = Carbon::parse($request->input('date_to'))->format('Y-m-d');
 
         $source = Chargement::where('reference', $sourceRef)->first();
         $target = Chargement::where('reference', $targetRef)->first();
