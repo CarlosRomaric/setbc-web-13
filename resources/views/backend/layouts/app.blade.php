@@ -228,7 +228,7 @@
                         <div class="flex flex-col items-end justify-center">
                             <h1 class="text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                             @if(auth()->user()->agribusiness && auth()->user()->agribusiness->reference)
-                                <span class="text-xs font-bold tracking-wider text-gray-600">{{ auth()->user()->agribusiness->sigle }}</span>
+                                <span class="text-xs font-bold tracking-wider text-gray-600">{{ auth()->user()->agribusiness->reference }}</span>
                             @endif
                         </div>
                     @endif
@@ -236,7 +236,7 @@
                         <div class="flex flex-col items-end justify-center">
                             <h1 class="text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
                             @if(auth()->user()->agribusiness && auth()->user()->agribusiness->reference)
-                                <span class="text-xs font-bold tracking-wider text-gray-600">{{ auth()->user()->agribusiness->sigle }}</span>
+                                <span class="text-xs font-bold tracking-wider text-gray-600">{{ auth()->user()->agribusiness->reference }}</span>
                             @endif
                         </div>
                     @endif
