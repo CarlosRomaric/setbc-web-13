@@ -9,8 +9,17 @@ use Panelys\Sms\Sms;
  * Artisan command to send SMS messages via the Lorbouor SMS API.
  *
  * Usage:
+ *   // Send to a single phone number
  *   php artisan sms:send "2250700000000" "Votre message ici"
- *   php artisan sms:send "2250700000001,2250700000002" "Message pour tous"
+ *
+ *   // Send to multiple phone numbers (comma-separated)
+ *   php artisan sms:send "2250700000001,2250700000002,2250700000003" "Message pour tous"
+ *
+ *   // Example with a purchase notification
+ *   php artisan sms:send "2250101000000" "Votre achat de 50kg de cacao a ete enregistre. Merci."
+ *
+ *   // Example notifying multiple cooperatives
+ *   php artisan sms:send "2250505000001,2250505000002" "Rappel: veuillez soumettre vos rapports avant le 30 mars."
  */
 class SendSms extends Command
 {
