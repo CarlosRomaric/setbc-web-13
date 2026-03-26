@@ -42,8 +42,8 @@ class SendSms extends Command
             $this->info("Sending SMS to {$phone}...");
 
             try {
-                // Call the SMS API to send the message
-                $response = $sms->send($phone, $message);
+                // Call the SMS API, passing the phone as an array (API requirement)
+                $response = $sms->send([$phone], $message);
 
                 if ($response->successful()) {
                     $this->info("SMS sent successfully to {$phone}.");
