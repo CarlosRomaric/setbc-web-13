@@ -21,7 +21,7 @@
             class="absolute z-10 w-64 mt-1 overflow-auto bg-white border border-gray-200 rounded-md shadow-lg max-h-60"
         >
             @if(count($activeFilters) >= 4)
-                <div class="w-64 px-4 py-2 text-gray-500 italic">
+                <div class="w-64 px-4 py-2 italic text-gray-500">
                     Maximum de 4 filtres atteint
                 </div>
             @else
@@ -71,26 +71,26 @@
                 @elseif($filter === 'periode')
                     <div class="space-y-2">
                         <div>
-                            <label class="block text-xs text-gray-600 mb-1">Date de début</label>
+                            <label class="block mb-1 text-xs text-gray-600">Date de début</label>
                             <input
                                 type="date"
                                 wire:model="filterValues.{{ $filter }}.start"
-                                class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control text-sm"
+                                class="block w-full px-3 py-2 text-sm text-gray-700 bg-white border rounded form-control"
                                 max="{{ date('Y-m-d') }}"
                             >
                         </div>
                         <div>
-                            <label class="block text-xs text-gray-600 mb-1">Date de fin</label>
+                            <label class="block mb-1 text-xs text-gray-600">Date de fin</label>
                             <input
                                 type="date"
                                 wire:model="filterValues.{{ $filter }}.end"
-                                class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control text-sm"
+                                class="block w-full px-3 py-2 text-sm text-gray-700 bg-white border rounded form-control"
                                 max="{{ date('Y-m-d') }}"
                             >
                         </div>
                         @if(isset($filterValues[$filter]['start']) && isset($filterValues[$filter]['end']))
                             @if($filterValues[$filter]['start'] > $filterValues[$filter]['end'])
-                                <p class="text-xs text-red-600 mt-1">
+                                <p class="mt-1 text-xs text-red-600">
                                     ⚠ La date de début doit être antérieure à la date de fin
                                 </p>
                             @endif
@@ -109,7 +109,7 @@
         @endforeach
 
         @if(count($activeFilters) > 4)
-            <div class="p-4 border rounded bg-yellow-50 text-center">
+            <div class="p-4 text-center border rounded bg-yellow-50">
                 <p class="text-sm text-gray-600">{{ count($activeFilters) - 4 }} autres filtres sont masqués</p>
             </div>
         @endif
@@ -119,7 +119,8 @@
         <button
             wire:click="applyFilters"
             wire:loading.attr="disabled"
-            class="px-4 py-2 font-bold text-white bg-green-500 rounded hover:bg-green-700"
+            class="px-4 py-2 font-bold text-white btn-green border rounded hover:bg-gray-100 hover:text-[#678635] hover:border-[#678635] transition-colors duration-200"
+            style="background-color: #678635; border-color: #678635;"
             type="button"
         >
             <span wire:loading.remove wire:target="applyFilters">Valider</span>
