@@ -41,7 +41,7 @@ class MagasinierTable extends DataTableComponent
             'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
             'userId' => auth()->id()
         ];
-        
+
         $this->emit('openModal', 'magasinier.magasinier-excel', ['queryMagasinier' => $queryMagasinier]);
     }
 
@@ -230,10 +230,12 @@ class MagasinierTable extends DataTableComponent
                             if (Gate::check('MAGASINIER EDITION')) {
                                 $nameFour = "";
                                 $linkFour = "";
-                                $nameOne = "Modifier";
+
+                                $nameOne = $row->is_active ? "Modifier" : "";
+
                                 $nameTwo = $row->is_active ? "Désactiver" : "Activer";
                                 $linkTwo = route('backend.users.status', ['user' => $value]);
-                                return view('backend.magasinier.actions', compact('nameOne', 'nameFour', 'linkFour', 'row', 'nameTwo', 'linkTwo'));
+                                return view('backend.magasinier.actions', compact('nameOne', 'nameFour', 'linkFour', 'row', 'nameTwo', 'linkTwo', ));
                             }
                             return null;
                         })
