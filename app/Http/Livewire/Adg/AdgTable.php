@@ -134,7 +134,7 @@ class AdgTable extends DataTableComponent
                     $linkFour = "";
 
                     if (Gate::check('ADG EDITION')) {
-                        $nameOne = "Modifier";
+                        $nameOne = $row->is_active ? "Modifier" : "";
                         $nameTwo = $row->is_active ? "Désactiver" : "Activer";
                         $linkTwo = route('backend.users.status', ['user' => $value]);
                         $nameFour = "Reclamation";
