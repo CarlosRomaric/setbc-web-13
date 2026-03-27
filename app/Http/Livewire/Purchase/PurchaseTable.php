@@ -254,15 +254,22 @@ class PurchaseTable extends DataTableComponent
                     $linkTwo = "";
                     $nameThree = "";
                     $linkThree = "";
+                    $nameSix = "";
+                    $linkSix = "";
                     if (Gate::check('ACHAT DETAIL')) {
 
                         $nameTwo = "Consulter";
                         $linkTwo = route('backend.purchases.show', ['purchase' => $value]);
-                        $nameSix = "Reclamation";
-                        $linkSix = "Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '" . $row->id . "' })";
-                        return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row', 'nameSix', 'linkSix'));
+
                     }
-                    return null;
+                    if(Gate::check('BOUTTON RECLAMATION ACHAT'))
+                    {
+                            $nameSix = "Reclamation";
+                            $linkSix = "Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '" . $row->id . "' })";
+                    }
+
+                     return view('backend.purchase.actions', compact('nameTwo', 'linkTwo', 'row', 'nameSix', 'linkSix'));
+
                 })
         ];
     }
@@ -812,7 +819,7 @@ class PurchaseTable extends DataTableComponent
                         if (is_array($value)) {
                             $startDate = $value['start'] ?? null;
                             $endDate = $value['end'] ?? null;
-                            
+
                             if ($startDate) {
                                 $query->whereDate('purchases.created_at', '>=', $startDate);
                             }
