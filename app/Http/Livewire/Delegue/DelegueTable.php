@@ -178,7 +178,7 @@ class DelegueTable extends DataTableComponent
                         }
 
                         if (Gate::check('DELEGUE EDITION')) {
-                            $nameOne = "Modifier";
+                            $nameOne = $row->is_active ? "Modifier" : "";
                             return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'row'));
                         }
                         return null;
@@ -286,7 +286,10 @@ class DelegueTable extends DataTableComponent
                             $nameThree = $row->is_active == 0 ? 'Activer <i class="fa fa-unlock" aria-hidden="true"></i>' : 'Désactiver <i class="fa fa-lock" aria-hidden="true"></i>';
                             //$linkThree = route('backend.users.status', ['user' => $value]);
                             //$linkThree = "Livewire.emit('openModal', 'delegue.status-delegue', json_encode(['delegueId' => $row->id, 'status' => $row->is_active])";
-                            $nameOne = "Modifier";
+                            $nameOne = $row->is_active ? "Modifier" : "";
+                            // Afficher Recharger/Debiter seulement si le délégué est actif
+                            $nameFor = $row->is_active ? "Recharger" : "";
+                            $nameFive = $row->is_active ? "Debiter" : "";
                             return view('backend.delegue.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'nameThree', 'linkThree', 'nameFor', 'nameFive', 'linkFor', 'linkFive', 'row'));
                         }
                         return null;
