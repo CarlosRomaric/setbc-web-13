@@ -1398,7 +1398,7 @@ class StatsController extends Controller
         $totalWeightGrams = $result[0]->TotalWeight ?? 0;
         $totalWeightTons = $totalWeightGrams ? $totalWeightGrams / 1000 : 0;
 
-        return response()->json(['result' => number_format($totalWeightTons, 3, ',', ' ')]);
+        return response()->json(['result' => number_format($totalWeightTons, 2, '.', ' ')]);
     }
 
     public function calculateTotalPaiementFailedWeight()
