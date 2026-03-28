@@ -275,14 +275,21 @@ function loadStatsData() {
     });
 
     // Appel AJAX pour le volume total des chargements
+    console.log('Début appel AJAX volume chargement...');
     $('.loading-message-total-chargement-weight').html('Chargement en cours...');
     $.ajax({
             url:'/calculate-total-chargement-weight',
             method: 'GET',
             dataType:'json',
             success: function(data){
+                console.log('Succès! Données reçues:', data);
+                console.log('Element result-container:', $('.result-container-total-chargement-weight').length);
                 $('.result-container-total-chargement-weight').html(data.result + '<small>&nbsp; T</small>');
                 $('.loading-message-total-chargement-weight').hide();
+            },
+            error: function(xhr, status, error) {
+                console.error('Erreur chargement volume:', status, error);
+                console.error('Réponse:', xhr.responseText);
             }
     });
 
