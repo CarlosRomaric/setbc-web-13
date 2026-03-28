@@ -1396,7 +1396,7 @@ class StatsController extends Controller
         ", $params);
 
         $totalWeightGrams = $result[0]->TotalWeight ?? 0;
-        $totalWeightTons = $totalWeightGrams / 1000;
+        $totalWeightTons = $totalWeightGrams ? $totalWeightGrams / 1000 : 0;
 
         return response()->json(['result' => number_format($totalWeightTons, 3, ',', ' ')]);
     }
