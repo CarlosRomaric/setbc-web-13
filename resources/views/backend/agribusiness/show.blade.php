@@ -273,8 +273,42 @@
 
                                 </div>
                             </div>
+                        </div>
+                        <div class="grid grid-cols-1 gap-4 mt-4 md:grid-cols-2 row">
+                            <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                                <div class="fa-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
+                                        <line x1="1" y1="10" x2="23" y2="10"></line>
+                                    </svg>
+                                </div>
+                                <div class="space-y-2">
+                                    <p class="text-xs text-gray-400 uppercase g-s">Paiements en attente</p>
+                                    <div class="flex items-center space-x-2">
+                                        <h1 class="text-base font-semibold g-title-s loading-message-pending-payment-amount">Chargement en cours...</h1>
+                                        <h1 class="text-base font-semibold g-title-s result-container-pending-payment-amount"><small class="text-xs">FCFA</small></h1>
+                                    </div>
+                                </div>
+                            </div>
 
-
+                            <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                                <div class="fa-icon">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                        <polyline points="10 9 9 9 8 9"></polyline>
+                                    </svg>
+                                </div>
+                                <div class="space-y-2">
+                                    <p class="text-xs text-gray-400 uppercase g-s">Dépôts vente non réglés</p>
+                                    <div class="flex items-center space-x-2">
+                                        <h1 class="text-base font-semibold g-title-s loading-message-unpaid-depot-vente-amount">Chargement en cours...</h1>
+                                        <h1 class="text-base font-semibold g-title-s result-container-unpaid-depot-vente-amount"><small class="text-xs">FCFA</small></h1>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
         </div>
