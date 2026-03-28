@@ -1401,6 +1401,110 @@ class StatsController extends Controller
         return response()->json(['result' => number_format($totalWeightTons, 3, '.', ' ')]);
     }
 
+    /**
+     * Calcule le montant total des paiements en attente pour la campagne en cours
+     */
+    public function calculateTotalPendingPaymentAmount()
+    {
+        try {
+            // Récupération de speculation_id de la session
+            $speculation_id = session()->get('speculation_id', 'tout');
+
+            // Déterminer l'agribusiness_id selon le type d'utilisateur
+            $user_type = auth()->user()->type;
+            if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+                $agribusiness_id = auth()->user()->agribusiness->id ?? null;
+            } else {
+                $agribusiness_id = session()->get('agribusiness_id');
+            }
+
+            if (!$agribusiness_id) {
+                return response()->json(['result' => '0']);
+            }
+
+            // Construction de la condition pour le filtrage par speculation_id
+            $speculationCondition = '';
+            $params = [$agribusiness_id];
+
+            if ($speculation_id !== 'tout') {
+                $speculationCondition = 'AND y.speculation_id = ?';
+                $params[] = $speculation_id;
+            }
+
+            // Calculer le montant total des paiements en attente
+            $result = DB::select("
+                SELECT SUM(ps.amount_push) as TotalPendingAmount
+                FROM purchase_sms ps
+                JOIN users u ON ps.user_id = u.id
+                JOIN years y ON ps.year_id = y.id
+                WHERE y.state = 1
+                AND u.agribusiness_id = ?
+                AND ps.status = 'EN ATTENTE'
+                $speculationCondition
+            ", $params);
+
+            $totalAmount = $result[0]->TotalPendingAmount ?? 0;
+
+            return response()->json(['result' => number_format($totalAmount, 0, ',', ' ')]);
+        } catch (\Exception $e) {
+            \Log::error('Erreur calculateTotalPendingPaymentAmount: ' . $e->getMessage());
+            return response()->json(['result' => '0']);
+        }
+    }
+
+    /**
+     * Calcule le montant total des dépôts vente non réglés pour la campagne en cours
+     */
+    public function calculateTotalUnpaidDepotVenteAmount()
+    {
+        try {
+            // Récupération de speculation_id de la session
+            $speculation_id = session()->get('speculation_id', 'tout');
+
+            // Déterminer l'agribusiness_id selon le type d'utilisateur
+            $user_type = auth()->user()->type;
+            if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+                $agribusiness_id = auth()->user()->agribusiness->id ?? null;
+            } else {
+                $agribusiness_id = session()->get('agribusiness_id');
+            }
+
+            if (!$agribusiness_id) {
+                return response()->json(['result' => '0']);
+            }
+
+            // Construction de la condition pour le filtrage par speculation_id
+            $speculationCondition = '';
+            $params = [$agribusiness_id];
+
+            if ($speculation_id !== 'tout') {
+                $speculationCondition = 'AND y.speculation_id = ?';
+                $params[] = $speculation_id;
+            }
+
+            // Calculer le montant total des dépôts vente non réglés
+            $result = DB::select("
+                SELECT SUM(pi.amount) as TotalUnpaidDepotVente
+                FROM depotventes dv
+                JOIN purchases p ON dv.purchase_id = p.id
+                JOIN purchase_items pi ON p.id = pi.purchase_id
+                JOIN users u ON p.user_id = u.id
+                JOIN years y ON p.year_id = y.id
+                WHERE y.state = 1
+                AND u.agribusiness_id = ?
+                AND (p.status = 'IMPAYE' OR p.status IS NULL OR p.status = '')
+                $speculationCondition
+            ", $params);
+
+            $totalAmount = $result[0]->TotalUnpaidDepotVente ?? 0;
+
+            return response()->json(['result' => number_format($totalAmount, 0, ',', ' ')]);
+        } catch (\Exception $e) {
+            \Log::error('Erreur calculateTotalUnpaidDepotVenteAmount: ' . $e->getMessage());
+            return response()->json(['result' => '0']);
+        }
+    }
+
     public function calculateTotalPaiementFailedWeight()
     {
 

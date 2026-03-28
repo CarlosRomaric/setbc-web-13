@@ -294,6 +294,36 @@ function loadStatsData() {
     });
 
 
+    // Appel AJAX pour le montant total des paiements en attente
+    $('.loading-message-pending-payment-amount').html('Chargement en cours...');
+    $.ajax({
+            url:'/calculate-total-pending-payment-amount',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-pending-payment-amount').html(data.result + '<small class="text-xs"> FCFA</small>');
+                $('.loading-message-pending-payment-amount').hide();
+            },
+            error: function(xhr, status, error) {
+                console.error('Erreur paiements en attente:', status, error);
+            }
+    });
+
+    // Appel AJAX pour le montant total des dépôts vente non réglés
+    $('.loading-message-unpaid-depot-vente-amount').html('Chargement en cours...');
+    $.ajax({
+            url:'/calculate-total-unpaid-depot-vente-amount',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-unpaid-depot-vente-amount').html(data.result + '<small class="text-xs"> FCFA</small>');
+                $('.loading-message-unpaid-depot-vente-amount').hide();
+            },
+            error: function(xhr, status, error) {
+                console.error('Erreur dépôts vente non réglés:', status, error);
+            }
+    });
+
     $('.loading-messages-impacted-farmers').html('Chargement en Cours ...')
     $.ajax({
             url:'/calculate-impacted-farmers',
