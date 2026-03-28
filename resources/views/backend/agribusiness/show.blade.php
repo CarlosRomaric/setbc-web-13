@@ -163,7 +163,40 @@
                             <h1 class="text-xs font-semibold loading-message-offline g-title-s">Chargement en cours...</h1>
                         </div>
                     </div>
-                </div>  
+                </div>
+                <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="fa-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="1" y="3" width="15" height="13"></rect>
+                            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                        </svg>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-xs text-gray-400 uppercase g-s">Nombre de chargements</p>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="text-base font-semibold g-title-s loading-message-number-of-chargements">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-number-of-chargements"></h1>
+                        </div>
+                    </div>
+                </div>
+                <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="fa-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20.91 8.84 8.56 2.23a1.93 1.93 0 0 0-1.81 0L3.1 4.13a2.12 2.12 0 0 0-.05 3.69l12.22 6.93a2 2 0 0 0 1.94 0l3.7-1.93a2.12 2.12 0 0 0 .05-3.69Z"></path>
+                            <path d="m16.24 12.14-3.33 1.73a2 2 0 0 1-1.94 0L3.1 9.56a2.12 2.12 0 0 1-.05-3.69l.51-.27"></path>
+                            <path d="M20.91 14.84 8.56 21.45a1.93 1.93 0 0 1-1.81 0l-3.65-1.9a2.12 2.12 0 0 1-.05-3.69l12.22-6.93a2 2 0 0 1 1.94 0l3.7 1.93a2.12 2.12 0 0 1 .05 3.69Z"></path>
+                        </svg>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-xs text-gray-400 uppercase g-s">Volume de chargements</p>
+                        <div class="flex items-center space-x-2">
+                            <h1 class="text-base font-semibold g-title-s loading-message-total-chargement-weight">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-total-chargement-weight"><small>T</small></h1>
+                        </div>
+                    </div>
+                </div>
                 </div>
 
                
