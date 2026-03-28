@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Clients\PushClient;
 use Log;
 use App\Models\Purchase;
-use App\Models\Chargement;
 use App\Models\Delegation;
 use App\Models\Depotvente;
 use App\Models\PurchaseSms;
+use App\Models\Chargement;
 use App\Models\Year;
 use App\Models\Agribusiness;
 use App\Models\Speculation;
@@ -73,7 +73,7 @@ class AgribusinessController extends Controller
 
         $this->agribusiness = $agribusiness;
         $this->year = (new GetSelectedYear)->run();
-        $this->year_id = $this->year->id;   
+        $this->year_id = $this->year->id;
 
         session()->put('agribusiness_id', $agribusiness->id);
 

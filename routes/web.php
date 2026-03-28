@@ -160,6 +160,7 @@
             Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class, 'calculateTotalPurchaseYearOld']);
             Route::get('/calculate-total-stock-loaded', [StatsController::class, 'calculateTotalStockLoaded']);
             Route::get('/calculate-number-of-chargements', [StatsController::class, 'calculateNumberOfChargements']);
+            Route::get('/calculate-total-chargement-weight', [StatsController::class, 'calculateTotalChargementWeight']);
             Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay']);
             Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
             Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateAchatAttendue']);

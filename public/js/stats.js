@@ -274,6 +274,18 @@ function loadStatsData() {
             }
     });
 
+    // Appel AJAX pour le volume total des chargements
+    $('.loading-message-total-chargement-weight').html('Chargement en cours...');
+    $.ajax({
+            url:'/calculate-total-chargement-weight',
+            method: 'GET',
+            dataType:'json',
+            success: function(data){
+                $('.result-container-total-chargement-weight').html(data.result + '<small>&nbsp; T</small>');
+                $('.loading-message-total-chargement-weight').hide();
+            }
+    });
+
 
     $('.loading-messages-impacted-farmers').html('Chargement en Cours ...')
     $.ajax({
