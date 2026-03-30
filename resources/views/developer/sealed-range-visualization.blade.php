@@ -975,7 +975,7 @@
                     data.delegations.forEach(delegation => {
                         const option = document.createElement('option');
                         option.value = delegation.identifier;
-                        option.textContent = `${delegation.name} (${delegation.dept_codes.join(', ')})`;
+                        option.textContent = `${delegation.identifier} - ${delegation.name}`;
                         select.appendChild(option);
                     });
                 } else {
