@@ -221,17 +221,7 @@ class SealedRangeVisualizationController extends Controller
                 ]);
             }
 
-            // Get department code
-            $departement = $delegation->departements()->whereNotNull('code_ccc')->first();
-            if (!$departement) {
-                return response()->json([
-                    'success' => false,
-                    'valid' => false,
-                    'message' => 'Aucun code département trouvé pour cette délégation',
-                ]);
-            }
-
-            $deptCode = sprintf('%02d', $departement->code_ccc);
+            $deptCode = str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT);
             $prefix = $deptCode . $request->year;
 
             $startNumber = (int) $request->start;
@@ -395,16 +385,7 @@ class SealedRangeVisualizationController extends Controller
                 ]);
             }
 
-            // Get department code
-            $departement = $delegation->departements()->whereNotNull('code_ccc')->first();
-            if (!$departement) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Aucun code département trouvé pour cette délégation',
-                ]);
-            }
-
-            $deptCode = sprintf('%02d', $departement->code_ccc);
+            $deptCode = str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT);
             $prefix = $deptCode . $request->year;
 
             // Find max existing sequence for this delegation and year
