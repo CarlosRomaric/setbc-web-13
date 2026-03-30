@@ -86,17 +86,7 @@ class CreateSealed extends Command
             return 1;
         }
 
-        // Get department codes for this delegation
-        $departements = $delegation->departements()->whereNotNull('code_ccc')->get();
-        if ($departements->isEmpty()) {
-            $this->updateProgress('error', "Aucun département trouvé pour la délégation: {$delegationId}");
-            $this->error("No departments found for delegation: {$delegationId}");
-            return 1;
-        }
-
-        // Use the first department code for this delegation
-        $departement = $departements->first();
-        $deptCode = sprintf('%02d', $departement->code_ccc);
+        $deptCode = str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT);
 
         $startNumber = (int) $startNumber;
         $endNumber = (int) $endNumber;
