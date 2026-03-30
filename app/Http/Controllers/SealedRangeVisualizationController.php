@@ -114,7 +114,7 @@ class SealedRangeVisualizationController extends Controller
                 $maxSeq = $result && $result->max_code ? substr($result->max_code, 6, 6) : '0';
 
                 $sealedRanges[] = [
-                    'dept_code' => $delegation->identifier,
+                    'dept_code' => str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT),
                     'delegation_name' => $delegation->delegation_name,
                     'min_code' => $result->min_code ?? '-',
                     'max_code' => $result->max_code ?? '-',
@@ -174,7 +174,7 @@ class SealedRangeVisualizationController extends Controller
                 })->toArray();
 
                 $result[] = [
-                    'identifier' => $delegation->identifier,
+                    'identifier' => str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT),
                     'name' => $delegation->delegation_name,
                     'dept_codes' => $deptCodes,
                 ];
