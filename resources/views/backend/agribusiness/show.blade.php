@@ -149,7 +149,7 @@
                 <div class="grid grid-cols-1 gap-4 mt-4 md:grid-cols-2 row">
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#063844" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#063844" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
                                 <rect x="1" y="3" width="15" height="13"></rect>
                                 <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
                                 <circle cx="5.5" cy="18.5" r="2.5"></circle>
@@ -166,7 +166,7 @@
                     </div>
                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#063844" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#063844" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
                                 <path d="M20.91 8.84 8.56 2.23a1.93 1.93 0 0 0-1.81 0L3.1 4.13a2.12 2.12 0 0 0-.05 3.69l12.22 6.93a2 2 0 0 0 1.94 0l3.7-1.93a2.12 2.12 0 0 0 .05-3.69Z"></path>
                                 <path d="m16.24 12.14-3.33 1.73a2 2 0 0 1-1.94 0L3.1 9.56a2.12 2.12 0 0 1-.05-3.69l.51-.27"></path>
                                 <path d="M20.91 14.84 8.56 21.45a1.93 1.93 0 0 1-1.81 0l-3.65-1.9a2.12 2.12 0 0 1-.05-3.69l12.22-6.93a2 2 0 0 1 1.94 0l3.7 1.93a2.12 2.12 0 0 1 .05 3.69Z"></path>
@@ -277,7 +277,7 @@
                         <div class="grid grid-cols-1 gap-4 mt-4 md:grid-cols-2 row">
                             <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                                 <div class="fa-icon">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#678635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#678635" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
                                         <circle cx="12" cy="12" r="10"></circle>
                                         <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"></path>
                                         <path d="M12 18V6"></path>
@@ -294,7 +294,7 @@
 
                             <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                                 <div class="fa-icon">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#678635" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#678635" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
                                         <rect x="2" y="6" width="20" height="12" rx="2"></rect>
                                         <circle cx="12" cy="12" r="2"></circle>
                                         <path d="M6 12h.01M18 12h.01"></path>
