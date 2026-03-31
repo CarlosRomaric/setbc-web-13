@@ -154,12 +154,14 @@
                                 <h1 class="font-bold text-md">Certification</h1>
                                 <h1 class="text-md">{{ $purchase->certifications }}</h1>
                             </div>
+                            @if(Gate::check('BOUTTON RECLAMATION ACHAT'))
                             <div class="flex flex-col p-2 mt-2 text-center">
                                 <a onclick="Livewire.emit('openModal', 'reclamation.reclamation-component', { purchaseId: '{{ $purchase->id }}' })" class="py-2 text-white rounded cursor-pointer btn bg-customPrimary-light">
                                     Réclamation
 
                                 </a>
                             </div>
+                            @endif
                         </div>
                     </div>
                 </div>
