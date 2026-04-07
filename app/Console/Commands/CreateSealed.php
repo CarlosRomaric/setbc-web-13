@@ -98,9 +98,9 @@ class CreateSealed extends Command
             return 1;
         }
 
-        if ($endNumber > 999999) {
-            $this->updateProgress('error', 'Le numéro de séquence ne peut pas dépasser 999999');
-            $this->error('Sequence number cannot exceed 999999');
+        if ($endNumber > 99999999) {
+            $this->updateProgress('error', 'Le numéro de séquence ne peut pas dépasser 99999999');
+            $this->error('Sequence number cannot exceed 99999999');
             return 1;
         }
 
@@ -137,7 +137,7 @@ class CreateSealed extends Command
         $prefix = $deptCode . $year;
         $totalToCreate = $endNumber - $startNumber + 1;
 
-        $this->info("Creating sealed codes from {$prefix}" . str_pad($startNumber, 6, "0", STR_PAD_LEFT) . " to {$prefix}" . str_pad($endNumber, 6, "0", STR_PAD_LEFT));
+        $this->info("Creating sealed codes from {$prefix}" . str_pad($startNumber, 8, "0", STR_PAD_LEFT) . " to {$prefix}" . str_pad($endNumber, 8, "0", STR_PAD_LEFT));
         $this->info("Delegation: {$delegation->delegation_name}");
         $this->info("Department code: {$deptCode}");
         $this->info("Year code: {$year}");
@@ -175,7 +175,7 @@ class CreateSealed extends Command
                     $sealed_badge_id = $sealed_badge->id;
                 }
 
-                $paddedNumber = str_pad($i, 6, "0", STR_PAD_LEFT);
+                $paddedNumber = str_pad($i, 8, "0", STR_PAD_LEFT);
                 $code = $prefix . $paddedNumber;
 
                 $sealedsBatch[] = [
@@ -242,8 +242,8 @@ class CreateSealed extends Command
         $overlaps = [];
 
         // Check if any codes in the range already exist
-        $startCode = $prefix . str_pad($startNumber, 6, "0", STR_PAD_LEFT);
-        $endCode = $prefix . str_pad($endNumber, 6, "0", STR_PAD_LEFT);
+        $startCode = $prefix . str_pad($startNumber, 8, "0", STR_PAD_LEFT);
+        $endCode = $prefix . str_pad($endNumber, 8, "0", STR_PAD_LEFT);
 
         $existingCodes = Sealed::where('code', '>=', $startCode)
             ->where('code', '<=', $endCode)
@@ -252,7 +252,7 @@ class CreateSealed extends Command
             ->toArray();
 
         foreach ($existingCodes as $code) {
-            $seq = (int) substr($code, 6, 6);
+            $seq = (int) substr($code, 6, 8);
             $overlaps[] = [
                 'code' => $code,
                 'seq' => $seq,

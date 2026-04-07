@@ -236,8 +236,8 @@ class SealedRangeVisualizationController extends Controller
             }
 
             // Check for overlapping sealeds
-            $startCode = $prefix . str_pad($startNumber, 6, "0", STR_PAD_LEFT);
-            $endCode = $prefix . str_pad($endNumber, 6, "0", STR_PAD_LEFT);
+            $startCode = $prefix . str_pad($startNumber, 8, "0", STR_PAD_LEFT);
+            $endCode = $prefix . str_pad($endNumber, 8, "0", STR_PAD_LEFT);
 
             $existingCount = Sealed::where('code', '>=', $startCode)
                 ->where('code', '<=', $endCode)

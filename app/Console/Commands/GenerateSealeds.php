@@ -55,7 +55,7 @@ class GenerateSealeds extends Command
         $this->info("About to generate {$total} sealed codes:");
         $this->info("  Prefix: {$prefix}");
         $this->info("  Range: {$from} to {$to}");
-        $this->info("  Example: {$prefix}" . str_pad($from, 6, "0", STR_PAD_LEFT));
+        $this->info("  Example: {$prefix}" . str_pad($from, 8, "0", STR_PAD_LEFT));
 
         if (!$this->confirm('Do you want to proceed?')) {
             $this->info('Aborted');
@@ -69,8 +69,8 @@ class GenerateSealeds extends Command
         // Get all existing codes in this range to check for duplicates (MUCH faster than individual queries)
         $this->info("Checking for existing sealeds...");
         $existingCodes = Sealed::whereBetween('code', [
-            $prefix . str_pad($from, 6, "0", STR_PAD_LEFT),
-            $prefix . str_pad($to, 6, "0", STR_PAD_LEFT)
+            $prefix . str_pad($from, 8, "0", STR_PAD_LEFT),
+            $prefix . str_pad($to, 8, "0", STR_PAD_LEFT)
         ])->pluck('code')->toArray();
 
         $existingCodesSet = array_flip($existingCodes); // Convert to hash map for O(1) lookup
@@ -106,7 +106,7 @@ class GenerateSealeds extends Command
             }
 
             // Generate code with 6-digit padding
-            $paddedNumber = str_pad($i, 6, "0", STR_PAD_LEFT);
+            $paddedNumber = str_pad($i, 8, "0", STR_PAD_LEFT);
             $code = $prefix . $paddedNumber;
 
             // Check if sealed already exists (O(1) lookup in hash map)
