@@ -76,7 +76,7 @@
                             </div>
 
                             <div class="my-3 form-group row">
-                                <label for="name" class="py-2 text-right text-blue col-md-6 text-end">Nom Complet  <i class="mr-3 text-danger">*</i> :</label>
+                                <label for="name" class="py-2 text-right text-blue col-md-6 text-end">Nom Complet SCOOP <i class="mr-3 text-danger">*</i> :</label>
                                 <div class="input-with-image col-md-6 name" >
                                     <input type="text" name="name"  value="{{ old('name') }}" class="input-custom form-control" maxlength="100 ">
                                     <img src="{{ asset('assets/images/pencil.png') }}" alt="banner" class="image-icon" alt="Icône">
