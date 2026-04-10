@@ -262,7 +262,7 @@
 				$link = explode('/',url()->current())[5] ?? '';
 				$link2 =  explode('/',url()->current())[3] ?? '';
 				$link3 =  explode('/',url()->current())[4] ?? '';
-				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes','delegues', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko', 'cooperatives', 'pisteurs', 'producteurs','certifications','gestion-scelles'];
+				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes','delegues', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko', 'cooperatives', 'pisteurs', 'producteurs','certifications','gestion-scelles','producteurs-pre-enregistrer'];
 				$link_array = ['show', 'permissions'];
 				$link3_array = ['show', 'permissions', 'agribusinesses_sign'];
 			@endphp
