@@ -31,7 +31,7 @@ class PushBaseClient
      * @throws Exception
      * @throws \Throwable
      */
-    private function checkError(object $response): void
+    private function checkError(?object $response): void
     {
         throw_if(empty($response), Exception::class, "response is null");
 
