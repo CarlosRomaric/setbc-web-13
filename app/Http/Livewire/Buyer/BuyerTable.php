@@ -128,9 +128,10 @@ class BuyerTable extends DataTableComponent
                 ->sortable(),
             Column::make('Délégation régionale')
                 ->format(function ($value, $column, $row) {
+                    $delegationName = $row->delegation ? $row->delegation->delegation_name : 'N/A';
                     $data = '<div class="flex flex-row text-cent">
                         <div class="flex flex-col px">
-                            <div class="text-md font-bolder"><b>' . $row->delegation->delegation_name . '</b></div>
+                            <div class="text-md font-bolder"><b>' . $delegationName . '</b></div>
                         </div>
                     </div>';
                     return view('backend.actions.html', compact('data'));
