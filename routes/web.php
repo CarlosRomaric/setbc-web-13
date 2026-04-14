@@ -550,6 +550,11 @@
         Route::get('/developer/agribusiness-snapshot', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'index'])->name('developer.agribusiness-snapshot.index');
         Route::post('/developer/agribusiness-snapshot/data', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'getData'])->name('developer.agribusiness-snapshot.data');
 
+        // Data Extraction - Depot-Vente
+        Route::get('/developer/data-extraction', [\App\Http\Controllers\DeveloperDataExtractionController::class, 'index'])->name('developer.data-extraction.index');
+        Route::post('/developer/data-extraction/export', [\App\Http\Controllers\DeveloperDataExtractionController::class, 'export'])->name('developer.data-extraction.export');
+        Route::get('/developer/data-extraction/download/{filename}', [\App\Http\Controllers\DeveloperDataExtractionController::class, 'download'])->name('developer.data-extraction.download');
+
         // Chargement Item Migration
         Route::get('/developer/chargement-item-migration', [\App\Http\Controllers\ChargementItemMigrationController::class, 'index'])->name('developer.chargement-item-migration.index');
         Route::post('/developer/chargement-item-migration/preview', [\App\Http\Controllers\ChargementItemMigrationController::class, 'preview'])->name('developer.chargement-item-migration.preview');

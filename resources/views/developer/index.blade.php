@@ -428,6 +428,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Data Extraction -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-file-export tool-icon"></i>
+                    <h3>Extraction des données</h3>
+                    <p class="text-muted">Extraire les achats depot-vente par délégation, campagne et statut de paiement</p>
+                    <a href="{{ route('developer.data-extraction.index') }}" class="btn btn-developer">
+                        Extraire les données
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
