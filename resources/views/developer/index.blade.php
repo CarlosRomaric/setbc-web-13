@@ -452,6 +452,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Farmer Extraction -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-users tool-icon"></i>
+                    <h3>Extraction des producteurs</h3>
+                    <p class="text-muted">Extraire la liste des producteurs pré-enregistrés (tous, par coopérative ou délégation)</p>
+                    <a href="{{ route('developer.farmer-extraction.index') }}" class="btn btn-developer">
+                        Extraire les producteurs
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
