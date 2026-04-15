@@ -146,7 +146,7 @@ class DeveloperFarmerExtractionController extends Controller
     private function buildQuery($filters)
     {
         // Commencer avec Farmer - uniquement les producteurs pré-enregistrés (kyc = -2)
-        $query = Farmer::where('kyc', -2)
+        $query = Farmer::where('kyc', '-2')
             ->with([
                 'agribusiness',
                 'delegationRegional',
