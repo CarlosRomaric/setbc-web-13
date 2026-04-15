@@ -555,6 +555,11 @@
         Route::post('/developer/data-extraction/export', [\App\Http\Controllers\DeveloperDataExtractionController::class, 'export'])->name('developer.data-extraction.export');
         Route::get('/developer/data-extraction/download/{filename}', [\App\Http\Controllers\DeveloperDataExtractionController::class, 'download'])->name('developer.data-extraction.download');
 
+        // Data Extraction - Cooperatives
+        Route::get('/developer/cooperative-extraction', [\App\Http\Controllers\DeveloperCooperativeExtractionController::class, 'index'])->name('developer.cooperative-extraction.index');
+        Route::post('/developer/cooperative-extraction/export', [\App\Http\Controllers\DeveloperCooperativeExtractionController::class, 'export'])->name('developer.cooperative-extraction.export');
+        Route::get('/developer/cooperative-extraction/download/{filename}', [\App\Http\Controllers\DeveloperCooperativeExtractionController::class, 'download'])->name('developer.cooperative-extraction.download');
+
         // Chargement Item Migration
         Route::get('/developer/chargement-item-migration', [\App\Http\Controllers\ChargementItemMigrationController::class, 'index'])->name('developer.chargement-item-migration.index');
         Route::post('/developer/chargement-item-migration/preview', [\App\Http\Controllers\ChargementItemMigrationController::class, 'preview'])->name('developer.chargement-item-migration.preview');

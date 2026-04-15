@@ -440,6 +440,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Cooperative Extraction -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-building tool-icon"></i>
+                    <h3>Extraction des coopératives</h3>
+                    <p class="text-muted">Extraire la liste des coopératives avec statistiques (toutes ou par période)</p>
+                    <a href="{{ route('developer.cooperative-extraction.index') }}" class="btn btn-developer">
+                        Extraire les coopératives
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
