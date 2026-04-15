@@ -226,23 +226,20 @@ class DeveloperFarmerExtractionController extends Controller
     private function getColumnHeaders()
     {
         return [
-            'identifier',
-            'lastname',
-            'firstname',
-            'civility',
-            'phone',
-            'other_phone',
-            'older_phone',
-            'sub_prefecture',
-            'birth_place',
-            'residence',
-            'birthday',
-            'delegation',
-            'departement',
-            'agribusiness_name',
-            'agribusiness_reference',
-            'created_at',
-            'updated_at',
+            'nom',
+            'prénom',
+            'civilité',
+            'téléphone',
+            'sous-préfecture',
+            'lieu de naissance',
+            'lieu de résidence',
+            'date de naissance',
+            'délégation',
+            'département',
+            'coopérative',
+            'sigle',
+            'date de création',
+            'date de modification',
         ];
     }
 
@@ -266,16 +263,13 @@ class DeveloperFarmerExtractionController extends Controller
 
         // Coopérative
         $agribusinessName = $farmer->agribusiness ? $farmer->agribusiness->name : '';
-        $agribusinessReference = $farmer->agribusiness ? $farmer->agribusiness->reference : '';
+        $agribusinessSigle = $farmer->agribusiness ? ($farmer->agribusiness->sigle ?? '') : '';
 
         return [
-            $farmer->identifier ?? '',
             $farmer->lastname ?? '',
             $farmer->firstname ?? '',
             $farmer->civility ?? '',
             $farmer->phone ?? '',
-            $farmer->other_phone ?? '',
-            $farmer->older_phone ?? '',
             $farmer->sub_prefecture ?? '',
             $farmer->birth_place ?? '',
             $farmer->residence ?? '',
@@ -283,7 +277,7 @@ class DeveloperFarmerExtractionController extends Controller
             $farmer->delegation ?? '',
             $farmer->departement ?? '',
             $agribusinessName,
-            $agribusinessReference,
+            $agribusinessSigle,
             $dateCreation,
             $dateModification,
         ];

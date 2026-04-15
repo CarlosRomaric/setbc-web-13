@@ -331,14 +331,11 @@
                                     Informations Producteur
                                 </h6>
                                 <ul class="list-unstyled">
-                                    <li><code>identifier</code> - Identifiant unique</li>
-                                    <li><code>lastname</code> - Nom</li>
-                                    <li><code>firstname</code> - Prénom</li>
-                                    <li><code>civility</code> - Civilité</li>
-                                    <li><code>phone</code> - Téléphone principal</li>
-                                    <li><code>other_phone</code> - Téléphone secondaire</li>
-                                    <li><code>older_phone</code> - Ancien téléphone</li>
-                                    <li><code>birthday</code> - Date de naissance</li>
+                                    <li><code>nom</code> - Nom</li>
+                                    <li><code>prénom</code> - Prénom</li>
+                                    <li><code>civilité</code> - Civilité</li>
+                                    <li><code>téléphone</code> - Téléphone principal</li>
+                                    <li><code>date de naissance</code> - Date de naissance</li>
                                 </ul>
                             </div>
                             <div class="col-md-6 mb-3">
@@ -347,13 +344,13 @@
                                     Localisation & Coopérative
                                 </h6>
                                 <ul class="list-unstyled">
-                                    <li><code>sub_prefecture</code> - Sous-préfecture</li>
-                                    <li><code>birth_place</code> - Lieu de naissance</li>
-                                    <li><code>residence</code> - Lieu de résidence</li>
-                                    <li><code>delegation</code> - Délégation</li>
-                                    <li><code>departement</code> - Département</li>
-                                    <li><code>agribusiness_name</code> - Nom coopérative</li>
-                                    <li><code>agribusiness_reference</code> - Référence coopérative</li>
+                                    <li><code>sous-préfecture</code> - Sous-préfecture</li>
+                                    <li><code>lieu de naissance</code> - Lieu de naissance</li>
+                                    <li><code>lieu de résidence</code> - Lieu de résidence</li>
+                                    <li><code>délégation</code> - Délégation</li>
+                                    <li><code>département</code> - Département</li>
+                                    <li><code>coopérative</code> - Nom coopérative</li>
+                                    <li><code>sigle</code> - Sigle coopérative</li>
                                 </ul>
                             </div>
                         </div>
@@ -364,8 +361,8 @@
                                     Dates
                                 </h6>
                                 <ul class="list-unstyled">
-                                    <li><code>created_at</code> - Date de création</li>
-                                    <li><code>updated_at</code> - Date de dernière modification</li>
+                                    <li><code>date de création</code> - Date de création</li>
+                                    <li><code>date de modification</code> - Date de dernière modification</li>
                                 </ul>
                             </div>
                         </div>
