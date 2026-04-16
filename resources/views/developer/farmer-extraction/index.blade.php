@@ -12,6 +12,10 @@
     <!-- Font Awesome -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
 
+    <!-- Select2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet">
+
     <!-- Custom CSS -->
     <style>
         :root {
@@ -112,7 +116,7 @@
 </head>
 <body>
     <!-- Navbar -->
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+    <nav class="mb-4 navbar navbar-expand-lg navbar-dark">
         <div class="container-fluid">
             <a class="navbar-brand" href="{{ route('developer.dashboard') }}">
                 <i class="fas fa-code me-2"></i>
@@ -126,9 +130,9 @@
         </div>
     </nav>
 
-    <div class="container-fluid px-4">
+    <div class="px-4 container-fluid">
         <!-- Page Header -->
-        <div class="page-header text-center">
+        <div class="text-center page-header">
             <h1>
                 <i class="fas fa-users me-3"></i>
                 Extraction des Producteurs Pré-enregistrés
@@ -138,7 +142,7 @@
 
         <!-- Alert Messages -->
         @if(session('success'))
-            <div class="row justify-content-center mb-4">
+            <div class="mb-4 row justify-content-center">
                 <div class="col-lg-8">
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
                         <i class="fas fa-check-circle me-2"></i>
@@ -150,12 +154,12 @@
         @endif
 
         @if($errors->any())
-            <div class="row justify-content-center mb-4">
+            <div class="mb-4 row justify-content-center">
                 <div class="col-lg-8">
                     <div class="alert alert-danger alert-dismissible fade show" role="alert">
                         <i class="fas fa-exclamation-triangle me-2"></i>
                         <strong>Erreur :</strong>
-                        <ul class="mb-0 mt-2">
+                        <ul class="mt-2 mb-0">
                             @foreach($errors->all() as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
@@ -167,7 +171,7 @@
         @endif
 
         <!-- Info Box -->
-        <div class="row justify-content-center mb-4">
+        <div class="mb-4 row justify-content-center">
             <div class="col-lg-8">
                 <div class="main-card">
                     <h4 class="mb-3">
@@ -189,7 +193,7 @@
         </div>
 
         <!-- Formulaire de filtrage -->
-        <div class="row justify-content-center mb-4">
+        <div class="mb-4 row justify-content-center">
             <div class="col-lg-8">
                 <div class="main-card">
                     <h4 class="mb-4">
@@ -200,7 +204,7 @@
                         @csrf
 
                         <!-- Type d'extraction -->
-                        <div class="row mb-4">
+                        <div class="mb-4 row">
                             <div class="col-md-12">
                                 <label class="form-label fw-bold">
                                     <i class="fas fa-list me-1"></i>
@@ -233,13 +237,13 @@
 
                         <!-- Filtre: Coopérative (affiché seulement si type = cooperative) -->
                         <div id="cooperativeField" style="display: none;">
-                            <div class="row mb-3">
+                            <div class="mb-3 row">
                                 <div class="col-md-12">
                                     <label for="agribusiness_id" class="form-label fw-bold">
                                         <i class="fas fa-building me-1"></i>
                                         Coopérative
                                     </label>
-                                    <select name="agribusiness_id" id="agribusiness_id" class="form-select">
+                                    <select name="agribusiness_id" id="agribusiness_id" class="form-select select2-cooperative">
                                         <option value="">Sélectionner une coopérative</option>
                                         @foreach($agribusinesses as $agribusiness)
                                             <option value="{{ $agribusiness->id }}">
@@ -256,7 +260,7 @@
 
                         <!-- Filtre: Délégation (affiché seulement si type = delegation) -->
                         <div id="delegationField" style="display: none;">
-                            <div class="row mb-3">
+                            <div class="mb-3 row">
                                 <div class="col-md-12">
                                     <label for="delegation_id" class="form-label fw-bold">
                                         <i class="fas fa-map-marker-alt me-1"></i>
@@ -278,7 +282,7 @@
                         </div>
 
                         <!-- Format d'export -->
-                        <div class="row mb-3">
+                        <div class="mb-3 row">
                             <div class="col-md-12">
                                 <label for="export_format" class="form-label fw-bold">
                                     <i class="fas fa-file me-1"></i>
@@ -294,9 +298,9 @@
                         </div>
 
                         <!-- Bouton d'export -->
-                        <div class="row mt-4">
-                            <div class="col-12 text-center">
-                                <button type="submit" class="btn btn-export btn-lg px-5" id="btnExport">
+                        <div class="mt-4 row">
+                            <div class="text-center col-12">
+                                <button type="submit" class="px-5 btn btn-export btn-lg" id="btnExport">
                                     <span class="loading-spinner spinner-border spinner-border-sm me-2" role="status" id="loadingSpinner"></span>
                                     <i class="fas fa-download me-2" id="btnIcon"></i>
                                     <span id="btnText">Exporter les données</span>
@@ -315,7 +319,7 @@
         </div>
 
         <!-- Colonnes exportées -->
-        <div class="row justify-content-center mb-4">
+        <div class="mb-4 row justify-content-center">
             <div class="col-lg-8">
                 <div class="main-card">
                     <h4 class="mb-3" data-bs-toggle="collapse" data-bs-target="#columnsInfo" style="cursor: pointer;">
@@ -325,7 +329,7 @@
                     </h4>
                     <div id="columnsInfo" class="collapse show">
                         <div class="row">
-                            <div class="col-md-6 mb-3">
+                            <div class="mb-3 col-md-6">
                                 <h6 class="text-primary fw-bold">
                                     <i class="fas fa-user me-1"></i>
                                     Informations Producteur
@@ -338,7 +342,7 @@
                                     <li><code>date de naissance</code> - Date de naissance</li>
                                 </ul>
                             </div>
-                            <div class="col-md-6 mb-3">
+                            <div class="mb-3 col-md-6">
                                 <h6 class="text-primary fw-bold">
                                     <i class="fas fa-map-marker-alt me-1"></i>
                                     Localisation & Coopérative
@@ -354,7 +358,7 @@
                                 </ul>
                             </div>
                         </div>
-                        <div class="row mt-2">
+                        <div class="mt-2 row">
                             <div class="col-md-12">
                                 <h6 class="text-primary fw-bold">
                                     <i class="fas fa-clock me-1"></i>
@@ -372,7 +376,7 @@
         </div>
 
         <!-- Filtres actifs -->
-        <div class="row justify-content-center mb-4" id="activeFiltersCard">
+        <div class="mb-4 row justify-content-center" id="activeFiltersCard">
             <div class="col-lg-8">
                 <div class="main-card">
                     <h4 class="mb-3">
@@ -380,7 +384,7 @@
                         Filtres actifs
                     </h4>
                     <div id="activeFiltersContent" class="text-center">
-                        <p class="text-muted mb-0">
+                        <p class="mb-0 text-muted">
                             <i class="fas fa-info-circle me-2"></i>
                             Aucun filtre sélectionné
                         </p>
@@ -391,7 +395,7 @@
     </div>
 
     <!-- Footer -->
-    <footer class="text-white text-center py-4 mt-5">
+    <footer class="py-4 mt-5 text-center text-white">
         <div class="container">
             <small class="opacity-75">
                 © {{ date('Y') }} SETBC - Outil d'extraction des Producteurs Pré-enregistrés
@@ -399,12 +403,34 @@
         </div>
     </footer>
 
+    <!-- jQuery (nécessaire pour Select2) -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <!-- Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <!-- Custom JS -->
     <script>
-        document.addEventListener('DOMContentLoaded', function() {
+        $(document).ready(function() {
+            // Initialisation de Select2 pour les coopératives
+            $('.select2-cooperative').select2({
+                theme: 'bootstrap-5',
+                placeholder: "Rechercher une coopérative...",
+                allowClear: true,
+                width: '100%'
+            });
+
+            // Initialisation de Select2 pour les délégations
+            $('#delegation_id').select2({
+                theme: 'bootstrap-5',
+                placeholder: "Sélectionner une délégation",
+                allowClear: true,
+                width: '100%'
+            });
+
             const form = document.getElementById('extractionForm');
             const btnExport = document.getElementById('btnExport');
             const loadingSpinner = document.getElementById('loadingSpinner');
@@ -412,27 +438,26 @@
             const btnText = document.getElementById('btnText');
 
             // Afficher/masquer les champs selon le type d'extraction
-            document.querySelectorAll('input[name="extraction_type"]').forEach(radio => {
-                radio.addEventListener('change', function() {
-                    const cooperativeField = document.getElementById('cooperativeField');
-                    const delegationField = document.getElementById('delegationField');
+            $('input[name="extraction_type"]').on('change', function() {
+                const cooperativeField = document.getElementById('cooperativeField');
+                const delegationField = document.getElementById('delegationField');
+                const val = $(this).val();
 
-                    // Cacher tous les champs
-                    cooperativeField.style.display = 'none';
-                    delegationField.style.display = 'none';
+                // Cacher tous les champs
+                cooperativeField.style.display = 'none';
+                delegationField.style.display = 'none';
 
-                    // Afficher le champ correspondant
-                    if (this.value === 'cooperative') {
-                        cooperativeField.style.display = 'block';
-                    } else if (this.value === 'delegation') {
-                        delegationField.style.display = 'block';
-                    }
+                // Afficher le champ correspondant
+                if (val === 'cooperative') {
+                    cooperativeField.style.display = 'block';
+                } else if (val === 'delegation') {
+                    delegationField.style.display = 'block';
+                }
 
-                    updateActiveFilters();
-                });
+                updateActiveFilters();
             });
 
-            // Réinitialiser le bouton au chargement de la page
+            // Réinitialiser le bouton au chargement
             resetButton();
 
             // Gestion de la soumission du formulaire via AJAX
@@ -487,7 +512,6 @@
                         resetButton();
                     } else {
                         resetButton();
-                        window.location.reload();
                     }
                 })
                 .catch(error => {
@@ -504,11 +528,9 @@
                 btnText.textContent = 'Exporter les données';
             }
 
-            // Afficher les filtres actifs quand on change les valeurs
-            const selects = form.querySelectorAll('select');
-            
-            selects.forEach(select => {
-                select.addEventListener('change', updateActiveFilters);
+            // Mettre à jour les filtres actifs lors des changements sur Select2
+            $('.select2-cooperative, #delegation_id').on('change', function() {
+                updateActiveFilters();
             });
 
             function updateActiveFilters() {
@@ -518,7 +540,6 @@
 
                 const filters = [];
 
-                // Type d'extraction
                 if (extractionType) {
                     let typeText = 'Tous les producteurs';
                     if (extractionType.value === 'cooperative') typeText = 'Par coopérative';
@@ -530,7 +551,6 @@
                     });
                 }
 
-                // Coopérative
                 if (extractionType && extractionType.value === 'cooperative' && agribusiness.value) {
                     filters.push({
                         label: 'Coopérative',
@@ -539,7 +559,6 @@
                     });
                 }
 
-                // Délégation
                 if (extractionType && extractionType.value === 'delegation' && delegation.value) {
                     filters.push({
                         label: 'Délégation',
@@ -558,11 +577,10 @@
                         </span>`;
                     });
                     html += '</div>';
-
                     activeFiltersContent.innerHTML = html;
                 } else {
                     activeFiltersContent.innerHTML = `
-                        <p class="text-muted mb-0">
+                        <p class="mb-0 text-muted">
                             <i class="fas fa-info-circle me-2"></i>
                             Aucun filtre sélectionné
                         </p>
