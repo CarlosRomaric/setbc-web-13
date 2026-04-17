@@ -565,6 +565,11 @@
         Route::post('/developer/farmer-extraction/export', [\App\Http\Controllers\DeveloperFarmerExtractionController::class, 'export'])->name('developer.farmer-extraction.export');
         Route::get('/developer/farmer-extraction/download/{filename}', [\App\Http\Controllers\DeveloperFarmerExtractionController::class, 'download'])->name('developer.farmer-extraction.download');
 
+        // Data Extraction - Pending Payments
+        Route::get('/developer/payment-extraction', [\App\Http\Controllers\DeveloperPaymentExtractionController::class, 'index'])->name('developer.payment-extraction.index');
+        Route::post('/developer/payment-extraction/export', [\App\Http\Controllers\DeveloperPaymentExtractionController::class, 'export'])->name('developer.payment-extraction.export');
+        Route::get('/developer/payment-extraction/download/{filename}', [\App\Http\Controllers\DeveloperPaymentExtractionController::class, 'download'])->name('developer.payment-extraction.download');
+
         // Chargement Item Migration
         Route::get('/developer/chargement-item-migration', [\App\Http\Controllers\ChargementItemMigrationController::class, 'index'])->name('developer.chargement-item-migration.index');
         Route::post('/developer/chargement-item-migration/preview', [\App\Http\Controllers\ChargementItemMigrationController::class, 'preview'])->name('developer.chargement-item-migration.preview');
