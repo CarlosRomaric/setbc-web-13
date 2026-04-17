@@ -464,6 +464,18 @@
                     </a>
                 </div>
             </div>
+
+            <!-- Payment Extraction -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-money-bill-wave tool-icon"></i>
+                    <h3>Extraction des paiements</h3>
+                    <p class="text-muted">Extraire la liste des paiements en attente (IMPAYE) par coopérative ou délégation</p>
+                    <a href="{{ route('developer.payment-extraction.index') }}" class="btn btn-developer">
+                        Extraire les paiements
+                    </a>
+                </div>
+            </div>
         </div>
 
         <!-- Quick Links Section -->
