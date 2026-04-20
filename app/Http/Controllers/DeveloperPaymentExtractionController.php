@@ -35,7 +35,10 @@ class DeveloperPaymentExtractionController extends Controller
             return Agribusiness::orderBy('name')->get(['id', 'name', 'reference']);
         });
 
-        return view('developer.payment-extraction.index', compact('delegations', 'agribusinesses'));
+        // Récupérer les statistiques des paiements en attente
+        $stats = $this->getPendingPaymentsStats();
+
+        return view('developer.payment-extraction.index', compact('delegations', 'agribusinesses', 'stats'));
     }
 
     /**
@@ -275,6 +278,67 @@ class DeveloperPaymentExtractionController extends Controller
             $payment->year ? $payment->year->year : ''
         ];
     }
+
+   /**
+ * Récupère les statistiques des paiements en attente
+ */
+private function getPendingPaymentsStats()
+{
+    try {
+        // Requête de base pour les paiements impayés
+        $query = Purchase::where('purchases.status', 'IMPAYE');
+
+        // Statistiques globales
+        $totalCount = $query->count();
+        $totalAmount = $query->sum('purchases.amount_push');
+
+        // Statistiques par coopérative
+        $statsByAgribusiness = Purchase::where('purchases.status', 'IMPAYE')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+            ->select(
+                'agribusinesses.id',
+                'agribusinesses.name',
+                DB::raw('COUNT(purchases.id) as total_count'),
+                DB::raw('COALESCE(SUM(purchases.amount_push), 0) as total_amount')
+            )
+            ->groupBy('agribusinesses.id', 'agribusinesses.name')
+            ->orderBy('total_amount', 'desc')
+            ->get();
+
+        // Statistiques par délégation
+        $statsByDelegation = Purchase::where('purchases.status', 'IMPAYE')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+            ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+            ->select(
+                'delegations.id',
+                'delegations.delegation_name',
+                DB::raw('COUNT(purchases.id) as total_count'),
+                DB::raw('COALESCE(SUM(purchases.amount_push), 0) as total_amount')
+            )
+            ->groupBy('delegations.id', 'delegations.delegation_name')
+            ->orderBy('total_amount', 'desc')
+            ->get();
+
+        return (object) [
+            'total_count' => $totalCount,
+            'total_amount' => $totalAmount,
+            'by_agribusiness' => $statsByAgribusiness,
+            'by_delegation' => $statsByDelegation
+        ];
+    } catch (\Exception $e) {
+        // En cas d'erreur, retourner des valeurs par défaut
+        \Log::error('Erreur lors de la récupération des statistiques: ' . $e->getMessage());
+
+        return (object) [
+            'total_count' => 0,
+            'total_amount' => 0,
+            'by_agribusiness' => collect([]),
+            'by_delegation' => collect([])
+        ];
+    }
+}
 
     private function generateFilename($format)
     {

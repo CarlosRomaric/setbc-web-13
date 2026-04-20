@@ -118,6 +118,38 @@
             background-color: #fff3e0;
             color: #e65100;
         }
+
+         .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            height: 100%;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
     </style>
 </head>
 <body>
@@ -144,6 +176,34 @@
                 Extraction des Paiements en Attente
             </h1>
             <p>Extrayez la liste des achats (Purchases) ayant le statut <strong>IMPAYE</strong></p>
+        </div>
+
+        <!-- STATISTIQUES GLOBALES -->
+        <div class="mb-4 row justify-content-center">
+            <div class="mb-3 col-md-4 mb-md-0">
+                <div class="text-center stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-receipt text-danger"></i>
+                    </div>
+                    <div class="stat-number" id="totalCount">{{ number_format($stats->total_count, 0, ',', ' ') }}</div>
+                    <div class="stat-label">Nombre total de paiements en attente</div>
+                    <div class="mt-2 progress-bar-custom">
+                        <div class="progress-fill bg-danger" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="mb-3 col-md-4 mb-md-0">
+                <div class="text-center stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-coins text-warning"></i>
+                    </div>
+                    <div class="stat-number">{{ number_format($stats->total_amount, 0, ',', ' ') }} <small style="font-size: 0.9rem;">FCFA</small></div>
+                    <div class="stat-label">Montant total des paiements en attente</div>
+                    <div class="mt-2 progress-bar-custom">
+                        <div class="progress-fill bg-warning" style="width: 100%"></div>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <!-- Info Box -->
@@ -321,7 +381,7 @@
                                 </h6>
                                 <ul class="list-unstyled">
                                     <li><code>Référence SETBC</code></li>
-                                    <li><code>Référence Synchro</code></li>
+
                                     <li><code>Date Création</code></li>
                                     <li><code>Campagne</code></li>
                                 </ul>
