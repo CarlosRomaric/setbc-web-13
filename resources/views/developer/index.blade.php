@@ -433,7 +433,7 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-file-export tool-icon"></i>
-                    <h3>Extraction des données</h3>
+                    <h3>Extraction des achats depot-vente </h3>
                     <p class="text-muted">Extraire les achats depot-vente par délégation, campagne et statut de paiement</p>
                     <a href="{{ route('developer.data-extraction.index') }}" class="btn btn-developer">
                         Extraire les données
@@ -457,7 +457,7 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-users tool-icon"></i>
-                    <h3>Extraction des producteurs</h3>
+                    <h3>Extraction des producteurs pré-enregistrés</h3>
                     <p class="text-muted">Extraire la liste des producteurs pré-enregistrés (tous, par coopérative ou délégation)</p>
                     <a href="{{ route('developer.farmer-extraction.index') }}" class="btn btn-developer">
                         Extraire les producteurs
@@ -469,7 +469,7 @@
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
                     <i class="fas fa-money-bill-wave tool-icon"></i>
-                    <h3>Extraction des paiements</h3>
+                    <h3>Extraction des paiements en attente </h3>
                     <p class="text-muted">Extraire la liste des paiements en attente (IMPAYE) par coopérative ou délégation</p>
                     <a href="{{ route('developer.payment-extraction.index') }}" class="btn btn-developer">
                         Extraire les paiements
