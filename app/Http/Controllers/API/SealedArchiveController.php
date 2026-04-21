@@ -42,73 +42,38 @@ class SealedArchiveController extends Controller
         ], 400);
     }
 
-  public function series(Request $request)
+ public function series(Request $request)
     {
+
+
         $agribusiness = auth()->user()->agribusiness;
         $agribusinessReference = $agribusiness->reference;
 
-        // Récupérer la base spécifiée (pour nouvelle version)
-        $base = $request->query('base');
-        $appVersion = $request->header('version-app', '');
-        $isOldVersion = $this->isVersionOld($appVersion);
-
-        // Vérifier si l'agribusiness existe dans la table de mapping
+        // Check if agribusiness exists in mapping table
         $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $agribusinessReference)->first();
 
         Log::info("Agribusiness Reference: " . $agribusinessReference);
         Log::info("Mapping Found: " . ($mapping ? 'Yes' : 'No'));
-        Log::info("Base requested: " . ($base ?? 'none'));
-        Log::info("App Version: " . $appVersion);
-        Log::info("Is Old Version: " . ($isOldVersion ? 'Yes' : 'No'));
 
-        // Déterminer le nom du fichier ZIP à utiliser
-        $zipFilename = null;
 
         if ($mapping) {
-            // Cas mapping : utiliser la base spécifiée ou la nouvelle par défaut
-            if (!$isOldVersion && $base) {
-                // Nouvelle version avec base spécifique
-                $zipFilename = $base . '.zip';
-            } elseif (!$isOldVersion) {
-                // Nouvelle version sans base spécifiée → utiliser la nouvelle base (2425)
-                $delegation = $agribusiness->delegation;
-                $zipFilename = $delegation->identifier . "2425.zip";
-            } else {
-                // Ancienne version → comportement original (zeros.zip)
-                $zipFilename = 'zeros.zip';
-            }
-
-            $filePath = storage_path("app/zip-files/sealeds/series/" . $zipFilename);
+            $fileName = $request->user()->departement;
+            $filePath = storage_path("app/zip-files/sealeds/series/zeros.zip");
 
         } else {
-            // Cas non-mapping : comportement basé sur la délégation
+
             $fileName = $request->user()->departement;
-            $departement = Departement::where('name', $fileName)->get()->first();
+            $departement=Departement::where('name',$fileName)->get()->first();
             $delegation_id = $departement->delegation_id;
-            $delegation = Delegation::where('identifier', $delegation_id)->get()->first();
-            $delegationName = $delegation->delegation_name;
+            $delegation = Delegation::where('identifier',$delegation_id)->get()->first();
+            $delegation = $delegation->delegation_name;
+            $filePath = storage_path("app/zip-files/sealeds/series/$delegation.zip");
 
-            if (!$isOldVersion && $base) {
-                // Nouvelle version avec base spécifique
-                $zipFilename = $base . '.zip';
-            } elseif (!$isOldVersion) {
-                // Nouvelle version sans base spécifiée → utiliser la nouvelle base (2425)
-                $zipFilename = $delegation->identifier . "2425.zip";
-            } else {
-                // Ancienne version → utiliser le nom de délégation
-                $zipFilename = $delegationName . '.zip';
-            }
-
-            $filePath = storage_path("app/zip-files/sealeds/series/" . $zipFilename);
         }
 
-        Log::info("Looking for file: " . $filePath);
-
-        // Déterminer le nom du fichier téléchargé (pour l'affichage)
-        $downloadName = $request->user()->departement . '_' . ($base ?? 'default') . '.zip';
 
         if (file_exists($filePath)) {
-            return response()->download($filePath, $downloadName, [
+            return response()->download($filePath, $fileName . '.zip', [
                 'Content-Type' => 'application/zip',
                 'Content-Disposition' => 'attachment'
             ]);
@@ -116,7 +81,7 @@ class SealedArchiveController extends Controller
 
         return response()->json([
             'success' => false,
-            'message' => "File not found: {$zipFilename}. Please ensure ZIP files are generated for bases: 062324 and 062425."
+            'message' => 'File not found or is not a zip file.'
         ], 400);
     }
 
