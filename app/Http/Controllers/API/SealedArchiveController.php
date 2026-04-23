@@ -118,10 +118,10 @@ class SealedArchiveController extends Controller
         $isOldVersion = $this->isVersionOld($appVersion);
 
         if ($isOldVersion) {
-            // Ancienne version : retourne uniquement la campagne 2023-2024
+            // Ancienne version : retourne uniquement la campagne 2024-2025
             return response()->json([
                 'status' => 200,
-                'base' => $baseOld
+                'base' => $baseNew
             ]);
         } else {
             // Nouvelle version : retourne les deux campagnes
