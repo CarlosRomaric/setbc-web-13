@@ -109,9 +109,9 @@ class AdgTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Matricule', 'refernece')
+            Column::make('Matricule', 'reference')
                 ->format(function ($value, $column, $row) {
-                    return $row->reference;
+                    return view('backend.user.reference', compact('row'));
                 }),
             Column::make('Nom et prénoms', 'lastname')
                 ->format(function ($value, $column, $row) {
