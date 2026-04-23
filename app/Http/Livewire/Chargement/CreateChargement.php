@@ -95,11 +95,18 @@ class CreateChargement extends ModalComponent
 
         #reference create
         $departement_code = sprintf('%02d', Departement::where('name', $this->user->agribusiness->departement)->first()->code_ccc);
-        $count_data = sprintf('%08d', Chargement::all()->count());
         $current_day = date('d');
         $current_year = date('y');
         $ss = substr(($current_year + $departement_code) * 5, -2);
-        $this->chargement->reference = "CHRG-$departement_code-$count_data-$current_day-$ss";
+
+        $count = Chargement::count();
+        do {
+            $count_data = sprintf('%08d', $count);
+            $reference = "CHRG-$departement_code-$count_data-$current_day-$ss";
+            $count++;
+        } while (Chargement::where('reference', $reference)->exists());
+
+        $this->chargement->reference = $reference;
         $this->chargement->status = 'En attente';
         #end reference create
         //dd($this->chargement);
@@ -121,7 +128,7 @@ class CreateChargement extends ModalComponent
         // sleep(5);
         //send sms notification
         $phones = User::where('agribusiness_id', auth()->user()->agribusiness_id)->where('type', 'MAGASINIER')->pluck('phone')->toArray();
-        $obj = Chargement::where('reference', "CHRG-$departement_code-$count_data-$current_day-$ss")->first();
+        $obj = Chargement::where('reference', $reference)->first();
         $weight = $obj->quantity;
         $user = auth()->user()->firstname . ' ' . auth()->user()->lastname;
         $store = $obj->storages->first()->name;
