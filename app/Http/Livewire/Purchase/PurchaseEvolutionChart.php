@@ -48,9 +48,13 @@ class PurchaseEvolutionChart extends Component
             $monthlyWeights[$type] = array_fill(1, 12, 0);
         }
 
+        // Récupérer l'utilisateur connecté
+        $user = auth()->user();
+
         // Récupérer les données par mois pour chaque type d'achat (sauf CHARGEMENTS qui viendra des données de chargements)
-        $monthlyData = DB::table('purchases')
+        $query = DB::table('purchases')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
             ->leftJoin('depotventes', function($join) {
                 $join->on('purchases.id', '=', 'depotventes.purchase_id');
             })
@@ -66,14 +70,22 @@ class PurchaseEvolutionChart extends Component
                 DB::raw('SUM(purchase_items.weight) / 1000 as total_weight')
             )
             ->where('purchases.year_id', $currentYear->id)
-            ->whereBetween('purchases.created_at', [$startDate, $endDate])
-            ->whereNull('depotventes.id') // Exclure les dépôts vente pour les autres types
-            ->orWhere(function($query) {
-                $query->whereNotNull('depotventes.id')
-                      ->where(function($subQuery) {
-                          $subQuery->where('purchases.status', '!=', 'PAYE')
-                                   ->orWhere('purchases.status', null);
-                      });
+            ->whereBetween('purchases.created_at', [$startDate, $endDate]);
+
+        // Filtrer par coopérative si l'utilisateur n'est pas admin/developer/panelys
+        if (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
+            $query->where('users.agribusiness_id', $user->agribusiness_id);
+        }
+
+        $monthlyData = $query->where(function($q) {
+                $q->whereNull('depotventes.id') // Exclure les dépôts vente pour les autres types
+                  ->orWhere(function($query) {
+                      $query->whereNotNull('depotventes.id')
+                            ->where(function($subQuery) {
+                                $subQuery->where('purchases.status', '!=', 'PAYE')
+                                         ->orWhere('purchases.status', null);
+                            });
+                  });
             })
             ->groupBy(DB::raw('YEAR(purchases.created_at)'), DB::raw('MONTH(purchases.created_at)'), DB::raw("CASE
                 WHEN depotventes.id IS NOT NULL AND (purchases.status = 'IMPAYE' OR purchases.status IS NULL OR purchases.status = '') THEN 'DEPOT_VENTE_NON_REGLE'
@@ -86,8 +98,9 @@ class PurchaseEvolutionChart extends Component
             ->get();
 
         // Récupérer les données des chargements pour le type CHARGEMENTS
-        $chargementData = DB::table('chargements')
+        $chargementQuery = DB::table('chargements')
             ->join('chargement_items', 'chargements.id', '=', 'chargement_items.chargement_id')
+            ->join('users', 'chargements.user_id', '=', 'users.id')
             ->select(
                 DB::raw('MONTH(chargements.created_at) as month'),
                 DB::raw('YEAR(chargements.created_at) as year'),
@@ -95,8 +108,14 @@ class PurchaseEvolutionChart extends Component
                 DB::raw('SUM(chargement_items.weight) / 1000 as total_weight')
             )
             ->where('chargements.year_id', $currentYear->id)
-            ->whereBetween('chargements.created_at', [$startDate, $endDate])
-            ->groupBy(DB::raw('YEAR(chargements.created_at)'), DB::raw('MONTH(chargements.created_at)'))
+            ->whereBetween('chargements.created_at', [$startDate, $endDate]);
+
+        // Filtrer par coopérative si l'utilisateur n'est pas admin/developer/panelys
+        if (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
+            $chargementQuery->where('users.agribusiness_id', $user->agribusiness_id);
+        }
+
+        $chargementData = $chargementQuery->groupBy(DB::raw('YEAR(chargements.created_at)'), DB::raw('MONTH(chargements.created_at)'))
             ->orderBy(DB::raw('YEAR(chargements.created_at)'), 'ASC')
             ->orderBy(DB::raw('MONTH(chargements.created_at)'), 'ASC')
             ->get();
