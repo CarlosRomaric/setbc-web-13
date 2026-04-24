@@ -1,0 +1,7 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://openrouter.ai/api",
+    "ANTHROPIC_AUTH_TOKEN": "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",
+    "ANTHROPIC_MODEL": "minimax/minimax-m2.5:free"
+  }
+}
