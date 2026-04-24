@@ -118,7 +118,7 @@ class SealedArchiveController extends Controller
             // Ancienne version : retourne uniquement la campagne 2023-2024
             return response()->json([
                 'status' => 200,
-                'base' => $baseOld
+                'base' => $baseNew
             ]);
         } else {
             // Nouvelle version : retourne les deux campagnes
