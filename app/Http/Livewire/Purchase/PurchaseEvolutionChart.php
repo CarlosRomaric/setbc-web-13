@@ -136,9 +136,12 @@ class PurchaseEvolutionChart extends Component
 
         // Labels pour les mois
         $labels = [];
-        for ($i = 1; $i <= 12; $i++) {
-            $labels[$i] = Carbon::create()->month($i)->format('M');
-        }
+
+        $labels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
+
+        // for ($i = 1; $i <= 12; $i++) {
+        //     $labels[$i] = Carbon::create()->month($i)->format('M');
+        // }
 
         // Préparer les datasets pour le graphique
         $datasets = [];
