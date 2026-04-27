@@ -6,35 +6,34 @@ use App\Models\Year;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Models\Depotvente;
-use App\Models\PaiementFailed;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 use Livewire\Component;
 
 class PurchaseEvolutionChart extends Component
 {
-    public function render()
+    public $chartData = [];
+    
+    public function mount()
     {
-        return view('livewire.purchase.purchase-evolution-chart');
+        $this->loadChartData();
     }
-
-    public function getEvolutionData()
+    
+    public function loadChartData()
     {
         // Récupérer la campagne en cours (année avec state = 1)
         $currentYear = Year::where('state', 1)->first();
 
         if (!$currentYear) {
-            return response()->json([
-                'error' => 'Aucune campagne active trouvée'
-            ], 404);
+            $this->chartData = ['error' => 'Aucune campagne active trouvée'];
+            return;
         }
 
         // Définir la période de la campagne
         $startDate = Carbon::parse($currentYear->year_start_at);
         $endDate = Carbon::parse($currentYear->year_end_at);
 
-        // Types d'achats mis à jour - suppression de 'Paiement Non effectué' et 'Vente directe'
-        // Remplacement du graphe 'Dépôt vente' par 'Chargements' - garder 'Dépôt vente non réglé'
+        // Types d'achats mis à jour
         $typesAchats = [
             'PAIEMENT_EFFECTUE' => 'PAIEMENT EFFECTUÉ',
             'CHARGEMENTS' => 'CHARGEMENTS',
@@ -51,7 +50,7 @@ class PurchaseEvolutionChart extends Component
         // Récupérer l'utilisateur connecté
         $user = auth()->user();
 
-        // Récupérer les données par mois pour chaque type d'achat (sauf CHARGEMENTS qui viendra des données de chargements)
+        // Récupérer les données par mois pour chaque type d'achat
         $query = DB::table('purchases')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
@@ -72,13 +71,13 @@ class PurchaseEvolutionChart extends Component
             ->where('purchases.year_id', $currentYear->id)
             ->whereBetween('purchases.created_at', [$startDate, $endDate]);
 
-        // Filtrer par coopérative si l'utilisateur n'est pas admin/developer/panelys
+        // Filtrer par coopérative
         if (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
             $query->where('users.agribusiness_id', $user->agribusiness_id);
         }
 
         $monthlyData = $query->where(function($q) {
-                $q->whereNull('depotventes.id') // Exclure les dépôts vente pour les autres types
+                $q->whereNull('depotventes.id')
                   ->orWhere(function($query) {
                       $query->whereNotNull('depotventes.id')
                             ->where(function($subQuery) {
@@ -97,7 +96,7 @@ class PurchaseEvolutionChart extends Component
             ->orderBy(DB::raw('MONTH(purchases.created_at)'), 'ASC')
             ->get();
 
-        // Récupérer les données des chargements pour le type CHARGEMENTS
+        // Récupérer les données des chargements
         $chargementQuery = DB::table('chargements')
             ->join('chargement_items', 'chargements.id', '=', 'chargement_items.chargement_id')
             ->join('users', 'chargements.user_id', '=', 'users.id')
@@ -110,7 +109,6 @@ class PurchaseEvolutionChart extends Component
             ->where('chargements.year_id', $currentYear->id)
             ->whereBetween('chargements.created_at', [$startDate, $endDate]);
 
-        // Filtrer par coopérative si l'utilisateur n'est pas admin/developer/panelys
         if (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
             $chargementQuery->where('users.agribusiness_id', $user->agribusiness_id);
         }
@@ -120,7 +118,7 @@ class PurchaseEvolutionChart extends Component
             ->orderBy(DB::raw('MONTH(chargements.created_at)'), 'ASC')
             ->get();
 
-        // Fusionner les données des chargements avec les autres données
+        // Fusionner les données
         foreach ($chargementData as $row) {
             $monthlyData->push($row);
         }
@@ -134,17 +132,11 @@ class PurchaseEvolutionChart extends Component
             }
         }
 
-        // Labels pour les mois
-        $labels = [];
+        // Debug : Afficher les données collectées (à supprimer après test)
+        \Log::info('Monthly Weights:', $monthlyWeights);
 
         $labels = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'];
 
-        // for ($i = 1; $i <= 12; $i++) {
-        //     $labels[$i] = Carbon::create()->month($i)->format('M');
-        // }
-
-        // Préparer les datasets pour le graphique
-        $datasets = [];
         $colors = [
             'PAIEMENT_EFFECTUE' => ['bg' => 'rgba(75, 192, 192, 0.2)', 'border' => 'rgba(75, 192, 192, 1)'],
             'CHARGEMENTS' => ['bg' => 'rgba(255, 206, 86, 0.2)', 'border' => 'rgba(255, 206, 86, 1)'],
@@ -152,6 +144,7 @@ class PurchaseEvolutionChart extends Component
             'PAIEMENT_EN_ATTENTE' => ['bg' => 'rgba(153, 102, 255, 0.2)', 'border' => 'rgba(153, 102, 255, 1)']
         ];
 
+        $datasets = [];
         foreach ($typesAchats as $type => $label) {
             if (isset($colors[$type])) {
                 $datasets[] = [
@@ -161,14 +154,14 @@ class PurchaseEvolutionChart extends Component
                     'borderColor' => $colors[$type]['border'],
                     'borderWidth' => 2,
                     'tension' => 0.1,
-                    'fill' => false, // Ne pas remplir l'aire sous la courbe
-                    'pointBackgroundColor' => $colors[$type]['bg'], // Utiliser la couleur de fond pour les points
-                    'pointBorderColor' => $colors[$type]['border']  // Utiliser la couleur de bord pour les points
+                    'fill' => false,
+                    'pointBackgroundColor' => $colors[$type]['bg'],
+                    'pointBorderColor' => $colors[$type]['border']
                 ];
             }
         }
 
-        // Préparer les données pour chaque type d'achat individuel
+        // Préparer les données pour chaque type individuel
         $individualCharts = [];
         foreach ($typesAchats as $type => $label) {
             if (isset($colors[$type])) {
@@ -183,28 +176,30 @@ class PurchaseEvolutionChart extends Component
                             'borderColor' => $colors[$type]['border'],
                             'borderWidth' => 2,
                             'tension' => 0.1,
-                            'fill' => false, // Ne pas remplir l'aire sous la courbe
-                            'pointBackgroundColor' => $colors[$type]['bg'], // Utiliser la couleur de fond pour les points
-                            'pointBorderColor' => $colors[$type]['border']  // Utiliser la couleur de bord pour les points
+                            'fill' => false,
+                            'pointBackgroundColor' => $colors[$type]['bg'],
+                            'pointBorderColor' => $colors[$type]['border']
                         ]]
                     ]
                 ];
             }
         }
 
-        // Préparer les données pour le graphique
-        $chartData = [
+        $this->chartData = [
             'labels' => array_values($labels),
             'datasets' => $datasets,
             'individual_charts' => $individualCharts,
             'period' => [
                 'start' => $startDate->format('Y-m-d'),
                 'end' => $endDate->format('Y-m-d'),
-                'campaign_name' => $currentYear->name . ' ' . $currentYear->type
+                'campaign_name' => ($currentYear->name ?? '') . ' ' . ($currentYear->type ?? '')
             ],
             'tabs' => $typesAchats
         ];
-
-        return $chartData;
+    }
+    
+    public function render()
+    {
+        return view('livewire.purchase.purchase-evolution-chart');
     }
 }
