@@ -1,6 +1,6 @@
 <div class="purchase-evolution-chart">
     <div class="p-6 bg-white rounded-lg shadow-md">
-        <h2 class="mb-4 text-2xl font-bold text-gray-800">Évolution des Types d'Achats</h2>
+        <h2 class="mb-4 text-2xl font-bold text-gray-800">Évolution des types d'Achats</h2>
 
         <div class="mb-4">
             <div class="p-3 mb-3 border-l-4 border-blue-500 bg-blue-50">
@@ -16,19 +16,19 @@
                     class="px-4 py-2 font-medium text-gray-600 border-b-2 border-transparent tab-button hover:text-gray-800 hover:border-gray-300 active-tab"
                     data-tab="PAIEMENT_EFFECTUE"
                 >
-                    Paiement Effectué
+                    Paiement effectué
                 </button>
                 <button
                     class="px-4 py-2 font-medium text-gray-600 border-b-2 border-transparent tab-button hover:text-gray-800 hover:border-gray-300"
                     data-tab="DEPOT_VENTE_NON_REGLE"
                 >
-                    Dépôt Vente Non Réglé
+                    Dépôt vente non réglé
                 </button>
                 <button
                     class="px-4 py-2 font-medium text-gray-600 border-b-2 border-transparent tab-button hover:text-gray-800 hover:border-gray-300"
                     data-tab="PAIEMENT_EN_ATTENTE"
                 >
-                    Paiement En Attente
+                    Paiement en attente
                 </button>
                 <button
                     class="px-4 py-2 font-medium text-gray-600 border-b-2 border-transparent tab-button hover:text-gray-800 hover:border-gray-300"
@@ -150,10 +150,10 @@
 
     function getTabLabel(tabName) {
         const labels = {
-            'PAIEMENT_EFFECTUE': 'Évolution des Paiements Effectués (en tonnes)',
-            'DEPOT_VENTE_NON_REGLE': 'Évolution des Dépôts Vente Non Réglés (en tonnes)',
-            'PAIEMENT_EN_ATTENTE': 'Évolution des Paiements En Attente (en tonnes)',
-            'CHARGEMENTS': 'Évolution des Chargements (en tonnes)'
+            'PAIEMENT_EFFECTUE': 'Évolution des paiements effectués (en tonnes)',
+            'DEPOT_VENTE_NON_REGLE': 'Évolution des dépôts vente non réglés (en tonnes)',
+            'PAIEMENT_EN_ATTENTE': 'Évolution des paiements en attente (en tonnes)',
+            'CHARGEMENTS': 'Évolution des chargements (en tonnes)'
         };
         return labels[tabName] || tabName;
     }
