@@ -41,8 +41,11 @@ class PurchaseEvolutionChart extends Component
 
         while ($currentMonth <= $endMonth) {
             $monthsInPeriod[] = [
-                'number' => $currentMonth->month,     // 3, 4, 5, etc.
-                'label' => $currentMonth->format('M'), // Mar, Avr, Mai, etc.
+                'number' => $currentMonth->month,
+                'label'  => [
+                    ucfirst($currentMonth->locale('fr')->isoFormat('MMMM')),
+                    (string) $currentMonth->year,
+                ],
                 'year' => $currentMonth->year
             ];
             $currentMonth->addMonth();
