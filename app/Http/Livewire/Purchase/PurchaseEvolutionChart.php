@@ -96,7 +96,7 @@ class PurchaseEvolutionChart extends Component
 
                     ELSE 'PAIEMENT_EN_ATTENTE'
                 END as type_achat"),
-                DB::raw('SUM(purchase_items.weight) / 1000 as total_weight')
+                DB::raw('SUM(purchase_items.weight) / 1000.0 as total_weight')
             )
             ->where('purchases.year_id', $currentYear->id)
             ->whereBetween('purchases.created_at', [$startDate, $endDate]);
@@ -135,7 +135,7 @@ class PurchaseEvolutionChart extends Component
                 DB::raw('MONTH(chargements.created_at) as month'),
                 DB::raw('YEAR(chargements.created_at) as year'),
                 DB::raw("'CHARGEMENTS' as type_achat"),
-                DB::raw('SUM(chargement_items.weight) / 1000 as total_weight')
+                DB::raw('SUM(chargement_items.weight) / 1000.0 as total_weight')
             )
             ->where('chargements.year_id', $currentYear->id)
             ->whereBetween('chargements.created_at', [$startDate, $endDate]);
