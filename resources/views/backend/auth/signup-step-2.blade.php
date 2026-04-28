@@ -163,7 +163,7 @@
                             <div class="my-3 form-group picture_back_identity_document_pca row"
                                 id="input-back-identity-pca">
                                 <label for="picture_back_identity_document_pca"
-                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) : </label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger" id="pca-verso-required-star" style="display:none;">*</i> : </label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -321,7 +321,7 @@
                             <div class="my-3 form-group picture_back_identity_document_manager row"
                                 id="input-back-identity-manager">
                                 <label for="picture_back_identity_document_manager"
-                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) :</label>
+                                    class="py-2 text-right text-blue col-md-6 text-end">Pièce (verso) <i class="mr-3 text-danger" id="manager-verso-required-star" style="display:none;">*</i> :</label>
                                 <div class="col-md-6 ">
                                     <div class="input-group">
                                         <input type="text" class="input-custom form-control"
@@ -863,6 +863,20 @@
 
         $("#valider").click(function () {
 
+            // Validation verso obligatoire si type de pièce != passeport
+            var typePca = $('#type_piece_pca').val();
+            var typeGerant = $('#type_piece_gerant').val();
+
+            if (typePca !== 'passeport' && !$('#picture_back_identity_document_pca').val()) {
+                Swal.fire('Erreur', 'Le verso de la pièce d\'identité du PCA est obligatoire.', 'error');
+                return false;
+            }
+
+            if (typeGerant !== 'passeport' && !$('#picture_back_identity_document_manager').val()) {
+                Swal.fire('Erreur', 'Le verso de la pièce d\'identité du Gérant est obligatoire.', 'error');
+                return false;
+            }
+
             $("#valider").prop("disabled", true);
             $("#btn-text").text("Chargement en cours...");
             $("#btn-text").show();
@@ -994,25 +1008,23 @@
 
         $('#type_piece_pca').change(function () {
             if ($(this).val() === 'passeport') {
-                // $('#input-back-identity-manager-label').parent().hide();
-                // $('#input-back-identity-manager').parent().hide();
-                $('#input-back-identity-pca-label').hide();
                 $('#input-back-identity-pca').hide();
+                $('#pca-verso-required-star').hide();
+                $('#picture_back_identity_document_pca').val('');
             } else {
-                $('#input-back-identity-pca-label').show()
-                $('#input-back-identity-pca').show()
+                $('#input-back-identity-pca').show();
+                $('#pca-verso-required-star').show();
             }
         });
 
         $('#type_piece_gerant').change(function () {
             if ($(this).val() === 'passeport') {
-                // $('#input-back-identity-manager-label').parent().hide();
-                // $('#input-back-identity-manager').parent().hide();
-                $('#input-back-identity-manager-label').hide();
                 $('#input-back-identity-manager').hide();
+                $('#manager-verso-required-star').hide();
+                $('#picture_back_identity_document_manager').val('');
             } else {
-                $('#input-back-identity-manager-label').show()
-                $('#input-back-identity-manager').show()
+                $('#input-back-identity-manager').show();
+                $('#manager-verso-required-star').show();
             }
         });
 
