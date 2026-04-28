@@ -22,19 +22,24 @@ class PurchaseEvolutionChart extends Component
 
    public function loadChartData()
     {
-        // Récupérer la campagne en cours (année avec state = 1)
-        $currentYear = Year::where('state', 1)->first();
+        // Récupérer TOUTES les campagnes actives (Cacao + Café)
+        $activeYears = Year::where('state', 1)->get();
 
-        if (!$currentYear) {
+        if ($activeYears->isEmpty()) {
             $this->chartData = ['error' => 'Aucune campagne active trouvée'];
             return;
         }
 
-        // Définir la période de la campagne
-        $startDate = Carbon::parse($currentYear->year_start_at);
-        $endDate = Carbon::parse($currentYear->year_end_at);
+        $activeYearIds = $activeYears->pluck('id')->toArray();
 
-        // 🔥 NOUVEAU : Générer la liste des mois dans la période
+        // Utiliser la plage la plus large parmi toutes les campagnes actives
+        $startDate = Carbon::parse($activeYears->min('year_start_at'));
+        $endDate = Carbon::parse($activeYears->max('year_end_at'));
+
+        // Campagne principale pour l'affichage
+        $currentYear = $activeYears->first();
+
+        // Générer la liste des mois dans la période
         $monthsInPeriod = [];
         $currentMonth = $startDate->copy()->startOfMonth();
         $endMonth = $endDate->copy()->startOfMonth();
@@ -54,7 +59,7 @@ class PurchaseEvolutionChart extends Component
         $numberOfMonths = count($monthsInPeriod);
         $dynamicLabels = array_column($monthsInPeriod, 'label');
 
-        // Types d'achats mis à jour
+        // Types d'achats
         $typesAchats = [
             'PAIEMENT_EFFECTUE' => 'PAIEMENT EFFECTUÉ',
             'CHARGEMENTS' => 'CHARGEMENTS',
@@ -62,7 +67,7 @@ class PurchaseEvolutionChart extends Component
             'PAIEMENT_EN_ATTENTE' => 'PAIEMENT EN ATTENTE'
         ];
 
-        // Initialiser les données pour chaque mois (DYNAMIQUE selon le nombre de mois)
+        // Initialiser les données pour chaque mois
         $monthlyWeights = [];
         foreach ($typesAchats as $type => $label) {
             $monthlyWeights[$type] = array_fill(0, $numberOfMonths, 0);
@@ -71,7 +76,13 @@ class PurchaseEvolutionChart extends Component
         // Récupérer l'utilisateur connecté
         $user = auth()->user();
 
-        // Récupérer les données par mois pour chaque type d'achat
+        // Déterminer le filtre coopérative :
+        // 1. Session agribusiness_id (admin visualisant une coopérative spécifique)
+        // 2. Sinon, agribusiness_id de l'utilisateur connecté
+        $agribusinessId = session('agribusiness_id') ?? null;
+
+        // Requête achats — filtre par TOUTES les années actives (sans whereBetween,
+        // cohérent avec les calculs de stocks)
         $query = DB::table('purchases')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
@@ -82,31 +93,23 @@ class PurchaseEvolutionChart extends Component
                 DB::raw('MONTH(purchases.created_at) as month'),
                 DB::raw('YEAR(purchases.created_at) as year'),
                 DB::raw("CASE
-                    -- DÉPOT VENTE NON RÉGLÉ : quand depotventes existe ET depotventes.status = 0
                     WHEN depotventes.id IS NOT NULL AND depotventes.status = 0 THEN 'DEPOT_VENTE_NON_REGLE'
-
-                    -- DÉPOT VENTE RÉGLÉ (PAYÉ) : quand depotventes existe ET depotventes.status = 1
                     WHEN depotventes.id IS NOT NULL AND depotventes.status = 1 THEN 'PAIEMENT_EFFECTUE'
-
-                    -- PAIEMENT EFFECTUÉ (sans dépôt vente) : quand purchases.status = 'PAYE'
                     WHEN purchases.status = 'PAYE' THEN 'PAIEMENT_EFFECTUE'
-
-                    -- PAIEMENT EN ATTENTE : quand purchases.status = 'IMPAYE' ou NULL
                     WHEN purchases.status = 'IMPAYE' OR purchases.status IS NULL OR purchases.status = '' THEN 'PAIEMENT_EN_ATTENTE'
-
                     ELSE 'PAIEMENT_EN_ATTENTE'
                 END as type_achat"),
                 DB::raw('SUM(purchase_items.weight) / 1000.0 as total_weight')
             )
-            ->where('purchases.year_id', $currentYear->id)
-            ->whereBetween('purchases.created_at', [$startDate, $endDate]);
+            ->whereIn('purchases.year_id', $activeYearIds);
 
-        // Filtrer par coopérative
-        if (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
+        // Filtre coopérative
+        if ($agribusinessId) {
+            $query->where('users.agribusiness_id', $agribusinessId);
+        } elseif (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
             $query->where('users.agribusiness_id', $user->agribusiness_id);
         }
 
-        // Clause WHERE qui inclut correctement tous les cas
         $monthlyData = $query->where(function($q) {
                 $q->whereNull('depotventes.id')
                 ->orWhere('depotventes.status', 0)
@@ -127,7 +130,7 @@ class PurchaseEvolutionChart extends Component
             ->orderBy(DB::raw('MONTH(purchases.created_at)'), 'ASC')
             ->get();
 
-        // Récupérer les données des chargements
+        // Requête chargements — filtre par TOUTES les années actives
         $chargementQuery = DB::table('chargements')
             ->join('chargement_items', 'chargements.id', '=', 'chargement_items.chargement_id')
             ->join('users', 'chargements.user_id', '=', 'users.id')
@@ -137,14 +140,16 @@ class PurchaseEvolutionChart extends Component
                 DB::raw("'CHARGEMENTS' as type_achat"),
                 DB::raw('SUM(chargement_items.weight) / 1000.0 as total_weight')
             )
-            ->where('chargements.year_id', $currentYear->id)
-            ->whereBetween('chargements.created_at', [$startDate, $endDate]);
+            ->whereIn('chargements.year_id', $activeYearIds);
 
-        if (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
+        if ($agribusinessId) {
+            $chargementQuery->where('users.agribusiness_id', $agribusinessId);
+        } elseif (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
             $chargementQuery->where('users.agribusiness_id', $user->agribusiness_id);
         }
 
-        $chargementData = $chargementQuery->groupBy(DB::raw('YEAR(chargements.created_at)'), DB::raw('MONTH(chargements.created_at)'))
+        $chargementData = $chargementQuery
+            ->groupBy(DB::raw('YEAR(chargements.created_at)'), DB::raw('MONTH(chargements.created_at)'))
             ->orderBy(DB::raw('YEAR(chargements.created_at)'), 'ASC')
             ->orderBy(DB::raw('MONTH(chargements.created_at)'), 'ASC')
             ->get();
@@ -154,12 +159,11 @@ class PurchaseEvolutionChart extends Component
             $monthlyData->push($row);
         }
 
-        // 🔥 NOUVEAU : Remplir les données réelles avec mapping dynamique
+        // Remplir les données avec mapping dynamique des mois
         foreach ($monthlyData as $row) {
             $monthNumber = $row->month;
             $type = $row->type_achat;
 
-            // Trouver l'index correspondant dans notre tableau de mois
             $index = null;
             foreach ($monthsInPeriod as $i => $monthInfo) {
                 if ($monthInfo['number'] == $monthNumber && $monthInfo['year'] == $row->year) {
@@ -173,12 +177,11 @@ class PurchaseEvolutionChart extends Component
             }
         }
 
-        // Debug : Afficher les données collectées
+        Log::info('Campagnes actives:', ['ids' => $activeYearIds]);
         Log::info('Période de campagne:', ['start' => $startDate, 'end' => $endDate]);
         Log::info('Mois dynamiques:', $monthsInPeriod);
         Log::info('Monthly Weights (corrigé):', $monthlyWeights);
 
-        // 🔥 NOUVEAU : Utiliser les labels DYNAMIQUES au lieu des 12 mois fixes
         $labels = $dynamicLabels;
 
         $colors = [
@@ -205,7 +208,6 @@ class PurchaseEvolutionChart extends Component
             }
         }
 
-        // Préparer les données pour chaque type individuel
         $individualCharts = [];
         foreach ($typesAchats as $type => $label) {
             if (isset($colors[$type])) {
