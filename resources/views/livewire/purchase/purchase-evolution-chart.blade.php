@@ -96,7 +96,7 @@
             charts[tabName] = new Chart(ctx, {
                 type: 'line',
                 data: {
-                    labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Aoû', 'Sep', 'Oct', 'Nov', 'Déc'],
+                    labels: [['Janvier',''],['Février',''],['Mars',''],['Avril',''],['Mai',''],['Juin',''],['Juillet',''],['Août',''],['Septembre',''],['Octobre',''],['Novembre',''],['Décembre','']],
                     datasets: [{
                         label: 'Aucune donnée',
                         data: Array(12).fill(0),
