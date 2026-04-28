@@ -81,7 +81,7 @@ class SignupStepTwoRequest extends FormRequest
                 },
             ],
             'picture_front_identity_document_pca' => 'required|image|max:2048',
-            'picture_back_identity_document_pca' => 'image|max:2048',
+            'picture_back_identity_document_pca' => 'required_unless:type_piece_pca,passeport|image|max:2048',
             'managerfistname' => 'required|string|max:100',
             'managerlastname' => 'required|string|max:50',
             'email' => [
@@ -128,7 +128,7 @@ class SignupStepTwoRequest extends FormRequest
 
             'portrait_photo_manager' => 'required|image|max:2048',
             'picture_front_identity_document_manager' => 'required|image|max:2048',
-            'picture_back_identity_document_manager' => 'required|image|max:2048',
+            'picture_back_identity_document_manager' => 'required_unless:type_piece_gerant,passeport|image|max:2048',
         ];
 
         if ($this->input('managerAndFocalPoint') == 'on') {
@@ -159,6 +159,7 @@ class SignupStepTwoRequest extends FormRequest
             'picture_front_identity_document_pca.required' => 'Ce champ est obligatoire',
             'picture_front_identity_document_pca.image' => 'Ce fichier doit être une image',
             'picture_front_identity_document_pca.max' => 'La taille maximale de ce fichier doit être de 2 M0',
+            'picture_back_identity_document_pca.required_unless' => 'Le verso de la pièce du PCA est obligatoire',
             'picture_back_identity_document_pca.image' => 'Ce fichier doit être une image',
             'picture_back_identity_document_pca.max' => 'La taille maximale de ce fichier doit être de 2 M0',
             'portrait_photo_manager.required' => 'Ce champ est obligatoire',
@@ -167,6 +168,7 @@ class SignupStepTwoRequest extends FormRequest
             'picture_front_identity_document_manager.required' => 'Ce champ est obligatoire',
             'picture_front_identity_document_manager.image' => 'Ce fichier doit être une image',
             'picture_front_identity_document_manager.max' => 'La taille maximale de ce fichier doit être de 2 M0',
+            'picture_back_identity_document_manager.required_unless' => 'Le verso de la pièce du Gérant est obligatoire',
             'picture_back_identity_document_manager.image' => 'Ce fichier doit être une image',
             'picture_back_identity_document_manager.max' => 'La taille maximale de ce fichier doit être de 2 M0',
             'deleguelastname.required_if' => 'Ce champ est obligatoire',
