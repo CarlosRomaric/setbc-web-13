@@ -43,29 +43,29 @@
         <div class="tab-content">
             <!-- Paiement Effectué -->
             <div id="tab-PAIEMENT_EFFECTUE" class="tab-pane active">
-                <div class="mb-6">
-                    <canvas id="chartCanvas-PAIEMENT_EFFECTUE" width="400" height="200"></canvas>
+                <div class="mb-6" style="position: relative; height: 350px;">
+                    <canvas id="chartCanvas-PAIEMENT_EFFECTUE"></canvas>
                 </div>
             </div>
 
             <!-- Dépôt Vente Non Réglé -->
             <div id="tab-DEPOT_VENTE_NON_REGLE" class="hidden tab-pane">
-                <div class="mb-6">
-                    <canvas id="chartCanvas-DEPOT_VENTE_NON_REGLE" width="400" height="200"></canvas>
+                <div class="mb-6" style="position: relative; height: 350px;">
+                    <canvas id="chartCanvas-DEPOT_VENTE_NON_REGLE"></canvas>
                 </div>
             </div>
 
             <!-- Paiement En Attente -->
             <div id="tab-PAIEMENT_EN_ATTENTE" class="hidden tab-pane">
-                <div class="mb-6">
-                    <canvas id="chartCanvas-PAIEMENT_EN_ATTENTE" width="400" height="200"></canvas>
+                <div class="mb-6" style="position: relative; height: 350px;">
+                    <canvas id="chartCanvas-PAIEMENT_EN_ATTENTE"></canvas>
                 </div>
             </div>
 
             <!-- Chargements -->
             <div id="tab-CHARGEMENTS" class="hidden tab-pane">
-                <div class="mb-6">
-                    <canvas id="chartCanvas-CHARGEMENTS" width="400" height="200"></canvas>
+                <div class="mb-6" style="position: relative; height: 350px;">
+                    <canvas id="chartCanvas-CHARGEMENTS"></canvas>
                 </div>
             </div>
         </div>
