@@ -25,6 +25,7 @@ use App\Http\Controllers\API\UserController;
 use App\Http\Controllers\API\PanelysController;
 use App\Http\Controllers\API\YearController;
 use App\Http\Controllers\API\AgribusinessController;
+use App\Http\Controllers\API\BackupController;
 use App\Http\Controllers\API\DepotventeController;
 use App\Http\Controllers\API\DeviceInfoController;
 use App\Http\Controllers\API\RegisterController;
@@ -230,6 +231,13 @@ Route::prefix('v1/')->group(function () {
         Route::delete('/{id}', [SupportTicketController::class, 'destroy']);
         Route::patch('/{id}/status', [SupportTicketController::class, 'updateStatus']);
         Route::delete('/{ticketId}/attachments/{attachmentId}', [SupportTicketController::class, 'deleteAttachment']);
+    });
+
+    // Backup routes
+    Route::middleware('auth:api')->prefix('backups')->group(function () {
+        Route::post('/', [BackupController::class, 'store']);
+        Route::get('/', [BackupController::class, 'index']);
+        Route::get('/{id}', [BackupController::class, 'show']);
     });
 
     // Farmer Sync routes
