@@ -413,17 +413,17 @@
                         'Accept': 'application/json'
                     }
                 })
-                .then(response => {
-                    if (response.ok) {
-                        return response.json();
-                    } else if (response.status === 422) {
-                        // Erreur de validation
-                        return response.json().then(data => {
-                            throw new Error(data.message || 'Erreur de validation');
-                        });
-                    } else {
-                        throw new Error('Erreur lors de l\'export');
+                .then(async response => {
+                    let data;
+                    try {
+                        data = await response.json();
+                    } catch (e) {
+                        throw new Error('Réponse serveur invalide (statut ' + response.status + ')');
                     }
+                    if (!response.ok) {
+                        throw new Error(data.error || data.message || ('Erreur lors de l\'export (statut ' + response.status + ')'));
+                    }
+                    return data;
                 })
                 .then(data => {
                     if (data.success && data.filename) {
