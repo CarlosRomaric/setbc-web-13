@@ -55,9 +55,10 @@ class DeveloperDataExtractionController extends Controller
                 'export_format' => 'nullable|in:csv,xlsx',
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
+            $messages = collect($e->errors())->flatten()->implode(', ');
             return response()->json([
                 'success' => false,
-                'error' => 'Erreur de validation: ' . implode(', ', $e->errors())
+                'error' => 'Erreur de validation: ' . $messages
             ], 422);
         }
 
