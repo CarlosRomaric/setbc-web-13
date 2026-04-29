@@ -14,6 +14,11 @@ class StatusDelegue extends ModalComponent
 
     protected $listeners = ['setStatusDelegue' => 'setStatus'];
 
+    public static function modalMaxWidth(): string
+    {
+        return 'sm';
+    }
+
     public function mount($delegueId, $status)
     {
         $this->delegueId = $delegueId;
