@@ -485,13 +485,13 @@
                 .then(response => {
                     if (response.ok) {
                         return response.json();
-                    } else if (response.status === 422) {
-                        return response.json().then(data => {
-                            throw new Error(data.error || 'Erreur de validation');
-                        });
-                    } else {
-                        throw new Error('Erreur lors de l\'export');
                     }
+                    // Pour 422 et 500, on essaie de lire le message d'erreur du serveur
+                    return response.json()
+                        .catch(() => ({ error: 'Erreur lors de l\'export' }))
+                        .then(data => {
+                            throw new Error(data.error || data.message || 'Erreur lors de l\'export');
+                        });
                 })
                 .then(data => {
                     if (data.success && data.filename) {

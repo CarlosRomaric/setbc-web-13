@@ -8,6 +8,7 @@ use App\Models\Agribusiness;
 use App\Models\Farmer;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Carbon\Carbon;
 
 class DeveloperFarmerExtractionController extends Controller
@@ -198,7 +199,16 @@ class DeveloperFarmerExtractionController extends Controller
 
         // Données
         foreach ($farmers as $farmer) {
-            $row = $this->formatFarmerRow($farmer);
+            try {
+                $row = $this->formatFarmerRow($farmer);
+            } catch (\Exception $e) {
+                Log::warning('Farmer extraction: skipping farmer due to formatting error', [
+                    'farmer_id' => $farmer->id ?? null,
+                    'error' => $e->getMessage(),
+                ]);
+                continue;
+            }
+
             // Convertir chaque champ et formater pour CSV
             $line = implode(';', array_map(function($field) {
                 if ($field === null || $field === '') return '';
@@ -248,18 +258,11 @@ class DeveloperFarmerExtractionController extends Controller
      */
     private function formatFarmerRow($farmer)
     {
-        // Date de naissance
-        $birthday = $farmer->birthday
-            ? Carbon::parse($farmer->birthday)->format('Y-m-d')
-            : '';
-
-        // Dates
-        $dateCreation = $farmer->created_at
-            ? Carbon::parse($farmer->created_at)->format('Y-m-d H:i:s.000')
-            : '';
-        $dateModification = $farmer->updated_at
-            ? Carbon::parse($farmer->updated_at)->format('Y-m-d H:i:s.000')
-            : '';
+        // Lire les valeurs brutes pour contourner les accesseurs du modèle
+        // qui appellent Carbon::parse() et lèvent une exception si la date est corrompue
+        $birthday = $this->safeParseDate($farmer->getRawOriginal('birthday'), 'Y-m-d');
+        $dateCreation = $this->safeParseDate($farmer->getRawOriginal('created_at'), 'Y-m-d H:i:s.000');
+        $dateModification = $this->safeParseDate($farmer->getRawOriginal('updated_at'), 'Y-m-d H:i:s.000');
 
         // Coopérative
         $agribusinessName = $farmer->agribusiness ? $farmer->agribusiness->name : '';
@@ -281,6 +284,27 @@ class DeveloperFarmerExtractionController extends Controller
             $dateCreation,
             $dateModification,
         ];
+    }
+
+    /**
+     * Parse une date de manière sûre, retourne '' si la valeur est vide ou invalide
+     */
+    private function safeParseDate($rawValue, $format)
+    {
+        if (empty($rawValue)) {
+            return '';
+        }
+
+        // Cas explicites de dates corrompues fréquentes en base
+        if (in_array($rawValue, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
+            return '';
+        }
+
+        try {
+            return Carbon::parse($rawValue)->format($format);
+        } catch (\Exception $e) {
+            return '';
+        }
     }
 
     /**
