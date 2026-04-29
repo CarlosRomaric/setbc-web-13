@@ -112,6 +112,11 @@
             background-color: #e8f5e9;
             color: #388e3c;
         }
+
+        .badge-period {
+            background-color: #ede7f6;
+            color: #4527a0;
+        }
     </style>
 </head>
 <body>
@@ -276,6 +281,59 @@
                                     </select>
                                     <small class="form-text text-muted">
                                         Filtrer les producteurs par délégation régionale
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Filtre par période -->
+                        <div class="mb-4 row">
+                            <div class="col-md-12">
+                                <label class="form-label fw-bold">
+                                    <i class="fas fa-calendar-alt me-1"></i>
+                                    Filtre par période (date d'enregistrement)
+                                </label>
+                                <div class="btn-group w-100" role="group">
+                                    <input type="radio" class="btn-check" name="period_filter"
+                                           id="periodAll" value="all" checked>
+                                    <label class="btn btn-outline-primary" for="periodAll">
+                                        <i class="fas fa-infinity me-1"></i>
+                                        Toutes les dates
+                                    </label>
+
+                                    <input type="radio" class="btn-check" name="period_filter"
+                                           id="periodOn" value="period">
+                                    <label class="btn btn-outline-primary" for="periodOn">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        Par période
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Champs date (affichés seulement si period_filter = period) -->
+                        <div id="periodFields" style="display: none;">
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label for="start_date" class="form-label fw-bold">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        Date de début
+                                    </label>
+                                    <input type="date" name="start_date" id="start_date"
+                                           class="form-control">
+                                    <small class="form-text text-muted">
+                                        Date d'enregistrement du producteur
+                                    </small>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label for="end_date" class="form-label fw-bold">
+                                        <i class="fas fa-calendar me-1"></i>
+                                        Date de fin
+                                    </label>
+                                    <input type="date" name="end_date" id="end_date"
+                                           class="form-control">
+                                    <small class="form-text text-muted">
+                                        Date d'enregistrement du producteur
                                     </small>
                                 </div>
                             </div>
@@ -457,6 +515,19 @@
                 updateActiveFilters();
             });
 
+            // Afficher/masquer les champs date selon le filtre de période
+            $('input[name="period_filter"]').on('change', function() {
+                const periodFields = document.getElementById('periodFields');
+                periodFields.style.display = $(this).val() === 'period' ? 'block' : 'none';
+                updateActiveFilters();
+            });
+
+            // Mettre à jour les filtres actifs quand les dates changent
+            ['start_date', 'end_date'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('change', updateActiveFilters);
+            });
+
             // Réinitialiser le bouton au chargement
             resetButton();
 
@@ -564,6 +635,18 @@
                         label: 'Délégation',
                         value: delegation.options[delegation.selectedIndex].text,
                         class: 'badge-delegation'
+                    });
+                }
+
+                // Filtre période
+                const periodFilter = document.querySelector('input[name="period_filter"]:checked');
+                const startDate = document.getElementById('start_date');
+                const endDate = document.getElementById('end_date');
+                if (periodFilter && periodFilter.value === 'period' && startDate.value && endDate.value) {
+                    filters.push({
+                        label: 'Période',
+                        value: `${startDate.value} → ${endDate.value}`,
+                        class: 'badge-period'
                     });
                 }
 
