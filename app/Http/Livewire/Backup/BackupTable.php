@@ -26,6 +26,14 @@ class BackupTable extends DataTableComponent
 
     public function filters(): array
     {
+        $serials = Backup::query()
+            ->whereNotNull('device_serial')
+            ->distinct()
+            ->orderBy('device_serial')
+            ->pluck('device_serial')
+            ->mapWithKeys(fn ($s) => [$s => $s])
+            ->toArray();
+
         return [
             'start_date'    => Filter::make('Date de début')->date([]),
             'end_date'      => Filter::make('Date de fin')->date([]),
@@ -35,7 +43,9 @@ class BackupTable extends DataTableComponent
                 'Recette'    => 'Recette',
                 'Test'       => 'Test',
             ]),
-            'device_serial' => Filter::make('N° série du terminal'),
+            'device_serial' => Filter::make('N° série du terminal')->select(
+                array_merge(['' => 'Tous les terminaux'], $serials)
+            ),
         ];
     }
 
@@ -137,7 +147,7 @@ class BackupTable extends DataTableComponent
                 $query->where('label', $label);
             })
             ->when($this->getFilter('device_serial'), function ($query, $serial) {
-                $query->where('device_serial', 'like', '%' . $serial . '%');
+                $query->where('device_serial', $serial);
             })
             ->orderByDesc('created_at');
     }
