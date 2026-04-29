@@ -505,12 +505,14 @@
                 </a>
                 @endcanany
                 @canany(['BACKUP LISTE'])
+                @if(\Route::has('backend.backup.index'))
                 <a href="{{ route('backend.backup.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('backup*')) ? ' bg-customPrimary-light' : '' }}">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
                     </svg>
                     <span>Sauvegardes mobiles</span>
                 </a>
+                @endif
                 @endcanany
                 @canany(['UTILITAIRE'])
                     <div class="block" x-data="{open: false}">
