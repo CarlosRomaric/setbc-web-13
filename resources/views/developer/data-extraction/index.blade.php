@@ -102,6 +102,22 @@
             background-color: #e8f5e9;
             color: #388e3c;
         }
+
+        .badge-type {
+            background-color: #fff3e0;
+            color: #e65100;
+        }
+
+        .badge-period {
+            background-color: #ede7f6;
+            color: #4527a0;
+        }
+
+        .btn-check:checked + .btn-outline-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
     </style>
 </head>
 <body>
@@ -195,7 +211,60 @@
                 </h4>
                 <form id="extractionForm" action="{{ route('developer.data-extraction.export') }}" method="POST">
                     @csrf
-                    
+
+                    <!-- Type d'extraction -->
+                    <div class="row mb-4">
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">
+                                <i class="fas fa-list me-1"></i>
+                                Type d'extraction
+                            </label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="extraction_type"
+                                       id="typeAll" value="all" checked>
+                                <label class="btn btn-outline-primary" for="typeAll">
+                                    <i class="fas fa-globe me-1"></i>
+                                    Tous les achats
+                                </label>
+
+                                <input type="radio" class="btn-check" name="extraction_type"
+                                       id="typePeriod" value="period">
+                                <label class="btn btn-outline-primary" for="typePeriod">
+                                    <i class="fas fa-calendar-alt me-1"></i>
+                                    Par période
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Période (affiché seulement si type = period) -->
+                    <div id="periodFields" style="display: none;">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="start_date" class="form-label fw-bold">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    Date de début
+                                </label>
+                                <input type="date" name="start_date" id="start_date"
+                                       class="form-control">
+                                <small class="form-text text-muted">
+                                    Date de l'achat
+                                </small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="end_date" class="form-label fw-bold">
+                                    <i class="fas fa-calendar me-1"></i>
+                                    Date de fin
+                                </label>
+                                <input type="date" name="end_date" id="end_date"
+                                       class="form-control">
+                                <small class="form-text text-muted">
+                                    Date de l'achat
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+
                     <div class="row">
                         <!-- Filtre: Délégation -->
                         <div class="col-md-6 mb-3">
@@ -388,6 +457,25 @@
             const btnIcon = document.getElementById('btnIcon');
             const btnText = document.getElementById('btnText');
 
+            // Afficher/masquer les champs de période
+            document.querySelectorAll('input[name="extraction_type"]').forEach(radio => {
+                radio.addEventListener('change', function() {
+                    const periodFields = document.getElementById('periodFields');
+                    if (this.value === 'period') {
+                        periodFields.style.display = 'block';
+                    } else {
+                        periodFields.style.display = 'none';
+                    }
+                    updateActiveFilters();
+                });
+            });
+
+            // Mettre à jour les filtres actifs quand les dates changent
+            ['start_date', 'end_date'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('change', updateActiveFilters);
+            });
+
             // Réinitialiser le bouton au chargement de la page
             resetButton();
 
@@ -473,8 +561,28 @@
                 const delegation = document.getElementById('delegation_id');
                 const year = document.getElementById('year_id');
                 const payment = document.getElementById('payment_status');
-                
+                const extractionType = document.querySelector('input[name="extraction_type"]:checked');
+                const startDate = document.getElementById('start_date');
+                const endDate = document.getElementById('end_date');
+
                 const filters = [];
+
+                if (extractionType) {
+                    const typeText = extractionType.value === 'all' ? 'Tous les achats' : 'Par période';
+                    filters.push({
+                        label: 'Type',
+                        value: typeText,
+                        class: 'badge-type'
+                    });
+                }
+
+                if (extractionType && extractionType.value === 'period' && startDate.value && endDate.value) {
+                    filters.push({
+                        label: 'Période',
+                        value: `${startDate.value} → ${endDate.value}`,
+                        class: 'badge-period'
+                    });
+                }
 
                 if (delegation.value) {
                     filters.push({

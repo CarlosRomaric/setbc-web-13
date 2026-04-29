@@ -51,12 +51,16 @@ class DeveloperFarmerExtractionController extends Controller
                 'extraction_type' => 'required|in:all,cooperative,delegation',
                 'agribusiness_id' => 'nullable|exists:agribusinesses,id',
                 'delegation_id' => 'nullable|exists:delegations,id',
+                'period_filter' => 'nullable|in:all,period',
+                'start_date' => 'nullable|date',
+                'end_date' => 'nullable|date|after_or_equal:start_date',
                 'export_format' => 'nullable|in:csv',
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
+            $messages = collect($e->errors())->flatten()->implode(', ');
             return response()->json([
                 'success' => false,
-                'error' => 'Erreur de validation: ' . implode(', ', $e->errors())
+                'error' => 'Erreur de validation: ' . $messages
             ], 422);
         }
 
@@ -74,6 +78,16 @@ class DeveloperFarmerExtractionController extends Controller
                 'success' => false,
                 'error' => 'La délégation est obligatoire pour une extraction par délégation.'
             ], 422);
+        }
+
+        // Si filtre par période activé, les deux dates sont obligatoires
+        if (($validated['period_filter'] ?? 'all') === 'period') {
+            if (empty($validated['start_date']) || empty($validated['end_date'])) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Les dates de début et de fin sont obligatoires pour un filtre par période.'
+                ], 422);
+            }
         }
 
         $format = $validated['export_format'] ?? 'csv';
@@ -165,6 +179,16 @@ class DeveloperFarmerExtractionController extends Controller
             $delegationName = Delegation::where('id', $filters['delegation_id'])->value('delegation_name');
             if ($delegationName) {
                 $query->where('delegation', $delegationName);
+            }
+        }
+
+        // Filtre par période sur la date d'enregistrement (farmers.created_at)
+        if (($filters['period_filter'] ?? 'all') === 'period') {
+            if (!empty($filters['start_date'])) {
+                $query->where('farmers.created_at', '>=', $filters['start_date']);
+            }
+            if (!empty($filters['end_date'])) {
+                $query->where('farmers.created_at', '<=', $filters['end_date'] . ' 23:59:59');
             }
         }
 

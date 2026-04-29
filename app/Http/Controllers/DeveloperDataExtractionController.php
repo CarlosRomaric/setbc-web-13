@@ -49,6 +49,9 @@ class DeveloperDataExtractionController extends Controller
         try {
             // Validation des inputs
             $validated = $request->validate([
+                'extraction_type' => 'nullable|in:all,period',
+                'start_date' => 'nullable|date',
+                'end_date' => 'nullable|date|after_or_equal:start_date',
                 'delegation_id' => 'nullable|exists:delegations,id',
                 'year_id' => 'nullable|exists:years,id',
                 'payment_status' => 'nullable|in:paid,unpaid',
@@ -60,6 +63,16 @@ class DeveloperDataExtractionController extends Controller
                 'success' => false,
                 'error' => 'Erreur de validation: ' . $messages
             ], 422);
+        }
+
+        // Si extraction par période, les deux dates sont obligatoires
+        if (($validated['extraction_type'] ?? 'all') === 'period') {
+            if (empty($validated['start_date']) || empty($validated['end_date'])) {
+                return response()->json([
+                    'success' => false,
+                    'error' => 'Les dates de début et de fin sont obligatoires pour une extraction par période.'
+                ], 422);
+            }
         }
 
         $format = $validated['export_format'] ?? 'csv';
@@ -176,6 +189,16 @@ class DeveloperDataExtractionController extends Controller
             $query->whereNotNull('date_paiement');
         } elseif ($filters['payment_status'] === 'unpaid') {
             $query->whereNull('date_paiement');
+        }
+
+        // Extraction par période sur la date d'achat (purchases.created_at)
+        if (($filters['extraction_type'] ?? 'all') === 'period') {
+            if (!empty($filters['start_date'])) {
+                $query->where('purchases.created_at', '>=', $filters['start_date']);
+            }
+            if (!empty($filters['end_date'])) {
+                $query->where('purchases.created_at', '<=', $filters['end_date'] . ' 23:59:59');
+            }
         }
 
         // Ordonner par date de création décroissante
