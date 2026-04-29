@@ -39,6 +39,7 @@
     use App\Http\Controllers\Admin\PaiementFailedController;
     use App\Http\Controllers\Admin\RechargeRequestController;
     use App\Http\Controllers\Admin\TpeController;
+    use App\Http\Controllers\Admin\BackupController as AdminBackupController;
     use App\Http\Controllers\Admin\MonitoringDashboardController;
     use App\Http\Controllers\Admin\KpiStatisticsController;
     use App\Http\Controllers\Admin\PosAlertActivityController;
@@ -334,10 +335,6 @@
                 Route::post('/create', [FarmerImportController::class, 'create'])->name('farmers-import.create');
             });
 
-            Route::prefix('producteurs-anonymes')->group(function () {
-                Route::get('/', [FarmerAnonymousController::class, 'index'])->name('farmers-anonymous.index');
-            });
-
             Route::prefix('producteurs')->group(function () {
                 Route::get('/', [FarmerController::class, 'index'])->name('farmers.index');
                 Route::get('/{farmer}/show', [FarmerController::class, 'show'])->name('farmers.show');
@@ -439,6 +436,12 @@
             Route::prefix('tpe')->name('tpe.')->group(function () {
                 Route::get('/', [TpeController::class, 'index'])->name('index');
                 Route::get('/{serialNumber}/historique', [TpeController::class, 'history'])->name('history');
+            });
+
+            Route::prefix('backup')->name('backup.')->group(function () {
+                Route::get('/', [AdminBackupController::class, 'index'])->name('index');
+                Route::get('/{backup}/download', [AdminBackupController::class, 'download'])->name('download');
+                Route::get('/{backup}/json', [AdminBackupController::class, 'viewJson'])->name('json');
             });
 
             Route::get('/authentification-logs', [AuthentificationLogController::class, 'index'])->name('logs.authentification');
