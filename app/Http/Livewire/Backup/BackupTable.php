@@ -37,12 +37,6 @@ class BackupTable extends DataTableComponent
         return [
             'start_date'    => Filter::make('Date de début')->date([]),
             'end_date'      => Filter::make('Date de fin')->date([]),
-            'label'         => Filter::make('Environnement')->select([
-                ''           => 'Tous',
-                'Production' => 'Production',
-                'Recette'    => 'Recette',
-                'Test'       => 'Test',
-            ]),
             'device_serial' => Filter::make('N° série du terminal')->select(
                 array_merge(['' => 'Tous les terminaux'], $serials)
             ),
@@ -142,9 +136,6 @@ class BackupTable extends DataTableComponent
             })
             ->when($this->getFilter('end_date'), function ($query, $endDate) {
                 $query->whereDate('created_at', '<=', $endDate);
-            })
-            ->when($this->getFilter('label'), function ($query, $label) {
-                $query->where('label', $label);
             })
             ->when($this->getFilter('device_serial'), function ($query, $serial) {
                 $query->where('device_serial', $serial);
