@@ -4,6 +4,7 @@ namespace App\Http\Controllers\API;
 
 use App\Http\Controllers\Controller;
 use App\Models\Backup;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -19,16 +20,16 @@ class BackupController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $request->validate([
+            'user_id'       => 'required|string|exists:users,id',
             'label'         => 'required|string|max:64',
             'filename'      => ['required', 'string', 'max:255', 'regex:/\.json$/i'],
             'device_serial' => 'required|string|max:128',
             'backup'        => 'required|file|max:10240',
-            'backed_up_at'  => 'nullable|date',
         ]);
 
         try {
-            $user = auth()->user();
-            $file = $request->file('backup');
+            $delegue = User::with('agribusiness')->find($data['user_id']);
+            $file    = $request->file('backup');
 
             $content = file_get_contents($file->getRealPath());
 
@@ -55,30 +56,42 @@ class BackupController extends Controller
 
             $backup = Backup::create([
                 'id'              => $uuid,
-                'user_id'         => $user->id ?? null,
-                'agribusiness_id' => $user->agribusiness_id ?? null,
-                'delegation_id'   => $user->delegation_id
-                    ?? optional($user->agribusiness ?? null)->delegation_id,
+                'user_id'         => $delegue->id,
+                'agribusiness_id' => $delegue->agribusiness_id,
+                'delegation_id'   => $delegue->delegation_id
+                    ?? optional($delegue->agribusiness)->delegation_id,
                 'label'           => $data['label'],
                 'filename'        => $safeName,
                 'device_serial'   => $data['device_serial'],
                 'file_path'       => $relPath,
                 'file_size'       => strlen($content),
                 'file_hash'       => hash('sha256', $content),
-                'backed_up_at'    => $data['backed_up_at'] ?? now(),
+                'backed_up_at'    => now(),
             ]);
 
             return response()->json([
                 'success' => true,
                 'message' => 'Backup enregistré avec succès.',
                 'data'    => [
-                    'id'           => $backup->id,
-                    'label'        => $backup->label,
-                    'filename'     => $backup->filename,
-                    'file_size'    => $backup->file_size,
-                    'file_hash'    => $backup->file_hash,
-                    'backed_up_at' => $backup->backed_up_at,
-                    'created_at'   => $backup->created_at,
+                    'id'            => $backup->id,
+                    'label'         => $backup->label,
+                    'filename'      => $backup->filename,
+                    'device_serial' => $backup->device_serial,
+                    'file_size'     => $backup->file_size,
+                    'file_hash'     => $backup->file_hash,
+                    'backed_up_at'  => $backup->backed_up_at,
+                    'created_at'    => $backup->created_at,
+                    'user'          => [
+                        'id'        => $delegue->id,
+                        'firstname' => $delegue->firstname,
+                        'lastname'  => $delegue->lastname,
+                        'fullname'  => trim(($delegue->lastname ?? '') . ' ' . ($delegue->firstname ?? '')),
+                    ],
+                    'agribusiness'  => $delegue->agribusiness ? [
+                        'id'    => $delegue->agribusiness->id,
+                        'sigle' => $delegue->agribusiness->sigle ?? null,
+                        'name'  => $delegue->agribusiness->name ?? null,
+                    ] : null,
                 ],
             ], 201);
         } catch (\Exception $e) {
