@@ -42,14 +42,69 @@
                     </p>
                 </div>
             @else
-                <div x-data="{ copied: false }" class="relative">
+                <style>
+                    .setbc-json-viewer { background-color: #1f2937; color: #bfc7d5; }
+                    .setbc-json-viewer .hljs-attr,
+                    .setbc-json-viewer .hljs-keyword,
+                    .setbc-json-viewer .hljs-selector-tag,
+                    .setbc-json-viewer .hljs-addition { color: #13ce66; }
+                    .setbc-json-viewer .hljs-string,
+                    .setbc-json-viewer .hljs-meta,
+                    .setbc-json-viewer .hljs-name,
+                    .setbc-json-viewer .hljs-type,
+                    .setbc-json-viewer .hljs-symbol,
+                    .setbc-json-viewer .hljs-bullet,
+                    .setbc-json-viewer .hljs-variable,
+                    .setbc-json-viewer .hljs-template-tag,
+                    .setbc-json-viewer .hljs-template-variable { color: #c3e88d; }
+                    .setbc-json-viewer .hljs-comment,
+                    .setbc-json-viewer .hljs-quote,
+                    .setbc-json-viewer .hljs-deletion { color: #bfcbd9; }
+                    .setbc-json-viewer .hljs-title,
+                    .setbc-json-viewer .hljs-number,
+                    .setbc-json-viewer .hljs-literal { color: #a291f5; }
+                    .setbc-json-viewer .hljs-built_in { color: #a291f5; }
+                </style>
+
+                <div
+                    x-data="{
+                        copied: false,
+                        highlight() {
+                            const el = this.$refs.jsonContent;
+                            if (!el) return;
+                            const apply = () => {
+                                if (window.hljs && typeof window.hljs.highlightElement === 'function') {
+                                    delete el.dataset.highlighted;
+                                    el.classList.remove('hljs');
+                                    window.hljs.highlightElement(el);
+                                }
+                            };
+                            if (window.hljs) {
+                                apply();
+                                return;
+                            }
+                            if (!document.getElementById('hljs-cdn')) {
+                                const s = document.createElement('script');
+                                s.id = 'hljs-cdn';
+                                s.src = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js';
+                                s.onload = apply;
+                                document.head.appendChild(s);
+                            } else {
+                                document.getElementById('hljs-cdn').addEventListener('load', apply, { once: true });
+                            }
+                        },
+                        copy() {
+                            navigator.clipboard.writeText(this.$refs.jsonContent.innerText);
+                            this.copied = true;
+                            setTimeout(() => this.copied = false, 1500);
+                        }
+                    }"
+                    x-init="$nextTick(() => highlight())"
+                    class="relative"
+                >
                     <button
                         type="button"
-                        @click="
-                            navigator.clipboard.writeText($refs.jsonContent.innerText);
-                            copied = true;
-                            setTimeout(() => copied = false, 1500);
-                        "
+                        @click="copy()"
                         class="absolute top-2 right-2 z-10 inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-secondary-700 text-white hover:bg-secondary-800 transition-colors"
                     >
                         <template x-if="!copied">
@@ -60,11 +115,10 @@
                         </template>
                     </button>
 
-                    <pre
+                    <pre class="setbc-json-viewer rounded-md overflow-auto text-xs leading-relaxed font-mono m-0" style="max-height: 60vh;"><code
                         x-ref="jsonContent"
-                        class="bg-secondary-900 text-secondary-100 rounded-md p-4 overflow-auto text-xs leading-relaxed font-mono"
-                        style="max-height: 60vh;"
-                    >{{ $jsonPretty }}</pre>
+                        class="language-json block p-4"
+                    >{{ $jsonPretty }}</code></pre>
                 </div>
             @endif
         </x-slot>
