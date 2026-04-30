@@ -12,11 +12,25 @@
                         <i class="fa fa-file-code-o"></i>
                     </span>
                     <div class="flex flex-col min-w-0">
-                        <h3 class="text-base font-semibold text-secondary-900 dark:text-white leading-tight truncate">
-                            {{ $filename ?? 'Sauvegarde' }}
-                        </h3>
+                        <div class="flex items-center gap-2 min-w-0">
+                            <h3 class="text-base font-semibold text-secondary-900 dark:text-white leading-tight truncate">
+                                {{ $filename ?? 'Sauvegarde' }}
+                            </h3>
+                            @if($label)
+                                @php
+                                    $labelColor = match ($label) {
+                                        'Production' => 'bg-green-100 text-green-800 border-green-200',
+                                        'Recette'    => 'bg-blue-100 text-blue-800 border-blue-200',
+                                        'Test'       => 'bg-yellow-100 text-yellow-800 border-yellow-200',
+                                        default      => 'bg-gray-100 text-gray-800 border-gray-200',
+                                    };
+                                @endphp
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $labelColor }} flex-shrink-0">
+                                    {{ $label }}
+                                </span>
+                            @endif
+                        </div>
                         <span class="text-xs text-secondary-500 dark:text-secondary-400 truncate">
-                            @if($label) <span class="font-semibold">{{ $label }}</span> · @endif
                             @if($deviceSerial) <span class="font-mono">{{ $deviceSerial }}</span> · @endif
                             @if($humanSize) {{ $humanSize }} · @endif
                             @if($createdAt) {{ $createdAt }} @endif

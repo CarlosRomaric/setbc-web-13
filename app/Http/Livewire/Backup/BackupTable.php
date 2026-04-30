@@ -17,7 +17,6 @@ class BackupTable extends DataTableComponent
 
     public array $sortNames = [
         'created_at'    => 'Date',
-        'label'         => 'Environnement',
         'filename'      => 'Fichier',
         'device_serial' => 'N° série',
     ];
@@ -49,21 +48,6 @@ class BackupTable extends DataTableComponent
             Column::make('Date', 'created_at')
                 ->format(function ($value) {
                     return optional($value)->format('d/m/Y H:i');
-                })
-                ->sortable(),
-
-            Column::make('Environnement', 'label')
-                ->format(function ($value) {
-                    $color = match ($value) {
-                        'Production' => 'bg-green-100 text-green-800 border-green-200',
-                        'Recette'    => 'bg-blue-100 text-blue-800 border-blue-200',
-                        'Test'       => 'bg-yellow-100 text-yellow-800 border-yellow-200',
-                        default      => 'bg-gray-100 text-gray-800 border-gray-200',
-                    };
-
-                    $data = '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ' . $color . '">' . e($value) . '</span>';
-
-                    return view('backend.actions.html', compact('data'));
                 })
                 ->sortable(),
 
