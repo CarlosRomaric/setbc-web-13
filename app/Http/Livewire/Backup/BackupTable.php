@@ -67,26 +67,6 @@ class BackupTable extends DataTableComponent
                 })
                 ->sortable(),
 
-            Column::make('Fichier', 'filename')
-                ->format(function ($value, $column, $row) {
-                    $size = $row->human_size ?? '—';
-                    $data = '<div class="flex flex-col items-start">'
-                        . '<span class="font-medium text-gray-800"><i class="fa fa-file-code-o mr-1 text-gray-500"></i>' . e($value) . '</span>'
-                        . '<span class="text-xs text-gray-500 mt-0.5">' . e($size) . '</span>'
-                        . '</div>';
-
-                    return view('backend.actions.html', compact('data'));
-                })
-                ->sortable(),
-
-            Column::make('N° série', 'device_serial')
-                ->format(function ($value) {
-                    $data = '<span class="font-mono text-xs text-gray-700 bg-gray-100 px-2 py-1 rounded">' . e($value) . '</span>';
-
-                    return view('backend.actions.html', compact('data'));
-                })
-                ->sortable(),
-
             Column::make('Délégué')
                 ->format(function ($value, $column, $row) {
                     if (!$row->user) {
@@ -102,8 +82,49 @@ class BackupTable extends DataTableComponent
 
             Column::make('Coopérative')
                 ->format(function ($value, $column, $row) {
-                    return $row->agribusiness->sigle ?? '—';
+                    if (!$row->agribusiness) {
+                        return '—';
+                    }
+
+                    $sigle     = $row->agribusiness->sigle ?? '—';
+                    $reference = $row->agribusiness->reference;
+
+                    $data = '<div class="flex flex-col items-start">'
+                        . '<span class="font-medium text-gray-800">' . e($sigle) . '</span>'
+                        . ($reference ? '<span class="text-xs text-gray-500 mt-0.5">' . e($reference) . '</span>' : '')
+                        . '</div>';
+
+                    return view('backend.actions.html', compact('data'));
                 }),
+
+            Column::make('Délégation régionale')
+                ->format(function ($value, $column, $row) {
+                    $delegationName = optional(optional($row->agribusiness)->delegation)->delegation_name;
+
+                    return $delegationName ?: '—';
+                }),
+
+            Column::make('Fichier', 'filename')
+                ->format(function ($value, $column, $row) {
+                    $size = $row->human_size ?? '—';
+                    $data = '<div class="flex flex-col items-start">'
+                        . '<span class="font-medium text-gray-800"><i class="mr-1 text-gray-500 fa fa-file-code-o"></i>' . e($value) . '</span>'
+                        . '<span class="text-xs text-gray-500 mt-0.5">' . e($size) . '</span>'
+                        . '</div>';
+
+                    return view('backend.actions.html', compact('data'));
+                })
+                ->sortable(),
+
+            Column::make('N° série', 'device_serial')
+                ->format(function ($value) {
+                    $data = '<span class="px-2 py-1 font-mono text-xs text-gray-700 bg-gray-100 rounded">' . e($value) . '</span>';
+
+                    return view('backend.actions.html', compact('data'));
+                })
+                ->sortable(),
+
+
 
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
@@ -115,7 +136,7 @@ class BackupTable extends DataTableComponent
     public function query(): Builder
     {
         return Backup::query()
-            ->with(['user', 'agribusiness', 'delegation'])
+            ->with(['user', 'agribusiness.delegation', 'delegation'])
             ->when($this->getFilter('search'), function ($query, $search) {
                 $query->where(function ($q) use ($search) {
                     $q->where('device_serial', 'like', '%' . $search . '%')
