@@ -13,4 +13,14 @@
             Télécharger <i class="ml-1 fa fa-download"></i>
         </span>
     </a>
+
+    @can('BACKUP DELETE')
+    <button type="button"
+            onclick="if(confirm('Êtes-vous sûr de vouloir supprimer cette sauvegarde ? Cette action est irréversible.')) { Livewire.emit('deleteBackup', '{{ $row->id }}'); }"
+            class="flex items-center mx-1 my-2 text-center">
+        <span class="inline-block px-4 py-2 mx-1 font-semibold text-white bg-red-600 border border-red-700 rounded shadow outline-none hover:bg-red-700 focus:shadow-outline">
+            Supprimer <i class="ml-1 fa fa-trash"></i>
+        </span>
+    </button>
+    @endcan
 </div>
