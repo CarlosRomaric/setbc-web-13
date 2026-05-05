@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Backup;
 
 use App\Models\Backup;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Storage;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
@@ -13,7 +14,10 @@ class BackupTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList'  => 'query',
+        'deleteBackup' => 'deleteBackup',
+    ];
 
     public array $sortNames = [
         'created_at'    => 'Date',
@@ -115,6 +119,48 @@ class BackupTable extends DataTableComponent
                     return view('backend.backup.actions', ['row' => $row]);
                 }),
         ];
+    }
+
+    public function deleteBackup(string $id): void
+    {
+        if (!auth()->user()->can('BACKUP DELETE')) {
+            $this->alert('error', "Vous n'avez pas la permission de supprimer une sauvegarde.", [
+                'position' => 'top-end',
+                'timer'    => 3000,
+                'toast'    => true,
+                'width'    => '400',
+            ]);
+
+            return;
+        }
+
+        $backup = Backup::find($id);
+
+        if (!$backup) {
+            $this->alert('error', 'Sauvegarde introuvable.', [
+                'position' => 'top-end',
+                'timer'    => 3000,
+                'toast'    => true,
+                'width'    => '400',
+            ]);
+
+            return;
+        }
+
+        if (Storage::disk('backups')->exists($backup->file_path)) {
+            Storage::disk('backups')->delete($backup->file_path);
+        }
+
+        $backup->delete();
+
+        $this->alert('success', 'Sauvegarde supprimée avec succès.', [
+            'position' => 'top-end',
+            'timer'    => 3000,
+            'toast'    => true,
+            'width'    => '400',
+        ]);
+
+        $this->emitSelf('refreshList');
     }
 
     public function query(): Builder
