@@ -123,7 +123,7 @@ class BackupTable extends DataTableComponent
 
     public function deleteBackup(string $id): void
     {
-        if (!auth()->user()->can('BACKUP DELETE')) {
+        if (!auth()->user()->can('BACKUP SUPPRESSION')) {
             $this->alert('error', "Vous n'avez pas la permission de supprimer une sauvegarde.", [
                 'position' => 'top-end',
                 'timer'    => 3000,
