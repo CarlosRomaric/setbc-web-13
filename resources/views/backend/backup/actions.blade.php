@@ -14,7 +14,7 @@
         </span>
     </a>
 
-    @can('BACKUP DELETE')
+    @can('BACKUP SUPPRESSION')
     <button type="button"
             onclick="if(confirm('Êtes-vous sûr de vouloir supprimer cette sauvegarde ? Cette action est irréversible.')) { Livewire.emit('deleteBackup', '{{ $row->id }}'); }"
             class="flex items-center mx-1 my-2 text-center">

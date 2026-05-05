@@ -13,7 +13,7 @@ class BackupPermissionSeeder extends Seeder
         $permissions = [
             'BACKUP LISTE',
             'BACKUP DETAIL',
-            'BACKUP DELETE',
+            'BACKUP SUPPRESSION',
         ];
 
         foreach ($permissions as $permission) {
