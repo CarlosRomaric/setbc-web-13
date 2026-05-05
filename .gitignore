@@ -39,3 +39,4 @@ bootstrap/cache/services.php
 .codegpt
 .DS_Store
 **/.DS_Store
+/docs
