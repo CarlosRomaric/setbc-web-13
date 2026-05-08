@@ -200,8 +200,8 @@ class PaiementDepotVente extends ModalComponent
         // Si KYC permet un paiement partiel par carte
 
 
-        $this->cardAmount = min($this->amountTotal, $this->amountMaxCard); // Le max possible sur carte
-        $this->cashAmount = max($this->amountTotal - $this->cardAmount, 0); // Le reste en espèces
+        $this->cardAmount = $this->amountTotal;
+        $this->cashAmount = 0;
 
     }
 
