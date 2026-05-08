@@ -26,8 +26,6 @@
                     Montant Total : <b class="text-red-500">{{ format_amount($amountTotal)  }}</b> FCFA
                 </p>
 
-
-
                 <P>
                     <span class="my-2">Veuillez choisir le mode de paiement : </span>
 
@@ -125,7 +123,7 @@
             @endif
         <div
         x-data="{
-            cardAmountRaw: '{{ format_amount($amountTotal ?? 0) }}',
+            cardAmountRaw: '{{ format_amount($cardAmount ?? $amountTotal ?? 0) }}',
             totalAmount: {{ $amountTotal ?? 0 }},
             cashAmount: 0,
             maxCardAmount: {{ $amountMaxCard }},
@@ -175,9 +173,12 @@
                 this.cashAmount = Math.max(this.cashAmount, 0);
                 this.cashAmount = this.formatNumber(this.cashAmount);
 
-                // Inform Livewire about the updated cashAmount
                 $wire.set('cashAmount', this.parseNumber(this.cashAmount));
-                $wire.set('cardAmount', cardAmount); // Update Livewire property
+                $wire.set('cardAmount', cardAmount);
+
+                window.dispatchEvent(new CustomEvent('depot-vente-card-amount-changed', {
+                    detail: { cardAmount }
+                }));
             }
         }"
     >
@@ -419,8 +420,16 @@
                 </span>
 
                 <span class="flex rounded-md shadow-sm sm:w-auto">
-                    <button class="{{ $isValidateDisabled ? 'bg-customPrimary-disabled px-6 py-2 rounded-md text-white' : 'btn-primary' }}"
-                        wire:click="save" type="button" {{ $isValidateDisabled ? 'disabled' : '' }}>
+                    <button
+                        x-data="{
+                            cardBelowMin: {{ $cardBelowMin ? 'true' : 'false' }},
+                            soldeInsuffisant: {{ $soldeInsuffisant ? 'true' : 'false' }},
+                            get isDisabled() { return this.cardBelowMin || this.soldeInsuffisant; }
+                        }"
+                        x-on:depot-vente-card-amount-changed.window="cardBelowMin = ($event.detail.cardAmount < {{ (int) $amountMinCard }} && {{ ($depotvente->farmer->kyc ?? null) != 0 ? 'true' : 'false' }}) || ($event.detail.cardAmount <= 0 && {{ ($depotvente->farmer->kyc ?? null) == 0 ? 'true' : 'false' }})"
+                        x-bind:class="isDisabled ? 'bg-customPrimary-disabled px-6 py-2 rounded-md text-white' : 'btn-primary'"
+                        x-bind:disabled="isDisabled"
+                        wire:click="save" type="button">
                         <span>{{ __('Valider') }}</span>
                     </button>
                 </span>
