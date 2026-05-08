@@ -189,7 +189,6 @@
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <input
-                        wire:model.lazy="cardAmount"
                         x-model="cardAmountRaw"
                         x-on:input="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
                         type="text"
@@ -198,7 +197,6 @@
                         placeholder="Rentrez le montant à régler sur carte"
                         class="form-control border{{ $errors->has('cardAmount') ? ' border-red-500' : '' }} rounded w-full"
                         oninput="this.value = this.value.replace(/[^0-9\s]/g, '');"
-                        {{ ( $soldeAgribusiness >= $amountTotal ) ? '' : '' }}
                     >
                     @if($errors->has('cardAmount'))
                         <p class="my-2 text-sm text-red-500">{{ $errors->first('cardAmount') }}</p>
