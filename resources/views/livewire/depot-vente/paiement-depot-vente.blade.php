@@ -419,8 +419,8 @@
                 </span>
 
                 <span class="flex rounded-md shadow-sm sm:w-auto">
-                    <button class="{{ ( $soldeAgribusiness <= 0 ) ? 'bg-customPrimary-disabled px-6 py-2 rounded-md text-white' : 'btn-primary' }}"
-                        wire:click="save" type="button" {{ ( $soldeAgribusiness <= 0 ) ? 'disabled' : '' }}>
+                    <button class="{{ $isValidateDisabled ? 'bg-customPrimary-disabled px-6 py-2 rounded-md text-white' : 'btn-primary' }}"
+                        wire:click="save" type="button" {{ $isValidateDisabled ? 'disabled' : '' }}>
                         <span>{{ __('Valider') }}</span>
                     </button>
                 </span>
