@@ -278,8 +278,19 @@ class PaiementDepotVente extends ModalComponent
         });
 
         $this->soldeAgribusiness = $this->agribusinessSolde();
+
+        $cardAmount = (int) str_replace(' ', '', $this->cardAmount);
+        $amountMinCard = (int) $this->amountMinCard;
+        $soldeInsuffisant = is_numeric(str_replace(' ', '', $this->soldeAgribusiness))
+            ? (int) str_replace(' ', '', $this->soldeAgribusiness) <= 0
+            : false;
+        $cardBelowMin = $this->step === 3
+            && ($this->depotvente->farmer->kyc ?? null) != 0
+            && $cardAmount < $amountMinCard;
+
         $data = [
-            'soldeAgribusiness' => $this->soldeAgribusiness,
+            'soldeAgribusiness'   => $this->soldeAgribusiness,
+            'isValidateDisabled'  => $soldeInsuffisant || $cardBelowMin,
         ];
         return view('livewire.depot-vente.paiement-depot-vente', $data);
     }
