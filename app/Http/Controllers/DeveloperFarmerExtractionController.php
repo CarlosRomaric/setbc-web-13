@@ -162,12 +162,7 @@ class DeveloperFarmerExtractionController extends Controller
     {
         // Commencer avec Farmer - uniquement les producteurs pré-enregistrés (kyc = -2)
         $query = Farmer::where('kyc', '-2')
-            ->with([
-                'agribusiness',
-                'delegationRegional',
-                'departementRelation',
-                'buyer'
-            ]);
+            ->with(['agribusiness', 'buyer']);
 
         // Filtre par coopérative
         if ($filters['extraction_type'] === 'cooperative' && !empty($filters['agribusiness_id'])) {
@@ -260,20 +255,18 @@ class DeveloperFarmerExtractionController extends Controller
     private function getColumnHeaders()
     {
         return [
+            'matricule',
+            'numéro de pièce d\'identité',
             'nom',
             'prénom',
-            'civilité',
             'téléphone',
-            'sous-préfecture',
-            'lieu de naissance',
+            'téléphone secondaire',
             'lieu de résidence',
-            'date de naissance',
-            'délégation',
+            'délégation régionale',
             'département',
+            'délégué',
             'coopérative',
-            'sigle',
             'date de création',
-            'date de modification',
         ];
     }
 
@@ -282,48 +275,34 @@ class DeveloperFarmerExtractionController extends Controller
      */
     private function formatFarmerRow($farmer)
     {
-        // Lire les valeurs brutes pour contourner les accesseurs du modèle
-        // qui appellent Carbon::parse() et lèvent une exception si la date est corrompue
-        $birthday = $this->safeParseDate($farmer->getRawOriginal('birthday'), 'Y-m-d');
-        $dateCreation = $this->safeParseDate($farmer->getRawOriginal('created_at'), 'Y-m-d H:i:s.000');
-        $dateModification = $this->safeParseDate($farmer->getRawOriginal('updated_at'), 'Y-m-d H:i:s.000');
+        $delegue = $farmer->buyer
+            ? trim(($farmer->buyer->firstname ?? '') . ' ' . ($farmer->buyer->lastname ?? ''))
+            : '';
 
-        // Coopérative
-        $agribusinessName = $farmer->agribusiness ? $farmer->agribusiness->name : '';
-        $agribusinessSigle = $farmer->agribusiness ? ($farmer->agribusiness->sigle ?? '') : '';
+        $agribusinessRef = $farmer->agribusiness ? ($farmer->agribusiness->reference ?? '') : '';
+        $dateCreation = $this->safeParseDate($farmer->getRawOriginal('created_at'), 'd/m/Y');
 
         return [
+            $farmer->identifier ?? '',
+            $farmer->numPieceIdentite ?? '',
             $farmer->lastname ?? '',
             $farmer->firstname ?? '',
-            $farmer->civility ?? '',
             $farmer->phone ?? '',
-            $farmer->sub_prefecture ?? '',
-            $farmer->birth_place ?? '',
+            $farmer->other_phone ?? '',
             $farmer->residence ?? '',
-            $birthday,
             $farmer->delegation ?? '',
             $farmer->departement ?? '',
-            $agribusinessName,
-            $agribusinessSigle,
+            $delegue,
+            $agribusinessRef,
             $dateCreation,
-            $dateModification,
         ];
     }
 
-    /**
-     * Parse une date de manière sûre, retourne '' si la valeur est vide ou invalide
-     */
     private function safeParseDate($rawValue, $format)
     {
-        if (empty($rawValue)) {
+        if (empty($rawValue) || in_array($rawValue, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
             return '';
         }
-
-        // Cas explicites de dates corrompues fréquentes en base
-        if (in_array($rawValue, ['0000-00-00', '0000-00-00 00:00:00'], true)) {
-            return '';
-        }
-
         try {
             return Carbon::parse($rawValue)->format($format);
         } catch (\Exception $e) {
