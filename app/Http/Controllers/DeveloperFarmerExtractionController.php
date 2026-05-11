@@ -162,7 +162,7 @@ class DeveloperFarmerExtractionController extends Controller
     {
         // Commencer avec Farmer - uniquement les producteurs pré-enregistrés (kyc = -2)
         $query = Farmer::where('kyc', '-2')
-            ->with(['agribusiness', 'buyer']);
+            ->with(['agribusiness', 'syncUsers']);
 
         // Filtre par coopérative
         if ($filters['extraction_type'] === 'cooperative' && !empty($filters['agribusiness_id'])) {
@@ -275,8 +275,9 @@ class DeveloperFarmerExtractionController extends Controller
      */
     private function formatFarmerRow($farmer)
     {
-        $delegue = $farmer->buyer
-            ? trim(($farmer->buyer->firstname ?? '') . ' ' . ($farmer->buyer->lastname ?? ''))
+        $lastSyncUser = $farmer->lastSyncUser();
+        $delegue = $lastSyncUser
+            ? trim(($lastSyncUser->firstname ?? '') . ' ' . ($lastSyncUser->lastname ?? ''))
             : '';
 
         $agribusinessRef = $farmer->agribusiness ? ($farmer->agribusiness->reference ?? '') : '';
