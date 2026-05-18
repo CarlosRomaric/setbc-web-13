@@ -24,7 +24,8 @@ class PaiementFailedTable extends DataTableComponent
 
     protected $listeners = [
         'refreshList' => 'query',
-        'getStatus'
+        'getStatus',
+        'triggerExport' => 'exportSelected',
     ];
 
     public array $sortNames = [
@@ -37,9 +38,7 @@ class PaiementFailedTable extends DataTableComponent
         $this->selectedPayementMethod = 'tout';
     }
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-    ];
+    public array $bulkActions = [];
 
     protected string $tableName = 'paiement_failed';
 
