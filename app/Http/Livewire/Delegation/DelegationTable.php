@@ -21,7 +21,10 @@ class DelegationTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
 
     public $lot;
 
@@ -29,10 +32,7 @@ class DelegationTable extends DataTableComponent
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     protected string $tableName = 'delegations';
 
