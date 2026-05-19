@@ -15,9 +15,12 @@ class OperationDelegateTable extends DataTableComponent
 {
     protected string $tableName = 'operations_delegates';
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
     ];
+
+    public array $bulkActions = [];
 
     public function exportSelected()
     {
