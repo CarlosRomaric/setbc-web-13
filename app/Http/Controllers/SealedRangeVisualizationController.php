@@ -114,7 +114,7 @@ class SealedRangeVisualizationController extends Controller
                 $maxSeq = $result && $result->max_code ? substr($result->max_code, 6, 6) : '0';
 
                 $sealedRanges[] = [
-                    'dept_code' => $delegation->identifier,
+                    'dept_code' => str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT),
                     'delegation_name' => $delegation->delegation_name,
                     'min_code' => $result->min_code ?? '-',
                     'max_code' => $result->max_code ?? '-',
@@ -174,7 +174,7 @@ class SealedRangeVisualizationController extends Controller
                 })->toArray();
 
                 $result[] = [
-                    'identifier' => $delegation->identifier,
+                    'identifier' => str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT),
                     'name' => $delegation->delegation_name,
                     'dept_codes' => $deptCodes,
                 ];
@@ -221,17 +221,7 @@ class SealedRangeVisualizationController extends Controller
                 ]);
             }
 
-            // Get department code
-            $departement = $delegation->departements()->whereNotNull('code_ccc')->first();
-            if (!$departement) {
-                return response()->json([
-                    'success' => false,
-                    'valid' => false,
-                    'message' => 'Aucun code département trouvé pour cette délégation',
-                ]);
-            }
-
-            $deptCode = sprintf('%02d', $departement->code_ccc);
+            $deptCode = str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT);
             $prefix = $deptCode . $request->year;
 
             $startNumber = (int) $request->start;
@@ -246,8 +236,8 @@ class SealedRangeVisualizationController extends Controller
             }
 
             // Check for overlapping sealeds
-            $startCode = $prefix . str_pad($startNumber, 6, "0", STR_PAD_LEFT);
-            $endCode = $prefix . str_pad($endNumber, 6, "0", STR_PAD_LEFT);
+            $startCode = $prefix . str_pad($startNumber, 8, "0", STR_PAD_LEFT);
+            $endCode = $prefix . str_pad($endNumber, 8, "0", STR_PAD_LEFT);
 
             $existingCount = Sealed::where('code', '>=', $startCode)
                 ->where('code', '<=', $endCode)
@@ -395,16 +385,7 @@ class SealedRangeVisualizationController extends Controller
                 ]);
             }
 
-            // Get department code
-            $departement = $delegation->departements()->whereNotNull('code_ccc')->first();
-            if (!$departement) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'Aucun code département trouvé pour cette délégation',
-                ]);
-            }
-
-            $deptCode = sprintf('%02d', $departement->code_ccc);
+            $deptCode = str_pad($delegation->identifier, 2, '0', STR_PAD_LEFT);
             $prefix = $deptCode . $request->year;
 
             // Find max existing sequence for this delegation and year
