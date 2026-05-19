@@ -101,7 +101,8 @@
                 <div class="flex gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
                        @if($showStores && !empty($speculation))
-                        <p class="text-red-500">
+                        <p class="text-gray-700">
+                            <span class="text-red-500">*</span>
                             Selectionnez un magasin pour enregistré votre chargement
                         </p>
 
