@@ -25,11 +25,12 @@ class DepotventeTable extends DataTableComponent
     public $year_id;
 
     protected string $tableName = 'depotventes';
-    protected $listeners = ['refreshList' => 'query'];
-
-    public array $bulkActions = [
-        'exportSelected' => 'Export en excel',
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
     ];
+
+    public array $bulkActions = [];
 
     public function mount()
     {
