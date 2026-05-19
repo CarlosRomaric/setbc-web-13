@@ -60,9 +60,18 @@ class CreatePurchaseItemZipByCooperative extends Command
         $this->info("Processing purchases for: {$agribusiness->name}");
 
         // Build query
-        $query = PurchaseItem::select('purchase_items.code', 'purchase_items.weight', 'purchase_items.purchase_id')
+        $query = PurchaseItem::select(
+                'purchase_items.code',
+                'purchase_items.weight',
+                'purchase_items.purchase_id',
+                'purchases.year_id',
+                'years.name as year_name',
+                'speculations.speculation_name'
+            )
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->leftJoin('years', 'purchases.year_id', '=', 'years.id')
+            ->leftJoin('speculations', 'years.speculation_id', '=', 'speculations.id')
             ->where('users.agribusiness_id', $agribusiness->id)
             ->where('users.type', 'delegue');
 

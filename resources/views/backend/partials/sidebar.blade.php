@@ -7,7 +7,7 @@
             <!-- Logo -->
             <a class="flex items-center py-4 pl-2 space-x-4 text-white rounded-lg bg-customPrimary-light" href="">
                 <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="30" height="30" alt="Emblème Côte d'Ivoire">
-                <span class="text-2xl font-bold">SETBC <span class="text-sm">V {{env('app_version',"1.24")}}<span></span>
+                <span class="text-2xl font-bold">SETBC <span class="text-sm">V {{env('app_version',"1.27.0")}}<span></span>
             </a>
             <!-- NAV LINKS -->
             <div class="py-4 mt-4 space-y-1 text-gray-400">
@@ -503,6 +503,16 @@
                     </svg>
                     <span>Gestion des TPE</span>
                 </a>
+                @endcanany
+                @canany(['BACKUP LISTE'])
+                @if(\Route::has('backend.backup.index'))
+                <a href="{{ route('backend.backup.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('backup*')) ? ' bg-customPrimary-light' : '' }}">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path>
+                    </svg>
+                    <span>Sauvegardes de données du TPE</span>
+                </a>
+                @endif
                 @endcanany
                 @canany(['UTILITAIRE'])
                     <div class="block" x-data="{open: false}">

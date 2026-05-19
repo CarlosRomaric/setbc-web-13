@@ -39,6 +39,7 @@
     use App\Http\Controllers\Admin\PaiementFailedController;
     use App\Http\Controllers\Admin\RechargeRequestController;
     use App\Http\Controllers\Admin\TpeController;
+    use App\Http\Controllers\Admin\BackupController as AdminBackupController;
     use App\Http\Controllers\Admin\MonitoringDashboardController;
     use App\Http\Controllers\Admin\KpiStatisticsController;
     use App\Http\Controllers\Admin\PosAlertActivityController;
@@ -160,12 +161,15 @@
             Route::get('/calculate-total-purchases-year-old/{yearId}', [StatsController::class, 'calculateTotalPurchaseYearOld']);
             Route::get('/calculate-total-stock-loaded', [StatsController::class, 'calculateTotalStockLoaded']);
             Route::get('/calculate-number-of-chargements', [StatsController::class, 'calculateNumberOfChargements']);
+            Route::get('/calculate-total-chargement-weight', [StatsController::class, 'calculateTotalChargementWeight']);
             Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay']);
             Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
             Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateAchatAttendue']);
             Route::get('/calculate-amount-paid-card', [StatsController::class, 'calculateTotalPurchaseDelegateCard']);
             Route::get('/calculate-amount-paid-cash', [StatsController::class, 'calculateAmountPaidInCash']);
             Route::get('/calculate-weight-offline', [StatsController::class, 'calculateWeightOfflinePurchases']);
+            Route::get('/calculate-total-pending-payment-amount', [StatsController::class, 'calculateTotalPendingPaymentAmount']);
+            Route::get('/calculate-total-unpaid-depot-vente-amount', [StatsController::class, 'calculateTotalUnpaidDepotVenteAmount']);
 
             Route::get('/purchase-stats/{year}', [StatsController::class, 'getPurchaseStats']);
 
@@ -331,10 +335,6 @@
                 Route::post('/create', [FarmerImportController::class, 'create'])->name('farmers-import.create');
             });
 
-            Route::prefix('producteurs-anonymes')->group(function () {
-                Route::get('/', [FarmerAnonymousController::class, 'index'])->name('farmers-anonymous.index');
-            });
-
             Route::prefix('producteurs')->group(function () {
                 Route::get('/', [FarmerController::class, 'index'])->name('farmers.index');
                 Route::get('/{farmer}/show', [FarmerController::class, 'show'])->name('farmers.show');
@@ -436,6 +436,12 @@
             Route::prefix('tpe')->name('tpe.')->group(function () {
                 Route::get('/', [TpeController::class, 'index'])->name('index');
                 Route::get('/{serialNumber}/historique', [TpeController::class, 'history'])->name('history');
+            });
+
+            Route::prefix('backup')->name('backup.')->group(function () {
+                Route::get('/', [AdminBackupController::class, 'index'])->name('index');
+                Route::get('/{backup}/download', [AdminBackupController::class, 'download'])->name('download');
+                Route::get('/{backup}/json', [AdminBackupController::class, 'viewJson'])->name('json');
             });
 
             Route::get('/authentification-logs', [AuthentificationLogController::class, 'index'])->name('logs.authentification');
@@ -546,6 +552,31 @@
         // Agribusiness Dashboard Snapshot (view coop stats at a given date)
         Route::get('/developer/agribusiness-snapshot', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'index'])->name('developer.agribusiness-snapshot.index');
         Route::post('/developer/agribusiness-snapshot/data', [\App\Http\Controllers\AgribusinessDashboardSnapshotController::class, 'getData'])->name('developer.agribusiness-snapshot.data');
+
+        // Data Extraction - Depot-Vente
+        Route::get('/developer/data-extraction', [\App\Http\Controllers\DeveloperDataExtractionController::class, 'index'])->name('developer.data-extraction.index');
+        Route::post('/developer/data-extraction/export', [\App\Http\Controllers\DeveloperDataExtractionController::class, 'export'])->name('developer.data-extraction.export');
+        Route::get('/developer/data-extraction/download/{filename}', [\App\Http\Controllers\DeveloperDataExtractionController::class, 'download'])->name('developer.data-extraction.download');
+
+        // Data Extraction - Cooperatives
+        Route::get('/developer/cooperative-extraction', [\App\Http\Controllers\DeveloperCooperativeExtractionController::class, 'index'])->name('developer.cooperative-extraction.index');
+        Route::post('/developer/cooperative-extraction/export', [\App\Http\Controllers\DeveloperCooperativeExtractionController::class, 'export'])->name('developer.cooperative-extraction.export');
+        Route::get('/developer/cooperative-extraction/download/{filename}', [\App\Http\Controllers\DeveloperCooperativeExtractionController::class, 'download'])->name('developer.cooperative-extraction.download');
+
+        // Data Extraction - Farmers
+        Route::get('/developer/farmer-extraction', [\App\Http\Controllers\DeveloperFarmerExtractionController::class, 'index'])->name('developer.farmer-extraction.index');
+        Route::post('/developer/farmer-extraction/export', [\App\Http\Controllers\DeveloperFarmerExtractionController::class, 'export'])->name('developer.farmer-extraction.export');
+        Route::get('/developer/farmer-extraction/download/{filename}', [\App\Http\Controllers\DeveloperFarmerExtractionController::class, 'download'])->name('developer.farmer-extraction.download');
+
+        // Data Extraction - Pending Payments
+        Route::get('/developer/payment-extraction', [\App\Http\Controllers\DeveloperPaymentExtractionController::class, 'index'])->name('developer.payment-extraction.index');
+        Route::post('/developer/payment-extraction/export', [\App\Http\Controllers\DeveloperPaymentExtractionController::class, 'export'])->name('developer.payment-extraction.export');
+        Route::get('/developer/payment-extraction/download/{filename}', [\App\Http\Controllers\DeveloperPaymentExtractionController::class, 'download'])->name('developer.payment-extraction.download');
+
+        // Chargement Item Migration
+        Route::get('/developer/chargement-item-migration', [\App\Http\Controllers\ChargementItemMigrationController::class, 'index'])->name('developer.chargement-item-migration.index');
+        Route::post('/developer/chargement-item-migration/preview', [\App\Http\Controllers\ChargementItemMigrationController::class, 'preview'])->name('developer.chargement-item-migration.preview');
+        Route::post('/developer/chargement-item-migration/migrate', [\App\Http\Controllers\ChargementItemMigrationController::class, 'migrate'])->name('developer.chargement-item-migration.migrate');
     });
 
     // Purchase Evolution Chart Routes

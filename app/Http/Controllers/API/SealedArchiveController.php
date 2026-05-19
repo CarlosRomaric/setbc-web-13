@@ -42,7 +42,7 @@ class SealedArchiveController extends Controller
         ], 400);
     }
 
-    public function series(Request $request)
+ public function series(Request $request)
     {
 
 
@@ -72,9 +72,6 @@ class SealedArchiveController extends Controller
         }
 
 
-
-
-
         if (file_exists($filePath)) {
             return response()->download($filePath, $fileName . '.zip', [
                 'Content-Type' => 'application/zip',
@@ -88,7 +85,7 @@ class SealedArchiveController extends Controller
         ], 400);
     }
 
-   public function infos(Request $request)
+  public function infos(Request $request)
    {
         $agribusiness = auth()->user()->agribusiness;
         $agribusinessReference = $agribusiness->reference;
@@ -118,7 +115,7 @@ class SealedArchiveController extends Controller
         $isOldVersion = $this->isVersionOld($appVersion);
 
         if ($isOldVersion) {
-            // Ancienne version : retourne uniquement la campagne 2024-2025
+            // Ancienne version : retourne uniquement la campagne 2023-2024
             return response()->json([
                 'status' => 200,
                 'base' => $baseNew

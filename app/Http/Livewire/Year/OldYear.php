@@ -8,6 +8,7 @@ class OldYear extends Component
 {
     public $activeTab = 'dashbord';
     public $genotype;
+    public $year;
 
     public function setActiveTab($tab)
     {
@@ -16,7 +17,7 @@ class OldYear extends Component
 
     public function update()
     {
-        
+
     }
     public function render()
     {

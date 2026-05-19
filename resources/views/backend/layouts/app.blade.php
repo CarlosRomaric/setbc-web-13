@@ -223,12 +223,22 @@
                     @endif
                     @yield('section-title')
                 </h1>
-                <div class="items-center">
+                <div class="flex items-center gap-4">
                     @if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isDelegue() || auth()->user()->isAgribusinessAdminSupervieur())
-                        <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                        <div class="flex flex-col items-end justify-center">
+                            <h1 class="text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                            @if(auth()->user()->agribusiness && auth()->user()->agribusiness->reference)
+                                <span class="text-xs font-bold tracking-wider text-gray-600">{{ auth()->user()->agribusiness->reference }}</span>
+                            @endif
+                        </div>
                     @endif
                     @if (auth()->user()->isAgribusinessAdg())
-                        <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                        <div class="flex flex-col items-end justify-center">
+                            <h1 class="text-base font-semibold uppercase">{{ auth()->user()->agribusiness ? auth()->user()->agribusiness->name : "" }}</h1>
+                            @if(auth()->user()->agribusiness && auth()->user()->agribusiness->reference)
+                                <span class="text-xs font-bold tracking-wider text-gray-600">{{ auth()->user()->agribusiness->reference }}</span>
+                            @endif
+                        </div>
                     @endif
                     @if (auth()->user()->isBuyerAdmin() || auth()->user()->isPisteur())
                         <h1 class="pt-2 pb-6 text-base font-semibold uppercase">{{ auth()->user()->buyer ? (auth()->user()->buyer->name ?: auth()->user()->buyer->lastname.' '.auth()->user()->buyer->firstname) : "" }}</h1>
@@ -245,16 +255,14 @@
                     @if (auth()->user()->type=="DELEGATION")
                         <h1 class="pt-2 pb-6 text-base font-semibold">DELEGATION REGIONALE  {{ auth()->user()->delegation ? auth()->user()->delegation->delegation_name : "N/A" }}</h1>
                     @endif
-
                 </div>
-
             </div>
 
 			@php
 				$link = explode('/',url()->current())[5] ?? '';
 				$link2 =  explode('/',url()->current())[3] ?? '';
 				$link3 =  explode('/',url()->current())[4] ?? '';
-				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes','delegues', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko'];
+				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes','delegues', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko', 'cooperatives', 'pisteurs', 'producteurs','certifications','gestion-scelles','producteurs-pre-enregistrer','backup'];
 				$link_array = ['show', 'permissions'];
 				$link3_array = ['show', 'permissions', 'agribusinesses_sign'];
 			@endphp

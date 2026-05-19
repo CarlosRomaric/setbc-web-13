@@ -1,11 +1,7 @@
 <div class="flex flex-row">
-    {{--@if ($row->farmer && $row->farmer->picture)
-        <div>
-            <img class="w-24 h-24 rounded-full" src="{{ asset('storage/{$row->farmer->picture}') }}" alt="Photo du producteur">
-        </div>
-    @endif--}}
+
     <div class="flex flex-col">
-        <div class="text-md font-bold">{{$row->farmer->lastname}}</div>
+        <div class="font-bold text-md">{{$row->farmer->lastname}}</div>
         <div class="text-md">{{ $row->farmer->firstname }}</div>
         <div class="text-md">{{ $row->farmer->phone }}</div>
     	@if(auth()->user()->isAdmin())

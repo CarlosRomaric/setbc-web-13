@@ -31,7 +31,7 @@
                         wire:model.lazy="date"
                         type="text" placeholder="">
                 </div>
-               
+
 
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
@@ -44,10 +44,10 @@
                         @endforeach
                     </select>
                     @error('speculation')
-                        <p class="w-full flex text-red-500 text-sm">Veuillez sélectionner une speculation</p>
+                        <p class="w-full flex text-gray-700 text-sm">Veuillez sélectionner une speculation</p>
                     @enderror
                 </div>
-                
+
                 <!-- @if($quantityToLoad && !empty($speculation))
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
@@ -62,8 +62,8 @@
                         <p class="w-full flex text-red-500 text-sm">Veuillez sélectionner le type de produit</p>
                     @enderror
                 </div> -->
-                
-               
+
+
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
                         Quantité à charger (KG)
@@ -73,13 +73,13 @@
                              py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                         wire:model.lazy="chargement.quantity"  type="number" step="0.1" min="0.1"
                         placeholder="">
-                       
+
                     @error('chargement.quantity')
                     <p class="text-red-500 text-sm">Le champ quantité à charger est obligatoire</p>
                     @enderror
-                </div>   
-                
-              
+                </div>
+
+
                 <div class="w-full px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="adg">
                         Certification
@@ -94,19 +94,20 @@
                         <p class="w-full flex text-red-500 text-sm">Veuillez sélectionner une certification</p>
                     @enderror
                 </div>
-                   
-                
+
+
                 @endif
 
                 <div class="flex gray-400">
                     <div class="w-full px-3 mb-6 md:mb-0">
                        @if($showStores && !empty($speculation))
-                        <p class="text-red-500">
+                        <p class="text-gray-700">
+                            <span class="text-red-500">*</span>
                             Selectionnez un magasin pour enregistré votre chargement
                         </p>
-                       
+
                             @foreach($storages as $storage)
-                              
+
                                 <label class="custom-radio-label flex my-4">
                                     <div style="box-shadow:none" class="bg-white-300 shadow border-blue-700 w-6 h-6 p-1 flex justify-center items-center mr-2">
                                         <input name="storage_id" type="radio" wire:model.lazy="storage_id" value="{{ $storage['id'] }}">
@@ -121,9 +122,9 @@
                         <p class="text-red-500 text-sm">Veuillez sélectionner des magasins pour cet chargement</p>
                        @enderror
                     </div>
-                   
+
                 </div>
-              
+
             </div>
         </x-slot>
 
@@ -132,7 +133,7 @@
                 <button class="btn-primary" wire:loading.attr="disabled" wire:click="save" type="button">
                     <span wire:loading wire:target="save" class="custom-loader"> Chargement en cours ...</span>
                     <span wire:loading.remove> {{ __('Enregistrer') }}</span>
-                   
+
                 </button>
             </span>
             <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
@@ -144,7 +145,7 @@
 
     </x-custom-modal>
 </div>
-       
+
 <script>
     $(document).ready(function() {
     	$('.select2').select2();

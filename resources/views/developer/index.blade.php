@@ -345,6 +345,18 @@
                 </div>
             </div>
 
+            <!-- Chargement Item Migration -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-exchange-alt tool-icon"></i>
+                    <h3>Migration Elements Chargement</h3>
+                    <p class="text-muted">Deplacer des elements d'un chargement vers un autre par plage de dates</p>
+                    <a href="{{ route('developer.chargement-item-migration.index') }}" class="btn btn-developer">
+                        Migrer des elements
+                    </a>
+                </div>
+            </div>
+
             <!-- Duplicate Sealed Analyzer -->
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">
@@ -413,6 +425,54 @@
                     <p class="text-muted">Consulter le tableau de bord d'une coopérative à une date donnée (achats, chargements, stocks)</p>
                     <a href="{{ route('developer.agribusiness-snapshot.index') }}" class="btn btn-developer">
                         Voir le snapshot
+                    </a>
+                </div>
+            </div>
+
+            <!-- Data Extraction -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-file-export tool-icon"></i>
+                    <h3>Extraction des achats depot-vente </h3>
+                    <p class="text-muted">Extraire les achats depot-vente par délégation, campagne et statut de paiement</p>
+                    <a href="{{ route('developer.data-extraction.index') }}" class="btn btn-developer">
+                        Extraire les données
+                    </a>
+                </div>
+            </div>
+
+            <!-- Cooperative Extraction -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-building tool-icon"></i>
+                    <h3>Extraction des coopératives</h3>
+                    <p class="text-muted">Extraire la liste des coopératives avec statistiques (toutes ou par période)</p>
+                    <a href="{{ route('developer.cooperative-extraction.index') }}" class="btn btn-developer">
+                        Extraire les coopératives
+                    </a>
+                </div>
+            </div>
+
+            <!-- Farmer Extraction -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-users tool-icon"></i>
+                    <h3>Extraction des producteurs pré-enregistrés</h3>
+                    <p class="text-muted">Extraire la liste des producteurs pré-enregistrés (tous, par coopérative ou délégation)</p>
+                    <a href="{{ route('developer.farmer-extraction.index') }}" class="btn btn-developer">
+                        Extraire les producteurs
+                    </a>
+                </div>
+            </div>
+
+            <!-- Payment Extraction -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-money-bill-wave tool-icon"></i>
+                    <h3>Extraction des paiements en attente </h3>
+                    <p class="text-muted">Extraire la liste des paiements en attente (IMPAYE) par coopérative ou délégation</p>
+                    <a href="{{ route('developer.payment-extraction.index') }}" class="btn btn-developer">
+                        Extraire les paiements
                     </a>
                 </div>
             </div>
