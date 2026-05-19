@@ -23,12 +23,12 @@ class FarmerPreRegisterTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
-
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
     ];
+
+    public array $bulkActions = [];
 
     protected string $tableName = 'farmers';
 
@@ -189,8 +189,6 @@ class FarmerPreRegisterTable extends DataTableComponent
                         $linkFour = "";
                         $nameFive = "";
                         $linkFive = "";
-
-
 
                         $nameFive = "Visualiser";
 
