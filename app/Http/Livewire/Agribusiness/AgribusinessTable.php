@@ -24,7 +24,10 @@ class AgribusinessTable extends DataTableComponent
     public $delegation_id;
     public $delegationCoop;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
 
     public array $sortNames = [
         'name' => 'Nom',
@@ -32,10 +35,7 @@ class AgribusinessTable extends DataTableComponent
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     protected string $pageName = 'agribusinesses';
 
