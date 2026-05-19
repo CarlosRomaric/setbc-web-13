@@ -17,16 +17,16 @@ class CertificationTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
 
     public array $sortNames = [
         'name' => 'Nom',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     protected string $tableName = 'certifications';
 
