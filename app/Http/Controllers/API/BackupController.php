@@ -138,6 +138,53 @@ class BackupController extends Controller
         }
     }
 
+    public function listByUser(Request $request, string $userId): JsonResponse
+    {
+        try {
+            $delegue = User::findOrFail($userId);
+
+            $query = Backup::where('user_id', $delegue->id);
+
+            if ($request->filled('device_serial')) {
+                $query->where('device_serial', $request->device_serial);
+            }
+
+            $backups = $query->orderByDesc('backed_up_at')->get();
+
+            $data = $backups->map(function (Backup $backup) {
+                $fileExists = $backup->file_path
+                    && Storage::disk('backups')->exists($backup->file_path);
+
+                return [
+                    'date'   => optional($backup->backed_up_at)->format('Y-m-d'),
+                    'heure'  => optional($backup->backed_up_at)->format('H:i:s'),
+                    'statut' => $fileExists ? 'actif' : 'inactif',
+                    'volume' => $backup->human_size,
+                ];
+            });
+
+            return response()->json([
+                'success' => true,
+                'user'    => [
+                    'id'       => $delegue->id,
+                    'fullname' => trim(($delegue->lastname ?? '') . ' ' . ($delegue->firstname ?? '')),
+                ],
+                'data'    => $data,
+            ]);
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Délégué introuvable.',
+            ], 404);
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Échec de la récupération des backups.',
+                'error'   => $e->getMessage(),
+            ], 500);
+        }
+    }
+
     public function show(Request $request, string $id): JsonResponse
     {
         try {
