@@ -18,13 +18,12 @@ class ReclamationTable extends DataTableComponent
     public $agribusiness_id;
 
     protected $listeners = [
-        'refreshList' => 'query',
+        'refreshList'   => 'query',
         'getStatus',
+        'triggerExport' => 'exportSelected',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-    ];
+    public array $bulkActions = [];
 
     protected string $tableName = 'reclamations';
 
