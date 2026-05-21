@@ -20,7 +20,10 @@ class AlertTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
     public $alert;
 
     public array $sortNames = [

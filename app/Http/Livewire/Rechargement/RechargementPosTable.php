@@ -25,7 +25,8 @@ class RechargementPosTable extends DataTableComponent
 
     protected $listeners = [
         'refreshList' => 'query',
-        'getStatus'
+        'getStatus',
+        'triggerExport' => 'exportSelected',
     ];
 
     public array $sortNames = [
@@ -34,10 +35,7 @@ class RechargementPosTable extends DataTableComponent
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     protected string $tableName = 'rechargements';
 
