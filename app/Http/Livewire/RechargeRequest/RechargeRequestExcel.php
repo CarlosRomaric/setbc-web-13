@@ -35,19 +35,30 @@ class RechargeRequestExcel extends ModalComponent
 
     public function exportSelected()
     {
-        $this->validate();
-
         $this->emailError = '';
-        $this->dateError = '';
+        $this->dateError  = '';
 
-        if ($this->startDate && $this->endDate && strtotime($this->startDate) > strtotime($this->endDate)) {
-            $this->dateError = 'La date de début doit être inférieure ou égale à la date de fin';
+        if (empty($this->email)) {
+            $this->emailError = 'Veuillez renseigner l\'email';
+            $this->alert('error', 'Veuillez renseigner l\'email');
             return;
         }
 
-        ExportRechargeRequestDataJob::dispatch($this->queryRechargeRequest, $this->email, 'document-liste-des-demandes-recharge-'.date('d-m-Y-H-m'), $this->startDate, $this->endDate);
+        if (empty($this->startDate) || empty($this->endDate)) {
+            $this->dateError = 'Veuillez sélectionner une période complète (date de début et date de fin)';
+            $this->alert('error', 'Veuillez sélectionner une période complète');
+            return;
+        }
+
+        if ($this->startDate > $this->endDate) {
+            $this->dateError = 'La date de début doit être antérieure ou égale à la date de fin';
+            $this->alert('error', 'La date de début doit être antérieure ou égale à la date de fin');
+            return;
+        }
+
+        ExportRechargeRequestDataJob::dispatch($this->queryRechargeRequest, $this->email, 'document-liste-des-demandes-recharge-' . date('d-m-Y-H-i'), $this->startDate, $this->endDate);
         $this->closeModal();
-        $this->alert('success','Votre fichier est en cours de préparation, il vous sera envoyer par email une fois le fichier prêt');
+        $this->alert('success', 'Votre fichier est en cours de préparation, il vous sera envoyé par email une fois le fichier prêt');
     }
 
     public function getDataForExcel()
