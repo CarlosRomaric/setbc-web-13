@@ -20,7 +20,10 @@ class RechargeRequestTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList'   => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
     public $alert;
     public $recharge_request;
 
@@ -28,25 +31,21 @@ class RechargeRequestTable extends DataTableComponent
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     protected string $tableName = 'recharge_requests';
 
     public function exportSelected()
     {
         $queryRechargeRequest = [
-            'ids' => $this->selectedKeys(),
-            'search' => $this->getFilter('search'),
+            'search'     => $this->getFilter('search'),
             'start_date' => $this->getFilter('start_date'),
-            'end_date' => $this->getFilter('end_date'),
-            'year_id' => session()->get('year_purchase_id') ?? session()->get('year_id'),
-            'userId' => auth()->id(),
+            'end_date'   => $this->getFilter('end_date'),
+            'year_id'    => session()->get('year_purchase_id') ?? session()->get('year_id'),
+            'userId'     => auth()->id(),
         ];
-        
-        $this->emit('openModal', 'recharge-request.recharge-request-excel',['queryRechargeRequest'=>$queryRechargeRequest]);
+
+        $this->emit('openModal', 'recharge-request.recharge-request-excel', ['queryRechargeRequest' => $queryRechargeRequest]);
     }
 
     public function mount()
