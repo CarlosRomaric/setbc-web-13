@@ -18,48 +18,44 @@
                 Email
             </label>
             <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('email') ? ' border-red-500' : '' }} rounded
+                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('email') || !empty($emailError) ? ' border-red-500' : '' }} rounded
                         py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
                 wire:model.lazy="email"
                 name="lastname" id="email" type="email" placeholder="Entrez votre email">
             @error('email')
                 <p class="text-sm text-red-500">{{ $message }}</p>
             @enderror
+            @if(!empty($emailError))
+                <p class="text-sm text-red-500">{{ $emailError }}</p>
+            @endif
         </div>
-        
+
         <div class="w-full px-3 mb-6 md:mb-0">
             <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="startDate">
-                Date de début
+                Date de début <span class="text-red-500">*</span>
             </label>
             <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('startDate') ? ' border-red-500' : '' }} rounded
-                        py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
                 wire:model.lazy="startDate"
-                id="startDate" type="date">
-            @error('startDate')
-                <p class="text-sm text-red-500">{{ $message }}</p>
-            @enderror
+                type="date"
+                id="startDate"
+                required>
         </div>
-        
+
         <div class="w-full px-3 mb-6 md:mb-0">
             <label class="block mb-2 text-xs font-bold tracking-wide text-gray-700 uppercase" for="endDate">
-                Date de fin
+                Date de fin <span class="text-red-500">*</span>
             </label>
             <input
-                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('endDate') ? ' border-red-500' : '' }} rounded
-                        py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white" autocomplete="off"
+                class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ !empty($dateError) ? ' border-red-500' : '' }} rounded py-3 px-4 mb-1 leading-tight focus:outline-none focus:bg-white"
                 wire:model.lazy="endDate"
-                id="endDate" type="date">
-            @error('endDate')
-                <p class="text-sm text-red-500">{{ $message }}</p>
-            @enderror
-        </div>
-        
-        @if($dateError)
-            <div class="w-full px-3 mb-6 md:mb-0">
+                type="date"
+                id="endDate"
+                required>
+            @if(!empty($dateError))
                 <p class="text-sm text-red-500">{{ $dateError }}</p>
-            </div>
-        @endif
+            @endif
+        </div>
     </x-slot>
     <x-slot name="buttons">
        <div class="flex justify-between mt-4">
@@ -86,11 +82,3 @@
 
     </x-custom-modal>
 </div>
-
-
-
-
-
-
-
-
