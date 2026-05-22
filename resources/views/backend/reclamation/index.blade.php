@@ -4,21 +4,7 @@
 @endsection
 @section('content')
     <div class="py-5">
-        <div class="flex justify-end gap-3 pt-2 pb-4">
-
-            @if(!in_array(auth()->user()->type, ['ADMINISTRATEUR', 'AUTRES']))
-            <button
-                onclick="Livewire.emit('openModal', 'reclamation.create-reclamation')"
-                type="button"
-                class="inline-flex items-center px-4 py-2 text-sm font-medium text-white transition-all duration-200 rounded-md shadow-sm btn-primary hover:bg-white hover:text-[#1d2939] hover:border-[#1d2939] border border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-            >
-                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
-                </svg>
-                Ajouter une réclamation
-            </button>
-            @endif
-
+        <div class="flex justify-end pt-2 pb-4">
             <button
                 onclick="Livewire.emit('triggerExport')"
                 type="button"
