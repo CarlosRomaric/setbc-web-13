@@ -151,6 +151,7 @@
   'rechargement.rechargement-reclamation' => 'App\\Http\\Livewire\\Rechargement\\RechargementReclamation',
   'rechargement.rechargement-table' => 'App\\Http\\Livewire\\Rechargement\\RechargementTable',
   'rechargement.rib-panelys' => 'App\\Http\\Livewire\\Rechargement\\RibPanelys',
+  'reclamation.create-reclamation' => 'App\\Http\\Livewire\\Reclamation\\CreateReclamation',
   'reclamation.reclamation-component' => 'App\\Http\\Livewire\\Reclamation\\ReclamationComponent',
   'reclamation.reclamation-excel' => 'App\\Http\\Livewire\\Reclamation\\ReclamationExcel',
   'reclamation.reclamation-paiement-failed' => 'App\\Http\\Livewire\\Reclamation\\ReclamationPaiementFailed',
