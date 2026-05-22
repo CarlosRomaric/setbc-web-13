@@ -80,7 +80,15 @@
                     <select wire:model="typeReclamation"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('typeReclamation') ? 'border-red-500' : '' }}">
                         <option value="">Choisissez le type</option>
-                        {{-- Les types seront complétés après fourniture de la liste --}}
+                        <option value="Mise à jour du numéro de rechargement">Mise à jour du numéro de rechargement</option>
+                        <option value="Mise à jour identifiant de connexion">Mise à jour identifiant de connexion</option>
+                        <option value="Mise à jour de matricule">Mise à jour de matricule</option>
+                        <option value="Mise à jour du mail du manager">Mise à jour du mail du manager</option>
+                        <option value="Mise à jour du département de la coopérative">Mise à jour du département de la coopérative</option>
+                        <option value="Mise à jour de la dénomination de la coopérative">Mise à jour de la dénomination de la coopérative</option>
+                        <option value="Demande d'affectation de délégué">Demande d'affectation de délégué</option>
+                        <option value="Demande régularisation de fonds">Demande régularisation de fonds</option>
+                        <option value="Rechargement via POS erroné">Rechargement via POS erroné</option>
                         <option value="Autres">Autres</option>
                     </select>
                     @error('typeReclamation')
