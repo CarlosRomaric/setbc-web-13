@@ -1,4 +1,4 @@
-<div class="w-full modal-lg z-50">
+<div class="z-50 w-full modal-lg">
     <x-custom-modal
         formAction="false"
         headerClasses="p-4 sm:px-6 sm:py-4 border-b border-secondary-100 dark:border-secondary-700"
@@ -12,16 +12,16 @@
         <x-slot name="content">
 
             {{-- Contexte coopérative (lecture seule) --}}
-            <div class="grid gap-2 sm:grid-cols-2 sm:gap-2 mb-2">
+            <div class="grid gap-2 mb-2 sm:grid-cols-2 sm:gap-2">
                 <div class="w-full px-3 mb-1 md:mb-0">
                     <label>Coopérative</label>
                     <input wire:model="cooperative" readonly
-                        class="appearance-none block w-full bg-gray-100 text-gray-500 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none cursor-not-allowed">
+                        class="block w-full px-4 py-1 mb-1 leading-tight text-gray-500 bg-gray-100 border rounded appearance-none cursor-not-allowed focus:outline-none">
                 </div>
                 <div class="w-full px-3 mb-1 md:mb-0">
                     <label>Matricule coopérative</label>
                     <input wire:model="matriculeCoop" readonly
-                        class="appearance-none block w-full bg-gray-100 text-gray-500 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none cursor-not-allowed">
+                        class="block w-full px-4 py-1 mb-1 leading-tight text-gray-500 bg-gray-100 border rounded appearance-none cursor-not-allowed focus:outline-none">
                 </div>
             </div>
 
@@ -34,7 +34,7 @@
                         placeholder="Entrez votre nom & prénoms"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('fullname') ? 'border-red-500' : '' }}">
                     @error('fullname')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
 
@@ -44,7 +44,7 @@
                         placeholder="Entrez votre email"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('email') ? 'border-red-500' : '' }}">
                     @error('email')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
 
@@ -56,21 +56,22 @@
                         placeholder="Entrez votre contact"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('contact') ? 'border-red-500' : '' }}">
                     @error('contact')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
 
             </div>
 
             {{-- Motif, type de réclamation & pièce jointe --}}
-            <div class="grid gap-2 sm:grid-cols-2 sm:gap-2 my-2">
+            <div class="grid gap-2 my-2 sm:grid-cols-2 sm:gap-2">
 
                 <div class="w-full px-3 mb-1 md:mb-0">
                     <label>Motif</label>
                     <select wire:model="motif"
-                        class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white">
+                        class="block w-full px-4 py-1 mb-1 leading-tight text-gray-700 bg-gray-100 border rounded appearance-none focus:outline-none focus:bg-white">
                         <option value="">Choisissez le motif</option>
                         {{-- Les motifs seront complétés après fourniture de la liste --}}
+                        <option value="Autres">Autres</option>
                     </select>
                 </div>
 
@@ -83,18 +84,18 @@
                         <option value="Autres">Autres</option>
                     </select>
                     @error('typeReclamation')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
                 </div>
 
                 <div class="w-full px-3 mb-1 md:mb-0">
-                    <label>Pièce jointe <span class="text-gray-400 text-xs">(JPG, PNG, PDF · max 2 Mo)</span></label>
+                    <label>Pièce jointe <span class="text-xs text-gray-400">(JPG, PNG, PDF · max 2 Mo)</span></label>
                     <input type="file" wire:model="pieceJointe"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('pieceJointe') ? 'border-red-500' : '' }}">
                     @error('pieceJointe')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
-                    <div wire:loading wire:target="pieceJointe" class="text-sm text-gray-500 mt-1">
+                    <div wire:loading wire:target="pieceJointe" class="mt-1 text-sm text-gray-500">
                         Téléchargement en cours…
                     </div>
                 </div>
@@ -108,7 +109,7 @@
                     placeholder="Décrivez votre réclamation (10 caractères minimum)"
                     class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('description') ? 'border-red-500' : '' }}"></textarea>
                 @error('description')
-                    <p class="text-red-500 text-sm">{{ $message }}</p>
+                    <p class="text-sm text-red-500">{{ $message }}</p>
                 @enderror
             </div>
 
@@ -123,7 +124,7 @@
                     <span wire:loading.remove>{{ __('Envoyer') }}</span>
                 </button>
             </span>
-            <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
+            <span class="flex w-full mt-3 rounded-md shadow-sm sm:mt-0 sm:w-auto">
                 <button type="button" class="btn-cancel" wire:click="$emit('closeModal')">
                     {{ __('Fermer') }}
                 </button>
