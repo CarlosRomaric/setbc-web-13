@@ -18,7 +18,6 @@ class Reclamation extends Model
         'email',
         'phone',
         'reclamation_type',
-        'motif',
         'description',
         'attachment',
         'message_content',
