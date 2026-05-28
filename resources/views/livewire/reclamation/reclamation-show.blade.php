@@ -200,6 +200,19 @@
                         </p>
                         @break
 
+                        @case('BO Reclamation')
+                        <p>
+                            - <strong>Informations de la coopérative :</strong><br>
+                            <strong class="ml-5">Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                            <strong class="ml-5">Matricule :</strong> {{ $data['matriculeCoop'] }}<br>
+                            <strong class="ml-5">Département :</strong> {{ $data['departement'] }}<br>
+                            <strong class="ml-5">Délégation :</strong> {{ $data['delegation'] }}<br>
+                        </p>
+                        @if(!empty($data['motif']))
+                        <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
+                        @endif
+                        @break
+
                         @default
 
                     @endswitch

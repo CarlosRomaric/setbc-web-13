@@ -48,6 +48,7 @@
 
                 <br>
 
+                @if(isset($data['canal']) && $data['canal'] === 'BO Reclamation')
                 <p><strong>- Informations sur la coopérative :</strong></p>
                 <table>
                     <tr>
@@ -70,6 +71,7 @@
                 <p style="margin-top: 20px;">
                     <strong>- Motif :</strong> {{ $data['motif'] }}
                 </p>
+                @endif
                 @endif
 
                 <p style="margin-top: 10px;">

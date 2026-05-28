@@ -22,9 +22,18 @@
                 </p>
                 <p>
                     Nous accusons réception de votre réclamation en date du
-                    {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}. </p>
+                    {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}.
+                </p>
+                @if(isset($data['canal']) && $data['canal'] === 'BO Reclamation')
+                <p>
+                    <strong>Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                    <strong>Matricule :</strong> {{ $data['matriculeCoop'] }}<br>
+                    <strong>Département :</strong> {{ $data['departement'] }}<br>
+                    <strong>Délégation :</strong> {{ $data['delegation'] }}<br>
+                </p>
                 @if(!empty($data['motif']))
                 <p><strong>Motif :</strong> {{ $data['motif'] }}</p>
+                @endif
                 @endif
                 <p>
                     Nos équipes l'examinent, et nous vous tiendrons informés de son traitement.

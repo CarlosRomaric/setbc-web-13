@@ -122,6 +122,7 @@ class CreateReclamation extends ModalComponent
             $reclamation->save();
 
             $data['reference']       = $reclamation->reference;
+            $data['canal']           = $reclamation->canal;
             $data['dateReclamation'] = now()->format('d/m/Y H:i:s');
 
             $emailInitiator = $this->email;
