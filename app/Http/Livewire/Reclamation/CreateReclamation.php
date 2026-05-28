@@ -155,7 +155,7 @@ class CreateReclamation extends ModalComponent
                 ['data' => $data],
                 function ($message) use ($data, $emailInitiator) {
                     $message->to($emailInitiator)
-                        ->subject('SETBC_RECLAMATION ACCUSÉ DE RECEPTION : ' . $data['objet']);
+                        ->subject('SEBTC BO RECLAMATION ACCUSÉ DE RECEPTION : ' . $data['objet']);
                 }
             );
 
@@ -164,7 +164,7 @@ class CreateReclamation extends ModalComponent
                 ['data' => $data],
                 function ($message) use ($data, $emails, $file, $reclamation) {
                     $message->to($emails)
-                        ->subject('SETBC_RECLAMATION GÉNÉRAL ' . $reclamation->reference . ' : ' . $data['objet']);
+                        ->subject('SEBTC BO RECLAMATION ' . $reclamation->reference . ' : ' . $data['objet']);
                     if ($file && file_exists($file)) {
                         $message->attach($file);
                     }
