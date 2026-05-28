@@ -70,8 +70,8 @@
                     <select wire:model="motif"
                         class="block w-full px-4 py-1 mb-1 leading-tight text-gray-700 bg-gray-100 border rounded appearance-none focus:outline-none focus:bg-white">
                         <option value="">Choisissez le motif</option>
-                        {{-- Les motifs seront complétés après fourniture de la liste --}}
-                        <option value="Autres">Autres</option>
+                        <option value="Mise à jour information d'utilisateur">Mise à jour information d'utilisateur</option>
+                        <option value="Autres réclamations">Autres réclamations</option>
                     </select>
                 </div>
 
@@ -89,6 +89,7 @@
                         <option value="Demande d'affectation de délégué">Demande d'affectation de délégué</option>
                         <option value="Demande régularisation de fonds">Demande régularisation de fonds</option>
                         <option value="Rechargement via POS erroné">Rechargement via POS erroné</option>
+                        <option value="Transfert de données">Transfert de données</option>
                         <option value="Autres">Autres</option>
                     </select>
                     @error('typeReclamation')
@@ -114,7 +115,7 @@
             <div class="w-full px-3 mb-1 md:mb-0">
                 <label>Description <span class="text-red-500">*</span></label>
                 <textarea rows="3" wire:model.lazy="description"
-                    placeholder="Décrivez votre réclamation (10 caractères minimum)"
+                    placeholder="Expliquer votre réclamation (10 caractères minimum)"
                     class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('description') ? 'border-red-500' : '' }}"></textarea>
                 @error('description')
                     <p class="text-sm text-red-500">{{ $message }}</p>
