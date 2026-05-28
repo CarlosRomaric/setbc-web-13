@@ -1,7 +1,7 @@
 <div class="w-full modal-lg z-50">
     <x-custom-modal
         formAction="false"
-       
+
         headerClasses="p-4 sm:px-6 sm:py-4 border-b border-secondary-100 dark:border-secondary-700"
         contentClasses="relative p-4 sm:px-6 sm:px-5"
         footerClasses="px-4 py-1 sm:px-6 sm:flex sm:flex-row-reverse"
@@ -18,7 +18,7 @@
                        <input name="referenceChargement" id="" wire:model="referenceChargement" readonly class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                                 py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('reference') ? ' border-red-500' : '' }}">
                 </div>
-               
+
                 <div class="w-full px-3 mb-1 md:mb-0">
                        <label for="">Nom & prénoms</label>
                        <input name="fullname" type="text" id="" wire:model="fullname" placeholder="Entrez votre nom & prénoms" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
@@ -54,17 +54,23 @@
                     <select name="typeReclamation" id="" wire:model="typeReclamation" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                              py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('typeReclamation') ? ' border-red-500' : '' }}">
                         <option value="">Choississez le type</option>
-                        <option value="Mise à jour chargement _ Statut ">Mise à jour chargement _ Statut</option>
-                        <option value="Mise à jour chargement _ scellé">Mise à jour chargement _ scellé</option>
-                        <option value="Mise à jour chargement _ poids">Mise à jour chargement _ poids</option>
-                        <option value="Mise à jour produit">Mise à jour produit</option>
+                        <option value="Demande de réouverture de chargement">Demande de réouverture de chargement</option>
+                        <option value="Achat non visible sur le TPE">Achat non visible sur le TPE</option>
+                        <option value="Doublon de scellé dans le chargement">Doublon de scellé dans le chargement</option>
+                        <option value="Échec de retrait de scellé dans le chargement">Échec de retrait de scellé dans le chargement</option>
+                        <option value="Magasin de chargement incorrect">Magasin de chargement incorrect</option>
+                        <option value="Mise à jour du certificat">Mise à jour du certificat</option>
+                        <option value="Mise à jour du statut du chargement">Mise à jour du statut du chargement</option>
+                        <option value="Nombre de sacs incorrect">Nombre de sacs incorrect</option>
+                        <option value="Poids du chargement incorrect">Poids du chargement incorrect</option>
+                        <option value="Suppression de chargement">Suppression de chargement</option>
                         <option value="Autres">Autres</option>
-                             
+
                     </select>
                     @error('typeReclamation')
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                      @enderror
-                    
+
                 </div>
                 <div class="w-full px-3 mb-1 md:mb-0">
                     <label for="">Pièce Jointe</label>
@@ -81,24 +87,24 @@
                         <p class="text-red-500 text-sm">{{ $message }}</p>
                     @enderror
             </div>
-            
-            
+
+
         </x-slot>
-		
+
         <x-slot name="buttons">
         <span class="flex w-full rounded-md shadow-sm sm:ml-3 sm:w-auto">
                 <button class="btn-primary" wire:loading.attr="disabled"  wire:click="save" type="button">
                     <span wire:loading wire:target="save" class="custom-loader"> Chargement en cours ...</span>
                     <span wire:loading.remove>{{ __('Envoyer') }}</span>
                 </button>
-               
+
             </span>
-           
+
             <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
                 <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
                 {{ __('Fermer') }}
                 </button>
-            </span> 
+            </span>
         </x-slot>
 
     </x-custom-modal>
