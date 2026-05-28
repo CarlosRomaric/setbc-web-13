@@ -21,8 +21,8 @@
 
     "Incohérence BO SNT": [
        "Stock campagne incorrect",
-       "Nombre de sac incorrect",
-       "Nombre de transaction incorrect",
+       "Nombre de sacs incorrect",
+       "Nombre de transactions incorrect",
        "Solde coopérative incorrect",
        "Solde total délégué incorrect",
        "Autres"
