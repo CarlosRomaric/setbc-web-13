@@ -206,7 +206,7 @@
                             <strong class="ml-5">Coopérative :</strong> {{ $data['cooperative'] }}<br>
                             <strong class="ml-5">Matricule :</strong> {{ $data['matriculeCoop'] }}<br>
                             <strong class="ml-5">Département :</strong> {{ $data['departement'] }}<br>
-                            <strong class="ml-5">Délégation :</strong> {{ $data['delegation'] }}<br>
+                            <strong class="ml-5">Délégation :</strong> {{ $data['delegation'] }}<br><br>
                         </p>
                         @if(!empty($data['motif']))
                         <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
@@ -229,6 +229,19 @@
                         <span class="w-3/4">{{ $data['description'] }}</span>
                     </div>
                 </div>
+
+                @if(!empty($reclamation->attachment))
+                <div style="margin-top: 20px;">
+                    - <strong>Pièce jointe :</strong>
+                    @if(!empty($data['attachmentPath']))
+                        <a href="{{ asset('storage/' . $data['attachmentPath']) }}" target="_blank" class="text-blue-600 underline ml-1">
+                            {{ $reclamation->attachment }}
+                        </a>
+                    @else
+                        <span class="ml-1">{{ $reclamation->attachment }}</span>
+                    @endif
+                </div>
+                @endif
 
                 <p style="margin-top: 30px;">Cordialement,</p>
             </div>

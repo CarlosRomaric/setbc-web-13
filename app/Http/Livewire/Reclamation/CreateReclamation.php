@@ -113,6 +113,9 @@ class CreateReclamation extends ModalComponent
             $reclamation->attachment       = $this->pieceJointe
                 ? $this->pieceJointe->getClientOriginalName()
                 : '';
+            if (isset($stored)) {
+                $data['attachmentPath'] = $stored;
+            }
             $reclamation->message_content  = json_encode($data);
             $reclamation->statut           = 'En attente';
             $reclamation->agribusiness_id  = $this->agribusinessId;
