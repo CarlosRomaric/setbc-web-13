@@ -12,7 +12,28 @@
         "Rechargement via POS erroné",
         "Transfert de données"
     ],
+
+    "Réinitialisation de mot de passe utilisateur": [
+        "Réinitialisation mot de passe compte délégué",
+        "Réinitialisation mot de passe compte magasinier",
+        "Réinitialisation mot de passe compte Gestionnaire de chargement"
+    ],
+
+    "Incohérence BO SNT": [
+       "Stock campagne incorrect",
+       "Nombre de sac incorrect",
+       "Nombre de transaction incorrect",
+       "Solde coopérative incorrect",
+       "Solde total délégué incorrect",
+       "Autres"
+    ],
+
     "Autres réclamations": [
+        "Echec extraction de données sur BO SNT",
+        "Echec de creation compte de magasinier",
+        "Echec de rechargement compte de délégué",
         "Autres"
     ]
+
+
 }
