@@ -102,7 +102,7 @@ class CreateReclamation extends ModalComponent
 
         try {
             $reclamation                   = new Reclamation();
-            $reclamation->canal            = 'Général';
+            $reclamation->canal            = 'BO Reclamation';
             $reclamation->reference        = 'REC-' . random_int(100, 999) . '-' . random_int(100, 999);
             $reclamation->initiator        = $this->fullname;
             $reclamation->email            = $this->email;
