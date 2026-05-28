@@ -102,7 +102,7 @@ class CreateReclamation extends ModalComponent
 
         try {
             $reclamation                   = new Reclamation();
-            $reclamation->canal            = 'Général';
+            $reclamation->canal            = 'BO Reclamation';
             $reclamation->reference        = 'REC-' . random_int(100, 999) . '-' . random_int(100, 999);
             $reclamation->initiator        = $this->fullname;
             $reclamation->email            = $this->email;
@@ -122,7 +122,7 @@ class CreateReclamation extends ModalComponent
             $reclamation->save();
 
             $data['reference']       = $reclamation->reference;
-            $data['dateReclamation'] = $reclamation->created_at->format('d/m/Y H:i:s');
+            $data['dateReclamation'] = now()->format('d/m/Y H:i:s');
 
             $emailInitiator = $this->email;
 

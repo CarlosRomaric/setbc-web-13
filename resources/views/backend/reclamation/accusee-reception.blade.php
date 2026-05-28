@@ -23,6 +23,9 @@
                 <p>
                     Nous accusons réception de votre réclamation en date du
                     {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}. </p>
+                @if(!empty($data['motif']))
+                <p><strong>Motif :</strong> {{ $data['motif'] }}</p>
+                @endif
                 <p>
                     Nos équipes l'examinent, et nous vous tiendrons informés de son traitement.
                 </p>
