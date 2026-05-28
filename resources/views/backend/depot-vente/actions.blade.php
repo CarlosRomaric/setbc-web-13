@@ -37,6 +37,15 @@
         <button class="inline-block bg-white btn-green hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none focus:shadow-outline rounded shadow mx-1">{{ $nameTwo }} <i class="fa fa-eye"></i> </button>
     </a>
 @endif
+
+@if(isset($nameThree) && !empty($nameThree))
+    <a class="flex items-center text-center my-2 mx-1"
+       onclick="Livewire.emit('openModal', 'reclamation.reclamation-depot-vente', {{ json_encode(['depotventeId' => $row->id]) }})">
+        <button class="inline-block bg-white hover:bg-gray-100 text-gray-800 font-semibold py-2 px-4 border border-gray-400 outline-none focus:shadow-outline rounded shadow mx-1">
+            {{ $nameThree }} <i class="fa fa-flag"></i>
+        </button>
+    </a>
+@endif
         <!-- <a class="flex items-center text-center my-2 mx-1" onclick="Livewire.emit('openModal', 'depot-vente.paiement-depot-vente', {{ json_encode(['depotvente'=> $row->id]) }} )">
             <span class="inline-block bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 border border-green-400 outline-none focus:shadow-outline rounded shadow mx-1">{{ $nameOne }} <i class="fa fa-money-bill"></i> </span>
         </a> -->

@@ -158,11 +158,12 @@ class DepotventeTable extends DataTableComponent
                     $linkOne = "";
                     $linkTwo = "";
 
-                    $nameOne = "Payer";
-                    $nameTwo = "Consulter";
+                    $nameOne   = "Payer";
+                    $nameTwo   = "Consulter";
+                    $nameThree = "Réclamation";
                     $purchaseId = $row->purchase->id;
                     $linkTwo = route('backend.purchases.show', $purchaseId);
-                    return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'linkOne', 'row'));
+                    return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'nameThree', 'linkTwo', 'linkOne', 'row'));
                 })->addClass('aa')
         ];
     }
