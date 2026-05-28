@@ -30,6 +30,10 @@ class CreateReclamation extends ModalComponent
     public string $delegation    = '';
     public        $agribusinessId;
 
+    // Données chargées depuis le JSON
+    public array $motifs           = [];
+    public array $typesDisponibles = [];
+
     // Livewire v2 : équivalent de #[Validate]
     protected $rules = [
         'fullname'         => 'required|string|max:255',
@@ -62,6 +66,22 @@ class CreateReclamation extends ModalComponent
         $this->matriculeCoop  = $agribusiness->reference ?? '';
         $this->departement    = $agribusiness->departement ?? '';
         $this->delegation     = optional($agribusiness->delegation)->delegation_name ?? '';
+
+        $this->motifs = array_keys($this->loadMotifTypes());
+    }
+
+    public function updatedMotif(): void
+    {
+        $this->typeReclamation = '';
+        $this->typesDisponibles = $this->loadMotifTypes()[$this->motif] ?? [];
+    }
+
+    private function loadMotifTypes(): array
+    {
+        return json_decode(
+            file_get_contents(resource_path('json/reclamation_types.json')),
+            true
+        );
     }
 
     public function save(): void
