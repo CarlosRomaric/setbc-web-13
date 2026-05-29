@@ -133,8 +133,9 @@ class ReclamationComponent extends ModalComponent
         if ($this->pieceJointe) {
             $stored = $this->pieceJointe->store('pj', 'public');
             $file = storage_path() . '/app/public/' . $stored;
+            $data['attachmentPath'] = $stored;
         } else {
-            $file = null; // Pas de fichier à attacher
+            $file = null;
         }
 
         // $rec_model = ModelsReclamation::create([
@@ -164,7 +165,7 @@ class ReclamationComponent extends ModalComponent
             $reclamation = new Reclamation();
             $firstPrefix = random_int(100, 999);
             $secondPrefix = random_int(100, 999);
-            $reclamation->canal = 'historique des achats';
+            $reclamation->canal = 'Historique des achats';
             $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
             $reclamation->initiator = $this->fullname;
             $reclamation->email = $this->email;
