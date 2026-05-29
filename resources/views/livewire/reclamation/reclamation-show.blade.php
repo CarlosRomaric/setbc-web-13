@@ -204,7 +204,7 @@
                         @if(!empty($data['motif']))
                         <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
                         @endif
-                        <p>
+                        <p style="margin-top: 16px;">
                             - <strong>Informations sur la transaction :</strong><br>
                             <strong class="ml-5">Référence :</strong> {{ $data['reference'] }}<br>
                             <strong class="ml-5">Date de la transaction :</strong> {{ $data['dateTransaction'] }}<br>
@@ -213,13 +213,13 @@
                             <strong class="ml-5">Montant :</strong> {{ $data['montant'] }} FCFA<br>
                             <strong class="ml-5">Poids :</strong> {{ $data['poids'] }} kg<br>
                         </p>
-                        <p>
+                        <p style="margin-top: 16px;">
                             - <strong>Informations du producteur :</strong><br>
                             <strong class="ml-5">Matricule :</strong> {{ $data['matriculeProducteur'] }}<br>
                             <strong class="ml-5">Producteur :</strong> {{ $data['producteur'] }}<br>
                             <strong class="ml-5">Contact :</strong> {{ $data['contactProducteur'] }}<br>
                         </p>
-                        <p>
+                        <p style="margin-top: 16px;">
                             - <strong>Informations du délégué :</strong><br>
                             <strong class="ml-5">Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
                             <strong class="ml-5">Délégué :</strong> {{ $data['delegue'] }}<br>
