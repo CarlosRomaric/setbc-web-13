@@ -23,6 +23,7 @@ class ReclamationComponent extends ModalComponent
     public $fullname, $email, $contact;
     public $purchase, $reference, $dateTransaction, $delegue, $producteur, $montant, $poids;
     public $typeReclamation, $description, $pieceJointe;
+    public string $motif = 'Réclamation Achat';
     public $cooperative, $contactDelegue, $contactProducteur, $matriculeProducteur, $matriculeDelegue, $matriculeCoop;
     public $delegationRegional, $departement, $typeAchat, $modeAchat, $produit;
     public $loading = false;
@@ -104,6 +105,7 @@ class ReclamationComponent extends ModalComponent
         $this->validate();
         $data = [
             'objet' => $this->typeReclamation,
+            'motif' => $this->motif,
             'matriculeCoop' => $this->matriculeCoop,
             'cooperative' => $this->cooperative,
             'delegationRegional' => $this->delegationRegional,
@@ -168,6 +170,7 @@ class ReclamationComponent extends ModalComponent
             $reclamation->email = $this->email;
             $reclamation->phone = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->motif = $this->motif;
             $reclamation->description = $this->description;
             $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
 

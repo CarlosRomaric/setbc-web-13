@@ -129,6 +129,7 @@
 
                 <!-- Additional Description -->
                 <p style="margin-top: 20px;">
+                    - <strong>Motif :</strong> {{ $data['motif'] }}<br>
                     - <strong>Type de réclamation :</strong> {{ $data['objet'] }}<br><br>
                     <table>
                         <tr>
