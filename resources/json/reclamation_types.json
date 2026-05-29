@@ -7,10 +7,7 @@
         "Mise à jour du mail du manager",
         "Mise à jour du département de la coopérative",
         "Mise à jour de la dénomination de la coopérative",
-        "Demande d'affectation de délégué",
-        "Demande régularisation de fonds",
-        "Rechargement via POS erroné",
-        "Transfert de données"
+
     ],
 
     "Réinitialisation de mot de passe utilisateur": [
@@ -32,6 +29,10 @@
         "Echec extraction de données sur BO SNT",
         "Echec de creation compte de magasinier",
         "Echec de rechargement compte de délégué",
+        "Demande d'affectation de délégué",
+        "Demande régularisation de fonds",
+        "Rechargement via POS erroné",
+        "Transfert de données",
         "Autres"
     ]
 
