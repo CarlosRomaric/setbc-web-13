@@ -59,6 +59,10 @@
                 <br>
 
                 <p style="margin-top: 10px;">
+                    <strong>- Motif :</strong> {{ $data['motif'] }}
+                </p>
+
+                <p style="margin-top: 10px;">
                     <strong>- Type de réclamation :</strong> {{ $data['objet'] }}
                 </p>
                 <table>
