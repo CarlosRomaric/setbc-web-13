@@ -24,7 +24,7 @@
 
                 <p style="margin-bottom: 20px;">
                     Bonjour,<br><br>
-                    M. <strong>{{ $data['fullname'] }}</strong> a émis une réclamation générale.
+                    M. <strong>{{ $data['fullname'] }}</strong> a émis une réclamation.
                     Vous trouverez ci-dessous les détails de cette demande :
                 </p>
 
