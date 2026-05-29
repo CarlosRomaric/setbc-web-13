@@ -201,6 +201,9 @@
                         @break
 
                         @case('Dépôt Vente')
+                        @if(!empty($data['motif']))
+                        <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
+                        @endif
                         <p>
                             - <strong>Informations sur la transaction :</strong><br>
                             <strong class="ml-5">Référence :</strong> {{ $data['reference'] }}<br>
