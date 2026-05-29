@@ -94,10 +94,13 @@
                     <select wire:model="typeReclamation"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('typeReclamation') ? 'border-red-500' : '' }}">
                         <option value="">Choisissez le type</option>
-                        <option value="Paiement non effectué sur TPE">Paiement non effectué sur TPE</option>
+
                         <option value="Montant du dépôt-vente incorrect">Montant du dépôt-vente incorrect</option>
-                        <option value="Transaction introuvable sur l'application">Transaction introuvable sur l'application</option>
-                        <option value="Date d'échéance dépassée non traitée">Date d'échéance dépassée non traitée</option>
+                        <option value="Echec de paiement sur carte CCC">   Echec de paiement sur carte CCC</option>
+                        <option value="Mise à jour du mode de paiement">Mise à jour du mode de paiement</option>
+                        <option value="Suppression de la transaction">Suppression de la transaction</option>
+                        <option value="Mise à jour information de la transaction">Mise à jour information de la transaction</option>
+
                         <option value="Autres">Autres</option>
                     </select>
                     @error('typeReclamation') <p class="text-red-500 text-sm">{{ $message }}</p> @enderror
