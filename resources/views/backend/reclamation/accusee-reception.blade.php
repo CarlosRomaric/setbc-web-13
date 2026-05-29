@@ -31,9 +31,9 @@
                     <strong>Département :</strong> {{ $data['departement'] }}<br>
                     <strong>Délégation :</strong> {{ $data['delegation'] }}<br>
                 </p>
+                @endif
                 @if(!empty($data['motif']))
                 <p><strong>Motif :</strong> {{ $data['motif'] }}</p>
-                @endif
                 @endif
                 <p>
                     Nos équipes l'examinent, et nous vous tiendrons informés de son traitement.
