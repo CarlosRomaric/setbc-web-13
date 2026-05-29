@@ -60,7 +60,7 @@ class ReclamationTable extends DataTableComponent
         $dataColumns = [
             Column::make('Date de soumission', 'created_at')
             ->format(function ($value, $column, $row) {
-                return $row->created_at->format('d/m/Y');
+                return $row->created_at ? Carbon::parse($row->created_at)->format('d/m/Y') : '';
             }),
 
             Column::make('reference')
