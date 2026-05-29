@@ -104,6 +104,7 @@ class ReclamationPaiementFailed extends ModalComponent
         $this->validate();
         $data = [
             'objet' => $this->typeReclamation,
+            'motif' => 'Réclamation Achat',
             'matriculeCoop' => $this->matriculeCoop,
             'cooperative' => $this->cooperative,
             'delegationRegional' => $this->delegationRegional,
@@ -131,8 +132,9 @@ class ReclamationPaiementFailed extends ModalComponent
         if ($this->pieceJointe) {
             $stored = $this->pieceJointe->store('pj', 'public');
             $file = storage_path() . '/app/public/' . $stored;
+            $data['attachmentPath'] = $stored;
         } else {
-            $file = null; // Pas de fichier à attacher
+            $file = null;
         }
 
         // $rec_model = ModelsReclamation::create([
@@ -168,6 +170,7 @@ class ReclamationPaiementFailed extends ModalComponent
             $reclamation->email = $this->email;
             $reclamation->phone = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->motif = 'Réclamation Achat';
             $reclamation->description = $this->description;
             $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
 
@@ -193,8 +196,7 @@ class ReclamationPaiementFailed extends ModalComponent
                 // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
                 Log::info("attachement location");
                 Log::info($file);
-                if (file_exists($file)) {
-                    Log::info("image link: " . public_path() . "/storage/" . $file);
+                if ($file && file_exists($file)) {
                     $message->attach($file);
                 }
             });
