@@ -21,6 +21,7 @@ class ReclamationDepotVente extends ModalComponent
     public $cooperative, $matriculeCoop, $departement, $delegationRegional;
     public $contactDelegue, $contactProducteur, $matriculeProducteur, $matriculeDelegue;
     public $typeReclamation, $description, $pieceJointe;
+    public string $motif = 'Réclamation Achat';
     public $loading = false;
 
     public function rules()
@@ -77,6 +78,7 @@ class ReclamationDepotVente extends ModalComponent
 
         $data = [
             'objet'               => $this->typeReclamation,
+            'motif'               => $this->motif,
             'cooperative'         => $this->cooperative,
             'matriculeCoop'       => $this->matriculeCoop,
             'delegationRegional'  => $this->delegationRegional,
@@ -124,6 +126,7 @@ class ReclamationDepotVente extends ModalComponent
             $reclamation->email            = $this->email;
             $reclamation->phone            = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->motif            = $this->motif;
             $reclamation->description      = $this->description;
             $reclamation->attachment       = $this->pieceJointe ? $this->pieceJointe->getClientOriginalName() : '';
             $reclamation->message_content  = json_encode($data);
