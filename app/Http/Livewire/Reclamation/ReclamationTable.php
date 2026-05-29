@@ -58,6 +58,11 @@ class ReclamationTable extends DataTableComponent
     public function columns(): array
     {
         $dataColumns = [
+            Column::make('Date de soumission', 'created_at')
+            ->format(function ($value, $column, $row) {
+                return $row->created_at->format('d/m/Y');
+            }),
+
             Column::make('reference')
             ->format(function ($value, $column, $row) {
                 return $row->reference;
