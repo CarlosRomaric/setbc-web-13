@@ -83,11 +83,6 @@ class ReclamationTable extends DataTableComponent
                 return $row->phone;
             }),
 
-            Column::make('email')
-            ->format(function($value, $column, $row) {
-                return $row->email;
-            }),
-
             Column::make('Motif')
             ->format(function ($value, $column, $row) {
                 return $row->motif;
