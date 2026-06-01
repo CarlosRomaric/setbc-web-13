@@ -176,6 +176,10 @@ class ChargementTable extends DataTableComponent
                  return $row->status;
 
             }),
+            Column::make('Campagne')
+            ->format(function ($value, $column, $row) {
+                return $row->year->year ?? '-';
+            }),
             Column::make('Date','')
             ->format(function ($value, $column, $row) {
                 return date("d-m-Y",strtotime($row->date));
@@ -253,7 +257,7 @@ class ChargementTable extends DataTableComponent
             $chargements= Chargement::query()
                                     ->orderByDesc('created_at')
 
-                                    ->with('speculation','storages')
+                                    ->with('speculation','storages','year')
                                     ->when($this->getFilter('search'), function ($query, $search) {
                                         $query->where('reference', 'like', '%'.$search.'%')
                                               ->orWhere('quantity', 'like', '%'.$search.'%')
