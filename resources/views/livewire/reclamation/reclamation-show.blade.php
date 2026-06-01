@@ -120,6 +120,9 @@
                         @break
 
                         @case('Historique des achats')
+                        @if(!empty($data['motif']))
+                        <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
+                        @endif
                         <p>
                             - <strong>Informations sur la transaction :</strong><br>
 
@@ -174,6 +177,9 @@
 
 
                         @case('Paiement en Attente')
+                        @if(!empty($data['motif']))
+                        <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
+                        @endif
                         <p>
                             - <strong>Informations sur la transaction :</strong><br>
 
