@@ -178,7 +178,7 @@ class ChargementTable extends DataTableComponent
             }),
             Column::make('Campagne')
             ->format(function ($value, $column, $row) {
-                return $row->year->year ?? '-';
+                return $row->year->name ?? '-';
             }),
             Column::make('Date','')
             ->format(function ($value, $column, $row) {
