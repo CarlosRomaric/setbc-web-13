@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use App\Models\Agribusiness;
 use App\Models\User;
 use App\Models\Purchase;
@@ -67,14 +68,12 @@ class CreatePurchaseItemZipByCooperative extends Command
                 'purchases.year_id',
                 'years.name as year_name',
                 'speculations.speculation_name',
-                \Illuminate\Support\Facades\DB::raw('CASE WHEN chargement_items.id IS NOT NULL THEN "chargé" ELSE "non chargé" END as chargement_status')
+                DB::raw("CASE WHEN EXISTS (SELECT 1 FROM chargement_items INNER JOIN sealeds ON sealeds.id = chargement_items.sealed_id WHERE sealeds.code = purchase_items.code) THEN N'chargé' ELSE N'non chargé' END AS chargement_status")
             )
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->leftJoin('years', 'purchases.year_id', '=', 'years.id')
             ->leftJoin('speculations', 'years.speculation_id', '=', 'speculations.id')
-            ->leftJoin('sealeds', 'sealeds.code', '=', 'purchase_items.code')
-            ->leftJoin('chargement_items', 'chargement_items.sealed_id', '=', 'sealeds.id')
             ->where('users.agribusiness_id', $agribusiness->id)
             ->where('users.type', 'delegue');
 
