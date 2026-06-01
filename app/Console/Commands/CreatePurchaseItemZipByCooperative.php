@@ -66,12 +66,15 @@ class CreatePurchaseItemZipByCooperative extends Command
                 'purchase_items.purchase_id',
                 'purchases.year_id',
                 'years.name as year_name',
-                'speculations.speculation_name'
+                'speculations.speculation_name',
+                \Illuminate\Support\Facades\DB::raw('CASE WHEN chargement_items.id IS NOT NULL THEN "chargé" ELSE "non chargé" END as chargement_status')
             )
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->leftJoin('years', 'purchases.year_id', '=', 'years.id')
             ->leftJoin('speculations', 'years.speculation_id', '=', 'speculations.id')
+            ->leftJoin('sealeds', 'sealeds.code', '=', 'purchase_items.code')
+            ->leftJoin('chargement_items', 'chargement_items.sealed_id', '=', 'sealeds.id')
             ->where('users.agribusiness_id', $agribusiness->id)
             ->where('users.type', 'delegue');
 
