@@ -1,4 +1,6 @@
 <div class="py-4">
+
+    {{-- Actions bar --}}
     <div class="flex justify-end pt-2 pb-4 gap-2">
         <button
             onclick="Livewire.emit('triggerExport')"
@@ -11,13 +13,24 @@
             Exporter
         </button>
         @canany(['CHARGEMENT AJOUT'])
-            <a onclick="Livewire.emit('openModal', 'chargement.create-chargement')" class="btn-primary">Nouveau chargement  <i class="fa fa-plus" ></i></a>
+            <a onclick="Livewire.emit('openModal', 'chargement.create-chargement')" class="btn-primary">Nouveau chargement  <i class="fa fa-plus"></i></a>
         @endcanany
     </div>
-    
-    <div class="flex gap-6">
-        @livewire('chargement.dropdown-status-component')
-        @livewire('chargement.dropdown-year-component')
+
+    {{-- Filter bar --}}
+    <div class="bg-white rounded-xl shadow-sm border border-gray-100 px-6 py-5 mb-5">
+        <div class="flex items-center gap-2 mb-4 pb-3 border-b border-gray-100">
+            <span class="flex items-center justify-center w-7 h-7 rounded-lg" style="background-color: #f0f5e8;">
+                <i class="fa fa-filter text-xs" style="color: #678635;"></i>
+            </span>
+            <span class="text-xs font-bold uppercase tracking-widest" style="color: #063844;">Filtres</span>
+        </div>
+        <div class="flex flex-wrap gap-8">
+            @livewire('chargement.dropdown-status-component')
+            <div class="w-px bg-gray-100 self-stretch"></div>
+            @livewire('chargement.dropdown-year-component')
+        </div>
     </div>
+
     @livewire('chargement.chargement-table')
 </div>
