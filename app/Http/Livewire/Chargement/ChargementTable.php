@@ -26,10 +26,12 @@ class ChargementTable extends DataTableComponent
     protected $listeners = [
         'refreshList' => 'query',
         'getStatus',
+        'getYear',
         'triggerExport' => 'exportSelected',
     ];
     public $lot;
     public $selectedStatus;
+    public $selectedYear = 'tout';
     public $usernametest;
 
     public array $sortNames = [
@@ -46,7 +48,10 @@ class ChargementTable extends DataTableComponent
 
     public function getStatus($value){
         $this->selectedStatus = $value;
-        //dd($this->selectedStatus);
+    }
+
+    public function getYear($value){
+        $this->selectedYear = $value;
     }
 
     public function filters():array
@@ -287,6 +292,10 @@ class ChargementTable extends DataTableComponent
                                             $chargements->where('status','=','En pause');
                                         }
                                       }
+
+                                    if($this->selectedYear !== 'tout'){
+                                        $chargements->where('year_id', $this->selectedYear);
+                                    }
 
             return $chargements;
         }

@@ -15,6 +15,9 @@
         @endcanany
     </div>
     
-    @livewire('chargement.dropdown-status-component')
+    <div class="flex gap-6">
+        @livewire('chargement.dropdown-status-component')
+        @livewire('chargement.dropdown-year-component')
+    </div>
     @livewire('chargement.chargement-table')
 </div>
