@@ -66,7 +66,7 @@
             <div class="grid gap-2 my-2 sm:grid-cols-2 sm:gap-2">
 
                 <div class="w-full px-3 mb-1 md:mb-0">
-                    <label>Motif</label>
+                    <label>Motif <span class="text-red-500">*</span></label>
                     <select wire:model="motif"
                         class="block w-full px-4 py-1 mb-1 leading-tight text-gray-700 bg-gray-100 border rounded appearance-none focus:outline-none focus:bg-white">
                         <option value="">Choisissez le motif</option>
@@ -110,7 +110,7 @@
             {{-- Description --}}
             <div class="w-full px-3 mb-1 md:mb-0">
                 <label>Description <span class="text-red-500">*</span></label>
-                <textarea rows="3" wire:model.lazy="description"
+                <textarea rows="10" wire:model.lazy="description"
                     placeholder="Expliquer votre réclamation (10 caractères minimum)"
                     class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('description') ? 'border-red-500' : '' }}"></textarea>
                 @error('description')
