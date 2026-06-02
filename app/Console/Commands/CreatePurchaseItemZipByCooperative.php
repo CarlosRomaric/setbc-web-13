@@ -5,9 +5,6 @@ namespace App\Console\Commands;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use App\Models\Agribusiness;
-use App\Models\User;
-use App\Models\Purchase;
-use App\Models\PurchaseItem;
 use App\Actions\CreateZipFileFromQuery;
 use App\Actions\CreateIncrementalZipFileFromQuery;
 use Carbon\Carbon;
@@ -61,19 +58,23 @@ class CreatePurchaseItemZipByCooperative extends Command
         $this->info("Processing purchases for: {$agribusiness->name}");
 
         // Build query
-        $query = PurchaseItem::select(
+        $query = DB::table('purchase_items')
+            ->select(
                 'purchase_items.code',
                 'purchase_items.weight',
                 'purchase_items.purchase_id',
                 'purchases.year_id',
+                'purchases.type',
                 'years.name as year_name',
                 'speculations.speculation_name',
-                DB::raw("CASE WHEN EXISTS (SELECT 1 FROM chargement_items INNER JOIN sealeds ON sealeds.id = chargement_items.sealed_id WHERE sealeds.code = purchase_items.code) THEN N'chargé' ELSE N'non chargé' END AS chargement_status")
+                DB::raw("CASE WHEN ci.id IS NOT NULL THEN N'chargé' ELSE N'non chargé' END AS chargement_status")
             )
             ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->leftJoin('years', 'purchases.year_id', '=', 'years.id')
             ->leftJoin('speculations', 'years.speculation_id', '=', 'speculations.id')
+            ->leftJoin('sealeds as s_charge', 's_charge.code', '=', 'purchase_items.code')
+            ->leftJoin('chargement_items as ci', 'ci.sealed_id', '=', 's_charge.id')
             ->where('users.agribusiness_id', $agribusiness->id)
             ->where('users.type', 'delegue');
 
@@ -83,12 +84,14 @@ class CreatePurchaseItemZipByCooperative extends Command
             $this->info("Filtering items created since: {$since}");
         }
 
-        $purchaseItemWeights = $query->get();
+        $itemCount = (clone $query)->count();
 
-        if ($purchaseItemWeights->isEmpty()) {
+        if ($itemCount === 0) {
             $this->warn("No purchase items found for {$agribusiness->name}");
             return 0;
         }
+
+        $purchaseItemWeights = $query->cursor();
 
         // Use incremental or full mode
         if ($incremental) {
@@ -105,7 +108,7 @@ class CreatePurchaseItemZipByCooperative extends Command
             $this->info("  - Total items in file: {$stats['total_items']}");
         } else {
             (new CreateZipFileFromQuery())->run($purchaseItemWeights, $agribusiness->reference, "zip-files/purchases");
-            $this->info($agribusiness->name . " Purchases Zipped File was created Successfully (Full rewrite: {$purchaseItemWeights->count()} items)");
+            $this->info($agribusiness->name . " Purchases Zipped File was created Successfully (Full rewrite: {$itemCount} items)");
         }
 
         return 0;
