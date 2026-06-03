@@ -171,7 +171,7 @@ class CreateReclamation extends ModalComponent
                 }
             );
 
-            $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SETBC vous contactera si nécessaire.', [
+            $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SNT vous contactera si nécessaire.', [
                 'position' => 'center',
                 'timer'    => 14000,
                 'height'   => '400',
