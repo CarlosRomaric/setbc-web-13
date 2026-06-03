@@ -70,38 +70,57 @@ class ReclamationDataJob implements ShouldQueue
             $query->where('created_at', '<=', $endDate);
         }
 
+        $isAdmin = in_array($user->type, ['ADMINISTRATEUR', 'AUTRES']);
+
         $data = [];
         $hasData = false;
 
-        $query->lazy()->each(function ($row) use (&$data, &$hasData) {
+        $query->lazy()->each(function ($row) use (&$data, &$hasData, $isAdmin) {
             $hasData = true;
-            $data[] = [
-                'Reference'=>$row->reference,
-                'Canal'=>$row->canal,
-                'initiateur'=> $row->initiator,
-                'Contact'=>$row->phone,
-                'Email'=>$row->email,
-                'Coopérative'=>optional($row->agribusiness)->name ?? 'N/A',
-                'Type de réclamation'=>$row->reclamation_type,
-                'Date de la réclamation'=>date('d-m-Y', strtotime($row->created_at)),
-                'Heure de la réclamation'=>date('H:i:s', strtotime($row->created_at)),
-                'Statut'=>$row->status,
+
+            $item = [
+                'Reference'            => $row->reference,
+                'Canal'                => $row->canal,
+                'initiateur'           => $row->initiator,
+                'Contact'              => $row->phone,
+                'Motif'                => $row->motif,
+                'Email'                => $row->email,
+                'Coopérative'          => optional($row->agribusiness)->name ?? 'N/A',
+                'Type de réclamation'  => $row->reclamation_type,
+                'Date de la réclamation' => date('d-m-Y', strtotime($row->created_at)),
+                'Heure de la réclamation' => date('H:i:s', strtotime($row->created_at)),
+                'Statut'               => $row->status,
             ];
+
+            if ($isAdmin) {
+                $item['Matricule de la coopérative'] = optional($row->agribusiness)->reference ?? 'N/A';
+                $item['Sigle']                       = optional($row->agribusiness)->sigle ?? 'N/A';
+            }
+
+            $data[] = $item;
         });
 
         if (!$hasData) {
-            $data[] = [
-                'Reference'=>'',
-                'Canal'=>'',
-                'initiateur'=> '',
-                'Contact'=>'',
-                'Email'=>'',
-                'Coopérative'=>'',
-                'Type de réclamation'=>'',
-                'Date de la réclamation'=>'',
-                'Heure de la réclamation'=>'',
-                'Statut'=>'',
+            $empty = [
+                'Reference'            => '',
+                'Canal'                => '',
+                'initiateur'           => '',
+                'Contact'              => '',
+                'Motif'                => '',
+                'Email'                => '',
+                'Coopérative'          => '',
+                'Type de réclamation'  => '',
+                'Date de la réclamation' => '',
+                'Heure de la réclamation' => '',
+                'Statut'               => '',
             ];
+
+            if ($isAdmin) {
+                $empty['Matricule de la coopérative'] = '';
+                $empty['Sigle']                       = '';
+            }
+
+            $data[] = $empty;
         }
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
