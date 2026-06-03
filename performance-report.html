@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rapport de Performance — CreatePurchaseItemZipByCooperative · SQL Server</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50:  '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              900: '#0c4a6e',
+            }
+          },
+          animation: {
+            'fade-in': 'fadeIn 0.5s ease-in-out',
+          },
+          keyframes: {
+            fadeIn: { '0%': { opacity: '0', transform: 'translateY(8px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } }
+          }
+        }
+      }
+    }
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    html { scroll-behavior: smooth; }
+    .card-hover { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 20px 40px -12px rgba(0,0,0,0.18); }
+    .code-block { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; line-height: 1.6; }
+    .badge-pulse { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .6; } }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 3px; }
+    .section-divider { background: linear-gradient(90deg, transparent, #e2e8f0, transparent); }
+    .problem-gradient { background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%); }
+    .solution-gradient { background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%); }
+    .header-gradient { background: linear-gradient(135deg, #0c4a6e 0%, #0369a1 40%, #0ea5e9 100%); }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+
+  <!-- ═══════════════════════ HEADER ═══════════════════════ -->
+  <header class="header-gradient text-white shadow-2xl">
+    <div class="max-w-6xl mx-auto px-6 py-10">
+      <div class="flex items-start justify-between flex-wrap gap-4">
+        <div>
+          <div class="flex items-center gap-3 mb-2">
+            <div class="bg-white/20 rounded-lg p-2">
+              <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+              </svg>
+            </div>
+            <span class="text-sm font-medium text-sky-200 tracking-widest uppercase">Rapport de Performance · SETBC</span>
+          </div>
+          <h1 class="text-3xl font-bold tracking-tight leading-tight">
+            Analyse des Requêtes SQL
+          </h1>
+          <p class="mt-1 text-sky-200 font-mono text-sm">
+            CreatePurchaseItemZipByCooperative.php
+          </p>
+          <p class="mt-3 text-sky-100 text-sm max-w-2xl leading-relaxed">
+            Audit de performance portant sur les requêtes SQL, les index manquants et les anti-patterns
+            identifiés dans la commande Artisan d'export ZIP des purchase items par coopérative.
+            Inclut une <strong class="text-amber-300">analyse spécifique SQL Server (production)</strong> avec 3 risques additionnels : parameter sniffing, lock escalation, fragmentation UUID.
+          </p>
+        </div>
+        <div class="flex flex-col items-end gap-2 text-right">
+          <span class="bg-white/10 border border-white/20 rounded-full px-4 py-1 text-xs font-medium text-white">
+            2 juin 2026
+          </span>
+          <span class="bg-red-500/80 border border-red-300/30 rounded-full px-4 py-1 text-xs font-semibold text-white badge-pulse">
+            10 problèmes détectés (dont 3 SQL Server)
+          </span>
+        </div>
+      </div>
+
+      <!-- Stat bar -->
+      <div class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white/10 border border-white/20 rounded-xl p-4 text-center backdrop-blur-sm">
+          <p class="text-3xl font-bold text-white">2</p>
+          <p class="text-xs text-sky-200 mt-1 uppercase tracking-wide">Critiques 🔴</p>
+        </div>
+        <div class="bg-white/10 border border-white/20 rounded-xl p-4 text-center backdrop-blur-sm">
+          <p class="text-3xl font-bold text-white">1</p>
+          <p class="text-xs text-sky-200 mt-1 uppercase tracking-wide">Élevé 🟠</p>
+        </div>
+        <div class="bg-white/10 border border-white/20 rounded-xl p-4 text-center backdrop-blur-sm">
+          <p class="text-3xl font-bold text-white">2</p>
+          <p class="text-xs text-sky-200 mt-1 uppercase tracking-wide">Moyens 🟡</p>
+        </div>
+        <div class="bg-white/10 border border-white/20 rounded-xl p-4 text-center backdrop-blur-sm">
+          <p class="text-3xl font-bold text-white">2</p>
+          <p class="text-xs text-sky-200 mt-1 uppercase tracking-wide">Faibles 🟢</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-10 space-y-10">
+
+    <!-- ═══════════════════════ IMPACT RÉSUMÉ ═══════════════════════ -->
+    <section class="animate-fade-in">
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="bg-slate-700 px-6 py-4 flex items-center gap-3">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+          </svg>
+          <h2 class="text-white font-semibold text-sm tracking-wide uppercase">Impact Global — Nombre de Requêtes Estimées</h2>
+        </div>
+        <div class="p-6 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left text-xs uppercase tracking-wider text-slate-500 border-b border-slate-200">
+                <th class="pb-3 pr-6 font-semibold">Volume d'items</th>
+                <th class="pb-3 pr-6 font-semibold">Requêtes utiles</th>
+                <th class="pb-3 pr-6 font-semibold">Requêtes N+1 (appends)</th>
+                <th class="pb-3 pr-6 font-semibold">Sous-requêtes corrélées</th>
+                <th class="pb-3 font-semibold text-red-600">Total réel</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="py-3 pr-6 font-mono font-medium">500 items</td>
+                <td class="py-3 pr-6 text-slate-600">2</td>
+                <td class="py-3 pr-6 text-amber-600 font-medium">1 000</td>
+                <td class="py-3 pr-6 text-orange-600 font-medium">500 (dans SQL)</td>
+                <td class="py-3 font-bold text-red-600 text-base">~1 003</td>
+              </tr>
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="py-3 pr-6 font-mono font-medium">5 000 items</td>
+                <td class="py-3 pr-6 text-slate-600">2</td>
+                <td class="py-3 pr-6 text-amber-600 font-medium">10 000</td>
+                <td class="py-3 pr-6 text-orange-600 font-medium">5 000 (dans SQL)</td>
+                <td class="py-3 font-bold text-red-600 text-base">~10 003</td>
+              </tr>
+              <tr class="hover:bg-slate-50 transition-colors bg-red-50">
+                <td class="py-3 pr-6 font-mono font-medium text-red-700">50 000 items</td>
+                <td class="py-3 pr-6 text-slate-600">2</td>
+                <td class="py-3 pr-6 text-red-700 font-bold">100 000</td>
+                <td class="py-3 pr-6 text-red-700 font-bold">50 000 (dans SQL)</td>
+                <td class="py-3 font-bold text-red-700 text-lg">~100 003</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ PROBLÈME #1 ═══════════════════════ -->
+    <section class="animate-fade-in space-y-4" id="p1">
+      <div class="flex items-center gap-3">
+        <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Critique</span>
+        <h2 class="text-xl font-bold text-slate-800">Problème #1 — N+1 causé par <code class="font-mono bg-slate-200 px-2 py-0.5 rounded text-base">$appends</code> sur PurchaseItem</h2>
+      </div>
+
+      <!-- Problem card -->
+      <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+        <div class="bg-red-600 px-5 py-3 flex items-center gap-2">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          </svg>
+          <span class="text-white font-semibold text-sm">Description du problème</span>
+          <span class="ml-auto text-red-200 text-xs font-mono">PurchaseItem.php · lignes 7, 33–43</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-red-900 text-sm leading-relaxed">
+            Le modèle <code class="font-mono bg-red-100 px-1 rounded">PurchaseItem</code> déclare deux attributs dans <code class="font-mono bg-red-100 px-1 rounded">$appends</code>.
+            Ces attributs sont inclus <strong>automatiquement</strong> lors de toute sérialisation JSON ou appel à <code class="font-mono bg-red-100 px-1 rounded">toArray()</code>.
+            La commande utilise <code class="font-mono bg-red-100 px-1 rounded">json_encode($data)</code> et <code class="font-mono bg-red-100 px-1 rounded">$newData->toArray()</code>, déclenchant <strong>2 requêtes SQL supplémentaires par item</strong>.
+          </p>
+          <div class="rounded-xl overflow-hidden border border-red-200">
+            <div class="bg-red-800 px-4 py-2 text-xs text-red-200 font-mono">PurchaseItem.php</div>
+            <pre class="code-block bg-red-950 text-red-100 p-4 overflow-x-auto"><code><span class="text-red-400">// Déclenché pour CHAQUE item lors de json_encode() ou toArray()</span>
+<span class="text-slate-300">protected</span> <span class="text-amber-300">$appends</span> <span class="text-slate-300">=</span> <span class="text-green-300">['total_weight', 'type']</span>;
+
+<span class="text-slate-500">// Requête #1 par item ← !! Full table scan via code non indexé</span>
+<span class="text-blue-300">public function</span> <span class="text-yellow-300">getTotalWeightAttribute</span>()
+{
+    <span class="text-slate-300">return</span> <span class="text-amber-300">$this</span>-><span class="text-blue-300">where</span>(<span class="text-green-300">'code'</span>, <span class="text-amber-300">$this</span>->code)-><span class="text-blue-300">sum</span>(<span class="text-green-300">'weight'</span>);
+}
+
+<span class="text-slate-500">// Requête #2 par item ← !! Recharge purchase déjà jointé</span>
+<span class="text-blue-300">public function</span> <span class="text-yellow-300">getTypeAttribute</span>()
+{
+    <span class="text-slate-300">$value</span> = <span class="text-amber-300">$this</span>-><span class="text-blue-300">purchase</span>()-><span class="text-blue-300">get</span>([<span class="text-green-300">'type'</span>]);
+    <span class="text-slate-300">return</span> <span class="text-slate-300">$value</span>[<span class="text-red-400">0</span>][<span class="text-green-300">'type'</span>];
+}</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Solution card -->
+      <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+        <div class="bg-green-600 px-5 py-3 flex items-center gap-2">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span class="text-white font-semibold text-sm">Solution recommandée</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-green-900 text-sm leading-relaxed">
+            Désactiver les appends avant l'exécution de la requête avec <code class="font-mono bg-green-100 px-1 rounded">withoutAppends()</code>,
+            ou mieux, utiliser <code class="font-mono bg-green-100 px-1 rounded">DB::table()</code> qui ne charge pas le modèle et évite tout overhead Eloquent.
+            Le <code class="font-mono bg-green-100 px-1 rounded">type</code> est déjà disponible via le JOIN sur <code class="font-mono bg-green-100 px-1 rounded">purchases</code> — il suffit de l'ajouter au SELECT.
+          </p>
+          <div class="rounded-xl overflow-hidden border border-green-200">
+            <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">CreatePurchaseItemZipByCooperative.php — handle()</div>
+            <pre class="code-block bg-green-950 text-green-100 p-4 overflow-x-auto"><code><span class="text-slate-400">// Option A — désactiver les appends sur le modèle Eloquent</span>
+<span class="text-slate-300">$purchaseItemWeights</span> = <span class="text-amber-300">PurchaseItem</span>::<span class="text-blue-300">withoutAppends</span>()
+    -><span class="text-blue-300">select</span>(<span class="text-green-300">'purchase_items.code'</span>, ...)
+    ->...-><span class="text-blue-300">get</span>();
+
+<span class="text-slate-400">// Option B (recommandée) — utiliser DB::table() pour un export pur</span>
+<span class="text-slate-300">$purchaseItemWeights</span> = <span class="text-amber-300">DB</span>::<span class="text-blue-300">table</span>(<span class="text-green-300">'purchase_items'</span>)
+    -><span class="text-blue-300">select</span>(
+        <span class="text-green-300">'purchase_items.code'</span>,
+        <span class="text-green-300">'purchase_items.weight'</span>,
+        <span class="text-green-300">'purchase_items.purchase_id'</span>,
+        <span class="text-green-300">'purchases.year_id'</span>,
+        <span class="text-green-300">'purchases.type'</span>,       <span class="text-slate-500">// ← plus besoin de getTypeAttribute()</span>
+        <span class="text-green-300">'years.name as year_name'</span>,
+        <span class="text-green-300">'speculations.speculation_name'</span>,
+        <span class="text-amber-300">DB</span>::<span class="text-blue-300">raw</span>(<span class="text-green-300">"CASE WHEN ci.id IS NOT NULL THEN 'chargé' ELSE 'non chargé' END AS chargement_status"</span>)
+    )
+    -><span class="text-blue-300">join</span>(<span class="text-green-300">'purchases'</span>, ...)
+    ->...-><span class="text-blue-300">get</span>();</code></pre>
+          </div>
+          <div class="bg-green-50 border border-green-200 rounded-lg p-3 flex items-start gap-2">
+            <svg class="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="text-green-800 text-xs leading-relaxed">
+              <strong>Gain attendu :</strong> Élimination de 2N requêtes SQL. Sur 5 000 items, cela représente 10 000 requêtes en moins, soit une réduction de temps d'exécution de l'ordre de 85–95%.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider h-px"></div>
+
+    <!-- ═══════════════════════ PROBLÈME #2 ═══════════════════════ -->
+    <section class="animate-fade-in space-y-4" id="p2">
+      <div class="flex items-center gap-3">
+        <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Critique</span>
+        <h2 class="text-xl font-bold text-slate-800">Problème #2 — Sous-requête corrélée pour <code class="font-mono bg-slate-200 px-2 py-0.5 rounded text-base">chargement_status</code></h2>
+      </div>
+
+      <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+        <div class="bg-red-600 px-5 py-3 flex items-center gap-2">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+          </svg>
+          <span class="text-white font-semibold text-sm">Description du problème</span>
+          <span class="ml-auto text-red-200 text-xs font-mono">ligne 71</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-red-900 text-sm leading-relaxed">
+            Le calcul de <code class="font-mono bg-red-100 px-1 rounded">chargement_status</code> utilise un <strong>EXISTS avec sous-requête corrélée</strong>.
+            Le moteur SQL l'évalue <strong>une fois par ligne</strong> du résultat principal, rendant la complexité O(N×M).
+            De plus, la condition <code class="font-mono bg-red-100 px-1 rounded">sealeds.code = purchase_items.code</code> porte sur une colonne non indexée.
+          </p>
+          <div class="rounded-xl overflow-hidden border border-red-200">
+            <div class="bg-red-800 px-4 py-2 text-xs text-red-200 font-mono">SQL généré — exécuté N fois (une fois par row)</div>
+            <pre class="code-block bg-red-950 text-red-100 p-4 overflow-x-auto"><code><span class="text-amber-300">CASE WHEN EXISTS</span> (
+    <span class="text-slate-400">-- ↓ Sous-requête ré-exécutée pour CHAQUE purchase_item</span>
+    <span class="text-blue-300">SELECT</span> <span class="text-green-300">1</span>
+    <span class="text-blue-300">FROM</span>   chargement_items
+    <span class="text-blue-300">INNER JOIN</span> sealeds <span class="text-blue-300">ON</span> sealeds.id <span class="text-slate-300">=</span> chargement_items.sealed_id
+    <span class="text-blue-300">WHERE</span>  sealeds.code <span class="text-slate-300">=</span> purchase_items.code  <span class="text-red-400">-- ← sealeds.code non indexé!</span>
+)
+<span class="text-amber-300">THEN</span> <span class="text-green-300">N'chargé'</span> <span class="text-amber-300">ELSE</span> <span class="text-green-300">N'non chargé'</span> <span class="text-amber-300">END AS</span> chargement_status</code></pre>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-red-100 border border-red-200 rounded-lg p-3 text-center">
+              <p class="text-2xl font-bold text-red-700">O(N×M)</p>
+              <p class="text-xs text-red-600 mt-1">Complexité de la sous-requête</p>
+            </div>
+            <div class="bg-red-100 border border-red-200 rounded-lg p-3 text-center">
+              <p class="text-2xl font-bold text-red-700">Full scan</p>
+              <p class="text-xs text-red-600 mt-1">Sur sealeds.code à chaque exécution</p>
+            </div>
+            <div class="bg-red-100 border border-red-200 rounded-lg p-3 text-center">
+              <p class="text-2xl font-bold text-red-700">×N</p>
+              <p class="text-xs text-red-600 mt-1">Fois le nombre d'items retournés</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+        <div class="bg-green-600 px-5 py-3 flex items-center gap-2">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          <span class="text-white font-semibold text-sm">Solution recommandée — Remplacer par un LEFT JOIN</span>
+        </div>
+        <div class="p-5 space-y-4">
+          <p class="text-green-900 text-sm leading-relaxed">
+            Remplacer le <code class="font-mono bg-green-100 px-1 rounded">CASE/EXISTS</code> par deux <code class="font-mono bg-green-100 px-1 rounded">LEFT JOIN</code>.
+            L'optimiseur SQL planifie le JOIN <strong>une seule fois</strong> globalement, la détection se fait par <code class="font-mono bg-green-100 px-1 rounded">IS NOT NULL</code> sur la clé jointe.
+          </p>
+          <div class="rounded-xl overflow-hidden border border-green-200">
+            <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">CreatePurchaseItemZipByCooperative.php — requête corrigée</div>
+            <pre class="code-block bg-green-950 text-green-100 p-4 overflow-x-auto"><code><span class="text-slate-300">$query</span> = <span class="text-amber-300">DB</span>::<span class="text-blue-300">table</span>(<span class="text-green-300">'purchase_items'</span>)
+    -><span class="text-blue-300">select</span>(
+        <span class="text-green-300">'purchase_items.code'</span>,
+        <span class="text-green-300">'purchase_items.weight'</span>,
+        <span class="text-green-300">'purchase_items.purchase_id'</span>,
+        <span class="text-green-300">'purchases.year_id'</span>,
+        <span class="text-green-300">'purchases.type'</span>,
+        <span class="text-green-300">'years.name as year_name'</span>,
+        <span class="text-green-300">'speculations.speculation_name'</span>,
+        <span class="text-amber-300">DB</span>::<span class="text-blue-300">raw</span>(<span class="text-green-300">"CASE WHEN ci.id IS NOT NULL THEN 'chargé' ELSE 'non chargé' END AS chargement_status"</span>)
+    )
+    -><span class="text-blue-300">join</span>(<span class="text-green-300">'purchases'</span>, <span class="text-green-300">'purchase_items.purchase_id'</span>, <span class="text-green-300">'='</span>, <span class="text-green-300">'purchases.id'</span>)
+    -><span class="text-blue-300">join</span>(<span class="text-green-300">'users'</span>, <span class="text-green-300">'purchases.user_id'</span>, <span class="text-green-300">'='</span>, <span class="text-green-300">'users.id'</span>)
+    -><span class="text-blue-300">leftJoin</span>(<span class="text-green-300">'years'</span>, <span class="text-green-300">'purchases.year_id'</span>, <span class="text-green-300">'='</span>, <span class="text-green-300">'years.id'</span>)
+    -><span class="text-blue-300">leftJoin</span>(<span class="text-green-300">'speculations'</span>, <span class="text-green-300">'years.speculation_id'</span>, <span class="text-green-300">'='</span>, <span class="text-green-300">'speculations.id'</span>)
+    <span class="text-slate-400">// ↓ LEFT JOIN qui remplace la sous-requête corrélée</span>
+    -><span class="text-blue-300">leftJoin</span>(<span class="text-green-300">'sealeds as s_charge'</span>, <span class="text-green-300">'s_charge.code'</span>, <span class="text-green-300">'='</span>, <span class="text-green-300">'purchase_items.code'</span>)
+    -><span class="text-blue-300">leftJoin</span>(<span class="text-green-300">'chargement_items as ci'</span>, <span class="text-green-300">'ci.sealed_id'</span>, <span class="text-green-300">'='</span>, <span class="text-green-300">'s_charge.id'</span>)
+    -><span class="text-blue-300">where</span>(<span class="text-green-300">'users.agribusiness_id'</span>, <span class="text-slate-300">$agribusiness</span>->id)
+    -><span class="text-blue-300">where</span>(<span class="text-green-300">'users.type'</span>, <span class="text-green-300">'delegue'</span>)
+    -><span class="text-blue-300">get</span>();</code></pre>
+          </div>
+          <div class="bg-green-50 border border-green-200 rounded-lg p-3 flex items-start gap-2">
+            <svg class="w-4 h-4 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <p class="text-green-800 text-xs leading-relaxed">
+              <strong>Gain attendu :</strong> La complexité passe de O(N×M) à O(N+M). Combiné avec l'ajout d'un index sur <code class="font-mono">sealeds.code</code> (voir problème #3), le temps de la requête principale est divisé par 10 à 100x.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider h-px"></div>
+
+    <!-- ═══════════════════════ PROBLÈME #3 ═══════════════════════ -->
+    <section class="animate-fade-in space-y-4" id="p3">
+      <div class="flex items-center gap-3">
+        <span class="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Élevé</span>
+        <h2 class="text-xl font-bold text-slate-800">Problème #3 — Index manquant sur <code class="font-mono bg-slate-200 px-2 py-0.5 rounded text-base">sealeds.code</code></h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+          <div class="bg-red-500 px-5 py-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <span class="text-white font-semibold text-sm">Problème</span>
+          </div>
+          <div class="p-5 space-y-3">
+            <p class="text-red-900 text-sm leading-relaxed">
+              La colonne <code class="font-mono bg-red-100 px-1 rounded">sealeds.code</code> est utilisée comme clé de jointure dans la sous-requête corrélée, dans la relation <code class="font-mono bg-red-100 px-1 rounded">PurchaseItem::sealed()</code>, et dans <code class="font-mono bg-red-100 px-1 rounded">getStatusAttribute()</code>. Aucun index n'est défini sur cette colonne.
+            </p>
+            <div class="bg-red-100 border border-red-200 rounded-lg p-3">
+              <p class="text-xs font-semibold text-red-800 mb-2 uppercase tracking-wide">Colonnes indexées sur sealeds :</p>
+              <ul class="text-xs text-red-700 space-y-1">
+                <li class="flex items-center gap-2"><span class="text-green-600">✓</span> <code class="font-mono">id</code> (PRIMARY KEY)</li>
+                <li class="flex items-center gap-2"><span class="text-green-600">✓</span> <code class="font-mono">lot_id</code> (INDEX)</li>
+                <li class="flex items-center gap-2"><span class="text-green-600">✓</span> <code class="font-mono">sealed_badge_id</code> (INDEX)</li>
+                <li class="flex items-center gap-2"><span class="text-red-600 font-bold">✗</span> <code class="font-mono">code</code> — <strong>AUCUN INDEX</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+          <div class="bg-green-600 px-5 py-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span class="text-white font-semibold text-sm">Solution — Migration à créer</span>
+          </div>
+          <div class="p-5 space-y-3">
+            <p class="text-green-900 text-sm leading-relaxed">
+              Créer une migration pour ajouter un index sur <code class="font-mono bg-green-100 px-1 rounded">sealeds.code</code>. Si la colonne est unique par nature métier, préférer un index unique.
+            </p>
+            <div class="rounded-xl overflow-hidden border border-green-200">
+              <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">php artisan make:migration add_index_code_to_sealeds_table</div>
+              <pre class="code-block bg-green-950 text-green-100 p-4 overflow-x-auto"><code><span class="text-blue-300">public function</span> <span class="text-yellow-300">up</span>()
+{
+    <span class="text-amber-300">Schema</span>::<span class="text-blue-300">table</span>(<span class="text-green-300">'sealeds'</span>, <span class="text-blue-300">function</span> (<span class="text-amber-300">Blueprint</span> <span class="text-slate-300">$table</span>) {
+        <span class="text-slate-400">// Option A — index simple</span>
+        <span class="text-slate-300">$table</span>-><span class="text-blue-300">index</span>(<span class="text-green-300">'code'</span>);
+
+        <span class="text-slate-400">// Option B — index unique (si code est unique)</span>
+        <span class="text-slate-400">// $table->unique('code');</span>
+    });
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider h-px"></div>
+
+    <!-- ═══════════════════════ PROBLÈME #4 ═══════════════════════ -->
+    <section class="animate-fade-in space-y-4" id="p4">
+      <div class="flex items-center gap-3">
+        <span class="bg-amber-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Moyen</span>
+        <h2 class="text-xl font-bold text-slate-800">Problème #4 — Index composite manquant sur <code class="font-mono bg-slate-200 px-2 py-0.5 rounded text-base">users(agribusiness_id, type)</code></h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+          <div class="bg-amber-500 px-5 py-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <span class="text-white font-semibold text-sm">Problème</span>
+          </div>
+          <div class="p-5 space-y-3">
+            <p class="text-red-900 text-sm leading-relaxed">
+              Le filtre WHERE utilise simultanément deux colonnes. MySQL ne peut utiliser qu'<strong>un seul index par table</strong> dans un plan d'exécution simple. Les index individuels existent mais ne couvrent pas les deux conditions ensemble.
+            </p>
+            <div class="rounded-xl overflow-hidden border border-red-200">
+              <pre class="code-block bg-red-950 text-red-100 p-4"><code><span class="text-blue-300">WHERE</span> users.agribusiness_id <span class="text-slate-300">=</span> <span class="text-slate-300">?</span>    <span class="text-slate-500">-- index individuel ✓</span>
+<span class="text-blue-300">AND</span>   users.type <span class="text-slate-300">=</span> <span class="text-green-300">'delegue'</span>        <span class="text-red-400">-- index individuel, mais non combiné ✗</span></code></pre>
+            </div>
+          </div>
+        </div>
+
+        <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+          <div class="bg-green-600 px-5 py-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span class="text-white font-semibold text-sm">Solution — Index composite</span>
+          </div>
+          <div class="p-5">
+            <div class="rounded-xl overflow-hidden border border-green-200">
+              <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">php artisan make:migration add_composite_index_to_users_table</div>
+              <pre class="code-block bg-green-950 text-green-100 p-4"><code><span class="text-blue-300">public function</span> <span class="text-yellow-300">up</span>()
+{
+    <span class="text-amber-300">Schema</span>::<span class="text-blue-300">table</span>(<span class="text-green-300">'users'</span>, <span class="text-blue-300">function</span> (<span class="text-amber-300">Blueprint</span> <span class="text-slate-300">$table</span>) {
+        <span class="text-slate-300">$table</span>-><span class="text-blue-300">index</span>([<span class="text-green-300">'agribusiness_id'</span>, <span class="text-green-300">'type'</span>]);
+    });
+}</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider h-px"></div>
+
+    <!-- ═══════════════════════ PROBLÈMES #5, #6, #7 (grid) ═══════════════════════ -->
+    <section class="animate-fade-in space-y-4" id="p567">
+      <h2 class="text-lg font-bold text-slate-700 flex items-center gap-2">
+        <span class="bg-slate-400 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Moyen / Faible</span>
+        Problèmes #5, #6 et #7
+      </h2>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+        <!-- #5 -->
+        <div class="space-y-3">
+          <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="bg-amber-500 px-4 py-2.5 flex items-center gap-2">
+              <span class="text-white font-semibold text-xs">#5 — Chargement intégral en mémoire</span>
+              <span class="ml-auto text-amber-100 text-xs">Moyen</span>
+            </div>
+            <div class="p-4">
+              <p class="text-red-900 text-xs leading-relaxed mb-3">
+                <code class="font-mono bg-red-100 px-1 rounded">->get()</code> charge l'intégralité du résultat en RAM. Sur 100 000 items, cela peut dépasser plusieurs centaines de Mo et déclencher un <code class="font-mono bg-red-100 px-1 rounded">memory_limit</code> fatal.
+              </p>
+              <div class="rounded-lg overflow-hidden border border-red-200">
+                <pre class="code-block bg-red-950 text-red-200 p-3 text-xs"><code><span class="text-red-400">// ← Tout en RAM d'un coup</span>
+<span class="text-slate-300">$data</span> = <span class="text-slate-300">$query</span>-><span class="text-red-400">get</span>();</code></pre>
+              </div>
+            </div>
+          </div>
+          <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="bg-green-600 px-4 py-2.5">
+              <span class="text-white font-semibold text-xs">Solution — Chunking</span>
+            </div>
+            <div class="p-4">
+              <div class="rounded-lg overflow-hidden border border-green-200">
+                <pre class="code-block bg-green-950 text-green-100 p-3 text-xs"><code><span class="text-slate-400">// Traitement par lot de 1000</span>
+<span class="text-slate-300">$query</span>-><span class="text-blue-300">chunk</span>(<span class="text-amber-300">1000</span>, <span class="text-blue-300">function</span> (<span class="text-slate-300">$items</span>) {
+    <span class="text-slate-500">// traiter $items</span>
+});
+
+<span class="text-slate-400">// Ou cursor() pour itération lazy</span>
+<span class="text-blue-300">foreach</span> (<span class="text-slate-300">$query</span>-><span class="text-blue-300">cursor</span>() <span class="text-blue-300">as</span> <span class="text-slate-300">$item</span>) {
+    <span class="text-slate-500">// un seul item en RAM</span>
+}</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- #6 -->
+        <div class="space-y-3">
+          <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="bg-yellow-500 px-4 py-2.5 flex items-center gap-2">
+              <span class="text-white font-semibold text-xs">#6 — <code class="font-mono">created_at</code> non indexé</span>
+              <span class="ml-auto text-yellow-100 text-xs">Faible</span>
+            </div>
+            <div class="p-4">
+              <p class="text-red-900 text-xs leading-relaxed mb-3">
+                L'option <code class="font-mono bg-red-100 px-1 rounded">--since</code> filtre sur <code class="font-mono bg-red-100 px-1 rounded">purchase_items.created_at</code>. Cette colonne n'a pas d'index, provoquant un full scan de la table même pour un intervalle de temps restreint.
+              </p>
+              <div class="rounded-lg overflow-hidden border border-red-200">
+                <pre class="code-block bg-red-950 text-red-200 p-3 text-xs"><code><span class="text-slate-400">// Full scan si --since est fourni</span>
+<span class="text-slate-300">$query</span>-><span class="text-blue-300">where</span>(
+    <span class="text-green-300">'purchase_items.created_at'</span>,
+    <span class="text-green-300">'>='</span>,
+    <span class="text-red-400">$since</span>  <span class="text-red-400">// ← colonne non indexée</span>
+);</code></pre>
+              </div>
+            </div>
+          </div>
+          <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="bg-green-600 px-4 py-2.5">
+              <span class="text-white font-semibold text-xs">Solution — Migration</span>
+            </div>
+            <div class="p-4">
+              <div class="rounded-lg overflow-hidden border border-green-200">
+                <pre class="code-block bg-green-950 text-green-100 p-3 text-xs"><code><span class="text-amber-300">Schema</span>::<span class="text-blue-300">table</span>(<span class="text-green-300">'purchase_items'</span>,
+    <span class="text-blue-300">function</span> (<span class="text-amber-300">Blueprint</span> <span class="text-slate-300">$table</span>) {
+        <span class="text-slate-300">$table</span>-><span class="text-blue-300">index</span>(<span class="text-green-300">'created_at'</span>);
+    }
+);</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- #7 -->
+        <div class="space-y-3">
+          <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="bg-yellow-500 px-4 py-2.5 flex items-center gap-2">
+              <span class="text-white font-semibold text-xs">#7 — Mode incrémental : RAM double</span>
+              <span class="ml-auto text-yellow-100 text-xs">Faible</span>
+            </div>
+            <div class="p-4">
+              <p class="text-red-900 text-xs leading-relaxed mb-3">
+                En mode <code class="font-mono bg-red-100 px-1 rounded">--incremental</code>, le fichier ZIP existant est téléchargé, décodé intégralement en mémoire, puis fusionné. Pour un fichier de 500 Mo, cela nécessite ~1 Go de RAM simultanément.
+              </p>
+              <div class="rounded-lg overflow-hidden border border-red-200">
+                <pre class="code-block bg-red-950 text-red-200 p-3 text-xs"><code><span class="text-slate-400">// Tout le fichier en RAM</span>
+<span class="text-slate-300">$existingZipContent</span> = <span class="text-blue-300">Storage</span>::<span class="text-red-400">get</span>(<span class="text-slate-300">$storagePath</span>);
+<span class="text-slate-300">$existingData</span> = <span class="text-red-400">json_decode</span>(<span class="text-slate-300">$jsonContent</span>, <span class="text-green-300">true</span>);
+<span class="text-slate-400">// ↑ Potentiellement des centaines de Mo</span></code></pre>
+              </div>
+            </div>
+          </div>
+          <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm overflow-hidden">
+            <div class="bg-green-600 px-4 py-2.5">
+              <span class="text-white font-semibold text-xs">Solution — Format NDJSON</span>
+            </div>
+            <div class="p-4">
+              <p class="text-green-900 text-xs leading-relaxed">
+                Remplacer le JSON array unique par du <strong>NDJSON</strong> (Newline-Delimited JSON). Chaque ligne est un objet indépendant : l'append ne nécessite que d'ouvrir le fichier en mode ajout, sans le relire.
+              </p>
+              <div class="rounded-lg overflow-hidden border border-green-200 mt-2">
+                <pre class="code-block bg-green-950 text-green-100 p-3 text-xs"><code><span class="text-slate-400">// Écriture incrémentale sans relecture</span>
+<span class="text-slate-300">$line</span> = <span class="text-blue-300">json_encode</span>(<span class="text-slate-300">$item</span>) . <span class="text-green-300">"\n"</span>;
+<span class="text-amber-300">Storage</span>::<span class="text-blue-300">append</span>(<span class="text-slate-300">$path</span>, <span class="text-slate-300">$line</span>);
+<span class="text-slate-400">// O(1) mémoire quelle que soit la taille</span></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider h-px"></div>
+
+    <!-- ═══════════════════════ SECTION SQL SERVER ═══════════════════════ -->
+    <section class="animate-fade-in space-y-6" id="sqlserver">
+
+      <!-- Header SQL Server -->
+      <div class="rounded-2xl overflow-hidden shadow-lg border border-slate-700">
+        <div class="bg-gradient-to-r from-slate-800 via-slate-700 to-slate-800 px-6 py-5 flex items-start gap-4">
+          <div class="bg-red-500 rounded-lg p-2.5 flex-shrink-0">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-white text-xl font-bold tracking-tight">Analyse Spécifique — SQL Server (Production)</h2>
+            <p class="text-slate-300 text-sm mt-1 leading-relaxed">
+              Le serveur de production utilise <strong class="text-white">SQL Server</strong> via le driver <code class="font-mono bg-slate-600 px-1.5 py-0.5 rounded text-xs">sqlsrv</code> (port 1433).
+              Les 7 problèmes identifiés s'appliquent tous en production, mais SQL Server introduit des comportements
+              spécifiques qui <strong class="text-amber-300">amplifient certains risques</strong> et en créent 3 nouveaux.
+            </p>
+          </div>
+        </div>
+        <div class="bg-slate-900 px-6 py-4">
+          <div class="grid grid-cols-3 gap-4 text-center text-sm">
+            <div class="bg-red-900/40 border border-red-700/50 rounded-xl p-3">
+              <p class="text-2xl font-bold text-red-400">7/7</p>
+              <p class="text-xs text-red-300 mt-1">Problèmes confirmés en prod</p>
+            </div>
+            <div class="bg-amber-900/40 border border-amber-700/50 rounded-xl p-3">
+              <p class="text-2xl font-bold text-amber-400">3</p>
+              <p class="text-xs text-amber-300 mt-1">Amplifiés par SQL Server</p>
+            </div>
+            <div class="bg-orange-900/40 border border-orange-700/50 rounded-xl p-3">
+              <p class="text-2xl font-bold text-orange-400">3</p>
+              <p class="text-xs text-orange-300 mt-1">Nouveaux risques SQL Server</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Matrice de statut par problème -->
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="bg-slate-100 border-b border-slate-200 px-6 py-3 flex items-center gap-2">
+          <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/>
+          </svg>
+          <h3 class="text-slate-700 font-semibold text-sm">Statut de chaque problème sur SQL Server</h3>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500">
+                <th class="px-5 py-3 font-semibold">#</th>
+                <th class="px-5 py-3 font-semibold">Problème</th>
+                <th class="px-5 py-3 font-semibold">Statut SQL Server</th>
+                <th class="px-5 py-3 font-semibold">Comportement spécifique</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3.5 font-bold text-slate-400 text-xs">1</td>
+                <td class="px-5 py-3.5 text-slate-700 text-xs font-medium">N+1 via <code class="font-mono bg-slate-100 px-1 rounded">$appends</code></td>
+                <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full">⬛ Identique</span></td>
+                <td class="px-5 py-3.5 text-slate-600 text-xs">Couche PHP — aucune différence. 2N requêtes sur SQL Server comme sur MySQL.</td>
+              </tr>
+              <tr class="hover:bg-amber-50 bg-amber-50/30">
+                <td class="px-5 py-3.5 font-bold text-slate-400 text-xs">2</td>
+                <td class="px-5 py-3.5 text-slate-700 text-xs font-medium">Sous-requête corrélée <code class="font-mono bg-slate-100 px-1 rounded">chargement_status</code></td>
+                <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-full">🔺 Amplifié</span></td>
+                <td class="px-5 py-3.5 text-slate-600 text-xs">SQL Server génère un opérateur <strong>Nested Loop Semi-Join</strong> (APPLY). Peut être optimisé par le moteur, mais sans index sur <code class="font-mono">sealeds.code</code>, chaque probe déclenche un <strong>Clustered Index Scan</strong> complet.</td>
+              </tr>
+              <tr class="hover:bg-amber-50 bg-amber-50/30">
+                <td class="px-5 py-3.5 font-bold text-slate-400 text-xs">3</td>
+                <td class="px-5 py-3.5 text-slate-700 text-xs font-medium">Index manquant <code class="font-mono bg-slate-100 px-1 rounded">sealeds.code</code></td>
+                <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-full">🔺 Amplifié</span></td>
+                <td class="px-5 py-3.5 text-slate-600 text-xs">Confirmé par migration. SQL Server effectue un <strong>Clustered Index Scan</strong> sur UUID (coûteux car UUID aléatoire). Pire qu'un full scan MySQL sur petits volumes à cause du I/O aléatoire.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3.5 font-bold text-slate-400 text-xs">4</td>
+                <td class="px-5 py-3.5 text-slate-700 text-xs font-medium">Index composite manquant <code class="font-mono bg-slate-100 px-1 rounded">users</code></td>
+                <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full">⬛ Identique</span></td>
+                <td class="px-5 py-3.5 text-slate-600 text-xs">SQL Server supporte l'Index Intersection mais un composite reste plus efficace. Même recommandation.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3.5 font-bold text-slate-400 text-xs">5</td>
+                <td class="px-5 py-3.5 text-slate-700 text-xs font-medium">Chargement intégral <code class="font-mono bg-slate-100 px-1 rounded">->get()</code></td>
+                <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 text-xs font-bold px-2.5 py-1 rounded-full">🔺 Amplifié</span></td>
+                <td class="px-5 py-3.5 text-slate-600 text-xs">SQL Server tient un <strong>verrou de lecture partagé</strong> pendant toute la durée de la requête. Plus le jeu de données est grand, plus la fenêtre de blocage est longue (voir Risque #9).</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3.5 font-bold text-slate-400 text-xs">6</td>
+                <td class="px-5 py-3.5 text-slate-700 text-xs font-medium">Index manquant <code class="font-mono bg-slate-100 px-1 rounded">created_at</code></td>
+                <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full">⬛ Identique</span></td>
+                <td class="px-5 py-3.5 text-slate-600 text-xs">Full scan identique. Même correction applicable.</td>
+              </tr>
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3.5 font-bold text-slate-400 text-xs">7</td>
+                <td class="px-5 py-3.5 text-slate-700 text-xs font-medium">Mode incrémental — RAM double</td>
+                <td class="px-5 py-3.5"><span class="inline-flex items-center gap-1 bg-red-100 text-red-700 text-xs font-bold px-2.5 py-1 rounded-full">⬛ Identique</span></td>
+                <td class="px-5 py-3.5 text-slate-600 text-xs">Couche PHP — indépendant du moteur SQL.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ── Nouveaux risques SQL Server ── -->
+      <h3 class="text-lg font-bold text-slate-700 pt-2 flex items-center gap-2">
+        <span class="bg-slate-700 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Nouveaux risques</span>
+        Risques exclusifs à SQL Server — non présents dans l'analyse initiale
+      </h3>
+
+      <!-- Risque #8 — Parameter Sniffing -->
+      <div class="space-y-3" id="r8">
+        <div class="flex items-center gap-3">
+          <span class="bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Critique</span>
+          <h4 class="text-lg font-bold text-slate-800">Risque #8 — Parameter Sniffing</h4>
+          <span class="text-xs text-slate-400 font-mono">SQL Server uniquement</span>
+        </div>
+
+        <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+          <div class="bg-red-600 px-5 py-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+            </svg>
+            <span class="text-white font-semibold text-sm">Description du risque</span>
+          </div>
+          <div class="p-5 space-y-4">
+            <p class="text-red-900 text-sm leading-relaxed">
+              SQL Server <strong>compile et met en cache le plan d'exécution</strong> lors de la première exécution de la requête,
+              en se basant sur le paramètre <code class="font-mono bg-red-100 px-1 rounded">agribusiness_id</code> fourni à ce moment-là.
+              Si la première exécution concerne une <strong>petite coopérative</strong> (100 items), SQL Server choisit un plan avec des
+              <em>Nested Loop Joins</em>. Toutes les exécutions suivantes — y compris pour les <strong>grandes coopératives</strong> (50 000+ items)
+              — réutilisent ce même plan catastrophique.
+            </p>
+            <div class="rounded-xl overflow-hidden border border-red-200">
+              <div class="bg-red-800 px-4 py-2 text-xs text-red-200 font-mono">Scénario concret</div>
+              <pre class="code-block bg-red-950 text-red-100 p-4 overflow-x-auto"><code><span class="text-slate-500">-- 1ère exécution : petite coopérative → plan Nested Loop mis en cache</span>
+<span class="text-blue-300">EXEC</span> zip:items <span class="text-green-300">--coop=COOP_PETIT</span>   <span class="text-slate-500">-- 80 items → plan optimal Nested Loop</span>
+
+<span class="text-slate-500">-- 2ème exécution : grande coopérative → MÊME plan réutilisé (mauvais)</span>
+<span class="text-blue-300">EXEC</span> zip:items <span class="text-green-300">--coop=COOP_GRANDE</span>  <span class="text-slate-500">-- 45 000 items → plan Nested Loop × 45 000 = 💥</span>
+
+<span class="text-slate-500">-- SQL Server ne recompile pas car les paramètres sont "similaires"</span>
+<span class="text-slate-500">-- Le plan peut rester mauvais pendant des jours / semaines</span></code></pre>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="bg-red-100 border border-red-200 rounded-lg p-3">
+                <p class="text-xs font-bold text-red-800 mb-1 uppercase tracking-wide">Impact</p>
+                <p class="text-xs text-red-700">Timeouts aléatoires selon l'ordre d'exécution des coopératives. Difficile à diagnostiquer car le problème n'est pas reproductible de façon déterministe.</p>
+              </div>
+              <div class="bg-red-100 border border-red-200 rounded-lg p-3">
+                <p class="text-xs font-bold text-red-800 mb-1 uppercase tracking-wide">Symptôme observé</p>
+                <p class="text-xs text-red-700">La même commande est parfois rapide (petite coop) et parfois très lente (grande coop), sans changement de code.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+          <div class="bg-green-600 px-5 py-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            <span class="text-white font-semibold text-sm">Solutions contre le Parameter Sniffing</span>
+          </div>
+          <div class="p-5 space-y-4">
+            <div class="rounded-xl overflow-hidden border border-green-200">
+              <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">Option A — OPTION(RECOMPILE) dans le raw SQL</div>
+              <pre class="code-block bg-green-950 text-green-100 p-4 overflow-x-auto"><code><span class="text-slate-400">// Forcer la recompilation à chaque exécution</span>
+<span class="text-slate-300">$query</span> = <span class="text-amber-300">DB</span>::<span class="text-blue-300">table</span>(<span class="text-green-300">'purchase_items'</span>)
+    ->...
+    -><span class="text-blue-300">orderByRaw</span>(<span class="text-green-300">'purchase_items.code OPTION(RECOMPILE)'</span>);
+<span class="text-slate-500">// SQL Server recompile le plan pour CHAQUE exécution avec les bons paramètres</span></code></pre>
+            </div>
+            <div class="rounded-xl overflow-hidden border border-green-200">
+              <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">Option B — Variable locale (casse le sniffing)</div>
+              <pre class="code-block bg-green-950 text-green-100 p-4 overflow-x-auto"><code><span class="text-slate-400">-- Dans le SQL brut, utiliser une variable locale</span>
+<span class="text-blue-300">DECLARE</span> <span class="text-amber-300">@agribusiness_id</span> <span class="text-green-300">UNIQUEIDENTIFIER</span> <span class="text-slate-300">=</span> <span class="text-amber-300">?</span>
+<span class="text-blue-300">SELECT</span> ... <span class="text-blue-300">WHERE</span> users.agribusiness_id <span class="text-slate-300">=</span> <span class="text-amber-300">@agribusiness_id</span>
+<span class="text-slate-400">-- SQL Server ne peut pas sniffer une variable locale → plan générique stable</span></code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-divider h-px"></div>
+
+      <!-- Risque #9 — Lock Escalation -->
+      <div class="space-y-3" id="r9">
+        <div class="flex items-center gap-3">
+          <span class="bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Élevé</span>
+          <h4 class="text-lg font-bold text-slate-800">Risque #9 — Lock Escalation (Escalade de verrous)</h4>
+          <span class="text-xs text-slate-400 font-mono">SQL Server uniquement</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+            <div class="bg-orange-500 px-5 py-3 flex items-center gap-2">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              </svg>
+              <span class="text-white font-semibold text-sm">Problème</span>
+            </div>
+            <div class="p-5 space-y-3">
+              <p class="text-red-900 text-sm leading-relaxed">
+                SQL Server pose des <strong>verrous partagés (Shared Locks)</strong> sur chaque page lue pendant un SELECT.
+                Quand le nombre de verrous dépasse ~<strong>5 000 rows</strong>, SQL Server les escalade automatiquement
+                en un <strong>verrou de table complet</strong>. Pendant toute la durée de l'export ZIP (qui peut durer
+                plusieurs minutes), les agents mobiles ne peuvent plus <strong>enregistrer de nouveaux achats</strong>.
+              </p>
+              <div class="bg-red-100 border border-red-200 rounded-lg p-3 space-y-2">
+                <p class="text-xs font-bold text-red-800 uppercase tracking-wide">Chaîne de blocage typique</p>
+                <div class="flex flex-col gap-1 text-xs text-red-700 font-mono">
+                  <span>zip:items (SELECT) → Table Lock sur purchase_items</span>
+                  <span class="pl-4">↳ Agent mobile (INSERT purchase) → bloqué</span>
+                  <span class="pl-8">↳ Timeout → perte de données terrain</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+            <div class="bg-green-600 px-5 py-3 flex items-center gap-2">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span class="text-white font-semibold text-sm">Solution — READ UNCOMMITTED + RCSI</span>
+            </div>
+            <div class="p-5 space-y-3">
+              <p class="text-green-900 text-sm leading-relaxed">
+                Utiliser le niveau d'isolation <code class="font-mono bg-green-100 px-1 rounded">NOLOCK</code> pour la lecture export (acceptable pour un ZIP de synchro),
+                ou activer <strong>Read Committed Snapshot Isolation (RCSI)</strong> au niveau de la base de données SQL Server pour éliminer les verrous de lecture globalement.
+              </p>
+              <div class="rounded-xl overflow-hidden border border-green-200">
+                <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">Hint NOLOCK dans DB::raw (solution rapide)</div>
+                <pre class="code-block bg-green-950 text-green-100 p-3 overflow-x-auto"><code><span class="text-amber-300">DB</span>::<span class="text-blue-300">table</span>(<span class="text-green-300">'purchase_items'</span>)
+    -><span class="text-blue-300">fromRaw</span>(<span class="text-green-300">'purchase_items WITH (NOLOCK)'</span>)
+    -><span class="text-blue-300">join</span>(<span class="text-amber-300">DB</span>::<span class="text-blue-300">raw</span>(<span class="text-green-300">'purchases WITH (NOLOCK)'</span>), ...)
+    ->...</code></pre>
+              </div>
+              <div class="rounded-xl overflow-hidden border border-green-200">
+                <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">RCSI — solution pérenne (DBA)</div>
+                <pre class="code-block bg-green-950 text-green-100 p-3 overflow-x-auto"><code><span class="text-blue-300">ALTER DATABASE</span> [setbc] <span class="text-blue-300">SET</span>
+    READ_COMMITTED_SNAPSHOT <span class="text-amber-300">ON</span>;
+<span class="text-slate-500">-- Les lecteurs ne bloquent plus les écrivains</span></code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-divider h-px"></div>
+
+      <!-- Risque #10 — UUID Fragmentation -->
+      <div class="space-y-3" id="r10">
+        <div class="flex items-center gap-3">
+          <span class="bg-amber-500 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Moyen</span>
+          <h4 class="text-lg font-bold text-slate-800">Risque #10 — Fragmentation des index UUID (Primary Keys)</h4>
+          <span class="text-xs text-slate-400 font-mono">SQL Server uniquement</span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="problem-gradient border border-red-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+            <div class="bg-amber-500 px-5 py-3 flex items-center gap-2">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+              </svg>
+              <span class="text-white font-semibold text-sm">Problème</span>
+            </div>
+            <div class="p-5 space-y-3">
+              <p class="text-red-900 text-sm leading-relaxed">
+                Toutes les tables utilisent des <strong>UUID aléatoires</strong> comme clé primaire (via <code class="font-mono bg-red-100 px-1 rounded">$table->uuid('id')->primary()</code>).
+                En SQL Server, la clé primaire est aussi le <strong>Clustered Index</strong>. Des UUID aléatoires provoquent des
+                <strong>page splits</strong> à chaque INSERT, fragmentant l'index. Sur <code class="font-mono bg-red-100 px-1 rounded">purchase_items</code>
+                et <code class="font-mono bg-red-100 px-1 rounded">sealeds</code> (tables très actives), la fragmentation peut dépasser
+                90%, rendant tous les scans lents même avec des index.
+              </p>
+              <div class="bg-red-100 border border-red-200 rounded-lg p-3">
+                <p class="text-xs font-bold text-red-800 uppercase tracking-wide mb-2">Commande de diagnostic SQL Server</p>
+                <pre class="code-block bg-red-950 text-red-100 p-3 rounded-lg text-xs overflow-x-auto"><code><span class="text-blue-300">SELECT</span>
+    object_name(i.object_id) <span class="text-blue-300">AS</span> table_name,
+    i.name <span class="text-blue-300">AS</span> index_name,
+    ips.avg_fragmentation_in_percent
+<span class="text-blue-300">FROM</span> sys.dm_db_index_physical_stats(
+    DB_ID(), <span class="text-amber-300">NULL</span>, <span class="text-amber-300">NULL</span>, <span class="text-amber-300">NULL</span>, <span class="text-green-300">'LIMITED'</span>
+) ips
+<span class="text-blue-300">JOIN</span> sys.indexes i <span class="text-blue-300">ON</span> ips.object_id <span class="text-slate-300">=</span> i.object_id
+<span class="text-blue-300">WHERE</span> ips.avg_fragmentation_in_percent <span class="text-slate-300">></span> <span class="text-amber-300">30</span>
+<span class="text-blue-300">ORDER BY</span> ips.avg_fragmentation_in_percent <span class="text-blue-300">DESC</span>;</code></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="solution-gradient border border-green-200 rounded-2xl shadow-sm card-hover overflow-hidden">
+            <div class="bg-green-600 px-5 py-3 flex items-center gap-2">
+              <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span class="text-white font-semibold text-sm">Solutions — Court et long terme</span>
+            </div>
+            <div class="p-5 space-y-3">
+              <p class="text-green-900 text-sm leading-relaxed">
+                <strong>Court terme :</strong> Planifier une maintenance d'index hebdomadaire via SQL Server Agent.
+                <strong>Long terme :</strong> Utiliser <code class="font-mono bg-green-100 px-1 rounded">NEWSEQUENTIALID()</code> côté SQL Server
+                pour les nouvelles insertions (UUID séquentiel = pas de page split).
+              </p>
+              <div class="rounded-xl overflow-hidden border border-green-200">
+                <div class="bg-green-800 px-4 py-2 text-xs text-green-200 font-mono">Job SQL Server Agent — Rebuild hebdomadaire</div>
+                <pre class="code-block bg-green-950 text-green-100 p-3 overflow-x-auto"><code><span class="text-slate-500">-- Rebuild si fragmentation > 30%</span>
+<span class="text-blue-300">ALTER INDEX ALL ON</span> purchase_items
+    <span class="text-blue-300">REBUILD WITH</span> (ONLINE = <span class="text-amber-300">ON</span>);
+
+<span class="text-blue-300">ALTER INDEX ALL ON</span> sealeds
+    <span class="text-blue-300">REBUILD WITH</span> (ONLINE = <span class="text-amber-300">ON</span>);
+
+<span class="text-slate-500">-- Ou REORGANIZE si fragmentation entre 10–30%</span>
+<span class="text-blue-300">ALTER INDEX ALL ON</span> purchase_items <span class="text-blue-300">REORGANIZE</span>;</code></pre>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Récapitulatif SQL Server -->
+      <div class="bg-slate-800 rounded-2xl p-6 border border-slate-600">
+        <h3 class="text-white font-bold text-base mb-4 flex items-center gap-2">
+          <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+          Ordre de priorité des corrections pour la production SQL Server
+        </h3>
+        <div class="space-y-2">
+          <div class="flex items-start gap-3">
+            <span class="bg-red-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">1</span>
+            <p class="text-slate-300 text-sm"><strong class="text-white">Problème #1</strong> — Supprimer le N+1 via <code class="font-mono text-xs bg-slate-600 px-1 rounded">DB::table()</code>. Réduction immédiate de 99% des requêtes.</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="bg-red-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">2</span>
+            <p class="text-slate-300 text-sm"><strong class="text-white">Problème #2</strong> — Remplacer la sous-requête corrélée par un LEFT JOIN. Élimine l'opérateur APPLY de SQL Server.</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="bg-red-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">3</span>
+            <p class="text-slate-300 text-sm"><strong class="text-white">Risque #8</strong> — Ajouter <code class="font-mono text-xs bg-slate-600 px-1 rounded">OPTION(RECOMPILE)</code> ou variable locale pour contrer le parameter sniffing.</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="bg-orange-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">4</span>
+            <p class="text-slate-300 text-sm"><strong class="text-white">Risque #9</strong> — Activer <strong class="text-amber-300">RCSI</strong> sur la base de données SQL Server (action DBA, sans modification de code).</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="bg-orange-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">5</span>
+            <p class="text-slate-300 text-sm"><strong class="text-white">Problème #3</strong> — Migration : <code class="font-mono text-xs bg-slate-600 px-1 rounded">$table->index('code')</code> sur <code class="font-mono text-xs bg-slate-600 px-1 rounded">sealeds</code>.</p>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="bg-amber-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">6</span>
+            <p class="text-slate-300 text-sm"><strong class="text-white">Risque #10</strong> — Planifier un job SQL Server Agent de <strong class="text-amber-300">REBUILD INDEX</strong> hebdomadaire sur les tables à fort volume.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="section-divider h-px"></div>
+
+    <!-- ═══════════════════════ TABLEAU RÉCAPITULATIF ═══════════════════════ -->
+    <section class="animate-fade-in" id="recap">
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="bg-slate-800 px-6 py-4 flex items-center gap-3">
+          <svg class="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          <h2 class="text-white font-semibold text-sm tracking-wide uppercase">Tableau de Bord — Récapitulatif & Priorités</h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-left text-xs uppercase tracking-wider text-slate-500">
+                <th class="px-6 py-3 font-semibold w-8">#</th>
+                <th class="px-6 py-3 font-semibold">Problème</th>
+                <th class="px-6 py-3 font-semibold">Sévérité</th>
+                <th class="px-6 py-3 font-semibold">Impact</th>
+                <th class="px-6 py-3 font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr class="hover:bg-red-50 transition-colors">
+                <td class="px-6 py-4 font-bold text-slate-500">1</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">N+1 via <code class="font-mono text-xs bg-slate-100 px-1 rounded">$appends</code></p>
+                  <p class="text-xs text-slate-500 mt-0.5">total_weight + type par item sérialisé</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-red-100 text-red-700 font-semibold text-xs px-2.5 py-1 rounded-full">🔴 Critique</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">2N requêtes supplémentaires</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">withoutAppends()</code> ou <code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">DB::table()</code></td>
+              </tr>
+              <tr class="hover:bg-red-50 transition-colors">
+                <td class="px-6 py-4 font-bold text-slate-500">2</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Sous-requête corrélée <code class="font-mono text-xs bg-slate-100 px-1 rounded">chargement_status</code></p>
+                  <p class="text-xs text-slate-500 mt-0.5">EXISTS exécuté une fois par row</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-red-100 text-red-700 font-semibold text-xs px-2.5 py-1 rounded-full">🔴 Critique</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">Complexité O(N×M) dans SQL</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">LEFT JOIN sealeds + chargement_items</code></td>
+              </tr>
+              <tr class="hover:bg-orange-50 transition-colors">
+                <td class="px-6 py-4 font-bold text-slate-500">3</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Index manquant <code class="font-mono text-xs bg-slate-100 px-1 rounded">sealeds.code</code></p>
+                  <p class="text-xs text-slate-500 mt-0.5">Full scan sur chaque évaluation de la sous-requête</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-orange-100 text-orange-700 font-semibold text-xs px-2.5 py-1 rounded-full">🟠 Élevé</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">Full scan par row dans subquery</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">$table->index('code')</code> sur sealeds</td>
+              </tr>
+              <tr class="hover:bg-amber-50 transition-colors">
+                <td class="px-6 py-4 font-bold text-slate-500">4</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Pas d'index composite <code class="font-mono text-xs bg-slate-100 px-1 rounded">users</code></p>
+                  <p class="text-xs text-slate-500 mt-0.5">agribusiness_id + type non couverts ensemble</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 font-semibold text-xs px-2.5 py-1 rounded-full">🟡 Moyen</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">Sélectivité réduite sur le filtre users</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">$table->index(['agribusiness_id', 'type'])</code></td>
+              </tr>
+              <tr class="hover:bg-amber-50 transition-colors">
+                <td class="px-6 py-4 font-bold text-slate-500">5</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Chargement intégral <code class="font-mono text-xs bg-slate-100 px-1 rounded">->get()</code></p>
+                  <p class="text-xs text-slate-500 mt-0.5">Toute la collection en RAM</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 font-semibold text-xs px-2.5 py-1 rounded-full">🟡 Moyen</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">RAM excessive sur gros volumes</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">->cursor()</code> ou <code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">->chunk(1000)</code></td>
+              </tr>
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-6 py-4 font-bold text-slate-500">6</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Index manquant <code class="font-mono text-xs bg-slate-100 px-1 rounded">purchase_items.created_at</code></p>
+                  <p class="text-xs text-slate-500 mt-0.5">Uniquement impacté par l'option --since</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-green-100 text-green-700 font-semibold text-xs px-2.5 py-1 rounded-full">🟢 Faible</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">Full scan sur --since uniquement</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">$table->index('created_at')</code></td>
+              </tr>
+              <tr class="hover:bg-slate-50 transition-colors">
+                <td class="px-6 py-4 font-bold text-slate-500">7</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Mode incrémental — chargement complet</p>
+                  <p class="text-xs text-slate-500 mt-0.5">CreateIncrementalZipFileFromQuery</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-green-100 text-green-700 font-semibold text-xs px-2.5 py-1 rounded-full">🟢 Faible</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">Pic RAM ~2× la taille du fichier ZIP</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">NDJSON</code> pour append sans relecture</td>
+              </tr>
+              <!-- Séparateur SQL Server -->
+              <tr class="bg-slate-700">
+                <td colspan="5" class="px-6 py-2">
+                  <span class="text-white text-xs font-bold uppercase tracking-widest">Risques exclusifs SQL Server (Production)</span>
+                </td>
+              </tr>
+              <tr class="hover:bg-red-50 transition-colors bg-red-50/40">
+                <td class="px-6 py-4 font-bold text-slate-500">8</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Parameter Sniffing</p>
+                  <p class="text-xs text-slate-500 mt-0.5">Plan d'exécution figé sur le 1er paramètre</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-red-100 text-red-700 font-semibold text-xs px-2.5 py-1 rounded-full">🔴 Critique</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">Plan optimal pour petite coop → catastrophique pour grande coop</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">OPTION(RECOMPILE)</code> ou variable locale</td>
+              </tr>
+              <tr class="hover:bg-orange-50 transition-colors bg-orange-50/30">
+                <td class="px-6 py-4 font-bold text-slate-500">9</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Lock Escalation — Table Lock pendant l'export</p>
+                  <p class="text-xs text-slate-500 mt-0.5">Bloque les INSERT des agents mobiles</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-orange-100 text-orange-700 font-semibold text-xs px-2.5 py-1 rounded-full">🟠 Élevé</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">Au-delà de ~5 000 rows, table lock complet</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">RCSI</code> (DBA) ou <code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">WITH (NOLOCK)</code></td>
+              </tr>
+              <tr class="hover:bg-amber-50 transition-colors bg-amber-50/20">
+                <td class="px-6 py-4 font-bold text-slate-500">10</td>
+                <td class="px-6 py-4">
+                  <p class="font-semibold text-slate-800">Fragmentation UUID sur Clustered Index</p>
+                  <p class="text-xs text-slate-500 mt-0.5">UUID aléatoires → page splits constants</p>
+                </td>
+                <td class="px-6 py-4"><span class="inline-flex items-center gap-1 bg-amber-100 text-amber-700 font-semibold text-xs px-2.5 py-1 rounded-full">🟡 Moyen</span></td>
+                <td class="px-6 py-4 text-slate-600 text-xs">Fragmentation >90% possible sur tables actives</td>
+                <td class="px-6 py-4"><code class="font-mono text-xs bg-green-100 text-green-800 px-2 py-0.5 rounded">REBUILD INDEX</code> hebdomadaire via SQL Agent</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══════════════════════ PLAN D'ACTION ═══════════════════════ -->
+    <section class="animate-fade-in">
+      <div class="bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden">
+        <div class="bg-slate-700 px-6 py-4 flex items-center gap-3">
+          <svg class="w-5 h-5 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+          </svg>
+          <h2 class="text-white font-semibold text-sm tracking-wide uppercase">Plan d'Action Recommandé</h2>
+        </div>
+        <div class="p-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="border border-red-200 rounded-xl overflow-hidden">
+              <div class="bg-red-50 border-b border-red-200 px-4 py-3 flex items-center gap-2">
+                <span class="bg-red-600 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">1</span>
+                <span class="font-semibold text-red-800 text-sm">Sprint 1 — Immédiat</span>
+              </div>
+              <ul class="p-4 space-y-3 text-sm">
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                  </svg>
+                  <span class="text-slate-700">Remplacer <code class="font-mono text-xs bg-slate-100 px-1 rounded">PurchaseItem::select()</code> par <code class="font-mono text-xs bg-slate-100 px-1 rounded">DB::table()</code> pour éliminer le N+1</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                  </svg>
+                  <span class="text-slate-700">Remplacer la sous-requête <code class="font-mono text-xs bg-slate-100 px-1 rounded">chargement_status</code> par deux LEFT JOINs</span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="border border-orange-200 rounded-xl overflow-hidden">
+              <div class="bg-orange-50 border-b border-orange-200 px-4 py-3 flex items-center gap-2">
+                <span class="bg-orange-500 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">2</span>
+                <span class="font-semibold text-orange-800 text-sm">Sprint 2 — Court terme</span>
+              </div>
+              <ul class="p-4 space-y-3 text-sm">
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                  </svg>
+                  <span class="text-slate-700">Migration : index sur <code class="font-mono text-xs bg-slate-100 px-1 rounded">sealeds.code</code></span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                  </svg>
+                  <span class="text-slate-700">Migration : index composite <code class="font-mono text-xs bg-slate-100 px-1 rounded">users(agribusiness_id, type)</code></span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-orange-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                  </svg>
+                  <span class="text-slate-700">Migration : index <code class="font-mono text-xs bg-slate-100 px-1 rounded">purchase_items.created_at</code></span>
+                </li>
+              </ul>
+            </div>
+
+            <div class="border border-blue-200 rounded-xl overflow-hidden">
+              <div class="bg-blue-50 border-b border-blue-200 px-4 py-3 flex items-center gap-2">
+                <span class="bg-blue-600 text-white text-xs font-bold w-6 h-6 rounded-full flex items-center justify-center">3</span>
+                <span class="font-semibold text-blue-800 text-sm">Sprint 3 — Moyen terme</span>
+              </div>
+              <ul class="p-4 space-y-3 text-sm">
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7c-2 0-3 1-3 3z"/>
+                  </svg>
+                  <span class="text-slate-700">Passer à <code class="font-mono text-xs bg-slate-100 px-1 rounded">->cursor()</code> pour limiter la RAM</span>
+                </li>
+                <li class="flex items-start gap-2">
+                  <svg class="w-4 h-4 text-blue-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7c-2 0-3 1-3 3z"/>
+                  </svg>
+                  <span class="text-slate-700">Adopter NDJSON pour le mode incrémental</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+  <footer class="mt-12 border-t border-slate-200 bg-white">
+    <div class="max-w-6xl mx-auto px-6 py-6 flex items-center justify-between flex-wrap gap-4 text-xs text-slate-500">
+      <div class="flex items-center gap-3">
+        <div class="w-2 h-2 bg-sky-500 rounded-full"></div>
+        <span>SETBC — Rapport de performance · Généré le 2 juin 2026</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="font-mono bg-slate-100 px-2 py-1 rounded">app/Console/Commands/CreatePurchaseItemZipByCooperative.php</span>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

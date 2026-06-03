@@ -62,6 +62,7 @@ class CreatePurchaseItemZipByCooperative extends Command
             ->select(
                 'purchase_items.code',
                 'purchase_items.weight',
+                'pw.total_weight',
                 'purchase_items.purchase_id',
                 'purchases.year_id',
                 'purchases.type',
@@ -75,6 +76,7 @@ class CreatePurchaseItemZipByCooperative extends Command
             ->leftJoin('speculations', 'years.speculation_id', '=', 'speculations.id')
             ->leftJoin('sealeds as s_charge', 's_charge.code', '=', 'purchase_items.code')
             ->leftJoin('chargement_items as ci', 'ci.sealed_id', '=', 's_charge.id')
+            ->leftJoin(DB::raw('(SELECT code, SUM(weight) as total_weight FROM purchase_items GROUP BY code) as pw'), 'pw.code', '=', 'purchase_items.code')
             ->where('users.agribusiness_id', $agribusiness->id)
             ->where('users.type', 'delegue');
 
