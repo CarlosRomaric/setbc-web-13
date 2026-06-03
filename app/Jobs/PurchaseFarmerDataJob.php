@@ -74,7 +74,7 @@ class PurchaseFarmerDataJob implements ShouldQueue
         // Envoi par email
         Mail::send([], [], function ($message) use ($tempFilePath) {
             $message->to($this->email)
-                ->subject('SETBC | Extraction en excel')
+                ->subject('SNT | Extraction en excel')
                 ->attach($tempFilePath, [
                     'as' => $this->filename . '.xlsx',
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

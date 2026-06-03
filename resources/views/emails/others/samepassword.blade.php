@@ -4,7 +4,7 @@
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <title>SETBC | Rapport Quotidien</title>
+    <title>SNT | Rapport Quotidien</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL
@@ -282,7 +282,7 @@
                                         <br>
                                         <p>Afin de garantir la sécurité de votre compte, veillez à <strong>changer votre mot de passe par défaut après votre première connexion.</strong></p><br>
                                         Pour changer le mot de passe :<br>
-                                        1- Rendez-vous sur le site SETBC <a href="https://setbc.ci">Cliquez sur le lien suivant</a> : <br>
+                                        1- Rendez-vous sur le site SNT <a href="https://setbc.ci">Cliquez sur le lien suivant</a> : <br>
                                         2- Connectez-vous avec votre nom d'utilisateur et votre mot de passe actuels<br>
                                         3- Cliquez sur l’icône au bas de l’écran 
                                         <img src="https://setbc.ci/storage/pj/FeXwTNPXTVqzsG1EiG1ccI4B2FkzWciYKWI7YAoF.png" width="20" height="20" alt="profile">
@@ -294,7 +294,7 @@
                                         <br>
                                         <br>
                                         Cordialement,<br>
-                                        L’équipe SETBC<br>
+                                        L’équipe SNT<br>
 
 
 

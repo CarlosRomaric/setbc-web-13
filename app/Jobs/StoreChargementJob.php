@@ -99,7 +99,7 @@ class StoreChargementJob implements ShouldQueue
                 Mail::send('emails.others.chargementIssue', ['data' => $data], function($message) {
                     $message->to([
                         'i.fleifel@panelys.com',
-                        ])->subject('SETBC | Issue with Chargement');
+                        ])->subject('SNT | Issue with Chargement');
                 });
                 Redis::del('mag:'.$request['user_id']);
             }

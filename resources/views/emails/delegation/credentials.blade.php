@@ -4,7 +4,7 @@
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <title>{{ $isDuplicate ? 'Rappel - Accès SETBC' : 'Identifiants de connexion SETBC' }}</title>
+    <title>{{ $isDuplicate ? 'Rappel - Accès SNT' : 'Identifiants de connexion SNT' }}</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL
@@ -240,7 +240,7 @@
                 <table class="main" width="100%" cellpadding="0" cellspacing="0">
                     <tr>
                         <td class="header">
-                            <h1>SETBC - Système d'enregistrement des transactions bord champ</h1>
+                            <h1>SNT - Système d'enregistrement des transactions bord champ</h1>
                         </td>
                     </tr>
                     <tr>
@@ -254,10 +254,10 @@
                                 <tr>
                                     <td class="content-block">
                                         @if($isDuplicate)
-                                            <p>Nous vous rappelons que vous disposez déjà d'un compte actif sur la plateforme SETBC pour la délégation <strong>{{ $delegation }}</strong>.</p>
+                                            <p>Nous vous rappelons que vous disposez déjà d'un compte actif sur la plateforme SNT pour la délégation <strong>{{ $delegation }}</strong>.</p>
                                             <p>Pour accéder à votre compte, veuillez utiliser vos identifiants existants.</p>
                                         @else
-                                            <p>Votre compte utilisateur pour la délégation <strong>{{ $delegation }}</strong> a été créé avec succès sur la plateforme SETBC.</p>
+                                            <p>Votre compte utilisateur pour la délégation <strong>{{ $delegation }}</strong> a été créé avec succès sur la plateforme SNT.</p>
                                             <p>Vous pouvez dès maintenant accéder à la plateforme en utilisant les identifiants ci-dessous :</p>
                                         @endif
                                     </td>
@@ -313,7 +313,7 @@
                                 @endif
                                 <tr>
                                     <td class="content-block" align="center">
-                                        <a href="{{ $loginUrl }}" class="btn-primary" style="text-decoration: none; color: #FFFFFF; background-color: #D2691E; border: solid #D2691E; border-width: 10px 20px; line-height: 2em; font-weight: bold; text-align: center; display: inline-block; border-radius: 5px;">Accéder à SETBC</a>
+                                        <a href="{{ $loginUrl }}" class="btn-primary" style="text-decoration: none; color: #FFFFFF; background-color: #D2691E; border: solid #D2691E; border-width: 10px 20px; line-height: 2em; font-weight: bold; text-align: center; display: inline-block; border-radius: 5px;">Accéder à SNT</a>
                                     </td>
                                 </tr>
                                 <tr>
@@ -325,7 +325,7 @@
                                 <tr>
                                     <td class="content-block">
                                         <p>Cordialement,<br/>
-                                        <strong>L'équipe SETBC</strong><br/>
+                                        <strong>L'équipe SNT</strong><br/>
                                         Conseil du Café-Cacao</p>
                                     </td>
                                 </tr>
@@ -337,7 +337,7 @@
                     <table width="100%">
                         <tr>
                             <td class="content-block" style="text-align: center;">
-                                <p>© {{ date('Y') }} Conseil du Café-Cacao - SETBC</p>
+                                <p>© {{ date('Y') }} Conseil du Café-Cacao - SNT</p>
                                 <p>Cet email a été envoyé automatiquement, merci de ne pas y répondre.</p>
                             </td>
                         </tr>

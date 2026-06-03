@@ -4,7 +4,7 @@
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <title>SETBC | Rapport Quotidien</title>
+    <title>SNT | Rapport Quotidien</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL
@@ -282,7 +282,7 @@
                                     <p>Votre fichier CSV est prêt. Veuillez le trouver en pièce jointe.</p>
                                     <p>Cordialement,</p>
                                         Cordialement,<br>
-                                        L’équipe SETBC<br>
+                                        L’équipe SNT<br>
                                     </td>
                                 </tr>
                             </table>
