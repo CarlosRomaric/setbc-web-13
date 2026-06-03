@@ -79,17 +79,17 @@ class ReclamationDataJob implements ShouldQueue
             $hasData = true;
 
             $item = [
+                'Date de la réclamation' => date('d-m-Y', strtotime($row->created_at)),
+                'Heure de la réclamation' => date('H:i:s', strtotime($row->created_at)),
                 'Reference'            => $row->reference,
                 'Canal'                => $row->canal,
                 'initiateur'           => $row->initiator,
                 'Contact'              => $row->phone,
-                'Motif'                => $row->motif,
                 'Email'                => $row->email,
                 'Coopérative'          => optional($row->agribusiness)->name ?? 'N/A',
+                'Motif'                => $row->motif,
                 'Type de réclamation'  => $row->reclamation_type,
-                'Date de la réclamation' => date('d-m-Y', strtotime($row->created_at)),
-                'Heure de la réclamation' => date('H:i:s', strtotime($row->created_at)),
-                'Statut'               => $row->status,
+                'Statut'               => $row->statut,
             ];
 
             if ($isAdmin) {
@@ -102,16 +102,16 @@ class ReclamationDataJob implements ShouldQueue
 
         if (!$hasData) {
             $empty = [
+                'Date de la réclamation' => '',
+                'Heure de la réclamation' => '',
                 'Reference'            => '',
                 'Canal'                => '',
                 'initiateur'           => '',
                 'Contact'              => '',
-                'Motif'                => '',
                 'Email'                => '',
                 'Coopérative'          => '',
+                'Motif'                => '',
                 'Type de réclamation'  => '',
-                'Date de la réclamation' => '',
-                'Heure de la réclamation' => '',
                 'Statut'               => '',
             ];
 
