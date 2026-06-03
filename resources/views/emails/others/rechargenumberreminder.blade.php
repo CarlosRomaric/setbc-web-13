@@ -268,7 +268,7 @@
                     <tr>
                         <td class="content-block aligncenter">
                             <br/>
-                            <img src="https://SNT.ci/assets/images/embleme_civ.png" width="60" height="60" alt="Emblème Côte d'Ivoire">
+                            <img src="https://setbc.ci/assets/images/embleme_civ.png" width="60" height="60" alt="Emblème Côte d'Ivoire">
                             <h1 class="m-0">{{ strtoupper(config('app.name')) }}</h1>
                         </td>
                     </tr>

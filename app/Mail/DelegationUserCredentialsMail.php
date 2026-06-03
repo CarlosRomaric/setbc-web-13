@@ -53,7 +53,7 @@ class DelegationUserCredentialsMail extends Mailable
                         'username' => $this->username,
                         'password' => $this->password,
                         'isDuplicate' => $this->isDuplicate,
-                        'loginUrl' => 'https://SNT.ci',
+                        'loginUrl' => 'https://setbc.ci',
                     ]);
     }
 }

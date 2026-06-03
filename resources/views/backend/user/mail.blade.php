@@ -23,7 +23,7 @@
                     <ul>
                         <li>Identifiant (login) : {{$user->username}} </li>
                         <li>Mot de passe : {{$password}} </li>
-                        <li>URL d’accès : <a href="http://www.SNT.ci" target="_blank">Lien du site SNT</a> </li>
+                        <li>URL d’accès : <a href="http://www.setbc.ci" target="_blank">Lien du site SNT</a> </li>
                     </ul>
 
                     <br><br>
@@ -40,7 +40,7 @@
                 </p>
 
             </div><br>
-            <a href="https://SNT.ci/" class="btn btn-info btn-block" style="color: #fff;
+            <a href="https://setbc.ci/" class="btn btn-info btn-block" style="color: #fff;
             background: #678635;
             padding: 10px;
             border-radius: 5px;
@@ -48,7 +48,7 @@
             rel="noopener"
             >Aller au site</a>
         </div><!-- login-wrapper --><br>
-        <div style="text-align: center; color:#fff;">© <a style="color:#fff;text-decoration:none" href="https://SNT.ci/" rel="noopener"> >SNT.ci</a></div>
+        <div style="text-align: center; color:#fff;">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" rel="noopener"> >setbc.ci</a></div>
     </div><!-- d-flex -->
 
 </body>

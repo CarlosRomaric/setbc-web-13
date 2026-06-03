@@ -94,7 +94,7 @@
 
         <!-- Footer Section -->
         <div style="text-align: center; margin-top: 20px; font-size: 14px; color: #999;">
-            © <a href="https://SNT.ci/" style="color: #1d2939; text-decoration: none;">SNT.ci</a> | Tous droits réservés.
+            © <a href="https://setbc.ci/" style="color: #1d2939; text-decoration: none;">setbc.ci</a> | Tous droits réservés.
         </div>
     </div>
 </body>

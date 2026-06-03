@@ -48,6 +48,6 @@
             </div><br>
         </div><!-- login-wrapper --><br>
         <div style="text-align: center; color:#fff;">© <a style="color:#fff;text-decoration:none"
-                href="https://SNT.ci/">SNT.ci</a></div>
+                href="https://setbc.ci/">setbc.ci</a></div>
     </div><!-- d-flex -->
 </body>
