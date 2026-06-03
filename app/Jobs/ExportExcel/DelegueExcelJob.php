@@ -157,7 +157,7 @@ class DelegueExcelJob implements ShouldQueue
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
                 $this->email
-            ])->subject('SETBC | Extraction en excel')
+            ])->subject('SNT | Extraction en excel')
                 ->attachData($filePath, $this->filename . '.xlsx', [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);

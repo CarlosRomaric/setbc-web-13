@@ -41,8 +41,8 @@ class DelegationUserCredentialsMail extends Mailable
     public function build()
     {
         $subject = $this->isDuplicate
-            ? 'SETBC | Rappel - Accès à votre compte délégation'
-            : 'SETBC | Vos identifiants de connexion - Compte délégation';
+            ? 'SNT | Rappel - Accès à votre compte délégation'
+            : 'SNT | Vos identifiants de connexion - Compte délégation';
 
         return $this->subject($subject)
                     ->view('emails.delegation.credentials')
@@ -53,7 +53,7 @@ class DelegationUserCredentialsMail extends Mailable
                         'username' => $this->username,
                         'password' => $this->password,
                         'isDuplicate' => $this->isDuplicate,
-                        'loginUrl' => 'https://setbc.ci',
+                        'loginUrl' => 'https://SNT.ci',
                     ]);
     }
 }

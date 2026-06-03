@@ -109,7 +109,7 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
                 $this->email
-            ])->subject('SETBC | Extraction en excel')
+            ])->subject('SNT | Extraction en excel')
                 ->attachData($filePath, $this->filename . '.xlsx', [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
@@ -141,7 +141,7 @@ class FarmerPreRegisterExcelJob implements ShouldQueue
     {
         Mail::send([], [], function ($message) use ($filePath, $filename) {
             $message->to($this->email)
-                ->subject('SETBC | Exportation en Excel')
+                ->subject('SNT | Exportation en Excel')
                 ->attachData($filePath, $filename, [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);

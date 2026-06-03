@@ -16,7 +16,7 @@
             <!-- Logo Section -->
             <div style="text-align: center; margin-bottom: 20px;">
                 <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="Logo" style="width: 80px;">
-                <h1 style="color: #1d2939; margin: 10px 0;">SETBC</h1>
+                <h1 style="color: #1d2939; margin: 10px 0;">SNT</h1>
             </div>
             
             <!-- Email Content -->
@@ -101,7 +101,7 @@
 
         <!-- Footer Section -->
         <div style="text-align: center; margin-top: 20px; font-size: 14px; color: #999;">
-            © <a href="https://setbc.ci/" style="color: #1d2939; text-decoration: none;">setbc.ci</a> | Tous droits réservés.
+            © <a href="https://SNT.ci/" style="color: #1d2939; text-decoration: none;">SNT.ci</a> | Tous droits réservés.
         </div>
     </div>
 </body>

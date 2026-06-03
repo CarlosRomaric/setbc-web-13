@@ -4,7 +4,7 @@
 <head>
     <meta name="viewport" content="width=device-width"/>
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
-    <title>SETBC | Rapport Quotidien</title>
+    <title>SNT | Rapport Quotidien</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL
@@ -268,7 +268,7 @@
                     <tr>
                         <td class="content-block aligncenter">
                             <br/>
-                            <img src="https://setbc.ci/assets/images/embleme_civ.png" width="60" height="60" alt="Emblème Côte d'Ivoire">
+                            <img src="https://SNT.ci/assets/images/embleme_civ.png" width="60" height="60" alt="Emblème Côte d'Ivoire">
                             <h1 class="m-0">{{ strtoupper(config('app.name')) }}</h1>
                         </td>
                     </tr>
@@ -282,7 +282,7 @@
                                     <p>Votre fichier CSV est prêt. Veuillez le trouver en pièce jointe.</p>
                                     <p>Cordialement,</p>
                                         Cordialement,<br>
-                                        L’équipe SETBC<br>
+                                        L’équipe SNT<br>
                                     </td>
                                 </tr>
                             </table>

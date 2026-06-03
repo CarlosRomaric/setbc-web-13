@@ -77,7 +77,7 @@
     </div>
 
     <div class="footer">
-        <p>This is an automated message from SETBC Monitoring System</p>
+        <p>This is an automated message from SNT Monitoring System</p>
     </div>
 </body>
 </html>

@@ -13,7 +13,7 @@
             border-radius: 8px;
             box-shadow: 0 0 10px rgba(0,0,0,0.1);">
             <div class="tx-centers mg-b-60">
-				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SETBC</b></span> <span class="tx-normal"></span>
+				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SNT</b></span> <span class="tx-normal"></span>
                 <br>
                 <p>
                     
@@ -33,6 +33,6 @@
                 </p>
             </div><br>
         </div><!-- login-wrapper --><br>
-        <div style="text-align: center; color:#fff;">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a></div>
+        <div style="text-align: center; color:#fff;">© <a style="color:#fff;text-decoration:none" href="https://SNT.ci/" >SNT.ci</a></div>
     </div><!-- d-flex -->
 </body>

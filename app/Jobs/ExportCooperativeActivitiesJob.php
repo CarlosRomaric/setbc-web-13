@@ -264,7 +264,7 @@ class ExportCooperativeActivitiesJob implements ShouldQueue
             'cooperativeReference' => $agribusiness->reference,
         ], function ($message) {
             $message->to($this->userEmail)
-                    ->subject('SETBC | Export des activités de monitoring terminé');
+                    ->subject('SNT | Export des activités de monitoring terminé');
         });
     }
 
@@ -286,7 +286,7 @@ class ExportCooperativeActivitiesJob implements ShouldQueue
             'cooperative' => $agribusiness ? $agribusiness->name : 'Unknown',
         ], function ($message) {
             $message->to($this->userEmail)
-                    ->subject('SETBC | Échec de l\'export des activités de monitoring');
+                    ->subject('SNT | Échec de l\'export des activités de monitoring');
         });
     }
 
@@ -304,10 +304,10 @@ class ExportCooperativeActivitiesJob implements ShouldQueue
             "avec les filtres sélectionnés.\n\n" .
             "Veuillez vérifier vos critères de filtrage et réessayer.\n\n" .
             "Cordialement,\n" .
-            "L'équipe SETBC",
+            "L'équipe SNT",
             function ($message) use ($agribusiness) {
                 $message->to($this->userEmail)
-                        ->subject('SETBC | Aucune donnée à exporter');
+                        ->subject('SNT | Aucune donnée à exporter');
             }
         );
     }

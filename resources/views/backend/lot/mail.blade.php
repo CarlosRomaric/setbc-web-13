@@ -14,7 +14,7 @@
     		position: relative;
     		top: 18px;" src="{{asset('assets/images/embleme_civ.png')}}" alt=""></span> </div>
             <div class="tx-centers mg-b-60">
-				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SETBC</b></span> <span class="tx-normal"></span>
+				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SNT</b></span> <span class="tx-normal"></span>
                 <br>
                 <p>
                     Bonjour, <br>
@@ -23,6 +23,6 @@
                 </p>
             </div><br>
         </div><!-- login-wrapper --><br>
-        <div style="color:#fff; text-align: center;">© <a style="color:#fff;text-decoration:none" href="https://setbc.ci/" >setbc.ci</a></div>
+        <div style="color:#fff; text-align: center;">© <a style="color:#fff;text-decoration:none" href="https://SNT.ci/" >SNT.ci</a></div>
     </div><!-- d-flex -->
 </body>

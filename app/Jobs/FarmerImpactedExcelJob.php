@@ -108,7 +108,7 @@ class FarmerImpactedExcelJob implements ShouldQueue
             // S'il n'y a pas de données, envoyer un email d'information
             Mail::raw('Aucun producteur impacté n’a été trouvé pour les critères sélectionnés.', function ($message) {
                 $message->to($this->email)
-                    ->subject('SETBC | Aucune donnée à exporter');
+                    ->subject('SNT | Aucune donnée à exporter');
             });
             return; // Arrêter l'exécution du job
         }
@@ -118,7 +118,7 @@ class FarmerImpactedExcelJob implements ShouldQueue
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
                 $this->email
-            ])->subject('SETBC | Extraction en excel')
+            ])->subject('SNT | Extraction en excel')
                 ->attachData($filePath, $this->filename . '.xlsx', [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
@@ -160,7 +160,7 @@ class FarmerImpactedExcelJob implements ShouldQueue
     {
         Mail::send([], [], function ($message) use ($filePath, $filename) {
             $message->to($this->email)
-                ->subject('SETBC | Exportation en Excel')
+                ->subject('SNT | Exportation en Excel')
                 ->attachData($filePath, $filename, [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);

@@ -100,7 +100,7 @@ class ExportCertificationDataJob implements ShouldQueue
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
                     $this->email
-            ])->subject('SETBC | Extraction en excel Cooperative')
+            ])->subject('SNT | Extraction en excel Cooperative')
             ->attachData($filePath, $this->filename .'.xlsx', [
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);

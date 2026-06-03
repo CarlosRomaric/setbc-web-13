@@ -109,7 +109,7 @@ class ExportFarmerDataJob implements ShouldQueue
     {
         Mail::send([], [], function ($message) use ($filePath, $filename) {
             $message->to($this->email)
-                ->subject('SETBC | Exportation en Excel')
+                ->subject('SNT | Exportation en Excel')
                 ->attachData($filePath, $filename, [
                     'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
                 ]);
