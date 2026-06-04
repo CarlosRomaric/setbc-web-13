@@ -20,7 +20,17 @@ class GitLogTable extends Component
         $exitCode = 0;
 
         $path = base_path();
-        exec('git -c safe.directory=' . escapeshellarg($path) . ' -C ' . escapeshellarg($path) . ' log --pretty=format:"%H|%an|%ae|%ad|%s" --date=format:"%d-%m-%Y %H:%M:%S" -50 2>&1', $output, $exitCode);
+
+        $gitconfigPath = storage_path('app/.gitconfig-web');
+        if (!file_exists($gitconfigPath)) {
+            file_put_contents($gitconfigPath, "[safe]\n\tdirectory = *\n");
+        }
+
+        $cmd = 'GIT_CONFIG_GLOBAL=' . escapeshellarg($gitconfigPath)
+            . ' git -C ' . escapeshellarg($path)
+            . ' log --pretty=format:"%H|%an|%ae|%ad|%s" --date=format:"%d-%m-%Y %H:%M:%S" -50 2>&1';
+
+        exec($cmd, $output, $exitCode);
 
         if ($exitCode !== 0) {
             $this->error = 'Impossible de lire le log git : ' . implode(' ', $output);
