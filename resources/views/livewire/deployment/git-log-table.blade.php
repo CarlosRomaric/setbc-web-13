@@ -1,5 +1,5 @@
 <div>
-    <div class="flex items-center gap-3 mb-4">
+    <div class="flex items-center justify-between gap-3 mb-4">
         <div class="relative flex-1 max-w-md">
             <input
                 type="text"
@@ -11,7 +11,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
             </svg>
         </div>
-        <div class="flex justify-end">
+        <div>
         <button wire:click="loadLog" wire:loading.attr="disabled" type="button"
             class="inline-flex items-center px-4 py-2 text-sm font-medium text-white rounded-md shadow-sm btn-primary hover:bg-white hover:text-[#1d2939] border border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-wait">
             <svg wire:loading.remove wire:target="loadLog" class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
