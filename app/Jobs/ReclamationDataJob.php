@@ -86,12 +86,13 @@ class ReclamationDataJob implements ShouldQueue
                 'Matricule de la coopérative' => optional($row->agribusiness)->reference ?? 'N/A',
                 'Coopérative'          => optional($row->agribusiness)->name ?? 'N/A',
                 'Canal'                => $row->canal,
-                'initiateur'           => $row->initiator,
+
                 'Numéro de téléphone'  => $row->phone,
                 'Motif'                => $row->motif,
                 'Type de réclamation'  => $row->reclamation_type,
                 'Description'          => $row->description,
                 'Statut'               => $row->statut,
+                'initiateur'           => $row->initiator,
             ];
 
             if ($isAdmin) {
@@ -111,12 +112,12 @@ class ReclamationDataJob implements ShouldQueue
                 'Matricule de la coopérative' => '',
                 'Coopérative'                 => '',
                 'Canal'                       => '',
-                'initiateur'                  => '',
                 'Numéro de téléphone'         => '',
                 'Motif'                       => '',
                 'Type de réclamation'         => '',
                 'Description'                 => '',
                 'Statut'                      => '',
+                'initiateur'                  => '',
             ];
 
             if ($isAdmin) {
