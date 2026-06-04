@@ -309,6 +309,10 @@
                 Route::get('/', [ReclamationController::class, 'index'])->name('reclamations.index');
             });
 
+            Route::get('/deployment-logs', function () {
+                return view('backend.deployment.index');
+            })->name('deployment.logs');
+
             Route::prefix('delegations')->group(function () {
                 Route::get('/', [DelegationController::class, 'index'])->name('delegations.index');
             });

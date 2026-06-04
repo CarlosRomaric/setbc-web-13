@@ -1,0 +1,54 @@
+<div>
+    <div class="flex justify-end mb-4">
+        <button wire:click="loadLog" type="button"
+            class="inline-flex items-center px-4 py-2 text-sm font-medium text-white rounded-md shadow-sm btn-primary hover:bg-white hover:text-[#1d2939] border border-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
+            Actualiser
+        </button>
+    </div>
+
+    @if($error)
+        <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+            {{ $error }}
+        </div>
+    @endif
+
+    <div class="overflow-x-auto rounded-lg shadow">
+        <table class="min-w-full divide-y divide-gray-200 bg-white text-sm">
+            <thead class="bg-gray-50">
+                <tr>
+                    <th class="px-4 py-3 text-left font-semibold text-gray-600 uppercase tracking-wider">Commit</th>
+                    <th class="px-4 py-3 text-left font-semibold text-gray-600 uppercase tracking-wider">Date</th>
+                    <th class="px-4 py-3 text-left font-semibold text-gray-600 uppercase tracking-wider">Auteur</th>
+                    <th class="px-4 py-3 text-left font-semibold text-gray-600 uppercase tracking-wider">Message</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100">
+                @forelse($commits as $commit)
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-4 py-3 font-mono text-xs text-gray-500">
+                            {{ substr($commit['hash'], 0, 8) }}
+                        </td>
+                        <td class="px-4 py-3 whitespace-nowrap text-gray-700">
+                            {{ $commit['date'] }}
+                        </td>
+                        <td class="px-4 py-3 text-gray-700">
+                            <div>{{ $commit['author'] }}</div>
+                            <div class="text-xs text-gray-400">{{ $commit['email'] }}</div>
+                        </td>
+                        <td class="px-4 py-3 text-gray-800">
+                            {{ $commit['message'] }}
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="px-4 py-6 text-center text-gray-400">Aucun commit trouvé.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
