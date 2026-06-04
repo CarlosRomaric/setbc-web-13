@@ -30,11 +30,12 @@
 
     "Autres réclamations": [
         "Echec extraction de données sur BO SNT",
+        "Echec création compte de délégué",
         "Echec de creation compte de magasinier",
         "Echec de rechargement compte de délégué",
         "Demande d'affectation de délégué",
         "Demande régularisation de fonds",
-        "Rechargement via POS erroné",
+        "Erreur de rechargement du compte de la coopérative via point de vente PUSH",
         "Transfert de données",
         "Autres"
     ]

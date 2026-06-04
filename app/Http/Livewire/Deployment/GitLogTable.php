@@ -8,6 +8,7 @@ class GitLogTable extends Component
 {
     public array $commits = [];
     public string $error = '';
+    public string $search = '';
 
     public function mount(): void
     {
@@ -28,11 +29,14 @@ class GitLogTable extends Component
             file_put_contents($gitconfigPath, "[safe]\n\tdirectory = *\n");
         }
 
-        $cmd = 'GIT_CONFIG_GLOBAL=' . escapeshellarg($gitconfigPath)
-            . ' git -C ' . escapeshellarg($path)
+        putenv('GIT_CONFIG_GLOBAL=' . $gitconfigPath);
+
+        $cmd = 'git -C ' . escapeshellarg($path)
             . ' log --pretty=format:"%H|%an|%ae|%ad|%s" --date=format:"%d-%m-%Y %H:%M:%S" -50 2>&1';
 
         exec($cmd, $output, $exitCode);
+
+        putenv('GIT_CONFIG_GLOBAL');
 
         if ($exitCode !== 0) {
             $this->error = 'Impossible de lire le log git : ' . implode(' ', $output);
@@ -51,6 +55,19 @@ class GitLogTable extends Component
 
     public function render()
     {
-        return view('livewire.deployment.git-log-table');
+        $commits = collect($this->commits);
+
+        if ($this->search !== '') {
+            $search = mb_strtolower($this->search);
+            $commits = $commits->filter(fn ($c) =>
+                str_contains(mb_strtolower($c['message']), $search) ||
+                str_contains(mb_strtolower($c['author']), $search) ||
+                str_contains($c['hash'], $search)
+            );
+        }
+
+        return view('livewire.deployment.git-log-table', [
+            'filteredCommits' => $commits->values(),
+        ]);
     }
 }
