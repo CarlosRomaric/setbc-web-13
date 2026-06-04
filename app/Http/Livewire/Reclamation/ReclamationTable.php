@@ -73,10 +73,7 @@ class ReclamationTable extends DataTableComponent
                 return $row->canal;
             }),
 
-            Column::make('Initateur')
-            ->format(function ($value, $column, $row) {
-                return $row->initiator;
-            }),
+
 
             Column::make('Contact')
             ->format(function ($value, $column, $row) {
@@ -94,6 +91,8 @@ class ReclamationTable extends DataTableComponent
                 return $row->reclamation_type;
             }),
 
+
+
             Column::make('Statut')
             ->format(function($value, $column, $row) {
                 $nameOne = "";
@@ -106,6 +105,11 @@ class ReclamationTable extends DataTableComponent
                 $linkTwo = "reclamation.status-reclamation";
                 $nameTwo = $row->statut;
                 return view('backend.reclamation.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'row'));
+            }),
+
+            Column::make('Initateur')
+            ->format(function ($value, $column, $row) {
+                return $row->initiator;
             }),
 
 
