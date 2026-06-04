@@ -51,7 +51,7 @@ class ReclamationDataJob implements ShouldQueue
         $userId = $this->queryReclamation['userId'];
         $user = User::find($userId);
 
-        $query = Reclamation::with('agribusiness');
+        $query = Reclamation::with('agribusiness.delegation');
 
         if($user->type =="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG")
         {
@@ -79,16 +79,19 @@ class ReclamationDataJob implements ShouldQueue
             $hasData = true;
 
             $item = [
-                'Date de la réclamation' => date('d-m-Y', strtotime($row->created_at)),
-                'Heure de la réclamation' => date('H:i:s', strtotime($row->created_at)),
                 'Reference'            => $row->reference,
+                'Date' => date('d-m-Y', strtotime($row->created_at)),
+                'Heure' => date('H:i:s', strtotime($row->created_at)),
+                'Délégation régionale' => optional(optional($row->agribusiness)->delegation)->delegation_name ?? 'N/A',
+                'Matricule de la coopérative' => optional($row->agribusiness)->reference ?? 'N/A',
+                'Coopérative'          => optional($row->agribusiness)->name ?? 'N/A',
                 'Canal'                => $row->canal,
                 'initiateur'           => $row->initiator,
-                'Contact'              => $row->phone,
+                'Numéro de téléphone'  => $row->phone,
                 'Email'                => $row->email,
-                'Coopérative'          => optional($row->agribusiness)->name ?? 'N/A',
                 'Motif'                => $row->motif,
                 'Type de réclamation'  => $row->reclamation_type,
+                'Description'          => $row->description,
                 'Statut'               => $row->statut,
             ];
 
@@ -102,22 +105,24 @@ class ReclamationDataJob implements ShouldQueue
 
         if (!$hasData) {
             $empty = [
-                'Date de la réclamation' => '',
-                'Heure de la réclamation' => '',
-                'Reference'            => '',
-                'Canal'                => '',
-                'initiateur'           => '',
-                'Contact'              => '',
-                'Email'                => '',
-                'Coopérative'          => '',
-                'Motif'                => '',
-                'Type de réclamation'  => '',
-                'Statut'               => '',
+                'Reference'                   => '',
+                'Date'                        => '',
+                'Heure'                       => '',
+                'Délégation régionale'        => '',
+                'Matricule de la coopérative' => '',
+                'Coopérative'                 => '',
+                'Canal'                       => '',
+                'initiateur'                  => '',
+                'Numéro de téléphone'         => '',
+                'Email'                       => '',
+                'Motif'                       => '',
+                'Type de réclamation'         => '',
+                'Description'                 => '',
+                'Statut'                      => '',
             ];
 
             if ($isAdmin) {
-                $empty['Matricule de la coopérative'] = '';
-                $empty['Sigle']                       = '';
+                $empty['Sigle'] = '';
             }
 
             $data[] = $empty;
