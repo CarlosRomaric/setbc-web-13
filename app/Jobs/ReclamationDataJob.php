@@ -79,7 +79,7 @@ class ReclamationDataJob implements ShouldQueue
             $hasData = true;
 
             $item = [
-                'Reference'            => $row->reference,
+                'ID'            => $row->reference,
                 'Date' => date('d-m-Y', strtotime($row->created_at)),
                 'Heure' => date('H:i:s', strtotime($row->created_at)),
                 'Délégation régionale' => optional(optional($row->agribusiness)->delegation)->delegation_name ?? 'N/A',
@@ -88,7 +88,6 @@ class ReclamationDataJob implements ShouldQueue
                 'Canal'                => $row->canal,
                 'initiateur'           => $row->initiator,
                 'Numéro de téléphone'  => $row->phone,
-                'Email'                => $row->email,
                 'Motif'                => $row->motif,
                 'Type de réclamation'  => $row->reclamation_type,
                 'Description'          => $row->description,
@@ -105,7 +104,7 @@ class ReclamationDataJob implements ShouldQueue
 
         if (!$hasData) {
             $empty = [
-                'Reference'                   => '',
+                'ID'                   => '',
                 'Date'                        => '',
                 'Heure'                       => '',
                 'Délégation régionale'        => '',
@@ -114,7 +113,6 @@ class ReclamationDataJob implements ShouldQueue
                 'Canal'                       => '',
                 'initiateur'                  => '',
                 'Numéro de téléphone'         => '',
-                'Email'                       => '',
                 'Motif'                       => '',
                 'Type de réclamation'         => '',
                 'Description'                 => '',
