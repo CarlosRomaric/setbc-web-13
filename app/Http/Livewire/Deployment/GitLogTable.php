@@ -19,7 +19,8 @@ class GitLogTable extends Component
         $output = [];
         $exitCode = 0;
 
-        exec('git -C ' . escapeshellarg(base_path()) . ' log --pretty=format:"%H|%an|%ae|%ad|%s" --date=format:"%d-%m-%Y %H:%M:%S" -50 2>&1', $output, $exitCode);
+        $path = base_path();
+        exec('git -c safe.directory=' . escapeshellarg($path) . ' -C ' . escapeshellarg($path) . ' log --pretty=format:"%H|%an|%ae|%ad|%s" --date=format:"%d-%m-%Y %H:%M:%S" -50 2>&1', $output, $exitCode);
 
         if ($exitCode !== 0) {
             $this->error = 'Impossible de lire le log git : ' . implode(' ', $output);
