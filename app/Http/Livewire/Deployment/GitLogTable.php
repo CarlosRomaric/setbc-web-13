@@ -16,6 +16,8 @@ class GitLogTable extends Component
 
     public function loadLog(): void
     {
+        $this->error = '';
+        $this->commits = [];
         $output = [];
         $exitCode = 0;
 
