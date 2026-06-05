@@ -60,6 +60,7 @@ class ReclamationChargement extends ModalComponent
 
         $data = [
             'objet' => $this->typeReclamation,
+            'motif' => 'Anomalie chargement',
             'referenceChargement' => $this->referenceChargement,
             'poids' => $this->chargement->quantity,
             'storage' => $this->storage,
@@ -98,6 +99,7 @@ class ReclamationChargement extends ModalComponent
             $reclamation->email = $this->email;
             $reclamation->phone = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->motif = 'Anomalie chargement';
             $reclamation->description = $this->description;
             $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
 

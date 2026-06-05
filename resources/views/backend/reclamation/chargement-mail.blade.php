@@ -86,7 +86,8 @@
                 
                 <!-- Additional Description -->
                 <p style="margin-top: 20px;">
-                    - <strong>Type de réclamation :</strong> {{ $data['objet'] }}<br><br>
+                    - <strong>Type de réclamation :</strong> {{ $data['objet'] }}<br>
+                    - <strong>Motif :</strong> {{ $data['motif'] }}<br><br>
                     <table>
                         <tr>
                             <td style="font-weight: bold; vertical-align: top; width:100px;">- Description :</td>
