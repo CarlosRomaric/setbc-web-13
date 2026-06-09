@@ -6,7 +6,7 @@
     <div class="py-5">
         <div class="flex justify-end gap-3 pt-2 pb-4">
 
-            @if(!in_array(auth()->user()->type, ['ADMINISTRATEUR', 'AUTRES']))
+            @if(in_array(auth()->user()->type, ['COOPERATIVE', 'COOPERATIVE-SUPERVISEUR']))
             <button
                 onclick="Livewire.emit('openModal', 'reclamation.create-reclamation')"
                 type="button"
