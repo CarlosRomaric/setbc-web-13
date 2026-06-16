@@ -5,7 +5,7 @@ namespace App\Http\Livewire\Reclamation;
 use Carbon\Carbon;
 use Livewire\Component;
 use App\Models\Reclamation;
-
+use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
@@ -16,11 +16,14 @@ class ReclamationTable extends DataTableComponent
 {
     use LivewireAlert;
     public $agribusiness_id;
+    public ?string $pendingDeleteId = null;
 
     protected $listeners = [
-        'refreshList'   => 'query',
+        'refreshList'        => 'query',
         'getStatus',
-        'triggerExport' => 'exportSelected',
+        'triggerExport'      => 'exportSelected',
+        'askDeleteReclamation' => 'askDeleteReclamation',
+        'confirmDelete'        => 'confirmDelete',
     ];
 
     public array $bulkActions = [];
@@ -125,7 +128,9 @@ class ReclamationTable extends DataTableComponent
 
                 $linkOne = "reclamation.reclamation-show";
 
-                return view('backend.reclamation.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'row'));
+                $canDelete = Gate::check('RECLAMATION DELETE');
+
+                return view('backend.reclamation.actions', compact('nameOne', 'linkOne', 'nameTwo', 'linkTwo', 'row', 'canDelete'));
             })
         ];
 
@@ -239,5 +244,58 @@ class ReclamationTable extends DataTableComponent
 
     }
 
+    public function askDeleteReclamation(string $id): void
+    {
+        if (! Gate::check('RECLAMATION DELETE')) {
+            $this->alert('error', 'Vous n\'avez pas la permission de supprimer une réclamation.');
+            return;
+        }
+
+        $this->pendingDeleteId = $id;
+
+        $this->alert('warning', 'Supprimer cette réclamation ?', [
+            'position'           => 'center',
+            'timer'              => null,
+            'toast'              => false,
+            'text'               => 'Cette action est irréversible. La réclamation sera définitivement supprimée.',
+            'showConfirmButton'  => true,
+            'confirmButtonText'  => 'Oui, supprimer',
+            'confirmButtonColor' => '#EF4444',
+            'showCancelButton'   => true,
+            'cancelButtonText'   => 'Annuler',
+            'allowOutsideClick'  => false,
+            'onConfirmed'        => 'confirmDelete',
+            'onDismissed'        => 'cancelDelete',
+        ]);
+    }
+
+    public function confirmDelete(): void
+    {
+        if (! $this->pendingDeleteId) {
+            return;
+        }
+
+        $reclamation = Reclamation::find($this->pendingDeleteId);
+
+        if (! $reclamation) {
+            $this->alert('error', 'Réclamation introuvable.');
+            $this->pendingDeleteId = null;
+            return;
+        }
+
+        $reclamation->delete();
+        $this->pendingDeleteId = null;
+
+        $this->alert('success', 'Réclamation supprimée avec succès.', [
+            'position' => 'top-end',
+            'timer'    => 3000,
+            'toast'    => true,
+        ]);
+    }
+
+    public function cancelDelete(): void
+    {
+        $this->pendingDeleteId = null;
+    }
 
 }
