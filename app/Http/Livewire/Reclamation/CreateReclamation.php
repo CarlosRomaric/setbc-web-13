@@ -36,7 +36,7 @@ class CreateReclamation extends ModalComponent
 
     // Livewire v2 : équivalent de #[Validate]
     protected $rules = [
-        'fullname'         => 'required|string|max:255',
+        'fullname'         => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s\'\-]+$/u'],
         'email'            => 'required|email|max:255',
         'contact'          => 'required|string|max:20',
         'motif'            => 'nullable|string',
@@ -48,6 +48,7 @@ class CreateReclamation extends ModalComponent
     public function messages(): array
     {
         return [
+            'fullname.regex'        => 'Le nom ne doit contenir que des lettres, espaces, tirets ou apostrophes',
             'required'              => 'Veuillez remplir ce champ',
             'email.email'           => 'Veuillez saisir une adresse email valide',
             'description.min'       => 'La description doit contenir au moins 10 caractères',
