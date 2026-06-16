@@ -64,6 +64,8 @@
                 <div class="w-full px-3 mb-1 md:mb-0">
                     <label>Nom & prénoms <span class="text-red-500">*</span></label>
                     <input type="text" wire:model="fullname" placeholder="Entrez votre nom & prénoms"
+                        x-on:keydown="if ($event.key.length === 1 && !/^[\p{L}\s'\-]$/u.test($event.key)) $event.preventDefault()"
+                        x-on:paste="$event.preventDefault(); const pasted = ($event.clipboardData || window.clipboardData).getData('text').replace(/[^\p{L}\s'\-]/gu, ''); document.execCommand('insertText', false, pasted)"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border rounded py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('fullname') ? 'border-red-500' : '' }}">
                     @error('fullname') <p class="text-red-500 text-sm">{{ $message }}</p> @enderror
                 </div>
