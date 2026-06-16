@@ -27,19 +27,21 @@ class ReclamationPaiementFailed extends ModalComponent
     public function rules()
     {
         return [
-            'fullname' => 'required',
-            'email' => 'required|email',
-            'contact' => 'required',
-            'description' => 'required',
+            'fullname'        => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s\'\-]+$/u'],
+            'email'           => 'required|email',
+            'contact'         => ['required', 'string', 'max:20', 'regex:/^(01|05|07)[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}$/'],
+            'description'     => 'required',
             'typeReclamation' => 'required',
-            'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
+            'pieceJointe'     => 'nullable|file|mimes:jpg,png,pdf|max:2048',
         ];
     }
 
     public function messages()
     {
         return [
-            'required' => "Veuillez remplir ce champ",
+            'fullname.regex' => 'Le nom ne doit contenir que des lettres, espaces, tirets ou apostrophes',
+            'contact.regex'  => 'Le numéro de téléphone doit commencer par 01, 05 ou 07 et contenir 10 chiffres',
+            'required'       => "Veuillez remplir ce champ",
         ];
     }
 
