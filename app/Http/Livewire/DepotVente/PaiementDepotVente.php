@@ -139,11 +139,32 @@ class PaiementDepotVente extends ModalComponent
 
     public function denied()
     {
-        $this->cardAmount = str_replace(' ', '', $this->cardAmount);
-        $this->amount_carte = str_replace(' ', '', $this->cardAmount);
+        $this->cardAmount        = str_replace(' ', '', $this->cardAmount);
+        $this->amount_carte      = str_replace(' ', '', $this->cardAmount);
         $this->soldeAgribusiness = str_replace(' ', '', $this->soldeAgribusiness);
 
-        Log::info("amount_carteeee: " . $this->cardAmount);
+        $cardAmount    = (int) $this->amount_carte;
+        $amountTotal   = (int) str_replace(' ', '', $this->amountTotal);
+        $amountMinCard = (int) str_replace(' ', '', $this->amountMinCard);
+        $kyc           = $this->depotvente->farmer->kyc ?? null;
+
+        if ($kyc != 0 && $cardAmount < $amountMinCard) {
+            $this->alert('error', 'Le montant sur carte (' . format_amount($cardAmount) . ' FCFA) est inférieur au minimum requis (' . format_amount($amountMinCard) . ' FCFA). Le paiement a été annulé.', [
+                'position' => 'center',
+                'timer'    => 10000,
+            ]);
+            return;
+        }
+
+        if ($cardAmount > $amountTotal) {
+            $this->alert('error', 'Le montant sur carte dépasse le montant total de la vente. Le paiement a été annulé.', [
+                'position' => 'center',
+                'timer'    => 8000,
+            ]);
+            return;
+        }
+
+        Log::info("amount_carte: " . $this->cardAmount);
         Log::info("solde Cooperative: " . $this->soldeAgribusiness);
 
         if ($this->soldeAgribusiness > 0 && $this->soldeAgribusiness  >= $this->amount_carte) {
@@ -256,15 +277,29 @@ class PaiementDepotVente extends ModalComponent
         if (is_null($this->cashAmount)) {
             $this->cashAmount = 0;
         }
+
         $this->validate();
+
+        $cardAmount  = (int) str_replace(' ', '', $this->cardAmount);
+        $cashAmount  = (int) str_replace(' ', '', $this->cashAmount);
+        $amountTotal = (int) str_replace(' ', '', $this->amountTotal);
+
+        if ($cardAmount + $cashAmount !== $amountTotal) {
+            $this->alert('error', 'Les montants saisis sont incohérents. Veuillez réinitialiser et ressaisir les montants.', [
+                'position' => 'center',
+                'timer'    => 8000,
+            ]);
+            return;
+        }
+
         $this->alert('warning', 'Confirmer le paiement', [
-            'showDenyButton' => true,
-            'denyButtonText' => 'Confirmer',
+            'showDenyButton'   => true,
+            'denyButtonText'   => 'Confirmer',
             'showCancelButton' => true,
             'cancelButtonText' => 'Annuler',
-            'onDenied' => 'denied',
-            'onDismissed' => 'cancelled',
-            'timer' => 30000,
+            'onDenied'         => 'denied',
+            'onDismissed'      => 'cancelled',
+            'timer'            => 30000,
         ]);
 
         sleep(1);
