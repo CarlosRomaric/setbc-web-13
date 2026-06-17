@@ -82,6 +82,7 @@
                     Système national de traçabilité
                 </span>
             </div>
+            <img src="{{ asset('assets/images/Cacao.png') }}" alt="banner" alt="cacao" style="width:100%" >
         </div>
         <div class="col-md-4">
 		<div class="flex justify-center">
