@@ -71,7 +71,7 @@
                     <h1 class="text-xl font-bold">Liste des transactions</h1>
                     <hr>
                     <div class="py-4">
-                        @livewire('purchase.advanced-purchase-filter')
+                        @livewire('farmer.advanced-purchase-filter')
                         <div class="flex justify-end pb-4">
                             <button
                                 onclick="Livewire.emit('triggerExport')"
