@@ -7,6 +7,7 @@ use Livewire\Component;
 class GitLogTable extends Component
 {
     public array $commits = [];
+    public array $contributorStats = [];
     public string $error = '';
     public string $search = '';
 
@@ -51,6 +52,43 @@ class GitLogTable extends Component
             })
             ->values()
             ->toArray();
+
+        $this->loadContributorStats($path, $gitconfigPath);
+    }
+
+    private function loadContributorStats(string $path, string $gitconfigPath): void
+    {
+        $output   = [];
+        $exitCode = 0;
+
+        putenv('GIT_CONFIG_GLOBAL=' . $gitconfigPath);
+
+        $cmd = 'git -C ' . escapeshellarg($path)
+            . ' shortlog -sne --no-merges HEAD 2>&1';
+
+        exec($cmd, $output, $exitCode);
+
+        putenv('GIT_CONFIG_GLOBAL');
+
+        if ($exitCode !== 0) {
+            return;
+        }
+
+        $this->contributorStats = collect($output)
+            ->filter()
+            ->map(function (string $line): array {
+                // Format: "   42\tAuthor Name <email@domain.com>"
+                preg_match('/^\s*(\d+)\s+(.+?)\s+<(.+?)>\s*$/', $line, $m);
+                return [
+                    'count'  => (int) ($m[1] ?? 0),
+                    'author' => $m[2] ?? trim($line),
+                    'email'  => $m[3] ?? '',
+                ];
+            })
+            ->filter(fn ($c) => $c['count'] > 0)
+            ->sortByDesc('count')
+            ->values()
+            ->toArray();
     }
 
     public function render()
@@ -67,7 +105,10 @@ class GitLogTable extends Component
         }
 
         return view('livewire.deployment.git-log-table', [
-            'filteredCommits' => $commits->values(),
+            'filteredCommits'   => $commits->values(),
+            'contributorStats'  => collect($this->contributorStats),
+            'totalContributors' => count($this->contributorStats),
+            'totalCommits'      => array_sum(array_column($this->contributorStats, 'count')),
         ]);
     }
 }

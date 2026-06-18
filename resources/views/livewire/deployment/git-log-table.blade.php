@@ -1,4 +1,47 @@
 <div>
+    {{-- Statistiques contributeurs --}}
+    @if($totalContributors > 0)
+    <div class="mb-6">
+        <div class="flex items-center gap-4 mb-3">
+            <div class="flex items-center gap-2 px-4 py-2 bg-white rounded-lg shadow border border-gray-100">
+                <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span class="text-sm text-gray-500">Contributeurs</span>
+                <span class="text-lg font-bold text-gray-800">{{ $totalContributors }}</span>
+            </div>
+            <div class="flex items-center gap-2 px-4 py-2 bg-white rounded-lg shadow border border-gray-100">
+                <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span class="text-sm text-gray-500">Commits (hors merges)</span>
+                <span class="text-lg font-bold text-gray-800">{{ $totalCommits }}</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            @foreach($contributorStats as $contributor)
+            @php $pct = $totalCommits > 0 ? round($contributor['count'] / $totalCommits * 100) : 0; @endphp
+            <div class="flex items-center gap-3 bg-white rounded-lg shadow border border-gray-100 px-4 py-3">
+                <div class="flex-shrink-0 w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center text-sm font-bold text-indigo-600">
+                    {{ strtoupper(mb_substr($contributor['author'], 0, 1)) }}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-gray-800 truncate">{{ $contributor['author'] }}</p>
+                    <p class="text-xs text-gray-400 truncate">{{ $contributor['email'] }}</p>
+                    <div class="mt-1 flex items-center gap-2">
+                        <div class="flex-1 bg-gray-200 rounded-full h-1.5">
+                            <div class="bg-indigo-500 h-1.5 rounded-full" style="width: {{ $pct }}%"></div>
+                        </div>
+                        <span class="text-xs text-gray-500 whitespace-nowrap">{{ $contributor['count'] }} commits ({{ $pct }}%)</span>
+                    </div>
+                </div>
+            </div>
+            @endforeach
+        </div>
+    </div>
+    @endif
+
     <div class="flex items-center justify-between gap-3 mb-4">
         <div class="relative flex-1 max-w-md">
             <input
