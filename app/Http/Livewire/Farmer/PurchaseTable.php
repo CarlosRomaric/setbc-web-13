@@ -20,16 +20,16 @@ class PurchaseTable extends DataTableComponent
 
     public $farmer;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList'   => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
 
     public array $sortNames = [
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     protected string $tableName = 'purchases';
 
