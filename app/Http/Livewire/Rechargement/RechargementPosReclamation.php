@@ -2,13 +2,13 @@
 
 namespace App\Http\Livewire\Rechargement;
 
+use Log;
 use App\Models\Reclamation;
 use App\Models\Rechargement;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Mail;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use Livewire\Component;
 
 
 class RechargementPosReclamation extends ModalComponent
@@ -19,18 +19,24 @@ class RechargementPosReclamation extends ModalComponent
     public $loading = false;
 
     protected $rules = [
-        'fullname' => 'required',
-        'email' => 'required|email',
-        'contact' => 'required',
-        'description' => 'required',
-        'typeReclamation' => 'required',
-        'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
+        'fullname'        => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s\'\-]+$/u'],
+        'email'           => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z0-9._\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/'],
+        'contact'         => ['required', 'string', 'max:20', 'regex:/^(01|05|07)[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}$/'],
+        'description'     => 'required|string|min:10',
+        'typeReclamation' => 'required|string',
+        'pieceJointe'     => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
     ];
 
-    public function messages()
+    public function messages(): array
     {
         return [
-            'required' => "Veuillez remplir ce champ",
+            'fullname.regex'    => 'Le nom ne doit contenir que des lettres, espaces, tirets ou apostrophes',
+            'contact.regex'     => 'Le numéro de téléphone doit commencer par 01, 05 ou 07 et contenir 10 chiffres',
+            'required'          => 'Veuillez remplir ce champ',
+            'email.regex'       => 'L\'adresse email doit être au format valide (ex: nom.prenom@domaine.com)',
+            'description.min'   => 'La description doit contenir au moins 10 caractères',
+            'pieceJointe.mimes' => 'Le fichier doit être au format JPG, PNG ou PDF',
+            'pieceJointe.max'   => 'Le fichier ne doit pas dépasser 2 Mo',
         ];
     }
 
@@ -72,7 +78,7 @@ class RechargementPosReclamation extends ModalComponent
             $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
             $reclamation->initiator = $this->fullname;
             $reclamation->email = $this->email;
-            $reclamation->phone = $this->contact;
+            $reclamation->phone = str_replace(' ', '', $this->contact);
             $reclamation->reclamation_type = $this->typeReclamation;
             $reclamation->description = $this->description;
             $reclamation->attachment = (empty($this->pieceJointe))?'':$this->pieceJointe->getClientOriginalName();
