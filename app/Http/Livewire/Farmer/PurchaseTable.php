@@ -21,11 +21,14 @@ class PurchaseTable extends DataTableComponent
     public $farmer;
     public $advancedFilters = [];
 
+    public bool $showSearch = false;
+
     protected $listeners = [
         'refreshList'          => 'query',
         'triggerExport'        => 'exportSelected',
         'applyAdvancedFilters' => 'applyAdvancedFilters',
         'resetAdvancedFilters' => 'resetAdvancedFilters',
+        'resetPurchaseTable'   => 'resetTable',
     ];
 
     public array $sortNames = [
@@ -166,6 +169,13 @@ class PurchaseTable extends DataTableComponent
     }
 
     public function resetAdvancedFilters(): void
+    {
+        $this->advancedFilters = [];
+        $this->setPage(1);
+        $this->fill(['search' => '']);
+    }
+
+    public function resetTable(): void
     {
         $this->advancedFilters = [];
         $this->setPage(1);
