@@ -2458,14 +2458,21 @@ class StatsController extends Controller
         $year = Year::find($this->year->id);
 
         $startDate = $year->year_start_at;
-        $endDate = $year->year_end_at; // ou $year->year_end_at si vous voulez la fin de l'année
+        $endDate   = $year->year_end_at;
 
-        // Requête Eloquent compatible avec les deux bases de données
-        $uniqueFarmers = Purchase::whereBetween('created_at', [$startDate, $endDate])
+        $query = Purchase::whereBetween('created_at', [$startDate, $endDate])
             ->select('farmer_id')
-            ->groupBy('farmer_id')
-            ->get()
-            ->count();
+            ->groupBy('farmer_id');
+
+        if (auth()->user()->type === 'DELEGATION') {
+            $query->whereHas('user', function ($q) {
+                $q->whereHas('agribusiness', function ($q) {
+                    $q->where('delegation_id', auth()->user()->delegation_id);
+                });
+            });
+        }
+
+        $uniqueFarmers = $query->get()->count();
 
         return response()->json([
             'unique_transacted' => $uniqueFarmers
