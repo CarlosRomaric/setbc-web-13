@@ -44,10 +44,10 @@ class PaiementDepotVente extends ModalComponent
             "cardAmount" => [
 
                 function ($attribute, $value, $fail) {
-                    $value = (int) str_replace(' ', '', $value);
-                    $amountMinCard =  (int) str_replace(' ', '', $this->amountMinCard);
-                    $amountMaxCard =  (int) str_replace(' ', '', $this->amountMaxCard);
-                    $amountTotal =  (int) str_replace(' ', '', $this->amountTotal);
+                    $value = (int) $this->cleanAmount($value);
+                    $amountMinCard =  (int) $this->cleanAmount($this->amountMinCard);
+                    $amountMaxCard =  (int) $this->cleanAmount($this->amountMaxCard);
+                    $amountTotal =  (int) $this->cleanAmount($this->amountTotal);
 
                     if ($this->step === 4) {
                         $this->cardAmount = 0; // Fixe la valeur à 0
@@ -82,6 +82,18 @@ class PaiementDepotVente extends ModalComponent
             'cashAmount.required' => 'Le montant à régler en espèce est obligatoire',
             'cardAmount.required' => 'Veuillez saisir le montant à régler sur la carte du producteur',
         ];
+    }
+
+    /**
+     * Retire tous les séparateurs d'espace d'un montant formaté,
+     * y compris l'espace insécable (U+00A0) produit par number_format().
+     *
+     * @param  mixed  $value
+     * @return string
+     */
+    private function cleanAmount($value)
+    {
+        return str_replace(["\xc2\xa0", "\xe2\x80\xaf", ' '], '', (string) $value);
     }
 
     public function updateAmounts($amounts)
@@ -139,13 +151,13 @@ class PaiementDepotVente extends ModalComponent
 
     public function denied()
     {
-        $this->cardAmount        = str_replace(' ', '', $this->cardAmount);
-        $this->amount_carte      = str_replace(' ', '', $this->cardAmount);
-        $this->soldeAgribusiness = str_replace(' ', '', $this->soldeAgribusiness);
+        $this->cardAmount        = $this->cleanAmount($this->cardAmount);
+        $this->amount_carte      = $this->cleanAmount($this->cardAmount);
+        $this->soldeAgribusiness = $this->cleanAmount($this->soldeAgribusiness);
 
         $cardAmount    = (int) $this->amount_carte;
-        $amountTotal   = (int) str_replace(' ', '', $this->amountTotal);
-        $amountMinCard = (int) str_replace(' ', '', $this->amountMinCard);
+        $amountTotal   = (int) $this->cleanAmount($this->amountTotal);
+        $amountMinCard = (int) $this->cleanAmount($this->amountMinCard);
         $kyc           = $this->depotvente->farmer->kyc ?? null;
 
         if ($kyc != 0 && $cardAmount < $amountMinCard) {
@@ -178,8 +190,8 @@ class PaiementDepotVente extends ModalComponent
                     $this->depotvente->status = 1;
                     $this->depotvente->save();
                     $purchase = Purchase::find($this->depotvente->purchase_id);
-                    $purchase->amount_push = str_replace(' ', '', $this->cardAmount);
-                    $purchase->cash_amount = str_replace(' ', '', $this->cashAmount);
+                    $purchase->amount_push = $this->cleanAmount($this->cardAmount);
+                    $purchase->cash_amount = $this->cleanAmount($this->cashAmount);
                     $purchase->status = "PAYE";
                     $purchase->reference = $this->result['data']['transactionId'];
                     $purchase->date_paiement = Carbon::now()->format('Ymd H:0:0');
@@ -280,9 +292,9 @@ class PaiementDepotVente extends ModalComponent
 
         $this->validate();
 
-        $cardAmount  = (int) str_replace(' ', '', $this->cardAmount);
-        $cashAmount  = (int) str_replace(' ', '', $this->cashAmount);
-        $amountTotal = (int) str_replace(' ', '', $this->amountTotal);
+        $cardAmount  = (int) $this->cleanAmount($this->cardAmount);
+        $cashAmount  = (int) $this->cleanAmount($this->cashAmount);
+        $amountTotal = (int) $this->cleanAmount($this->amountTotal);
 
         if ($cardAmount + $cashAmount !== $amountTotal) {
             $this->alert('error', 'Les montants saisis sont incohérents. Veuillez réinitialiser et ressaisir les montants.', [
@@ -314,10 +326,10 @@ class PaiementDepotVente extends ModalComponent
 
         $this->soldeAgribusiness = $this->agribusinessSolde();
 
-        $cardAmount = (int) str_replace(' ', '', $this->cardAmount);
+        $cardAmount = (int) $this->cleanAmount($this->cardAmount);
         $amountMinCard = (int) $this->amountMinCard;
-        $soldeInsuffisant = is_numeric(str_replace(' ', '', $this->soldeAgribusiness))
-            ? (int) str_replace(' ', '', $this->soldeAgribusiness) <= 0
+        $soldeInsuffisant = is_numeric($this->cleanAmount($this->soldeAgribusiness))
+            ? (int) $this->cleanAmount($this->soldeAgribusiness) <= 0
             : false;
         $kyc = $this->depotvente->farmer->kyc ?? null;
         $cardBelowMin = $this->step === 3 && (
