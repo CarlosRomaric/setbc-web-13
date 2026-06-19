@@ -39,7 +39,7 @@
                     Nos équipes l'examinent, et nous vous tiendrons informés de son traitement.
                 </p>
                 <p>
-                    Pour toute question, merci de nous contacter à : SNT@push-ci.com<br>
+                    Pour toute question, merci de nous contacter à : setbc@push-ci.com<br>
                     Cordialement,
                 </p>
                 <p>
