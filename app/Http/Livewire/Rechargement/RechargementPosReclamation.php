@@ -105,7 +105,7 @@ class RechargementPosReclamation extends ModalComponent
                     $message->attach($file);
                 }
             });
-            $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SETBC vous contactera si nécessaire.', [
+            $this->alert('success', 'Votre réclamation a été soumise. Elle sera traitée dans les meilleurs délais. Le support SNT vous contactera si nécessaire.', [
                 'position' => 'top-end',
                 'timer' => 14000,
                 'position' => 'center',
