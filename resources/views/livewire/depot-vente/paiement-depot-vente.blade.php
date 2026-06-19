@@ -68,7 +68,7 @@
             },
 
             parseNumber(value) {
-                return parseInt(value.replace(/\s/g, '')) || 0;
+                return parseInt(value.replace(/[\s ]/g, '')) || 0;
             },
 
             updateCashAmount() {
@@ -148,7 +148,7 @@
                 }
             },
             parseNumber(value) {
-                return parseInt(value.replace(/\s/g, '')) || 0;
+                return parseInt(value.replace(/[\s ]/g, '')) || 0;
             },
             calculateCashAmount() {
                 let cardAmount = this.parseNumber(this.cardAmountRaw);
