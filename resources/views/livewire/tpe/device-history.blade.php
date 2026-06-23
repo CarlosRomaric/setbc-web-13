@@ -437,8 +437,8 @@
 
                 <!-- Pagination -->
                 @if($history->hasPages())
-                    <div class="bg-white px-4 py-3 border-t border-gray-200 sm:px-6">
-                        {{ $history->links() }}
+                    <div class="bg-white px-4 py-4 border-t border-gray-200 sm:px-6">
+                        {{ $history->links('livewire.partials.pagination') }}
                     </div>
                 @endif
             </div>
