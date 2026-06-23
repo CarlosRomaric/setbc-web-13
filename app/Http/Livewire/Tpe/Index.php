@@ -17,7 +17,6 @@ class Index extends Component
     public $filterManufacturer = '';
     public $filterModel = '';
     
-    protected $paginationTheme = 'bootstrap';
     protected $listeners = ['refreshTpeList' => '$refresh'];
 
     public function updatingSearch()

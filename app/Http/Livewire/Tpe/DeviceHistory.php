@@ -14,8 +14,6 @@ class DeviceHistory extends Component
     public $device;
     public $sortField = 'created_at';
     public $sortDirection = 'desc';
-    
-    protected $paginationTheme = 'bootstrap';
 
     public function mount($serialNumber)
     {
