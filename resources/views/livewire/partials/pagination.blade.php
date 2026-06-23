@@ -56,7 +56,7 @@
             @for ($page = max(1, $current - $window); $page <= min($last, $current + $window); $page++)
                 @if ($page == $current)
                     <span aria-current="page"
-                          class="inline-flex items-center px-4 py-2 border border-indigo-500 bg-indigo-600 text-sm font-semibold text-white cursor-default z-10">
+                          class="inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-bold text-gray-900 cursor-default z-10">
                         {{ $page }}
                     </span>
                 @else
