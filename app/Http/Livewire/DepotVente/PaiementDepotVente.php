@@ -163,7 +163,7 @@ class PaiementDepotVente extends ModalComponent
     {
         return [
             'denied',
-            'dismissed',
+            'cancelled',
         ];
     }
 
