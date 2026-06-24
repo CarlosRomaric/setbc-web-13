@@ -93,20 +93,24 @@ class PaiementDepotVente extends ModalComponent
     }
 
     /**
-     * Normalise un montant formaté en ne conservant que les chiffres.
+     * Normalise un montant formaté en un entier FCFA propre.
      *
-     * Les montants manipulés ici sont des entiers FCFA (0 décimale via
-     * format_amount), on peut donc retirer TOUT caractère non numérique :
-     * espaces normaux/insécables/fins, apostrophes, virgules, etc. Cela
-     * empêche définitivement la troncature au cast (int) lorsqu'un séparateur
-     * subsiste (ex. (int)"200 000" === 200).
+     * Retire tout séparateur de milliers (espaces normaux/insécables/fins,
+     * apostrophes, virgules…) en ne gardant que les chiffres et le point
+     * décimal, puis tronque l'éventuelle partie décimale (les montants sont
+     * manipulés en FCFA entiers, comme l'affichage via format_amount).
+     *
+     * Évite à la fois la troncature au cast (int) quand un séparateur subsiste
+     * (ex. (int)"200 000" === 200) ET la corruption des montants décimaux
+     * (560000.50 ne doit pas devenir 5600005).
      *
      * @param  mixed  $value
      * @return string
      */
     private function cleanAmount($value)
     {
-        return preg_replace('/\D/', '', (string) $value);
+        $digits = preg_replace('/[^\d.]/', '', (string) $value);
+        return (string) (int) $digits;
     }
 
     public function updateAmounts($amounts)
@@ -317,17 +321,23 @@ class PaiementDepotVente extends ModalComponent
 
         $this->validate();
 
-        $cardAmount  = (int) $this->cleanAmount($this->cardAmount);
-        $cashAmount  = (int) $this->cleanAmount($this->cashAmount);
         $amountTotal = (int) $this->cleanAmount($this->amountTotal);
 
-        if ($cardAmount + $cashAmount !== $amountTotal) {
-            $this->alert('error', 'Les montants saisis sont incohérents. Veuillez réinitialiser et ressaisir les montants.', [
+        // En paiement cash (step 4), tout est en espèces.
+        $cardAmount = $this->step === 4 ? 0 : (int) $this->cleanAmount($this->cardAmount);
+
+        if ($cardAmount > $amountTotal) {
+            $this->alert('error', 'Le montant sur carte dépasse le montant total de la vente. Veuillez corriger le montant.', [
                 'position' => 'center',
                 'timer'    => 8000,
             ]);
             return;
         }
+
+        // L'espèce est TOUJOURS déduite du total : on ne dépend plus d'une
+        // valeur cashAmount synchronisée séparément (source d'incohérences
+        // lors des allers-retours Livewire effacer/ressaisir).
+        $cashAmount = max($amountTotal - $cardAmount, 0);
 
         // Fige les montants validés : denied() ne lira que ceux-ci.
         $this->confirmedCardAmount = $cardAmount;
