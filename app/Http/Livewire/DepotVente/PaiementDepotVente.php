@@ -41,6 +41,10 @@ class PaiementDepotVente extends ModalComponent
     public $confirmedCardAmount = null;
     public $confirmedCashAmount = null;
 
+    // Vrai pendant l'affichage de la popup de confirmation : le formulaire est
+    // alors flouté et non-interactif, jusqu'à confirmation / annulation / échec.
+    public $awaitingConfirmation = false;
+
     protected $listeners = ['updateAmounts'];
 
     public function rules()
@@ -171,6 +175,10 @@ class PaiementDepotVente extends ModalComponent
 
     public function denied()
     {
+        // La confirmation est levée : le formulaire redevient actif (le spinner
+        // de chargement prend le relais pendant le virement).
+        $this->awaitingConfirmation = false;
+
         // Sécurité : denied() ne doit jamais s'exécuter sans des montants
         // validés au préalable par save().
         if (is_null($this->confirmedCardAmount)) {
@@ -239,7 +247,12 @@ class PaiementDepotVente extends ModalComponent
         }
     }
 
-    public function cancelled() {}
+    public function cancelled()
+    {
+        // Confirmation annulée : on déverrouille le formulaire pour permettre
+        // à l'utilisateur d'agir à nouveau.
+        $this->awaitingConfirmation = false;
+    }
 
     public function setStep($newStep)
     {
@@ -342,6 +355,9 @@ class PaiementDepotVente extends ModalComponent
         // Fige les montants validés : denied() ne lira que ceux-ci.
         $this->confirmedCardAmount = $cardAmount;
         $this->confirmedCashAmount = $cashAmount;
+
+        // Floute et verrouille le formulaire pendant la confirmation.
+        $this->awaitingConfirmation = true;
 
         $this->alert('warning', 'Confirmer le paiement', [
             'showDenyButton'   => true,
