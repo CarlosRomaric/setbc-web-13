@@ -1,4 +1,5 @@
-<div class ="w-full">
+<div class ="w-full"
+    style="{{ $awaitingConfirmation ? 'filter: blur(3px); pointer-events: none; user-select: none;' : '' }}">
     {{-- Overlay de chargement : affiché pendant le traitement du paiement
          (validation/save puis virement/denied). N'apparaît pas pendant que
          l'utilisateur réfléchit devant la confirmation (aucune requête en cours). --}}
