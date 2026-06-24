@@ -193,6 +193,7 @@
                          main sur l'affichage et la synchro vers Livewire. --}}
                     <input
                         wire:ignore
+                        id="depotvente-card-input"
                         x-model="cardAmountRaw"
                         x-on:input="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
                         x-on:blur="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
@@ -427,12 +428,25 @@
                         x-data="{
                             cardBelowMin: {{ $cardBelowMin ? 'true' : 'false' }},
                             soldeInsuffisant: {{ $soldeInsuffisant ? 'true' : 'false' }},
-                            get isDisabled() { return this.cardBelowMin || this.soldeInsuffisant; }
+                            get isDisabled() { return this.cardBelowMin || this.soldeInsuffisant; },
+                            async submit() {
+                                // Commit la valeur RÉELLE du champ carte avant de valider,
+                                // pour que la validation serveur ne s'appuie jamais sur un
+                                // cardAmount périmé (course de synchro après effacer/ressaisir).
+                                const el = document.getElementById('depotvente-card-input');
+                                if (el) {
+                                    const max = {{ (int) $amountMaxCard }};
+                                    let card = parseInt(String(el.value).replace(/[^0-9]/g, '')) || 0;
+                                    if (card > max) card = max;
+                                    await $wire.set('cardAmount', card);
+                                }
+                                $wire.call('save');
+                            }
                         }"
                         x-on:depot-vente-card-amount-changed.window="cardBelowMin = ($event.detail.cardAmount < {{ (int) $amountMinCard }} && {{ ($depotvente->farmer->kyc ?? null) != 0 ? 'true' : 'false' }}) || ($event.detail.cardAmount <= 0 && {{ ($depotvente->farmer->kyc ?? null) == 0 ? 'true' : 'false' }})"
                         x-bind:class="isDisabled ? 'bg-customPrimary-disabled px-6 py-2 rounded-md text-white' : 'btn-primary'"
                         x-bind:disabled="isDisabled"
-                        wire:click="save" type="button">
+                        x-on:click="submit()" type="button">
                         <span>{{ __('Valider') }}</span>
                     </button>
                 </span>
