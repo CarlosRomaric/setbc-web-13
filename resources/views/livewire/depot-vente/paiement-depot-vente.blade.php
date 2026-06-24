@@ -134,7 +134,7 @@
         @endif
 
         @if($step === 3)
-            @if($depotvente->farmer->kyc != 0)
+            @if($amountMinCard > 0)
                 <p class="font-semibold text-center text-red-500">Attention, vous devez régler au moins {{ format_amount($amountMinCard) }} FCFA sur la carte</p>
             @endif
         <div
@@ -459,7 +459,7 @@
                                 $wire.call('save');
                             }
                         }"
-                        x-on:depot-vente-card-amount-changed.window="cardBelowMin = ($event.detail.cardAmount < {{ (int) $amountMinCard }} && {{ ($depotvente->farmer->kyc ?? null) != 0 ? 'true' : 'false' }}) || ($event.detail.cardAmount <= 0 && {{ ($depotvente->farmer->kyc ?? null) == 0 ? 'true' : 'false' }})"
+                        x-on:depot-vente-card-amount-changed.window="cardBelowMin = $event.detail.cardAmount < {{ (int) $amountMinCard }}"
                         x-bind:class="isDisabled ? 'bg-customPrimary-disabled px-6 py-2 rounded-md text-white' : 'btn-primary'"
                         x-bind:disabled="isDisabled"
                         x-on:click="submit()" type="button">
