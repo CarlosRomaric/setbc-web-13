@@ -1,5 +1,4 @@
-<div class ="w-full"
-    style="{{ $awaitingConfirmation ? 'filter: blur(3px); pointer-events: none; user-select: none;' : '' }}">
+<div class ="w-full">
     {{-- Overlay de chargement : affiché pendant le traitement du paiement
          (validation/save puis virement/denied). N'apparaît pas pendant que
          l'utilisateur réfléchit devant la confirmation (aucune requête en cours). --}}
@@ -143,6 +142,7 @@
             totalAmount: {{ $amountTotal ?? 0 }},
             cashAmount: 0,
             maxCardAmount: {{ $amountMaxCard }},
+            awaitingConfirmation: @entangle('awaitingConfirmation'),
 
              init() {
                 // Sauvegarde la valeur initiale au chargement
@@ -213,6 +213,8 @@
                         x-model="cardAmountRaw"
                         x-on:input="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
                         x-on:blur="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
+                        x-bind:disabled="awaitingConfirmation"
+                        x-bind:style="awaitingConfirmation ? 'opacity:0.5; cursor:not-allowed;' : ''"
                         type="text"
                         autocomplete="off"
                         maxlength="11"
@@ -413,7 +415,9 @@
         <div class="flex justify-center w-full gap-4 mt-4">
             @if($step > 1)
                 <span class="flex rounded-md shadow-sm sm:w-auto">
-                    <button class="px-6 py-2 bg-green-500 btn-primary" wire:click="prevStep" type="button">
+                    <button class="px-6 py-2 bg-green-500 btn-primary" wire:click="prevStep" type="button"
+                        {{ $awaitingConfirmation ? 'disabled' : '' }}
+                        style="{{ $awaitingConfirmation ? 'opacity:0.5; cursor:not-allowed;' : '' }}">
                         <span>Retour</span>
                     </button>
                 </span>
@@ -434,7 +438,9 @@
                 </span>
             @else
                 <span class="flex rounded-md shadow-sm sm:w-auto">
-                    <button class="px-6 py-2 bg-gray-200 btn-cancel" wire:click="$emit('closeModal')" type="button">
+                    <button class="px-6 py-2 bg-gray-200 btn-cancel" wire:click="$emit('closeModal')" type="button"
+                        {{ $awaitingConfirmation ? 'disabled' : '' }}
+                        style="{{ $awaitingConfirmation ? 'opacity:0.5; cursor:not-allowed;' : '' }}">
                         {{ __('Fermer') }}
                     </button>
                 </span>
@@ -444,7 +450,8 @@
                         x-data="{
                             cardBelowMin: {{ $cardBelowMin ? 'true' : 'false' }},
                             soldeInsuffisant: {{ $soldeInsuffisant ? 'true' : 'false' }},
-                            get isDisabled() { return this.cardBelowMin || this.soldeInsuffisant; },
+                            awaitingConfirmation: @entangle('awaitingConfirmation'),
+                            get isDisabled() { return this.cardBelowMin || this.soldeInsuffisant || this.awaitingConfirmation; },
                             async submit() {
                                 // Commit la valeur RÉELLE du champ carte avant de valider,
                                 // pour que la validation serveur ne s'appuie jamais sur un
