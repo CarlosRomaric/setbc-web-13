@@ -119,7 +119,7 @@
 
         @if($step === 3)
             @if($depotvente->farmer->kyc != 0)
-                <p class="font-semibold text-center text-red-500">Attention, vous devez régler au moins {{ format_amount($amountTotal*0.2) }} FCFA sur la carte</p>
+                <p class="font-semibold text-center text-red-500">Attention, vous devez régler au moins {{ format_amount($amountMinCard) }} FCFA sur la carte</p>
             @endif
         <div
         x-data="{

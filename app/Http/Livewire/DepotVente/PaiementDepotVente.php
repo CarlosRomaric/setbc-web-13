@@ -109,7 +109,10 @@ class PaiementDepotVente extends ModalComponent
         $this->amountTotal = $this->depotvente->purchase->purchaseItems->sum('amount');
         $this->cardAmount = $this->amountTotal;
 
-        $this->amountMinCard = $this->amountTotal * 0.2;
+        // Minimum carte : entier arrondi proprement pour éviter les artefacts
+        // de virgule flottante (ex. 19999.9999 -> 19999) qui désynchronisent
+        // le montant affiché et le montant exigé à la validation.
+        $this->amountMinCard = (int) round($this->amountTotal * 0.2);
         $this->amountMaxCard = 2000000;
         $this->posId = auth()->user()->agribusiness->pos_id;
     }
@@ -323,6 +326,9 @@ class PaiementDepotVente extends ModalComponent
         $this->amountTotal = $this->depotvente->purchase->purchaseItems->reduce(function ($total, $item) {
             return $total + $item->amount;
         });
+
+        // Garde le minimum carte synchronisé avec le total (même calcul qu'en mount).
+        $this->amountMinCard = (int) round($this->amountTotal * 0.2);
 
         $this->soldeAgribusiness = $this->agribusinessSolde();
 
