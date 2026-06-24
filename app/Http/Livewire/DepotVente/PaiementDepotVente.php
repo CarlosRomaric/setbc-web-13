@@ -66,12 +66,9 @@ class PaiementDepotVente extends ModalComponent
                         return;
                     }
 
-
-                    if ($this->depotvente->farmer->kyc != 0) {
-
-                        if ($value < ($amountMinCard)) {
-                            return $fail('Attention, vous devez régler au moins ' . format_amount($amountMinCard) . ' FCFA  sur la carte du producteur. Modifiez le montant à régler sur la carte.');
-                        }
+                    // Minimum requis sur la carte (kyc 0/null → 20 000, sinon 20 %).
+                    if ($value < $amountMinCard) {
+                        return $fail('Attention, vous devez régler au moins ' . format_amount($amountMinCard) . ' FCFA  sur la carte du producteur. Modifiez le montant à régler sur la carte.');
                     }
 
 
@@ -117,6 +114,25 @@ class PaiementDepotVente extends ModalComponent
         return (string) (int) $digits;
     }
 
+    /**
+     * Montant minimum à régler sur la carte, selon le kyc du producteur.
+     *
+     *  - kyc 0 (y compris null/vide, assimilés à 0 → carte limitée à 200 000) :
+     *    minimum FIXE de 20 000 FCFA, plafonné au total pour ne jamais dépasser
+     *    le coût de la vente.
+     *  - autres kyc : 20 % du total.
+     */
+    private function resolveMinCardAmount(): int
+    {
+        $total = (int) $this->cleanAmount($this->amountTotal);
+
+        if ((int) $this->depotvente->farmer->kyc === 0) {
+            return (int) min(20000, $total);
+        }
+
+        return (int) round($total * 0.2);
+    }
+
     public function updateAmounts($amounts)
     {
         $this->cardAmount = $amounts['cardAmount'];
@@ -130,10 +146,8 @@ class PaiementDepotVente extends ModalComponent
         $this->amountTotal = $this->depotvente->purchase->purchaseItems->sum('amount');
         $this->cardAmount = $this->amountTotal;
 
-        // Minimum carte : entier arrondi proprement pour éviter les artefacts
-        // de virgule flottante (ex. 19999.9999 -> 19999) qui désynchronisent
-        // le montant affiché et le montant exigé à la validation.
-        $this->amountMinCard = (int) round($this->amountTotal * 0.2);
+        // Minimum carte selon le kyc (kyc 0 / null → 20 000, sinon 20 %).
+        $this->amountMinCard = $this->resolveMinCardAmount();
         $this->amountMaxCard = 2000000;
         $this->posId = auth()->user()->agribusiness->pos_id;
     }
@@ -197,7 +211,7 @@ class PaiementDepotVente extends ModalComponent
         $solde         = (int) $this->cleanAmount($this->soldeAgribusiness);
         $kyc           = $this->depotvente->farmer->kyc ?? null;
 
-        if ($kyc != 0 && $cardAmount < $amountMinCard) {
+        if ($this->step !== 4 && $cardAmount < $amountMinCard) {
             $this->alert('error', 'Le montant sur carte (' . format_amount($cardAmount) . ' FCFA) est inférieur au minimum requis (' . format_amount($amountMinCard) . ' FCFA). Le paiement a été annulé.', [
                 'position' => 'center',
                 'timer'    => 10000,
@@ -290,18 +304,19 @@ class PaiementDepotVente extends ModalComponent
     {
         $kyc = $this->depotvente->farmer->kyc ?? null;
 
+        // kyc null/vide est assimilé à kyc 0 → carte limitée à 200 000 FCFA.
         $messages = [
             '-1' => "Attention! La carte du producteur n'est pas activée. Veuillez régler ce producteur en espèces",
             '0'  => "La carte du producteur est limitée à 200 000 FCFA.",
             '1'  => "La carte du producteur est limitée à 2 000 000 FCFA.",
-            null => "La carte du producteur est limitée à 2 000 000 FCFA."
+            null => "La carte du producteur est limitée à 200 000 FCFA."
         ];
 
         $limits = [
             '-1' => null,
             '0'  => 200000,
             '1'  => 2000000,
-            null => 2000000
+            null => 200000
         ];
 
         if (isset($messages[$kyc])) {
@@ -379,8 +394,8 @@ class PaiementDepotVente extends ModalComponent
             return $total + $item->amount;
         });
 
-        // Garde le minimum carte synchronisé avec le total (même calcul qu'en mount).
-        $this->amountMinCard = (int) round($this->amountTotal * 0.2);
+        // Garde le minimum carte synchronisé avec le total et le kyc.
+        $this->amountMinCard = $this->resolveMinCardAmount();
 
         $this->soldeAgribusiness = $this->agribusinessSolde();
 
@@ -389,11 +404,8 @@ class PaiementDepotVente extends ModalComponent
         $soldeInsuffisant = is_numeric($this->cleanAmount($this->soldeAgribusiness))
             ? (int) $this->cleanAmount($this->soldeAgribusiness) <= 0
             : false;
-        $kyc = $this->depotvente->farmer->kyc ?? null;
-        $cardBelowMin = $this->step === 3 && (
-            ($kyc != 0 && $cardAmount < $amountMinCard) ||
-            ($kyc == 0 && $cardAmount <= 0)
-        );
+        // Le minimum (kyc 0/null → 20 000, sinon 20 %) est déjà dans amountMinCard.
+        $cardBelowMin = $this->step === 3 && $cardAmount < $amountMinCard;
 
         $data = [
             'soldeAgribusiness'   => $this->soldeAgribusiness,
