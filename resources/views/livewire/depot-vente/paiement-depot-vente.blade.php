@@ -1,4 +1,19 @@
 <div class ="w-full">
+    {{-- Overlay de chargement : affiché pendant le traitement du paiement
+         (validation/save puis virement/denied). N'apparaît pas pendant que
+         l'utilisateur réfléchit devant la confirmation (aucune requête en cours). --}}
+    <div wire:loading.flex wire:target="save, denied"
+         class="fixed inset-0 items-center justify-center"
+         style="z-index: 1000; background-color: rgba(0, 0, 0, 0.4);">
+        <div class="flex items-center gap-3 px-6 py-4 bg-white rounded-lg shadow-xl">
+            <svg class="w-6 h-6 text-green-600 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span class="font-semibold text-gray-700">Traitement du paiement en cours…</span>
+        </div>
+    </div>
+
     <x-custom-modal
         formAction="false"
         headerClasses="p-4 sm:px-6 sm:py-4 border-b border-secondary-100 dark:border-secondary-700 uppercase text-center font-semibold"
