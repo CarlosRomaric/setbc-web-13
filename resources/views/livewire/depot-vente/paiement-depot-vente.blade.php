@@ -188,9 +188,14 @@
                     <label for="" class="font-semibold end-6">Montant sur carte (FCFA)</label>
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
+                    {{-- wire:ignore : empêche Livewire de re-morpher (et donc de
+                         réinitialiser) le champ à chaque frappe. Alpine garde la
+                         main sur l'affichage et la synchro vers Livewire. --}}
                     <input
+                        wire:ignore
                         x-model="cardAmountRaw"
                         x-on:input="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
+                        x-on:blur="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
                         type="text"
                         autocomplete="off"
                         maxlength="11"

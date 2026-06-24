@@ -33,6 +33,14 @@ class PaiementDepotVente extends ModalComponent
     public $step = 1;
     public $cardAmountFormatted = '';
     public $cashAmountFormatted = '';
+
+    // Montants figés après validation dans save(). denied() s'appuie
+    // uniquement sur ces valeurs pour ne PAS dépendre de la valeur de
+    // l'input re-synchronisée (qui peut être corrompue par le cycle
+    // Alpine/Livewire entre save() et denied()).
+    public $confirmedCardAmount = null;
+    public $confirmedCashAmount = null;
+
     protected $listeners = ['updateAmounts'];
 
     public function rules()
@@ -159,13 +167,22 @@ class PaiementDepotVente extends ModalComponent
 
     public function denied()
     {
-        $this->cardAmount        = $this->cleanAmount($this->cardAmount);
-        $this->amount_carte      = $this->cleanAmount($this->cardAmount);
-        $this->soldeAgribusiness = $this->cleanAmount($this->soldeAgribusiness);
+        // Sécurité : denied() ne doit jamais s'exécuter sans des montants
+        // validés au préalable par save().
+        if (is_null($this->confirmedCardAmount)) {
+            $this->alert('error', 'Veuillez ressaisir puis valider le montant avant de confirmer.', [
+                'position' => 'center',
+                'timer'    => 6000,
+            ]);
+            return;
+        }
 
-        $cardAmount    = (int) $this->amount_carte;
+        // Source de vérité unique : les montants figés dans save().
+        $cardAmount    = (int) $this->confirmedCardAmount;
+        $cashAmount    = (int) $this->confirmedCashAmount;
         $amountTotal   = (int) $this->cleanAmount($this->amountTotal);
         $amountMinCard = (int) $this->cleanAmount($this->amountMinCard);
+        $solde         = (int) $this->cleanAmount($this->soldeAgribusiness);
         $kyc           = $this->depotvente->farmer->kyc ?? null;
 
         if ($kyc != 0 && $cardAmount < $amountMinCard) {
@@ -184,13 +201,13 @@ class PaiementDepotVente extends ModalComponent
             return;
         }
 
-        Log::info("amount_carte: " . $this->cardAmount);
-        Log::info("solde Cooperative: " . $this->soldeAgribusiness);
+        Log::info("amount_carte: " . $cardAmount);
+        Log::info("solde Cooperative: " . $solde);
 
-        if ($this->soldeAgribusiness > 0 && $this->soldeAgribusiness  >= $this->amount_carte) {
+        if ($solde > 0 && $solde >= $cardAmount) {
             $purchase = Purchase::find($this->depotvente->purchase_id);
 
-            $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225' . $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier, $purchase->reference);
+            $this->result = PanelysPush::transferByMatricule($cardAmount, $this->posId, '225' . $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier, $purchase->reference);
 
             Log::info(json_encode($this->result));
             if (isset($this->result['success'])) {
@@ -198,8 +215,8 @@ class PaiementDepotVente extends ModalComponent
                     $this->depotvente->status = 1;
                     $this->depotvente->save();
                     $purchase = Purchase::find($this->depotvente->purchase_id);
-                    $purchase->amount_push = $this->cleanAmount($this->cardAmount);
-                    $purchase->cash_amount = $this->cleanAmount($this->cashAmount);
+                    $purchase->amount_push = $cardAmount;
+                    $purchase->cash_amount = $cashAmount;
                     $purchase->status = "PAYE";
                     $purchase->reference = $this->result['data']['transactionId'];
                     $purchase->date_paiement = Carbon::now()->format('Ymd H:0:0');
@@ -311,6 +328,10 @@ class PaiementDepotVente extends ModalComponent
             ]);
             return;
         }
+
+        // Fige les montants validés : denied() ne lira que ceux-ci.
+        $this->confirmedCardAmount = $cardAmount;
+        $this->confirmedCashAmount = $cashAmount;
 
         $this->alert('warning', 'Confirmer le paiement', [
             'showDenyButton'   => true,
