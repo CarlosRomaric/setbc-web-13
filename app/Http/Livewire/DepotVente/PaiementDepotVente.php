@@ -85,15 +85,20 @@ class PaiementDepotVente extends ModalComponent
     }
 
     /**
-     * Retire tous les séparateurs d'espace d'un montant formaté,
-     * y compris l'espace insécable (U+00A0) produit par number_format().
+     * Normalise un montant formaté en ne conservant que les chiffres.
+     *
+     * Les montants manipulés ici sont des entiers FCFA (0 décimale via
+     * format_amount), on peut donc retirer TOUT caractère non numérique :
+     * espaces normaux/insécables/fins, apostrophes, virgules, etc. Cela
+     * empêche définitivement la troncature au cast (int) lorsqu'un séparateur
+     * subsiste (ex. (int)"200 000" === 200).
      *
      * @param  mixed  $value
      * @return string
      */
     private function cleanAmount($value)
     {
-        return str_replace(["\xc2\xa0", "\xe2\x80\xaf", ' '], '', (string) $value);
+        return preg_replace('/\D/', '', (string) $value);
     }
 
     public function updateAmounts($amounts)
