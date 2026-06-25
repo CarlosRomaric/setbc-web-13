@@ -7,7 +7,7 @@
             <!-- Logo -->
             <a class="flex items-center py-4 pl-2 space-x-4 text-white rounded-lg bg-customPrimary-light" href="">
                 <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="30" height="30" alt="Emblème Côte d'Ivoire">
-                <span class="text-2xl font-bold">SNT <span class="text-sm">V {{env('app_version',"1.27.0")}}<span></span>
+                <span class="text-2xl font-bold">SNT <span class="text-sm">V {{env('app_version',"1.28.0")}}<span></span>
             </a>
             <!-- NAV LINKS -->
             <div class="py-4 mt-4 space-y-1 text-gray-400">
