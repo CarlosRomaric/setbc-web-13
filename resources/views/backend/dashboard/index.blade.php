@@ -867,7 +867,8 @@
                     <div class="space-y-2">
                         <p class="text-xs text-gray-400 uppercase g-s"> Stock charger campagne en cours</p>
                         <div class="flex items-center space-x-4">
-                            <h1 class="text-base font-semibold g-title-s">Chargement en cours...</h1>
+                            <h1 class="text-base font-semibold g-title-s loading-message-total-loaded-stock">Chargement en cours...<small>&nbsp; T</small></h1>
+                            <h1 class="text-base font-semibold g-title-s result-container-total-loaded-stock"><small>&nbsp; T</small></h1>
                         </div>
                     </div>
                 </div>
