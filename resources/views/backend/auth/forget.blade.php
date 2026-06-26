@@ -72,10 +72,17 @@
     <div class=" row">
 
         <div class="col-md-8" >
-			<div style="box-shadow: 0px 0px 35px #00000029;padding-left: 70px;">
+			{{-- <div style="box-shadow: 0px 0px 35px #00000029;padding-left: 70px;">
 				<img src="{{ asset('assets/images/banner-ham.png') }}" alt="banner"-ham" style="width:55%;padding:10px;" >
 			</div>
-			<img src="{{ asset('assets/images/Cacao.png') }}" alt="banner" alt="cacao" style="width:100%" >
+			<img src="{{ asset('assets/images/Cacao.png') }}" alt="banner" alt="cacao" style="width:100%" > --}}
+            <div style="box-shadow: 0px 0px 35px #00000029; display: flex; align-items: center; padding-left: 70px;">
+                <img src="{{ asset('assets/images/amoiries.png') }}" alt="banner" style="width:12%; padding:10px;">
+                <span style="font-size: 35px; font-weight: 800; color: #768801; margin-left: 10px; font-family: 'Poppins', sans-serif;" class="uppercase">
+                    Système national de traçabilité
+                </span>
+            </div>
+            <img src="{{ asset('assets/images/Cacao.png') }}" alt="banner" alt="cacao" style="width:100%" >
         </div>
         <div class="col-md-4">
 		<div class="flex justify-center">

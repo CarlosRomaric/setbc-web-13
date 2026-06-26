@@ -41,3 +41,4 @@ bootstrap/cache/services.php
 .DS_Store
 **/.DS_Store
 /docs
+/performance-report.html

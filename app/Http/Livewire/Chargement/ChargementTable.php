@@ -25,20 +25,20 @@ class ChargementTable extends DataTableComponent
 
     protected $listeners = [
         'refreshList' => 'query',
-        'getStatus'
+        'getStatus',
+        'getYear',
+        'triggerExport' => 'exportSelected',
     ];
     public $lot;
     public $selectedStatus;
+    public $selectedYear = 'tout';
     public $usernametest;
 
     public array $sortNames = [
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     public function __construct()
     {
@@ -48,7 +48,10 @@ class ChargementTable extends DataTableComponent
 
     public function getStatus($value){
         $this->selectedStatus = $value;
-        //dd($this->selectedStatus);
+    }
+
+    public function getYear($value){
+        $this->selectedYear = $value;
     }
 
     public function filters():array
@@ -178,6 +181,10 @@ class ChargementTable extends DataTableComponent
                  return $row->status;
 
             }),
+            Column::make('Campagne')
+            ->format(function ($value, $column, $row) {
+                return $row->year->name ?? '-';
+            }),
             Column::make('Date','')
             ->format(function ($value, $column, $row) {
                 return date("d-m-Y",strtotime($row->date));
@@ -255,7 +262,7 @@ class ChargementTable extends DataTableComponent
             $chargements= Chargement::query()
                                     ->orderByDesc('created_at')
 
-                                    ->with('speculation','storages')
+                                    ->with('speculation','storages','year')
                                     ->when($this->getFilter('search'), function ($query, $search) {
                                         $query->where('reference', 'like', '%'.$search.'%')
                                               ->orWhere('quantity', 'like', '%'.$search.'%')
@@ -285,6 +292,10 @@ class ChargementTable extends DataTableComponent
                                             $chargements->where('status','=','En pause');
                                         }
                                       }
+
+                                    if($this->selectedYear !== 'tout'){
+                                        $chargements->where('year_id', $this->selectedYear);
+                                    }
 
             return $chargements;
         }

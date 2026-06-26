@@ -237,6 +237,7 @@ Route::prefix('v1/')->group(function () {
     Route::middleware('auth:api')->prefix('backups')->group(function () {
         Route::post('/', [BackupController::class, 'store']);
         Route::get('/', [BackupController::class, 'index']);
+        Route::get('/user/{userId}', [BackupController::class, 'listByUser']);
         Route::get('/{id}', [BackupController::class, 'show']);
     });
 

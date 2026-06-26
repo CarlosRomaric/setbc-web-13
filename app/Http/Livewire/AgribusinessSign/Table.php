@@ -23,7 +23,10 @@ class Table extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList'   => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
 
     public array $sortNames = [
         'name' => 'Nom',
@@ -31,10 +34,7 @@ class Table extends DataTableComponent
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     protected string $pageName = 'agribusinesses_signs';
 
@@ -42,8 +42,10 @@ class Table extends DataTableComponent
     {
         $this->emit('openModal', 'agribusiness-sign.agribusiness-sign-excel', [
             'queryAgribusinessSign' => [
-                'selectedKeys' => $this->selectedKeys(),
-                'userId' => auth()->id()
+                'userId'     => auth()->id(),
+                'search'     => $this->getFilter('search'),
+                'start_date' => $this->getFilter('start_date'),
+                'end_date'   => $this->getFilter('end_date'),
             ]
         ]);
     }

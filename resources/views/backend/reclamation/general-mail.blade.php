@@ -1,0 +1,97 @@
+<body>
+    <div style="
+            background: #f4f4f9;
+            width: 100%;
+            padding: 30px 0;
+            font-family: Arial, sans-serif;
+            color: #333;">
+        <div style="
+            max-width: 600px;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);">
+
+            <!-- Logo -->
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="Logo" style="width: 80px;">
+                <h1 style="color: #1d2939; margin: 10px 0;">SNT</h1>
+            </div>
+
+            <!-- Corps -->
+            <div style="line-height: 1.6; font-size: 16px;">
+
+                <p style="margin-bottom: 20px;">
+                    Bonjour,<br><br>
+                    M. <strong>{{ $data['fullname'] }}</strong> a émis une réclamation.
+                    Vous trouverez ci-dessous les détails de cette demande :
+                </p>
+
+                <p><strong>- Référence de la réclamation :</strong> {{ $data['reference'] }}</p>
+                <p><strong>- Date de soumission :</strong> {{ $data['dateReclamation'] }}</p>
+
+                <br>
+
+                <p><strong>- Informations sur l'initiateur :</strong></p>
+                <table>
+                    <tr>
+                        <td style="padding-left: 20px;"><strong>Nom :</strong> {{ $data['fullname'] }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding-left: 20px;"><strong>Email :</strong> {{ $data['email'] }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding-left: 20px;"><strong>Contact :</strong> {{ $data['contact'] }}</td>
+                    </tr>
+                </table>
+
+                <br>
+
+                @if(isset($data['canal']) && $data['canal'] === 'BO Reclamation')
+                <p><strong>- Informations sur la coopérative :</strong></p>
+                <table>
+                    <tr>
+                        <td style="padding-left: 20px;"><strong>Coopérative :</strong> {{ $data['cooperative'] }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding-left: 20px;"><strong>Matricule :</strong> {{ $data['matriculeCoop'] }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding-left: 20px;"><strong>Département :</strong> {{ $data['departement'] }}</td>
+                    </tr>
+                    <tr>
+                        <td style="padding-left: 20px;"><strong>Délégation :</strong> {{ $data['delegation'] }}</td>
+                    </tr>
+                </table>
+
+                <br>
+
+                @if(!empty($data['motif']))
+                <p style="margin-top: 20px;">
+                    <strong>- Motif :</strong> {{ $data['motif'] }}
+                </p>
+                @endif
+                @endif
+
+                <p style="margin-top: 10px;">
+                    <strong>- Type de réclamation :</strong> {{ $data['objet'] }}
+                </p>
+
+                <table>
+                    <tr>
+                        <td style="font-weight: bold; vertical-align: top; width: 120px;">- Description :</td>
+                        <td style="vertical-align: top;">{{ $data['description'] }}</td>
+                    </tr>
+                </table>
+
+                <p style="margin-top: 30px;">Cordialement,</p>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; margin-top: 20px; font-size: 14px; color: #999;">
+            © <a href="https://setbc.ci/" style="color: #1d2939; text-decoration: none;">setbc.ci</a> | Tous droits réservés.
+        </div>
+    </div>
+</body>

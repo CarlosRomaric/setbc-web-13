@@ -18,7 +18,10 @@ class UserTable extends DataTableComponent
 {
     use LivewireAlert;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
 
     public array $sortNames = [
         'lastname' => 'Nom',
@@ -26,10 +29,7 @@ class UserTable extends DataTableComponent
         'created_at' => 'Crée le',
     ];
 
-    public array $bulkActions = [
-        'exportSelected' => 'Exporter en EXCEL',
-        //'destroySelected' => 'Suppression',
-    ];
+    public array $bulkActions = [];
 
     public function filters(): array
     {

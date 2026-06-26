@@ -44,16 +44,50 @@ class ExportRechargeRequestDataJob implements ShouldQueue
      */
     public function handle()
     {
-        $rechargeRequestIds = collect($this->queryRechargeRequest['ids']);
+        $query = RechargeRequest::query()
+            ->where('status', '=', '0')
+            ->orderByDesc('created_at');
 
-        $query = RechargeRequest::query()->whereIn('id', $rechargeRequestIds);
+        // Restriction par rôle utilisateur
+        $userId = $this->queryRechargeRequest['userId'] ?? null;
+        if ($userId) {
+            $user = \App\Models\User::find($userId);
+            if ($user && !$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent()) {
+                $query->whereHas('user', function ($q) use ($user) {
+                    $q->where(
+                        !is_null($user->agribusiness_id) ? 'agribusiness_id' : 'buyer_id',
+                        '=',
+                        !is_null($user->agribusiness_id) ? $user->agribusiness_id : $user->buyer_id
+                    );
+                });
+            }
+        }
 
-        if ($this->startDate && $this->endDate) {
-            $query = $query->whereBetween('created_at', [$this->startDate, $this->endDate]);
-        } elseif ($this->startDate) {
-            $query = $query->where('created_at', '>=', $this->startDate);
-        } elseif ($this->endDate) {
-            $query = $query->where('created_at', '<=', $this->endDate);
+        // Filtre de recherche
+        $search = $this->queryRechargeRequest['search'] ?? null;
+        if ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->where('amount', 'like', $search)
+                  ->orWhere('created_at', 'like', '%' . $search . '%')
+                  ->orWhereHas('user', function ($uq) use ($search) {
+                      $uq->where('firstname', 'like', '%' . $search . '%')
+                         ->orWhere('lastname', 'like', '%' . $search . '%')
+                         ->orWhere('phone', 'like', '%' . $search . '%')
+                         ->orWhere('username', 'like', '%' . $search . '%');
+                  });
+            });
+        }
+
+        // Filtres de dates (priorité aux dates saisies dans le modal)
+        $startDate = $this->startDate ?: ($this->queryRechargeRequest['start_date'] ?? null);
+        $endDate   = $this->endDate   ?: ($this->queryRechargeRequest['end_date'] ?? null);
+
+        if ($startDate && $endDate) {
+            $query->whereBetween('created_at', [$startDate, $endDate]);
+        } elseif ($startDate) {
+            $query->where('created_at', '>=', $startDate);
+        } elseif ($endDate) {
+            $query->where('created_at', '<=', $endDate);
         }
 
         $data = [];
@@ -87,7 +121,7 @@ class ExportRechargeRequestDataJob implements ShouldQueue
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
                     $this->email
-            ])->subject('SETBC | Extraction en excel')
+            ])->subject('SNT | Extraction en excel')
             ->attachData($filePath, $this->filename .'.xlsx', [
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);

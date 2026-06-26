@@ -21,7 +21,10 @@ class BuyerTable extends DataTableComponent
 
     public $delegation_id;
 
-    protected $listeners = ['refreshList' => 'query'];
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
+    ];
 
 
 

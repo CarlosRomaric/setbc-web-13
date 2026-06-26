@@ -14,7 +14,7 @@
     		position: relative;
     		top: 18px;" src="{{asset('assets/images/embleme_civ.png')}}" alt=""></span> </div>
             <div class="tx-centers mg-b-60">
-				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SETBC</b></span> <span class="tx-normal"></span>
+				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SNT</b></span> <span class="tx-normal"></span>
                 <br>
                 <p>
                     Bonjour <b style="color: #1d2939;">{{$user->lastname.' '.$user->firstname}}</b> <br>
@@ -23,7 +23,7 @@
                     <ul>
                         <li>Identifiant (login) : {{$user->username}} </li>
                         <li>Mot de passe : {{$password}} </li>
-                        <li>URL d’accès : <a href="http://www.setbc.ci" target="_blank">Lien du site SETBC</a> </li>
+                        <li>URL d’accès : <a href="http://www.setbc.ci" target="_blank">Lien du site SNT</a> </li>
                     </ul>
 
                     <br><br>

@@ -30,7 +30,7 @@ class CampaignSynchronizationMail extends Mailable
      */
     public function build()
     {
-        return $this->subject('SETBC | Instructions de synchronisation - Campagne cacao 2025-2026')
+        return $this->subject('SNT | Instructions de synchronisation - Campagne cacao 2025-2026')
                     ->view('emails.others.campaignSynchronization')
                     ->with([
                         'agribusiness' => $this->agribusiness,

@@ -24,18 +24,21 @@ class ReclamationChargement extends ModalComponent
     public $loading = false;
 
     protected $rules = [
-        'fullname' => 'required',
-        'email' => 'required|email',
-        'contact' => 'required',
-        'description' => 'required',
+        'fullname'        => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s\'\-]+$/u'],
+        'email'           => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z0-9._\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/'],
+        'contact'         => ['required', 'string', 'max:20', 'regex:/^(01|05|07)[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}$/'],
+        'description'     => 'required',
         'typeReclamation' => 'required',
-        'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
+        'pieceJointe'     => 'nullable|file|mimes:jpg,png,pdf|max:2048',
     ];
 
     public function messages()
     {
         return [
-            'required' => "Veuillez remplir ce champ",
+            'fullname.regex' => 'Le nom ne doit contenir que des lettres, espaces, tirets ou apostrophes',
+            'contact.regex'  => 'Le numéro de téléphone doit commencer par 01, 05 ou 07 et contenir 10 chiffres',
+            'email.regex'    => 'L\'adresse email doit être au format valide (ex: nom.prenom@domaine.com)',
+            'required'       => "Veuillez remplir ce champ",
         ];
     }
 
@@ -60,6 +63,7 @@ class ReclamationChargement extends ModalComponent
 
         $data = [
             'objet' => $this->typeReclamation,
+            'motif' => 'Anomalie chargement',
             'referenceChargement' => $this->referenceChargement,
             'poids' => $this->chargement->quantity,
             'storage' => $this->storage,
@@ -98,6 +102,7 @@ class ReclamationChargement extends ModalComponent
             $reclamation->email = $this->email;
             $reclamation->phone = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->motif = 'Anomalie chargement';
             $reclamation->description = $this->description;
             $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
 

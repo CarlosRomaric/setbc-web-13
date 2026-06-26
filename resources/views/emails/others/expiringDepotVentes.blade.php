@@ -138,7 +138,7 @@
                                         <br/><br/>
                                         Cordialement,
                                         <br/>
-                                        SETBC
+                                        SNT
                                     </td>
                                 </tr>
                             </table>

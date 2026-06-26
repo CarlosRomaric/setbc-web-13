@@ -33,6 +33,18 @@ class PaiementDepotVente extends ModalComponent
     public $step = 1;
     public $cardAmountFormatted = '';
     public $cashAmountFormatted = '';
+
+    // Montants figés après validation dans save(). denied() s'appuie
+    // uniquement sur ces valeurs pour ne PAS dépendre de la valeur de
+    // l'input re-synchronisée (qui peut être corrompue par le cycle
+    // Alpine/Livewire entre save() et denied()).
+    public $confirmedCardAmount = null;
+    public $confirmedCashAmount = null;
+
+    // Vrai pendant l'affichage de la popup de confirmation : le formulaire est
+    // alors flouté et non-interactif, jusqu'à confirmation / annulation / échec.
+    public $awaitingConfirmation = false;
+
     protected $listeners = ['updateAmounts'];
 
     public function rules()
@@ -54,12 +66,9 @@ class PaiementDepotVente extends ModalComponent
                         return;
                     }
 
-
-                    if ($this->depotvente->farmer->kyc != 0) {
-
-                        if ($value < ($amountMinCard)) {
-                            return $fail('Attention, vous devez régler au moins ' . format_amount($amountMinCard) . ' FCFA  sur la carte du producteur. Modifiez le montant à régler sur la carte.');
-                        }
+                    // Minimum requis sur la carte (kyc 0/null → 20 000, sinon 20 %).
+                    if ($value < $amountMinCard) {
+                        return $fail('Attention, vous devez régler au moins ' . format_amount($amountMinCard) . ' FCFA  sur la carte du producteur. Modifiez le montant à régler sur la carte.');
                     }
 
 
@@ -85,15 +94,43 @@ class PaiementDepotVente extends ModalComponent
     }
 
     /**
-     * Retire tous les séparateurs d'espace d'un montant formaté,
-     * y compris l'espace insécable (U+00A0) produit par number_format().
+     * Normalise un montant formaté en un entier FCFA propre.
+     *
+     * Retire tout séparateur de milliers (espaces normaux/insécables/fins,
+     * apostrophes, virgules…) en ne gardant que les chiffres et le point
+     * décimal, puis tronque l'éventuelle partie décimale (les montants sont
+     * manipulés en FCFA entiers, comme l'affichage via format_amount).
+     *
+     * Évite à la fois la troncature au cast (int) quand un séparateur subsiste
+     * (ex. (int)"200 000" === 200) ET la corruption des montants décimaux
+     * (560000.50 ne doit pas devenir 5600005).
      *
      * @param  mixed  $value
      * @return string
      */
     private function cleanAmount($value)
     {
-        return str_replace(["\xc2\xa0", "\xe2\x80\xaf", ' '], '', (string) $value);
+        $digits = preg_replace('/[^\d.]/', '', (string) $value);
+        return (string) (int) $digits;
+    }
+
+    /**
+     * Montant minimum à régler sur la carte, selon le kyc du producteur.
+     *
+     *  - kyc 0 (y compris null/vide, assimilés à 0 → carte limitée à 200 000) :
+     *    minimum FIXE de 20 000 FCFA, plafonné au total pour ne jamais dépasser
+     *    le coût de la vente.
+     *  - autres kyc : 20 % du total.
+     */
+    private function resolveMinCardAmount(): int
+    {
+        $total = (int) $this->cleanAmount($this->amountTotal);
+
+        if ((int) $this->depotvente->farmer->kyc === 0) {
+            return (int) min(20000, $total);
+        }
+
+        return (int) round($total * 0.2);
     }
 
     public function updateAmounts($amounts)
@@ -109,7 +146,8 @@ class PaiementDepotVente extends ModalComponent
         $this->amountTotal = $this->depotvente->purchase->purchaseItems->sum('amount');
         $this->cardAmount = $this->amountTotal;
 
-        $this->amountMinCard = $this->amountTotal * 0.2;
+        // Minimum carte selon le kyc (kyc 0 / null → 20 000, sinon 20 %).
+        $this->amountMinCard = $this->resolveMinCardAmount();
         $this->amountMaxCard = 2000000;
         $this->posId = auth()->user()->agribusiness->pos_id;
     }
@@ -125,7 +163,7 @@ class PaiementDepotVente extends ModalComponent
     {
         return [
             'denied',
-            'dismissed',
+            'cancelled',
         ];
     }
 
@@ -151,16 +189,29 @@ class PaiementDepotVente extends ModalComponent
 
     public function denied()
     {
-        $this->cardAmount        = $this->cleanAmount($this->cardAmount);
-        $this->amount_carte      = $this->cleanAmount($this->cardAmount);
-        $this->soldeAgribusiness = $this->cleanAmount($this->soldeAgribusiness);
+        // La confirmation est levée : le formulaire redevient actif (le spinner
+        // de chargement prend le relais pendant le virement).
+        $this->awaitingConfirmation = false;
 
-        $cardAmount    = (int) $this->amount_carte;
+        // Sécurité : denied() ne doit jamais s'exécuter sans des montants
+        // validés au préalable par save().
+        if (is_null($this->confirmedCardAmount)) {
+            $this->alert('error', 'Veuillez ressaisir puis valider le montant avant de confirmer.', [
+                'position' => 'center',
+                'timer'    => 6000,
+            ]);
+            return;
+        }
+
+        // Source de vérité unique : les montants figés dans save().
+        $cardAmount    = (int) $this->confirmedCardAmount;
+        $cashAmount    = (int) $this->confirmedCashAmount;
         $amountTotal   = (int) $this->cleanAmount($this->amountTotal);
         $amountMinCard = (int) $this->cleanAmount($this->amountMinCard);
+        $solde         = (int) $this->cleanAmount($this->soldeAgribusiness);
         $kyc           = $this->depotvente->farmer->kyc ?? null;
 
-        if ($kyc != 0 && $cardAmount < $amountMinCard) {
+        if ($this->step !== 4 && $cardAmount < $amountMinCard) {
             $this->alert('error', 'Le montant sur carte (' . format_amount($cardAmount) . ' FCFA) est inférieur au minimum requis (' . format_amount($amountMinCard) . ' FCFA). Le paiement a été annulé.', [
                 'position' => 'center',
                 'timer'    => 10000,
@@ -176,13 +227,13 @@ class PaiementDepotVente extends ModalComponent
             return;
         }
 
-        Log::info("amount_carte: " . $this->cardAmount);
-        Log::info("solde Cooperative: " . $this->soldeAgribusiness);
+        Log::info("amount_carte: " . $cardAmount);
+        Log::info("solde Cooperative: " . $solde);
 
-        if ($this->soldeAgribusiness > 0 && $this->soldeAgribusiness  >= $this->amount_carte) {
+        if ($solde > 0 && $solde >= $cardAmount) {
             $purchase = Purchase::find($this->depotvente->purchase_id);
 
-            $this->result = PanelysPush::transferByMatricule($this->amount_carte, $this->posId, '225' . $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier, $purchase->reference);
+            $this->result = PanelysPush::transferByMatricule($cardAmount, $this->posId, '225' . $this->depotvente->agribusiness->phone, $this->depotvente->farmer->identifier, $purchase->reference);
 
             Log::info(json_encode($this->result));
             if (isset($this->result['success'])) {
@@ -190,8 +241,8 @@ class PaiementDepotVente extends ModalComponent
                     $this->depotvente->status = 1;
                     $this->depotvente->save();
                     $purchase = Purchase::find($this->depotvente->purchase_id);
-                    $purchase->amount_push = $this->cleanAmount($this->cardAmount);
-                    $purchase->cash_amount = $this->cleanAmount($this->cashAmount);
+                    $purchase->amount_push = $cardAmount;
+                    $purchase->cash_amount = $cashAmount;
                     $purchase->status = "PAYE";
                     $purchase->reference = $this->result['data']['transactionId'];
                     $purchase->date_paiement = Carbon::now()->format('Ymd H:0:0');
@@ -210,7 +261,12 @@ class PaiementDepotVente extends ModalComponent
         }
     }
 
-    public function cancelled() {}
+    public function cancelled()
+    {
+        // Confirmation annulée : on déverrouille le formulaire pour permettre
+        // à l'utilisateur d'agir à nouveau.
+        $this->awaitingConfirmation = false;
+    }
 
     public function setStep($newStep)
     {
@@ -248,18 +304,19 @@ class PaiementDepotVente extends ModalComponent
     {
         $kyc = $this->depotvente->farmer->kyc ?? null;
 
+        // kyc null/vide est assimilé à kyc 0 → carte limitée à 200 000 FCFA.
         $messages = [
             '-1' => "Attention! La carte du producteur n'est pas activée. Veuillez régler ce producteur en espèces",
             '0'  => "La carte du producteur est limitée à 200 000 FCFA.",
             '1'  => "La carte du producteur est limitée à 2 000 000 FCFA.",
-            null => "La carte du producteur est limitée à 2 000 000 FCFA."
+            null => "La carte du producteur est limitée à 200 000 FCFA."
         ];
 
         $limits = [
             '-1' => null,
             '0'  => 200000,
             '1'  => 2000000,
-            null => 2000000
+            null => 200000
         ];
 
         if (isset($messages[$kyc])) {
@@ -292,17 +349,30 @@ class PaiementDepotVente extends ModalComponent
 
         $this->validate();
 
-        $cardAmount  = (int) $this->cleanAmount($this->cardAmount);
-        $cashAmount  = (int) $this->cleanAmount($this->cashAmount);
         $amountTotal = (int) $this->cleanAmount($this->amountTotal);
 
-        if ($cardAmount + $cashAmount !== $amountTotal) {
-            $this->alert('error', 'Les montants saisis sont incohérents. Veuillez réinitialiser et ressaisir les montants.', [
+        // En paiement cash (step 4), tout est en espèces.
+        $cardAmount = $this->step === 4 ? 0 : (int) $this->cleanAmount($this->cardAmount);
+
+        if ($cardAmount > $amountTotal) {
+            $this->alert('error', 'Le montant sur carte dépasse le montant total de la vente. Veuillez corriger le montant.', [
                 'position' => 'center',
                 'timer'    => 8000,
             ]);
             return;
         }
+
+        // L'espèce est TOUJOURS déduite du total : on ne dépend plus d'une
+        // valeur cashAmount synchronisée séparément (source d'incohérences
+        // lors des allers-retours Livewire effacer/ressaisir).
+        $cashAmount = max($amountTotal - $cardAmount, 0);
+
+        // Fige les montants validés : denied() ne lira que ceux-ci.
+        $this->confirmedCardAmount = $cardAmount;
+        $this->confirmedCashAmount = $cashAmount;
+
+        // Floute et verrouille le formulaire pendant la confirmation.
+        $this->awaitingConfirmation = true;
 
         $this->alert('warning', 'Confirmer le paiement', [
             'showDenyButton'   => true,
@@ -324,6 +394,9 @@ class PaiementDepotVente extends ModalComponent
             return $total + $item->amount;
         });
 
+        // Garde le minimum carte synchronisé avec le total et le kyc.
+        $this->amountMinCard = $this->resolveMinCardAmount();
+
         $this->soldeAgribusiness = $this->agribusinessSolde();
 
         $cardAmount = (int) $this->cleanAmount($this->cardAmount);
@@ -331,11 +404,8 @@ class PaiementDepotVente extends ModalComponent
         $soldeInsuffisant = is_numeric($this->cleanAmount($this->soldeAgribusiness))
             ? (int) $this->cleanAmount($this->soldeAgribusiness) <= 0
             : false;
-        $kyc = $this->depotvente->farmer->kyc ?? null;
-        $cardBelowMin = $this->step === 3 && (
-            ($kyc != 0 && $cardAmount < $amountMinCard) ||
-            ($kyc == 0 && $cardAmount <= 0)
-        );
+        // Le minimum (kyc 0/null → 20 000, sinon 20 %) est déjà dans amountMinCard.
+        $cardBelowMin = $this->step === 3 && $cardAmount < $amountMinCard;
 
         $data = [
             'soldeAgribusiness'   => $this->soldeAgribusiness,

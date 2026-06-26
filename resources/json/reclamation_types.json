@@ -1,0 +1,44 @@
+{
+    "Mise à jour information d'utilisateur": [
+        "Mise à jour du numéro de rechargement",
+        "Mise à jour identifiant de connexion délégué",
+        "Mise à jour identifiant de connexion magasinier",
+        "Mise à jour identifiant de connexion gestionnaire ",
+        "Mise à jour identifiant compte superviseur",
+        "Mise à jour de matricule",
+        "Mise à jour du mail de la coopérative",
+        "Mise à jour du mail du manager",
+        "Mise à jour du département de la coopérative",
+        "Mise à jour de la dénomination de la coopérative",
+        "Mise à jour de la délégation de la coopérative"
+    ],
+
+    "Réinitialisation de mot de passe utilisateur": [
+        "Réinitialisation mot de passe compte délégué",
+        "Réinitialisation mot de passe compte magasinier",
+        "Réinitialisation mot de passe compte Gestionnaire de chargement"
+    ],
+
+    "Incohérence de données Tableau de bord coopérative": [
+       "Stock campagne incorrect",
+       "Nombre de sacs incorrect",
+       "Nombre de transactions incorrect",
+       "Solde coopérative incorrect",
+       "Solde total délégué incorrect",
+       "Autres"
+    ],
+
+    "Autres réclamations": [
+        "Echec extraction de données sur BO SNT",
+        "Echec création compte de délégué",
+        "Echec de creation compte de magasinier",
+        "Echec de rechargement compte de délégué",
+        "Demande d'affectation de délégué",
+        "Demande régularisation de fonds",
+        "Erreur de rechargement du compte de la coopérative via point de vente PUSH",
+        "Transfert de données",
+        "Autres"
+    ]
+
+
+}

@@ -284,7 +284,7 @@
                                 <tr>
                                     <td class="aligncenter" style="padding: 20px 0;">
                                         <a href="https://setbc.ci/setbc_sync.png" target="_blank">
-                                            <img src="https://setbc.ci/setbc_sync.png" alt="Synchronisation SETBC" width="400" style="max-width: 100%; height: auto;">
+                                            <img src="https://setbc.ci/setbc_sync.png" alt="Synchronisation SNT" width="400" style="max-width: 100%; height: auto;">
                                         </a>
                                         <br/>
                                         <small style="color: #666; font-size: 12px;">
@@ -309,7 +309,7 @@
                                         <br/><br/>
                                         
                                         Cordialement,<br/>
-                                        L'équipe SETBC
+                                        L'équipe SNT
                                     </td>
                                 </tr>
                             </table>

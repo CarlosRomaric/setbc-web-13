@@ -25,11 +25,12 @@ class DepotventeTable extends DataTableComponent
     public $year_id;
 
     protected string $tableName = 'depotventes';
-    protected $listeners = ['refreshList' => 'query'];
-
-    public array $bulkActions = [
-        'exportSelected' => 'Export en excel',
+    protected $listeners = [
+        'refreshList' => 'query',
+        'triggerExport' => 'exportSelected',
     ];
+
+    public array $bulkActions = [];
 
     public function mount()
     {
@@ -157,11 +158,12 @@ class DepotventeTable extends DataTableComponent
                     $linkOne = "";
                     $linkTwo = "";
 
-                    $nameOne = "Payer";
-                    $nameTwo = "Consulter";
+                    $nameOne   = "Payer";
+                    $nameTwo   = "Consulter";
+                    $nameThree = "Réclamation";
                     $purchaseId = $row->purchase->id;
                     $linkTwo = route('backend.purchases.show', $purchaseId);
-                    return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'linkOne', 'row'));
+                    return view('backend.depot-vente.actions', compact('nameOne', 'nameTwo', 'nameThree', 'linkTwo', 'linkOne', 'row'));
                 })->addClass('aa')
         ];
     }

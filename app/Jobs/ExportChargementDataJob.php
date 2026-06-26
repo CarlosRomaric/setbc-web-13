@@ -57,7 +57,7 @@ class ExportChargementDataJob implements ShouldQueue
 
         // Construire la requête
         $query = Chargement::query()
-            ->with('speculation', 'storages')
+            ->with('speculation', 'storages', 'year')
             ->orderByDesc('created_at');
         
         if (!empty($chargementIds)) {
@@ -126,6 +126,7 @@ class ExportChargementDataJob implements ShouldQueue
                     return $t + $item->weight;
                 }, 0),
                 'Produit' => $row->speculation->speculation_name,
+                'Campagne' => $row->year->name ?? '-',
                 'statut' => $row->status,
                 'Date' => date("d-m-Y", strtotime($row->date)),
                 'Heure' => date("H:i:s", strtotime($row->date)),
@@ -139,6 +140,7 @@ class ExportChargementDataJob implements ShouldQueue
                 'Quantité demandée (Kg)' => '',
                 'Quantité chargée (Kg)' => '',
                 'Produit' => '',
+                'Campagne' => '',
                 'statut' => '',
                 'Date' => '',
                 'Heure' => '',
@@ -150,7 +152,7 @@ class ExportChargementDataJob implements ShouldQueue
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
                     $this->email
-            ])->subject('SETBC | Extraction en excel Cooperative')
+            ])->subject('SNT | Extraction en excel Cooperative')
             ->attachData($filePath, $this->filename .'.xlsx', [
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);

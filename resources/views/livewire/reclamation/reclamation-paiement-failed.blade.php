@@ -1,4 +1,4 @@
-<div class="w-full modal-lg z-50">
+<div class="z-50 w-full modal-lg">
     <x-custom-modal
         formAction="false"
 
@@ -48,10 +48,13 @@
                 </div>
                 <div class="w-full px-3 mb-1 md:mb-0">
                        <label for="">Nom & prénoms</label>
-                       <input name="fullname" type="text" id="" wire:model="fullname" placeholder="Entrez votre nom & prénoms" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
+                       <input name="fullname" type="text" id="" wire:model="fullname" placeholder="Entrez votre nom & prénoms"
+                           x-on:keydown="if ($event.key.length === 1 && !/^[\p{L}\s'\-]$/u.test($event.key)) $event.preventDefault()"
+                           x-on:paste="$event.preventDefault(); const pasted = ($event.clipboardData || window.clipboardData).getData('text').replace(/[^\p{L}\s'\-]/gu, ''); document.execCommand('insertText', false, pasted)"
+                           class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                        py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('fullname') ? ' border-red-500' : '' }}">
                        @error('fullname')
-                            <p class="text-red-500 text-sm">{{ $message }}</p>
+                            <p class="text-sm text-red-500">{{ $message }}</p>
                        @enderror
                 </div>
 
@@ -61,7 +64,7 @@
                        py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('email') ? ' border-red-500' : '' }}">
 
                         @error('email')
-                            <p class="text-red-500 text-sm">{{ $message }}</p>
+                            <p class="text-sm text-red-500">{{ $message }}</p>
                         @enderror
                 </div>
 
@@ -70,7 +73,7 @@
                        <input type="text" name="contact" x-ref="contact" id="" placeholder="Entrez votre contact"  wire:model="contact"  class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                                 py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('email') ? ' border-red-500' : '' }}">
                         @error('contact')
-                            <p class="text-red-500 text-sm">{{ $message }}</p>
+                            <p class="text-sm text-red-500">{{ $message }}</p>
                         @enderror
                 </div>
 
@@ -79,7 +82,7 @@
 
 
             </div>
-            <div class="grid gap-2 sm:grid-cols-2 sm:gap-2 my-2">
+            <div class="grid gap-2 my-2 sm:grid-cols-2 sm:gap-2">
                 <div class="w-full px-3 mb-1 md:mb-0">
                     <label for="">Type de réclamation </label>
                     <select name="typeReclamation" id="" wire:model="typeReclamation" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
@@ -93,7 +96,7 @@
 
                     </select>
                     @error('typeReclamation')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
 
                 </div>
@@ -108,10 +111,10 @@
             </div>
             <div class="w-full px-3 mb-1 md:mb-0">
                     <label for="">Description</label>
-                    <textarea name="description" rows="3" id=""  wire:model="description" placeholder="Entrez la description de votre réclamation" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
+                    <textarea rows="10" name="description" rows="3" id=""  wire:model="description" placeholder="Entrez la description de votre réclamation" class="appearance-none block w-full bg-gray-100 text-gray-700 border  rounded
                     py-1 px-4 mb-1 leading-tight focus:outline-none focus:bg-white {{ $errors->has('description') ? ' border-red-500' : '' }}" ></textarea>
                     @error('description')
-                        <p class="text-red-500 text-sm">{{ $message }}</p>
+                        <p class="text-sm text-red-500">{{ $message }}</p>
                     @enderror
             </div>
 
@@ -127,7 +130,7 @@
 
             </span>
 
-            <span class="mt-3 flex w-full rounded-md shadow-sm sm:mt-0 sm:w-auto">
+            <span class="flex w-full mt-3 rounded-md shadow-sm sm:mt-0 sm:w-auto">
                 <button class="btn-cancel" wire:click="$emit('closeModal')" type="button">
                 {{ __('Fermer') }}
                 </button>

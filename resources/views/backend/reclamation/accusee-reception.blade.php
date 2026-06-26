@@ -13,7 +13,7 @@
             border-radius: 8px;
             box-shadow: 0 0 10px rgba(0,0,0,0.1);">
             <div class="tx-centers mg-b-60">
-                <span id="logo" style="font-size: 22px;color:#1d2939"><b>SETBC</b></span> <span
+                <span id="logo" style="font-size: 22px;color:#1d2939"><b>SNT</b></span> <span
                     class="tx-normal"></span>
                 <br>
                 <p>
@@ -22,7 +22,19 @@
                 </p>
                 <p>
                     Nous accusons réception de votre réclamation en date du
-                    {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}. </p>
+                    {{ \Carbon\Carbon::now()->format('d/m/Y H:i:s') }}.
+                </p>
+                @if(isset($data['canal']) && $data['canal'] === 'BO Reclamation')
+                <p>
+                    <strong>Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                    <strong>Matricule :</strong> {{ $data['matriculeCoop'] }}<br>
+                    <strong>Département :</strong> {{ $data['departement'] }}<br>
+                    <strong>Délégation :</strong> {{ $data['delegation'] }}<br>
+                </p>
+                @endif
+                @if(!empty($data['motif']))
+                <p><strong>Motif :</strong> {{ $data['motif'] }}</p>
+                @endif
                 <p>
                     Nos équipes l'examinent, et nous vous tiendrons informés de son traitement.
                 </p>

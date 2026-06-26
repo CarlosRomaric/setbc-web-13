@@ -27,19 +27,22 @@ class ReclamationPaiementFailed extends ModalComponent
     public function rules()
     {
         return [
-            'fullname' => 'required',
-            'email' => 'required|email',
-            'contact' => 'required',
-            'description' => 'required',
+            'fullname'        => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s\'\-]+$/u'],
+            'email'           => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z0-9._\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/'],
+            'contact'         => ['required', 'string', 'max:20', 'regex:/^(01|05|07)[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}$/'],
+            'description'     => 'required',
             'typeReclamation' => 'required',
-            'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
+            'pieceJointe'     => 'nullable|file|mimes:jpg,png,pdf|max:2048',
         ];
     }
 
     public function messages()
     {
         return [
-            'required' => "Veuillez remplir ce champ",
+            'fullname.regex' => 'Le nom ne doit contenir que des lettres, espaces, tirets ou apostrophes',
+            'contact.regex'  => 'Le numéro de téléphone doit commencer par 01, 05 ou 07 et contenir 10 chiffres',
+            'email.regex'    => 'L\'adresse email doit être au format valide (ex: nom.prenom@domaine.com)',
+            'required'       => "Veuillez remplir ce champ",
         ];
     }
 
@@ -104,6 +107,7 @@ class ReclamationPaiementFailed extends ModalComponent
         $this->validate();
         $data = [
             'objet' => $this->typeReclamation,
+            'motif' => 'Réclamation Achat',
             'matriculeCoop' => $this->matriculeCoop,
             'cooperative' => $this->cooperative,
             'delegationRegional' => $this->delegationRegional,
@@ -131,8 +135,9 @@ class ReclamationPaiementFailed extends ModalComponent
         if ($this->pieceJointe) {
             $stored = $this->pieceJointe->store('pj', 'public');
             $file = storage_path() . '/app/public/' . $stored;
+            $data['attachmentPath'] = $stored;
         } else {
-            $file = null; // Pas de fichier à attacher
+            $file = null;
         }
 
         // $rec_model = ModelsReclamation::create([
@@ -168,6 +173,7 @@ class ReclamationPaiementFailed extends ModalComponent
             $reclamation->email = $this->email;
             $reclamation->phone = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->motif = 'Réclamation Achat';
             $reclamation->description = $this->description;
             $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
 
@@ -193,8 +199,7 @@ class ReclamationPaiementFailed extends ModalComponent
                 // Vérifie si une pièce jointe a été téléchargée avant de l'ajouter.
                 Log::info("attachement location");
                 Log::info($file);
-                if (file_exists($file)) {
-                    Log::info("image link: " . public_path() . "/storage/" . $file);
+                if ($file && file_exists($file)) {
                     $message->attach($file);
                 }
             });

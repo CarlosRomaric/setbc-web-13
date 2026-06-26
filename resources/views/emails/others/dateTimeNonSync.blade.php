@@ -5,7 +5,7 @@
 <head>
     <meta name="viewport" content="width=device-width" />
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <title>SETBC | Date et heure du TPE non synchronisées</title>
+    <title>SNT | Date et heure du TPE non synchronisées</title>
     <style type="text/css">
         /* -------------------------------------
             GLOBAL

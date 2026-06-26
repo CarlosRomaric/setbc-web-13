@@ -7,7 +7,7 @@
             <!-- Logo -->
             <a class="flex items-center py-4 pl-2 space-x-4 text-white rounded-lg bg-customPrimary-light" href="">
                 <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="30" height="30" alt="Emblème Côte d'Ivoire">
-                <span class="text-2xl font-bold">SETBC <span class="text-sm">V {{env('app_version',"1.27.0")}}<span></span>
+                <span class="text-2xl font-bold">SNT <span class="text-sm">V {{env('app_version',"1.28.0")}}<span></span>
             </a>
             <!-- NAV LINKS -->
             <div class="py-4 mt-4 space-y-1 text-gray-400">
@@ -440,6 +440,15 @@
                     <g id="SVGRepo_iconCarrier"> <path fill="#ffffff" fill-rule="evenodd" d="M10 3a7 7 0 100 14 7 7 0 000-14zm-9 7a9 9 0 1118 0 9 9 0 01-18 0zm10.01 4a1 1 0 01-1 1H10a1 1 0 110-2h.01a1 1 0 011 1zM11 6a1 1 0 10-2 0v5a1 1 0 102 0V6z"></path> </g>
                 </svg>
                 <span>Reclamations</span>
+           </a>
+           @endcanany
+
+           @canany(['DEPLOYMENT LOGS'])
+           <a href="{{ route('backend.deployment.logs') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ request()->routeIs('backend.deployment.logs') ? 'bg-customPrimary-light' : '' }}">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Logs de déploiement</span>
            </a>
            @endcanany
 

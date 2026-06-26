@@ -23,23 +23,27 @@ class ReclamationComponent extends ModalComponent
     public $fullname, $email, $contact;
     public $purchase, $reference, $dateTransaction, $delegue, $producteur, $montant, $poids;
     public $typeReclamation, $description, $pieceJointe;
+    public string $motif = 'Réclamation Achat';
     public $cooperative, $contactDelegue, $contactProducteur, $matriculeProducteur, $matriculeDelegue, $matriculeCoop;
     public $delegationRegional, $departement, $typeAchat, $modeAchat, $produit;
     public $loading = false;
 
     protected $rules = [
-        'fullname' => 'required',
-        'email' => 'required|email',
-        'contact' => 'required',
-        'description' => 'required',
+        'fullname'        => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s\'\-]+$/u'],
+        'email'           => ['required', 'string', 'max:255', 'regex:/^[a-zA-Z0-9._\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$/'],
+        'contact'         => ['required', 'string', 'max:20', 'regex:/^(01|05|07)[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}[\s]?\d{2}$/'],
+        'description'     => 'required',
         'typeReclamation' => 'required',
-        'pieceJointe' => 'nullable|file|mimes:jpg,png,pdf|max:2048',
+        'pieceJointe'     => 'nullable|file|mimes:jpg,png,pdf|max:2048',
     ];
 
     public function messages()
     {
         return [
-            'required' => "Veuillez remplir ce champ",
+            'fullname.regex'  => 'Le nom ne doit contenir que des lettres, espaces, tirets ou apostrophes',
+            'contact.regex'   => 'Le numéro de téléphone doit commencer par 01, 05 ou 07 et contenir 10 chiffres',
+            'email.regex'     => 'L\'adresse email doit être au format valide (ex: nom.prenom@domaine.com)',
+            'required'        => "Veuillez remplir ce champ",
         ];
     }
 
@@ -104,6 +108,7 @@ class ReclamationComponent extends ModalComponent
         $this->validate();
         $data = [
             'objet' => $this->typeReclamation,
+            'motif' => $this->motif,
             'matriculeCoop' => $this->matriculeCoop,
             'cooperative' => $this->cooperative,
             'delegationRegional' => $this->delegationRegional,
@@ -131,8 +136,9 @@ class ReclamationComponent extends ModalComponent
         if ($this->pieceJointe) {
             $stored = $this->pieceJointe->store('pj', 'public');
             $file = storage_path() . '/app/public/' . $stored;
+            $data['attachmentPath'] = $stored;
         } else {
-            $file = null; // Pas de fichier à attacher
+            $file = null;
         }
 
         // $rec_model = ModelsReclamation::create([
@@ -162,12 +168,13 @@ class ReclamationComponent extends ModalComponent
             $reclamation = new Reclamation();
             $firstPrefix = random_int(100, 999);
             $secondPrefix = random_int(100, 999);
-            $reclamation->canal = 'historique des achats';
+            $reclamation->canal = 'Historique des achats';
             $reclamation->reference = "REC-{$firstPrefix}-{$secondPrefix}";
             $reclamation->initiator = $this->fullname;
             $reclamation->email = $this->email;
             $reclamation->phone = $this->contact;
             $reclamation->reclamation_type = $this->typeReclamation;
+            $reclamation->motif = $this->motif;
             $reclamation->description = $this->description;
             $reclamation->attachment = (empty($this->pieceJointe)) ? '' : $this->pieceJointe->getClientOriginalName();
 

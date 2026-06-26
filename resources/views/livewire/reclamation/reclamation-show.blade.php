@@ -120,6 +120,9 @@
                         @break
 
                         @case('Historique des achats')
+                        @if(!empty($data['motif']))
+                        <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
+                        @endif
                         <p>
                             - <strong>Informations sur la transaction :</strong><br>
 
@@ -174,6 +177,9 @@
 
 
                         @case('Paiement en Attente')
+                        @if(!empty($data['motif']))
+                        <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
+                        @endif
                         <p>
                             - <strong>Informations sur la transaction :</strong><br>
 
@@ -200,6 +206,46 @@
                         </p>
                         @break
 
+                        @case('Dépôt Vente')
+                        @if(!empty($data['motif']))
+                        <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
+                        @endif
+                        <p style="margin-top: 16px;">
+                            - <strong>Informations sur la transaction :</strong><br>
+                            <strong class="ml-5">Référence :</strong> {{ $data['reference'] }}<br>
+                            <strong class="ml-5">Date de la transaction :</strong> {{ $data['dateTransaction'] }}<br>
+                            <strong class="ml-5">Date d'échéance :</strong> {{ $data['dateEcheance'] }}<br>
+                            <strong class="ml-5">Produit :</strong> {{ $data['produit'] }}<br>
+                            <strong class="ml-5">Montant :</strong> {{ $data['montant'] }} FCFA<br>
+                            <strong class="ml-5">Poids :</strong> {{ $data['poids'] }} kg<br>
+                        </p>
+                        <p style="margin-top: 16px;">
+                            - <strong>Informations du producteur :</strong><br>
+                            <strong class="ml-5">Matricule :</strong> {{ $data['matriculeProducteur'] }}<br>
+                            <strong class="ml-5">Producteur :</strong> {{ $data['producteur'] }}<br>
+                            <strong class="ml-5">Contact :</strong> {{ $data['contactProducteur'] }}<br>
+                        </p>
+                        <p style="margin-top: 16px;">
+                            - <strong>Informations du délégué :</strong><br>
+                            <strong class="ml-5">Matricule :</strong> {{ $data['matriculeDelegue'] }}<br>
+                            <strong class="ml-5">Délégué :</strong> {{ $data['delegue'] }}<br>
+                            <strong class="ml-5">Contact :</strong> {{ $data['contactDelegue'] }}<br>
+                        </p>
+                        @break
+
+                        @case('BO Reclamation')
+                        <p>
+                            - <strong>Informations de la coopérative :</strong><br>
+                            <strong class="ml-5">Coopérative :</strong> {{ $data['cooperative'] }}<br>
+                            <strong class="ml-5">Matricule :</strong> {{ $data['matriculeCoop'] }}<br>
+                            <strong class="ml-5">Département :</strong> {{ $data['departement'] }}<br>
+                            <strong class="ml-5">Délégation :</strong> {{ $data['delegation'] }}<br><br>
+                        </p>
+                        @if(!empty($data['motif']))
+                        <p>- <strong>Motif :</strong> {{ $data['motif'] }}</p>
+                        @endif
+                        @break
+
                         @default
 
                     @endswitch
@@ -216,6 +262,19 @@
                         <span class="w-3/4">{{ $data['description'] }}</span>
                     </div>
                 </div>
+
+                @if(!empty($reclamation->attachment))
+                <div style="margin-top: 20px;">
+                    - <strong>Pièce jointe :</strong>
+                    @if(!empty($data['attachmentPath']))
+                        <a href="{{ asset('storage/' . $data['attachmentPath']) }}" target="_blank" class="text-blue-600 underline ml-1">
+                            {{ $reclamation->attachment }}
+                        </a>
+                    @else
+                        <span class="ml-1">{{ $reclamation->attachment }}</span>
+                    @endif
+                </div>
+                @endif
 
                 <p style="margin-top: 30px;">Cordialement,</p>
             </div>

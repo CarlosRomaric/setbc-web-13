@@ -1,4 +1,19 @@
 <div class ="w-full">
+    {{-- Overlay de chargement : affiché pendant le traitement du paiement
+         (validation/save puis virement/denied). N'apparaît pas pendant que
+         l'utilisateur réfléchit devant la confirmation (aucune requête en cours). --}}
+    <div wire:loading.flex wire:target="save, denied"
+         class="fixed inset-0 items-center justify-center"
+         style="z-index: 1000; background-color: rgba(0, 0, 0, 0.4);">
+        <div class="flex items-center gap-3 px-6 py-4 bg-white rounded-lg shadow-xl">
+            <svg class="w-6 h-6 text-green-600 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+            </svg>
+            <span class="font-semibold text-gray-700">Traitement du paiement en cours…</span>
+        </div>
+    </div>
+
     <x-custom-modal
         formAction="false"
         headerClasses="p-4 sm:px-6 sm:py-4 border-b border-secondary-100 dark:border-secondary-700 uppercase text-center font-semibold"
@@ -118,8 +133,8 @@
         @endif
 
         @if($step === 3)
-            @if($depotvente->farmer->kyc != 0)
-                <p class="font-semibold text-center text-red-500">Attention, vous devez régler au moins {{ format_amount($amountTotal*0.2) }} FCFA sur la carte</p>
+            @if($amountMinCard > 0)
+                <p class="font-semibold text-center text-red-500">Attention, vous devez régler au moins {{ format_amount($amountMinCard) }} FCFA sur la carte</p>
             @endif
         <div
         x-data="{
@@ -127,6 +142,7 @@
             totalAmount: {{ $amountTotal ?? 0 }},
             cashAmount: 0,
             maxCardAmount: {{ $amountMaxCard }},
+            awaitingConfirmation: @entangle('awaitingConfirmation'),
 
              init() {
                 // Sauvegarde la valeur initiale au chargement
@@ -188,9 +204,17 @@
                     <label for="" class="font-semibold end-6">Montant sur carte (FCFA)</label>
                 </div>
                 <div class="w-full px-3 mb-6 md:mb-0">
+                    {{-- wire:ignore : empêche Livewire de re-morpher (et donc de
+                         réinitialiser) le champ à chaque frappe. Alpine garde la
+                         main sur l'affichage et la synchro vers Livewire. --}}
                     <input
+                        wire:ignore
+                        id="depotvente-card-input"
                         x-model="cardAmountRaw"
                         x-on:input="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
+                        x-on:blur="cardAmountRaw = formatNumber(parseNumber($event.target.value)); updateCashAmount()"
+                        x-bind:disabled="awaitingConfirmation"
+                        x-bind:style="awaitingConfirmation ? 'opacity:0.5; cursor:not-allowed;' : ''"
                         type="text"
                         autocomplete="off"
                         maxlength="11"
@@ -391,7 +415,9 @@
         <div class="flex justify-center w-full gap-4 mt-4">
             @if($step > 1)
                 <span class="flex rounded-md shadow-sm sm:w-auto">
-                    <button class="px-6 py-2 bg-green-500 btn-primary" wire:click="prevStep" type="button">
+                    <button class="px-6 py-2 bg-green-500 btn-primary" wire:click="prevStep" type="button"
+                        {{ $awaitingConfirmation ? 'disabled' : '' }}
+                        style="{{ $awaitingConfirmation ? 'opacity:0.5; cursor:not-allowed;' : '' }}">
                         <span>Retour</span>
                     </button>
                 </span>
@@ -412,7 +438,9 @@
                 </span>
             @else
                 <span class="flex rounded-md shadow-sm sm:w-auto">
-                    <button class="px-6 py-2 bg-gray-200 btn-cancel" wire:click="$emit('closeModal')" type="button">
+                    <button class="px-6 py-2 bg-gray-200 btn-cancel" wire:click="$emit('closeModal')" type="button"
+                        {{ $awaitingConfirmation ? 'disabled' : '' }}
+                        style="{{ $awaitingConfirmation ? 'opacity:0.5; cursor:not-allowed;' : '' }}">
                         {{ __('Fermer') }}
                     </button>
                 </span>
@@ -422,12 +450,26 @@
                         x-data="{
                             cardBelowMin: {{ $cardBelowMin ? 'true' : 'false' }},
                             soldeInsuffisant: {{ $soldeInsuffisant ? 'true' : 'false' }},
-                            get isDisabled() { return this.cardBelowMin || this.soldeInsuffisant; }
+                            awaitingConfirmation: @entangle('awaitingConfirmation'),
+                            get isDisabled() { return this.cardBelowMin || this.soldeInsuffisant || this.awaitingConfirmation; },
+                            async submit() {
+                                // Commit la valeur RÉELLE du champ carte avant de valider,
+                                // pour que la validation serveur ne s'appuie jamais sur un
+                                // cardAmount périmé (course de synchro après effacer/ressaisir).
+                                const el = document.getElementById('depotvente-card-input');
+                                if (el) {
+                                    const max = {{ (int) $amountMaxCard }};
+                                    let card = parseInt(String(el.value).replace(/[^0-9]/g, '')) || 0;
+                                    if (card > max) card = max;
+                                    await $wire.set('cardAmount', card);
+                                }
+                                $wire.call('save');
+                            }
                         }"
-                        x-on:depot-vente-card-amount-changed.window="cardBelowMin = ($event.detail.cardAmount < {{ (int) $amountMinCard }} && {{ ($depotvente->farmer->kyc ?? null) != 0 ? 'true' : 'false' }}) || ($event.detail.cardAmount <= 0 && {{ ($depotvente->farmer->kyc ?? null) == 0 ? 'true' : 'false' }})"
+                        x-on:depot-vente-card-amount-changed.window="cardBelowMin = $event.detail.cardAmount < {{ (int) $amountMinCard }}"
                         x-bind:class="isDisabled ? 'bg-customPrimary-disabled px-6 py-2 rounded-md text-white' : 'btn-primary'"
                         x-bind:disabled="isDisabled"
-                        wire:click="save" type="button">
+                        x-on:click="submit()" type="button">
                         <span>{{ __('Valider') }}</span>
                     </button>
                 </span>

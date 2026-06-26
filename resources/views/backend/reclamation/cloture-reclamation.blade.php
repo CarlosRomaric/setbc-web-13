@@ -13,7 +13,7 @@
             border-radius: 8px;
             box-shadow: 0 0 10px rgba(0,0,0,0.1);">
             <div class="tx-centers mg-b-60">
-				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SETBC</b></span> <span class="tx-normal"></span>
+				<span id="logo" style="font-size: 22px;color:#1d2939" ><b>SNT</b></span> <span class="tx-normal"></span>
                 <br>
                 <p>
                     

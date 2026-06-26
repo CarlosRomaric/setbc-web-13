@@ -51,7 +51,7 @@ class ReclamationDataJob implements ShouldQueue
         $userId = $this->queryReclamation['userId'];
         $user = User::find($userId);
 
-        $query = Reclamation::with('agribusiness');
+        $query = Reclamation::with('agribusiness.delegation');
 
         if($user->type =="COOPERATIVE" || $user->type=="COOPERATIVE-SUPERVISEUR" || $user->type=="ADG")
         {
@@ -70,38 +70,58 @@ class ReclamationDataJob implements ShouldQueue
             $query->where('created_at', '<=', $endDate);
         }
 
+        $isAdmin = in_array($user->type, ['ADMINISTRATEUR', 'AUTRES']);
+
         $data = [];
         $hasData = false;
 
-        $query->lazy()->each(function ($row) use (&$data, &$hasData) {
+        $query->lazy()->each(function ($row) use (&$data, &$hasData, $isAdmin) {
             $hasData = true;
-            $data[] = [
-                'Reference'=>$row->reference,
-                'Canal'=>$row->canal,
-                'initiateur'=> $row->initiator,
-                'Contact'=>$row->phone,
-                'Email'=>$row->email,
-                'Coopérative'=>optional($row->agribusiness)->name ?? 'N/A',
-                'Type de réclamation'=>$row->reclamation_type,
-                'Date de la réclamation'=>date('d-m-Y', strtotime($row->created_at)),
-                'Heure de la réclamation'=>date('H:i:s', strtotime($row->created_at)),
-                'Statut'=>$row->status,
+
+            $item = [
+                'Référence'            => $row->reference,
+                'Date' => date('d-m-Y', strtotime($row->created_at)),
+                'Heure' => date('H:i:s', strtotime($row->created_at)),
+                'Délégation régionale' => optional(optional($row->agribusiness)->delegation)->delegation_name ?? 'N/A',
+                'Matricule de la coopérative' => optional($row->agribusiness)->reference ?? 'N/A',
+                'Coopérative'          => optional($row->agribusiness)->name ?? 'N/A',
+                'Canal'                => $row->canal,
+                'Numéro de téléphone'  => $row->phone,
+                'Motif'                => $row->motif,
+                'Type de réclamation'  => $row->reclamation_type,
+                'Description'          => $row->description,
+                'Statut'               => $row->statut,
+                'initiateur'           => $row->initiator,
             ];
+
+            if ($isAdmin) {
+                $item['Matricule de la coopérative'] = optional($row->agribusiness)->reference ?? 'N/A';
+
+            }
+
+            $data[] = $item;
         });
 
         if (!$hasData) {
-            $data[] = [
-                'Reference'=>'',
-                'Canal'=>'',
-                'initiateur'=> '',
-                'Contact'=>'',
-                'Email'=>'',
-                'Coopérative'=>'',
-                'Type de réclamation'=>'',
-                'Date de la réclamation'=>'',
-                'Heure de la réclamation'=>'',
-                'Statut'=>'',
+            $empty = [
+                'Référence'            => '',
+                'Date'                        => '',
+                'Heure'                       => '',
+                'Délégation régionale'        => '',
+                'Matricule de la coopérative' => '',
+                'Coopérative'                 => '',
+                'Canal'                       => '',
+                'Numéro de téléphone'         => '',
+                'Motif'                       => '',
+                'Type de réclamation'         => '',
+                'Description'                 => '',
+                'Statut'                      => '',
+                'initiateur'                  => '',
             ];
+
+
+
+            $data[] = $empty;
         }
 
         $filePath = Excel::raw(new ExportExcel($data), \Maatwebsite\Excel\Excel::XLSX);
@@ -109,7 +129,7 @@ class ReclamationDataJob implements ShouldQueue
         Mail::send([], [], function ($message) use ($filePath) {
             $message->to([
                     $this->email
-            ])->subject('SETBC | Extraction en excel Cooperative')
+            ])->subject('SNT | Extraction en excel Cooperative')
             ->attachData($filePath, $this->filename .'.xlsx', [
                 'mime' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
             ]);

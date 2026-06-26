@@ -21,7 +21,7 @@ class ChargementItemController extends Controller
     {
         $this->authorize('CHARGEMENT DETAIL LISTE');
         session()->put('chargement_id',$request->id);
-        $chargement = Chargement::find($request->id);
+        $chargement = Chargement::with('year')->find($request->id);
         $data = [
             'chargement'=>$chargement
         ];

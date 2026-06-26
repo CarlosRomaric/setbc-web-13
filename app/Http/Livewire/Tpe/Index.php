@@ -17,7 +17,6 @@ class Index extends Component
     public $filterManufacturer = '';
     public $filterModel = '';
     
-    protected $paginationTheme = 'bootstrap';
     protected $listeners = ['refreshTpeList' => '$refresh'];
 
     public function updatingSearch()
@@ -83,7 +82,9 @@ class Index extends Component
         // Convert to paginator manually
         $perPage = 20;
         $currentPage = $this->page ?: 1;
-        $total = $query->count();
+        // Use getCountForPagination() so the GROUP BY is wrapped in a subquery
+        // and we count distinct devices, not the rows of the first group.
+        $total = (clone $query)->getCountForPagination();
         $offset = ($currentPage - 1) * $perPage;
         
         $results = $query->orderBy($this->sortField, $this->sortDirection)
