@@ -46,6 +46,7 @@ class PurchaseExportService
             'Date',
             'Heure',
             'Quantité achetée (Kg)',
+            'Spéculation',
             'Mode d\'achat',
             'Type d\'achat',
             'Statut',
@@ -71,7 +72,9 @@ class PurchaseExportService
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
                 'purchaseItems:id,purchase_id,weight,amount',
-                'depotventes:id,purchase_id,due_date,status'
+                'depotventes:id,purchase_id,due_date,status',
+                'year:id,speculation_id',
+                'year.speculation:id,speculation_name'
             ])
             ->latest('created_at');
 
@@ -114,17 +117,18 @@ class PurchaseExportService
                 $sheet->setCellValueByColumnAndRow(2, $currentRow, date('d/m/Y', strtotime($purchase->created_at)));
                 $sheet->setCellValueByColumnAndRow(3, $currentRow, date('H:i:s', strtotime($purchase->created_at)));
                 $sheet->setCellValueByColumnAndRow(4, $currentRow, $purchase->purchaseItems->sum('weight'));
-                $sheet->setCellValueByColumnAndRow(5, $currentRow, $origin);
-                $sheet->setCellValueByColumnAndRow(6, $currentRow, $typeAchat);
-                $sheet->setCellValueByColumnAndRow(7, $currentRow, $status);
-                $sheet->setCellValueByColumnAndRow(8, $currentRow, $this->format_amount($purchase->purchaseItems->sum('amount')));
-                $sheet->setCellValueByColumnAndRow(9, $currentRow, $this->format_amount($purchase->amount_push));
-                $sheet->setCellValueByColumnAndRow(10, $currentRow, $purchase->depotventes->first() && $purchase->depotventes->first()->status == 0 ? 0 : $this->format_amount($purchase->purchaseItems->sum('amount') - $purchase->amount_push));
-                $sheet->setCellValueByColumnAndRow(11, $currentRow, $purchase->farmer ? $purchase->farmer->lastname . ' ' . $purchase->farmer->firstname . ' ' : '');
-                $sheet->setCellValueByColumnAndRow(12, $currentRow, $purchase->farmer ? $purchase->farmer->phone : '');
-                $sheet->setCellValueByColumnAndRow(13, $currentRow, $purchase->user ? "{$purchase->user->lastname} {$purchase->user->firstname}" : "");
-                $sheet->setCellValueByColumnAndRow(14, $currentRow, $purchase->user ? $purchase->user->phone : "");
-                $sheet->setCellValueByColumnAndRow(15, $currentRow, $dueDate);
+                $sheet->setCellValueByColumnAndRow(5, $currentRow, optional(optional($purchase->year)->speculation)->speculation_name);
+                $sheet->setCellValueByColumnAndRow(6, $currentRow, $origin);
+                $sheet->setCellValueByColumnAndRow(7, $currentRow, $typeAchat);
+                $sheet->setCellValueByColumnAndRow(8, $currentRow, $status);
+                $sheet->setCellValueByColumnAndRow(9, $currentRow, $this->format_amount($purchase->purchaseItems->sum('amount')));
+                $sheet->setCellValueByColumnAndRow(10, $currentRow, $this->format_amount($purchase->amount_push));
+                $sheet->setCellValueByColumnAndRow(11, $currentRow, $purchase->depotventes->first() && $purchase->depotventes->first()->status == 0 ? 0 : $this->format_amount($purchase->purchaseItems->sum('amount') - $purchase->amount_push));
+                $sheet->setCellValueByColumnAndRow(12, $currentRow, $purchase->farmer ? $purchase->farmer->lastname . ' ' . $purchase->farmer->firstname . ' ' : '');
+                $sheet->setCellValueByColumnAndRow(13, $currentRow, $purchase->farmer ? $purchase->farmer->phone : '');
+                $sheet->setCellValueByColumnAndRow(14, $currentRow, $purchase->user ? "{$purchase->user->lastname} {$purchase->user->firstname}" : "");
+                $sheet->setCellValueByColumnAndRow(15, $currentRow, $purchase->user ? $purchase->user->phone : "");
+                $sheet->setCellValueByColumnAndRow(16, $currentRow, $dueDate);
 
                 $currentRow++;
             }

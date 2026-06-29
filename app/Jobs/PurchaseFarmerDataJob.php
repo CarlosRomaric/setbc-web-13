@@ -105,6 +105,7 @@ class PurchaseFarmerDataJob implements ShouldQueue
             'Date',
             'Heure',
             'Quantité achetée (Kg)',
+            'Spéculation',
             'Mode d\'achat',
             'Type d\'achat',
             'Statut',
@@ -140,6 +141,7 @@ class PurchaseFarmerDataJob implements ShouldQueue
             'Date' =>  date("Y-m-d", strtotime($row->created_at)),
             'Heure' =>  date("H:i:s", strtotime($row->created_at)),
             'Quantité achetée (Kg)' => $row->purchaseItems->sum('weight'),
+            'Spéculation' => optional(optional($row->year)->speculation)->speculation_name,
             'Mode d\'achat' => $origin,
             'Type d\'achat' => $typeAchat,
             'Statut' => $status,
@@ -208,7 +210,7 @@ class PurchaseFarmerDataJob implements ShouldQueue
     {
         $query = Purchase::query()
             ->orderByDesc('created_at')
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->where('farmer_id', '=', $this->farmer->id)
             ->whereHas('year', function ($query) {
                 $query->where('state', '=', 1);
