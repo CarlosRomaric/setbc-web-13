@@ -162,7 +162,7 @@
                             </div>
 
                             <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-sd">Producteurs impactés </p>
+                                <p class="text-xs text-gray-400 uppercase g-sd">Producteurs actifs </p>
                                 <div class="flex items-center space-x-2">
                                     <h1 class="text-xl font-semibold g-title-s loading-messages-impacted-farmers">Chargement en cours...</h1>
                                     <h1 class="text-xl font-semibold g-title-s result-container-impacted-farmers" ></h1>
