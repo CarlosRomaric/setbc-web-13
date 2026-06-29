@@ -2460,22 +2460,34 @@ class StatsController extends Controller
         $startDate = $year->year_start_at;
         $endDate   = $year->year_end_at;
 
-        $query = Purchase::whereBetween('created_at', [$startDate, $endDate])
-            ->select('farmer_id')
-            ->groupBy('farmer_id');
+        // Producteurs ayant réalisé au moins un achat sur la campagne en cours,
+        // restreints aux statuts kyc connus (avec carte : -1, 0, 1 / pré-enregistré : -2).
+        $baseQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+            ->join('farmers', 'farmers.id', '=', 'purchases.farmer_id');
 
         if (auth()->user()->type === 'DELEGATION') {
-            $query->whereHas('user', function ($q) {
+            $baseQuery->whereHas('user', function ($q) {
                 $q->whereHas('agribusiness', function ($q) {
                     $q->where('delegation_id', auth()->user()->delegation_id);
                 });
             });
         }
 
-        $uniqueFarmers = $query->get()->count();
+        // kyc est stocké en varchar : on compare avec des chaînes pour rester exact et indexable.
+        $withCard = (clone $baseQuery)
+            ->whereIn('farmers.kyc', ['-1', '0', '1'])
+            ->distinct('purchases.farmer_id')
+            ->count('purchases.farmer_id');
+
+        $preRegistered = (clone $baseQuery)
+            ->where('farmers.kyc', '-2')
+            ->distinct('purchases.farmer_id')
+            ->count('purchases.farmer_id');
 
         return response()->json([
-            'unique_transacted' => $uniqueFarmers
+            'unique_transacted' => $withCard + $preRegistered,
+            'with_card'         => $withCard,
+            'pre_registered'    => $preRegistered,
         ]);
     }
 }

@@ -1,6 +1,10 @@
 @extends('backend.layouts.app')
 @section('section-title') <b class="uppercase">Tableau de bord / {{ $data['year_name'] }}</b> @endsection
 @section('content')
+    <style>
+        /* Uniformise la hauteur de toutes les cartes de statistiques du tableau de bord */
+        .dash-card { min-height: 8.5rem; }
+    </style>
    <!-- STATISTICS -->
 
     @if(Hash::check('123panelys', auth()->user()->password))
@@ -16,7 +20,7 @@
             <div class="col-md-4">
                 <h4><b>PRODUITS</b></h4>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <div class="fa-icon ">
                             <svg  xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
@@ -46,7 +50,7 @@
                         </div>
                     </div>
 
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <div class="fa-icon ">
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee-bag"></div>
@@ -65,7 +69,7 @@
 
                 </div>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-3">
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5 col-md-3">
 
                         <div class="fa-icon ">
                             <svg  xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
@@ -92,7 +96,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <div class="fa-icon ">
 
@@ -128,7 +132,7 @@
                 <h4><b>TRANSACTIONS</b></h4>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <a class="flex" href="{{ route('backend.purchases.index') }}" style="width:100%">
                             <div class="fa-icon ">
@@ -151,7 +155,8 @@
                         </a>
                     </div>
 
-                    <div class="bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    @if (auth()->user()->isDeveloper() || auth()->user()->isDelegation() || auth()->user()->isAdmin() || auth()->user()->isConseil())
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <a class="flex" href="{{ route('backend.farmers-impacted.index') }}"  style="width:100%">
                             <div class="fa-icon ">
@@ -167,13 +172,18 @@
                                     <h1 class="text-xl font-semibold g-title-s loading-messages-impacted-farmers">Chargement en cours...</h1>
                                     <h1 class="text-xl font-semibold g-title-s result-container-impacted-farmers" ></h1>
                                 </div>
+                                <div class="leading-tight" style="font-size:14px; color:#fff">
+                                    <div>Avec carte : <span class="font-semibold result-container-impacted-with-card">-</span></div>
+                                    <div>Pré-enregistrés : <span class="font-semibold result-container-impacted-pre-registered">-</span></div>
+                                </div>
                             </div>
 
                         </a>
                     </div>
+                    @endif
                 </div>
 
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
 
                         <div class="fa-icon ">
 
