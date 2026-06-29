@@ -148,6 +148,7 @@ class PurchaseTable extends DataTableComponent
                 'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->weight;
                 }, 0),
+                'Spéculation' => optional(optional($row->year)->speculation)->speculation_name,
                 'Type d\'achat/statut' => $row->origin . ' - ' . $status,
                 'Coût (FCFA)' => format_amount($row->purchaseItems->reduce(function ($total, $item) {
                     return $total + $item->amount;
@@ -192,7 +193,7 @@ class PurchaseTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return (!empty($row->date_paiement)) ? date('d-m-Y', strtotime($row->created_at)) : 'N/A';
                 }),
-            Column::make('Quantité achetée (Kg)', 'id')
+            Column::make('Quantité achetée (Kg)/ spéculation', 'id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.quantity', compact('row'));
                 })->addClass('text-center'),
