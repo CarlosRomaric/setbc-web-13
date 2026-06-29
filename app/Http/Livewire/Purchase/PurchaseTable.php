@@ -358,7 +358,8 @@ class PurchaseTable extends DataTableComponent
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
-                'year:id,name',
+                'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date' // Add depotventes to avoid additional queries
             ])
@@ -412,7 +413,8 @@ class PurchaseTable extends DataTableComponent
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
-                'year:id,name',
+                'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
             ])
@@ -468,7 +470,8 @@ class PurchaseTable extends DataTableComponent
                 ->with([
                     'user:id,firstname,lastname,phone',
                     'farmer:id,firstname,lastname,phone',
-                    'year:id,name',
+                    'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                     'purchaseItems:id,purchase_id,weight,amount,code',
                     'depotventes:id,purchase_id,due_date'
                 ]);
@@ -495,7 +498,8 @@ class PurchaseTable extends DataTableComponent
                 ->with([
                     'user:id,firstname,lastname,phone',
                     'farmer:id,firstname,lastname,phone',
-                    'year:id,name',
+                    'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                     'purchaseItems:id,purchase_id,weight,amount,code',
                     'depotventes:id,purchase_id,due_date'
                 ]);
@@ -541,7 +545,8 @@ class PurchaseTable extends DataTableComponent
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
-                'year:id,name',
+                'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
             ]);
@@ -582,7 +587,8 @@ class PurchaseTable extends DataTableComponent
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
-                'year:id,name',
+                'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
             ]);
@@ -615,7 +621,8 @@ class PurchaseTable extends DataTableComponent
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
-                'year:id,name',
+                'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
             ])
@@ -653,7 +660,8 @@ class PurchaseTable extends DataTableComponent
                 ->with([
                     'user:id,firstname,lastname,phone',
                     'farmer:id,firstname,lastname,phone',
-                    'year:id,name',
+                    'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                     'purchaseItems:id,purchase_id,weight,amount,code',
                     'depotventes:id,purchase_id,due_date'
                 ])
@@ -682,7 +690,8 @@ class PurchaseTable extends DataTableComponent
                 ->with([
                     'user:id,firstname,lastname,phone',
                     'farmer:id,firstname,lastname,phone',
-                    'year:id,name',
+                    'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                     'purchaseItems:id,purchase_id,weight,amount,code',
                     'depotventes:id,purchase_id,due_date'
                 ])
@@ -721,7 +730,8 @@ class PurchaseTable extends DataTableComponent
             ->with([
                 'user:id,firstname,lastname,phone',
                 'farmer:id,firstname,lastname,phone',
-                'year:id,name',
+                'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
             ])
