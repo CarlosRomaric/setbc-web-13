@@ -331,6 +331,8 @@ function loadStatsData() {
             dataType:'json',
             success: function(data){
                 $('.result-container-impacted-farmers').html(data.unique_transacted);
+                $('.result-container-impacted-with-card').html(data.with_card);
+                $('.result-container-impacted-pre-registered').html(data.pre_registered);
                  // Cache ou vide le message de chargement
                 $('.loading-messages-impacted-farmers').hide();
             },
