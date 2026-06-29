@@ -13,10 +13,8 @@ use App\Models\Agribusiness;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
-use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Database\Eloquent\Builder;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 use Rappasoft\LaravelLivewireTables\Views\Column;
 use Rappasoft\LaravelLivewireTables\Views\Filter;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
@@ -126,41 +124,6 @@ class PurchaseTable extends DataTableComponent
         }
 
         $this->emit('openModal', 'purchase.purchase-excel', ['queryPurchase' => $queryPurchase]);
-    }
-
-    public function getDataForExcel()
-    {
-        $data = [];
-        foreach ($this->query()->get() as $row) {
-            if ($row->status == 'PAYE') {
-
-                $status = 'PAIEMENT EFFECTUÉ';
-            } elseif (!empty($row->depotventes->toArray())) {
-
-                $status = 'DEPOT VENTE';
-            } else {
-
-                $status = 'PAIEMENT EN ATTENTE';
-            }
-
-            $data[] = [
-                'Ref/Date' => $row->reference . ' / ' . date_format_fr($row->created_at),
-                'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0),
-                'Spéculation' => optional(optional($row->year)->speculation)->speculation_name,
-                'Type d\'achat/statut' => $row->origin . ' - ' . $status,
-                'Coût (FCFA)' => format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0)),
-                'Montant réglé : carte / espèce (FCFA)' => format_amount($row->amount_push) . ' / ' . format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0) - $row->amount_push),
-                'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
-                'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-            ];
-        }
-        return $data;
     }
 
     public function destroySelected()

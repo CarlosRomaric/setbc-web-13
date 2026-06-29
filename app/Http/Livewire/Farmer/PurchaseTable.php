@@ -11,8 +11,6 @@ use Illuminate\Support\Facades\Gate;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 use Rappasoft\LaravelLivewireTables\DataTableComponent;
 use Rappasoft\LaravelLivewireTables\Views\Column;
-use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Livewire\ExportExcel\ExportExcel;
 
 class PurchaseTable extends DataTableComponent
 {
@@ -46,9 +44,6 @@ class PurchaseTable extends DataTableComponent
 
     public function exportSelected()
     {
-        //$data = $this->getDataForExcel();
-        //return Excel::download(new ExportExcel($data), 'document-historique-des-achats-'.$this->farmer->lastname.'-'.$this->farmer->firstname.'-'.date('d-m-Y-H-m').'.xlsx');
-
         $queryPurchase = [
             'farmer_id' => $this->farmer->id,
             'user_id' => auth()->user()->id,
@@ -59,34 +54,6 @@ class PurchaseTable extends DataTableComponent
         $queryPurchase['agribusiness_id'] = auth()->user()->agribusiness_id;
 
         $this->emit('openModal', 'farmer.purchase-excel', ['queryPurchase' => $queryPurchase]);
-    }
-
-    public function getDataForExcel()
-    {
-        $data = [];
-        foreach ($this->query()->get() as $row) {
-            if ($row->status == 'PAYE') {
-                $status = 'PAIEMENT EFFECTUÉ';
-            } else {
-                $status = 'PAIEMENT EN ATTENTE';
-            }
-            $data[] = [
-                'Ref/Date' => $row->reference . ' / ' . date_format_fr($row->created_at),
-                'Quantité achetée (Kg)' => $row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->weight;
-                }, 0),
-                'Type d\'achat/statut' => $row->origin . ' - ' . $status,
-                'Montant (FCFA)' => format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0)),
-                'Montant réglé : carte / espèce (FCFA)' => format_amount($row->amount_push) . ' / ' . format_amount($row->purchaseItems->reduce(function ($total, $item) {
-                    return $total + $item->amount;
-                }, 0) - $row->amount_push),
-                'Producteur' => $row->farmer->lastname . ' ' . $row->farmer->firstname . ' ' . $row->farmer->phone,
-                'Délégué' => $row->user ? "{$row->user->lastname} {$row->user->firstname}" : "",
-            ];
-        }
-        return $data;
     }
 
     public function destroySelected()
@@ -119,12 +86,10 @@ class PurchaseTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return $row->created_at ? date('d-m-Y', strtotime($row->created_at)) : 'N/A';
                 }),
-            Column::make('Quantité achetée', 'id')
+            Column::make('Quantité achetée (Kg)/ spéculation', 'id')
                 ->format(function ($value, $column, $row) {
-                    return $row->purchaseItems->reduce(function ($total, $item) {
-                        return $total + $item->weight;
-                    }, 0);
-                }),
+                    return view('backend.purchase.quantity', compact('row'));
+                })->addClass('text-center'),
             Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
                     return format_amount($row->purchaseItems->reduce(function ($total, $item) {
@@ -193,7 +158,8 @@ class PurchaseTable extends DataTableComponent
             ->with([
                 'user:id,firstname,lastname,phone,email,username',
                 'farmer:id,firstname,lastname,phone,identifier,residence,delegation',
-                'year:id,name',
+                'year:id,name,speculation_id',
+                'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
             ])
             ->orderByDesc('created_at');

@@ -110,7 +110,7 @@ class PurchaseTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return date('d-m-Y', strtotime($row->created_at));
                 }),
-            Column::make('Quantité achetée (Kg)', 'id')
+            Column::make('Quantité achetée (Kg)/ spéculation', 'id')
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.quantity', compact('row'));
                 })->addClass('text-center'),
@@ -235,7 +235,7 @@ class PurchaseTable extends DataTableComponent
     private function handleDelegationType($year_purchase_id): Builder
     {
         $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->latest('created_at');
 
         if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
@@ -258,7 +258,7 @@ class PurchaseTable extends DataTableComponent
     private function handleConseilType(): Builder
     {
         $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->latest('created_at');
 
         if (!is_null(session()->get('agribusiness_id'))) {
@@ -280,7 +280,7 @@ class PurchaseTable extends DataTableComponent
 
         $users = User::where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
         $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->latest('created_at')
             ->whereIn('year_id', $year_purchase_id)
             ->WhereIn('user_id', $users);
@@ -292,7 +292,7 @@ class PurchaseTable extends DataTableComponent
     {
         $users = User::where('agribusiness_id', session()->get('agribusiness_id'))->where('type', 'delegue')->pluck('id')->toArray();
         $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->whereIn('user_id', $users)
             ->latest('created_at')
             ->where('year_id', '=', $this->year->id);
@@ -305,7 +305,7 @@ class PurchaseTable extends DataTableComponent
         $users = User::where('agribusiness_id', $agribusiness_id)->where('type', 'delegue')->pluck('id')->toArray();
 
         $purchases = Purchase::query()
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->where('year_id', $this->year->id)
             ->latest('created_at')
             ->WhereIn('user_id', $users);
@@ -317,7 +317,7 @@ class PurchaseTable extends DataTableComponent
     {
         $purchases = Purchase::query()
             ->where('year_id', $this->year->id)
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->latest('created_at');
 
         return $purchases;
@@ -326,7 +326,7 @@ class PurchaseTable extends DataTableComponent
     private function handleUserWithYearPurchase($year_purchase_id): Builder
     {
 
-        $purchases = Purchase::with('user', 'farmer', 'purchaseItems')
+        $purchases = Purchase::with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->where('year_id', $this->year->id)
             ->latest('created_at')
             ->whereHas('user.agribusiness', function ($query) {
@@ -340,7 +340,7 @@ class PurchaseTable extends DataTableComponent
     {
         $purchases = Purchase::query()
             ->where('year_id', '=', $this->year->id)
-            ->with('user', 'farmer', 'purchaseItems', 'year')
+            ->with('user', 'farmer', 'purchaseItems', 'year', 'year.speculation')
             ->latest('created_at')
             ->whereHas('user', function ($query) {
                 $query->whereHas('agribusiness', function ($query) {
