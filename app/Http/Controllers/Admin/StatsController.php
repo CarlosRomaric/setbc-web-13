@@ -116,6 +116,48 @@ class StatsController extends Controller
         }
     }
 
+    /**
+     * Diagnostic : liste les codes de sacs (purchase_items.code) présents dans
+     * plus d'une spéculation parmi les campagnes actives (state = 1).
+     * Explique l'écart « Cacao + Café > TOUT » de la card « Nombre de sacs » :
+     * ces codes sont comptés dans chaque total par spéculation mais une seule
+     * fois dans TOUT (COUNT DISTINCT sur l'union). SQL volontairement portable
+     * (MySQL local / SQL Server prod) : pas de GROUP_CONCAT.
+     */
+    public function sharedBagCodes()
+    {
+        // 1) Codes partagés entre au moins deux spéculations (campagnes actives).
+        $sharedCodes = DB::table('purchase_items as pi')
+            ->join('purchases as p', 'pi.purchase_id', '=', 'p.id')
+            ->join('years as y', 'p.year_id', '=', 'y.id')
+            ->where('y.state', 1)
+            ->whereNotNull('pi.code')
+            ->groupBy('pi.code')
+            ->havingRaw('COUNT(DISTINCT y.speculation_id) > 1')
+            ->pluck('pi.code')
+            ->toArray();
+
+        // 2) Détail (spéculation, campagne, référence d'achat) pour ces codes.
+        $details = collect();
+        if (!empty($sharedCodes)) {
+            $details = DB::table('purchase_items as pi')
+                ->join('purchases as p', 'pi.purchase_id', '=', 'p.id')
+                ->join('years as y', 'p.year_id', '=', 'y.id')
+                ->join('speculations as s', 'y.speculation_id', '=', 's.id')
+                ->where('y.state', 1)
+                ->whereIn('pi.code', $sharedCodes)
+                ->orderBy('pi.code')
+                ->select('pi.code', 's.speculation_name', 'y.name as year_name', 'p.reference as purchase_reference')
+                ->get()
+                ->groupBy('code');
+        }
+
+        return view('backend.diagnostic.shared-bag-codes', [
+            'total'   => count($sharedCodes),
+            'details' => $details,
+        ]);
+    }
+
     public function calculateTotalnumberBagsYearActive(Request $request)
     {
         $year = (new GetSelectedYear())->run();

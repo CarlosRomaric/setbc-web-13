@@ -155,6 +155,7 @@
             Route::get('/calculate-amount-paiement-failed', [StatsController::class, 'paiementFailedTotalAmount']);
             Route::get('/calculate-stock-paiement-failed', [StatsController::class, 'calculateTotalPaiementFailedWeight']);
             Route::get('/calculate-number-bags', [StatsController::class, 'calculateTotalnumberBags']);
+            Route::get('/diagnostic/shared-bag-codes', [StatsController::class, 'sharedBagCodes']);
             Route::get('/calculate-number-bags-purchase-year-active', [StatsController::class, 'calculateTotalnumberBagsYearActive']);
             Route::get('/calculate-number-bags-purchase-year-old/{yearId}', [StatsController::class, 'calculateTotalnumberBagsYearOld']);
             Route::get('/calculate-total-purchases', [StatsController::class, 'calculateTotalPurchase']);
