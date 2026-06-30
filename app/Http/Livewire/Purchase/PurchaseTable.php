@@ -261,10 +261,12 @@ class PurchaseTable extends DataTableComponent
 
         $year_purchase_id = session()->get('year_purchase_id');
         if ($speculation_id !== 'tout') {
-            $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->first()->id; // Use first() instead of get()->first()
+            // Année active de la spéculation sélectionnée ; null si aucune campagne active.
+            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
+            $this->year_id = $activeYear ? $activeYear->id : null;
         } else {
-            $years = Year::where('state', 1)->pluck('id')->toArray(); // Use pluck instead of get()->pluck()
-            $this->year_id = $years;
+            // « TOUT » → toutes les campagnes actives, toutes spéculations confondues.
+            $this->year_id = Year::where('state', 1)->pluck('id')->toArray();
         }
 
 
@@ -302,6 +304,26 @@ class PurchaseTable extends DataTableComponent
         return $this->defaultPurchaseQuery();
     }
 
+    /**
+     * Restreint la requête aux campagnes correspondant à la spéculation sélectionnée.
+     * Source de vérité unique : $this->year_id, calculé dans query() depuis la spéculation.
+     *  - tableau  → « TOUT » : toutes les campagnes actives ;
+     *  - scalaire → campagne active de la spéculation ;
+     *  - null     → spéculation sans campagne active → aucun achat.
+     */
+    private function applyYearScope($query)
+    {
+        if (is_array($this->year_id)) {
+            $query->whereIn('purchases.year_id', $this->year_id);
+        } elseif (!is_null($this->year_id)) {
+            $query->where('purchases.year_id', $this->year_id);
+        } else {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
     private function handleDelegationType($year_purchase_id): Builder
     {
         $purchases = Purchase::select([
@@ -329,13 +351,7 @@ class PurchaseTable extends DataTableComponent
             ])
             ->orderByDesc('created_at');
 
-        if (isset($year_purchase_id) && !is_null($year_purchase_id)) {
-            $purchases->where('year_id', $year_purchase_id);
-        } else {
-            $purchases->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            });
-        }
+        $this->applyYearScope($purchases);
 
         // If agribusiness_id is specified (from query param), filter by it instead of showing all delegation
         if (!empty($this->agribusiness_id)) {
@@ -392,11 +408,7 @@ class PurchaseTable extends DataTableComponent
             });
         }
 
-        if (is_array($this->year_id)) {
-            $purchases->whereIn('year_id', $this->year_id);
-        } else {
-            $purchases->where('year_id', $this->year_id);
-        }
+        $this->applyYearScope($purchases);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
@@ -405,70 +417,36 @@ class PurchaseTable extends DataTableComponent
     }
     private function handleAdminWithYearPurchase($year_purchase_id, $agribusiness_id): Builder
     {
-        if ($year_purchase_id == 0) {
-            $year_purchase_id = Year::select('id')->where('state', 1)->pluck('id')->toArray();
-        }
-
         $users = User::select('id')->where('agribusiness_id', $agribusiness_id)->pluck('id')->toArray();
 
-        if (!is_array($year_purchase_id)) {
-            $purchases = Purchase::select([
-                    'purchases.id',
-                    'purchases.reference',
-                    'purchases.type',
-                    'purchases.origin',
-                    'purchases.status',
-                    'purchases.certifications',
-                    'purchases.amount_push',
-                    'purchases.cash_amount',
-                    'purchases.created_at',
-                    'purchases.date_paiement',
-                    'purchases.year_id',
-                    'purchases.user_id',
-                    'purchases.farmer_id',
-                    'purchases.reference_synchro'
-                ])
-                ->whereIn('user_id', $users)
-                ->where('year_id', '=', $year_purchase_id)
-                ->orderByDesc('created_at')
-                ->with([
-                    'user:id,firstname,lastname,phone',
-                    'farmer:id,firstname,lastname,phone',
-                    'year:id,name,speculation_id',
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.cash_amount',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
+            ->whereIn('user_id', $users)
+            ->orderByDesc('created_at')
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'year:id,name,speculation_id',
                 'year.speculation:id,speculation_name',
-                    'purchaseItems:id,purchase_id,weight,amount,code',
-                    'depotventes:id,purchase_id,due_date'
-                ]);
-        } else {
-            $purchases = Purchase::select([
-                    'purchases.id',
-                    'purchases.reference',
-                    'purchases.type',
-                    'purchases.origin',
-                    'purchases.status',
-                    'purchases.certifications',
-                    'purchases.amount_push',
-                    'purchases.cash_amount',
-                    'purchases.created_at',
-                    'purchases.date_paiement',
-                    'purchases.year_id',
-                    'purchases.user_id',
-                    'purchases.farmer_id',
-                    'purchases.reference_synchro'
-                ])
-                ->whereIn('user_id', $users)
-                ->whereIn('year_id', $year_purchase_id)
-                ->orderByDesc('created_at')
-                ->with([
-                    'user:id,firstname,lastname,phone',
-                    'farmer:id,firstname,lastname,phone',
-                    'year:id,name,speculation_id',
-                'year.speculation:id,speculation_name',
-                    'purchaseItems:id,purchase_id,weight,amount,code',
-                    'depotventes:id,purchase_id,due_date'
-                ]);
-        }
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
+            ]);
 
+        $this->applyYearScope($purchases);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
@@ -504,7 +482,6 @@ class PurchaseTable extends DataTableComponent
                 'purchases.reference_synchro'
             ])
             ->whereIn('user_id', $users)
-            ->where('year_id', '=', $year_id)
             ->orderByDesc('created_at')
             ->with([
                 'user:id,firstname,lastname,phone',
@@ -514,6 +491,8 @@ class PurchaseTable extends DataTableComponent
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
             ]);
+
+        $this->applyYearScope($purchases);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
@@ -546,7 +525,6 @@ class PurchaseTable extends DataTableComponent
                 'purchases.reference_synchro'
             ])
             ->whereIn('user_id', $users)
-            ->where('year_id', $this->year_id)
             ->orderByDesc('created_at')
             ->with([
                 'user:id,firstname,lastname,phone',
@@ -556,6 +534,8 @@ class PurchaseTable extends DataTableComponent
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
             ]);
+
+        $this->applyYearScope($purchases);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
@@ -589,10 +569,9 @@ class PurchaseTable extends DataTableComponent
                 'year.speculation:id,speculation_name',
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
-            ])
-            ->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            });
+            ]);
+
+        $this->applyYearScope($purchases);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
@@ -602,69 +581,36 @@ class PurchaseTable extends DataTableComponent
 
     private function handleUserWithYearPurchase($year_purchase_id): Builder
     {
-        if (is_array($this->year_id)) {
-            $purchases = Purchase::select([
-                    'purchases.id',
-                    'purchases.reference',
-                    'purchases.type',
-                    'purchases.origin',
-                    'purchases.status',
-                    'purchases.certifications',
-                    'purchases.amount_push',
-                    'purchases.cash_amount',
-                    'purchases.created_at',
-                    'purchases.date_paiement',
-                    'purchases.year_id',
-                    'purchases.user_id',
-                    'purchases.farmer_id',
-                    'purchases.reference_synchro'
-                ])
-                ->whereIn('year_id', $this->year_id)
-                ->orderByDesc('created_at')
-                ->with([
-                    'user:id,firstname,lastname,phone',
-                    'farmer:id,firstname,lastname,phone',
-                    'year:id,name,speculation_id',
+        $purchases = Purchase::select([
+                'purchases.id',
+                'purchases.reference',
+                'purchases.type',
+                'purchases.origin',
+                'purchases.status',
+                'purchases.certifications',
+                'purchases.amount_push',
+                'purchases.cash_amount',
+                'purchases.created_at',
+                'purchases.date_paiement',
+                'purchases.year_id',
+                'purchases.user_id',
+                'purchases.farmer_id',
+                'purchases.reference_synchro'
+            ])
+            ->orderByDesc('created_at')
+            ->with([
+                'user:id,firstname,lastname,phone',
+                'farmer:id,firstname,lastname,phone',
+                'year:id,name,speculation_id',
                 'year.speculation:id,speculation_name',
-                    'purchaseItems:id,purchase_id,weight,amount,code',
-                    'depotventes:id,purchase_id,due_date'
-                ])
-                ->whereHas('user.agribusiness', function ($query) {
-                    $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
-                });
-        } else {
-            $purchases = Purchase::select([
-                    'purchases.id',
-                    'purchases.reference',
-                    'purchases.type',
-                    'purchases.origin',
-                    'purchases.status',
-                    'purchases.certifications',
-                    'purchases.amount_push',
-                    'purchases.cash_amount',
-                    'purchases.created_at',
-                    'purchases.date_paiement',
-                    'purchases.year_id',
-                    'purchases.user_id',
-                    'purchases.farmer_id',
-                    'purchases.reference_synchro'
-                ])
-                ->where('year_id', $this->year_id)
-                ->orderByDesc('created_at')
-                ->with([
-                    'user:id,firstname,lastname,phone',
-                    'farmer:id,firstname,lastname,phone',
-                    'year:id,name,speculation_id',
-                'year.speculation:id,speculation_name',
-                    'purchaseItems:id,purchase_id,weight,amount,code',
-                    'depotventes:id,purchase_id,due_date'
-                ])
-                ->whereHas('user.agribusiness', function ($query) {
-                    $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
-                });
-        }
+                'purchaseItems:id,purchase_id,weight,amount,code',
+                'depotventes:id,purchase_id,due_date'
+            ])
+            ->whereHas('user.agribusiness', function ($query) {
+                $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
+            });
 
-
+        $this->applyYearScope($purchases);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
@@ -699,14 +645,13 @@ class PurchaseTable extends DataTableComponent
                 'purchaseItems:id,purchase_id,weight,amount,code',
                 'depotventes:id,purchase_id,due_date'
             ])
-            ->whereHas('year', function ($query) {
-                $query->where('state', '=', 1);
-            })
             ->whereHas('user', function ($query) {
                 $query->whereHas('agribusiness', function ($query) {
                     $query->where('agribusiness_id', '=', auth()->user()->agribusiness->id);
                 });
             });
+
+        $this->applyYearScope($purchases);
 
         $this->applySearchFilters($purchases);
         $this->applySelectedTypePurchaseFilter($purchases);
