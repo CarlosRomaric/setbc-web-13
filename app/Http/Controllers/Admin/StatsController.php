@@ -2474,8 +2474,13 @@ class StatsController extends Controller
         }
 
         // kyc est stocké en varchar : on compare avec des chaînes pour rester exact et indexable.
+        // kyc NULL ou vide est assimilé à kyc 0 → compté dans la catégorie « avec carte ».
         $withCard = (clone $baseQuery)
-            ->whereIn('farmers.kyc', ['-1', '0', '1'])
+            ->where(function ($q) {
+                $q->whereIn('farmers.kyc', ['-1', '0', '1'])
+                    ->orWhereNull('farmers.kyc')
+                    ->orWhere('farmers.kyc', '=', '');
+            })
             ->distinct('purchases.farmer_id')
             ->count('purchases.farmer_id');
 
