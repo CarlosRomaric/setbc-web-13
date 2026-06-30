@@ -1,4 +1,14 @@
 <div>
+    {{-- Graphe : commits par contributeur ciblé --}}
+    @if(!empty($focusStats))
+    <div class="mb-6 bg-white rounded-lg shadow border border-gray-100 p-4" wire:ignore>
+        <h3 class="text-sm font-semibold text-gray-700 mb-3">Commits par contributeur</h3>
+        <div style="height: 260px;">
+            <canvas id="commitFocusChart"></canvas>
+        </div>
+    </div>
+    @endif
+
     {{-- Statistiques contributeurs --}}
     @if($totalContributors > 0)
     <div class="mb-6">
@@ -20,15 +30,14 @@
         </div>
 
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            @foreach($contributorStats as $contributor)
+            @foreach($focusStats as $contributor)
             @php $pct = $totalCommits > 0 ? round($contributor['count'] / $totalCommits * 100) : 0; @endphp
             <div class="flex items-center gap-3 bg-white rounded-lg shadow border border-gray-100 px-4 py-3">
                 <div class="flex-shrink-0 w-9 h-9 rounded-full bg-indigo-100 flex items-center justify-center text-sm font-bold text-indigo-600">
-                    {{ strtoupper(mb_substr($contributor['author'], 0, 1)) }}
+                    {{ strtoupper(mb_substr($contributor['label'], 0, 1)) }}
                 </div>
                 <div class="flex-1 min-w-0">
-                    <p class="text-sm font-medium text-gray-800 truncate">{{ $contributor['author'] }}</p>
-                    <p class="text-xs text-gray-400 truncate">{{ $contributor['email'] }}</p>
+                    <p class="text-sm font-medium text-gray-800 truncate">{{ $contributor['label'] }}</p>
                     <div class="mt-1 flex items-center gap-2">
                         <div class="flex-1 bg-gray-200 rounded-full h-1.5">
                             <div class="bg-indigo-500 h-1.5 rounded-full" style="width: {{ $pct }}%"></div>
@@ -112,4 +121,69 @@
             </tbody>
         </table>
     </div>
+
+    {{-- Chart.js : graphe des commits par contributeur ciblé --}}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            var commitFocusChart = null;
+
+            function renderCommitFocusChart(stats) {
+                var canvas = document.getElementById('commitFocusChart');
+                if (!canvas || typeof Chart === 'undefined' || !Array.isArray(stats)) {
+                    return;
+                }
+
+                var labels = stats.map(function (s) { return s.label; });
+                var data   = stats.map(function (s) { return s.count; });
+                var colors = ['#6366f1', '#10b981', '#f59e0b', '#ef4444', '#0ea5e9'];
+
+                if (commitFocusChart) {
+                    commitFocusChart.data.labels = labels;
+                    commitFocusChart.data.datasets[0].data = data;
+                    commitFocusChart.update();
+                    return;
+                }
+
+                commitFocusChart = new Chart(canvas.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Commits',
+                            data: data,
+                            backgroundColor: labels.map(function (_, i) { return colors[i % colors.length]; }),
+                            borderRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: function (c) { return c.parsed.y + ' commits'; } } }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { precision: 0 } }
+                        }
+                    }
+                });
+            }
+
+            var initialFocusStats = @json($focusStats);
+
+            function bootCommitFocusChart() { renderCommitFocusChart(initialFocusStats); }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', bootCommitFocusChart);
+            } else {
+                bootCommitFocusChart();
+            }
+
+            // Mise à jour après un clic sur « Actualiser » (Livewire dispatchBrowserEvent).
+            window.addEventListener('focus-stats-updated', function (e) {
+                renderCommitFocusChart(e.detail && e.detail.stats ? e.detail.stats : (e.detail || []));
+            });
+        })();
+    </script>
 </div>
