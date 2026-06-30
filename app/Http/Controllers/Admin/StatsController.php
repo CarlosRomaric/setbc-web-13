@@ -2454,15 +2454,24 @@ class StatsController extends Controller
 
     public function countImpactedFarmers()
     {
-        $this->year = (new GetSelectedYear())->run();
-        $year = Year::find($this->year->id);
+        // Périmètre de campagnes selon le produit sélectionné (session 'speculation_id').
+        // « tout » → toutes les campagnes actives (Cacao + Café) ; sinon la campagne
+        // active de la spéculation choisie.
+        $speculationId = session()->get('speculation_id');
+        if (is_null($speculationId)) {
+            $speculationId = Speculation::first()->id;
+        }
 
-        $startDate = $year->year_start_at;
-        $endDate   = $year->year_end_at;
+        $yearIds = Year::where('state', 1)
+            ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
+                $q->where('speculation_id', $speculationId);
+            })
+            ->pluck('id')
+            ->toArray();
 
-        // Producteurs ayant réalisé au moins un achat sur la campagne en cours,
+        // Producteurs ayant réalisé au moins un achat sur la/les campagne(s) ciblée(s),
         // restreints aux statuts kyc connus (avec carte : -1, 0, 1 / pré-enregistré : -2).
-        $baseQuery = Purchase::whereBetween('purchases.created_at', [$startDate, $endDate])
+        $baseQuery = Purchase::whereIn('purchases.year_id', $yearIds)
             ->join('farmers', 'farmers.id', '=', 'purchases.farmer_id');
 
         if (auth()->user()->type === 'DELEGATION') {
