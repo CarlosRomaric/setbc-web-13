@@ -166,6 +166,7 @@
             Route::get('/calculate-total-purchases-day', [StatsController::class, 'calculateTotalPurchaseWeightDay']);
             Route::get('/calculate-total-purchases-month', [StatsController::class, 'calculateTotalPurchaseWeightMonth']);
             Route::get('/calculate-achat-attendue', [StatsController::class, 'calculateAchatAttendue']);
+            Route::get('/calculate-cooperatives', [StatsController::class, 'countCooperatives']);
             Route::get('/calculate-amount-paid-card', [StatsController::class, 'calculateTotalPurchaseDelegateCard']);
             Route::get('/calculate-amount-paid-cash', [StatsController::class, 'calculateAmountPaidInCash']);
             Route::get('/calculate-weight-offline', [StatsController::class, 'calculateWeightOfflinePurchases']);
