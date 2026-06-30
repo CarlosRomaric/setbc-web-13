@@ -1061,6 +1061,65 @@ class StatsController extends Controller
         return response()->json(['result' => $achat_attendue]);
     }
 
+    /**
+     * Cartes « Coopératives créées » et « Coopératives actives » du dashboard.
+     *  - created : nombre total de coopératives dans le périmètre du rôle ;
+     *  - active  : coopératives ayant au moins un achat sur la/les campagne(s)
+     *              active(s) de la spéculation sélectionnée (TOUT = toutes campagnes actives).
+     *
+     * Périmètre : ADMIN / DEVELOPER / PANELYS = global ; DELEGATION = sa délégation ;
+     * autres rôles = leur propre coopérative.
+     */
+    public function countCooperatives()
+    {
+        $user = auth()->user();
+
+        $scope = Agribusiness::query();
+        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            // toutes les coopératives : aucun filtre
+        } elseif ($user->type === 'DELEGATION') {
+            $scope->where('delegation_id', $user->delegation_id);
+        } elseif (!is_null($user->agribusiness)) {
+            $scope->where('id', $user->agribusiness->id);
+        } else {
+            return response()->json(['created' => 0, 'active' => 0]);
+        }
+
+        $created = (clone $scope)->count();
+
+        // Campagnes actives selon le produit sélectionné (session 'speculation_id').
+        $speculationId = session()->get('speculation_id');
+        if (is_null($speculationId)) {
+            $speculationId = Speculation::first()->id;
+        }
+
+        $yearIds = Year::where('state', 1)
+            ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
+                $q->where('speculation_id', $speculationId);
+            })
+            ->pluck('id')
+            ->toArray();
+
+        $active = 0;
+        if (!empty($yearIds)) {
+            // Coopérative active = au moins un achat (via ses utilisateurs) sur ces campagnes.
+            $active = (clone $scope)
+                ->whereExists(function ($q) use ($yearIds) {
+                    $q->select(DB::raw(1))
+                        ->from('users')
+                        ->join('purchases', 'purchases.user_id', '=', 'users.id')
+                        ->whereColumn('users.agribusiness_id', 'agribusinesses.id')
+                        ->whereIn('purchases.year_id', $yearIds);
+                })
+                ->count();
+        }
+
+        return response()->json([
+            'created' => $created,
+            'active'  => $active,
+        ]);
+    }
+
     public function calculateTotalPurchaseWeightAgribusiness($without_year = null)
     {
         $total_purchases_weight = 0;

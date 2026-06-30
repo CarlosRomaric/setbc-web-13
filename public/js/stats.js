@@ -133,18 +133,21 @@ function loadStatsData() {
         }
     });
 
-    $('#loading-messages-achat-attentude').html('Chargement en cours ...');
+    $('#loading-messages-cooperatives-created').html('Chargement en cours ...');
+    $('#loading-messages-cooperatives-active').html('Chargement en cours ...');
 
     $.ajax({
-        url: '/calculate-achat-attendue',
+        url: '/calculate-cooperatives',
         method: 'GET',
         dataType: 'json',
         success: function(data) {
-            // Mettre à jour le conteneur du résultat avec les données reçues
-            $('#result-container-achat-attendue').html(data.result + ' <sup><small>%</small></sup><small>&nbsp;</small>');
+            // Coopératives créées
+            $('#result-container-cooperatives-created').html(Number(data.created).toLocaleString('fr-FR'));
+            $('#loading-messages-cooperatives-created').hide();
 
-            // Masquer le message de chargement
-            $('#loading-messages-achat-attentude').hide();
+            // Coopératives actives
+            $('#result-container-cooperatives-active').html(Number(data.active).toLocaleString('fr-FR'));
+            $('#loading-messages-cooperatives-active').hide();
         },
         error: function(error) {
             console.error('Erreur :', error);
