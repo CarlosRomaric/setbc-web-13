@@ -11,6 +11,17 @@ class GitLogTable extends Component
     public string $error = '';
     public string $search = '';
 
+    /**
+     * Contributeurs ciblés pour le graphe « commits par contributeur ».
+     * Chaque cible agrège tous les alias git (noms/emails) dont l'auteur OU
+     * l'email contient l'un des motifs (insensible à la casse).
+     */
+    private array $focusContributors = [
+        ['label' => "N'Guetta Carlos Romaric", 'patterns' => ['nguetta']],
+        ['label' => 'Ibrahim Fleifel',          'patterns' => ['fleifel', 'bob']],
+        ['label' => 'setbc.ci@qa.setbc.ci',     'patterns' => ['qa.setbc.ci']],
+    ];
+
     public function mount(): void
     {
         $this->loadLog();
@@ -54,6 +65,35 @@ class GitLogTable extends Component
             ->toArray();
 
         $this->loadContributorStats($path, $gitconfigPath);
+
+        // Rafraîchit le graphe côté navigateur après un rechargement manuel.
+        $this->dispatchBrowserEvent('focus-stats-updated', ['stats' => $this->buildFocusStats()]);
+    }
+
+    /**
+     * Agrège le nombre de commits par contributeur ciblé (tous alias confondus).
+     *
+     * @return array<int, array{label: string, count: int}>
+     */
+    private function buildFocusStats(): array
+    {
+        return collect($this->focusContributors)
+            ->map(function (array $target): array {
+                $count = collect($this->contributorStats)
+                    ->filter(function (array $c) use ($target): bool {
+                        $haystack = mb_strtolower(($c['author'] ?? '') . ' ' . ($c['email'] ?? ''));
+                        foreach ($target['patterns'] as $pattern) {
+                            if (str_contains($haystack, $pattern)) {
+                                return true;
+                            }
+                        }
+                        return false;
+                    })
+                    ->sum('count');
+
+                return ['label' => $target['label'], 'count' => (int) $count];
+            })
+            ->toArray();
     }
 
     private function loadContributorStats(string $path, string $gitconfigPath): void
@@ -104,11 +144,13 @@ class GitLogTable extends Component
             );
         }
 
+        $focusStats = $this->buildFocusStats();
+
         return view('livewire.deployment.git-log-table', [
             'filteredCommits'   => $commits->values(),
-            'contributorStats'  => collect($this->contributorStats),
-            'totalContributors' => count($this->contributorStats),
-            'totalCommits'      => array_sum(array_column($this->contributorStats, 'count')),
+            'focusStats'        => $focusStats,
+            'totalContributors' => count($focusStats),
+            'totalCommits'      => array_sum(array_column($focusStats, 'count')),
         ]);
     }
 }
