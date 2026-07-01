@@ -315,6 +315,14 @@
                 return view('backend.deployment.index');
             })->name('deployment.logs');
 
+            Route::get('/cooperatives-actives', function () {
+                abort_unless(
+                    auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation(),
+                    403
+                );
+                return view('backend.cooperative.active-index');
+            })->name('cooperatives-active.index');
+
             Route::prefix('delegations')->group(function () {
                 Route::get('/', [DelegationController::class, 'index'])->name('delegations.index');
             });
