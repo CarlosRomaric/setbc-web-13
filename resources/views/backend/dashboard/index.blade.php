@@ -199,7 +199,11 @@
                             </div>
                         </div>
 
-                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        @php
+                            $canSeeActiveCoops = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation();
+                        @endphp
+                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5"
+                            @if($canSeeActiveCoops) onclick="window.location='{{ route('backend.cooperatives-active.index') }}'" style="cursor:pointer" @endif>
                             <div class="fa-icon ">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
