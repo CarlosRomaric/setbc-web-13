@@ -1064,8 +1064,10 @@ class StatsController extends Controller
     /**
      * Cartes « Coopératives créées » et « Coopératives actives » du dashboard.
      *  - created : nombre total de coopératives dans le périmètre du rôle ;
-     *  - active  : coopératives ayant au moins un achat sur la/les campagne(s)
-     *              active(s) de la spéculation sélectionnée (TOUT = toutes campagnes actives).
+     *  - active  : coopératives ayant au moins un achat, TOUTES CAMPAGNES CONFONDUES.
+     *
+     * Chaque coopérative n'est comptée qu'une seule fois (aucune dépendance à la
+     * campagne / spéculation sélectionnée).
      *
      * Périmètre : ADMIN / DEVELOPER / PANELYS = global ; DELEGATION = sa délégation ;
      * autres rôles = leur propre coopérative.
@@ -1085,34 +1087,19 @@ class StatsController extends Controller
             return response()->json(['created' => 0, 'active' => 0]);
         }
 
+        // Nombre total de coopératives (chaque coopérative comptée une seule fois).
         $created = (clone $scope)->count();
 
-        // Campagnes actives selon le produit sélectionné (session 'speculation_id').
-        $speculationId = session()->get('speculation_id');
-        if (is_null($speculationId)) {
-            $speculationId = Speculation::first()->id;
-        }
-
-        $yearIds = Year::where('state', 1)
-            ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
-                $q->where('speculation_id', $speculationId);
+        // Coopérative active = au moins un achat (via ses utilisateurs), toutes
+        // campagnes confondues ; comptée une seule fois grâce au whereExists.
+        $active = (clone $scope)
+            ->whereExists(function ($q) {
+                $q->select(DB::raw(1))
+                    ->from('users')
+                    ->join('purchases', 'purchases.user_id', '=', 'users.id')
+                    ->whereColumn('users.agribusiness_id', 'agribusinesses.id');
             })
-            ->pluck('id')
-            ->toArray();
-
-        $active = 0;
-        if (!empty($yearIds)) {
-            // Coopérative active = au moins un achat (via ses utilisateurs) sur ces campagnes.
-            $active = (clone $scope)
-                ->whereExists(function ($q) use ($yearIds) {
-                    $q->select(DB::raw(1))
-                        ->from('users')
-                        ->join('purchases', 'purchases.user_id', '=', 'users.id')
-                        ->whereColumn('users.agribusiness_id', 'agribusinesses.id')
-                        ->whereIn('purchases.year_id', $yearIds);
-                })
-                ->count();
-        }
+            ->count();
 
         return response()->json([
             'created' => $created,
