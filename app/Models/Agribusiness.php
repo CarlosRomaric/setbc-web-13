@@ -74,6 +74,85 @@ class Agribusiness extends Model
     }
 
 
+    /**
+     * Coopératives actives (au moins un achat) sur les campagnes en cours
+     * (state = 1) de la spéculation sélectionnée, éventuellement bornées par une
+     * période sur la date d'achat. Chaque coopérative apparaît une seule fois,
+     * avec la référence et la date de son premier achat.
+     *
+     * Requête optimisée : le premier achat par coopérative est calculé en un seul
+     * passage (ROW_NUMBER) puis joint (INNER JOIN → filtre « actif » implicite),
+     * au lieu de sous-requêtes corrélées par ligne. Portable MySQL 8+ / SQL Server.
+     *
+     * @param  \App\Models\User  $user          Utilisateur connecté (périmètre par rôle).
+     * @param  string|null       $speculationId 'tout', un id de spéculation, ou null.
+     * @param  string|null       $startDate     Borne basse (Y-m-d) sur la date d'achat.
+     * @param  string|null       $endDate       Borne haute (Y-m-d) sur la date d'achat.
+     */
+    public static function activeInCurrentCampaignsQuery($user, $speculationId, $startDate = null, $endDate = null): \Illuminate\Database\Eloquent\Builder
+    {
+        if (is_null($speculationId)) {
+            $speculationId = optional(Speculation::first())->id;
+        }
+
+        // Campagnes en cours (state = 1) filtrées par la spéculation ; « tout » = toutes.
+        $yearIds = Year::where('state', 1)
+            ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
+                $q->where('speculation_id', $speculationId);
+            })
+            ->pluck('id')
+            ->toArray();
+
+        // Achats classés par coopérative (1 passage) : rn = 1 → premier achat.
+        $ranked = DB::table('purchases as p')
+            ->join('users as u', 'u.id', '=', 'p.user_id')
+            ->whereIn('p.year_id', $yearIds)
+            ->when($startDate, function ($q) use ($startDate) {
+                $q->where('p.created_at', '>=', $startDate . ' 00:00:00');
+            })
+            ->when($endDate, function ($q) use ($endDate) {
+                $q->where('p.created_at', '<=', $endDate . ' 23:59:59');
+            })
+            ->select([
+                'u.agribusiness_id',
+                'p.reference as first_purchase_reference',
+                'p.created_at as first_purchase_date',
+                DB::raw('ROW_NUMBER() OVER (PARTITION BY u.agribusiness_id ORDER BY p.created_at ASC) as rn'),
+            ]);
+
+        $firstPurchase = DB::query()
+            ->fromSub($ranked, 't')
+            ->where('t.rn', 1)
+            ->select('t.agribusiness_id', 't.first_purchase_reference', 't.first_purchase_date');
+
+        $query = static::query()
+            ->joinSub($firstPurchase, 'fp', 'fp.agribusiness_id', '=', 'agribusinesses.id')
+            ->leftJoin('delegations', 'delegations.id', '=', 'agribusinesses.delegation_id')
+            ->select([
+                'agribusinesses.id',
+                'agribusinesses.reference',
+                'agribusinesses.sigle',
+                'agribusinesses.name',
+                'delegations.delegation_name as delegation_name',
+                'fp.first_purchase_reference',
+                'fp.first_purchase_date',
+            ])
+            ->orderBy('agribusinesses.name');
+
+        // Périmètre par rôle.
+        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            // toutes les coopératives
+        } elseif ($user->type === 'DELEGATION') {
+            $query->where('agribusinesses.delegation_id', $user->delegation_id);
+        } elseif (!is_null($user->agribusiness)) {
+            $query->where('agribusinesses.id', $user->agribusiness->id);
+        } else {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
     public function delegation()
     {
         return $this->belongsTo(Delegation::class);
