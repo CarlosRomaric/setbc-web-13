@@ -97,32 +97,36 @@ class SealedArchiveController extends Controller
         $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $agribusinessReference)->first();
 
         if ($mapping) {
-            // Délégation via la relation coopérative
+            // Get the delegation identifier from the agribusiness relationship
             $delegation = $agribusiness->delegation;
+            $baseOld = $delegation->identifier . "2324";  // Campagne 2023-2024
+            $baseNew = $delegation->identifier . "2425";  // Campagne 2024-2025
         } else {
-            // Sinon, on passe par le département de l'utilisateur
+            // If not in mapping, use old logic
             $departement = $request->user()->departement;
             $departement = Departement::where('name', $departement)->first();
             $delegation_id = $departement->delegation_id;
             $delegation = Delegation::where('identifier', $delegation_id)->first();
+            $baseOld = $delegation->identifier . "2324";  // Campagne 2023-2024
+            $baseNew = $delegation->identifier . "2425";  // Campagne 2024-2025
         }
 
-        // Uniquement la campagne EN COURS (2024-2025).
-        $base = $delegation->identifier . "2425";
+        // Fonction pour comparer les versions
+        $isOldVersion = $this->isVersionOld($appVersion);
 
-        // On conserve la forme de réponse attendue par chaque version d'app :
-        //  - ancienne app : une chaîne ; nouvelle app : un tableau (une seule campagne).
-        if ($this->isVersionOld($appVersion)) {
+        if ($isOldVersion) {
+            // Ancienne version : retourne uniquement la campagne en cours (2024-2025)
             return response()->json([
                 'status' => 200,
-                'base' => $base
+                'base' => $baseNew
+            ]);
+        } else {
+            // Nouvelle version : retourne les deux campagnes
+            return response()->json([
+                'status' => 200,
+                'base' => [$baseOld, $baseNew]
             ]);
         }
-
-        return response()->json([
-            'status' => 200,
-            'base' => [$base]
-        ]);
     }
 
 /**
