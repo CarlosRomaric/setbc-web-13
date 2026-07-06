@@ -259,4 +259,76 @@ class StatsService
 
         return number_format($totalWeightTons, 3, '.', ' ');
     }
+
+    /**
+     * Poids total chargé (grammes) de la coopérative, sans filtre d'année ni de statut.
+     *
+     * Résolution « variante A » : la coopérative sélectionnée en session si présente,
+     * sinon celle de l'utilisateur. Filtre spéculation sur `chargements.speculation_id`.
+     */
+    public function totalStockLoadingWeight(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        $agribusinessId = !is_null($sessionAgribusinessId) ? $sessionAgribusinessId : $user->agribusiness_id;
+
+        $speculationCondition = '';
+        $params = [$agribusinessId];
+
+        if ($speculationId !== 'tout') {
+            $speculationCondition = 'AND chargements.speculation_id = ?';
+            $params[] = $speculationId;
+        }
+
+        $result = DB::select("
+            SELECT SUM(chargement_items.weight) as TotalWeight
+            FROM chargement_items
+            JOIN chargements ON chargement_items.chargement_id = chargements.id
+            JOIN users ON chargements.user_id = users.id
+            WHERE users.agribusiness_id = ?
+            $speculationCondition
+        ", $params);
+
+        return $result[0]->TotalWeight ?? 0;
+    }
+
+    /**
+     * Stock réel (tonnes, formaté) : poids acheté − poids chargé, borné à 0.
+     *
+     * Poids acheté = somme des purchase_items des achats des délégués (type 'delegue')
+     * de la coopérative. Résolution « variante B » (coopérative de l'utilisateur hors
+     * rôles [DELEGATION, CONSEIL, AUTRES], sinon celle de la session).
+     */
+    public function actualStockTons(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        if (!in_array($user->type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+            $agribusinessId = $user->agribusiness->id;
+        } else {
+            $agribusinessId = $sessionAgribusinessId;
+        }
+
+        $speculationCondition = '';
+        $params = [$agribusinessId];
+
+        if ($speculationId !== 'tout') {
+            $speculationCondition = 'AND years.speculation_id = ?';
+            $params[] = $speculationId;
+        }
+
+        $result = DB::select("
+            SELECT SUM(purchase_items.weight) as TotalWeight
+            FROM purchase_items
+            JOIN purchases ON purchase_items.purchase_id = purchases.id
+            JOIN users ON purchases.user_id = users.id
+            JOIN years ON years.id = purchases.year_id
+            WHERE users.agribusiness_id = ?
+            AND users.type = 'delegue'
+            $speculationCondition
+        ", $params);
+
+        $totalPurchasesWeight = $result[0]->TotalWeight ?? 0;
+
+        $actualStock = ($totalPurchasesWeight - $this->totalStockLoadingWeight($user, $sessionAgribusinessId, $speculationId)) / 1000;
+        $actualStock = max(0, $actualStock);
+
+        return number_format($actualStock, 3);
+    }
 }
