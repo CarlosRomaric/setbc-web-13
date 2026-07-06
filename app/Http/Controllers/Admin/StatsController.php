@@ -1193,106 +1193,21 @@ class StatsController extends Controller
 
     public function total_stock_loading()
     {
-        /*
-        $agribusinessId = auth()->user()->agribusiness_id;
-
-        // Query to get the total weight of chargement items
-        $result = DB::select("
-            SELECT SUM(chargement_items.weight) as TotalWeight
-            FROM chargement_items
-            JOIN chargements ON chargement_items.chargement_id = chargements.id
-            JOIN users ON chargements.user_id = users.id
-            WHERE chargements.speculation_id = ?
-            AND users.agribusiness_id = ?
-        ", [$this->year->speculation_id, $agribusinessId]);
-
-        // Get the total weight from the result
-        $totalWeight = $result[0]->TotalWeight ?? 0;
-
-        // Round up the total weight and return it
-        return ceil($totalWeight);
-        */
-        $user = auth()->user();
-        // Check for specific agribusiness view (for both CONSEIL and DELEGATION users)
-        if (!is_null(session()->get('agribusiness_id'))) {
-            $agribusinessId = session()->get('agribusiness_id');
-        } else {
-            $agribusinessId = $user->agribusiness_id;
-        }
-
-
-        // Récupération de speculation_id de la session
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        // Construction de la condition pour le filtrage par speculation_id
-        $speculationCondition = '';
-        $params = [$agribusinessId];
-
-        if ($speculation_id !== 'tout') {
-            $speculationCondition = 'AND chargements.speculation_id = ?';
-            $params[] = $speculation_id;
-        }
-
-        // Query to get the total weight of chargement items
-        $result = DB::select("
-            SELECT SUM(chargement_items.weight) as TotalWeight
-            FROM chargement_items
-            JOIN chargements ON chargement_items.chargement_id = chargements.id
-            JOIN users ON chargements.user_id = users.id
-            WHERE users.agribusiness_id = ?
-            $speculationCondition
-        ", $params);
-
-        // Get the total weight from the result
-        $totalWeight = $result[0]->TotalWeight ?? 0;
-        Log::info("total weight: " . $totalWeight);
-        // Round up the total weight and return it
-        return $totalWeight;
+        return (new StatsService())->totalStockLoadingWeight(
+            auth()->user(),
+            session()->get('agribusiness_id'),
+            session()->get('speculation_id', 'tout')
+        );
     }
 
     public function calculateActualStock()
     {
-
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        $user_type = auth()->user()->type;
-        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
-            $agribusiness_id = auth()->user()->agribusiness->id;
-        } else {
-            $agribusiness_id = session()->get('agribusiness_id');
-        }
-
-        // Build speculation condition
-        $speculationCondition = '';
-        $params = [$agribusiness_id];
-
-        if ($speculation_id !== 'tout') {
-            $speculationCondition = 'AND years.speculation_id = ?';
-            $params[] = $speculation_id;
-        }
-
-        // Get total purchases weight
-        $result = DB::select("
-            SELECT SUM(purchase_items.weight) as TotalWeight
-            FROM purchase_items
-            JOIN purchases ON purchase_items.purchase_id = purchases.id
-            JOIN users ON purchases.user_id = users.id
-            JOIN years ON years.id = purchases.year_id
-            WHERE users.agribusiness_id = ?
-            AND users.type = 'delegue'
-            $speculationCondition
-        ", $params);
-
-        $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-
-        // Calculate actual stock (total purchases - total chargements)
-        $actual_stock = ($total_purchases_weight - $this->total_stock_loading()) / 1000;
-
-        // If negative, return 0 instead
-        $actual_stock = max(0, $actual_stock);
-
         return response()->json([
-            'result' => number_format($actual_stock, 3)
+            'result' => (new StatsService())->actualStockTons(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id', 'tout')
+            ),
         ]);
     }
 
