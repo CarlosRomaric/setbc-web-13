@@ -87,46 +87,77 @@ class SealedArchiveController extends Controller
 
   public function infos(Request $request)
    {
-        $agribusiness = auth()->user()->agribusiness;
-        $agribusinessReference = $agribusiness->reference;
+        $delegation = $this->resolveDelegation($request);
 
-        // Récupérer la version de l'app depuis les headers
-        $appVersion = $request->header('version-app', '');
+        if (!$delegation) {
+            return response()->json([
+                'status'  => 404,
+                'message' => 'Délégation introuvable pour cet utilisateur.',
+            ], 404);
+        }
 
-        // Check if agribusiness exists in mapping table
-        $mapping = AgribusinessDelegationMapping::where('agribusiness_reference', $agribusinessReference)->first();
+        // Préfixes de toutes les campagnes actives (config/campagnes.php),
+        // de la plus ancienne à la plus récente (la dernière = campagne en cours).
+        $bases = array_map(
+            fn ($code) => $delegation->identifier . $code,
+            config('campagnes.codes', [])
+        );
+
+        if (empty($bases)) {
+            return response()->json([
+                'status'  => 500,
+                'message' => 'Aucune campagne active configurée.',
+            ], 500);
+        }
+
+        // La forme de réponse dépend de la version de l'application :
+        //  - ancienne app (< 1.27.0) : la campagne en cours, sous forme de chaîne ;
+        //  - nouvelle app (>= 1.27.0) : toutes les campagnes actives, sous forme de tableau.
+        if ($this->isVersionOld($request->header('version-app', ''))) {
+            return response()->json([
+                'status' => 200,
+                'base'   => end($bases),
+            ]);
+        }
+
+        return response()->json([
+            'status' => 200,
+            'base'   => array_values($bases),
+        ]);
+    }
+
+    /**
+     * Résout la délégation de l'utilisateur courant.
+     *
+     * Si la coopérative figure dans la table de mapping, la délégation est
+     * prise via sa relation ; sinon elle est résolue via le département de
+     * l'utilisateur. Retourne null si elle ne peut pas être déterminée.
+     */
+    private function resolveDelegation(Request $request): ?Delegation
+    {
+        $agribusiness = $request->user()->agribusiness;
+
+        if (!$agribusiness) {
+            return null;
+        }
+
+        // Coopérative présente dans la table de mapping → délégation via la relation.
+        $mapping = AgribusinessDelegationMapping::where(
+            'agribusiness_reference', $agribusiness->reference
+        )->first();
 
         if ($mapping) {
-            // Get the delegation identifier from the agribusiness relationship
-            $delegation = $agribusiness->delegation;
-            $baseOld = $delegation->identifier . "2324";  // Campagne 2023-2024
-            $baseNew = $delegation->identifier . "2425";  // Campagne 2024-2025
-        } else {
-            // If not in mapping, use old logic
-            $departement = $request->user()->departement;
-            $departement = Departement::where('name', $departement)->first();
-            $delegation_id = $departement->delegation_id;
-            $delegation = Delegation::where('identifier', $delegation_id)->first();
-            $baseOld = $delegation->identifier . "2324";  // Campagne 2023-2024
-            $baseNew = $delegation->identifier . "2425";  // Campagne 2024-2025
+            return $agribusiness->delegation;
         }
 
-        // Fonction pour comparer les versions
-        $isOldVersion = $this->isVersionOld($appVersion);
+        // Sinon, résolution via le département de l'utilisateur.
+        $departement = Departement::where('name', $request->user()->departement)->first();
 
-        if ($isOldVersion) {
-            // Ancienne version : retourne uniquement la campagne en cours (2024-2025)
-            return response()->json([
-                'status' => 200,
-                'base' => $baseNew
-            ]);
-        } else {
-            // Nouvelle version : retourne les deux campagnes
-            return response()->json([
-                'status' => 200,
-                'base' => [$baseOld, $baseNew]
-            ]);
+        if (!$departement) {
+            return null;
         }
+
+        return Delegation::where('identifier', $departement->delegation_id)->first();
     }
 
 /**
