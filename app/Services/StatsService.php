@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Actions\GetSelectedYear;
 use App\Models\Agribusiness;
 use App\Models\Purchase;
 use App\Models\Speculation;
@@ -127,5 +128,135 @@ class StatsService
             'with_card'         => $withCard,
             'pre_registered'    => $preRegistered,
         ];
+    }
+
+    /**
+     * Agribusiness « vue » pour les statistiques de stock/chargement.
+     *
+     * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de
+     * l'utilisateur ; sinon la coopérative sélectionnée en session.
+     */
+    private function stockViewAgribusinessId(User $user, $sessionAgribusinessId)
+    {
+        if (!in_array($user->type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
+            return optional($user->agribusiness)->id;
+        }
+
+        return $sessionAgribusinessId;
+    }
+
+    /**
+     * Fragment SQL + paramètres pour filtrer les chargements par spéculation
+     * ('tout' = pas de filtre). Le fragment référence l'alias `y` (years).
+     *
+     * @return array{0:string, 1:array}
+     */
+    private function chargementSpeculationFilter($agribusinessId, $speculationId): array
+    {
+        $condition = '';
+        $params = [$agribusinessId];
+
+        if ($speculationId !== 'tout') {
+            $condition = 'AND y.speculation_id = ?';
+            $params[] = $speculationId;
+        }
+
+        return [$condition, $params];
+    }
+
+    /**
+     * Poids total chargé (tonnes) sur la campagne en cours, tous statuts confondus.
+     */
+    public function totalStockLoadedTons(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        if (!(new GetSelectedYear())->run()) {
+            return '0.000';
+        }
+
+        $agribusinessId = $this->stockViewAgribusinessId($user, $sessionAgribusinessId);
+        if (!$agribusinessId) {
+            return '0.000';
+        }
+
+        [$speculationCondition, $params] = $this->chargementSpeculationFilter($agribusinessId, $speculationId);
+
+        $result = DB::select("
+            SELECT SUM(ci.weight) as TotalWeight
+            FROM chargement_items ci
+            JOIN chargements c ON ci.chargement_id = c.id
+            JOIN users u ON c.user_id = u.id
+            JOIN years y ON c.year_id = y.id
+            WHERE y.state = 1
+            AND u.agribusiness_id = ?
+            $speculationCondition
+        ", $params);
+
+        $totalWeight = $result[0]->TotalWeight ?? 0;
+
+        return round($totalWeight / 1000, 3);
+    }
+
+    /**
+     * Nombre de chargements « Terminé » sur la campagne en cours.
+     */
+    public function chargementsCount(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        if (!(new GetSelectedYear())->run()) {
+            return '0';
+        }
+
+        $agribusinessId = $this->stockViewAgribusinessId($user, $sessionAgribusinessId);
+        if (!$agribusinessId) {
+            return '0';
+        }
+
+        [$speculationCondition, $params] = $this->chargementSpeculationFilter($agribusinessId, $speculationId);
+
+        $result = DB::select("
+            SELECT COUNT(DISTINCT c.id) as TotalChargements
+            FROM chargements c
+            JOIN users u ON c.user_id = u.id
+            JOIN years y ON c.year_id = y.id
+            WHERE y.state = 1
+            AND u.agribusiness_id = ?
+            AND c.status = 'Terminé'
+            $speculationCondition
+        ", $params);
+
+        return $result[0]->TotalChargements ?? 0;
+    }
+
+    /**
+     * Volume total chargé « Terminé » (tonnes, formaté) sur la campagne en cours.
+     */
+    public function totalChargementWeightTons(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        if (!(new GetSelectedYear())->run()) {
+            return '0';
+        }
+
+        $agribusinessId = $this->stockViewAgribusinessId($user, $sessionAgribusinessId);
+        if (!$agribusinessId) {
+            return '0';
+        }
+
+        [$speculationCondition, $params] = $this->chargementSpeculationFilter($agribusinessId, $speculationId);
+
+        $result = DB::select("
+            SELECT SUM(ci.weight) as TotalWeight
+            FROM chargement_items ci
+            JOIN chargements c ON ci.chargement_id = c.id
+            JOIN users u ON c.user_id = u.id
+            JOIN years y ON c.year_id = y.id
+            WHERE y.state = 1
+            AND u.agribusiness_id = ?
+            AND c.status = 'Terminé'
+            $speculationCondition
+        ", $params);
+
+        $totalWeightGrams = $result[0]->TotalWeight ?? 0;
+        $totalWeightTons = $totalWeightGrams ? $totalWeightGrams / 1000 : 0;
+
+        return number_format($totalWeightTons, 3, '.', ' ');
     }
 }

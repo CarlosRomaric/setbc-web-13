@@ -1301,56 +1301,13 @@ class StatsController extends Controller
      */
     public function calculateTotalStockLoaded()
     {
-        // Récupérer la campagne en cours (année avec state = 1)
-        $currentYear = (new GetSelectedYear())->run();
-
-        if (!$currentYear) {
-            return response()->json(['result' => '0.000']);
-        }
-
-        // Récupération de speculation_id de la session
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        // Déterminer l'agribusiness_id selon le type d'utilisateur
-        $user_type = auth()->user()->type;
-        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
-            $agribusiness_id = auth()->user()->agribusiness->id ?? null;
-        } else {
-            $agribusiness_id = session()->get('agribusiness_id');
-        }
-
-        // Si pas d'agribusiness, retourner 0
-        if (!$agribusiness_id) {
-            return response()->json(['result' => '0.000']);
-        }
-
-        // Construction de la condition pour le filtrage par speculation_id
-        $speculationCondition = '';
-        $params = [$agribusiness_id];
-
-        if ($speculation_id !== 'tout') {
-            $speculationCondition = 'AND y.speculation_id = ?';
-            $params[] = $speculation_id;
-        }
-
-        // Calculer la somme totale des poids des chargement_items pour cette coopérative
-        $result = DB::select("
-            SELECT SUM(ci.weight) as TotalWeight
-            FROM chargement_items ci
-            JOIN chargements c ON ci.chargement_id = c.id
-            JOIN users u ON c.user_id = u.id
-            JOIN years y ON c.year_id = y.id
-            WHERE y.state = 1
-            AND u.agribusiness_id = ?
-            $speculationCondition
-        ", $params);
-
-        $totalWeight = $result[0]->TotalWeight ?? 0;
-
-        // Convertir en tonnes et arrondir à 3 décimales
-        $totalWeightInTons = round($totalWeight / 1000, 3);
-
-        return response()->json(['result' => $totalWeightInTons]);
+        return response()->json([
+            'result' => (new StatsService())->totalStockLoadedTons(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id', 'tout')
+            ),
+        ]);
     }
 
     /**
@@ -1358,53 +1315,13 @@ class StatsController extends Controller
      */
     public function calculateNumberOfChargements()
     {
-        // Récupérer la campagne en cours (année avec state = 1)
-        $currentYear = (new GetSelectedYear())->run();
-
-        if (!$currentYear) {
-            return response()->json(['result' => '0']);
-        }
-
-        // Récupération de speculation_id de la session
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        // Déterminer l'agribusiness_id selon le type d'utilisateur
-        $user_type = auth()->user()->type;
-        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
-            $agribusiness_id = auth()->user()->agribusiness->id ?? null;
-        } else {
-            $agribusiness_id = session()->get('agribusiness_id');
-        }
-
-        // Si pas d'agribusiness, retourner 0
-        if (!$agribusiness_id) {
-            return response()->json(['result' => '0']);
-        }
-
-        // Construction de la condition pour le filtrage par speculation_id
-        $speculationCondition = '';
-        $params = [$agribusiness_id];
-
-        if ($speculation_id !== 'tout') {
-            $speculationCondition = 'AND y.speculation_id = ?';
-            $params[] = $speculation_id;
-        }
-
-        // Calculer le nombre de chargements distincts pour cette coopérative
-        $result = DB::select("
-            SELECT COUNT(DISTINCT c.id) as TotalChargements
-            FROM chargements c
-            JOIN users u ON c.user_id = u.id
-            JOIN years y ON c.year_id = y.id
-            WHERE y.state = 1
-            AND u.agribusiness_id = ?
-            AND c.status = 'Terminé'
-            $speculationCondition
-        ", $params);
-
-        $totalChargements = $result[0]->TotalChargements ?? 0;
-
-        return response()->json(['result' => $totalChargements]);
+        return response()->json([
+            'result' => (new StatsService())->chargementsCount(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id', 'tout')
+            ),
+        ]);
     }
 
     /**
@@ -1412,55 +1329,13 @@ class StatsController extends Controller
      */
     public function calculateTotalChargementWeight()
     {
-        // Récupérer la campagne en cours (année avec state = 1)
-        $currentYear = (new GetSelectedYear())->run();
-
-        if (!$currentYear) {
-            return response()->json(['result' => '0']);
-        }
-
-        // Récupération de speculation_id de la session
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        // Déterminer l'agribusiness_id selon le type d'utilisateur
-        $user_type = auth()->user()->type;
-        if (!in_array($user_type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
-            $agribusiness_id = auth()->user()->agribusiness->id ?? null;
-        } else {
-            $agribusiness_id = session()->get('agribusiness_id');
-        }
-
-        // Si pas d'agribusiness, retourner 0
-        if (!$agribusiness_id) {
-            return response()->json(['result' => '0']);
-        }
-
-        // Construction de la condition pour le filtrage par speculation_id
-        $speculationCondition = '';
-        $params = [$agribusiness_id];
-
-        if ($speculation_id !== 'tout') {
-            $speculationCondition = 'AND y.speculation_id = ?';
-            $params[] = $speculation_id;
-        }
-
-        // Calculer le volume total des chargements en grammes pour cette coopérative
-        $result = DB::select("
-            SELECT SUM(ci.weight) as TotalWeight
-            FROM chargement_items ci
-            JOIN chargements c ON ci.chargement_id = c.id
-            JOIN users u ON c.user_id = u.id
-            JOIN years y ON c.year_id = y.id
-            WHERE y.state = 1
-            AND u.agribusiness_id = ?
-            AND c.status = 'Terminé'
-            $speculationCondition
-        ", $params);
-
-        $totalWeightGrams = $result[0]->TotalWeight ?? 0;
-        $totalWeightTons = $totalWeightGrams ? $totalWeightGrams / 1000 : 0;
-
-        return response()->json(['result' => number_format($totalWeightTons, 3, '.', ' ')]);
+        return response()->json([
+            'result' => (new StatsService())->totalChargementWeightTons(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id', 'tout')
+            ),
+        ]);
     }
 
     /**
