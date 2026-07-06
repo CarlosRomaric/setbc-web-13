@@ -17,11 +17,13 @@ use Tests\TestCase;
  * (endpoint /api/v1/scelles-series/infos).
  *
  * Règles figées :
- *  - base renvoyée = <identifier de la délégation> . "2425" (campagne EN COURS) ;
+ *  - bases construites sur <identifier de la délégation> . <code campagne>,
+ *    les codes provenant de config('campagnes.codes') (ex. "2324", "2425") ;
  *  - délégation résolue via la table de mapping si la coopérative y figure,
  *    sinon via le département de l'utilisateur ;
  *  - forme de réponse selon la version de l'app (header version-app) :
- *      < 1.27.0  => base = chaîne ; >= 1.27.0 => base = tableau [chaîne].
+ *      < 1.27.0  => base = chaîne (campagne en cours) ;
+ *      >= 1.27.0 => base = tableau de toutes les campagnes actives.
  */
 class SealedInfosTest extends TestCase
 {
@@ -50,7 +52,7 @@ class SealedInfosTest extends TestCase
         $data = $this->callInfos($user, 'V 1.30.0 PROD');
 
         $this->assertSame(200, $data['status']);
-        $this->assertSame(['DLGMAP2425'], $data['base']);
+        $this->assertSame(['DLGMAP2324', 'DLGMAP2425'], $data['base']);
     }
 
     public function test_branche_mapping_ancienne_app_renvoie_une_chaine(): void
@@ -79,6 +81,6 @@ class SealedInfosTest extends TestCase
 
         $data = $this->callInfos($user, 'V 1.30.0 PROD');
 
-        $this->assertSame(['DLGDEP2425'], $data['base']);
+        $this->assertSame(['DLGDEP2324', 'DLGDEP2425'], $data['base']);
     }
 }
