@@ -81,35 +81,12 @@ class CalculateCooperativeScoring extends Command
     private function processAgribusiness(Agribusiness $agribusiness)
     {
         $redisKey = "scoring:coop:{$agribusiness->reference}";
-        
-        // Calculate all KPIs
-        $scoringData = [
-            'agribusiness_id' => $agribusiness->id,
-            'agribusiness_reference' => $agribusiness->reference,
-            'agribusiness_name' => $agribusiness->name,
-            'calculated_at' => Carbon::now()->toIso8601String(),
-            
-            // KPIs
-            'number_of_transactions' => $this->scoring->getNumberOfTransactions($agribusiness),
-            'number_of_transaction_days' => $this->scoring->getNumberOfTransactionDays($agribusiness),
-            'number_of_active_days' => $this->scoring->getNumberOfActiveDays($agribusiness),
-            'number_of_impacted_farmers' => $this->scoring->getNumberOfImpactedFarmers($agribusiness),
-            'number_of_received_cards' => $this->scoring->getNumberOfReceivedCards($agribusiness),
-            'push_payment_ratio' => $this->scoring->getPushPaymentRatio($agribusiness),
-            'regional_delegation' => $this->scoring->getRegionalDelegation($agribusiness),
-            
-            // Additional useful metrics
-            'total_amount' => $this->scoring->getTotalAmount($agribusiness),
-            'total_push_amount' => $this->scoring->getTotalPushAmount($agribusiness),
-            'total_cash_amount' => $this->scoring->getTotalCashAmount($agribusiness),
-            'average_transaction_amount' => $this->scoring->getAverageTransactionAmount($agribusiness),
-            'first_transaction_date' => $this->scoring->getFirstTransactionDate($agribusiness),
-            'last_transaction_date' => $this->scoring->getLastTransactionDate($agribusiness),
-            
-            // Activity calendar data from Telescope (disabled by default)
+
+        // KPIs calculés par le service ; le calendrier d'activité reste propre à la commande.
+        $scoringData = $this->scoring->buildScoringData($agribusiness, [
             'activity_calendar' => $this->option('telescope') ? $this->getActivityCalendar($agribusiness) : [],
-        ];
-        
+        ]);
+
         // Store in Redis with TTL of 24 hours (86400 seconds)
         Redis::setex($redisKey, 86400, json_encode($scoringData));
     }

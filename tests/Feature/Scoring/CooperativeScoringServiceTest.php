@@ -118,6 +118,27 @@ class CooperativeScoringServiceTest extends TestCase
         $this->assertSame(0, $this->service->normalize(5, 5, 5));
     }
 
+    public function test_build_scoring_data_assemble_les_kpi_et_gere_les_overrides(): void
+    {
+        $coop = Agribusiness::factory()->create();
+        $delegue = $this->delegue($coop);
+        Purchase::factory()->count(2)->byUser($delegue)->create();
+
+        // Sans override : activity_calendar vaut [] par défaut.
+        $data = $this->service->buildScoringData($coop);
+
+        $this->assertSame($coop->reference, $data['agribusiness_reference']);
+        $this->assertSame(2, $data['number_of_transactions']);
+        $this->assertSame([], $data['activity_calendar']);
+        $this->assertArrayHasKey('calculated_at', $data);
+
+        // Avec override : activity_calendar est remplacé, sans changer les KPI.
+        $data = $this->service->buildScoringData($coop, ['activity_calendar' => ['2026-01-01' => 3]]);
+
+        $this->assertSame(['2026-01-01' => 3], $data['activity_calendar']);
+        $this->assertSame(2, $data['number_of_transactions']);
+    }
+
     public function test_calculate_score_applique_les_poids_attendus(): void
     {
         // Données au maximum de chaque borne => chaque sous-score = 100.

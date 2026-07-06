@@ -6,6 +6,7 @@ use App\Models\Agribusiness;
 use App\Models\Delegation;
 use App\Models\Purchase;
 use App\Models\User;
+use Carbon\Carbon;
 
 /**
  * Calcul des KPI et du score des coopératives.
@@ -17,6 +18,44 @@ use App\Models\User;
  */
 class CooperativeScoringService
 {
+    /**
+     * Assemble le tableau complet des KPI d'une coopérative (données stockées dans Redis).
+     *
+     * `activity_calendar` vaut [] par défaut ; chaque commande peut le surcharger
+     * via $overrides (les données Telescope sont propres à chaque commande).
+     *
+     * @param array $overrides Valeurs qui remplacent/complètent le tableau de base.
+     */
+    public function buildScoringData(Agribusiness $agribusiness, array $overrides = []): array
+    {
+        return array_merge([
+            'agribusiness_id' => $agribusiness->id,
+            'agribusiness_reference' => $agribusiness->reference,
+            'agribusiness_name' => $agribusiness->name,
+            'calculated_at' => Carbon::now()->toIso8601String(),
+
+            // KPIs
+            'number_of_transactions' => $this->getNumberOfTransactions($agribusiness),
+            'number_of_transaction_days' => $this->getNumberOfTransactionDays($agribusiness),
+            'number_of_active_days' => $this->getNumberOfActiveDays($agribusiness),
+            'number_of_impacted_farmers' => $this->getNumberOfImpactedFarmers($agribusiness),
+            'number_of_received_cards' => $this->getNumberOfReceivedCards($agribusiness),
+            'push_payment_ratio' => $this->getPushPaymentRatio($agribusiness),
+            'regional_delegation' => $this->getRegionalDelegation($agribusiness),
+
+            // Métriques complémentaires
+            'total_amount' => $this->getTotalAmount($agribusiness),
+            'total_push_amount' => $this->getTotalPushAmount($agribusiness),
+            'total_cash_amount' => $this->getTotalCashAmount($agribusiness),
+            'average_transaction_amount' => $this->getAverageTransactionAmount($agribusiness),
+            'first_transaction_date' => $this->getFirstTransactionDate($agribusiness),
+            'last_transaction_date' => $this->getLastTransactionDate($agribusiness),
+
+            // Calendrier d'activité (Telescope) : surchargé par la commande si besoin.
+            'activity_calendar' => [],
+        ], $overrides);
+    }
+
     /**
      * Nombre de transactions (achats) réalisées par les délégués de la coopérative.
      */
