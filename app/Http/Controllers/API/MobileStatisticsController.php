@@ -30,23 +30,33 @@ class MobileStatisticsController extends Controller
         $data = [];
         $currentDate = $campaignStartDate->copy();
 
+        // Précharge en UNE seule requête toutes les lignes de cache de la période,
+        // indexées par date (Y-m-d), pour éviter une requête par jour dans la boucle.
+        // Le cache est ignoré si un filtre coopérative est appliqué.
+        $cachedByDate = collect();
+        if (!$cooperativeCodes) {
+            $cachedByDate = DailyStatisticsCache::whereBetween('date', [
+                    $campaignStartDate->format('Y-m-d'),
+                    $today->format('Y-m-d'),
+                ])
+                ->where(function($query) use ($delegationId) {
+                    if ($delegationId) {
+                        $query->where('delegation_id', $delegationId);
+                    } else {
+                        $query->whereNull('delegation_id');
+                    }
+                })
+                ->get()
+                ->keyBy(function($row) {
+                    return Carbon::parse($row->date)->format('Y-m-d');
+                });
+        }
+
         while ($currentDate <= $today) {
             $dateString = $currentDate->format('Y-m-d');
 
-            // Skip cache if cooperative filter is applied
-            $cachedDay = null;
-            if (!$cooperativeCodes) {
-                // Try to get cached data for this specific day
-                $cachedDay = DailyStatisticsCache::where('date', $dateString)
-                    ->where(function($query) use ($delegationId) {
-                        if ($delegationId) {
-                            $query->where('delegation_id', $delegationId);
-                        } else {
-                            $query->whereNull('delegation_id');
-                        }
-                    })
-                    ->first();
-            }
+            // Lecture depuis la map préchargée : aucune requête SQL ici.
+            $cachedDay = $cooperativeCodes ? null : $cachedByDate->get($dateString);
 
             // If cached, use it
             if ($cachedDay) {
