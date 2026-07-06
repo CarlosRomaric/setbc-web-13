@@ -77,6 +77,41 @@ class StockChargementStatsTest extends TestCase
         $this->assertEquals(1, $data['result']);
     }
 
+    public function test_filtre_speculation_du_dashboard_exclut_les_autres_speculations(): void
+    {
+        // Deux campagnes en cours : Cacao et Café.
+        $cacao = Speculation::factory()->cacao()->create();
+        $cafe = Speculation::factory()->cafe()->create();
+        $yearCacao = Year::factory()->current()->forSpeculation($cacao)->create();
+        $yearCafe = Year::factory()->current()->forSpeculation($cafe)->create();
+
+        $coop = Agribusiness::factory()->create();
+        $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
+
+        // 5000 g chargés sur Cacao, 9000 g sur Café.
+        $chargementCacao = Chargement::create([
+            'user_id' => $delegue->id, 'year_id' => $yearCacao->id,
+            'speculation_id' => $cacao->id, 'status' => 'Terminé',
+        ]);
+        ChargementItem::create(['chargement_id' => $chargementCacao->id, 'weight' => 5000]);
+
+        $chargementCafe = Chargement::create([
+            'user_id' => $delegue->id, 'year_id' => $yearCafe->id,
+            'speculation_id' => $cafe->id, 'status' => 'Terminé',
+        ]);
+        ChargementItem::create(['chargement_id' => $chargementCafe->id, 'weight' => 9000]);
+
+        $this->actingAs($delegue);
+
+        // Le dashboard positionne la spéculation sélectionnée en session.
+        session(['speculation_id' => $cacao->id]);
+
+        $data = (new StatsController())->calculateTotalStockLoaded()->getData(true);
+
+        // Vue « Cacao » : seuls les 5000 g cacao comptent (le café est exclu) => 5.000 t.
+        $this->assertEquals(5.0, $data['result']);
+    }
+
     public function test_total_chargement_weight_ne_somme_que_les_termines(): void
     {
         $this->seedAndActAs();
