@@ -1,0 +1,131 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Agribusiness;
+use App\Models\Purchase;
+use App\Models\Speculation;
+use App\Models\User;
+use App\Models\Year;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Calculs de statistiques d'administration.
+ *
+ * Extrait progressivement la logique de StatsController (god-class) vers un
+ * service testable. Les méthodes reçoivent explicitement l'utilisateur et la
+ * spéculation (pas de couplage session/auth) : le contrôleur reste mince et
+ * se contente de lire session/auth puis d'emballer le résultat en réponse.
+ */
+class StatsService
+{
+    /**
+     * Spéculation effective : par défaut la première si aucune n'est fournie.
+     *
+     * @param mixed $speculationId Id de spéculation, la chaîne 'tout', ou null.
+     * @return mixed
+     */
+    private function resolveSpeculationId($speculationId)
+    {
+        return is_null($speculationId) ? Speculation::first()->id : $speculationId;
+    }
+
+    /**
+     * Ids des campagnes en cours (state=1) pour la spéculation ('tout' = toutes).
+     */
+    private function currentYearIds($speculationId): array
+    {
+        return Year::where('state', 1)
+            ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
+                $q->where('speculation_id', $speculationId);
+            })
+            ->pluck('id')
+            ->toArray();
+    }
+
+    /**
+     * Nombre de coopératives créées et actives dans le périmètre de l'utilisateur.
+     *
+     * @return array{created:int, active:int}
+     */
+    public function cooperativeCounts(User $user, $speculationId): array
+    {
+        $scope = Agribusiness::query();
+        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            // toutes les coopératives : aucun filtre
+        } elseif ($user->type === 'DELEGATION') {
+            $scope->where('delegation_id', $user->delegation_id);
+        } elseif (!is_null($user->agribusiness)) {
+            $scope->where('id', $user->agribusiness->id);
+        } else {
+            return ['created' => 0, 'active' => 0];
+        }
+
+        // Nombre total de coopératives (chaque coopérative comptée une seule fois).
+        $created = (clone $scope)->count();
+
+        $currentYearIds = $this->currentYearIds($this->resolveSpeculationId($speculationId));
+
+        // Coopérative active = au moins un achat (via ses utilisateurs) sur ces
+        // campagnes ; comptée une seule fois grâce au whereExists.
+        $active = 0;
+        if (!empty($currentYearIds)) {
+            $active = (clone $scope)
+                ->whereExists(function ($q) use ($currentYearIds) {
+                    $q->select(DB::raw(1))
+                        ->from('users')
+                        ->join('purchases', 'purchases.user_id', '=', 'users.id')
+                        ->whereColumn('users.agribusiness_id', 'agribusinesses.id')
+                        ->whereIn('purchases.year_id', $currentYearIds);
+                })
+                ->count();
+        }
+
+        return ['created' => $created, 'active' => $active];
+    }
+
+    /**
+     * Producteurs impactés sur la/les campagne(s) ciblée(s), ventilés par statut kyc.
+     *
+     * kyc (varchar) : -1/0/1 (+ NULL/'') => « avec carte » ; -2 => « pré-enregistré ».
+     * Comptage DISTINCT par producteur. Rôle DELEGATION => restreint à sa délégation.
+     *
+     * @return array{unique_transacted:int, with_card:int, pre_registered:int}
+     */
+    public function impactedFarmerCounts(User $user, $speculationId): array
+    {
+        $yearIds = $this->currentYearIds($this->resolveSpeculationId($speculationId));
+
+        $baseQuery = Purchase::whereIn('purchases.year_id', $yearIds)
+            ->join('farmers', 'farmers.id', '=', 'purchases.farmer_id');
+
+        if ($user->type === 'DELEGATION') {
+            $baseQuery->whereHas('user', function ($q) use ($user) {
+                $q->whereHas('agribusiness', function ($q) use ($user) {
+                    $q->where('delegation_id', $user->delegation_id);
+                });
+            });
+        }
+
+        // kyc NULL ou vide est assimilé à kyc 0 → compté dans « avec carte ».
+        $withCard = (clone $baseQuery)
+            ->where(function ($q) {
+                $q->whereIn('farmers.kyc', ['-1', '0', '1'])
+                    ->orWhereNull('farmers.kyc')
+                    ->orWhere('farmers.kyc', '=', '');
+            })
+            ->distinct('purchases.farmer_id')
+            ->count('purchases.farmer_id');
+
+        $preRegistered = (clone $baseQuery)
+            ->where('farmers.kyc', '-2')
+            ->distinct('purchases.farmer_id')
+            ->count('purchases.farmer_id');
+
+        return [
+            'unique_transacted' => $withCard + $preRegistered,
+            'with_card'         => $withCard,
+            'pre_registered'    => $preRegistered,
+        ];
+    }
+}
