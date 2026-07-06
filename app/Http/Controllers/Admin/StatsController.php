@@ -16,6 +16,7 @@ use App\Models\PaiementFailed;
 use App\Models\User;
 
 use App\Actions\GetSelectedYear;
+use App\Services\StatsService;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 
@@ -1075,55 +1076,9 @@ class StatsController extends Controller
      */
     public function countCooperatives()
     {
-        $user = auth()->user();
-
-        $scope = Agribusiness::query();
-        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
-            // toutes les coopératives : aucun filtre
-        } elseif ($user->type === 'DELEGATION') {
-            $scope->where('delegation_id', $user->delegation_id);
-        } elseif (!is_null($user->agribusiness)) {
-            $scope->where('id', $user->agribusiness->id);
-        } else {
-            return response()->json(['created' => 0, 'active' => 0]);
-        }
-
-        // Nombre total de coopératives (chaque coopérative comptée une seule fois).
-        $created = (clone $scope)->count();
-
-        // Campagnes en cours (state = 1) de la spéculation sélectionnée ;
-        // « tout » → toutes les campagnes en cours.
-        $speculationId = session()->get('speculation_id');
-        if (is_null($speculationId)) {
-            $speculationId = Speculation::first()->id;
-        }
-
-        $currentYearIds = Year::where('state', 1)
-            ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
-                $q->where('speculation_id', $speculationId);
-            })
-            ->pluck('id')
-            ->toArray();
-
-        // Coopérative active = au moins un achat (via ses utilisateurs) sur ces
-        // campagnes ; comptée une seule fois grâce au whereExists.
-        $active = 0;
-        if (!empty($currentYearIds)) {
-            $active = (clone $scope)
-                ->whereExists(function ($q) use ($currentYearIds) {
-                    $q->select(DB::raw(1))
-                        ->from('users')
-                        ->join('purchases', 'purchases.user_id', '=', 'users.id')
-                        ->whereColumn('users.agribusiness_id', 'agribusinesses.id')
-                        ->whereIn('purchases.year_id', $currentYearIds);
-                })
-                ->count();
-        }
-
-        return response()->json([
-            'created' => $created,
-            'active'  => $active,
-        ]);
+        return response()->json(
+            (new StatsService())->cooperativeCounts(auth()->user(), session()->get('speculation_id'))
+        );
     }
 
     public function calculateTotalPurchaseWeightAgribusiness($without_year = null)
@@ -2561,54 +2516,8 @@ class StatsController extends Controller
 
     public function countImpactedFarmers()
     {
-        // Périmètre de campagnes selon le produit sélectionné (session 'speculation_id').
-        // « tout » → toutes les campagnes actives (Cacao + Café) ; sinon la campagne
-        // active de la spéculation choisie.
-        $speculationId = session()->get('speculation_id');
-        if (is_null($speculationId)) {
-            $speculationId = Speculation::first()->id;
-        }
-
-        $yearIds = Year::where('state', 1)
-            ->when($speculationId !== 'tout', function ($q) use ($speculationId) {
-                $q->where('speculation_id', $speculationId);
-            })
-            ->pluck('id')
-            ->toArray();
-
-        // Producteurs ayant réalisé au moins un achat sur la/les campagne(s) ciblée(s),
-        // restreints aux statuts kyc connus (avec carte : -1, 0, 1 / pré-enregistré : -2).
-        $baseQuery = Purchase::whereIn('purchases.year_id', $yearIds)
-            ->join('farmers', 'farmers.id', '=', 'purchases.farmer_id');
-
-        if (auth()->user()->type === 'DELEGATION') {
-            $baseQuery->whereHas('user', function ($q) {
-                $q->whereHas('agribusiness', function ($q) {
-                    $q->where('delegation_id', auth()->user()->delegation_id);
-                });
-            });
-        }
-
-        // kyc est stocké en varchar : on compare avec des chaînes pour rester exact et indexable.
-        // kyc NULL ou vide est assimilé à kyc 0 → compté dans la catégorie « avec carte ».
-        $withCard = (clone $baseQuery)
-            ->where(function ($q) {
-                $q->whereIn('farmers.kyc', ['-1', '0', '1'])
-                    ->orWhereNull('farmers.kyc')
-                    ->orWhere('farmers.kyc', '=', '');
-            })
-            ->distinct('purchases.farmer_id')
-            ->count('purchases.farmer_id');
-
-        $preRegistered = (clone $baseQuery)
-            ->where('farmers.kyc', '-2')
-            ->distinct('purchases.farmer_id')
-            ->count('purchases.farmer_id');
-
-        return response()->json([
-            'unique_transacted' => $withCard + $preRegistered,
-            'with_card'         => $withCard,
-            'pre_registered'    => $preRegistered,
-        ]);
+        return response()->json(
+            (new StatsService())->impactedFarmerCounts(auth()->user(), session()->get('speculation_id'))
+        );
     }
 }
