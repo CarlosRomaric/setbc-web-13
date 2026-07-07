@@ -475,4 +475,31 @@ class StatsService
 
         return format_amount($result[0]->TotalAmount ?? 0);
     }
+
+    /**
+     * Montant total des paiements Push sur la campagne sélectionnée.
+     *
+     * Admin coopérative (ou superviseur) : restreint à sa coopérative ;
+     * sinon toutes les coopératives. Retourne un nombre brut (0 par défaut).
+     */
+    public function delegateCardPushAmount(User $user, $selectedYearId)
+    {
+        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
+            $result = DB::select("
+                SELECT SUM(amount_push) as TotalAmount
+                FROM purchases
+                JOIN users ON purchases.user_id = users.id
+                WHERE purchases.year_id = ?
+                AND users.agribusiness_id = ?
+            ", [$selectedYearId, $user->agribusiness->id]);
+        } else {
+            $result = DB::select("
+                SELECT SUM(amount_push) as TotalAmount
+                FROM purchases
+                WHERE year_id = ?
+            ", [$selectedYearId]);
+        }
+
+        return $result[0]->TotalAmount ?? 0;
+    }
 }

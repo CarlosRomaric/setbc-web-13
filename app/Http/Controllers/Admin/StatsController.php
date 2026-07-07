@@ -1895,29 +1895,7 @@ class StatsController extends Controller
 
     public function total_purchase_delegue_carte()
     {
-        $totalAmountPush = 0;
-
-        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()) {
-            $result = DB::select("
-                SELECT SUM(amount_push) as TotalAmount
-                FROM purchases
-                JOIN users ON purchases.user_id = users.id
-                WHERE purchases.year_id = ?
-                AND users.agribusiness_id = ?
-            ", [$this->year_id, auth()->user()->agribusiness->id]);
-
-            $totalAmountPush = $result[0]->TotalAmount ?? 0;
-        } else {
-            $result = DB::select("
-                SELECT SUM(amount_push) as TotalAmount
-                FROM purchases
-                WHERE year_id = ?
-            ", [$this->year_id]);
-
-            $totalAmountPush = $result[0]->TotalAmount ?? 0;
-        }
-
-        return $totalAmountPush;
+        return (new StatsService())->delegateCardPushAmount(auth()->user(), $this->year_id);
     }
 
     public function calculateAmountPaidInCash()
