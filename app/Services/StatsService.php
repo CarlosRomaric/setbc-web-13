@@ -427,4 +427,52 @@ class StatsService
 
         return format_amount($query->sum('amount'));
     }
+
+    /**
+     * Montant total des dépôts-vente non soldés (status 0), formaté.
+     *
+     * Coopérative « vue » = session sinon celle de l'utilisateur ; à défaut
+     * (aucune coopérative), on borne à la campagne sélectionnée ($selectedYearId).
+     * Filtre spéculation via years.speculation_id ('tout' = pas de filtre).
+     */
+    public function depositSaleTotalAmount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId)
+    {
+        $agribusinessId = $sessionAgribusinessId ?? optional($user->agribusiness)->id;
+
+        // Filtre spéculation (alias `years`), partagé par les deux branches.
+        $speculationCondition = '';
+        $speculationParam = [];
+        if ($speculationId !== 'tout') {
+            $speculationCondition = 'AND years.speculation_id = ?';
+            $speculationParam = [$speculationId];
+        }
+
+        if ($agribusinessId) {
+            $params = array_merge([$agribusinessId], $speculationParam);
+            $result = DB::select("
+                SELECT SUM(purchase_items.amount) as TotalAmount
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN depotventes ON purchases.id = depotventes.purchase_id
+                JOIN years ON purchases.year_id = years.id
+                WHERE depotventes.agribusiness_id = ?
+                AND depotventes.status = 0
+                $speculationCondition
+            ", $params);
+        } else {
+            $params = array_merge([$selectedYearId], $speculationParam);
+            $result = DB::select("
+                SELECT SUM(purchase_items.amount) as TotalAmount
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN depotventes ON purchases.id = depotventes.purchase_id
+                JOIN years ON purchases.year_id = years.id
+                WHERE depotventes.status = 0
+                AND purchases.year_id = ?
+                $speculationCondition
+            ", $params);
+        }
+
+        return format_amount($result[0]->TotalAmount ?? 0);
+    }
 }

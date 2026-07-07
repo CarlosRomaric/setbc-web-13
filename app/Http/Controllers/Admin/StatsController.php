@@ -1497,54 +1497,14 @@ class StatsController extends Controller
         }
 
         return response()->json(['result' => $totalAmountDepotVente]);*/
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        // Check for specific agribusiness view first (session takes priority)
-        $agribusiness_id = session()->get('agribusiness_id') ?? auth()->user()->agribusiness->id ?? null;
-
-        if ($agribusiness_id) {
-            $params = [$agribusiness_id];
-            $speculationCondition = '';
-
-            if ($speculation_id !== 'tout') {
-                $speculationCondition = 'AND years.speculation_id = ?';
-                $params[] = $speculation_id;
-            }
-
-            $result = DB::select("
-                SELECT SUM(purchase_items.amount) as TotalAmount
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN depotventes ON purchases.id = depotventes.purchase_id
-                JOIN years ON purchases.year_id = years.id
-                WHERE depotventes.agribusiness_id = ?
-                AND depotventes.status = 0
-                $speculationCondition
-            ", $params);
-        } else {
-            $params = [$this->year_id];
-            $speculationCondition = '';
-
-            if ($speculation_id !== 'tout') {
-                $speculationCondition = 'AND years.speculation_id = ?';
-                $params[] = $speculation_id;
-            }
-
-            $result = DB::select("
-                SELECT SUM(purchase_items.amount) as TotalAmount
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN depotventes ON purchases.id = depotventes.purchase_id
-                JOIN years ON purchases.year_id = years.id
-                WHERE depotventes.status = 0
-                AND purchases.year_id = ?
-                $speculationCondition
-            ", $params);
-        }
-
-        $totalAmountDepotVente = format_amount($result[0]->TotalAmount ?? 0);
-
-        return response()->json(['result' => $totalAmountDepotVente]);
+        return response()->json([
+            'result' => (new StatsService())->depositSaleTotalAmount(
+                auth()->user(),
+                session()->get('agribusiness_id'),
+                session()->get('speculation_id', 'tout'),
+                $this->year_id
+            ),
+        ]);
     }
 
 
