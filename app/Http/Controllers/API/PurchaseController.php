@@ -44,22 +44,24 @@ class PurchaseController extends Controller
         $this->middleware('auth:api');
     }
 
-    /** Purchases returned per page in the mobile history. */
+    /** Nombre d'achats renvoyés par page dans l'historique mobile. */
     private const HISTORY_PAGE_SIZE = 50;
 
     /**
-     * Purchase history for the mobile app.
+     * Historique des achats pour l'application mobile.
      *
-     * Returns every purchase made by the whole cooperative the connected user
-     * belongs to (all agents of the same agribusiness), across every campaign.
-     * Results are paginated: 50 most recent purchases per page, the mobile asks
-     * for the next slice with ?page=2, ?page=3... The response stays a flat JSON
-     * array (same shape as before) so older app versions keep working: with no
-     * ?page they receive the first 50, exactly like the previous take(50).
+     * Renvoie tous les achats de la coopérative à laquelle appartient
+     * l'utilisateur connecté (tous les agents du même agribusiness), toutes
+     * campagnes confondues. Les résultats sont paginés : 50 achats les plus
+     * récents par page, le mobile demande la tranche suivante via ?page=2,
+     * ?page=3... La réponse reste un tableau JSON plat (même forme qu'avant),
+     * donc les anciennes versions de l'app continuent de fonctionner : sans
+     * ?page elles reçoivent les 50 premiers, exactement comme l'ancien take(50).
      *
-     * The total number of purchases (whole cooperative, all campaigns, after the
-     * search/year filters) is exposed in the "X-Total-Count" response header, so
-     * the body keeps its flat-array shape and nothing breaks for the mobile.
+     * Le nombre total d'achats (toute la coopérative, toutes campagnes, après
+     * les filtres recherche/campagne) est exposé dans l'en-tête de réponse
+     * "X-Total-Count", pour que le corps garde sa forme de tableau plat et que
+     * rien ne casse côté mobile.
      */
     public function index(Request $request)
     {
