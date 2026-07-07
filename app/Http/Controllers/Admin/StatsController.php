@@ -1459,48 +1459,12 @@ class StatsController extends Controller
 
     public function paiementFailedTotalAmount()
     {
-        /*
-        if (auth()->user()->isAdmin()) {
-            $amountPaiementFailed = PaiementFailed::query()
-                ->where('status','=','IMPAYE')
-            ->sum('amount');
-        } else {
-            $amountPaiementFailed= PaiementFailed::query()
-            ->where('status','=','IMPAYE')
-            ->whereHas('user', function($query) {
-                $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
-            })
-            ->sum('amount');
-        }
-
-        //return $amountPaiementFailed;
-        return  response()->json(['result' => format_amount($amountPaiementFailed)]);
-        */
-
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        // Base query for PaiementFailed with status 'IMPAYE'
-        $query = PaiementFailed::query()
-            ->where('status', '=', 'IMPAYE');
-
-        if (!auth()->user()->isAdmin()) {
-            // Add condition for non-admin users to filter by agribusiness_id
-            $query->whereHas('purchase.user', function ($query) {
-                $query->where('agribusiness_id', '=', auth()->user()->agribusiness_id);
-            });
-        }
-
-        // Add condition to filter by speculation_id through purchase->year relation
-        $query->whereHas('purchase.year', function ($query) use ($speculation_id) {
-            if ($speculation_id !== 'tout') {
-                $query->where('speculation_id', '=', $speculation_id);
-            }
-        });
-
-        // Calculate the total amount of failed payments
-        $amountPaiementFailed = $query->sum('amount');
-
-        return response()->json(['result' => format_amount($amountPaiementFailed)]);
+        return response()->json([
+            'result' => (new StatsService())->failedPaymentTotalAmount(
+                auth()->user(),
+                session()->get('speculation_id', 'tout')
+            ),
+        ]);
     }
 
 

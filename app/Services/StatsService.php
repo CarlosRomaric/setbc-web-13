@@ -4,11 +4,13 @@ namespace App\Services;
 
 use App\Actions\GetSelectedYear;
 use App\Models\Agribusiness;
+use App\Models\PaiementFailed;
 use App\Models\Purchase;
 use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Calculs de statistiques d'administration.
@@ -360,7 +362,7 @@ class StatsService
 
             return number_format($totalAmount, 0, ',', ' ');
         } catch (\Exception $e) {
-            \Log::error('Erreur pendingPaymentAmount: ' . $e->getMessage());
+            Log::error('Erreur pendingPaymentAmount: ' . $e->getMessage());
             return '0';
         }
     }
@@ -395,8 +397,34 @@ class StatsService
 
             return number_format($totalAmount, 0, ',', ' ');
         } catch (\Exception $e) {
-            \Log::error('Erreur unpaidDepotVenteAmount: ' . $e->getMessage());
+            Log::error('Erreur unpaidDepotVenteAmount: ' . $e->getMessage());
             return '0';
         }
+    }
+
+    /**
+     * Montant total des paiements échoués au statut IMPAYE (formaté).
+     *
+     * Lien paiement_failed → purchase via `reference`. Non-admin : restreint à sa
+     * coopérative (purchase.user.agribusiness_id). Filtre spéculation via
+     * purchase.year.speculation_id ('tout' = pas de filtre).
+     */
+    public function failedPaymentTotalAmount(User $user, $speculationId)
+    {
+        $query = PaiementFailed::query()->where('status', '=', 'IMPAYE');
+
+        if (!$user->isAdmin()) {
+            $query->whereHas('purchase.user', function ($q) use ($user) {
+                $q->where('agribusiness_id', '=', $user->agribusiness_id);
+            });
+        }
+
+        $query->whereHas('purchase.year', function ($q) use ($speculationId) {
+            if ($speculationId !== 'tout') {
+                $q->where('speculation_id', '=', $speculationId);
+            }
+        });
+
+        return format_amount($query->sum('amount'));
     }
 }
