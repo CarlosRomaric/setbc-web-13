@@ -136,7 +136,7 @@ class StatsService
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de
      * l'utilisateur ; sinon la coopérative sélectionnée en session.
      */
-    private function stockViewAgribusinessId(User $user, $sessionAgribusinessId)
+    private function viewedAgribusinessId(User $user, $sessionAgribusinessId)
     {
         if (!in_array($user->type, ['DELEGATION', 'CONSEIL', 'AUTRES'])) {
             return optional($user->agribusiness)->id;
@@ -146,12 +146,12 @@ class StatsService
     }
 
     /**
-     * Fragment SQL + paramètres pour filtrer les chargements par spéculation
-     * ('tout' = pas de filtre). Le fragment référence l'alias `y` (years).
+     * Fragment SQL + paramètres pour filtrer par spéculation ('tout' = pas de
+     * filtre). Le fragment référence l'alias `y` (table years).
      *
      * @return array{0:string, 1:array}
      */
-    private function chargementSpeculationFilter($agribusinessId, $speculationId): array
+    private function yearSpeculationFilter($agribusinessId, $speculationId): array
     {
         $condition = '';
         $params = [$agribusinessId];
@@ -173,12 +173,12 @@ class StatsService
             return '0.000';
         }
 
-        $agribusinessId = $this->stockViewAgribusinessId($user, $sessionAgribusinessId);
+        $agribusinessId = $this->viewedAgribusinessId($user, $sessionAgribusinessId);
         if (!$agribusinessId) {
             return '0.000';
         }
 
-        [$speculationCondition, $params] = $this->chargementSpeculationFilter($agribusinessId, $speculationId);
+        [$speculationCondition, $params] = $this->yearSpeculationFilter($agribusinessId, $speculationId);
 
         $result = DB::select("
             SELECT SUM(ci.weight) as TotalWeight
@@ -205,12 +205,12 @@ class StatsService
             return '0';
         }
 
-        $agribusinessId = $this->stockViewAgribusinessId($user, $sessionAgribusinessId);
+        $agribusinessId = $this->viewedAgribusinessId($user, $sessionAgribusinessId);
         if (!$agribusinessId) {
             return '0';
         }
 
-        [$speculationCondition, $params] = $this->chargementSpeculationFilter($agribusinessId, $speculationId);
+        [$speculationCondition, $params] = $this->yearSpeculationFilter($agribusinessId, $speculationId);
 
         $result = DB::select("
             SELECT COUNT(DISTINCT c.id) as TotalChargements
@@ -235,12 +235,12 @@ class StatsService
             return '0';
         }
 
-        $agribusinessId = $this->stockViewAgribusinessId($user, $sessionAgribusinessId);
+        $agribusinessId = $this->viewedAgribusinessId($user, $sessionAgribusinessId);
         if (!$agribusinessId) {
             return '0';
         }
 
-        [$speculationCondition, $params] = $this->chargementSpeculationFilter($agribusinessId, $speculationId);
+        [$speculationCondition, $params] = $this->yearSpeculationFilter($agribusinessId, $speculationId);
 
         $result = DB::select("
             SELECT SUM(ci.weight) as TotalWeight
@@ -330,5 +330,73 @@ class StatsService
         $actualStock = max(0, $actualStock);
 
         return number_format($actualStock, 3);
+    }
+
+    /**
+     * Montant total des paiements « EN ATTENTE » (formaté) sur la campagne en cours.
+     */
+    public function pendingPaymentAmount(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        try {
+            $agribusinessId = $this->viewedAgribusinessId($user, $sessionAgribusinessId);
+            if (!$agribusinessId) {
+                return '0';
+            }
+
+            [$speculationCondition, $params] = $this->yearSpeculationFilter($agribusinessId, $speculationId);
+
+            $result = DB::select("
+                SELECT SUM(ps.amount_push) as TotalPendingAmount
+                FROM purchase_sms ps
+                JOIN users u ON ps.user_id = u.id
+                JOIN years y ON ps.year_id = y.id
+                WHERE y.state = 1
+                AND u.agribusiness_id = ?
+                AND ps.status = 'EN ATTENTE'
+                $speculationCondition
+            ", $params);
+
+            $totalAmount = $result[0]->TotalPendingAmount ?? 0;
+
+            return number_format($totalAmount, 0, ',', ' ');
+        } catch (\Exception $e) {
+            \Log::error('Erreur pendingPaymentAmount: ' . $e->getMessage());
+            return '0';
+        }
+    }
+
+    /**
+     * Montant total des dépôts-vente non réglés (formaté) sur la campagne en cours.
+     */
+    public function unpaidDepotVenteAmount(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        try {
+            $agribusinessId = $this->viewedAgribusinessId($user, $sessionAgribusinessId);
+            if (!$agribusinessId) {
+                return '0';
+            }
+
+            [$speculationCondition, $params] = $this->yearSpeculationFilter($agribusinessId, $speculationId);
+
+            $result = DB::select("
+                SELECT SUM(pi.amount) as TotalUnpaidDepotVente
+                FROM depotventes dv
+                JOIN purchases p ON dv.purchase_id = p.id
+                JOIN purchase_items pi ON p.id = pi.purchase_id
+                JOIN users u ON p.user_id = u.id
+                JOIN years y ON p.year_id = y.id
+                WHERE y.state = 1
+                AND u.agribusiness_id = ?
+                AND (p.status = 'IMPAYE' OR p.status IS NULL OR p.status = '')
+                $speculationCondition
+            ", $params);
+
+            $totalAmount = $result[0]->TotalUnpaidDepotVente ?? 0;
+
+            return number_format($totalAmount, 0, ',', ' ');
+        } catch (\Exception $e) {
+            \Log::error('Erreur unpaidDepotVenteAmount: ' . $e->getMessage());
+            return '0';
+        }
     }
 }
