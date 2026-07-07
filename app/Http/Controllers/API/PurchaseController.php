@@ -44,18 +44,47 @@ class PurchaseController extends Controller
         $this->middleware('auth:api');
     }
 
+    /** Purchases returned per page in the mobile history. */
+    private const HISTORY_PAGE_SIZE = 50;
+
+    /**
+     * Purchase history for the mobile app.
+     *
+     * Returns every purchase made by the whole cooperative the connected user
+     * belongs to (all agents of the same agribusiness), across every campaign.
+     * Results are paginated: 50 most recent purchases per page, the mobile asks
+     * for the next slice with ?page=2, ?page=3... The response stays a flat JSON
+     * array (same shape as before) so older app versions keep working: with no
+     * ?page they receive the first 50, exactly like the previous take(50).
+     *
+     * The total number of purchases (whole cooperative, all campaigns, after the
+     * search/year filters) is exposed in the "X-Total-Count" response header, so
+     * the body keeps its flat-array shape and nothing breaks for the mobile.
+     */
     public function index(Request $request)
     {
-        $data = Purchase::query()
+        $user = $request->user();
+        $page = max(1, (int) $request->input('page', 1));
+
+        $query = Purchase::query()
             ->with('farmer', 'purchaseItems', 'user', 'year.speculation', 'depotventes')
-            ->where('user_id', $request->user()->id)
+            ->whereIn('user_id', function ($query) use ($user) {
+                $query->select('id')
+                    ->from('users')
+                    ->where('agribusiness_id', $user->agribusiness_id);
+            })
             ->filter($request->only('search'))
             ->fromYear($request->only('year_id'))
-            ->orderByDesc('created_at')
-            ->take(50)
+            ->orderByDesc('created_at');
+
+        $total = (clone $query)->count();
+
+        $data = $query
+            ->forPage($page, self::HISTORY_PAGE_SIZE)
             ->get();
 
-        return response()->json($data, 200);
+        return response()->json($data, 200)
+            ->header('X-Total-Count', $total);
     }
 
     private function code()
