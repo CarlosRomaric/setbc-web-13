@@ -711,6 +711,97 @@ class StatsService
     }
 
     /**
+     * Poids des achats du MOIS courant (purchase_items.weight, grammes) sur la/les
+     * campagne(s) active(s), en tonnes arrondies à 3 décimales, pour la card
+     * « Total acheté du mois ».
+     *
+     * Périmètre : admin/dev/panelys => global ; DELEGATION => sa délégation ;
+     * autres (coopérative) => sa coopérative.
+     *
+     * NB comportement conservé tel quel : la branche coopérative (else) exécute la
+     * requête mais n'affecte pas le total → renvoie 0. Chemin non exposé par le
+     * dashboard aux rôles coopérative (card masquée pour eux).
+     *
+     * @param mixed $speculationId Id de spéculation, la chaîne 'tout', ou null.
+     * @return int|float
+     */
+    public function totalPurchaseWeightMonthTons(User $user, $speculationId)
+    {
+        $currentYear = date('Y');
+        $currentMonth = date('m');
+        $total_purchases_weight_month = 0;
+
+        // Résolution des campagnes actives ciblées.
+        if ($speculationId == 'tout') {
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+
+            if (empty($activeYears)) {
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
+                }
+
+                if (empty($activeYears)) {
+                    return 0;
+                }
+            }
+        } else {
+            $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+            if (!$activeYear) {
+                return 0;
+            }
+            $activeYears = [$activeYear->id];
+        }
+
+        $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+
+        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                WHERE purchases.year_id IN ($yearPlaceholders)
+                AND YEAR(purchases.created_at) = ?
+                AND MONTH(purchases.created_at) = ?
+            ", array_merge($activeYears, [$currentYear, $currentMonth]));
+            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
+        } elseif ($user->type == 'DELEGATION') {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                JOIN delegations ON agribusinesses.delegation_id = delegations.id
+                WHERE users.type = 'delegue'
+                AND purchases.year_id IN ($yearPlaceholders)
+                AND YEAR(purchases.created_at) = ?
+                AND MONTH(purchases.created_at) = ?
+                AND delegations.id = ?
+            ", array_merge($activeYears, [$currentYear, $currentMonth, $user->delegation->id]));
+            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
+        } else {
+            // Comportement conservé : requête exécutée mais résultat non affecté => total reste 0.
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN users ON purchases.user_id = users.id
+                WHERE users.agribusiness_id = ?
+                AND users.type = 'delegue'
+                AND purchases.year_id IN ($yearPlaceholders)
+                AND YEAR(purchases.created_at) = ?
+                AND MONTH(purchases.created_at) = ?
+            ", array_merge([$user->agribusiness->id], $activeYears, [$currentYear, $currentMonth]));
+        }
+
+        return round($total_purchases_weight_month, 3);
+    }
+
+    /**
      * Agribusiness « vue » pour les statistiques de stock/chargement.
      *
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de

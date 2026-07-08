@@ -176,83 +176,12 @@ class StatsController extends Controller
 
     public function calculateTotalPurchaseWeightMonth()
     {
-        $currentYear = date('Y');
-        $currentMonth = date('m');
-        $total_purchases_weight_month = 0; // Initialize as 0
+        $result = (new StatsService())->totalPurchaseWeightMonthTons(
+            auth()->user(),
+            session()->get('speculation_id', 'tout')
+        );
 
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        // Handle multiple years when 'tout' is selected
-        if ($speculation_id == 'tout') {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
-
-            if (empty($activeYears)) {
-                // Fallback: Try to get Cacao campaign
-                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
-                if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
-                    if ($cacaoYear) {
-                        $activeYears = [$cacaoYear->id];
-                    }
-                }
-
-                if (empty($activeYears)) {
-                    return response()->json(['result' => 0]);
-                }
-            }
-        } else {
-            // Get specific year for the selected speculation
-            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
-            if (!$activeYear) {
-                return response()->json(['result' => 0]);
-            }
-            $activeYears = [$activeYear->id];
-        }
-
-        // Build placeholders for IN clause
-        $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
-
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                WHERE purchases.year_id IN ($yearPlaceholders)
-                AND YEAR(purchases.created_at) = ?
-                AND MONTH(purchases.created_at) = ?
-            ", array_merge($activeYears, [$currentYear, $currentMonth]));
-            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
-        } elseif (auth()->user()->type == 'DELEGATION') {
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN users ON purchases.user_id = users.id
-                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
-                JOIN delegations ON agribusinesses.delegation_id = delegations.id
-                WHERE users.type = 'delegue'
-                AND purchases.year_id IN ($yearPlaceholders)
-                AND YEAR(purchases.created_at) = ?
-                AND MONTH(purchases.created_at) = ?
-                AND delegations.id = ?
-            ", array_merge($activeYears, [$currentYear, $currentMonth, auth()->user()->delegation->id]));
-            $total_purchases_weight_month = ($result[0]->TotalWeight ?? 0) / 1000;
-        } else {
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN users ON purchases.user_id = users.id
-                WHERE users.agribusiness_id = ?
-                AND users.type = 'delegue'
-                AND purchases.year_id IN ($yearPlaceholders)
-                AND YEAR(purchases.created_at) = ?
-                AND MONTH(purchases.created_at) = ?
-            ", array_merge([auth()->user()->agribusiness->id], $activeYears, [$currentYear, $currentMonth]));
-        }
-
-
-        return response()->json(['result' => round($total_purchases_weight_month, 3)]);
+        return response()->json(['result' => $result]);
     }
 
     private function achat_attendue()
