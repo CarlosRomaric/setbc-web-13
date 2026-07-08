@@ -1622,4 +1622,155 @@ class StatsService
 
         return $result[0]->total_weight ?? 0;
     }
+
+    /**
+     * Montant total payé en ESPÈCES (purchases.cash_amount) selon le profil :
+     *  - admin coopérative : achats des DÉLÉGUÉS (users.type = 'delegue') de la
+     *    coop ; spéculation ciblée => campagne active de la spéculation,
+     *    'tout' => toutes les campagnes actives (years.state = 1) ;
+     *  - coop consultée (session agribusiness_id) : achats de cette coop sur la
+     *    campagne sélectionnée, filtre spéculation optionnel ;
+     *  - DELEGATION : achats des coops de la délégation (PAS de filtre type),
+     *    campagne(s) active(s) ; 0 si aucune campagne active pour la spéculation ;
+     *  - CONSEIL (sans coop consultée) : achats de la coop en session (null =>
+     *    aucun résultat), campagne sélectionnée ;
+     *  - autres profils : agrégat de toutes les campagnes actives.
+     *
+     * @param mixed $sessionAgribusinessId Coop consultée en session (ou null).
+     * @param mixed $speculationId         Id de spéculation ou 'tout'.
+     * @param mixed $selectedYearId        Campagne sélectionnée (this->year_id).
+     * @return int|float Somme brute des cash_amount (0 si aucun).
+     */
+    public function cashPaidAmount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId)
+    {
+        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
+            $agribusinessId = $user->agribusiness->id;
+            $type = 'delegue';
+
+            if ($speculationId !== 'tout') {
+                $yearId = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+
+                $query = "
+                    SELECT SUM(p.cash_amount) AS TotalCashAmount
+                    FROM purchases p
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND year_id = ?
+                ";
+
+                $params = [$agribusinessId, $type, $yearId];
+            } else {
+                // SQL Server-safe : JOIN sur years plutôt qu'un IN (limite de 2100 paramètres)
+                $query = "
+                    SELECT SUM(p.cash_amount) AS TotalCashAmount
+                    FROM purchases p
+                    INNER JOIN years y ON p.year_id = y.id
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND y.state = 1
+                ";
+
+                $params = [$agribusinessId, $type];
+            }
+
+            $result = DB::select($query, $params);
+        } elseif (!is_null($sessionAgribusinessId)) {
+            // Utilisateurs (CONSEIL ou DELEGATION) consultant une coop précise.
+            $params = [$selectedYearId, $sessionAgribusinessId];
+            $speculationCondition = '';
+
+            if ($speculationId !== 'tout') {
+                $speculationCondition = 'AND years.speculation_id = ?';
+                $params[] = $speculationId;
+            }
+
+            $result = DB::select("
+                SELECT SUM(purchases.cash_amount) as TotalCashAmount
+                FROM purchases
+                JOIN users ON purchases.user_id = users.id
+                JOIN years ON purchases.year_id = years.id
+                WHERE purchases.year_id = ?
+                AND users.agribusiness_id = ?
+                $speculationCondition
+            ", $params);
+        } elseif ($user->type == 'DELEGATION') {
+            // Agrégat au niveau de la délégation, filtré par delegation_id.
+            if ($speculationId !== 'tout') {
+                $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+                if (!$activeYear) {
+                    return 0;
+                }
+
+                $result = DB::select("
+                    SELECT SUM(purchases.cash_amount) as TotalCashAmount
+                    FROM purchases
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE agribusinesses.delegation_id = ?
+                    AND years.speculation_id = ?
+                    AND years.state = 1
+                ", [$user->delegation_id, $speculationId]);
+            } else {
+                $result = DB::select("
+                    SELECT SUM(purchases.cash_amount) as TotalCashAmount
+                    FROM purchases
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE agribusinesses.delegation_id = ?
+                    AND years.state = 1
+                ", [$user->delegation_id]);
+            }
+        } else {
+            if ($user->type == "CONSEIL") {
+                $params = [$selectedYearId, $sessionAgribusinessId];
+                $speculationCondition = '';
+
+                if ($speculationId !== 'tout') {
+                    $speculationCondition = 'AND years.speculation_id = ?';
+                    $params[] = $speculationId;
+                }
+
+                $result = DB::select("
+                    SELECT SUM(purchases.cash_amount) as TotalCashAmount
+                    FROM purchases
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE purchases.year_id = ?
+                    AND users.agribusiness_id = ?
+                    $speculationCondition
+                ", $params);
+            } else {
+                // Profils sans coop : agrégat de toutes les campagnes actives.
+                $params = [];
+                $speculationCondition = '';
+
+                if ($speculationId !== 'tout') {
+                    // Campagne(s) active(s) de la spéculation ciblée.
+                    $speculationCondition = 'AND years.speculation_id = ? AND years.state = 1';
+                    $params[] = $speculationId;
+                } else {
+                    // 'tout' : agrégat sur toutes les campagnes actives.
+                    $speculationCondition = 'AND years.state = 1';
+                }
+
+                $result = DB::select("
+                    SELECT SUM(purchases.cash_amount) as TotalCashAmount
+                    FROM purchases
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE 1=1
+                    $speculationCondition
+                ", $params);
+            }
+        }
+
+        return $result[0]->TotalCashAmount ?? 0;
+    }
 }
