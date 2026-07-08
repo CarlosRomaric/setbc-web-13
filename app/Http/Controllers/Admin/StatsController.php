@@ -676,7 +676,7 @@ class StatsController extends Controller
 
 
 
-            $speculationCondition = " And year_id = '" . $this->year_id . "'";
+            $speculationCondition = " And year_id = '" . $this->year->id . "'";
 
 
 
