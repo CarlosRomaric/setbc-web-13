@@ -919,6 +919,176 @@ class StatsService
     }
 
     /**
+     * Poids des achats en dépôt-vente NON soldés (depotventes.status = 0) sur la/les
+     * campagne(s) active(s), en tonnes arrondies à 3 décimales, pour la card
+     * « Total dépôt-vente ».
+     *
+     * Périmètre : coopérative de l'utilisateur si présente ; sinon coopérative
+     * consultée (session) ; DELEGATION => sa délégation ; CONSEIL => coop consultée ;
+     * sinon global. Peut lever une exception si l'agrégat n'est pas numérique
+     * (le contrôleur la capte et renvoie 500).
+     *
+     * @param mixed $sessionAgribusinessId Coopérative consultée (session), ou null.
+     * @param mixed $speculationId         Id de spéculation, la chaîne 'tout', ou null.
+     * @return int|float
+     */
+    public function totalDepotVenteWeightTons(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        if (isset($user->agribusiness->id)) {
+            $agribusinessId = $user->agribusiness->id;
+
+            if ($speculationId !== 'tout') {
+                $yearId = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+
+                $sql = "
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN depotventes ON purchases.id = depotventes.purchase_id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE depotventes.agribusiness_id = ?
+                    AND depotventes.status = 0
+                    AND years.speculation_id = ?
+                    AND year_id = ?
+                ";
+
+                $params = [$agribusinessId, $speculationId, $yearId];
+            } else {
+                $sql = "
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN depotventes ON purchases.id = depotventes.purchase_id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE depotventes.agribusiness_id = ?
+                    AND depotventes.status = 0
+                    AND years.state = 1
+                ";
+
+                $params = [$agribusinessId];
+            }
+
+            $result = DB::select($sql, $params);
+        } elseif (!is_null($sessionAgribusinessId)) {
+            // Utilisateur (CONSEIL ou DELEGATION) consultant une coopérative précise.
+            $sql = "
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN depotventes ON purchases.id = depotventes.purchase_id
+                JOIN years ON purchases.year_id = years.id
+                WHERE depotventes.agribusiness_id = ?
+                AND depotventes.status = 0
+            ";
+
+            $params = [$sessionAgribusinessId];
+
+            if ($speculationId !== 'tout') {
+                $sql .= " AND years.speculation_id = ?";
+                $params[] = $speculationId;
+            }
+
+            $result = DB::select($sql, $params);
+        } elseif ($user->type == 'DELEGATION') {
+            if ($speculationId !== 'tout') {
+                $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+                if (!$activeYear) {
+                    return 0;
+                }
+
+                $sql = "
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN depotventes ON purchases.id = depotventes.purchase_id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE depotventes.status = 0
+                    AND agribusinesses.delegation_id = ?
+                    AND years.speculation_id = ?
+                    AND years.state = 1
+                ";
+                $params = [$user->delegation_id, $speculationId];
+            } else {
+                $sql = "
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN depotventes ON purchases.id = depotventes.purchase_id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE depotventes.status = 0
+                    AND agribusinesses.delegation_id = ?
+                    AND years.state = 1
+                ";
+                $params = [$user->delegation_id];
+            }
+
+            $result = DB::select($sql, $params);
+        } elseif ($user->type == "CONSEIL") {
+            $sql = "
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN depotventes ON purchases.id = depotventes.purchase_id
+                JOIN years ON purchases.year_id = years.id
+                WHERE depotventes.agribusiness_id = ?
+                AND depotventes.status = 0
+            ";
+
+            $params = [$sessionAgribusinessId];
+
+            if ($speculationId !== 'tout') {
+                $sql .= " AND years.speculation_id = ?";
+                $params[] = $speculationId;
+            }
+
+            $result = DB::select($sql, $params);
+        } else {
+            if ($speculationId !== 'tout') {
+                $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+                if (!$activeYear) {
+                    return 0;
+                }
+
+                $sql = "
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN depotventes ON purchases.id = depotventes.purchase_id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE depotventes.status = 0
+                    AND years.speculation_id = ?
+                    AND years.state = 1
+                ";
+                $params = [$speculationId];
+            } else {
+                $sql = "
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN depotventes ON purchases.id = depotventes.purchase_id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE depotventes.status = 0
+                    AND years.state = 1
+                ";
+                $params = [];
+            }
+
+            $result = DB::select($sql, $params);
+        }
+
+        $totalWeight = $result[0]->TotalWeight ?? 0;
+        if (!is_numeric($totalWeight)) {
+            throw new \Exception("TotalWeight is not numeric: " . var_export($totalWeight, true));
+        }
+
+        return round(($totalWeight / 1000), 3);
+    }
+
+    /**
      * Agribusiness « vue » pour les statistiques de stock/chargement.
      *
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de
