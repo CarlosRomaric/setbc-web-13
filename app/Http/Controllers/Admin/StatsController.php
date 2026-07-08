@@ -507,177 +507,42 @@ class StatsController extends Controller
 
     public function calculateTotalPaiementFailedWeight()
     {
+        $user = auth()->user();
+        $speculation_id = session()->get('speculation_id', 'tout');
+        $isCoopProfile = !in_array($user->type, ['CONSEIL', 'DELEGATION', 'AUTRES']);
 
-        $user_type = auth()->user()->type;
-
-        if (!in_array($user_type, ['CONSEIL', 'DELEGATION', 'AUTRES'])) {
-
-            // Check if user has agribusiness
-            if (!auth()->user()->agribusiness) {
+        if ($isCoopProfile) {
+            // Profils rattachés à une coopérative : une coop est requise.
+            if (!$user->agribusiness) {
                 return response()->json(['error' => 'Utilisateur non associé à une coopérative.'], 403);
             }
 
-            $speculation_id = session()->get('speculation_id', 'tout');
-
-
+            $yearId = null;
             if ($speculation_id !== 'tout') {
-                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-
-                $query = "
-                WITH user_ids AS (
-                    SELECT id
-                    FROM users
-                    WHERE agribusiness_id = ? AND type = 'delegue'
-                ),
-                failed_references AS (
-                    SELECT reference
-                    FROM paiement_failed
-                    WHERE user_id IN (SELECT id FROM user_ids)
-                ),
-                purchases_with_references AS (
-                    SELECT id
-                    FROM purchases
-                    WHERE reference IN (SELECT reference FROM failed_references)
-                    AND year_id = ?
-                )
-                SELECT SUM(pi.weight) AS total_weight
-                FROM purchase_items pi
-                JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
-            ";
-
-                $params = [
-                    auth()->user()->agribusiness->id,
-                    $this->year_id,
-                ];
-
-                $result = DB::select($query, $params);
-            } else {
-                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
-                $query = "
-                    WITH user_ids AS (
-                        SELECT id
-                        FROM users
-                        WHERE agribusiness_id = ? AND type = 'delegue'
-                    ),
-                    failed_references AS (
-                        SELECT reference
-                        FROM paiement_failed
-                        WHERE user_id IN (SELECT id FROM user_ids)
-                    ),
-                    active_years AS (
-                        SELECT id
-                        FROM years
-                        WHERE state = 1
-                    ),
-                    purchases_with_references AS (
-                        SELECT p.id
-                        FROM purchases p
-                        INNER JOIN active_years ay ON p.year_id = ay.id
-                        WHERE p.reference IN (SELECT reference FROM failed_references)
-                    )
-                    SELECT SUM(pi.weight) AS total_weight
-                    FROM purchase_items pi
-                    JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
-                ";
-
-                $params = [
-                    auth()->user()->agribusiness->id,
-                ];
-
-                $result = DB::select($query, $params);
+                $yearId = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
             }
+
+            $paiementFailedWeight = (new StatsService())->failedPaymentWeight($user->agribusiness->id, $yearId);
         } else {
-
-            $speculation_id = session()->get('speculation_id', 'tout');
-
-
+            // Profils CONSEIL / DELEGATION / AUTRES.
             if ($speculation_id !== 'tout') {
-                //$this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-
                 $year = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
-
                 if (!$year) {
                     return response()->json(['error' => 'Aucune campagne active trouvée pour cette spéculation.'], 404);
                 }
 
-                $this->year_id = $year->id;
-
-                // Check if user has agribusiness
-                if (!auth()->user()->agribusiness) {
+                if (!$user->agribusiness) {
                     return response()->json(['error' => 'Utilisateur non associé à une coopérative.'], 403);
                 }
 
-                $query = "
-                WITH user_ids AS (
-                    SELECT id
-                    FROM users
-                    WHERE agribusiness_id = ? AND type = 'delegue'
-                ),
-                failed_references AS (
-                    SELECT reference
-                    FROM paiement_failed
-                    WHERE user_id IN (SELECT id FROM user_ids)
-                ),
-                purchases_with_references AS (
-                    SELECT id
-                    FROM purchases
-                    WHERE reference IN (SELECT reference FROM failed_references)
-                    AND year_id = ?
-                )
-                SELECT SUM(pi.weight) AS total_weight
-                FROM purchase_items pi
-                JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
-            ";
-
-                $params = [
-                    auth()->user()->agribusiness->id,
-                    $this->year_id,
-                ];
-
-                $result = DB::select($query, $params);
+                $paiementFailedWeight = (new StatsService())->failedPaymentWeight($user->agribusiness->id, $year->id);
             } else {
-                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
-                $query = "
-                    WITH user_ids AS (
-                        SELECT id
-                        FROM users
-                        WHERE type = 'delegue'
-                    ),
-                    failed_references AS (
-                        SELECT reference
-                        FROM paiement_failed
-                        WHERE user_id IN (SELECT id FROM user_ids)
-                    ),
-                    active_years AS (
-                        SELECT id
-                        FROM years
-                        WHERE state = 1
-                    ),
-                    purchases_with_references AS (
-                        SELECT p.id
-                        FROM purchases p
-                        INNER JOIN active_years ay ON p.year_id = ay.id
-                        WHERE p.reference IN (SELECT reference FROM failed_references)
-                    )
-                    SELECT SUM(pi.weight) AS total_weight
-                    FROM purchase_items pi
-                    JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
-                ";
-
-                $params = [];
-
-                $result = DB::select($query, $params);
+                // 'tout' : agrégat global de tous les délégués sur les campagnes actives.
+                $paiementFailedWeight = (new StatsService())->failedPaymentWeight(null, null);
             }
         }
 
-
-
-
-
-        // Get the total weight from the result
-        $paiementFailedWeight = $result[0]->total_weight ?? 0;
-
-        // Return the result formatted in kilograms
+        // Résultat rendu en kilogrammes (poids stocké en grammes).
         return response()->json(['result' => number_format($paiementFailedWeight / 1000, 3)]);
     }
 

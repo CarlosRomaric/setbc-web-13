@@ -1773,4 +1773,109 @@ class StatsService
 
         return $result[0]->TotalCashAmount ?? 0;
     }
+
+    /**
+     * Poids total (grammes) des purchase_items dont l'achat porte une `reference`
+     * présente dans `paiement_failed` (paiements échoués des DÉLÉGUÉS,
+     * users.type = 'delegue'). Le périmètre est piloté par les paramètres :
+     *  - $yearId fourni       : campagne précise (spéculation ciblée) ;
+     *  - $yearId null + coop  : coop donnée, toutes les campagnes actives ;
+     *  - $yearId null + null  : TOUS les délégués, toutes les campagnes actives.
+     *
+     * @param mixed $agribusinessId Coop ciblée, ou null pour l'agrégat global.
+     * @param mixed $yearId         Campagne ciblée, ou null pour les campagnes actives.
+     * @return int|float Poids brut en grammes (0 si aucun).
+     */
+    public function failedPaymentWeight($agribusinessId, $yearId)
+    {
+        if (!is_null($yearId)) {
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE agribusiness_id = ? AND type = 'delegue'
+                ),
+                failed_references AS (
+                    SELECT reference
+                    FROM paiement_failed
+                    WHERE user_id IN (SELECT id FROM user_ids)
+                ),
+                purchases_with_references AS (
+                    SELECT id
+                    FROM purchases
+                    WHERE reference IN (SELECT reference FROM failed_references)
+                    AND year_id = ?
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+            ";
+
+            $params = [$agribusinessId, $yearId];
+        } elseif (!is_null($agribusinessId)) {
+            // SQL Server-safe : JOIN sur years plutôt qu'un IN (limite de 2100 paramètres)
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE agribusiness_id = ? AND type = 'delegue'
+                ),
+                failed_references AS (
+                    SELECT reference
+                    FROM paiement_failed
+                    WHERE user_id IN (SELECT id FROM user_ids)
+                ),
+                active_years AS (
+                    SELECT id
+                    FROM years
+                    WHERE state = 1
+                ),
+                purchases_with_references AS (
+                    SELECT p.id
+                    FROM purchases p
+                    INNER JOIN active_years ay ON p.year_id = ay.id
+                    WHERE p.reference IN (SELECT reference FROM failed_references)
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+            ";
+
+            $params = [$agribusinessId];
+        } else {
+            // Agrégat global : tous les délégués, toutes les campagnes actives.
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE type = 'delegue'
+                ),
+                failed_references AS (
+                    SELECT reference
+                    FROM paiement_failed
+                    WHERE user_id IN (SELECT id FROM user_ids)
+                ),
+                active_years AS (
+                    SELECT id
+                    FROM years
+                    WHERE state = 1
+                ),
+                purchases_with_references AS (
+                    SELECT p.id
+                    FROM purchases p
+                    INNER JOIN active_years ay ON p.year_id = ay.id
+                    WHERE p.reference IN (SELECT reference FROM failed_references)
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_references pwr ON pi.purchase_id = pwr.id;
+            ";
+
+            $params = [];
+        }
+
+        $result = DB::select($query, $params);
+
+        return $result[0]->total_weight ?? 0;
+    }
 }
