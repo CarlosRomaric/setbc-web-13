@@ -276,112 +276,11 @@ class StatsController extends Controller
 
     public function calculateAchatAttendue()
     {
-        $attendue = 0;
-        $achat = 0;
-        $speculation_id = session()->get('speculation_id', 'tout');
+        $achat_attendue = (new StatsService())->expectedPurchaseRate(
+            auth()->user(),
+            session()->get('speculation_id', 'tout')
+        );
 
-        // Handle multiple years when 'tout' is selected
-        if ($speculation_id == 'tout') {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
-
-            if (empty($activeYears)) {
-                // Fallback: Try to get Cacao campaign
-                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
-                if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
-                    if ($cacaoYear) {
-                        $activeYears = [$cacaoYear->id];
-                    }
-                }
-
-                if (empty($activeYears)) {
-                    return response()->json(['result' => 0]);
-                }
-            }
-        } else {
-            // Get specific year for the selected speculation
-            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
-            if (!$activeYear) {
-                return response()->json(['result' => 0]);
-            }
-            $activeYears = [$activeYear->id];
-        }
-
-        // Build placeholders for IN clause
-        $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
-
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            // Calculate expected quota
-            $quotas = DB::select("
-                SELECT SUM(quota) as TotalQuota
-                FROM quota_farmers
-                WHERE year_id IN ($yearPlaceholders)
-            ", $activeYears);
-
-            $attendue = $quotas[0]->TotalQuota ?? 0;
-
-            // Calculate actual purchases
-            $purchases = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                WHERE purchases.year_id IN ($yearPlaceholders)
-            ", $activeYears);
-
-            $achat = $purchases[0]->TotalWeight ?? 0;
-        } elseif (auth()->user()->type == "DELEGATION") {
-            // Calculate expected quota
-            $quotas = DB::select("
-                SELECT SUM(quota_farmers.quota) as TotalQuota
-                FROM quota_farmers
-                JOIN farmers ON quota_farmers.farmer_id = farmers.id
-                JOIN agribusinesses ON farmers.agribusiness_id = agribusinesses.id
-                WHERE agribusinesses.delegation_id = ?
-                AND quota_farmers.year_id IN ($yearPlaceholders)
-            ", array_merge([auth()->user()->delegation_id], $activeYears));
-
-            $attendue = $quotas[0]->TotalQuota ?? 0;
-
-            // Calculate actual purchases
-            $purchases = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN users ON purchases.user_id = users.id
-                JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
-                WHERE agribusinesses.delegation_id = ?
-                AND purchases.year_id IN ($yearPlaceholders)
-            ", array_merge([auth()->user()->delegation_id], $activeYears));
-
-            $achat = $purchases[0]->TotalWeight ?? 0;
-        } else {
-            if (!is_null(auth()->user()->agribusiness)) {
-                // Calculate expected quota
-                $quotas = DB::select("
-                    SELECT SUM(quota_farmers.quota) as TotalQuota
-                    FROM quota_farmers
-                    JOIN farmers ON quota_farmers.farmer_id = farmers.id
-                    WHERE farmers.agribusiness_id = ?
-                    AND quota_farmers.year_id IN ($yearPlaceholders)
-                ", array_merge([auth()->user()->agribusiness->id], $activeYears));
-
-                $attendue = $quotas[0]->TotalQuota ?? 0;
-
-                // Calculate actual purchases
-                $purchases = DB::select("
-                    SELECT SUM(purchase_items.weight) as TotalWeight
-                    FROM purchase_items
-                    JOIN purchases ON purchase_items.purchase_id = purchases.id
-                    JOIN users ON purchases.user_id = users.id
-                    WHERE users.agribusiness_id = ?
-                    AND purchases.year_id IN ($yearPlaceholders)
-                ", array_merge([auth()->user()->agribusiness->id], $activeYears));
-
-                $achat = $purchases[0]->TotalWeight ?? 0;
-            }
-        }
-
-        $achat_attendue = $attendue == 0 ? 0 : ($achat / $attendue) * 100;
         return response()->json(['result' => $achat_attendue]);
     }
 
