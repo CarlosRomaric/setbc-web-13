@@ -218,6 +218,52 @@ class StatsService
     }
 
     /**
+     * Nombre de sacs (codes distincts) sur la/les campagne(s) active(s), pour la
+     * card « Nombre de sacs (campagne en cours) ».
+     *
+     * Périmètre : $agribusinessId (query param ou session) prioritaire ; sinon la
+     * coopérative de l'admin/adg/superviseur ; sinon la délégation du profil.
+     * Filtre campagne : spéculation != 'tout' => campagne sélectionnée
+     * (purchases.year_id = $selectedYearId) ; 'tout' => toutes les campagnes actives
+     * (years.state = 1).
+     *
+     * @param mixed $agribusinessId Coopérative ciblée (param/session), ou null.
+     * @param mixed $speculationId  Id de spéculation, la chaîne 'tout', ou null.
+     * @param mixed $selectedYearId Campagne sélectionnée (année en cours).
+     */
+    public function bagsCountCurrentYear(User $user, $agribusinessId, $speculationId, $selectedYearId): int
+    {
+        $isCoopManager = $user->isAgribusinessAdmin()
+            || $user->isAgribusinessAdg()
+            || $user->isAgribusinessAdminSupervieur();
+
+        return DB::table('purchase_items')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('years', 'purchases.year_id', '=', 'years.id')
+            ->when(!is_null($agribusinessId), function ($query) use ($agribusinessId) {
+                return $query->where('users.agribusiness_id', $agribusinessId);
+            })
+            ->when(is_null($agribusinessId) && $isCoopManager, function ($query) use ($user) {
+                return $query->where('users.agribusiness_id', $user->agribusiness->id);
+            })
+            ->when(is_null($agribusinessId) && !$isCoopManager, function ($query) use ($user) {
+                $delegationId = trim($user->delegation_id);
+                if ($delegationId !== '') {
+                    return $query->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                                 ->where('agribusinesses.delegation_id', $delegationId);
+                }
+                return $query;
+            })
+            ->when($speculationId !== 'tout', function ($query) use ($selectedYearId) {
+                return $query->where('purchases.year_id', $selectedYearId);
+            }, function ($query) {
+                return $query->where('years.state', 1);
+            })
+            ->count(DB::raw('DISTINCT purchase_items.code'));
+    }
+
+    /**
      * Agribusiness « vue » pour les statistiques de stock/chargement.
      *
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de
