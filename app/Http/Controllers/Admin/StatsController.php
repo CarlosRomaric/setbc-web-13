@@ -135,126 +135,17 @@ class StatsController extends Controller
     {
         $this->year = (new GetSelectedYear())->run();
 
-
-        $total_purchases = 0;
-        $user = auth()->user();
-
         // Prioritize query parameter over session for agribusiness_id
         $agribusinessId = $request->get('agribusiness_id') ?? session()->get('agribusiness_id');
 
-        $speculation_id = session()->get('speculation_id');
-        if (!is_null($speculation_id)) {
-            if ($speculation_id == 'tout') {
-                $years = Year::where('state', 1)->pluck('id')->toArray();
-            } else {
-                $years = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-            }
-        } else {
-            $speculation_id = Speculation::where('speculation_name', 'Cacao')->get()->first()->id;
-            $years = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-        }
+        $result = (new StatsService())->totalPurchaseCount(
+            auth()->user(),
+            $agribusinessId,
+            session()->get('speculation_id'),
+            $this->year->id
+        );
 
-
-        // Check for specific agribusiness view first (from query param or session)
-        if (!is_null($agribusinessId)) {
-
-            if (is_array($years)) {
-                // SQL Server-safe: Use JOIN with years table instead of whereIn to avoid 2100 parameter limit
-                $total_purchases = DB::table('purchases')
-                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->join('years', 'purchases.year_id', '=', 'years.id')
-                    ->where('users.agribusiness_id', $agribusinessId)
-                    ->where('years.state', 1)
-                    ->count();
-            } else {
-                $total_purchases = DB::table('purchases')
-                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->where('users.agribusiness_id', $agribusinessId)
-                    ->where('purchases.year_id', $years)
-                    ->count();
-            }
-        } elseif ($user->type == 'DELEGATION') {
-
-            $speculation_id = session()->get('speculation_id');
-
-            if ($speculation_id != 'tout') {
-
-                $total_purchases = DB::table('purchases')
-                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                    ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
-                    ->where('delegations.id', $user->delegation->id)
-                    ->where('purchases.year_id', $this->year->id)
-                    ->count();
-            } else {
-                // SQL Server-safe: Use JOIN with years table instead of whereIn to avoid 2100 parameter limit
-                $total_purchases = DB::table('purchases')
-                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                    ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
-                    ->join('years', 'purchases.year_id', '=', 'years.id')
-                    ->where('delegations.id', $user->delegation->id)
-                    ->where('years.state', 1)
-                    ->count();
-            }
-        } elseif ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
-            // Admin/Developer/PanelysAgent viewing global data
-            if (is_array($years)) {
-                // SQL Server-safe: Use whereHas with years instead of whereIn to avoid 2100 parameter limit
-                $total_purchases = Purchase::whereHas('year', function ($query) {
-                        $query->where('state', 1);
-                    })
-                    ->count();
-            } else {
-                $total_purchases = Purchase::where('year_id', $years)
-                    ->count();
-            }
-        } else {
-            // COOPERATIVE users viewing their own data
-
-            $speculation_id = session()->get('speculation_id', 'tout');
-
-            $agribusinessId = auth()->user()->agribusiness->id;
-            $type = 'delegue';
-
-            if ($speculation_id !== 'tout') {
-                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-
-                $query = "
-                    SELECT COUNT(*) AS total_count
-                    FROM purchases p
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    AND year_id = ?
-                ";
-
-                $params = [$agribusinessId, $type, $this->year_id];
-            } else {
-                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
-                $query = "
-                    SELECT COUNT(*) AS total_count
-                    FROM purchases p
-                    INNER JOIN years y ON p.year_id = y.id
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    AND y.state = 1
-                ";
-
-                $params = [$agribusinessId, $type];
-            }
-
-            $result = DB::select($query, $params);
-
-            $total_purchases = $result[0]->total_count ?? 0;
-        }
-
-        return response()->json(['result' => $total_purchases]);
+        return response()->json(['result' => $result]);
     }
 
     public function calculateTotalPurchaseYearOld($yearId)
