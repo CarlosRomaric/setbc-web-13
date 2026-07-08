@@ -568,6 +568,75 @@ class StatsService
     }
 
     /**
+     * Nombre d'achats pour une campagne passée précise ($targetYearId).
+     *
+     * Périmètre : CONSEIL/AUTRES => coopérative consultée (session) ou global ;
+     * DELEGATION => sa délégation ; autres (coopérative) => délégués de sa coop.
+     *
+     * ⚠️ BUG HISTORIQUE PRÉSERVÉ : la branche coopérative filtre sur $currentYearId
+     * (la campagne EN COURS posée par le constructeur du contrôleur, `$this->year_id`),
+     * jamais réaffecté à la campagne passée demandée. Comportement gelé tel quel par
+     * la refacto — un correctif éventuel fera l'objet d'un ticket séparé.
+     *
+     * @param mixed $sessionAgribusinessId Coopérative consultée (session), ou null.
+     * @param mixed $targetYearId          Campagne passée ciblée (route).
+     * @param mixed $currentYearId         Campagne en cours (constructeur) — cf. bug ci-dessus.
+     * @return int
+     */
+    public function totalPurchaseCountForYear(User $user, $sessionAgribusinessId, $targetYearId, $currentYearId)
+    {
+        $total_purchases = 0;
+
+        if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
+            if (!is_null($sessionAgribusinessId)) {
+                $total_purchases = DB::table('purchases')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->where('users.agribusiness_id', $sessionAgribusinessId)
+                    ->where('purchases.year_id', $targetYearId)
+                    ->count();
+            } else {
+                $total_purchases = DB::table('purchases')
+                    ->join('users', 'purchases.user_id', '=', 'users.id')
+                    ->where('purchases.year_id', $targetYearId)
+                    ->count();
+            }
+        } elseif ($user->type == 'DELEGATION') {
+            $total_purchases = DB::table('purchases')
+                ->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
+                ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
+                ->where('delegations.id', $user->delegation->id)
+                ->where('purchases.year_id', $targetYearId)
+                ->count();
+        } else {
+            // Bug historique préservé : filtre sur la campagne EN COURS, pas la campagne passée.
+            $speculationCondition = " And year_id = '" . $currentYearId . "'";
+
+            $ownAgribusinessId = $user->agribusiness->id;
+            $type = 'delegue';
+
+            $query = "
+                    SELECT COUNT(*) AS total_count
+                    FROM purchases p
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    $speculationCondition
+                ";
+
+            $params = [$ownAgribusinessId, $type];
+
+            $result = DB::select($query, $params);
+
+            $total_purchases = $result[0]->total_count ?? 0;
+        }
+
+        return $total_purchases;
+    }
+
+    /**
      * Agribusiness « vue » pour les statistiques de stock/chargement.
      *
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de

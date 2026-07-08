@@ -152,76 +152,14 @@ class StatsController extends Controller
     {
         $this->year = Year::find($yearId);
 
+        $result = (new StatsService())->totalPurchaseCountForYear(
+            auth()->user(),
+            session()->get('agribusiness_id'),
+            $this->year->id,
+            $this->year_id
+        );
 
-        $total_purchases = 0;
-        $user = auth()->user();
-
-
-        $speculation_id = $this->year->speculation->id;
-
-
-
-
-        if ($user->type == "CONSEIL" || $user->type == "AUTRES") {
-
-            if (!is_null(session()->get('agribusiness_id'))) {
-                $total_purchases = DB::table('purchases')
-                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->where('users.agribusiness_id', session()->get('agribusiness_id'))
-                    ->where('purchases.year_id', $this->year->id)
-                    ->count();
-            } else {
-                $total_purchases = DB::table('purchases')
-                    ->join('users', 'purchases.user_id', '=', 'users.id')
-                    ->where('purchases.year_id', $this->year->id)
-                    ->count();
-            }
-
-
-            //dd($total_purchases);
-
-        } elseif ($user->type == 'DELEGATION') {
-
-            $total_purchases = DB::table('purchases')
-                ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->join('delegations', 'agribusinesses.delegation_id', '=', 'delegations.id')
-                ->where('delegations.id', $user->delegation->id)
-                ->where('purchases.year_id', $this->year->id)
-                ->count();
-        } else {
-
-
-
-
-
-
-            $speculationCondition = " And year_id = '" . $this->year_id . "'";
-
-
-
-            $agribusinessId = auth()->user()->agribusiness->id;
-            $type = 'delegue';
-
-            $query = "
-                    SELECT COUNT(*) AS total_count
-                    FROM purchases p
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    $speculationCondition
-                ";
-
-            $params = [$agribusinessId, $type];
-
-            $result = DB::select($query, $params);
-
-            $total_purchases = $result[0]->total_count ?? 0;
-        }
-
-        return response()->json(['result' => $total_purchases]);
+        return response()->json(['result' => $result]);
     }
 
 
