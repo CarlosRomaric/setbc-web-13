@@ -802,6 +802,123 @@ class StatsService
     }
 
     /**
+     * Poids total des achats des délégués (purchase_items.weight, grammes) restitué
+     * en tonnes formatées à 3 décimales (number_format => chaîne).
+     *
+     * Le flag $withoutYear retire le filtre campagne (toutes campagnes confondues).
+     * Périmètre : developer/panelys => global ; DELEGATION => sa délégation ;
+     * autres (coopérative) => sa coopérative.
+     *
+     * @param mixed $speculationId Id de spéculation, la chaîne 'tout', ou null.
+     * @param mixed $withoutYear   Si vrai, ignore le filtre campagne.
+     * @return string|int
+     */
+    public function totalPurchaseWeightByAgribusiness(User $user, $speculationId, $withoutYear = null)
+    {
+        $total_purchases_weight = 0;
+
+        // Résolution des campagnes actives ciblées (sauf si $withoutYear).
+        if ($speculationId == 'tout' && !$withoutYear) {
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+
+            if (empty($activeYears)) {
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
+                }
+
+                if (empty($activeYears)) {
+                    return 0;
+                }
+            }
+        } elseif (!$withoutYear) {
+            $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+            if (!$activeYear) {
+                return 0;
+            }
+            $activeYears = [$activeYear->id];
+        } else {
+            $activeYears = []; // Utilisation du paramètre without_year.
+        }
+
+        if ($user->isDeveloper() || $user->isPanelysAgent()) {
+            if ($withoutYear) {
+                $yearCondition = '';
+                $params = [];
+            } else {
+                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+                $yearCondition = "AND purchases.year_id IN ($yearPlaceholders)";
+                $params = $activeYears;
+            }
+
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                WHERE 1 = 1
+                $yearCondition
+            ", $params);
+
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+        } elseif ($user->type == 'DELEGATION') {
+            if ($withoutYear) {
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    WHERE agribusinesses.delegation_id = ?
+                    AND users.type = 'delegue'
+                ", [$user->delegation->id]);
+            } else {
+                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    WHERE agribusinesses.delegation_id = ?
+                    AND users.type = 'delegue'
+                    AND purchases.year_id IN ($yearPlaceholders)
+                ", array_merge([$user->delegation->id], $activeYears));
+            }
+
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+        } else {
+            if ($withoutYear) {
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    WHERE users.agribusiness_id = ?
+                    AND users.type = 'delegue'
+                ", [$user->agribusiness->id]);
+            } else {
+                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+                $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    WHERE users.agribusiness_id = ?
+                    AND users.type = 'delegue'
+                    AND purchases.year_id IN ($yearPlaceholders)
+                ", array_merge([$user->agribusiness->id], $activeYears));
+            }
+
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+        }
+
+        return number_format($total_purchases_weight / 1000, 3);
+    }
+
+    /**
      * Agribusiness « vue » pour les statistiques de stock/chargement.
      *
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de
