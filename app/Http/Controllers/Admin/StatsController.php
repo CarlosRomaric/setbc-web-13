@@ -406,112 +406,13 @@ class StatsController extends Controller
 
     public function calculateTotalPurchaseWeightAgribusiness($without_year = null)
     {
-        $total_purchases_weight = 0;
-        $speculation_id = session()->get('speculation_id', 'tout');
+        $result = (new StatsService())->totalPurchaseWeightByAgribusiness(
+            auth()->user(),
+            session()->get('speculation_id', 'tout'),
+            $without_year
+        );
 
-        // Handle multiple years when 'tout' is selected
-        if ($speculation_id == 'tout' && !$without_year) {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
-
-            if (empty($activeYears)) {
-                // Fallback: Try to get Cacao campaign
-                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
-                if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
-                    if ($cacaoYear) {
-                        $activeYears = [$cacaoYear->id];
-                    }
-                }
-
-                if (empty($activeYears)) {
-                    return response()->json(['result' => 0]);
-                }
-            }
-        } else if (!$without_year) {
-            // Get specific year for the selected speculation
-            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
-            if (!$activeYear) {
-                return response()->json(['result' => 0]);
-            }
-            $activeYears = [$activeYear->id];
-        } else {
-            $activeYears = []; // Using without_year parameter
-        }
-
-        if (auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            if ($without_year) {
-                $yearCondition = '';
-                $params = [];
-            } else {
-                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
-                $yearCondition = "AND purchases.year_id IN ($yearPlaceholders)";
-                $params = $activeYears;
-            }
-
-            $result = DB::select("
-                SELECT SUM(purchase_items.weight) as TotalWeight
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                WHERE 1 = 1
-                $yearCondition
-            ", $params);
-
-            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-        } elseif (auth()->user()->type == 'DELEGATION') {
-            if ($without_year) {
-                $result = DB::select("
-                    SELECT SUM(purchase_items.weight) as TotalWeight
-                    FROM purchase_items
-                    JOIN purchases ON purchase_items.purchase_id = purchases.id
-                    JOIN users ON purchases.user_id = users.id
-                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
-                    WHERE agribusinesses.delegation_id = ?
-                    AND users.type = 'delegue'
-                ", [auth()->user()->delegation->id]);
-            } else {
-                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
-                $result = DB::select("
-                    SELECT SUM(purchase_items.weight) as TotalWeight
-                    FROM purchase_items
-                    JOIN purchases ON purchase_items.purchase_id = purchases.id
-                    JOIN users ON purchases.user_id = users.id
-                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
-                    WHERE agribusinesses.delegation_id = ?
-                    AND users.type = 'delegue'
-                    AND purchases.year_id IN ($yearPlaceholders)
-                ", array_merge([auth()->user()->delegation->id], $activeYears));
-            }
-
-            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-        } else {
-            if ($without_year) {
-                $result = DB::select("
-                    SELECT SUM(purchase_items.weight) as TotalWeight
-                    FROM purchase_items
-                    JOIN purchases ON purchase_items.purchase_id = purchases.id
-                    JOIN users ON purchases.user_id = users.id
-                    WHERE users.agribusiness_id = ?
-                    AND users.type = 'delegue'
-                ", [auth()->user()->agribusiness->id]);
-            } else {
-                $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
-                $result = DB::select("
-                    SELECT SUM(purchase_items.weight) as TotalWeight
-                    FROM purchase_items
-                    JOIN purchases ON purchase_items.purchase_id = purchases.id
-                    JOIN users ON purchases.user_id = users.id
-                    WHERE users.agribusiness_id = ?
-                    AND users.type = 'delegue'
-                    AND purchases.year_id IN ($yearPlaceholders)
-                ", array_merge([auth()->user()->agribusiness->id], $activeYears));
-            }
-
-            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
-        }
-
-        $total_purchases_weight = number_format($total_purchases_weight / 1000, 3);
-
-        return response()->json(['result' => $total_purchases_weight]);
+        return response()->json(['result' => $result]);
     }
 
     public function total_stock_loading()
