@@ -133,6 +133,91 @@ class StatsService
     }
 
     /**
+     * Nombre de sacs (codes distincts de purchase_items) pour la card « Nombre de sacs ».
+     *
+     * Trois périmètres, selon le profil :
+     *  - ADMIN / ADG / SUPERVISEUR coopérative : sacs de sa coopérative MOINS les
+     *    sacs déjà chargés (chargement_items de chargements « Terminé »), borné à 0 ;
+     *  - profil consultant une coopérative précise (session agribusiness_id) :
+     *    simple total des codes distincts de cette coopérative ;
+     *  - autres profils (délégation) : codes distincts sur son périmètre délégation.
+     *
+     * Le filtre spéculation vient de session('speculation_id') : 'tout' = pas de filtre.
+     *
+     * @param mixed $sessionAgribusinessId Coopérative consultée (session), ou null.
+     * @param mixed $speculationId         Id de spéculation, la chaîne 'tout', ou null.
+     * @param mixed $selectedYearId        Campagne sélectionnée (année en cours).
+     */
+    public function bagsCount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId): int
+    {
+        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdg() || $user->isAgribusinessAdminSupervieur()) {
+            $query = DB::table('purchase_items')
+                ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('years', 'purchases.year_id', '=', 'years.id')
+                ->where('users.agribusiness_id', $user->agribusiness->id);
+
+            if ($speculationId !== 'tout') {
+                $query->where('years.speculation_id', $this->resolveSpeculationId($speculationId));
+            }
+
+            $total_bags = $query->count(DB::raw('DISTINCT purchase_items.code'));
+
+            // Calculer les chargements de manière optimisée
+            $queryChargement = DB::table('chargement_items')
+                ->join('chargements', 'chargement_items.chargement_id', '=', 'chargements.id')
+                ->join('users', 'chargements.user_id', '=', 'users.id')
+                ->join('years', 'chargements.year_id', '=', 'years.id')
+                ->where('chargements.status', 'Terminé')
+                ->where('users.agribusiness_id', $user->agribusiness_id);
+
+            if ($speculationId !== 'tout') {
+                $queryChargement->where('years.speculation_id', $this->resolveSpeculationId($speculationId));
+            }
+
+            $total_bags_chargements = $queryChargement->count();
+
+            // If negative, return 0 instead
+            return max(0, $total_bags - $total_bags_chargements);
+        }
+
+        if (!is_null($sessionAgribusinessId)) {
+            // Utilisateur (CONSEIL ou DELEGATION) consultant une coopérative précise
+            $query = DB::table('purchase_items')
+                ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+                ->join('users', 'purchases.user_id', '=', 'users.id')
+                ->join('years', 'purchases.year_id', '=', 'years.id')
+                ->where('users.agribusiness_id', $sessionAgribusinessId);
+
+            if ($speculationId !== 'tout') {
+                $query->where('years.speculation_id', $this->resolveSpeculationId($speculationId));
+            }
+
+            return $query->count(DB::raw('DISTINCT purchase_items.code'));
+        }
+
+        $delegationId = trim($user->delegation_id);
+
+        $query = DB::table('purchase_items')
+            ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
+            ->join('users', 'purchases.user_id', '=', 'users.id')
+            ->join('years', 'purchases.year_id', '=', 'years.id')
+            ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id');
+
+        if ($delegationId !== '') {
+            $query->where('agribusinesses.delegation_id', $delegationId);
+        }
+
+        if ($speculationId !== 'tout') {
+            $query->where('purchases.year_id', $selectedYearId);
+        } else {
+            $query->where('years.state', 1);
+        }
+
+        return $query->count(DB::raw('DISTINCT purchase_items.code'));
+    }
+
+    /**
      * Agribusiness « vue » pour les statistiques de stock/chargement.
      *
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de
