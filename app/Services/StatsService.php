@@ -331,6 +331,124 @@ class StatsService
     }
 
     /**
+     * Poids total des achats (purchase_items.weight, en grammes) restitué en tonnes
+     * arrondies à 3 décimales, pour la card « Poids total des achats ».
+     *
+     * Ne compte que les achats des délégués (users.type = 'delegue') sur la/les
+     * campagne(s) active(s). Périmètre : coopérative consultée (session) prioritaire ;
+     * sinon DELEGATION => sa délégation ; admin/dev/panelys => global ; autres
+     * (coopérative) => sa coopérative. 'tout' = toutes les campagnes actives.
+     *
+     * Renvoie la chaîne '0.000' si aucune campagne active n'est résolue.
+     *
+     * @param mixed $sessionAgribusinessId Coopérative consultée (session), ou null.
+     * @param mixed $speculationId         Id de spéculation, la chaîne 'tout', ou null.
+     * @return string|float
+     */
+    public function totalPurchaseWeightTons(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        $total_purchases_weight = 0;
+        $speculationCondition = '';
+        $params = [];
+
+        if ($speculationId !== 'tout') {
+            $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+
+            if (!$activeYear) {
+                // Repli : campagne Cacao par défaut.
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $activeYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                }
+
+                if (!$activeYear) {
+                    return '0.000';
+                }
+            }
+
+            $speculationCondition = 'AND years.speculation_id = ? and year_id = ?';
+            $params[] = $activeYear->speculation_id;
+            $params[] = $activeYear->id;
+        } else {
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+
+            if (empty($activeYears)) {
+                // Repli : campagne Cacao.
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
+                }
+
+                if (empty($activeYears)) {
+                    return '0.000';
+                }
+            }
+
+            $yearPlaceholders = implode(',', array_fill(0, count($activeYears), '?'));
+            $speculationCondition = "AND purchases.year_id IN ($yearPlaceholders)";
+            $params = array_merge($params, $activeYears);
+        }
+
+        if (!is_null($sessionAgribusinessId)) {
+            // Coopérative consultée (profils CONSEIL ou DELEGATION).
+            $params = array_merge([$sessionAgribusinessId], $params);
+            $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE users.agribusiness_id = ?
+                    AND users.type = 'delegue'
+                    $speculationCondition
+                ", $params);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+        } elseif ($user->type == 'DELEGATION') {
+            $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN agribusinesses ON users.agribusiness_id = agribusinesses.id
+                    JOIN delegations ON agribusinesses.delegation_id = delegations.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE users.type = 'delegue'
+                    AND delegations.id = '" . $user->delegation->id . "'
+                    $speculationCondition
+                ", $params);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+        } elseif ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            $result = DB::select("
+                SELECT SUM(purchase_items.weight) as TotalWeight
+                FROM purchase_items
+                JOIN purchases ON purchase_items.purchase_id = purchases.id
+                JOIN years ON purchases.year_id = years.id
+                WHERE 1=1
+                $speculationCondition
+                ", $params);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+        } else {
+            $params = array_merge([$user->agribusiness->id], $params);
+            $result = DB::select("
+                    SELECT SUM(purchase_items.weight) as TotalWeight
+                    FROM purchase_items
+                    JOIN purchases ON purchase_items.purchase_id = purchases.id
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE users.agribusiness_id = ?
+                    AND users.type = 'delegue'
+                    $speculationCondition
+                ", $params);
+            $total_purchases_weight = $result[0]->TotalWeight ?? 0;
+        }
+
+        return round($total_purchases_weight / 1000, 3);
+    }
+
+    /**
      * Agribusiness « vue » pour les statistiques de stock/chargement.
      *
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de
