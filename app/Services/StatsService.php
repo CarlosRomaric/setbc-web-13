@@ -572,18 +572,13 @@ class StatsService
      *
      * Périmètre : CONSEIL/AUTRES => coopérative consultée (session) ou global ;
      * DELEGATION => sa délégation ; autres (coopérative) => délégués de sa coop.
-     *
-     * ⚠️ BUG HISTORIQUE PRÉSERVÉ : la branche coopérative filtre sur $currentYearId
-     * (la campagne EN COURS posée par le constructeur du contrôleur, `$this->year_id`),
-     * jamais réaffecté à la campagne passée demandée. Comportement gelé tel quel par
-     * la refacto — un correctif éventuel fera l'objet d'un ticket séparé.
+     * Toutes les branches filtrent bien sur la campagne demandée ($targetYearId).
      *
      * @param mixed $sessionAgribusinessId Coopérative consultée (session), ou null.
      * @param mixed $targetYearId          Campagne passée ciblée (route).
-     * @param mixed $currentYearId         Campagne en cours (constructeur) — cf. bug ci-dessus.
      * @return int
      */
-    public function totalPurchaseCountForYear(User $user, $sessionAgribusinessId, $targetYearId, $currentYearId)
+    public function totalPurchaseCountForYear(User $user, $sessionAgribusinessId, $targetYearId)
     {
         $total_purchases = 0;
 
@@ -609,8 +604,7 @@ class StatsService
                 ->where('purchases.year_id', $targetYearId)
                 ->count();
         } else {
-            // Bug historique préservé : filtre sur la campagne EN COURS, pas la campagne passée.
-            $speculationCondition = " And year_id = '" . $currentYearId . "'";
+            $speculationCondition = " And year_id = '" . $targetYearId . "'";
 
             $ownAgribusinessId = $user->agribusiness->id;
             $type = 'delegue';

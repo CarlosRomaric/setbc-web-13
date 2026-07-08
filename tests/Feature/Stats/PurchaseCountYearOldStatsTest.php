@@ -18,11 +18,8 @@ use Tests\TestCase;
  * Périmètre : CONSEIL/AUTRES => coop consultée (session) ou global ; DELEGATION =>
  * sa délégation ; autres (coopérative) => délégués de sa coop.
  *
- * ⚠️ BUG LATENT FIGÉ : la branche « coopérative » filtre sur $this->year_id, qui
- * n'est PAS réaffecté dans cette méthode et garde donc la campagne EN COURS (posée
- * par le constructeur), au lieu de la campagne passée demandée. Ce test gèle ce
- * comportement existant tel quel (la refacto ne doit rien changer) — un correctif
- * éventuel fera l'objet d'un ticket séparé.
+ * Toutes les branches filtrent bien sur la campagne demandée (correctif du bug
+ * historique où la branche « coopérative » retombait sur la campagne en cours).
  */
 class PurchaseCountYearOldStatsTest extends TestCase
 {
@@ -54,17 +51,17 @@ class PurchaseCountYearOldStatsTest extends TestCase
         $this->assertEquals(3, $data['result']);
     }
 
-    public function test_user_cooperative_utilise_la_campagne_en_cours_bug_fige(): void
+    public function test_user_cooperative_compte_les_achats_delegues_de_la_campagne_passee(): void
     {
         $cacao = Speculation::factory()->cacao()->create();
-        // Campagne EN COURS (celle réellement comptée à cause du bug).
+        // Campagne en cours (bruit : ne doit PAS être comptée après correctif).
         $courante = Year::factory()->current()->forSpeculation($cacao)->create();
         $cible = Year::factory()->past()->forSpeculation($cacao)->create();
 
         $coop = Agribusiness::factory()->create();
         $delegue = User::factory()->coop($coop)->create(['type' => 'delegue']);
 
-        // 5 achats sur la campagne EN COURS, 2 sur la campagne passée ciblée.
+        // 5 achats sur la campagne EN COURS (exclus), 2 sur la campagne passée ciblée.
         Purchase::factory()->count(5)->byUser($delegue)->forYear($courante)->create();
         Purchase::factory()->count(2)->byUser($delegue)->forYear($cible)->create();
 
@@ -73,7 +70,7 @@ class PurchaseCountYearOldStatsTest extends TestCase
 
         $data = (new StatsController())->calculateTotalPurchaseYearOld($cible->id)->getData(true);
 
-        // BUG figé : compte la campagne EN COURS (5), pas la campagne passée ciblée (2).
-        $this->assertEquals(5, $data['result']);
+        // Correctif : compte bien la campagne passée ciblée (2), pas la campagne en cours.
+        $this->assertEquals(2, $data['result']);
     }
 }

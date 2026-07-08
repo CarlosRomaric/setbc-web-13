@@ -155,8 +155,7 @@ class StatsController extends Controller
         $result = (new StatsService())->totalPurchaseCountForYear(
             auth()->user(),
             session()->get('agribusiness_id'),
-            $this->year->id,
-            $this->year_id
+            $this->year->id
         );
 
         return response()->json(['result' => $result]);
