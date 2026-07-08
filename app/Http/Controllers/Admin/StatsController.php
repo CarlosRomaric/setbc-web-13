@@ -753,121 +753,14 @@ class StatsController extends Controller
 
     public function calculateTotalPurchaseDelegateCard()
     {
-        /*
-        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdminSupervieur()) {
-            $result = DB::select("
-                SELECT SUM(amount_push) as TotalAmount
-                FROM purchases
-                JOIN users ON purchases.user_id = users.id
-                WHERE purchases.year_id = ?
-                AND users.agribusiness_id = ?
-            ", [$this->year_id, auth()->user()->agribusiness->id]);
-
-            $amountPaidOnCard = $result[0]->TotalAmount ?? 0;
-
-        } else {
-            $result = DB::select("
-                SELECT SUM(amount_push) as TotalAmount
-                FROM purchases
-                WHERE year_id = ?
-            ", [$this->year_id]);
-
-            $amountPaidOnCard = $result[0]->TotalAmount ?? 0;
-        }
+        $amountPaidOnCard = (new StatsService())->delegateCardPaidAmount(
+            auth()->user(),
+            session()->get('agribusiness_id'),
+            session()->get('speculation_id', 'tout'),
+            $this->year_id
+        );
 
         return response()->json(['result' => format_amount($amountPaidOnCard)]);
-        */
-        $user = auth()->user();
-        $speculation_id = session()->get('speculation_id', 'tout');
-
-        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
-
-            $speculation_id = session()->get('speculation_id', 'tout');
-            $user = auth()->user();
-
-            $agribusinessId = $user->agribusiness->id;
-            $type = 'delegue';
-
-            if ($speculation_id !== 'tout') {
-                $this->year_id = Year::where('speculation_id', $speculation_id)->where('state', 1)->get()->first()->id;
-
-                $query = "
-                    SELECT SUM(p.amount_push) AS TotalAmount
-                    FROM purchases p
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    AND status='PAYE'
-                    AND year_id = ?
-                ";
-
-                $params = [$agribusinessId, $type, $this->year_id];
-            } else {
-                // SQL Server-safe: Use JOIN with years table instead of IN clause to avoid 2100 parameter limit
-                $query = "
-                    SELECT SUM(p.amount_push) AS TotalAmount
-                    FROM purchases p
-                    INNER JOIN years y ON p.year_id = y.id
-                    WHERE p.user_id IN (
-                        SELECT u.id
-                        FROM users u
-                        WHERE u.agribusiness_id = ? AND u.type = ?
-                    )
-                    AND status='PAYE'
-                    AND y.state = 1
-                ";
-
-                $params = [$agribusinessId, $type];
-            }
-
-            $result = DB::select($query, $params);
-        } else {
-            if ($user->type == "CONSEIL" || !is_null(session()->get('agribusiness_id'))) {
-                $params = [$this->year_id, session()->get('agribusiness_id')];
-                $speculationCondition = '';
-
-                if ($speculation_id !== 'tout') {
-                    $speculationCondition = 'AND years.speculation_id = ?';
-                    $params[] = $speculation_id;
-                }
-
-                $result = DB::select("
-                    SELECT SUM(purchases.amount_push) as TotalAmount
-                    FROM purchases
-                    JOIN users ON purchases.user_id = users.id
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE purchases.year_id = ?
-                    AND users.agribusiness_id = ?
-                    AND status = 'PAYE'
-
-                    $speculationCondition
-                ", $params);
-            } else {
-                $params = [$this->year_id];
-                $speculationCondition = '';
-
-                if ($speculation_id !== 'tout') {
-                    $speculationCondition = 'AND years.speculation_id = ?';
-                    $params[] = $speculation_id;
-                }
-
-                $result = DB::select("
-                    SELECT SUM(purchases.amount_push) as TotalAmount
-                    FROM purchases
-                    JOIN years ON purchases.year_id = years.id
-                    WHERE purchases.year_id = ?
-                    AND status = 'PAYE'
-
-                    $speculationCondition
-                ", $params);
-            }
-        }
-
-        $amountPaidOnCard = format_amount($result[0]->TotalAmount ?? 0);
-
-        return response()->json(['result' => $amountPaidOnCard]);
     }
 
     private function total_purchase_delegue()

@@ -1458,4 +1458,105 @@ class StatsService
 
         return $result[0]->TotalAmount ?? 0;
     }
+
+    /**
+     * Montant total crédité sur les cartes des délégués (amount_push) pour les
+     * achats PAYÉS (status = 'PAYE'), selon le profil de l'utilisateur :
+     *  - admin coopérative : achats des DÉLÉGUÉS (users.type = 'delegue') de la
+     *    coop ; spéculation ciblée => la campagne active de cette spéculation ;
+     *    'tout' => toutes les campagnes actives (years.state = 1) ;
+     *  - CONSEIL ou coop consultée (session agribusiness_id) : achats de cette
+     *    coop sur la campagne sélectionnée, filtre spéculation optionnel ;
+     *  - profil global : tous les achats PAYÉS de la campagne sélectionnée.
+     *
+     * @param mixed $sessionAgribusinessId Coop consultée en session (ou null).
+     * @param mixed $speculationId         Id de spéculation ou 'tout'.
+     * @param mixed $selectedYearId        Campagne sélectionnée (this->year_id).
+     * @return int|float Somme brute des amount_push (0 si aucun).
+     */
+    public function delegateCardPaidAmount(User $user, $sessionAgribusinessId, $speculationId, $selectedYearId)
+    {
+        if ($user->isAgribusinessAdmin() || $user->isAgribusinessAdminSupervieur()) {
+            $agribusinessId = $user->agribusiness->id;
+            $type = 'delegue';
+
+            if ($speculationId !== 'tout') {
+                $yearId = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+
+                $query = "
+                    SELECT SUM(p.amount_push) AS TotalAmount
+                    FROM purchases p
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND status='PAYE'
+                    AND year_id = ?
+                ";
+
+                $params = [$agribusinessId, $type, $yearId];
+            } else {
+                // SQL Server-safe : JOIN sur years plutôt qu'un IN (limite de 2100 paramètres)
+                $query = "
+                    SELECT SUM(p.amount_push) AS TotalAmount
+                    FROM purchases p
+                    INNER JOIN years y ON p.year_id = y.id
+                    WHERE p.user_id IN (
+                        SELECT u.id
+                        FROM users u
+                        WHERE u.agribusiness_id = ? AND u.type = ?
+                    )
+                    AND status='PAYE'
+                    AND y.state = 1
+                ";
+
+                $params = [$agribusinessId, $type];
+            }
+
+            $result = DB::select($query, $params);
+        } else {
+            if ($user->type == "CONSEIL" || !is_null($sessionAgribusinessId)) {
+                $params = [$selectedYearId, $sessionAgribusinessId];
+                $speculationCondition = '';
+
+                if ($speculationId !== 'tout') {
+                    $speculationCondition = 'AND years.speculation_id = ?';
+                    $params[] = $speculationId;
+                }
+
+                $result = DB::select("
+                    SELECT SUM(purchases.amount_push) as TotalAmount
+                    FROM purchases
+                    JOIN users ON purchases.user_id = users.id
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE purchases.year_id = ?
+                    AND users.agribusiness_id = ?
+                    AND status = 'PAYE'
+
+                    $speculationCondition
+                ", $params);
+            } else {
+                $params = [$selectedYearId];
+                $speculationCondition = '';
+
+                if ($speculationId !== 'tout') {
+                    $speculationCondition = 'AND years.speculation_id = ?';
+                    $params[] = $speculationId;
+                }
+
+                $result = DB::select("
+                    SELECT SUM(purchases.amount_push) as TotalAmount
+                    FROM purchases
+                    JOIN years ON purchases.year_id = years.id
+                    WHERE purchases.year_id = ?
+                    AND status = 'PAYE'
+
+                    $speculationCondition
+                ", $params);
+            }
+        }
+
+        return $result[0]->TotalAmount ?? 0;
+    }
 }
