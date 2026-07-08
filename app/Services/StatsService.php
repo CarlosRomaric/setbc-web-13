@@ -1559,4 +1559,67 @@ class StatsService
 
         return $result[0]->TotalAmount ?? 0;
     }
+
+    /**
+     * Poids total (grammes) des achats saisis HORS LIGNE (origin = 'OFFLINE')
+     * par les DÉLÉGUÉS (users.type = 'delegue') de la coopérative consultée, sur
+     * la/les campagne(s) active(s) : spéculation ciblée => la campagne active de
+     * cette spéculation ; 'tout' => toutes les campagnes actives (years.state = 1).
+     *
+     * @param mixed $sessionAgribusinessId Coop consultée en session (ou null).
+     * @param mixed $speculationId         Id de spéculation ou 'tout'.
+     * @return int|float Poids brut en grammes (0 si aucun).
+     */
+    public function offlinePurchasesWeight(User $user, $sessionAgribusinessId, $speculationId)
+    {
+        $agribusinessId = $this->viewedAgribusinessId($user, $sessionAgribusinessId);
+        $type = 'delegue';
+        $origin = 'OFFLINE';
+
+        if ($speculationId !== 'tout') {
+            $yearId = Year::where('speculation_id', $speculationId)->where('state', 1)->get()->first()->id;
+
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE agribusiness_id = ? AND type = ?
+                ),
+                purchases_with_user_ids AS (
+                    SELECT id
+                    FROM purchases
+                    WHERE user_id IN (SELECT id FROM user_ids) AND origin = ? AND year_id = ?
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
+            ";
+
+            $params = [$agribusinessId, $type, $origin, $yearId];
+        } else {
+            // SQL Server-safe : JOIN sur years plutôt qu'un IN (limite de 2100 paramètres)
+            $query = "
+                WITH user_ids AS (
+                    SELECT id
+                    FROM users
+                    WHERE agribusiness_id = ? AND type = ?
+                ),
+                purchases_with_user_ids AS (
+                    SELECT p.id
+                    FROM purchases p
+                    INNER JOIN years y ON p.year_id = y.id
+                    WHERE p.user_id IN (SELECT id FROM user_ids) AND p.origin = ? AND y.state = 1
+                )
+                SELECT SUM(pi.weight) AS total_weight
+                FROM purchase_items pi
+                JOIN purchases_with_user_ids pwui ON pi.purchase_id = pwui.id;
+            ";
+
+            $params = [$agribusinessId, $type, $origin];
+        }
+
+        $result = DB::select($query, $params);
+
+        return $result[0]->total_weight ?? 0;
+    }
 }
