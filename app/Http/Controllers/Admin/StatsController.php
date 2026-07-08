@@ -109,69 +109,15 @@ class StatsController extends Controller
     public function calculateTotalnumberBagsYearOld(Request $request, $yearId)
     {
         $year = Year::find($yearId);
-        $yearId = $year->id;
 
-        if (auth()->user()->isAgribusinessAdmin() || auth()->user()->isAgribusinessAdg() || auth()->user()->isAgribusinessAdminSupervieur()) {
-            $speculationId = session()->get('speculation_id');
+        $result = (new StatsService())->bagsCountForYear(
+            auth()->user(),
+            session()->get('agribusiness_id'),
+            session()->get('speculation_id'),
+            $year->id
+        );
 
-            $query = DB::table('purchase_items')
-                ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-                ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('years', 'purchases.year_id', '=', 'years.id')
-                ->where('users.agribusiness_id', auth()->user()->agribusiness->id)
-                ->where('years.id', $yearId);
-
-            if ($speculationId !== 'tout') {
-                $speculationIdValue = $speculationId === null ? Speculation::first()->id : $speculationId;
-                $query->where('years.speculation_id', $speculationIdValue);
-            }
-
-            $total_bags = $query->count(DB::raw('DISTINCT purchase_items.code'));
-
-            return response()->json(['result' => $total_bags]);
-        } elseif (!is_null(session()->get('agribusiness_id')) && auth()->user()->type == "CONSEIL") {
-            $speculationId = session()->get('speculation_id');
-
-            $query = DB::table('purchase_items')
-                ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-                ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('years', 'purchases.year_id', '=', 'years.id')
-                ->where('users.agribusiness_id', session()->get('agribusiness_id'))
-                ->where('years.id', $yearId);
-
-            if ($speculationId !== 'tout') {
-                $speculationIdValue = $speculationId === null ? Speculation::first()->id : $speculationId;
-                $query->where('years.speculation_id', $speculationIdValue);
-            }
-
-            $total_bags = $query->count(DB::raw('DISTINCT purchase_items.code'));
-
-            return response()->json(['result' => $total_bags]);
-        } else {
-            $speculation_id = session()->get('speculation_id');
-            $delegationId = trim(auth()->user()->delegation_id);
-
-            $query = DB::table('purchase_items')
-                ->join('purchases', 'purchase_items.purchase_id', '=', 'purchases.id')
-                ->join('users', 'purchases.user_id', '=', 'users.id')
-                ->join('years', 'purchases.year_id', '=', 'years.id')
-                ->join('agribusinesses', 'users.agribusiness_id', '=', 'agribusinesses.id')
-                ->where('years.id', $yearId);
-
-            if ($delegationId !== '') {
-                $query->where('agribusinesses.delegation_id', $delegationId);
-            }
-
-            if ($speculation_id !== 'tout') {
-                $query->where('purchases.year_id', $yearId);
-            } else {
-                $query->where('years.state', 1);
-            }
-
-            $total_bags = $query->count(DB::raw('DISTINCT purchase_items.code'));
-
-            return response()->json(['result' => $total_bags]);
-        }
+        return response()->json(['result' => $result]);
     }
 
     public function calculateTotalPurchaseWeight()
