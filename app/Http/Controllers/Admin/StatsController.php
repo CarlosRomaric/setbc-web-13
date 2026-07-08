@@ -57,35 +57,11 @@ class StatsController extends Controller
      */
     public function sharedBagCodes()
     {
-        // 1) Codes partagés entre au moins deux spéculations (campagnes actives).
-        $sharedCodes = DB::table('purchase_items as pi')
-            ->join('purchases as p', 'pi.purchase_id', '=', 'p.id')
-            ->join('years as y', 'p.year_id', '=', 'y.id')
-            ->where('y.state', 1)
-            ->whereNotNull('pi.code')
-            ->groupBy('pi.code')
-            ->havingRaw('COUNT(DISTINCT y.speculation_id) > 1')
-            ->pluck('pi.code')
-            ->toArray();
-
-        // 2) Détail (spéculation, campagne, référence d'achat) pour ces codes.
-        $details = collect();
-        if (!empty($sharedCodes)) {
-            $details = DB::table('purchase_items as pi')
-                ->join('purchases as p', 'pi.purchase_id', '=', 'p.id')
-                ->join('years as y', 'p.year_id', '=', 'y.id')
-                ->join('speculations as s', 'y.speculation_id', '=', 's.id')
-                ->where('y.state', 1)
-                ->whereIn('pi.code', $sharedCodes)
-                ->orderBy('pi.code')
-                ->select('pi.code', 's.speculation_name', 'y.name as year_name', 'p.reference as purchase_reference')
-                ->get()
-                ->groupBy('code');
-        }
+        $data = (new StatsService())->sharedBagCodes();
 
         return view('backend.diagnostic.shared-bag-codes', [
-            'total'   => count($sharedCodes),
-            'details' => $details,
+            'total'   => $data['total'],
+            'details' => $data['details'],
         ]);
     }
 
