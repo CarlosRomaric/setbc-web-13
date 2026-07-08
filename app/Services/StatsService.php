@@ -631,6 +631,86 @@ class StatsService
     }
 
     /**
+     * Poids des achats du JOUR (purchase_items.weight, grammes) sur la/les campagne(s)
+     * active(s), restitué en /1000 après cast (int), pour la card « Poids du jour ».
+     *
+     * Périmètre : admin/dev/panelys => global ; DELEGATION => sa délégation ;
+     * autres (coopérative) => tous les utilisateurs de sa coopérative.
+     *
+     * @param mixed $speculationId Id de spéculation, la chaîne 'tout', ou null.
+     * @return int|float
+     */
+    public function totalPurchaseWeightDayTons(User $user, $speculationId)
+    {
+        $total_purchases_weight_day = 0;
+
+        // Résolution des campagnes actives ciblées.
+        if ($speculationId == 'tout') {
+            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
+
+            if (empty($activeYears)) {
+                // Repli : campagne Cacao.
+                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
+                if ($cacaoSpeculation) {
+                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
+                    if ($cacaoYear) {
+                        $activeYears = [$cacaoYear->id];
+                    }
+                }
+
+                if (empty($activeYears)) {
+                    return 0;
+                }
+            }
+        } else {
+            $activeYear = Year::where('speculation_id', $speculationId)->where('state', 1)->first();
+            if (!$activeYear) {
+                return 0;
+            }
+            $activeYears = [$activeYear->id];
+        }
+
+        if ($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent()) {
+            $total_purchases_weight_day = Purchase::whereIn('year_id', $activeYears)
+                ->whereDate('created_at', date('Y-m-d'))
+                ->get()
+                ->reduce(function ($total, $purchase) {
+                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                        return $t + $item->weight;
+                    }, 0));
+                }, 0);
+        } elseif ($user->type == 'DELEGATION') {
+            $total_purchases_weight_day = $user->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($activeYears) {
+                return $total + $agribusiness->users->reduce(function ($total, $users) use ($activeYears) {
+                    return $total + $users->purchases()
+                        ->whereIn('year_id', $activeYears)
+                        ->whereDate('created_at', date('Y-m-d'))
+                        ->get()
+                        ->reduce(function ($total, $purchase) {
+                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                                return $t + $item->weight;
+                            }, 0));
+                        }, 0);
+                }, 0);
+            }, 0);
+        } else {
+            $total_purchases_weight_day = $user->agribusiness->users->reduce(function ($total, $users) use ($activeYears) {
+                return $total + $users->purchases()
+                    ->whereIn('year_id', $activeYears)
+                    ->whereDate('created_at', date('Y-m-d'))
+                    ->get()
+                    ->reduce(function ($total, $purchase) {
+                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
+                            return $t + $item->weight;
+                        }, 0));
+                    }, 0);
+            }, 0);
+        }
+
+        return (int) $total_purchases_weight_day / 1000;
+    }
+
+    /**
      * Agribusiness « vue » pour les statistiques de stock/chargement.
      *
      * Pour les rôles hors [DELEGATION, CONSEIL, AUTRES] : la coopérative de

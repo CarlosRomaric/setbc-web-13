@@ -166,74 +166,12 @@ class StatsController extends Controller
 
     public function calculateTotalPurchaseWeightDay()
     {
-        $total_purchases_weight_day = 0;
-        $speculation_id = session()->get('speculation_id', 'tout');
+        $result = (new StatsService())->totalPurchaseWeightDayTons(
+            auth()->user(),
+            session()->get('speculation_id', 'tout')
+        );
 
-        // Handle multiple years when 'tout' is selected
-        if ($speculation_id == 'tout') {
-            $activeYears = Year::where('state', 1)->pluck('id')->toArray();
-
-            if (empty($activeYears)) {
-                // Fallback: Try to get Cacao campaign
-                $cacaoSpeculation = Speculation::where('speculation_name', 'Cacao')->first();
-                if ($cacaoSpeculation) {
-                    $cacaoYear = Year::where('speculation_id', $cacaoSpeculation->id)->where('state', 1)->first();
-                    if ($cacaoYear) {
-                        $activeYears = [$cacaoYear->id];
-                    }
-                }
-
-                if (empty($activeYears)) {
-                    return response()->json(['result' => 0]);
-                }
-            }
-        } else {
-            // Get specific year for the selected speculation
-            $activeYear = Year::where('speculation_id', $speculation_id)->where('state', 1)->first();
-            if (!$activeYear) {
-                return response()->json(['result' => 0]);
-            }
-            $activeYears = [$activeYear->id];
-        }
-
-        if (auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isPanelysAgent()) {
-            $total_purchases_weight_day = Purchase::whereIn('year_id', $activeYears)
-                ->whereDate('created_at', date('Y-m-d'))
-                ->get()
-                ->reduce(function ($total, $purchase) {
-                    return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                        return $t + $item->weight;
-                    }, 0));
-                }, 0);
-        } elseif (auth()->user()->type == 'DELEGATION') {
-            $total_purchases_weight_day = auth()->user()->delegation->agribusiness->reduce(function ($total, $agribusiness) use ($activeYears) {
-                return $total + $agribusiness->users->reduce(function ($total, $users) use ($activeYears) {
-                    return $total + $users->purchases()
-                        ->whereIn('year_id', $activeYears)
-                        ->whereDate('created_at', date('Y-m-d'))
-                        ->get()
-                        ->reduce(function ($total, $purchase) {
-                            return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                                return $t + $item->weight;
-                            }, 0));
-                        }, 0);
-                }, 0);
-            }, 0);
-        } else {
-            $total_purchases_weight_day = auth()->user()->agribusiness->users->reduce(function ($total, $users) use ($activeYears) {
-                return $total + $users->purchases()
-                    ->whereIn('year_id', $activeYears)
-                    ->whereDate('created_at', date('Y-m-d'))
-                    ->get()
-                    ->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-            }, 0);
-        }
-        //dd($total_purchases_weight_day);
-        return response()->json(['result' => (int) $total_purchases_weight_day / 1000]);
+        return response()->json(['result' => $result]);
     }
 
     public function calculateTotalPurchaseWeightMonth()
