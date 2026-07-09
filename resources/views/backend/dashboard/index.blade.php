@@ -8,8 +8,8 @@
         /* Affordance discrète : tuile cliquable (flèche d'angle + feedback au survol) */
         .dash-card--link { position: relative; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
         .dash-card--link:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0, 0, 0, .18); }
-        .dash-card__arrow { position: absolute; top: .55rem; right: .7rem; color: #fff; opacity: .35; transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
-        .dash-card--link:hover .dash-card__arrow { opacity: .9; transform: translateX(3px); }
+        .dash-card__arrow { position: absolute; top: .55rem; right: .7rem; width: 20px; height: 20px; color: #fff; opacity: .6; transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
+        .dash-card--link:hover .dash-card__arrow { opacity: 1; transform: translateX(3px); }
         @media (prefers-reduced-motion: reduce) {
             .dash-card--link, .dash-card__arrow { transition: none; }
             .dash-card--link:hover { transform: none; }
