@@ -342,35 +342,8 @@ class StatsController extends Controller
     }
 
 
-    public function calaulateTotalDepositSaleAmount()
+    public function calculateTotalDepositSaleAmount()
     {
-        /*
-        if (isset(auth()->user()->agribusiness->id)) {
-            $result = DB::select("
-                SELECT SUM(purchase_items.amount) as TotalAmount
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN depotventes ON purchases.id = depotventes.purchase_id
-                WHERE depotventes.agribusiness_id = ?
-                AND depotventes.status = 0
-            ", [auth()->user()->agribusiness->id]);
-
-            $totalAmountDepotVente = format_amount($result[0]->TotalAmount ?? 0);
-
-        } else {
-            $result = DB::select("
-                SELECT SUM(purchase_items.amount) as TotalAmount
-                FROM purchase_items
-                JOIN purchases ON purchase_items.purchase_id = purchases.id
-                JOIN depotventes ON purchases.id = depotventes.purchase_id
-                WHERE depotventes.status = 0
-                AND purchases.year_id = ?
-            ", [$this->year_id]);
-
-            $totalAmountDepotVente = format_amount($result[0]->TotalAmount ?? 0);
-        }
-
-        return response()->json(['result' => $totalAmountDepotVente]);*/
         return response()->json([
             'result' => (new StatsService())->depositSaleTotalAmount(
                 auth()->user(),
