@@ -2,21 +2,11 @@
 
 namespace App\Http\Controllers\Admin;
 
-use Log;
 use App\Models\Year;
 use App\Models\Purchase;
-
-use App\Models\Chargement;
-use App\Models\Depotvente;
-use App\Models\Speculation;
-use App\Models\Agribusiness;
 use Illuminate\Http\Request;
-use App\Models\PaiementFailed;
-use App\Models\User;
-
 use App\Actions\GetSelectedYear;
 use App\Services\StatsService;
-use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 
 
