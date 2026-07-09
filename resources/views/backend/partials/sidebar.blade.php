@@ -452,14 +452,14 @@
            </a>
            @endcanany
 
-           @if(auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation())
+           @canany(['COOPERATIVES ACTIVES'])
            <a href="{{ route('backend.cooperatives-active.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ request()->routeIs('backend.cooperatives-active.index') ? 'bg-customPrimary-light' : '' }}">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
                 <span>Coopératives actives</span>
            </a>
-           @endif
+           @endcanany
 
             @canany(['LISTE DES SCELLES'])
             <a href="{{ route('backend.lots.index') }}" class="block py-2.5 px-2 flex items-center space-x-2 text-white hover:bg-customPrimary-light hover:text-white rounded {{ (request()->is('generer-scelles*')) ? ' bg-customPrimary-light' : '' }}">
