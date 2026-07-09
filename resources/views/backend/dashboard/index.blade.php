@@ -4,6 +4,16 @@
     <style>
         /* Uniformise la hauteur de toutes les cartes de statistiques du tableau de bord */
         .dash-card { min-height: 8.5rem; }
+
+        /* Affordance discrète : tuile cliquable (flèche d'angle + feedback au survol) */
+        .dash-card--link { position: relative; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
+        .dash-card--link:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0, 0, 0, .18); }
+        .dash-card__arrow { position: absolute; top: .55rem; right: .7rem; color: #fff; opacity: .35; transition: opacity .18s ease, transform .18s ease; pointer-events: none; }
+        .dash-card--link:hover .dash-card__arrow { opacity: .9; transform: translateX(3px); }
+        @media (prefers-reduced-motion: reduce) {
+            .dash-card--link, .dash-card__arrow { transition: none; }
+            .dash-card--link:hover { transform: none; }
+        }
     </style>
    <!-- STATISTICS -->
 
@@ -132,7 +142,8 @@
                 <h4><b>TRANSACTIONS</b></h4>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
 
                         <a class="flex" href="{{ route('backend.purchases.index') }}" style="width:100%">
                             <div class="fa-icon ">
@@ -156,7 +167,8 @@
                     </div>
 
                     @if (auth()->user()->isDeveloper() || auth()->user()->isDelegation() || auth()->user()->isAdmin() || auth()->user()->isConseil())
-                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
 
                         <a class="flex" href="{{ route('backend.farmers-impacted.index') }}"  style="width:100%">
                             <div class="fa-icon ">
@@ -187,8 +199,11 @@
                         @php
                             $canSeeActiveCoops = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation();
                         @endphp
-                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5"
-                            @if($canSeeActiveCoops) onclick="window.location='{{ route('backend.cooperatives-active.index') }}'" style="cursor:pointer" @endif>
+                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5 {{ $canSeeActiveCoops ? 'dash-card--link' : '' }}"
+                            @if($canSeeActiveCoops) onclick="window.location='{{ route('backend.cooperatives-active.index') }}'" @endif>
+                            @if($canSeeActiveCoops)
+                            <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                            @endif
                             <div class="fa-icon ">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
