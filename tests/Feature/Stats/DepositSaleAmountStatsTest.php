@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
- * Test de caractérisation de StatsController::calaulateTotalDepositSaleAmount().
+ * Test de caractérisation de StatsController::calculateTotalDepositSaleAmount().
  *
  * Règles figées :
  *  - somme des purchase_items.amount des achats rattachés à un dépôt-vente
@@ -63,7 +63,7 @@ class DepositSaleAmountStatsTest extends TestCase
         $this->actingAs($delegue);
         session(['speculation_id' => $cacao->id]);
 
-        $data = (new StatsController())->calaulateTotalDepositSaleAmount()->getData(true);
+        $data = (new StatsController())->calculateTotalDepositSaleAmount()->getData(true);
 
         $this->assertSame('4 000', $data['result']);
     }
