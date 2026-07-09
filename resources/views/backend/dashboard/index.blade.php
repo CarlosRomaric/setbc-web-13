@@ -184,21 +184,6 @@
                 </div>
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
-                            <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
-                                </svg>
-                            </div>
-                            <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-sd">Coopératives créées</p>
-                                <div class="flex items-center space-x-2">
-                                    <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-created">Chargement en cours... </h1>
-                                    <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-created"></h1>
-                                </div>
-                            </div>
-                        </div>
-
                         @php
                             $canSeeActiveCoops = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation();
                         @endphp
@@ -214,6 +199,21 @@
                                 <div class="flex items-center space-x-2">
                                     <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-active">Chargement en cours... </h1>
                                     <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-active"></h1>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                            <div class="fa-icon ">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                                </svg>
+                            </div>
+                            <div class="space-y-2">
+                                <p class="text-xs text-gray-400 uppercase g-sd">Coopératives créées</p>
+                                <div class="flex items-center space-x-2">
+                                    <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-created">Chargement en cours... </h1>
+                                    <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-created"></h1>
                                 </div>
                             </div>
                         </div>
