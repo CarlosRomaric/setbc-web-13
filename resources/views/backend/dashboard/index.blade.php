@@ -23,6 +23,9 @@
             box-shadow: 0 0 0 1px rgba(255, 255, 255, .75);
             transform: translateX(3px);
         }
+        /* Cartes cliquables denses : réserve la place du chevron pour que le
+           libellé long ne passe pas dessous */
+        .dash-card--link.py-2\.5 .space-y-2 { padding-right: 1.75rem; }
         @media (prefers-reduced-motion: reduce) {
             .dash-card--link, .dash-card__arrow { transition: none; }
             .dash-card--link:hover { transform: none; }
@@ -550,7 +553,8 @@
 
                     </div>
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                            <div class="dash-card bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                            <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                                <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                                 <a href="{{route('backend.paiement-failed.index')}}" class="flex" >
                                     <div class="fa-icon">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 32.726 32.718">
@@ -574,7 +578,8 @@
                                 </a>
                             </div>
 
-                            <div class="dash-card bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                            <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                                <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                                 <a href="{{route('backend.depot-vente.index')}}" class="flex" >
                                     <div class="fa-icon">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 31.436 31.03">
@@ -588,7 +593,7 @@
                                         </svg>
                                     </div>
                                     <div class="space-y-2">
-                                        <p class="text-xs text-gray-100 g-xs">Montant à régler dépôt vente  </p>
+                                        <p class="text-xs text-gray-400 uppercase g-s">Montant à régler dépôt vente</p>
                                         <div class="flex items-center space-x-1">
                                             <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1> -->
                                             <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...<small class="text-xs">FCFA</small></h1>
