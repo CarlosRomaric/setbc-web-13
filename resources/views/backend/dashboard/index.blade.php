@@ -1,10 +1,39 @@
 @extends('backend.layouts.app')
 @section('section-title') <b class="uppercase">Tableau de bord / {{ $data['year_name'] }}</b> @endsection
-@section('content')
+@push('styles')
     <style>
         /* Uniformise la hauteur de toutes les cartes de statistiques du tableau de bord */
         .dash-card { min-height: 8.5rem; }
+        /* Vue coopérative (cartes denses py-2.5) : hauteur réduite mais uniforme */
+        .dash-card.py-2\.5 { min-height: 7rem; }
+
+        /* Affordance discrète : tuile cliquable (flèche d'angle + feedback au survol) */
+        .dash-card--link { position: relative; cursor: pointer; transition: transform .18s ease, box-shadow .18s ease; }
+        .dash-card--link:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(0, 0, 0, .18); }
+        .dash-card__arrow {
+            position: absolute; top: .5rem; right: .5rem;
+            box-sizing: border-box; width: 26px; height: 26px; padding: 3px;
+            color: #fff; background: rgba(255, 255, 255, .22); border-radius: 9999px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, .45);
+            transition: background-color .18s ease, box-shadow .18s ease, transform .18s ease;
+            pointer-events: none;
+        }
+        .dash-card--link:hover .dash-card__arrow {
+            background: rgba(255, 255, 255, .4);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, .75);
+            transform: translateX(3px);
+        }
+        /* Cartes cliquables denses : réserve la place du chevron pour que le
+           libellé long ne passe pas dessous */
+        .dash-card--link.py-2\.5 .space-y-2 { padding-right: 1.75rem; }
+        @media (prefers-reduced-motion: reduce) {
+            .dash-card--link, .dash-card__arrow { transition: none; }
+            .dash-card--link:hover { transform: none; }
+            .dash-card--link:hover .dash-card__arrow { transform: none; }
+        }
     </style>
+@endpush
+@section('content')
    <!-- STATISTICS -->
 
     @if(Hash::check('123panelys', auth()->user()->password))
@@ -132,15 +161,20 @@
                 <h4><b>TRANSACTIONS</b></h4>
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
 
                         <a class="flex" href="{{ route('backend.purchases.index') }}" style="width:100%">
                             <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 58 58">
+                                {{-- <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 58 58">
                                     <g id="Groupe_52" data-name="Groupe 52" transform="translate(-1160 -237)">
                                         <circle id="Ellipse_10" data-name="Ellipse 10" cx="29" cy="29" r="29" transform="translate(1160 237)" fill="#fff"/>
                                     <path id="Tracé_95" data-name="Tracé 95" d="M16.564.652a3.87,3.87,0,0,0-4.3,0C12.225.638,12.192.617,12.155.6A4.023,4.023,0,0,0,11.706.45a1.831,1.831,0,0,0-.2-.056L11.38.363a2.128,2.128,0,0,0-.226-.039c-.1-.017-.185-.028-.288-.039a3.283,3.283,0,0,0-.553-.022h-.091A3.5,3.5,0,0,0,9.76.3C9.65.315,9.548.329,9.4.358L9.251.387C9.189.4,9.1.421,8.956.464c-.1.029-.2.062-.353.115l-.11.044A4.816,4.816,0,0,0,7.878.9C7.819.934,7.77.965,7.721,1l-.056.035c-.122.07-.244.148-.375.239s-.269.194-.365.274l-.151.128c-.124.111-.238.217-.339.314-.028.028-.062.067-.11.12a5.1,5.1,0,0,0-.344.4,7.18,7.18,0,0,0-.517.767c-.062.112-.145.265-.233.447a4.972,4.972,0,0,0-.26.613,6.008,6.008,0,0,0-.191.629c-.047.192-.08.371-.128.622L.093,35.926A8.016,8.016,0,0,0,0,37.213a7.754,7.754,0,0,0,.168,1.558,7.453,7.453,0,0,0,.51,1.545A6.844,6.844,0,0,0,1.5,41.669,6.074,6.074,0,0,0,4.865,43.86a6.01,6.01,0,0,0,2.048.146,6.658,6.658,0,0,0,2.05-.553,7.449,7.449,0,0,0,1.9-1.251,8.135,8.135,0,0,0,1.376-1.636,8.224,8.224,0,0,0,.887-1.88L12.85,38.6h0l.276.085a10.568,10.568,0,0,0,.282-1.144c.044-.232.073-.533.1-.788l.616-10.329c4.733-1.222,8.413-4.3,9.87-8.583,2.077-6.1-.911-13.013-7.43-17.185M23.34,17.713c-2.008,5.9-8.49,9.252-15.616,8.636a3.433,3.433,0,0,1-3.064-4.426L11.1,2.984a3.434,3.434,0,0,1,5.126-1.637C22.253,5.2,25.348,11.81,23.34,17.713" transform="matrix(0.985, -0.174, 0.174, 0.985, 1173, 246.28)" fill="#768801"/>
                                     </g>
+                                </svg> --}}
+                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 58 58">
+                                    <circle cx="29" cy="29" r="29" fill="#fff"/>
+                                    <path transform="translate(-4.8, 62.73) scale(0.0033, -0.0033)" d="M5680 14700 l0 -940 2923 0 c1827 0 2957 -4 3015 -10 443 -47 789 -247 1017 -589 302 -454 333 -1087 78 -1595 -197 -392 -514 -634 -965 -739 l-93 -21 -2032 -3 -2033 -3 0 960 0 960 -952 0 -951 0 6 -2797 c4 -1539 7 -3321 7 -3960 l0 -1163 955 0 955 0 0 2090 c-1 1150 2 2095 5 2100 4 7 724 10 2038 10 2073 0 2195 2 2452 39 1029 150 1868 748 2323 1657 204 407 322 839 362 1327 16 189 8 706 -14 865 -129 956 -537 1665 -1236 2144 -446 306 -932 481 -1615 580 l-150 22 -3047 3 -3048 3 0 -940z" fill="#678635"/>
                                 </svg>
 
                             </div>
@@ -156,9 +190,10 @@
                     </div>
 
                     @if (auth()->user()->isDeveloper() || auth()->user()->isDelegation() || auth()->user()->isAdmin() || auth()->user()->isConseil())
-                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                    <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-3.5 px-3.5">
+                        <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
 
-                        <a class="flex" href="{{ route('backend.farmers-impacted.index') }}"  style="width:100%">
+                        <a class="flex items-center" href="{{ route('backend.farmers-impacted.index') }}"  style="width:100%">
                             <div class="fa-icon ">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#678635">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
@@ -184,6 +219,28 @@
                 </div>
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
+                        @php
+                            $canSeeActiveCoops = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation();
+                        @endphp
+                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5 {{ $canSeeActiveCoops ? 'dash-card--link' : '' }}"
+                            @if($canSeeActiveCoops) onclick="window.location='{{ route('backend.cooperatives-active.index') }}'" @endif>
+                            @if($canSeeActiveCoops)
+                            <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                            @endif
+                            <div class="fa-icon ">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                </svg>
+                            </div>
+                            <div class="space-y-2">
+                                <p class="text-xs text-gray-400 uppercase g-sd">Coopératives actives</p>
+                                <div class="flex items-center space-x-2">
+                                    <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-active">Chargement en cours... </h1>
+                                    <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-active"></h1>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5">
                             <div class="fa-icon ">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
@@ -195,25 +252,6 @@
                                 <div class="flex items-center space-x-2">
                                     <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-created">Chargement en cours... </h1>
                                     <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-created"></h1>
-                                </div>
-                            </div>
-                        </div>
-
-                        @php
-                            $canSeeActiveCoops = auth()->user()->isAdmin() || auth()->user()->isDeveloper() || auth()->user()->isDelegation();
-                        @endphp
-                        <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-3.5 px-3.5"
-                            @if($canSeeActiveCoops) onclick="window.location='{{ route('backend.cooperatives-active.index') }}'" style="cursor:pointer" @endif>
-                            <div class="fa-icon ">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="none" viewBox="0 0 24 24" stroke="#063844">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-                                </svg>
-                            </div>
-                            <div class="space-y-2">
-                                <p class="text-xs text-gray-400 uppercase g-sd">Coopératives actives</p>
-                                <div class="flex items-center space-x-2">
-                                    <h1 class="text-xl font-semibold g-title-sd" id="loading-messages-cooperatives-active">Chargement en cours... </h1>
-                                    <h1 class="text-xl font-semibold g-title-sd" id="result-container-cooperatives-active"></h1>
                                 </div>
                             </div>
                         </div>
@@ -249,7 +287,7 @@
 
             <div class="col-md-4">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
                             <svg  xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
@@ -278,7 +316,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
@@ -297,7 +335,7 @@
                 </div>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
 
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
                             <g id="Groupe_28" data-name="Groupe 28" transform="translate(0 0)">
@@ -324,7 +362,7 @@
                         </div>
                     </div>
 
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
                             <g id="Groupe_28" data-name="Groupe 28" transform="translate(0 0)">
@@ -355,7 +393,7 @@
 
                 @if(auth()->user()->type!="ADG")
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
                                     <g id="Groupe_46" data-name="Groupe 46" transform="translate(-4495.306 46.467)">
@@ -388,7 +426,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
@@ -408,7 +446,7 @@
                 @endif
 
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
                             <g id="Groupe_49" data-name="Groupe 49" transform="translate(-3619 -1204)">
@@ -429,7 +467,7 @@
                             </div>
                         </div>
                     </div>
-                     <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                     <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
                             <g id="Groupe_49" data-name="Groupe 49" transform="translate(-3619 -1204)">
@@ -461,14 +499,19 @@
             <div class="col-md-4">
                 @if(auth()->user()->type!="ADG")
 
-                    <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon">
 
-                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 58 58">
+                            {{-- <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 58 58">
                                 <g id="Groupe_52" data-name="Groupe 52" transform="translate(-1160 -237)">
                                 <circle id="Ellipse_10" data-name="Ellipse 10" cx="29" cy="29" r="29" transform="translate(1160 237)" fill="#fff"/>
                                 <path id="Tracé_95" data-name="Tracé 95" d="M16.564.652a3.87,3.87,0,0,0-4.3,0C12.225.638,12.192.617,12.155.6A4.023,4.023,0,0,0,11.706.45a1.831,1.831,0,0,0-.2-.056L11.38.363a2.128,2.128,0,0,0-.226-.039c-.1-.017-.185-.028-.288-.039a3.283,3.283,0,0,0-.553-.022h-.091A3.5,3.5,0,0,0,9.76.3C9.65.315,9.548.329,9.4.358L9.251.387C9.189.4,9.1.421,8.956.464c-.1.029-.2.062-.353.115l-.11.044A4.816,4.816,0,0,0,7.878.9C7.819.934,7.77.965,7.721,1l-.056.035c-.122.07-.244.148-.375.239s-.269.194-.365.274l-.151.128c-.124.111-.238.217-.339.314-.028.028-.062.067-.11.12a5.1,5.1,0,0,0-.344.4,7.18,7.18,0,0,0-.517.767c-.062.112-.145.265-.233.447a4.972,4.972,0,0,0-.26.613,6.008,6.008,0,0,0-.191.629c-.047.192-.08.371-.128.622L.093,35.926A8.016,8.016,0,0,0,0,37.213a7.754,7.754,0,0,0,.168,1.558,7.453,7.453,0,0,0,.51,1.545A6.844,6.844,0,0,0,1.5,41.669,6.074,6.074,0,0,0,4.865,43.86a6.01,6.01,0,0,0,2.048.146,6.658,6.658,0,0,0,2.05-.553,7.449,7.449,0,0,0,1.9-1.251,8.135,8.135,0,0,0,1.376-1.636,8.224,8.224,0,0,0,.887-1.88L12.85,38.6h0l.276.085a10.568,10.568,0,0,0,.282-1.144c.044-.232.073-.533.1-.788l.616-10.329c4.733-1.222,8.413-4.3,9.87-8.583,2.077-6.1-.911-13.013-7.43-17.185M23.34,17.713c-2.008,5.9-8.49,9.252-15.616,8.636a3.433,3.433,0,0,1-3.064-4.426L11.1,2.984a3.434,3.434,0,0,1,5.126-1.637C22.253,5.2,25.348,11.81,23.34,17.713" transform="matrix(0.985, -0.174, 0.174, 0.985, 1173, 246.28)" fill="#768801"/>
                                 </g>
+                            </svg> --}}
+
+                            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 58 58">
+                                    <circle cx="29" cy="29" r="29" fill="#fff"/>
+                                    <path transform="translate(-4.8, 62.73) scale(0.0033, -0.0033)" d="M5680 14700 l0 -940 2923 0 c1827 0 2957 -4 3015 -10 443 -47 789 -247 1017 -589 302 -454 333 -1087 78 -1595 -197 -392 -514 -634 -965 -739 l-93 -21 -2032 -3 -2033 -3 0 960 0 960 -952 0 -951 0 6 -2797 c4 -1539 7 -3321 7 -3960 l0 -1163 955 0 955 0 0 2090 c-1 1150 2 2095 5 2100 4 7 724 10 2038 10 2073 0 2195 2 2452 39 1029 150 1868 748 2323 1657 204 407 322 839 362 1327 16 189 8 706 -14 865 -129 956 -537 1665 -1236 2144 -446 306 -932 481 -1615 580 l-150 22 -3047 3 -3048 3 0 -940z" fill="#678635"/>
                             </svg>
 
                         </div>
@@ -483,7 +526,7 @@
 
 
 
-                    <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                             <div class="fa-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 30.202 31.933">
@@ -510,7 +553,8 @@
 
                     </div>
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                            <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                            <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                                <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                                 <a href="{{route('backend.paiement-failed.index')}}" class="flex" >
                                     <div class="fa-icon">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 32.726 32.718">
@@ -534,7 +578,8 @@
                                 </a>
                             </div>
 
-                            <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                            <div class="dash-card dash-card--link bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                                <svg class="dash-card__arrow" xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
                                 <a href="{{route('backend.depot-vente.index')}}" class="flex" >
                                     <div class="fa-icon">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 31.436 31.03">
@@ -548,7 +593,7 @@
                                         </svg>
                                     </div>
                                     <div class="space-y-2">
-                                        <p class="text-xs text-gray-100 g-xs">Montant à régler dépôt vente  </p>
+                                        <p class="text-xs text-gray-400 uppercase g-s">Montant à régler dépôt vente</p>
                                         <div class="flex items-center space-x-1">
                                             <!-- <h1 class="text-base font-semibold g-title-s">{{ $data['total_deposit_sale_amount'] }} <small class="text-xs">FCFA</small></h1> -->
                                             <h1 class="text-base font-semibold g-title-s loading-messages-amount-depot-vente">Chargement en cours ...<small class="text-xs">FCFA</small></h1>
@@ -561,7 +606,7 @@
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
 
-                        <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5 col-md-4">
+                        <div class="dash-card bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5 col-md-4">
                             <div class="fa-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
                                     <g id="Groupe_46" data-name="Groupe 46" transform="translate(-4495.306 46.467)">
@@ -596,7 +641,7 @@
                             </div>
                         </div>
 
-                        <div class="bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5 col-md-4">
+                        <div class="dash-card bg green shadow rounded-sm flex justify items-center py-2.5 px-2.5 col-md-4">
                             <div class="fa-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
                                     <g id="Groupe_46" data-name="Groupe 46" transform="translate(-4495.306 46.467)">
@@ -688,7 +733,7 @@
 
     <div class="col-md-4">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
                             <svg  xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
@@ -717,7 +762,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
@@ -736,7 +781,7 @@
                 </div>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
 
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
                             <g id="Groupe_28" data-name="Groupe 28" transform="translate(0 0)">
@@ -763,7 +808,7 @@
                         </div>
                     </div>
 
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon ">
                             <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 44.123 43.187">
                             <g id="Groupe_28" data-name="Groupe 28" transform="translate(0 0)">
@@ -814,7 +859,7 @@
                 </div> -->
                 @if(auth()->user()->type!="ADG")
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 row">
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                         <div class="fa-icon">
                                 <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 32.288 32.324">
                                 <g id="Groupe_46" data-name="Groupe 46" transform="translate(-4495.306 46.467)">
@@ -845,7 +890,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                    <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
 
                         <div class="fa-icon ">
                             <div style="text-align:-webkit-right"><img width="100px" src="{{asset('assets/images/coffee-bag-blue-icon.png')}}" alt="coffee bag blue"></div>
@@ -862,7 +907,7 @@
                 </div>
                 @endif
 
-                <div class="bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
+                <div class="dash-card bg green-dark shadow rounded-sm flex justify items-center py-2.5 px-2.5">
                     <div class="fa-icon ">
                         <svg xmlns="http://www.w3.org/20d00/svg" width="40" height="40" viewBox="0 0 38.495 37.302">
                         <g id="Groupe_49" data-name="Groupe 49" transform="translate(-3619 -1204)">

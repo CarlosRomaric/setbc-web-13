@@ -207,8 +207,8 @@
     @endif
     <!-- PAGE CONTENT -->
     <main class="flex-1 h-screen overflow-x-hidden overflow-y-scroll">
-        <div class="flex items-center justify-between text-white bg-black md:hidden">
-            <h1 class="px-4 text-2xl font-bold">SETBC</h1>
+        <div class="flex items-center justify-between text-white bg-customPrimary-normal md:hidden">
+            <h1 class="px-4 text-2xl font-bold">SNT <span class="text-sm font-normal">V {{ env('app_version', '1.28.0') }}</span></h1>
             <button @click="navOpen = !navOpen" class="p-4 btn focus:outline-none hover:bg-gray-800">
                 <!-- <img src="{{ asset('assets/images/embleme_civ.png') }}" alt="banner" width="24" height="24" alt="Emblème Côte d'Ivoire"> -->
                 <svg class="w-6 h-6 fill-current" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
