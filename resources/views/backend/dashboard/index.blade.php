@@ -1,6 +1,6 @@
 @extends('backend.layouts.app')
 @section('section-title') <b class="uppercase">Tableau de bord / {{ $data['year_name'] }}</b> @endsection
-@section('content')
+@push('styles')
     <style>
         /* Uniformise la hauteur de toutes les cartes de statistiques du tableau de bord */
         .dash-card { min-height: 8.5rem; }
@@ -27,6 +27,8 @@
             .dash-card--link:hover .dash-card__arrow { transform: none; }
         }
     </style>
+@endpush
+@section('content')
    <!-- STATISTICS -->
 
     @if(Hash::check('123panelys', auth()->user()->password))
