@@ -83,7 +83,12 @@ class PurchaseEvolutionChart extends Component
 
         // Requête achats — filtre par TOUTES les années actives (sans whereBetween,
         // cohérent avec les calculs de stocks)
-        $query = DB::table('purchases')
+        // Sous-requête ligne à ligne (mois / année / type_achat par ligne), puis
+        // agrégation externe en groupant sur des COLONNES RÉELLES de la table
+        // dérivée — et non des alias de SELECT. Seul écrit portable à la fois sur
+        // MySQL/MariaDB (ONLY_FULL_GROUP_BY refuse le CASE répété à cause des
+        // colonnes depotventes.*) et SQL Server (qui refuse les alias en GROUP BY).
+        $inner = DB::table('purchases')
             ->join('purchase_items', 'purchases.id', '=', 'purchase_items.purchase_id')
             ->join('users', 'purchases.user_id', '=', 'users.id')
             ->leftJoin('depotventes', function($join) {
@@ -99,35 +104,28 @@ class PurchaseEvolutionChart extends Component
                     WHEN purchases.status = 'IMPAYE' OR purchases.status IS NULL OR purchases.status = '' THEN 'PAIEMENT_EN_ATTENTE'
                     ELSE 'PAIEMENT_EN_ATTENTE'
                 END as type_achat"),
-                DB::raw('SUM(purchase_items.weight) / 1000.0 as total_weight')
+                DB::raw('purchase_items.weight as weight')
             )
             ->whereIn('purchases.year_id', $activeYearIds);
 
         // Filtre coopérative
         if ($agribusinessId) {
-            $query->where('users.agribusiness_id', $agribusinessId);
+            $inner->where('users.agribusiness_id', $agribusinessId);
         } elseif (!$user->isAdmin() && !$user->isDeveloper() && !$user->isPanelysAgent() && $user->agribusiness_id) {
-            $query->where('users.agribusiness_id', $user->agribusiness_id);
+            $inner->where('users.agribusiness_id', $user->agribusiness_id);
         }
 
-        $monthlyData = $query->where(function($q) {
-                $q->whereNull('depotventes.id')
-                ->orWhere('depotventes.status', 0)
-                ->orWhere('depotventes.status', 1);
-            })
-            ->groupBy(
-                DB::raw('YEAR(purchases.created_at)'),
-                DB::raw('MONTH(purchases.created_at)'),
-                DB::raw("CASE
-                    WHEN depotventes.id IS NOT NULL AND depotventes.status = 0 THEN 'DEPOT_VENTE_NON_REGLE'
-                    WHEN depotventes.id IS NOT NULL AND depotventes.status = 1 THEN 'PAIEMENT_EFFECTUE'
-                    WHEN purchases.status = 'PAYE' THEN 'PAIEMENT_EFFECTUE'
-                    WHEN purchases.status = 'IMPAYE' OR purchases.status IS NULL OR purchases.status = '' THEN 'PAIEMENT_EN_ATTENTE'
-                    ELSE 'PAIEMENT_EN_ATTENTE'
-                END")
-            )
-            ->orderBy(DB::raw('YEAR(purchases.created_at)'), 'ASC')
-            ->orderBy(DB::raw('MONTH(purchases.created_at)'), 'ASC')
+        $inner->where(function($q) {
+            $q->whereNull('depotventes.id')
+              ->orWhere('depotventes.status', 0)
+              ->orWhere('depotventes.status', 1);
+        });
+
+        $monthlyData = DB::query()->fromSub($inner, 'purchase_rows')
+            ->select('year', 'month', 'type_achat', DB::raw('SUM(weight) / 1000.0 as total_weight'))
+            ->groupBy('year', 'month', 'type_achat')
+            ->orderBy('year', 'ASC')
+            ->orderBy('month', 'ASC')
             ->get();
 
         // Requête chargements — filtre par TOUTES les années actives
