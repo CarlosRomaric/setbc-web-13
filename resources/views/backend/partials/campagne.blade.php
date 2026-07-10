@@ -1,5 +1,5 @@
 <!-- NAV -->
-<nav class="absolute md:relative w-64 transform -translate-x-full md:translate-x-0 h-screen overflow-y-scroll bg-customPrimary-light  transition-all duration-300" :class="{'-translate-x-full': !navOpen}">
+<nav class="absolute z-30 md:relative w-64 transform -translate-x-full md:translate-x-0 h-screen overflow-y-scroll bg-customPrimary-light  transition-all duration-300" :class="{'-translate-x-full': !navOpen}">
     <div class="flex flex-col justify-between h-full">
         <div class="py-4 px-2">
             <!-- Logo -->
