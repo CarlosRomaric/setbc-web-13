@@ -115,19 +115,11 @@ class PurchaseEvolutionChart extends Component
                 ->orWhere('depotventes.status', 0)
                 ->orWhere('depotventes.status', 1);
             })
-            ->groupBy(
-                DB::raw('YEAR(purchases.created_at)'),
-                DB::raw('MONTH(purchases.created_at)'),
-                DB::raw("CASE
-                    WHEN depotventes.id IS NOT NULL AND depotventes.status = 0 THEN 'DEPOT_VENTE_NON_REGLE'
-                    WHEN depotventes.id IS NOT NULL AND depotventes.status = 1 THEN 'PAIEMENT_EFFECTUE'
-                    WHEN purchases.status = 'PAYE' THEN 'PAIEMENT_EFFECTUE'
-                    WHEN purchases.status = 'IMPAYE' OR purchases.status IS NULL OR purchases.status = '' THEN 'PAIEMENT_EN_ATTENTE'
-                    ELSE 'PAIEMENT_EN_ATTENTE'
-                END")
-            )
-            ->orderBy(DB::raw('YEAR(purchases.created_at)'), 'ASC')
-            ->orderBy(DB::raw('MONTH(purchases.created_at)'), 'ASC')
+            // Regroupement par alias : sous ONLY_FULL_GROUP_BY, répéter le CASE
+            // fait échouer la requête sur les colonnes depotventes.* qu'il contient.
+            ->groupBy('year', 'month', 'type_achat')
+            ->orderBy('year', 'ASC')
+            ->orderBy('month', 'ASC')
             ->get();
 
         // Requête chargements — filtre par TOUTES les années actives
