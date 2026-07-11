@@ -148,7 +148,7 @@
 
 
             Route::get('/calculate-total-purchase-weight', [StatsController::class, 'calculateTotalPurchaseWeight']);
-            Route::get('/calculate-amount-depot-vente', [StatsController::class, 'calaulateTotalDepositSaleAmount']);
+            Route::get('/calculate-amount-depot-vente', [StatsController::class, 'calculateTotalDepositSaleAmount']);
             Route::get('/calculate-stock-depot-vente', [StatsController::class, 'calculateTotalPurchaseWeightSaleDeposit']);
             Route::get('/calculate-number-depot-vente', [StatsController::class, 'calculateTotalPurchaseSaleDeposit']);
             Route::get('/calculate-actual-stock', [StatsController::class, 'calculateActualStock']);
