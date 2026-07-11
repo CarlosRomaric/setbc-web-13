@@ -2,8 +2,10 @@
 @section('section-title') <b class="uppercase">Tableau de bord / {{ $data['year_name'] }}</b> @endsection
 @push('styles')
     <style>
-        /* Uniformise la hauteur de toutes les cartes de statistiques du tableau de bord */
-        .dash-card { min-height: 8.5rem; }
+        /* Uniformise la hauteur de toutes les cartes de statistiques du tableau de bord.
+           9.5rem couvre la carte la plus haute (Producteurs actifs : 2 lignes en plus)
+           pour que le centrage vertical tombe au même endroit sur toutes les cartes. */
+        .dash-card { min-height: 9.5rem; }
         /* Vue coopérative (cartes denses py-2.5) : hauteur réduite mais uniforme */
         .dash-card.py-2\.5 { min-height: 7rem; }
 
