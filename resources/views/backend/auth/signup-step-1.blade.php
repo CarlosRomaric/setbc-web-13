@@ -433,7 +433,9 @@
                     },
                     success: function(response) {
                         if (response === true) {
-                            window.location = "/inscription_?matricule=formCoop:" + matriculeValue;
+                            // Matricule nu : le préfixe de clé Redis est un détail interne
+                            // au serveur (SignupDraftRepository), il n'a rien à faire ici.
+                            window.location = "/inscription_?matricule=" + encodeURIComponent(matriculeValue);
                         }
 
                         // Tu peux activer cette partie si tu veux gérer le cas "checkRequest == ok"

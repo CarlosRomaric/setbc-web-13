@@ -15,9 +15,9 @@ use App\Models\AgribusinessSign;
 use App\Http\Controllers\Controller;
 use App\Services\Auth\LoginGuard;
 use App\Services\Auth\CredentialResolver;
+use App\Services\Signup\SignupDraftRepository;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\Redis;
 use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Support\Facades\Validator;
 use App\Http\Controllers\Tools\ThrottlesLogins;
@@ -31,6 +31,9 @@ use App\Notifications\Password\PasswordForgotNotification;
 class LoginController extends Controller
 {
     use CredentialsTrait, ThrottlesLogins;
+
+    /** Clé de session portant le matricule de l'inscription en cours. */
+    private const SESSION_MATRICULE = 'signup_matricule';
 
     public $maxAttempts = 5;
 
@@ -46,74 +49,76 @@ class LoginController extends Controller
         return view('backend.auth.forget');
     }
 
+    /** Matricule de l'inscription en cours, mémorisé en session entre les 2 étapes. */
+    private function currentMatricule(): ?string
+    {
+        return session()->get(self::SESSION_MATRICULE);
+    }
+
+    private function rememberMatricule(string $matricule): void
+    {
+        // put (valeur unique) et non push : push empilait un tableau qui n'était
+        // jamais purgé, et son 3e argument « 86400 » n'existe pas — Session::push()
+        // n'en prend que deux, la durée de vie était donc silencieusement ignorée.
+        session()->put(self::SESSION_MATRICULE, $matricule);
+    }
+
     public function showSignUpFormCoopStepOne(Request $request)
     {
-        if ((session()->get('keyMatricule') !== null)) {
+        if ($this->currentMatricule() !== null) {
             return redirect("/inscription_");
         }
 
         return view('backend.auth.signup-step-1', ['delegations' => Delegation::all(), 'certifications' => Certification::orderBy('created_at', 'DESC')->get()]);
     }
 
-    public function showSignUpFormCoopStepTwo(Request $request)
+    public function showSignUpFormCoopStepTwo(Request $request, SignupDraftRepository $drafts)
     {
-
-
-        // Define a variable for the redirect URL
         $redirectUrl = '/inscription';
-        // Try to get the matricule from the request or the session
-        $matricule = $request->get('matricule') ?? session()->get('keyMatricule')[0] ?? null;
 
-        // Redirect if no matricule is found
+        $matricule = $request->get('matricule') ?? $this->currentMatricule();
+
         if (is_null($matricule)) {
             return redirect()->to($redirectUrl);
         }
 
-        // Vérification si le matricule existe déjà dans AgribusinessSign
+        // La coopérative a-t-elle déjà une demande, ou existe-t-elle déjà ?
+        // Ces deux contrôles étaient inopérants : le matricule arrivait préfixé
+        // (« formCoop:XXX ») et ne pouvait donc jamais correspondre en base.
         if (AgribusinessSign::where('matricule', $matricule)->exists()) {
             return redirect()->to($redirectUrl);
         }
 
-        // Vérification si le matricule existe déjà dans AgribusinessSign
         if (Agribusiness::where('reference', $matricule)->exists()) {
             return redirect()->to($redirectUrl);
         }
 
-        // Define the Redis key
-        $redisKey = $matricule;
+        $draft = $drafts->find($matricule);
 
-        // Check if the Redis key exists and get the request data
-        if (Redis::exists($redisKey)) {
-
-            session()->push('keyMatricule', $redisKey, 86400);
-
-            $myRequest = json_decode(Redis::get($redisKey), true);
-
-            // Redirect if the request data is empty
-            if (empty($myRequest)) {
-                return redirect()->to($redirectUrl);
-            }
-
-            // Fetch delegations and certifications only once
-            $delegations = Delegation::all();
-            $certifications = Certification::all();
-
-            return view('backend.auth.signup-step-2', [
-                'delegations' => $delegations,
-                'certifications' => $certifications,
-                'myRequest' => $myRequest
-            ]);
+        if (empty($draft)) {
+            return redirect()->to($redirectUrl);
         }
 
-        // Redirect if the Redis key does not exist
-        return redirect()->to($redirectUrl);
+        $this->rememberMatricule($matricule);
+
+        return view('backend.auth.signup-step-2', [
+            'delegations' => Delegation::all(),
+            'certifications' => Certification::all(),
+            'myRequest' => $draft,
+        ]);
     }
 
     public function reject(Request $request)
     {
+        // L'action est destructrice (suppression + mail) : elle était ouverte à tout
+        // utilisateur connecté, quel que soit son rôle.
+        $user = auth()->user();
+
+        abort_unless($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent(), 403);
+
         $rules = [
-            'phone' => 'required|numeric', // Example rule for phone number
-            'raison' => 'required|string', // Example rule for reason
+            'phone' => 'required|numeric',
+            'raison' => 'required|string',
         ];
 
         // Create an instance of validator to validate input
@@ -249,12 +254,12 @@ class LoginController extends Controller
 
     public function checkMatricule(Request $request)
     {
-        $redisKey = 'formCoop:' . $request->matricule;
-        session()->push('keyMatricule', $redisKey, 86400);
+        $this->rememberMatricule($request->matricule);
+
         return response()->json(['message' => 'renseigner a nouveau le formulaire.']);
     }
 
-    public function signUpFormCoopStepOne(SignupStepOneRequest $request)
+    public function signUpFormCoopStepOne(SignupStepOneRequest $request, SignupDraftRepository $drafts)
     {
         /**AJOUT DES DONNEES DANS UN TABLEAU DE SESSION */
         $data['matricule'] = $request->matricule;
@@ -292,26 +297,22 @@ class LoginController extends Controller
         }
         $data['step-1'] = 'ok';
 
-        $redisKey = 'formCoop:' . $request->matricule;
-        session()->push('keyMatricule', $redisKey, 86400);
+        $this->rememberMatricule($request->matricule);
 
-        Redis::setex($redisKey, 86400, json_encode($data));
+        $drafts->save($request->matricule, $data);
 
-        if (!empty(Redis::get($redisKey))) {
+        if ($drafts->exists($request->matricule)) {
             return response()->json(['message' => 'vos  informations connerçant la coopérative a bien été enregistré avec succès vous pouvez passer à l\'étape suivante.']);
         } else {
             return response()->json(['message' => 'oops ! une erreur s\'est produite']);
         }
     }
 
-    public function signUpFormCoopStepTwo(SignupStepTwoRequest $request)
+    public function signUpFormCoopStepTwo(SignupStepTwoRequest $request, SignupDraftRepository $drafts)
     {
-        $redisKey = session()->get('keyMatricule');
-        if (is_array($redisKey)) {
-            $redisKey = $redisKey[0];
-        }
+        $matricule = $this->currentMatricule();
 
-        $myRequest = json_decode(Redis::get($redisKey), true);
+        $myRequest = $matricule === null ? null : $drafts->find($matricule);
 
         // Vérification que la donnée existe et contient bien le champ 'matricule'
         if (!is_array($myRequest) || !isset($myRequest['matricule']) || empty($myRequest['matricule'])) {
@@ -389,7 +390,7 @@ class LoginController extends Controller
                 $message->to(['a.nadou@panelys.com', 'e.botcheme@panelys.com', 'i.fleifel@panelys.com', 'c.nguetta@panelys.com'])->subject('Demande Création de compte admin coopérative');
             });
 
-            Redis::del($redisKey);
+            $drafts->delete($matricule);
 
             session()->flush();
 

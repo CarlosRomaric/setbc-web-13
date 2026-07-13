@@ -6,6 +6,8 @@ use App\Services\Auth\LoginGuard;
 use App\Services\Auth\Rules\DeactivatedAccountRule;
 use App\Services\Auth\Rules\DisabledAgribusinessRule;
 use App\Services\Auth\Rules\ForbiddenRoleRule;
+use App\Services\Signup\RedisSignupDraftRepository;
+use App\Services\Signup\SignupDraftRepository;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
@@ -27,6 +29,10 @@ class AppServiceProvider extends ServiceProvider
                 $app->make(ForbiddenRoleRule::class),
             ]);
         });
+
+        // Brouillons d'inscription : les tests peuvent substituer une implémentation
+        // en mémoire, sans Redis.
+        $this->app->bind(SignupDraftRepository::class, RedisSignupDraftRepository::class);
     }
 
     /**

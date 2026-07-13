@@ -193,7 +193,9 @@
             Route::get('/calculate-weight-offline/{year}', [YearController::class, 'calculateWeightOfflinePurchases']);
 
             Route::get('analyst', [AnalystController::class, 'index']);
-            Route::get('/cooperative/rejet', [LoginController::class, 'reject']);
+            // POST (et non GET) : l'action supprime une demande d'inscription et envoie
+            // un mail. En GET elle était déclenchable sans CSRF, par un simple <img src>.
+            Route::post('/cooperative/rejet', [LoginController::class, 'reject'])->name('cooperative.reject');
             Route::get('fix-chargement', [ChargementController::class, 'fix']);
             Route::get('zip-farmer', [FarmerController::class, 'zip']);
             Route::get('/delegue/retry/{id}', [DelegueSaveController::class, 'retry']);
