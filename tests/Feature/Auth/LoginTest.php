@@ -128,19 +128,15 @@ class LoginTest extends TestCase
     }
 
     /**
-     * BUG figé — accessDenied() est appelée SANS return (LoginController::login).
+     * Les rôles de terrain passent par l'application mobile : ils sont déconnectés
+     * et renvoyés au formulaire avec le motif du refus.
      *
-     * Elle déconnecte bien l'utilisateur et flashe son message d'erreur (back()->with()
-     * écrit en session dès sa construction), mais sa réponse est JETÉE : l'exécution
-     * continue et c'est la redirection vers le dashboard qui est renvoyée.
-     *
-     * Conséquence en vrai : l'utilisateur est déconnecté, part vers le dashboard, que
-     * le middleware « auth » renvoie vers le login — en consommant le flash au passage.
-     * Il revient donc au login sans jamais voir le message.
+     * (Corrige le bug du accessDenied() appelé sans return, qui jetait cette réponse
+     * et redirigeait quand même vers le dashboard.)
      *
      * @dataProvider rolesInterdits
      */
-    public function test_role_interdit_est_deconnecte_mais_redirige_vers_le_dashboard(string $role): void
+    public function test_role_interdit_est_deconnecte_et_renvoye_au_formulaire(string $role): void
     {
         $user = $this->makeUser();
         $this->giveRole($user, $role);
@@ -149,12 +145,11 @@ class LoginTest extends TestCase
 
         $this->assertGuest();
 
-        // Le message est bien flashé...
         $response->assertSessionHas('status', 'error');
         $response->assertSessionHas('message', 'Echec de connexion, vous n\'êtes pas autoriser à vous connecter à cet espace.');
 
-        // ...mais la réponse renvoyée est celle du dashboard, pas le retour au login.
-        $response->assertRedirect(route('backend.dashboard'));
+        // Retour au formulaire, et surtout PAS vers le dashboard.
+        $response->assertRedirect('/');
     }
 
     public function rolesInterdits(): array
@@ -223,29 +218,28 @@ class LoginTest extends TestCase
     }
 
     /**
-     * BUG figé — le compteur de tentatives n'est PAS lié à l'utilisateur.
+     * Le compteur de tentatives est propre à chaque identifiant.
      *
-     * ThrottlesLogins::throttleKey() fait $request->input($this->getUsername($request)),
-     * mais getUsername() renvoie la VALEUR du champ login au lieu de son NOM
-     * (chez Laravel, username() renvoie 'email'). La clé se réduit donc à '|<ip>'.
-     * Résultat : les échecs de DEUX comptes distincts s'additionnent, et une même
-     * IP bloque tout le monde.
+     * (Corrige le bug de throttleKey() : getUsername() renvoyait la VALEUR du champ
+     * login au lieu de son NOM, la clé se réduisait à '|<ip>' et les échecs de tous
+     * les comptes d'une même IP s'additionnaient — un attaquant pouvait bloquer
+     * n'importe qui en épuisant le quota depuis son propre compte.)
      */
-    public function test_le_compteur_de_tentatives_est_partage_entre_utilisateurs_differents(): void
+    public function test_le_compteur_de_tentatives_est_propre_a_chaque_utilisateur(): void
     {
         $victime = $this->makeUser();
         $autre = $this->makeUser();
 
-        // 5 échecs sur un PREMIER compte...
+        // 5 échecs sur un PREMIER compte, jusqu'à épuisement de son quota...
         for ($i = 0; $i < 5; $i++) {
             $this->attemptLogin($autre->username, 'mauvais-mot-de-passe');
         }
 
-        // ...bloquent un SECOND compte, pourtant jamais visé, avec le bon mot de passe.
+        // ...ne bloquent PAS un second compte, qui se connecte normalement.
         $this->attemptLogin($victime->username)
-            ->assertSessionHasErrors('throttle');
+            ->assertRedirect(route('backend.dashboard'));
 
-        $this->assertGuest();
+        $this->assertLoggedInAs($victime);
     }
 
     public function test_une_connexion_reussie_remet_le_compteur_a_zero(): void

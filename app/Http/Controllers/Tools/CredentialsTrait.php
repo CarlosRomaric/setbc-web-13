@@ -32,8 +32,14 @@ trait CredentialsTrait
         ];
     }
 
+    /**
+     * NOM du champ portant l'identifiant (et non sa valeur), à l'image de
+     * username() chez Laravel. ThrottlesLogins::throttleKey() s'en sert pour
+     * lire la valeur : lui renvoyer la valeur produisait une clé de throttle
+     * vide, donc un compteur de tentatives commun à toute une adresse IP.
+     */
 	public function getUsername(Request $request)
     {
-        return $request->get('login');
+        return 'login';
     }
 }

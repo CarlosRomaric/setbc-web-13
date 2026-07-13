@@ -178,14 +178,7 @@ class LoginController extends Controller
         $denial = $guard->denialFor(auth()->user());
 
         if ($denial !== null) {
-            $response = $this->accessDenied($request, $denial->message());
-
-            // Un refus non bloquant déconnecte l'utilisateur mais laisse le flux
-            // se poursuivre : il repart vers le dashboard. Comportement historique
-            // conservé à l'identique (cf. LoginDenial).
-            if ($denial->haltsLogin()) {
-                return $response;
-            }
+            return $this->accessDenied($request, $denial->message());
         }
 
         $this->clearLoginAttempts($request);

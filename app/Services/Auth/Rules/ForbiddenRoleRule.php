@@ -17,8 +17,7 @@ class ForbiddenRoleRule implements LoginRule
     public function denialFor(User $user): ?LoginDenial
     {
         if ($user->isDelegue() || $user->isPisteur() || $user->isPartner()) {
-            // withoutHalting : reproduit le bug historique (accessDenied() sans return).
-            return LoginDenial::withoutHalting(self::MESSAGE);
+            return LoginDenial::halting(self::MESSAGE);
         }
 
         return null;

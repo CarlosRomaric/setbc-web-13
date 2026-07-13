@@ -69,17 +69,4 @@ class LoginGuardTest extends TestCase
         $this->assertSame('premier motif', $denial->message());
     }
 
-    public function test_un_refus_non_bloquant_est_transmis_tel_quel(): void
-    {
-        $regle = new class implements LoginRule {
-            public function denialFor(User $user): ?LoginDenial
-            {
-                return LoginDenial::withoutHalting('motif non bloquant');
-            }
-        };
-
-        $denial = (new LoginGuard([$regle]))->denialFor(new User());
-
-        $this->assertFalse($denial->haltsLogin());
-    }
 }
