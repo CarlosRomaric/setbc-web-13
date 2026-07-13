@@ -13,6 +13,8 @@ use App\Models\Certification;
 use App\Models\PasswordReset;
 use App\Models\AgribusinessSign;
 use App\Http\Controllers\Controller;
+use App\Services\Auth\LoginGuard;
+use App\Services\Auth\CredentialResolver;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redis;
@@ -154,76 +156,58 @@ class LoginController extends Controller
 
 
 
-    public function login(LoginRequest $request)
+    public function login(LoginRequest $request, LoginGuard $guard, CredentialResolver $credentials)
     {
-        // If the class is using the ThrottlesLogins trait, we can automatically throttle
-        // the login attempts for this application. We'll key this by the username and
-        // the IP address of the client making these requests into this application.
-        if (
-            method_exists($this, 'hasTooManyLoginAttempts') &&
-            $this->hasTooManyLoginAttempts($request)
-        ) {
+        if ($this->hasTooManyLoginAttempts($request)) {
             $this->fireLockoutEvent($request);
 
             return $this->sendLockoutResponse($request);
         }
 
+        $identifiants = $credentials->resolve($request->get('login'), $request->get('password'));
 
-        if (auth()->attempt($this->credentials($request), $request->has('remember_me'))) {
+        if (! auth()->attempt($identifiants, $request->has('remember_me'))) {
+            return $this->failedLogin($request);
+        }
 
-            if (auth()->user()->first_activation) {
+        // La première activation court-circuite les règles d'accès.
+        if (auth()->user()->first_activation) {
+            return redirect()->route('backend.auth.changePassword');
+        }
 
-                return redirect()->route('backend.auth.changePassword');
-            } else {
+        $denial = $guard->denialFor(auth()->user());
 
-                if (isset(auth()->user()->agribusiness) && auth()->user()->agribusiness->status == 0) {
+        if ($denial !== null) {
+            $response = $this->accessDenied($request, $denial->message());
 
-                    $this->accessDenied($request);
-                    return back()->withInput($request->input())->with([
-                        'status' => 'error',
-                        'message' => 'Votre compte a été désactivé, merci de vous renseigner auprès de votre coopérative.'
-                    ]);
-                }
-
-                if (auth()->user()->is_active == 0) {
-
-                    $this->accessDenied($request);
-
-                    return back()->withInput($request->input())->with([
-                        'status' => 'error',
-                        'message' => 'Votre compte a été désactivé,  merci de vous renseigner auprès de votre coopérative'
-                    ]);
-                }
-
-
-
-                if (auth()->user()->isDelegue() || auth()->user()->isPisteur() || auth()->user()->isPartner()) {
-                    $this->accessDenied($request);
-                }
-
-                $this->clearLoginAttempts($request);
-
-
-
-                return redirect()->route('backend.dashboard');
+            // Un refus non bloquant déconnecte l'utilisateur mais laisse le flux
+            // se poursuivre : il repart vers le dashboard. Comportement historique
+            // conservé à l'identique (cf. LoginDenial).
+            if ($denial->haltsLogin()) {
+                return $response;
             }
         }
 
-        // If the login attempt was unsuccessful we will increment the number of attempts
-        // to login and redirect the user back to the login form. Of course, when this
-        // user surpasses their maximum number of attempts they will get locked out.
+        $this->clearLoginAttempts($request);
+
+        return redirect()->route('backend.dashboard');
+    }
+
+    /** Échec d'authentification : on incrémente le compteur et on annonce le quota restant. */
+    private function failedLogin(Request $request)
+    {
         $this->incrementLoginAttempts($request);
 
-        $countLoginAttempts = $this->maxAttempts - $this->countLoginAttempts($request);
+        $restantes = $this->maxAttempts - $this->countLoginAttempts($request);
 
         return back()->withInput($request->input())->with([
             'status' => 'error',
             'message' => "Echec de connexion. \n" .
                 "Veuillez vérifier vos informations et réessayez. \n" .
-                ($countLoginAttempts > 0
-                    ? "Il vous reste " . ($countLoginAttempts === 1
+                ($restantes > 0
+                    ? "Il vous reste " . ($restantes === 1
                         ? "une tentative"
-                        : "$countLoginAttempts tentatives") . " avant le blocage de votre compte."
+                        : "$restantes tentatives") . " avant le blocage de votre compte."
                     : "Ceci est votre dernière tentative avant le blocage de votre compte.")
         ]);
     }
@@ -492,12 +476,14 @@ class LoginController extends Controller
         ]);
     }
 
-    private function accessDenied(Request $request)
+    /** Déconnecte l'utilisateur et prépare le retour au formulaire avec le motif du refus. */
+    private function accessDenied(Request $request, string $message)
     {
         auth()->logout();
+
         return back()->withInput($request->input())->with([
             'status' => 'error',
-            'message' => 'Echec de connexion, vous n\'êtes pas autoriser à vous connecter à cet espace.'
+            'message' => $message,
         ]);
     }
 
