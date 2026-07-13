@@ -508,6 +508,10 @@
         Route::get('/developer/zip/output', [\App\Http\Controllers\DeveloperController::class, 'getZipOutput'])->name('developer.zip.output');
         Route::get('/developer/system-info', [\App\Http\Controllers\DeveloperController::class, 'getSystemInfo'])->name('developer.system.info');
 
+        // Lanceur de tests (rôle « developer » + interdit en production, cf. TestRunnerController)
+        Route::get('/developer/tests', [\App\Http\Controllers\TestRunnerController::class, 'index'])->name('developer.tests');
+        Route::post('/developer/tests/run', [\App\Http\Controllers\TestRunnerController::class, 'run'])->name('developer.tests.run');
+
         // Duplicate Purchase Checker
         Route::get('/developer/duplicate-checker', [\App\Http\Controllers\DuplicatePurchaseController::class, 'index'])->name('developer.duplicate.checker');
         Route::post('/developer/duplicate-checker/check', [\App\Http\Controllers\DuplicatePurchaseController::class, 'check'])->name('developer.duplicate.check');

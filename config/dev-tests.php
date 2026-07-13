@@ -1,0 +1,255 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| CATALOGUE DES TESTS — page « Lanceur de tests » de l'espace développeur
+|--------------------------------------------------------------------------
+|
+| Ce fichier est la SOURCE DE VÉRITÉ de la page /developer/tests. Chaque test
+| écrit dans tests/ doit y être inscrit, avec une explication en français de ce
+| qu'il protège concrètement.
+|
+| ⚠️ RÔLE DE SÉCURITÉ, EN PLUS DE LA DOCUMENTATION :
+| la page web ne lance JAMAIS un filtre PHPUnit fourni par le navigateur. Elle
+| n'accepte qu'une CLÉ présente dans ce catalogue, et va y chercher elle-même le
+| filtre correspondant. C'est ce qu'on appelle une « liste blanche » : sans elle,
+| n'importe qui pourrait faire exécuter la commande de son choix au serveur.
+|
+| POUR AJOUTER UN TEST : ajoutez une entrée dans le bon groupe, avec une clé unique.
+| Deux façons de désigner ce qu'il faut exécuter — l'une OU l'autre :
+|
+|   'filter' => 'LoginTest'          => lance « php artisan test --filter LoginTest »
+|   'path'   => 'tests/Feature/Stats'=> lance « php artisan test tests/Feature/Stats »
+|
+| Le « filter » est une expression régulière appliquée au NOM DES CLASSES de test.
+| Il ne sait donc pas viser un dossier entier : pour ça, utilisez « path ».
+|
+*/
+
+return [
+
+    'groups' => [
+
+        // ====================================================================
+        'auth' => [
+            'label' => 'Connexion & mots de passe',
+            'icon' => 'fa-lock',
+            'summary' => "Le chantier T6 : décomposition de LoginController (1021 lignes, 4 métiers mélangés) "
+                . "vers des services testables. Ces tests ont été écrits AVANT le refactor pour figer le "
+                . "comportement existant, puis ont servi de filet pendant tout le déménagement.",
+            'tests' => [
+
+                'login' => [
+                    'name' => 'Connexion à l\'espace d\'administration',
+                    'file' => 'tests/Feature/Auth/LoginTest.php',
+                    'filter' => 'LoginTest',
+                    'type' => 'feature',
+                    'count' => 14,
+                    'what' => "Les 6 chemins possibles d'une tentative de connexion : succès, première "
+                        . "activation, coopérative désactivée, compte désactivé, rôle interdit, mauvais "
+                        . "identifiants. Plus le compteur de tentatives et le blocage au bout de 5 échecs.",
+                    'why' => "C'est la porte d'entrée de toute l'application. Une régression ici, et plus "
+                        . "personne ne se connecte — ou pire, quelqu'un entre alors qu'il ne devrait pas.",
+                    'guards' => [
+                        "Le compteur d'échecs est propre à CHAQUE compte (bug corrigé : il était commun à toute une adresse IP, donc épuiser son propre quota bloquait ses collègues).",
+                        "Un délégué / pisteur / partenaire est bien renvoyé au formulaire avec son message (bug corrigé : il était redirigé vers le tableau de bord, sans explication).",
+                        "Le champ de connexion accepte indifféremment téléphone, e-mail ou nom d'utilisateur.",
+                    ],
+                ],
+
+                'password' => [
+                    'name' => 'Mots de passe (changement, oubli, réinitialisation)',
+                    'file' => 'tests/Feature/Auth/PasswordTest.php',
+                    'filter' => 'PasswordTest',
+                    'type' => 'feature',
+                    'count' => 13,
+                    'what' => "Les 3 parcours : changer son mot de passe en étant connecté, demander un lien "
+                        . "de réinitialisation par e-mail, et utiliser ce lien pour en choisir un nouveau.",
+                    'why' => "Filet posé avant de sortir ces méthodes de LoginController vers PasswordController. "
+                        . "Ils vérifient aussi qu'un jeton expiré (plus de 24 h) ou déjà utilisé ne fonctionne pas.",
+                    'guards' => [
+                        "Un jeton de réinitialisation ne peut PAS resservir une deuxième fois.",
+                        "Un jeton de plus de 24 h est refusé.",
+                        "⚠️ Deux politiques de mot de passe incohérentes sont FIGÉES ici : « restore » exige majuscule + chiffre, « changePassword » non. À arbitrer.",
+                    ],
+                ],
+
+                'signup' => [
+                    'name' => 'Inscription coopérative — accès à l\'étape 2',
+                    'file' => 'tests/Feature/Auth/SignupStepTwoAccessTest.php',
+                    'filter' => 'SignupStepTwoAccessTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "Le garde qui empêche une coopérative déjà inscrite (ou déjà en attente de "
+                        . "validation) de remplir à nouveau le formulaire.",
+                    'why' => "Ce garde était INOPÉRANT : le formulaire envoyait la clé Redis « formCoop:CI-1234 » "
+                        . "en guise de matricule, donc la recherche en base ne pouvait jamais correspondre. "
+                        . "Une coopérative déjà inscrite passait quand même.",
+                    'guards' => [
+                        "Ces tests tournent SANS serveur Redis : le brouillon est injecté en mémoire. C'est tout l'intérêt d'être passé par une interface (SignupDraftRepository).",
+                    ],
+                ],
+
+                'reject' => [
+                    'name' => 'Rejet d\'une demande d\'inscription',
+                    'file' => 'tests/Feature/Auth/RejectCooperativeTest.php',
+                    'filter' => 'RejectCooperativeTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "L'action de rejet supprime une demande et envoie un e-mail. Ces tests vérifient "
+                        . "qu'elle n'est plus accessible en GET, et qu'elle exige un rôle d'administration.",
+                    'why' => "Elle était en GET (donc sans protection CSRF) et ouverte à TOUT utilisateur "
+                        . "connecté : une simple balise <img src=\"...\"> glissée dans une page suffisait à "
+                        . "faire supprimer une coopérative par un administrateur, à son insu.",
+                    'guards' => [
+                        "La route répond 405 (méthode non autorisée) si on tente un GET.",
+                        "Un utilisateur sans rôle d'administration reçoit un 403.",
+                    ],
+                ],
+
+                'login-guard' => [
+                    'name' => 'LoginGuard — le « videur » de la connexion',
+                    'file' => 'tests/Unit/Auth/LoginGuardTest.php',
+                    'filter' => 'LoginGuardTest',
+                    'type' => 'unit',
+                    'count' => 3,
+                    'what' => "Le garde parcourt une liste de règles et s'arrête au PREMIER refus rencontré.",
+                    'why' => "Test unitaire PUR : aucune base de données, aucune requête HTTP. On lui injecte "
+                        . "de fausses règles (« refuse toujours », « accepte toujours ») et on observe. "
+                        . "Il s'exécute en quelques millisecondes.",
+                    'guards' => [
+                        "Ajouter un nouveau motif de refus = 1 classe + 1 ligne dans AppServiceProvider. Ni le garde ni le contrôleur ne bougent.",
+                    ],
+                ],
+
+                'credentials' => [
+                    'name' => 'CredentialResolver — téléphone / e-mail / nom d\'utilisateur',
+                    'file' => 'tests/Unit/Auth/CredentialResolverTest.php',
+                    'filter' => 'CredentialResolverTest',
+                    'type' => 'unit',
+                    'count' => 4,
+                    'what' => "Le formulaire n'a qu'un seul champ « login ». Cette classe devine si l'utilisateur "
+                        . "y a mis un numéro, une adresse e-mail ou un nom d'utilisateur.",
+                    'why' => "Test unitaire pur également. La classe ne dépend d'aucune requête HTTP : on lui "
+                        . "passe deux chaînes, on regarde le tableau qu'elle produit.",
+                    'guards' => [
+                        "Une adresse malformée (« jean@@exemple ») retombe bien sur « nom d'utilisateur », et n'est pas prise pour un e-mail.",
+                    ],
+                ],
+            ],
+        ],
+
+        // ====================================================================
+        'stats' => [
+            'label' => 'Statistiques (chantier T5)',
+            'icon' => 'fa-chart-column',
+            'summary' => "La god-class StatsController (2 614 lignes) a été décomposée en 25 tranches vers "
+                . "StatsService. Chaque tranche a eu son test de caractérisation, vert AVANT et APRÈS "
+                . "l'extraction. C'est ce qui a permis de bouger 2 000 lignes sans rien casser.",
+            'tests' => [
+                'stats-all' => [
+                    'name' => 'Toutes les statistiques (25 fichiers)',
+                    'file' => 'tests/Feature/Stats/',
+                    // Un dossier entier : on passe par « path », car --filter ne sait
+                    // viser que des noms de CLASSES, pas un répertoire.
+                    'path' => 'tests/Feature/Stats',
+                    'type' => 'feature',
+                    'count' => 56,
+                    'what' => "Comptages d'achats, poids (jour / mois / campagne / tonnes), sacs, cash payé, "
+                        . "paiements en attente et échoués, dépôt-vente, cartes délégués, taux d'achat "
+                        . "attendu, producteurs impactés, coopératives actives, stock et chargements.",
+                    'why' => "Ces calculs alimentent le tableau de bord. Une erreur ici se voit directement "
+                        . "dans les chiffres présentés à la direction.",
+                    'guards' => [
+                        "Un vrai bug trouvé au passage : pour une coopérative, le nombre d'achats d'une campagne PASSÉE comptait en réalité la campagne EN COURS.",
+                        "Valide aussi que la fonction SQL ROW_NUMBER() se comporte comme attendu.",
+                    ],
+                ],
+                'cooperatives-actives' => [
+                    'name' => 'Coopératives actives (requête ROW_NUMBER)',
+                    'file' => 'tests/Feature/Stats/ActiveCooperativesQueryTest.php',
+                    'filter' => 'ActiveCooperativesQueryTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "Une coopérative est « active » si elle a au moins un achat sur la campagne en cours.",
+                    'why' => "Requête SQL complexe (jointure + fonction fenêtre ROW_NUMBER). La production "
+                        . "tourne sur SQL Server, le développement sur MySQL : ce test vérifie que la "
+                        . "requête se comporte pareil des deux côtés.",
+                    'guards' => [],
+                ],
+            ],
+        ],
+
+        // ====================================================================
+        'domain' => [
+            'label' => 'Métier & API mobile',
+            'icon' => 'fa-mobile-screen',
+            'summary' => "Les briques critiques du cœur métier : campagnes, scellés (traçabilité du cacao), "
+                . "scoring des coopératives, et les points d'entrée utilisés par l'application mobile.",
+            'tests' => [
+                'campaign' => [
+                    'name' => 'Campagne en cours',
+                    'file' => 'tests/Feature/Campaign/CurrentCampaignTest.php',
+                    'filter' => 'CurrentCampaignTest',
+                    'type' => 'feature',
+                    'count' => 2,
+                    'what' => "Détermine quelle campagne agricole est active, pour une spéculation donnée "
+                        . "(cacao, café).",
+                    'why' => "Presque tous les calculs de l'application dépendent de « quelle est la campagne "
+                        . "en cours ». Si cette brique se trompe, TOUS les chiffres se trompent.",
+                    'guards' => [],
+                ],
+                'sealed' => [
+                    'name' => 'Scellés — encodage et archivage',
+                    'file' => 'tests/Feature/Api/SealedEncodingTest.php',
+                    'filter' => 'SealedEncodingTest|SealedInfosTest|SealedArchiveVersionTest',
+                    'type' => 'mixte',
+                    'count' => 16,
+                    'what' => "Les scellés sont les QR codes qui assurent la traçabilité des sacs de cacao. "
+                        . "Leurs statuts sont encodés dans un masque de bits sur 64 positions.",
+                    'why' => "L'application mobile dépend de cet encodage. Une erreur d'un seul bit décale "
+                        . "tous les statuts et rend la traçabilité fausse.",
+                    'guards' => [],
+                ],
+                'scoring' => [
+                    'name' => 'Scoring des coopératives',
+                    'file' => 'tests/Feature/Scoring/CooperativeScoringServiceTest.php',
+                    'filter' => 'CooperativeScoringServiceTest',
+                    'type' => 'feature',
+                    'count' => 8,
+                    'what' => "Le calcul de score des coopératives, mutualisé depuis 2 commandes Artisan qui "
+                        . "en contenaient chacune une copie (chantier T3, −730 lignes dupliquées).",
+                    'why' => "Deux copies du même calcul, c'est deux occasions de diverger. Le test garantit "
+                        . "que le service unique produit bien les mêmes résultats.",
+                    'guards' => [],
+                ],
+                'mobile-stats' => [
+                    'name' => 'API mobile — série temporelle',
+                    'file' => 'tests/Feature/Api/MobileStatisticsTimeSeriesTest.php',
+                    'filter' => 'MobileStatisticsTimeSeriesTest',
+                    'type' => 'feature',
+                    'count' => 1,
+                    'what' => "Le graphique d'évolution affiché dans l'application mobile.",
+                    'why' => "Chantier T4 : ce code faisait UNE REQUÊTE SQL PAR JOUR affiché (environ 280 "
+                        . "requêtes pour un graphique !). Le test vérifie qu'une seule requête suffit "
+                        . "désormais, et que les valeurs restituées sont identiques.",
+                    'guards' => [
+                        "Compte le nombre de requêtes SQL exécutées : si quelqu'un réintroduit un N+1, le test devient rouge.",
+                    ],
+                ],
+                'factories' => [
+                    'name' => 'Fabriques de données de test',
+                    'file' => 'tests/Feature/FactoriesSmokeTest.php',
+                    'filter' => 'FactoriesSmokeTest',
+                    'type' => 'feature',
+                    'count' => 1,
+                    'what' => "Les « factories » créent des données bidon (producteurs, achats, coopératives) "
+                        . "pour les tests.",
+                    'why' => "Test de fumée : si les fabriques sont cassées, TOUS les autres tests tombent. "
+                        . "Le lancer en premier permet de savoir tout de suite d'où vient le problème.",
+                    'guards' => [],
+                ],
+            ],
+        ],
+    ],
+];
