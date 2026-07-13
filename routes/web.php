@@ -10,6 +10,7 @@
     use App\Http\Controllers\Admin\AlertController;
     use App\Http\Controllers\Admin\BuyerController;
     use App\Http\Controllers\Admin\LoginController;
+    use App\Http\Controllers\Admin\PasswordController;
     use App\Http\Controllers\Admin\StatsController;
     use App\Http\Controllers\API\AnalystController;
     use App\Http\Controllers\Admin\FarmerController;
@@ -87,7 +88,7 @@
             Route::get('/', [LoginController::class, 'showLoginForm'])->name('auth.showLoginForm');
 
             Route::get('/login', [LoginController::class, 'showLoginForm']);
-            Route::get('/forget', [LoginController::class, 'showForgetForm'])->name('auth.showForgetForm');
+            Route::get('/forget', [PasswordController::class, 'showForgetForm'])->name('auth.showForgetForm');
 
             // Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
             //Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
@@ -95,8 +96,8 @@
             Route::get('/inscription_', [LoginController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
             Route::post('/check-matricule', [LoginController::class, 'checkMatricule'])->name('auth.checkMatricule');
             Route::post('login', [LoginController::class, 'login'])->name('auth.login');
-            Route::post('forget', [LoginController::class, 'forget'])->name('auth.forget');
-            Route::post('restore', [LoginController::class, 'restore'])->name('auth.restore');
+            Route::post('forget', [PasswordController::class, 'forget'])->name('auth.forget');
+            Route::post('restore', [PasswordController::class, 'restore'])->name('auth.restore');
             Route::post('ajax_departement', [LoginController::class, 'ajax_departement'])->name('auth.ajax_departement');
             Route::get('password-reset', [ResetPasswordController::class, 'passwordReset'])->name('users.password-reset.form');
             Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
@@ -109,8 +110,8 @@
                 return view('troubleshooting');
             });
 
-            Route::get('/changePassword', [LoginController::class, 'showChangePassword'])->name('auth.changePassword');
-            Route::Post('/changePassword', [LoginController::class, 'changePassword'])->name('changePassword');
+            Route::get('/changePassword', [PasswordController::class, 'showChangePassword'])->name('auth.changePassword');
+            Route::Post('/changePassword', [PasswordController::class, 'changePassword'])->name('changePassword');
 
             Route::get('/logout', LogoutController::class)->name('auth.logout');
 

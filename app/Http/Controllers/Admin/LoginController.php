@@ -44,11 +44,6 @@ class LoginController extends Controller
         return view('backend.auth.login');
     }
 
-    public function showForgetForm()
-    {
-        return view('backend.auth.forget');
-    }
-
     /** Matricule de l'inscription en cours, mémorisé en session entre les 2 étapes. */
     private function currentMatricule(): ?string
     {
@@ -210,48 +205,6 @@ class LoginController extends Controller
         ]);
     }
 
-    public function showChangePassword()
-    {
-        return view('backend.auth.changePassword');
-    }
-
-    public function changePassword(Request $request)
-    {
-
-        $rules = [
-            'oldPassword' => 'required',
-            'password' => 'required|min:8|confirmed',
-
-        ];
-
-        $messages = [
-            'oldPassword.required' => 'Le mot de passe actuel est obligatoire',
-            'password.min' => "Votre mot de passe doit contenir au moins 8 caractères. Veuillez réessayer",
-            "password.confirmed" => "Les nouveaux mots de passe saisis ne correspondent pas. Veuillez réessayer."
-        ];
-
-        // Valider les entrées
-        $request->validate($rules, $messages);
-
-
-        $user = User::find(auth()->user()->id);
-
-
-        // Vérifier si l'ancien mot de passe est correct
-        if (Hash::check($request->oldPassword, $user->password)) {
-            // Hacher le nouveau mot de passe et le mettre à jour
-            $user->password = Hash::make($request->password);
-            $user->first_activation = false;
-            $user->save();
-
-            // Rediriger avec un message de succès
-            return redirect()->route('backend.dashboard')->with('success', 'Le mot de passe a été changé avec succès.');
-        } else {
-            // Si l'ancien mot de passe est incorrect, rediriger avec une erreur
-            return redirect()->back()->withErrors(['oldPassword' => 'L\'ancien mot de passe est incorrect.']);
-        }
-    }
-
     public function checkMatricule(Request $request)
     {
         $this->rememberMatricule($request->matricule);
@@ -400,75 +353,6 @@ class LoginController extends Controller
         }
     }
 
-
-    public function forget(ForgotPasswordRequest $request)
-    {
-        $user = User::where('email', '=', request('email'))->first();
-
-        if ($user == null) {
-            return back()->withInput($request->input())->with([
-                'status' => 'error',
-                'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
-            ]);
-        }
-
-        $passwordReset = PasswordReset::updateOrCreate($request->only('email'), [
-            'token' => Str::random(60),
-            'created_at' => Carbon::now()
-        ]);
-
-        $user->notify(new PasswordForgotNotification($user, $passwordReset));
-
-        return redirect('/')->with([
-            'status' => 'success',
-            'message' => "Un email a été envoyé à {$request->get('email')}, veuillez suivre les instructions
-            pour la réinitialisation de votre mot de passe."
-        ]);
-    }
-
-
-    public function restore()
-    {
-        $uppercase = preg_match('@[A-Z]@', request('password'));
-        $lowercase = preg_match('@[a-z]@', request('password'));
-        $number    = preg_match('@[0-9]@', request('password'));
-
-        if (!$uppercase || !$lowercase || !$number || strlen(request('password')) < 8) {
-            return redirect()->back()->with([
-                'status' => 'error',
-                'message' => 'Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule et un chiffre.'
-            ]);
-        }
-
-        if (request('password') != request('password_confirmation')) {
-
-            return back()->with([
-                'status' => 'error',
-                'message' => 'Les mot de passe sont differents.'
-            ]);
-        }
-
-        $passwordReset = PasswordReset::where("token", request('token'))->firstOrFail();
-        if (Carbon::now()->diffInHours(Carbon::parse($passwordReset->created_at)) > 24) {
-            return back()->with([
-                'status' => 'error',
-                'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
-            ]);
-        }
-
-
-        $user = User::where('email', $passwordReset->email)->firstOrFail();
-        $user->update(['password' => bcrypt(request('password'))]);
-
-        PasswordReset::where('email', $user->email)->delete();
-
-        $user->notify(new PasswordResetNotification($user));
-
-        return redirect('/')->with([
-            'message' => 'Votre mot de passe a été réinitialisé avec succès.',
-            'status' => 'success'
-        ]);
-    }
 
     /** Déconnecte l'utilisateur et prépare le retour au formulaire avec le motif du refus. */
     private function accessDenied(Request $request, string $message)
