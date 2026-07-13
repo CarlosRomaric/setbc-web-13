@@ -9,6 +9,8 @@
     use App\Http\Controllers\Admin\YearController;
     use App\Http\Controllers\Admin\AlertController;
     use App\Http\Controllers\Admin\BuyerController;
+    use App\Http\Controllers\Admin\CooperativeSignupController;
+    use App\Http\Controllers\Admin\DepartementController;
     use App\Http\Controllers\Admin\LoginController;
     use App\Http\Controllers\Admin\PasswordController;
     use App\Http\Controllers\Admin\StatsController;
@@ -73,9 +75,9 @@
 
 
     // Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
-    //Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
-    Route::post('signup-step-1', [LoginController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
-    Route::post('signup-step-2', [LoginController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
+    //Route::post('signup-step-1', [CooperativeSignupController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
+    Route::post('signup-step-1', [CooperativeSignupController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
+    Route::post('signup-step-2', [CooperativeSignupController::class, 'signUpFormCoopStepTwo'])->name('backend.auth.signup-step-2');
 
     Route::get('/calculate-purchase-weight/{month}/{year}', [PurchaseController::class, 'calculatePurchaseWeight']);
     Route::get('/calculate-impacted-farmers', [StatsController::class, 'countImpactedFarmers']);
@@ -91,14 +93,14 @@
             Route::get('/forget', [PasswordController::class, 'showForgetForm'])->name('auth.showForgetForm');
 
             // Route::get('/sign-up', [LoginController::class, 'showSignUpForm'])->name('auth.showSignUpForm');
-            //Route::get('/signup-step-1', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
-            Route::get('/inscription', [LoginController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
-            Route::get('/inscription_', [LoginController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
-            Route::post('/check-matricule', [LoginController::class, 'checkMatricule'])->name('auth.checkMatricule');
+            //Route::get('/signup-step-1', [CooperativeSignupController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
+            Route::get('/inscription', [CooperativeSignupController::class, 'showSignUpFormCoopStepOne'])->name('auth.showSignUpFormCoop-1');
+            Route::get('/inscription_', [CooperativeSignupController::class, 'showSignUpFormCoopStepTwo'])->name('auth.showSignUpFormCoop-2');
+            Route::post('/check-matricule', [CooperativeSignupController::class, 'checkMatricule'])->name('auth.checkMatricule');
             Route::post('login', [LoginController::class, 'login'])->name('auth.login');
             Route::post('forget', [PasswordController::class, 'forget'])->name('auth.forget');
             Route::post('restore', [PasswordController::class, 'restore'])->name('auth.restore');
-            Route::post('ajax_departement', [LoginController::class, 'ajax_departement'])->name('auth.ajax_departement');
+            Route::post('ajax_departement', [DepartementController::class, 'byDelegation'])->name('auth.ajax_departement');
             Route::get('password-reset', [ResetPasswordController::class, 'passwordReset'])->name('users.password-reset.form');
             Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
             Route::post('password-reset', [ResetPasswordController::class, 'changePassword'])->name('users.password-reset');
@@ -196,7 +198,7 @@
             Route::get('analyst', [AnalystController::class, 'index']);
             // POST (et non GET) : l'action supprime une demande d'inscription et envoie
             // un mail. En GET elle était déclenchable sans CSRF, par un simple <img src>.
-            Route::post('/cooperative/rejet', [LoginController::class, 'reject'])->name('cooperative.reject');
+            Route::post('/cooperative/rejet', [CooperativeSignupController::class, 'reject'])->name('cooperative.reject');
             Route::get('fix-chargement', [ChargementController::class, 'fix']);
             Route::get('zip-farmer', [FarmerController::class, 'zip']);
             Route::get('/delegue/retry/{id}', [DelegueSaveController::class, 'retry']);
