@@ -1,0 +1,437 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\SignupStepOneRequest;
+use App\Http\Requests\Auth\SignupStepTwoRequest;
+use App\Models\Agribusiness;
+use App\Models\AgribusinessSign;
+use App\Models\Certification;
+use App\Models\Delegation;
+use App\Models\User;
+use App\Services\Signup\SignupDraftRepository;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Validator;
+
+/**
+ * ============================================================================
+ *  L'INSCRIPTION D'UNE COOPÉRATIVE, EN DEUX ÉTAPES
+ * ============================================================================
+ *
+ * Une coopérative qui veut rejoindre SETBC remplit un formulaire public (aucune
+ * connexion requise : par définition, elle n'a pas encore de compte). Sa demande
+ * est enregistrée, puis une équipe la valide manuellement.
+ *
+ * ----------------------------------------------------------------------------
+ *  POURQUOI DEUX ÉTAPES, ET POURQUOI C'EST COMPLIQUÉ
+ * ----------------------------------------------------------------------------
+ *
+ * Le formulaire est très long (une trentaine de champs, plusieurs photos de
+ * pièces d'identité). On le coupe donc en deux pages :
+ *
+ *      ÉTAPE 1 : la coopérative     -> matricule, nom, registre de commerce...
+ *      ÉTAPE 2 : les personnes      -> gérant, président, pièces d'identité...
+ *
+ * Entre les deux, il faut bien garder quelque part ce qui a été saisi. On ne peut
+ * pas l'enregistrer en base : la demande est incomplète, et l'utilisateur peut
+ * très bien fermer son navigateur sans jamais revenir.
+ *
+ * D'où le BROUILLON : un stockage temporaire qui s'efface tout seul au bout de
+ * 24 h. Voir App\Services\Signup\SignupDraftRepository — et remarquez que ce
+ * contrôleur n'a AUCUNE idée du fait que ce brouillon vit dans Redis. Il demande
+ * juste « range ça », « ressors-moi ça ». C'est volontaire : ça permet de tester
+ * tout ce fichier sans serveur Redis.
+ *
+ * ----------------------------------------------------------------------------
+ *  LES DEUX SÉRIES DE MÉTHODES, À NE PAS CONFONDRE
+ * ----------------------------------------------------------------------------
+ *
+ * Les noms se ressemblent beaucoup, attention :
+ *
+ *      showSignUpFormCoopStepOne / ...StepTwo   -> AFFICHENT la page (requête GET)
+ *      signUpFormCoopStepOne     / ...StepTwo   -> REÇOIVENT les données (POST)
+ *
+ * En clair : les « show... » dessinent le formulaire, les autres traitent ce que
+ * l'utilisateur a envoyé en cliquant sur « Valider ».
+ */
+class CooperativeSignupController extends Controller
+{
+    /**
+     * Clé de session dans laquelle on retient le matricule de l'inscription en cours.
+     *
+     * C'est le fil qui relie l'étape 1 à l'étape 2 : sans lui, en arrivant à
+     * l'étape 2, on ne saurait pas de QUELLE coopérative on parle.
+     */
+    private const SESSION_MATRICULE = 'signup_matricule';
+
+    /** Matricule de l'inscription en cours, ou null si aucune n'est commencée. */
+    private function currentMatricule(): ?string
+    {
+        return session()->get(self::SESSION_MATRICULE);
+    }
+
+    /**
+     * Mémorise le matricule de l'inscription en cours.
+     *
+     * On utilise put() — qui écrit UNE valeur — et non push(), qui empile dans un
+     * tableau. Le code d'origine utilisait push() avec un troisième argument censé
+     * être une durée de vie de 24 h... sauf que Session::push() ne prend que DEUX
+     * arguments. La durée était donc ignorée en silence, et le tableau grossissait
+     * à chaque tentative d'inscription sans jamais être vidé.
+     *
+     * Leçon générale : un argument en trop ne provoque aucune erreur en PHP. Ce
+     * genre de bug ne se voit pas — il faut aller lire la signature de la méthode.
+     */
+    private function rememberMatricule(string $matricule): void
+    {
+        session()->put(self::SESSION_MATRICULE, $matricule);
+    }
+
+    // ========================================================================
+    //  ÉTAPE 1
+    // ========================================================================
+
+    /** Affiche le formulaire de l'étape 1. */
+    public function showSignUpFormCoopStepOne(Request $request)
+    {
+        // Une inscription est déjà en cours dans cette session : inutile de
+        // refaire l'étape 1, on renvoie l'utilisateur là où il s'était arrêté.
+        if ($this->currentMatricule() !== null) {
+            return redirect("/inscription_");
+        }
+
+        return view('backend.auth.signup-step-1', [
+            'delegations' => Delegation::all(),
+            'certifications' => Certification::orderBy('created_at', 'DESC')->get(),
+        ]);
+    }
+
+    /**
+     * Reçoit les données de l'étape 1 et les met de côté dans le brouillon.
+     *
+     * Rien n'est encore écrit en base à ce stade : la demande est incomplète.
+     *
+     * Le type SignupStepOneRequest (au lieu du Request générique) n'est pas un
+     * détail : c'est une « Form Request » Laravel, qui valide automatiquement les
+     * champs AVANT que cette méthode ne soit appelée. Si la saisie est invalide,
+     * on n'entre même jamais ici.
+     */
+    public function signUpFormCoopStepOne(SignupStepOneRequest $request, SignupDraftRepository $drafts)
+    {
+        $data['matricule'] = $request->matricule;
+        $data['name'] = $request->name;
+        $data['sigle'] = $request->sigle;
+        $data['delegation_id'] = $request->delegation_id;
+        $data['departement'] = $request->departement;
+        $data['address'] = $request->address;
+        $data['sous_prefecture'] = $request->sous_prefecture;
+        $data['area'] = $request->area;
+
+        // Les fichiers ne peuvent PAS être mis dans le brouillon : on n'y range que
+        // du texte. On enregistre donc tout de suite le fichier sur le disque, et
+        // on ne garde dans le brouillon que son CHEMIN.
+        //
+        // hashName() donne au fichier un nom aléatoire. C'est important pour la
+        // sécurité : garder le nom d'origine laisserait un inconnu choisir un nom
+        // de fichier sur notre serveur, ce qui ouvre la porte à des abus.
+        if ($request->hasFile('photo_commercial_register')) {
+            $fichier = $request->file('photo_commercial_register');
+            $fichier->store('commercial-register', 'public');
+            $data['photo_commercial_register'] = 'commercial-register/' . $fichier->hashName();
+        }
+
+        if ($request->hasFile('photo_dfe')) {
+            $fichier = $request->file('photo_dfe');
+            $fichier->store('dfe', 'public');
+            $data['photo_dfe'] = 'dfe/' . $fichier->hashName();
+        }
+
+        // Ces deux champs sont des listes (plusieurs certifications, plusieurs
+        // banques). json_encode les transforme en texte pour pouvoir les stocker.
+        // La valeur '[""]' est celle que le code d'origine utilisait pour dire
+        // « rien de choisi » : on la conserve, la base et les vues s'y attendent.
+        $data['certification_id'] = ($request->certification_id == 'null' || $request->certification_id == null) ? '[""]' : json_encode($request->certification_id);
+        $data['choice_bank'] = ($request->choice_bank == 'null' || $request->choice_bank == null) ? '[""]' : json_encode($request->choice_bank);
+
+        $data['sections_number'] = $request->sections_number;
+        $data['producers_number'] = $request->producers_number;
+        $data['delegue_number'] = $request->delegue_number;
+
+        if ($request->hasFile('producers_file')) {
+            $fichier = $request->file('producers_file');
+            $fichier->store('fichier-producteurs', 'public');
+            $data['producers_file'] = 'fichier-producteurs/' . $fichier->hashName();
+        }
+
+        $data['step-1'] = 'ok';
+
+        $this->rememberMatricule($request->matricule);
+
+        $drafts->save($request->matricule, $data);
+
+        if ($drafts->exists($request->matricule)) {
+            return response()->json(['message' => 'vos  informations connerçant la coopérative a bien été enregistré avec succès vous pouvez passer à l\'étape suivante.']);
+        }
+
+        return response()->json(['message' => 'oops ! une erreur s\'est produite']);
+    }
+
+    // ========================================================================
+    //  ÉTAPE 2
+    // ========================================================================
+
+    /**
+     * Affiche le formulaire de l'étape 2, pré-rempli avec le brouillon.
+     *
+     * ⚠️ C'est ici que se cachait un vrai bug. Le JavaScript de l'étape 1
+     * naviguait vers « /inscription_?matricule=formCoop:CI-1234 » : il envoyait la
+     * CLÉ REDIS en guise de matricule ! Du coup, les deux contrôles ci-dessous
+     * cherchaient en base une coopérative dont le matricule serait littéralement
+     * « formCoop:CI-1234 » — ce qui n'existe évidemment jamais. Conséquence : une
+     * coopérative DÉJÀ inscrite parvenait quand même à remplir le formulaire.
+     *
+     * Depuis, le préfixe « formCoop: » ne sort plus jamais du dépôt de brouillons,
+     * et tout le reste du code ne manipule que le matricule nu.
+     */
+    public function showSignUpFormCoopStepTwo(Request $request, SignupDraftRepository $drafts)
+    {
+        $redirectUrl = '/inscription';
+
+        // Le matricule vient soit de l'URL (retour de l'étape 1), soit de la
+        // session (l'utilisateur revient sur la page plus tard).
+        // Le « ?? » signifie : « si ce qui est à gauche vaut null, prends ce qui
+        // est à droite ».
+        $matricule = $request->get('matricule') ?? $this->currentMatricule();
+
+        if (is_null($matricule)) {
+            return redirect()->to($redirectUrl);
+        }
+
+        // Une demande est-elle déjà en attente de validation pour ce matricule ?
+        if (AgribusinessSign::where('matricule', $matricule)->exists()) {
+            return redirect()->to($redirectUrl);
+        }
+
+        // La coopérative est-elle déjà pleinement inscrite sur la plateforme ?
+        if (Agribusiness::where('reference', $matricule)->exists()) {
+            return redirect()->to($redirectUrl);
+        }
+
+        $draft = $drafts->find($matricule);
+
+        // Pas de brouillon : soit l'étape 1 n'a jamais été faite, soit les 24 h
+        // sont passées. Dans les deux cas, on repart du début.
+        if (empty($draft)) {
+            return redirect()->to($redirectUrl);
+        }
+
+        $this->rememberMatricule($matricule);
+
+        return view('backend.auth.signup-step-2', [
+            'delegations' => Delegation::all(),
+            'certifications' => Certification::all(),
+            'myRequest' => $draft,
+        ]);
+    }
+
+    /**
+     * Reçoit l'étape 2, assemble le brouillon + la nouvelle saisie, et enregistre
+     * ENFIN la demande complète en base.
+     */
+    public function signUpFormCoopStepTwo(SignupStepTwoRequest $request, SignupDraftRepository $drafts)
+    {
+        $matricule = $this->currentMatricule();
+
+        $myRequest = $matricule === null ? null : $drafts->find($matricule);
+
+        // Plus de brouillon exploitable : session expirée, ou 24 h dépassées.
+        if (!is_array($myRequest) || !isset($myRequest['matricule']) || empty($myRequest['matricule'])) {
+            return response()->json([
+                'status' => 'exists',
+                'message' => 'Il existe déjà une demande de création de votre coopérative',
+                'redirect_url' => route('backend.auth.login')
+            ], 409);
+        }
+
+        $checkMatricule = $myRequest['matricule'];
+
+        // On revérifie ici, et ce n'est PAS une redite inutile du contrôle fait à
+        // l'affichage. Entre le moment où l'utilisateur a ouvert le formulaire et
+        // celui où il l'envoie, il a pu se passer plusieurs minutes — et une autre
+        // personne a très bien pu inscrire la même coopérative entre-temps.
+        //
+        // Règle d'or : on ne fait jamais confiance à un contrôle effectué au moment
+        // de l'affichage. Seul celui fait au moment de l'écriture protège vraiment.
+        if (
+            AgribusinessSign::where('matricule', $checkMatricule)->exists() ||
+            Agribusiness::where('reference', $checkMatricule)->exists()
+        ) {
+            return response()->json([
+                'status' => 'exists',
+                'message' => 'Il existe déjà une demande de création de votre coopérative',
+                'redirect_url' => route('backend.auth.login')
+            ], 409);
+        }
+
+        /** Coopérative : ces informations viennent du BROUILLON (étape 1). */
+        $delegation = Delegation::where('identifier', '=', $myRequest['delegation_id'])->first();
+
+        $agribusiness_sign = new AgribusinessSign;
+        $agribusiness_sign->matricule = $myRequest['matricule'];
+        $agribusiness_sign->name = $myRequest['name'];
+        $agribusiness_sign->sigle = $myRequest['sigle'];
+        $agribusiness_sign->delegation_id = $delegation->id;
+        $agribusiness_sign->departement = $myRequest['departement'];
+        $agribusiness_sign->address = $myRequest['address'];
+        $agribusiness_sign->area = $myRequest['area'];
+        $agribusiness_sign->photo_commercial_register = $myRequest['photo_commercial_register'];
+        $agribusiness_sign->photo_dfe =  $myRequest['photo_dfe'];
+        $agribusiness_sign->certification_id = $myRequest['certification_id'];
+        $agribusiness_sign->choice_bank =  $myRequest['choice_bank'];
+        // str_replace(' ', '', ...) retire les espaces : les utilisateurs tapent
+        // volontiers « 1 500 » là où la base attend un nombre.
+        $agribusiness_sign->sections_number = str_replace(' ', '', $myRequest['sections_number']);
+        $agribusiness_sign->producers_number = str_replace(' ', '', $myRequest['producers_number']);
+        $agribusiness_sign->delegue_number = str_replace(' ', '', $myRequest['delegue_number']);
+        $agribusiness_sign->producers_file = isset($myRequest['producers_file']) ? $myRequest['producers_file'] : '';
+
+        /** PCA (président du conseil d'administration) : saisi à l'étape 2. */
+        $agribusiness_sign->name_pca = $request->name_pca;
+        $agribusiness_sign->firstname_pca = $request->firstname_pca;
+        $agribusiness_sign->phone_pca = str_replace(' ', '', $request->phone_pca);
+        $agribusiness_sign->email_pca = $request->email_pca;
+        $agribusiness_sign->picture_front_identity_document_pca = $request->picture_front_identity_document_pca->store('piece-recto-identite-pca', 'public');
+        // Le verso est facultatif (une carte d'identité peut n'avoir qu'un recto
+        // exploitable). Sans ce test, on planterait sur un fichier absent.
+        $agribusiness_sign->picture_back_identity_document_pca = (!empty($request->picture_back_identity_document_pca)) ? $request->picture_back_identity_document_pca->store('piece-verso-identite-pca', 'public') : '';
+
+        /** Gérant : saisi à l'étape 2. */
+        $agribusiness_sign->managerfistname = $request->managerfistname;
+        $agribusiness_sign->managerlastname = $request->managerlastname;
+        $agribusiness_sign->phone = str_replace(' ', '', $request->phone);
+        $agribusiness_sign->city = $request->city;
+        $agribusiness_sign->email = $request->email;
+        $agribusiness_sign->portrait_photo_manager = $request->portrait_photo_manager->store('photo-portrait-manager', 'public');
+        $agribusiness_sign->type_piece_gerant = $request->type_piece_gerant;
+        $agribusiness_sign->picture_front_identity_document_manager = $request->picture_front_identity_document_manager->store('piece-recto-identite-manager', 'public');
+        $agribusiness_sign->picture_back_identity_document_manager = (!empty($request->picture_back_identity_document_manager)) ? $request->picture_back_identity_document_manager->store('piece-verso-identite-manager', 'public') : '';
+
+        if (! $agribusiness_sign->save()) {
+            return response()->json(['message' => 'oops ! une erreur s\'est produite']);
+        }
+
+        // Transmet la demande au système partenaire (Panelys).
+        $user = new User;
+        AgribusinessSign::post($user->token(), $agribusiness_sign);
+
+        // Prévient l'équipe qu'une demande est à examiner.
+        // Les destinataires viennent de config/setbc.php : ils n'ont plus à être
+        // écrits en dur ici, et peuvent changer sans modifier une ligne de code.
+        Mail::send('backend.user.createCooperative', ['data' => $agribusiness_sign->toArray()], function ($message) {
+            $message->to(config('setbc.notifications.cooperative_signup'))
+                ->subject('Demande Création de compte admin coopérative');
+        });
+
+        // La demande est enregistrée : le brouillon n'a plus de raison d'être.
+        $drafts->delete($matricule);
+
+        // On vide la session pour que l'utilisateur reparte d'une page propre et ne
+        // puisse pas renvoyer le formulaire une seconde fois par mégarde.
+        session()->flush();
+
+        return response()->json(['message' => 'votre demande d\'iniation de votre coopérative a bien été enregistré avec succès']);
+    }
+
+    /**
+     * Appelée en AJAX par l'étape 1 : l'utilisateur revient sur un matricule déjà
+     * commencé, on le remet simplement en session.
+     */
+    public function checkMatricule(Request $request)
+    {
+        $this->rememberMatricule($request->matricule);
+
+        return response()->json(['message' => 'renseigner a nouveau le formulaire.']);
+    }
+
+    // ========================================================================
+    //  REJET D'UNE DEMANDE (réservé à l'administration)
+    // ========================================================================
+
+    /**
+     * Rejette une demande d'inscription : la supprime et prévient la coopérative.
+     *
+     * ⚠️ CETTE MÉTHODE PORTAIT DEUX FAILLES, TOUTES DEUX CORRIGÉES :
+     *
+     * 1. Elle répondait à une requête GET. Or une action DESTRUCTRICE ne doit
+     *    JAMAIS être en GET. Pourquoi ? Parce qu'un GET se déclenche par une
+     *    simple visite d'URL — il suffisait de glisser
+     *        <img src="https://.../cooperative/rejet?phone=...&raison=x">
+     *    dans un e-mail ou une page web : le navigateur d'un administrateur
+     *    connecté chargeait « l'image », et la coopérative était supprimée à son
+     *    insu. C'est une attaque classique, appelée CSRF. Laravel protège
+     *    automatiquement les requêtes POST contre ça — mais pas les GET.
+     *
+     * 2. Elle ne vérifiait AUCUN rôle : n'importe quel utilisateur connecté, y
+     *    compris un simple agent de coopérative, pouvait supprimer la demande
+     *    d'une autre coopérative.
+     */
+    public function reject(Request $request)
+    {
+        $user = auth()->user();
+
+        // abort_unless(condition, 403) = « si la condition est fausse, arrête tout
+        // et renvoie une erreur 403 (Interdit) ». C'est la première chose faite
+        // dans la méthode : on ne travaille jamais avant d'avoir vérifié le droit.
+        abort_unless($user->isAdmin() || $user->isDeveloper() || $user->isPanelysAgent(), 403);
+
+        $validator = Validator::make($request->all(), [
+            'phone' => 'required|numeric',
+            'raison' => 'required|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => $validator->errors()], 400);
+        }
+
+        $phone = $request->get('phone');
+        $raison = $request->get('raison');
+
+        // On cherche la demande par le téléphone du président, puis, à défaut, par
+        // celui de la coopérative : selon le formulaire d'origine, l'un ou l'autre
+        // peut avoir été renseigné.
+        $agribusiness_sign = AgribusinessSign::where('phone_pca', $phone)->first();
+
+        if (is_null($agribusiness_sign)) {
+            $agribusiness_sign = AgribusinessSign::where('phone', $phone)->first();
+        }
+
+        if (is_null($agribusiness_sign)) {
+            return response()->json(['errors' => "Cooperative not found with phone: $phone"], 400);
+        }
+
+        $data = $agribusiness_sign->toArray();
+        $data['raison'] = $raison;
+
+        // Destinataires : l'équipe interne (config) + la coopérative elle-même, qui
+        // doit évidemment savoir pourquoi sa demande a été refusée.
+        $destinataires = array_merge(
+            config('setbc.notifications.cooperative_reject'),
+            [$agribusiness_sign->email]
+        );
+
+        // ⚠️ L'e-mail est envoyé AVANT la suppression, et ce n'est pas un hasard :
+        // une fois la ligne supprimée, on n'aurait plus l'adresse à qui écrire.
+        Mail::send('emails.others.rejetCooperative', ['data' => $data], function ($message) use ($destinataires, $agribusiness_sign) {
+            $message->to($destinataires)
+                ->subject('SETBC - NON CONFORMITE DES COOPERATIVES :   ' . $agribusiness_sign->sigle);
+        });
+
+        $sigle = $agribusiness_sign->sigle;
+
+        $agribusiness_sign->delete();
+
+        return response()->json(['message' => "Cooperative: $sigle is deleted!"], 200);
+    }
+}
