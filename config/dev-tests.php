@@ -28,6 +28,30 @@
 
 return [
 
+    /*
+    |--------------------------------------------------------------------------
+    | Exécutable PHP utilisé pour lancer les tests
+    |--------------------------------------------------------------------------
+    |
+    | Laissez vide : la page détecte php.exe toute seule dans la quasi-totalité
+    | des cas.
+    |
+    | À quoi ça sert alors ? Quand ce code tourne dans une page web, il est exécuté
+    | par php-cgi.exe (ou php-fpm) — la version « serveur » de PHP, qui NE SAIT PAS
+    | lancer un script. Il faut donc retrouver php.exe, la version « ligne de
+    | commande ». La détection automatique va la chercher dans le même dossier.
+    |
+    | Si votre installation range php.exe ailleurs (deux versions de PHP côte à
+    | côte, par exemple), renseignez son chemin complet dans le .env :
+    |
+    |     DEV_TESTS_PHP_BINARY="C:\tools\php83\php.exe"
+    |
+    | Symptôme d'un mauvais exécutable : la page annonce « 0 test exécuté ».
+    |
+    */
+
+    'php_binary' => env('DEV_TESTS_PHP_BINARY'),
+
     'groups' => [
 
         // ====================================================================
@@ -70,7 +94,42 @@ return [
                     'guards' => [
                         "Un jeton de réinitialisation ne peut PAS resservir une deuxième fois.",
                         "Un jeton de plus de 24 h est refusé.",
-                        "⚠️ Deux politiques de mot de passe incohérentes sont FIGÉES ici : « restore » exige majuscule + chiffre, « changePassword » non. À arbitrer.",
+                        "« Mot de passe oublié » répond EXACTEMENT la même chose que l'adresse existe ou non (protection contre l'énumération de comptes).",
+                    ],
+                ],
+
+                'password-enforcement' => [
+                    'name' => 'La politique de mot de passe s\'applique aux 4 chemins',
+                    'file' => 'tests/Feature/Auth/PasswordPolicyEnforcementTest.php',
+                    'filter' => 'PasswordPolicyEnforcementTest',
+                    'type' => 'feature',
+                    'count' => 5,
+                    'what' => "L'application offre QUATRE façons de changer son mot de passe : le lien e-mail, "
+                        . "l'écran dédié, la réinitialisation depuis l'application mobile, et l'écran « Mon "
+                        . "profil ». Ce test vérifie que les quatre refusent le même mot de passe faible.",
+                    'why' => "Elles avaient chacune leur propre règle : strict / 8 caractères quelconques / "
+                        . "4 caractères / AUCUNE vérification. Verrouiller un seul chemin ne protégeait rien "
+                        . "du tout — il suffisait de passer par « Mon profil », qui acceptait « a ».",
+                    'guards' => [
+                        "Une règle de sécurité appliquée sur certains chemins seulement n'est pas une demi-sécurité : c'est une illusion de sécurité.",
+                        "Le maillon le plus faible était la réinitialisation mobile (min:4, ni majuscule ni chiffre exigés).",
+                        "Un jeton n'est PAS consommé quand le mot de passe est refusé : l'utilisateur peut réessayer sans redemander un lien.",
+                    ],
+                ],
+
+                'password-policy' => [
+                    'name' => 'PasswordPolicy — la règle unique de solidité',
+                    'file' => 'tests/Unit/Auth/PasswordPolicyTest.php',
+                    'filter' => 'PasswordPolicyTest',
+                    'type' => 'unit',
+                    'count' => 12,
+                    'what' => "Majuscule + minuscule + chiffre + 8 caractères minimum. Une seule classe décide, "
+                        . "et les 4 chemins l'appellent.",
+                    'why' => "Test unitaire pur : une douzaine de cas limites couverts en quelques "
+                        . "millisecondes, là où les mêmes vérifications passées par un formulaire web "
+                        . "prendraient plusieurs secondes.",
+                    'guards' => [
+                        "La frontière EXACTE est testée : 7 caractères refusés, 8 acceptés. C'est là que se logent les erreurs de type « < » écrit à la place de « <= ».",
                     ],
                 ],
 

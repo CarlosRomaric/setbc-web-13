@@ -21,7 +21,6 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 
     <style>
         :root {
@@ -228,21 +227,6 @@
                 <div class="lbl">Dernière exécution</div>
             </div>
         </div>
-
-        {{-- Courbe d'évolution : uniquement les passages COMPLETS, sinon la
-             comparaison n'aurait aucun sens (14 tests filtrés vs 126 au total). --}}
-        <h6 class="text-muted text-uppercase" style="font-size:.75rem; letter-spacing:.05em;">
-            Évolution du nombre de tests verts
-        </h6>
-
-        @if (count($history) < 2)
-            <p class="text-muted small mb-0">
-                <i class="fa-regular fa-clock me-1"></i>
-                La courbe apparaîtra après deux exécutions complètes.
-            </p>
-        @else
-            <canvas id="chart" height="90"></canvas>
-        @endif
     </div>
 
     {{-- ================= GROUPES DE TESTS ================= --}}
@@ -395,45 +379,6 @@
         runTest('all', this);
     });
 
-    // --- Courbe d'évolution -------------------------------------------------
-    @if (count($history) >= 2)
-    new Chart(document.getElementById('chart'), {
-        type: 'line',
-        data: {
-            labels: @json(array_column($history, 'at')),
-            datasets: [
-                {
-                    label: 'Tests verts',
-                    data: @json(array_column($history, 'passed')),
-                    borderColor: '#16a34a',
-                    backgroundColor: 'rgba(22,163,74,.12)',
-                    fill: true,
-                    tension: .3,
-                    pointRadius: 3,
-                },
-                {
-                    label: 'En échec',
-                    data: @json(array_column($history, 'failed')),
-                    borderColor: '#dc2626',
-                    backgroundColor: 'rgba(220,38,38,.10)',
-                    fill: true,
-                    tension: .3,
-                    pointRadius: 3,
-                },
-            ],
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            scales: {
-                y: { beginAtZero: true, ticks: { precision: 0 } },
-                x: { ticks: { maxTicksLimit: 8, font: { size: 10 } } },
-            },
-            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
-        },
-    });
-    @endif
 </script>
 
 </body>

@@ -179,12 +179,39 @@ class TestRunnerController extends Controller
 
         $counts = $this->parseCounts($clean);
 
+        // Nombre total de tests réellement exécutés.
+        $total = $counts['passed'] + $counts['failed'];
+
+        // ⚠️ DEUX CONDITIONS pour parler de succès, et il faut les DEUX :
+        //
+        //   1. le code de sortie vaut 0 ;
+        //   2. au moins un test s'est réellement exécuté.
+        //
+        // Pourquoi la seconde ? Parce qu'on s'est fait avoir exactement là-dessus.
+        // La page lançait par erreur « php-cgi.exe » au lieu de « php.exe » : le
+        // processus sortait avec le code 0, sans avoir exécuté le moindre test. La
+        // page affichait alors « 0 vert, 0 échec » avec une pastille VERTE — le
+        // pire résultat possible, car il rassure à tort.
+        //
+        // Retenez le principe : « zéro test exécuté » n'est JAMAIS un succès. Un
+        // filet de sécurité qui ne s'exécute pas ne protège rien, et doit le dire.
+        $success = $process->getExitCode() === 0 && $total > 0;
+
+        // Si rien ne s'est exécuté, on l'explique en toutes lettres dans la console :
+        // une sortie vide laisserait le développeur sans la moindre piste.
+        if ($total === 0) {
+            $clean = "⚠️ AUCUN TEST N'A ÉTÉ EXÉCUTÉ.\n"
+                . "Commande lancée : " . implode(' ', $command) . "\n"
+                . "Code de sortie  : " . $process->getExitCode() . "\n"
+                . "Cause la plus fréquente : l'exécutable PHP utilisé n'est pas celui\n"
+                . "de la ligne de commande (php-cgi.exe / php-fpm ne savent pas lancer\n"
+                . "un script). Renseignez DEV_TESTS_PHP_BINARY dans le fichier .env avec\n"
+                . "le chemin complet de php.exe.\n\n"
+                . "--- Sortie brute du processus ---\n" . $clean;
+        }
+
         return [
-            // ⚠️ On se fie au CODE DE SORTIE du processus, pas au texte affiché.
-            // Un incident connu de ce projet : PHPUnit a déjà écrit « tests passed »
-            // tout en sortant avec le code 255 à cause d'une erreur fatale survenue
-            // APRÈS les tests. Le texte mentait, pas le code de sortie.
-            'success' => $process->getExitCode() === 0,
+            'success' => $success,
             'exit_code' => $process->getExitCode(),
             'passed' => $counts['passed'],
             'failed' => $counts['failed'],
@@ -211,32 +238,77 @@ class TestRunnerController extends Controller
     }
 
     /**
-     * Trouve l'exécutable PHP en LIGNE DE COMMANDE.
+     * ------------------------------------------------------------------------
+     *  TROUVER LE VRAI PHP « LIGNE DE COMMANDE »
+     * ------------------------------------------------------------------------
      *
-     * Subtilité : quand ce code tourne dans une page web, la constante PHP_BINARY
-     * pointe vers « php-fpm » (la version serveur de PHP), qui ne sait pas lancer
-     * de script. Il faut donc retrouver la version « cli ». Même problème, même
-     * solution que dans DeveloperController::executeZip().
+     * C'est le piège qui nous a coûté cette panne, et il mérite d'être compris.
+     *
+     * PHP est livré en PLUSIEURS exécutables, qui ne font pas le même métier :
+     *
+     *      php.exe      -> la version « CLI », celle qui lance des scripts.
+     *                      C'est la SEULE qui sait exécuter « artisan test ».
+     *      php-cgi.exe  -> la version servie par le serveur web (FastCGI).
+     *      php-fpm      -> l'équivalent sous Linux / macOS.
+     *      php-win.exe  -> la version sans fenêtre de console.
+     *
+     * La constante PHP_BINARY donne l'exécutable ACTUELLEMENT EN TRAIN DE TOURNER.
+     * Or ce code tourne dans une page web : PHP_BINARY vaut donc « php-cgi.exe »,
+     * et surtout PAS « php.exe ».
+     *
+     * Et voici le piège : lancer « php-cgi.exe artisan test » ne provoque aucune
+     * erreur visible. Le processus démarre, ne comprend pas qu'on lui demande de
+     * jouer un script, et ressort tranquillement avec le code 0. Zéro test
+     * exécuté, zéro message d'erreur — juste une page qui affiche fièrement
+     * « 0 vert, 0 échec ».
+     *
+     * Leçon : toujours valider une fonctionnalité DANS l'environnement où elle
+     * tourne. Testée en ligne de commande, cette page marchait parfaitement, parce
+     * qu'en ligne de commande PHP_BINARY vaut déjà php.exe. Le bug ne pouvait
+     * apparaître que dans le navigateur.
      */
     private function phpBinary(): string
     {
-        $binary = PHP_BINARY;
+        // 1) Un chemin explicite dans le .env l'emporte toujours. C'est la porte de
+        //    sortie quand la détection automatique échoue sur une machine donnée.
+        $configured = config('dev-tests.php_binary');
 
-        if (strpos($binary, 'fpm') === false) {
+        if (! empty($configured)) {
+            return $configured;
+        }
+
+        $binary = PHP_BINARY;
+        $name = strtolower(basename($binary));
+
+        // 2) Sommes-nous déjà sur le bon exécutable ? Si son nom n'est PAS l'une des
+        //    variantes « serveur », on le garde tel quel (cas de la ligne de commande).
+        $variantesServeur = ['php-cgi', 'php-fpm', 'php-win'];
+
+        $estVarianteServeur = false;
+        foreach ($variantesServeur as $variante) {
+            if (strpos($name, $variante) !== false) {
+                $estVarianteServeur = true;
+                break;
+            }
+        }
+
+        if (! $estVarianteServeur) {
             return $binary;
         }
 
-        $cli = dirname($binary) . DIRECTORY_SEPARATOR . 'php';
+        // 3) On cherche php.exe (ou php) DANS LE MÊME DOSSIER. Les différentes
+        //    variantes sont toujours livrées côte à côte.
+        foreach (['php.exe', 'php'] as $candidat) {
+            $chemin = dirname($binary) . DIRECTORY_SEPARATOR . $candidat;
 
-        if (file_exists($cli)) {
-            return $cli;
+            if (file_exists($chemin)) {
+                return $chemin;
+            }
         }
 
-        if (file_exists($cli . '.exe')) {
-            return $cli . '.exe';
-        }
-
-        // Dernier recours : on espère que « php » est dans le PATH du système.
+        // 4) Dernier recours : on espère que « php » est dans le PATH du système.
+        //    Si ce n'est pas le cas, la vérification « zéro test exécuté » de
+        //    runPhpUnit() attrapera l'échec et l'expliquera clairement.
         return 'php';
     }
 
