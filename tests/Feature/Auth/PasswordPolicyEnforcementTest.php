@@ -13,32 +13,52 @@ use Tests\TestCase;
 
 /**
  * ============================================================================
- *  LA POLITIQUE DE MOT DE PASSE EST-ELLE APPLIQUÉE PARTOUT ?
+ *  OÙ LA POLITIQUE DE MOT DE PASSE S'APPLIQUE-T-ELLE — ET OÙ PAS ?
  * ============================================================================
  *
- * C'est LE test qui compte pour cette correction, et voici pourquoi.
+ * En cherchant à unifier deux règles qui se contredisaient, on a fini par en
+ * trouver SEPT. L'application offre sept façons de fixer un mot de passe, et
+ * chacune avait sa propre idée de ce qu'est un bon mot de passe :
  *
- * En unifiant les règles, on a découvert que l'application offrait non pas deux
- * mais QUATRE façons différentes de changer son mot de passe, chacune avec ses
- * propres exigences — ou son absence d'exigences :
+ *   CÔTÉ WEB — la politique s'applique (c'est ce que ce fichier vérifie)
+ *     1. PasswordController::restore ......... lien reçu par e-mail
+ *     2. PasswordController::changePassword .. écran dédié (imposé à la 1re connexion)
+ *     3. ResetPasswordController ............. route sans appelant, durcie par principe
+ *     4. ProfileController::update ........... écran « Mon profil »
  *
- *   1. PasswordController::restore ......... maj + min + chiffre + 8  (strict)
- *   2. PasswordController::changePassword .. 8 caractères quelconques
- *   3. ResetPasswordController ............. min:4  (réinitialisation mobile)
- *   4. ProfileController::update ........... AUCUNE vérification
+ *   CÔTÉ WEB — conforme, mais avec sa propre copie du code (à mutualiser)
+ *     5. UserController::update_password ..... écran « Accès » (users/acces)
  *
- * Le point crucial à comprendre : verrouiller le chemin n°1 ne protégeait
- * STRICTEMENT RIEN, tant que le n°4 acceptait « a » comme mot de passe. Un
- * cadenas sur une porte ne sert à rien quand la fenêtre d'à côté reste ouverte.
+ *   CÔTÉ MOBILE — VOLONTAIREMENT LAISSÉ PERMISSIF (min:4)
+ *     6. API api/v1/password/change .......... changement depuis l'appli mobile
+ *     7. API api/v1/password/reset ........... réinitialisation depuis l'appli mobile
+ *
+ * ----------------------------------------------------------------------------
+ *  POURQUOI LE MOBILE EST-IL ÉPARGNÉ ? CE N'EST PAS UN OUBLI.
+ * ----------------------------------------------------------------------------
+ *
+ * C'est une décision assumée. L'application mobile applique ses propres contrôles
+ * de saisie côté client. Si le serveur devenait plus strict qu'elle, l'agent sur
+ * le terrain verrait son formulaire accepter le mot de passe, puis le serveur le
+ * rejeter sans qu'il comprenne pourquoi — et sans support à portée de main.
+ *
+ * Le serveur et l'application doivent donc durcir leurs règles EN MÊME TEMPS.
+ * En attendant, l'exception est explicite, et le dernier test de ce fichier la
+ * VERROUILLE : durcir l'API sans y penser le fera passer au rouge.
+ *
+ * ----------------------------------------------------------------------------
+ *  LA LEÇON, ET L'ERREUR QU'ELLE A COÛTÉE
+ * ----------------------------------------------------------------------------
  *
  * Une règle de sécurité appliquée sur certains chemins seulement n'est pas une
- * demi-sécurité : c'est une illusion de sécurité, et c'est pire, car elle donne
- * le sentiment d'être protégé.
+ * demi-sécurité : c'est une ILLUSION de sécurité, car elle rassure sans protéger.
+ * Verrouiller le chemin n°1 ne servait à rien tant que le n°4 acceptait « a ».
  *
- * Ce fichier vérifie donc que les QUATRE chemins refusent le même mot de passe
- * faible. Si quelqu'un ajoute un jour un cinquième écran sans y penser, ce test
- * ne le détectera pas tout seul — mais il aura au moins documenté la règle et son
- * exigence : la politique s'applique PARTOUT, sans exception.
+ * Et l'erreur, justement : ce fichier a d'abord été écrit en affirmant couvrir
+ * « les 4 chemins, partout, sans exception » — alors que trois autres existaient,
+ * jamais vérifiés. La règle avait été lue dans le code ; ses appelants, eux,
+ * n'avaient pas été tracés. Un test qui ment sur sa propre couverture est plus
+ * dangereux qu'un test absent.
  */
 class PasswordPolicyEnforcementTest extends TestCase
 {
@@ -112,13 +132,22 @@ class PasswordPolicyEnforcementTest extends TestCase
     }
 
     // ------------------------------------------------------------------------
-    // CHEMIN 3 — Réinitialisation depuis l'application MOBILE (ResetPasswordController)
+    // CHEMIN 3 — ResetPasswordController (POST password-reset)
     //
-    // C'était le maillon le plus faible : il acceptait 4 caractères, sans aucune
-    // exigence de majuscule ni de chiffre.
+    // ⚠️ Cette route n'a AUCUN APPELANT : aucun formulaire, aucun JavaScript ne
+    // poste vers elle. Le formulaire de réinitialisation affiché au clic sur le
+    // lien e-mail poste, lui, vers « backend.auth.restore » (chemin 1).
+    //
+    // On l'a d'abord prise, à tort, pour le parcours de l'application mobile —
+    // c'est en réalité l'API (api/v1/password/*) qui le sert. Elle a quand même
+    // été durcie : une route sans appelant reste une route JOIGNABLE. Qui possède
+    // un jeton valide peut lui poster directement un mot de passe de 4 caractères.
+    // Qu'aucun formulaire ne l'utilise ne la rend pas inoffensive — juste invisible.
+    //
+    // À terme, elle mériterait d'être supprimée purement et simplement.
     // ------------------------------------------------------------------------
 
-    public function test_chemin_reinitialisation_mobile_refuse_un_mot_de_passe_faible(): void
+    public function test_chemin_route_sans_appelant_refuse_un_mot_de_passe_faible(): void
     {
         Notification::fake();
 
@@ -145,7 +174,7 @@ class PasswordPolicyEnforcementTest extends TestCase
     }
 
     /** Contre-épreuve : avec un mot de passe conforme, ce même chemin fonctionne. */
-    public function test_chemin_reinitialisation_mobile_accepte_un_mot_de_passe_conforme(): void
+    public function test_chemin_route_sans_appelant_accepte_un_mot_de_passe_conforme(): void
     {
         Notification::fake();
 
@@ -194,5 +223,44 @@ class PasswordPolicyEnforcementTest extends TestCase
             ->assertSessionHas('message', PasswordPolicy::MESSAGE);
 
         $this->assertMotDePasseInchange($user);
+    }
+
+    // ------------------------------------------------------------------------
+    // L'EXCEPTION MOBILE — verrouillée, pour qu'on ne la « corrige » pas par
+    // mégarde en croyant réparer un oubli.
+    // ------------------------------------------------------------------------
+
+    /**
+     * Les deux endpoints de l'API mobile restent VOLONTAIREMENT permissifs (min:4).
+     *
+     * Ce test peut surprendre : il vérifie qu'une règle est FAIBLE. C'est bien son
+     * but. Sans lui, le prochain développeur qui tomberait sur « min:4 » y verrait
+     * un oubli, le durcirait de bonne foi... et bloquerait les agents de terrain,
+     * dont l'application mobile applique encore ses propres règles côté client.
+     *
+     * Ce test est donc un GARDE-FOU DE DÉCISION, pas un garde-fou technique : en
+     * devenant rouge, il oblige à venir lire le pourquoi avant de changer quoi que
+     * ce soit. Le jour où le mobile durcira ses règles, on durcira l'API et on
+     * supprimera ce test — sciemment, et pas par accident.
+     *
+     * On inspecte les règles de validation plutôt que d'appeler l'API : cela évite
+     * de monter toute l'authentification Passport pour vérifier une décision.
+     */
+    public function test_l_api_mobile_reste_volontairement_permissive(): void
+    {
+        $change = (new \App\Http\Requests\Password\ChangePasswordRequest())->rules();
+        $reset = (new \App\Http\Requests\Password\NewPasswordRequest())->rules();
+
+        // Toujours min:4, et surtout AUCUNE règle StrongPassword.
+        $this->assertSame('required|string|min:4', $change['new_password']);
+        $this->assertSame('required|string|min:4', $reset['password']);
+
+        $this->assertStringNotContainsString(
+            'StrongPassword',
+            json_encode([$change, $reset]),
+            "L'API mobile vient d'être durcie. Si c'est volontaire ET coordonné avec "
+            . "l'équipe mobile, supprimez ce test. Sinon, vous allez bloquer des agents "
+            . "sur le terrain : lisez le commentaire de ChangePasswordRequest."
+        );
     }
 }

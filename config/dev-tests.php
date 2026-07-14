@@ -99,20 +99,20 @@ return [
                 ],
 
                 'password-enforcement' => [
-                    'name' => 'La politique de mot de passe s\'applique aux 4 chemins',
+                    'name' => 'Où la politique de mot de passe s\'applique — et où pas',
                     'file' => 'tests/Feature/Auth/PasswordPolicyEnforcementTest.php',
                     'filter' => 'PasswordPolicyEnforcementTest',
                     'type' => 'feature',
-                    'count' => 5,
-                    'what' => "L'application offre QUATRE façons de changer son mot de passe : le lien e-mail, "
-                        . "l'écran dédié, la réinitialisation depuis l'application mobile, et l'écran « Mon "
-                        . "profil ». Ce test vérifie que les quatre refusent le même mot de passe faible.",
-                    'why' => "Elles avaient chacune leur propre règle : strict / 8 caractères quelconques / "
+                    'count' => 6,
+                    'what' => "L'application offre SEPT façons de fixer un mot de passe. Ce test vérifie que "
+                        . "les chemins WEB refusent tous le même mot de passe faible, et que les deux "
+                        . "endpoints de l'API MOBILE restent volontairement permissifs (min:4).",
+                    'why' => "Chaque chemin avait sa propre règle : strict / 8 caractères quelconques / "
                         . "4 caractères / AUCUNE vérification. Verrouiller un seul chemin ne protégeait rien "
-                        . "du tout — il suffisait de passer par « Mon profil », qui acceptait « a ».",
+                        . "— il suffisait de passer par « Mon profil », qui acceptait « a ».",
                     'guards' => [
                         "Une règle de sécurité appliquée sur certains chemins seulement n'est pas une demi-sécurité : c'est une illusion de sécurité.",
-                        "Le maillon le plus faible était la réinitialisation mobile (min:4, ni majuscule ni chiffre exigés).",
+                        "⚠️ L'API mobile est une EXCEPTION ASSUMÉE, pas un oubli : durcir le serveur sans durcir l'application mobile bloquerait les agents sur le terrain. Un test verrouille cette décision — il devient rouge si on y touche.",
                         "Un jeton n'est PAS consommé quand le mot de passe est refusé : l'utilisateur peut réessayer sans redemander un lien.",
                     ],
                 ],
