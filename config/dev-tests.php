@@ -103,16 +103,18 @@ return [
                     'file' => 'tests/Feature/Auth/PasswordPolicyEnforcementTest.php',
                     'filter' => 'PasswordPolicyEnforcementTest',
                     'type' => 'feature',
-                    'count' => 6,
+                    'count' => 9,
                     'what' => "L'application offre SEPT façons de fixer un mot de passe. Ce test vérifie que "
-                        . "les chemins WEB refusent tous le même mot de passe faible, et que les deux "
-                        . "endpoints de l'API MOBILE restent volontairement permissifs (min:4).",
+                        . "les CINQ chemins WEB refusent tous le même mot de passe faible en interrogeant la "
+                        . "même classe (PasswordPolicy), et que les DEUX endpoints de l'API MOBILE restent "
+                        . "volontairement permissifs (min:4).",
                     'why' => "Chaque chemin avait sa propre règle : strict / 8 caractères quelconques / "
                         . "4 caractères / AUCUNE vérification. Verrouiller un seul chemin ne protégeait rien "
                         . "— il suffisait de passer par « Mon profil », qui acceptait « a ».",
                     'guards' => [
                         "Une règle de sécurité appliquée sur certains chemins seulement n'est pas une demi-sécurité : c'est une illusion de sécurité.",
                         "⚠️ L'API mobile est une EXCEPTION ASSUMÉE, pas un oubli : durcir le serveur sans durcir l'application mobile bloquerait les agents sur le terrain. Un test verrouille cette décision — il devient rouge si on y touche.",
+                        "L'écran « Accès » lisait sa longueur minimale dans un champ CACHÉ du formulaire (char=8) : la règle de sécurité était dictée par le navigateur. Un test la repousse maintenant à 0, comme le ferait un attaquant.",
                         "Un jeton n'est PAS consommé quand le mot de passe est refusé : l'utilisateur peut réessayer sans redemander un lien.",
                     ],
                 ],

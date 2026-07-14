@@ -25,8 +25,6 @@ use Tests\TestCase;
  *     2. PasswordController::changePassword .. écran dédié (imposé à la 1re connexion)
  *     3. ResetPasswordController ............. route sans appelant, durcie par principe
  *     4. ProfileController::update ........... écran « Mon profil »
- *
- *   CÔTÉ WEB — conforme, mais avec sa propre copie du code (à mutualiser)
  *     5. UserController::update_password ..... écran « Accès » (users/acces)
  *
  *   CÔTÉ MOBILE — VOLONTAIREMENT LAISSÉ PERMISSIF (min:4)
@@ -221,6 +219,88 @@ class PasswordPolicyEnforcementTest extends TestCase
             ])
             ->assertSessionHas('status', 'error')
             ->assertSessionHas('message', PasswordPolicy::MESSAGE);
+
+        $this->assertMotDePasseInchange($user);
+    }
+
+    // ------------------------------------------------------------------------
+    // CHEMIN 5 — Écran « Accès » (UserController::update_password)
+    //
+    // Celui-ci appliquait la BONNE règle, mais avec sa propre copie du code : le
+    // même preg_match recopié à la main. Recopier une règle, c'est accepter qu'un
+    // jour les copies divergent — c'est très exactement ce qui avait produit les
+    // quatre politiques contradictoires du départ.
+    //
+    // Ces tests caractérisent le comportement AVANT de brancher l'écran sur
+    // PasswordPolicy : ils doivent rester verts après. C'est leur seul rôle —
+    // prouver que la mutualisation n'a rien changé pour l'utilisateur.
+    // ------------------------------------------------------------------------
+
+    public function test_chemin_ecran_acces_refuse_un_mot_de_passe_faible(): void
+    {
+        $user = $this->makeUser();
+
+        $this->actingAs($user)
+            ->post(route('backend.users.update_password'), [
+                'older_password' => self::ANCIEN,
+                'password' => self::FAIBLE,
+                'password_confirmation' => self::FAIBLE,
+            ]);
+
+        $this->assertMotDePasseInchange($user);
+    }
+
+    /** Contre-épreuve : un mot de passe conforme est bien accepté. */
+    public function test_chemin_ecran_acces_accepte_un_mot_de_passe_conforme(): void
+    {
+        $user = $this->makeUser();
+
+        $this->actingAs($user)
+            ->post(route('backend.users.update_password'), [
+                'older_password' => self::ANCIEN,
+                'password' => 'Nouveau123',
+                'password_confirmation' => 'Nouveau123',
+            ]);
+
+        $user->refresh();
+
+        $this->assertTrue(
+            Hash::check('Nouveau123', $user->password),
+            "Un mot de passe conforme a été refusé : la mutualisation a cassé l'écran « Accès »."
+        );
+    }
+
+    /**
+     * La longueur minimale ne se négocie PAS depuis le navigateur.
+     *
+     * Le formulaire de cet écran postait un champ CACHÉ « char » valant 8, et le
+     * contrôleur s'en servait comme longueur minimale : « strlen($password) <
+     * (int) $request->char ». Autrement dit, la règle de sécurité était dictée par
+     * le client. Or un champ caché n'a rien de caché : n'importe qui peut le
+     * renvoyer à 0.
+     *
+     * Ce test envoie précisément ce que ferait un attaquant — char=0 et un mot de
+     * passe de trois caractères — et vérifie que le serveur refuse quand même.
+     *
+     * Il passe DÉJÀ avant la mutualisation, et c'est une bonne nouvelle : la règle
+     * « min:8 » du validateur, juste derrière, rattrapait le coup. Le trou était
+     * bouché par accident, pas par intention. La mutualisation supprime le champ
+     * « char » et rend la protection intentionnelle — ce test garantit qu'aucune
+     * des deux versions n'est vulnérable.
+     */
+    public function test_chemin_ecran_acces_ignore_la_longueur_dictee_par_le_client(): void
+    {
+        $user = $this->makeUser();
+
+        $this->actingAs($user)
+            ->post(route('backend.users.update_password'), [
+                'older_password' => self::ANCIEN,
+                'password' => 'Ab1',
+                'password_confirmation' => 'Ab1',
+
+                // Le champ caché du formulaire, retourné à 0 par un attaquant.
+                'char' => 0,
+            ]);
 
         $this->assertMotDePasseInchange($user);
     }
