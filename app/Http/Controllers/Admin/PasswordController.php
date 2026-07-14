@@ -8,6 +8,7 @@ use App\Models\PasswordReset;
 use App\Models\User;
 use App\Notifications\Password\PasswordForgotNotification;
 use App\Notifications\Password\PasswordResetNotification;
+use App\Services\Auth\PasswordPolicy;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -66,11 +67,11 @@ class PasswordController extends Controller
      * compte créé par un administrateur reçoit un mot de passe provisoire, et le
      * drapeau « first_activation » force son remplacement avant d'aller plus loin.
      */
-    public function changePassword(Request $request)
+    public function changePassword(Request $request, PasswordPolicy $policy)
     {
         $rules = [
             'oldPassword' => 'required',
-            'password' => 'required|min:8|confirmed',
+            'password' => 'required|confirmed',
         ];
 
         // Les messages par défaut de Laravel sont en anglais : on fournit les
@@ -82,7 +83,6 @@ class PasswordController extends Controller
         // « password_confirmation » du formulaire. Il n'y a rien à coder.
         $messages = [
             'oldPassword.required' => 'Le mot de passe actuel est obligatoire',
-            'password.min' => "Votre mot de passe doit contenir au moins 8 caractères. Veuillez réessayer",
             "password.confirmed" => "Les nouveaux mots de passe saisis ne correspondent pas. Veuillez réessayer."
         ];
 
@@ -91,6 +91,22 @@ class PasswordController extends Controller
         // jamais atteint : inutile de prévoir un « else ».
         $request->validate($rules, $messages);
 
+        // La solidité du mot de passe n'est plus jugée ici : c'est PasswordPolicy
+        // qui décide, et c'est la MÊME classe qui juge la réinitialisation par
+        // e-mail (méthode restore() plus bas).
+        //
+        // Auparavant, ce parcours se contentait de « min:8 » — n'importe quels 8
+        // caractères — alors que la réinitialisation exigeait majuscule + chiffre.
+        // Un utilisateur pouvait donc contourner la règle stricte en passant tout
+        // simplement par son profil.
+        if (! $policy->isValid($request->get('password'))) {
+            return redirect()->back()->withErrors(['password' => PasswordPolicy::MESSAGE]);
+        }
+
+        // L'annotation @var indique aux outils d'analyse qu'il s'agit bien d'un
+        // modèle User : auth()->user() est déclaré comme renvoyant un type plus
+        // général, qui ne connaît pas save().
+        /** @var User $user */
         $user = auth()->user();
 
         // Hash::check compare un mot de passe en clair avec sa version chiffrée.
@@ -123,23 +139,48 @@ class PasswordController extends Controller
     }
 
     /**
+     * Message de « mot de passe oublié », VOLONTAIREMENT identique que le compte
+     * existe ou non. Voir l'explication détaillée dans forget().
+     */
+    private const FORGET_MESSAGE = "Si un compte existe pour cette adresse, un email vient d'y être envoyé.
+            Veuillez suivre les instructions qu'il contient pour réinitialiser votre mot de passe.";
+
+    /**
      * L'utilisateur a oublié son mot de passe : on lui envoie un lien par e-mail.
+     *
+     * ----------------------------------------------------------------------------
+     *  POURQUOI LA RÉPONSE EST LA MÊME DANS LES DEUX CAS
+     * ----------------------------------------------------------------------------
+     *
+     * Cette page est PUBLIQUE : n'importe qui, sans compte, peut y taper une
+     * adresse. Auparavant, elle répondait « Compte introuvable » quand l'adresse
+     * était inconnue, et « un email a été envoyé » sinon.
+     *
+     * Le problème : ces deux réponses différentes transforment le formulaire en
+     * outil de renseignement. Un inconnu n'a qu'à essayer des adresses les unes
+     * après les autres pour dresser la liste de VOS utilisateurs — leurs noms,
+     * leur employeur — sans jamais avoir eu besoin d'un mot de passe. On appelle
+     * ça une « énumération de comptes ». Cette liste sert ensuite à cibler des
+     * e-mails de hameçonnage crédibles.
+     *
+     * La parade est simple : répondre EXACTEMENT la même chose dans les deux cas.
+     * L'attaquant n'apprend plus rien.
+     *
+     * ⚠️ La contrepartie est réelle et il faut l'assumer : un utilisateur qui se
+     * trompe d'adresse ne sera pas prévenu, et attendra un e-mail qui n'arrivera
+     * jamais. C'est le prix à payer, et c'est le compromis retenu par la plupart
+     * des sites sérieux (formulez donc bien le message : « SI un compte existe »).
      */
     public function forget(ForgotPasswordRequest $request)
     {
         $user = User::where('email', '=', $request->get('email'))->first();
 
+        // Adresse inconnue : on ne crée aucun jeton, on n'envoie aucun e-mail...
+        // mais on répond exactement comme si tout s'était bien passé.
         if ($user === null) {
-            // ⚠️ NOTE DE SÉCURITÉ (comportement existant, conservé) :
-            // répondre « compte introuvable » révèle à un inconnu quelles adresses
-            // e-mail sont inscrites sur la plateforme. On appelle ça une
-            // « énumération de comptes ». Les sites prudents affichent le MÊME
-            // message dans les deux cas (« si un compte existe, un e-mail a été
-            // envoyé »). À traiter séparément : ce n'est pas un déménagement de
-            // code, c'est un changement de comportement, et il se discute.
-            return back()->withInput($request->input())->with([
-                'status' => 'error',
-                'message' => 'Compte introuvable, veuillez vérifier votre adresse mail ou inscrivez-vous.'
+            return redirect('/')->with([
+                'status' => 'success',
+                'message' => self::FORGET_MESSAGE,
             ]);
         }
 
@@ -161,37 +202,27 @@ class PasswordController extends Controller
 
         return redirect('/')->with([
             'status' => 'success',
-            'message' => "Un email a été envoyé à {$request->get('email')}, veuillez suivre les instructions
-            pour la réinitialisation de votre mot de passe."
+            'message' => self::FORGET_MESSAGE,
         ]);
     }
 
     /**
      * L'utilisateur a cliqué sur le lien reçu et choisit un nouveau mot de passe.
      *
-     * ⚠️ INCOHÉRENCE CONNUE, CONSERVÉE TELLE QUELLE POUR L'INSTANT :
-     * les exigences ci-dessous (majuscule + minuscule + chiffre + 8 caractères)
-     * sont PLUS STRICTES que celles de changePassword() plus haut, qui se
-     * contente de 8 caractères quelconques. Deux politiques de mot de passe
-     * cohabitent donc dans la même application. Il faudra les unifier dans une
-     * classe dédiée — mais c'est un changement de comportement visible par les
-     * utilisateurs, il se décide, il ne se glisse pas au détour d'un refactor.
+     * La solidité du mot de passe est jugée par PasswordPolicy — la MÊME classe
+     * que celle utilisée par changePassword(). Les règles étaient auparavant
+     * écrites deux fois, et elles avaient divergé : ce parcours exigeait une
+     * majuscule et un chiffre, l'autre non. Il suffisait donc de passer par son
+     * profil pour contourner la règle stricte.
      */
-    public function restore(Request $request)
+    public function restore(Request $request, PasswordPolicy $policy)
     {
         $password = $request->get('password');
 
-        // preg_match cherche un motif dans une chaîne et renvoie 1 s'il le trouve.
-        // Ici on pose trois questions : y a-t-il au moins une majuscule ? une
-        // minuscule ? un chiffre ?
-        $uppercase = preg_match('@[A-Z]@', $password);
-        $lowercase = preg_match('@[a-z]@', $password);
-        $number    = preg_match('@[0-9]@', $password);
-
-        if (!$uppercase || !$lowercase || !$number || strlen($password) < 8) {
+        if (! $policy->isValid($password)) {
             return redirect()->back()->with([
                 'status' => 'error',
-                'message' => 'Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule et un chiffre.'
+                'message' => PasswordPolicy::MESSAGE,
             ]);
         }
 

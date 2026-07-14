@@ -31,10 +31,21 @@ use Tests\TestCase;
  *   2. forget         : il a oublié son mot de passe, on lui envoie un e-mail.
  *   3. restore        : il clique sur le lien de l'e-mail et en choisit un nouveau.
  *
- * ⚠️ Ces tests documentent au passage une INCOHÉRENCE bien réelle : « restore »
- *    exige une majuscule et un chiffre, alors que « changePassword » se contente
- *    de 8 caractères quelconques. Deux politiques de mot de passe différentes
- *    dans le même contrôleur. On la fige ici ; on la traitera séparément.
+ * ----------------------------------------------------------------------------
+ *  CES TESTS ONT DEPUIS CHANGÉ DE RÔLE
+ * ----------------------------------------------------------------------------
+ *
+ * Écrits d'abord pour FIGER l'existant le temps du déménagement, ils ont ensuite
+ * servi à valider deux corrections décidées :
+ *
+ *   1. Les deux parcours appliquent désormais la MÊME politique de mot de passe
+ *      (App\Services\Auth\PasswordPolicy). Auparavant, « restore » exigeait une
+ *      majuscule et un chiffre, mais « changePassword » se contentait de 8
+ *      caractères quelconques : la règle stricte était contournable en passant
+ *      simplement par son profil.
+ *
+ *   2. « Mot de passe oublié » répond la même chose, que l'adresse existe ou non
+ *      (protection contre l'énumération de comptes).
  */
 class PasswordTest extends TestCase
 {
@@ -62,8 +73,8 @@ class PasswordTest extends TestCase
         $this->actingAs($user)
             ->post(route('backend.changePassword'), [
                 'oldPassword' => self::ANCIEN_MOT_DE_PASSE,
-                'password' => 'nouveau123',
-                'password_confirmation' => 'nouveau123',
+                'password' => 'Nouveau123',
+                'password_confirmation' => 'Nouveau123',
             ])
             ->assertRedirect(route('backend.dashboard'))
             ->assertSessionHas('success');
@@ -71,7 +82,7 @@ class PasswordTest extends TestCase
         $user->refresh();
 
         // Le nouveau mot de passe est bien celui enregistré...
-        $this->assertTrue(Hash::check('nouveau123', $user->password));
+        $this->assertTrue(Hash::check('Nouveau123', $user->password));
 
         // ...et « first_activation » retombe à faux : c'est ce drapeau qui force
         // un utilisateur fraîchement créé à changer son mot de passe provisoire.
@@ -86,8 +97,8 @@ class PasswordTest extends TestCase
         $this->actingAs($user)
             ->post(route('backend.changePassword'), [
                 'oldPassword' => 'ce-n-est-pas-le-bon',
-                'password' => 'nouveau123',
-                'password_confirmation' => 'nouveau123',
+                'password' => 'Nouveau123',
+                'password_confirmation' => 'Nouveau123',
             ])
             ->assertSessionHasErrors('oldPassword');
 
@@ -103,30 +114,36 @@ class PasswordTest extends TestCase
         $this->actingAs($user)
             ->post(route('backend.changePassword'), [
                 'oldPassword' => self::ANCIEN_MOT_DE_PASSE,
-                'password' => 'nouveau123',
+                'password' => 'Nouveau123',
                 'password_confirmation' => 'pas-la-meme-chose',
             ])
             ->assertSessionHasErrors('password');
     }
 
     /**
-     * Comportement figé : ici, 8 caractères suffisent. Aucune exigence de
-     * majuscule ni de chiffre — contrairement à « restore » (voir plus bas).
+     * Le changement depuis le profil applique désormais la MÊME politique que la
+     * réinitialisation par e-mail (PasswordPolicy).
+     *
+     * Avant, ce parcours acceptait n'importe quels 8 caractères : la règle stricte
+     * de « restore » était donc contournable en passant simplement par son profil.
+     *
+     * @dataProvider motsDePasseTropFaibles
      */
-    public function test_changement_accepte_un_mot_de_passe_sans_majuscule_ni_chiffre(): void
+    public function test_changement_refuse_un_mot_de_passe_trop_faible(string $motDePasse): void
     {
         $user = $this->makeUser();
 
         $this->actingAs($user)
             ->post(route('backend.changePassword'), [
                 'oldPassword' => self::ANCIEN_MOT_DE_PASSE,
-                'password' => 'abcdefgh',
-                'password_confirmation' => 'abcdefgh',
+                'password' => $motDePasse,
+                'password_confirmation' => $motDePasse,
             ])
-            ->assertRedirect(route('backend.dashboard'));
+            ->assertSessionHasErrors('password');
 
+        // Le mot de passe n'a pas été remplacé.
         $user->refresh();
-        $this->assertTrue(Hash::check('abcdefgh', $user->password));
+        $this->assertTrue(Hash::check(self::ANCIEN_MOT_DE_PASSE, $user->password));
     }
 
     // ------------------------------------------------------------------------
@@ -161,21 +178,42 @@ class PasswordTest extends TestCase
     }
 
     /**
-     * Comportement figé : le site répond « compte introuvable ».
+     * Une adresse INCONNUE reçoit exactement la même réponse qu'une adresse connue.
      *
-     * ⚠️ Au passage, c'est ce qu'on appelle une « énumération de comptes » : la
-     * réponse permet à un inconnu de deviner quelles adresses sont inscrites.
-     * Les applications prudentes affichent le même message dans les deux cas.
-     * On ne corrige PAS ici : on constate, et on le note.
+     * C'est la protection contre « l'énumération de comptes » : si le site
+     * répondait « compte introuvable », n'importe qui pourrait essayer des adresses
+     * à la chaîne sur ce formulaire PUBLIC et dresser la liste des utilisateurs
+     * inscrits — de quoi préparer ensuite des e-mails de hameçonnage crédibles.
+     *
+     * Ce test compare les DEUX réponses et exige qu'elles soient identiques. Si
+     * quelqu'un réintroduit un jour un message distinct, il devient rouge.
      */
-    public function test_une_adresse_inconnue_annonce_que_le_compte_est_introuvable(): void
+    public function test_une_adresse_inconnue_donne_exactement_la_meme_reponse_qu_une_adresse_connue(): void
     {
         Notification::fake();
 
-        $this->post(route('backend.auth.forget'), ['email' => 'inconnu@exemple.com'])
-            ->assertSessionHas('status', 'error');
+        $connu = $this->makeUser();
 
-        Notification::assertNothingSent();
+        // Réponse pour une adresse QUI EXISTE.
+        $this->post(route('backend.auth.forget'), ['email' => $connu->email]);
+        $reponseConnue = [session('status'), session('message')];
+
+        $this->flushSession();
+
+        // Réponse pour une adresse QUI N'EXISTE PAS.
+        $this->post(route('backend.auth.forget'), ['email' => 'inconnu@exemple.com'])
+            ->assertRedirect('/');
+        $reponseInconnue = [session('status'), session('message')];
+
+        // Aucun indice ne filtre : même statut, même message, mot pour mot.
+        $this->assertSame($reponseConnue, $reponseInconnue);
+
+        // Et bien sûr, aucun e-mail n'est parti pour l'adresse inconnue : on ne
+        // notifie qu'un seul utilisateur en tout, celui qui existe vraiment.
+        Notification::assertSentTimes(PasswordForgotNotification::class, 1);
+
+        // Aucun jeton n'a été créé pour l'adresse inconnue.
+        $this->assertDatabaseMissing('password_resets', ['email' => 'inconnu@exemple.com']);
     }
 
     // ------------------------------------------------------------------------
