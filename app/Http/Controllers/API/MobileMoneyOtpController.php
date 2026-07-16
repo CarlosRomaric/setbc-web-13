@@ -1,0 +1,234 @@
+<?php
+
+namespace App\Http\Controllers\API;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\MobileMoney\SendOtpRequest;
+use App\Http\Requests\MobileMoney\VerifyOtpRequest;
+use App\Models\Farmer;
+use App\Models\OtpVerification;
+use App\Services\MobileMoney\OtpResult;
+use App\Services\MobileMoney\OtpService;
+use App\Services\MobileMoney\OtpThrottledException;
+use App\Services\Sms\SmsGatewayException;
+use Illuminate\Http\JsonResponse;
+
+/**
+ * ============================================================================
+ *  LES DEUX PORTES D'ENTRÉE DE LA CONFIRMATION MOBILE MONEY
+ * ============================================================================
+ *
+ * Le délégué saisit un numéro Mobile Money qui n'est pas celui du producteur.
+ * Avant qu'un franc ne parte, on veut la preuve que le producteur contrôle ce
+ * numéro :
+ *
+ *   POST /api/v1/mobile-money/otp/send    -> un code part par SMS au numéro
+ *   POST /api/v1/mobile-money/otp/verify  -> le producteur l'a dicté : est-il bon ?
+ *
+ * Ce contrôleur ne DÉCIDE rien. Il lit une requête, pose la question à OtpService,
+ * et traduit la réponse en JSON. Toute la logique — génération, hachage,
+ * expiration, essais — vit dans le service, où elle se teste sans HTTP.
+ */
+class MobileMoneyOtpController extends Controller
+{
+    /**
+     * ⚠️ CETTE LIGNE EST LA SÉCURITÉ DE L'ENDPOINT, NE LA SUPPRIMEZ PAS.
+     *
+     * Dans routes/api.php, le groupe « v1/ » ne porte AUCUN middleware
+     * d'authentification : chaque contrôleur doit le déclarer lui-même. C'est
+     * inhabituel, et c'est un piège — l'oublier ne provoque aucune erreur, aucun
+     * avertissement. L'endpoint devient simplement public, et n'importe qui sur
+     * Internet peut faire envoyer des SMS à n'importe quel numéro, aux frais de la
+     * plateforme.
+     *
+     * Un test le vérifie : MobileMoneyOtpSendTest::test_un_appel_non_authentifie_est_refuse.
+     */
+    public function __construct()
+    {
+        $this->middleware('auth:api');
+    }
+
+    // ------------------------------------------------------------------------
+    // ENVOI
+    // ------------------------------------------------------------------------
+
+    public function send(SendOtpRequest $request, OtpService $service): JsonResponse
+    {
+        // ⚠️ validated() et SURTOUT PAS get() — le piège nous a déjà mordus.
+        //
+        // prepareForValidation() nettoie le numéro (« +2250700000001 » devient
+        // « 0700000001 ») via merge(), qui écrit dans la source d'entrée JSON. Or
+        // $request->get() ne lit PAS cette source : il lit le sac de paramètres figé
+        // à la création de la requête. Résultat : la validation voyait bien le
+        // numéro normalisé et l'acceptait, pendant que le contrôleur récupérait le
+        // « +225… » d'origine — et cherchait un OTP pour un numéro qui n'existait
+        // nulle part. Un 404 incompréhensible, sur un parcours parfaitement correct.
+        //
+        // validated() ne peut renvoyer que ce qui est passé par les règles, donc
+        // toujours la version nettoyée.
+        $data = $request->validated();
+
+        $farmer = $this->findFarmer($data['matricule']);
+
+        if ($farmer === null) {
+            return $this->error('FARMER_NOT_FOUND', 'Ce producteur est introuvable.', 404);
+        }
+
+        try {
+            $otp = $service->send(
+                $farmer,
+                $data['mobile_money_phone'],
+                $request->user()
+            );
+        } catch (OtpThrottledException $e) {
+            // 429 « trop de requêtes » : le mobile peut griser son bouton et
+            // afficher un décompte, plutôt que de laisser marteler.
+            return $this->error(
+                'RESEND_THROTTLED',
+                $e->getMessage(),
+                429,
+                ['retry_after' => $e->retryAfter]
+            );
+        } catch (SmsGatewayException $e) {
+            // Le SMS n'est PAS parti, et on le dit. C'est tout l'intérêt d'avoir
+            // une passerelle qui lève une exception au lieu de l'enterrer dans un
+            // log : sans cela, on répondrait « code envoyé » et le délégué
+            // attendrait, avec le producteur, un SMS qui n'arrivera jamais.
+            //
+            // 502 et non 500 : ce n'est pas nous qui sommes en panne, c'est le
+            // service en amont.
+            return $this->error(
+                'SMS_SEND_FAILED',
+                "L'envoi du SMS a échoué. Veuillez réessayer dans un instant.",
+                502
+            );
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Un code à " . (int) config('otp.length') . " chiffres a été envoyé au "
+                . "{$otp->mobile_money_phone}. Demandez-le au producteur.",
+            'data' => [
+                // ⚠️ Le code ne figure PAS ici, et ne doit JAMAIS y figurer : il ne
+                // voyage que par SMS. S'il apparaissait dans cette réponse, le
+                // délégué le lirait sans que le producteur ait rien reçu — et
+                // confirmerait le numéro tout seul. Toute la sécurité du dispositif
+                // tient à cette absence.
+                'expires_at' => $this->isoDate($otp),
+                'attempts_left' => (int) config('otp.max_attempts'),
+            ],
+        ], 200);
+    }
+
+    // ------------------------------------------------------------------------
+    // VÉRIFICATION
+    // ------------------------------------------------------------------------
+
+    public function verify(VerifyOtpRequest $request, OtpService $service): JsonResponse
+    {
+        // validated() et pas get() : voir l'explication dans send().
+        $data = $request->validated();
+
+        $farmer = $this->findFarmer($data['matricule']);
+
+        if ($farmer === null) {
+            return $this->error('FARMER_NOT_FOUND', 'Ce producteur est introuvable.', 404);
+        }
+
+        $result = $service->verify(
+            $farmer,
+            $data['mobile_money_phone'],
+            $data['code']
+        );
+
+        if ($result->isValid()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Numéro Mobile Money confirmé. Le paiement peut se poursuivre.',
+                'data' => [
+                    // Le numéro NORMALISÉ : c'est celui que le mobile devra
+                    // transmettre à l'achat, et il doit être identique à celui que
+                    // nous avons enregistré. Renvoyer la saisie brute inviterait le
+                    // mobile à nous repasser un « +225… » qui ne correspondrait à
+                    // aucune confirmation.
+                    'mobile_money_phone' => $data['mobile_money_phone'],
+                ],
+            ], 200);
+        }
+
+        return $this->error(
+            $result->code,
+            $this->messageFor($result),
+            $this->statusFor($result),
+            $result->code === OtpResult::INVALID ? ['attempts_left' => $result->attemptsLeft] : []
+        );
+    }
+
+    // ------------------------------------------------------------------------
+    // ROUAGES
+    // ------------------------------------------------------------------------
+
+    private function findFarmer(string $matricule): ?Farmer
+    {
+        return Farmer::query()->where('identifier', '=', $matricule)->first();
+    }
+
+    /**
+     * La date d'expiration, en ISO 8601, formatée EXPLICITEMENT.
+     *
+     * ⚠️ Ne renvoyez jamais « $otp->expires_at » directement dans un JSON. Le
+     * modèle de base (App\Models\Model) redéfinit serializeDate() ainsi :
+     *
+     *     config('database.default') == 'mysql' ? 'Y-m-d H:i:s' : 'Ymd H:i'
+     *
+     * Or ce projet tourne sur MySQL en local et sur SQL Server en qualité et en
+     * production. La même réponse d'API renverrait donc « 2026-07-16 10:15:00 »
+     * chez nous et « 20260716 10:15 » en production : le parseur du mobile
+     * marcherait en développement et casserait en production — le pire moment pour
+     * s'en apercevoir.
+     *
+     * En formatant ici, la réponse ne dépend plus du moteur de base de données.
+     */
+    private function isoDate(OtpVerification $otp): string
+    {
+        return $otp->expires_at->toIso8601String();
+    }
+
+    private function statusFor(OtpResult $result): int
+    {
+        // Chaque motif a son propre code HTTP : le mobile peut brancher dessus
+        // sans lire le texte du message.
+        switch ($result->code) {
+            case OtpResult::MAX_ATTEMPTS:
+                return 429;   // trop d'essais : ce n'est plus une erreur de saisie
+            case OtpResult::NOT_FOUND:
+                return 404;   // aucune demande en cours pour ce couple
+            default:
+                return 422;   // code faux ou périmé : la saisie est en cause
+        }
+    }
+
+    private function messageFor(OtpResult $result): string
+    {
+        switch ($result->code) {
+            case OtpResult::EXPIRED:
+                return 'Ce code a expiré. Demandez un nouveau code au producteur.';
+            case OtpResult::MAX_ATTEMPTS:
+                return "Trop d'essais infructueux. Demandez un nouveau code.";
+            case OtpResult::NOT_FOUND:
+                return "Aucun code n'est en cours pour ce numéro. Envoyez-en un d'abord.";
+            default:
+                return "Le code saisi est incorrect. Il vous reste {$result->attemptsLeft} essai(s).";
+        }
+    }
+
+    /** La forme UNIQUE de toutes nos erreurs — voir MobileMoneyRequest. */
+    private function error(string $code, string $message, int $status, array $extra = []): JsonResponse
+    {
+        return response()->json(array_merge([
+            'success' => false,
+            'error_code' => $code,
+            'message' => $message,
+        ], $extra), $status);
+    }
+}

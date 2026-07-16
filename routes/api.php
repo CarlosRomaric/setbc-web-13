@@ -8,6 +8,7 @@ use App\Http\Controllers\API\ChargementController;
 use App\Http\Controllers\API\FarmerArchiveController;
 use App\Http\Controllers\API\FarmerController;
 use App\Http\Controllers\API\FarmerHashController;
+use App\Http\Controllers\API\MobileMoneyOtpController;
 use App\Http\Controllers\API\PhoneCodeController;
 use App\Http\Controllers\API\PurchaseController;
 use App\Http\Controllers\API\PurchaseItemController;
@@ -148,6 +149,21 @@ Route::prefix('v1/')->group(function () {
 
     Route::get('phone-code/{phone}', [PhoneCodeController::class, 'create']);
     Route::post('phone-code/verify', [PhoneCodeController::class, 'verify']); //TOMIGRATE
+
+    /**
+     * Confirmation d'un numéro Mobile Money par code SMS.
+     *
+     * Appelées par le mobile quand le numéro saisi par le délégué DIFFÈRE de celui
+     * du producteur : on envoie un code au numéro saisi, le producteur le dicte, et
+     * l'achat ne peut partir vers ce numéro qu'une fois le code confirmé.
+     *
+     * ⚠️ Ce groupe « v1/ » ne porte AUCUN middleware d'authentification : c'est
+     * MobileMoneyOtpController qui déclare auth:api dans son constructeur. Ne
+     * partez pas du principe qu'une route d'ici est protégée — vérifiez toujours
+     * le contrôleur.
+     */
+    Route::post('mobile-money/otp/send', [MobileMoneyOtpController::class, 'send']);
+    Route::post('mobile-money/otp/verify', [MobileMoneyOtpController::class, 'verify']);
 
     Route::get('balance', [PushController::class, 'balance']);
     Route::post('transfer', [PushController::class, 'transfer']); //TOMIGRATE

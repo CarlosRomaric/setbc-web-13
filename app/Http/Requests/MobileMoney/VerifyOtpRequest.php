@@ -1,0 +1,32 @@
+<?php
+
+namespace App\Http\Requests\MobileMoney;
+
+/**
+ * « Le producteur m'a dicté ce code : est-il le bon ? »
+ */
+class VerifyOtpRequest extends MobileMoneyRequest
+{
+    public function rules(): array
+    {
+        return [
+            'matricule' => 'required|string|max:100',
+            'mobile_money_phone' => 'required|digits:10',
+
+            // La longueur du code vient de la configuration : si un jour on passe à
+            // 6 chiffres, cette règle suit toute seule. La réécrire en dur ici, ce
+            // serait recopier une décision — et deux copies finissent toujours par
+            // diverger (c'est exactement ce qui a produit quatre politiques de mot
+            // de passe contradictoires dans cette application).
+            'code' => 'required|digits:' . (int) config('otp.length'),
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'code.required' => 'Le code reçu par SMS est obligatoire.',
+            'code.digits' => 'Le code doit comporter ' . (int) config('otp.length') . ' chiffres.',
+        ];
+    }
+}
