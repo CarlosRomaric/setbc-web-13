@@ -331,7 +331,31 @@ class PurchaseController extends Controller
             $purchase = Purchase::find($purchase->id);
             $purchase->reference = $reference;
             $purchase->status = 'PAYE';
-            $purchase->date_paiement = Carbon::now()->format('Ymd H:0:0');
+
+            /**
+             * On passe un objet Carbon, et NON une chaîne pré-formatée.
+             *
+             * Avant, cette ligne écrivait Carbon::now()->format('Ymd H:0:0'), soit
+             * la chaîne « 20260717 08:0:0 ». C'est le format de SQL Server, qui
+             * l'accepte — mais MySQL le REJETTE (« Incorrect datetime value »).
+             * L'achat partait donc en erreur 500 sur toute machine de
+             * développement : plus aucun achat ne pouvait aboutir en local.
+             *
+             * Pourquoi updated_at, juste en dessous, ne posait pas le même
+             * problème ? Parce que le modèle de base (App\Models\Model) définit un
+             * mutateur setUpdatedAtAttribute() qui reparse et reformate la valeur
+             * selon le moteur. date_paiement, lui, n'a aucun mutateur : la chaîne
+             * partait telle quelle.
+             *
+             * En passant un Carbon, c'est Laravel qui formate la valeur au moment de
+             * la requête, avec le format du moteur réellement connecté. Le code
+             * devient portable sans le savoir.
+             *
+             * startOfHour() préserve le comportement EXACT d'avant : « H:0:0 »
+             * signifiait déjà minutes et secondes à zéro, donc une date de paiement
+             * tronquée à l'heure. Même instant, écrit correctement.
+             */
+            $purchase->date_paiement = Carbon::now()->startOfHour();
             $purchase->updated_at = Carbon::now()->format('Ymd H:0:0');
             $purchase->save();
 
