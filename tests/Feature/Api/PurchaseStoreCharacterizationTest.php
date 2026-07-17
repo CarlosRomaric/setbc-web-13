@@ -12,11 +12,12 @@ use App\Models\Speculation;
 use App\Models\User;
 use App\Models\Year;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Laravel\Passport\Passport;
 use Tests\Support\FakePush;
+use Tests\Support\NeedsPurchaseReferencesFile;
+use Tests\Support\NeutralizesShutdownObservers;
 use Tests\TestCase;
 
 /**
@@ -58,20 +59,19 @@ use Tests\TestCase;
 class PurchaseStoreCharacterizationTest extends TestCase
 {
     use DatabaseTransactions;
+    use NeedsPurchaseReferencesFile;
+    use NeutralizesShutdownObservers;
 
     private FakePush $push;
     private User $delegue;
     private Farmer $farmer;
     private Year $year;
 
-    /** A-t-on fabriqué references.json nous-mêmes ? Alors on le retirera. */
-    private bool $referencesFileCreated = false;
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        $this->fakeReferencesFile();
+        $this->createReferencesFileIfMissing();
 
         $this->neutralizeShutdownObservers();
 
@@ -155,90 +155,9 @@ class PurchaseStoreCharacterizationTest extends TestCase
 
     protected function tearDown(): void
     {
-        if ($this->referencesFileCreated && file_exists(storage_path('app/references.json'))) {
-            unlink(storage_path('app/references.json'));
-        }
+        $this->removeReferencesFileIfCreated();
 
         parent::tearDown();
-    }
-
-    /**
-     * ⚠️ LE PIÈGE QUI REND store() INTESTABLE EN L'ÉTAT.
-     *
-     * DEUX observateurs — PurchaseObserver et PurchaseItemObserver — recalculent le
-     * hash de l'achat via register_shutdown_function(). Cette fonction ne s'exécute
-     * pas à la fin de la requête : elle s'exécute à l'EXTINCTION DE PHP, c'est-à-dire
-     * après TOUS les tests, après le rollback de DatabaseTransactions, et après la
-     * destruction du conteneur de Laravel.
-     *
-     * À ce moment-là, « Purchase::find() » n'a plus de conteneur pour résoudre sa
-     * connexion : cela lève une \Error. Or le try/catch des observateurs ne rattrape
-     * que \Exception — et leur « Log::error » échouerait de toute façon, pour la même
-     * raison. Résultat : « Target [ExceptionHandler] is not instantiable », un fatal
-     * APRÈS la fin de la suite, et un code de sortie 255 alors que PHPUnit vient
-     * d'afficher « tests passed ».
-     *
-     * C'est le pire des deux mondes : du rouge invisible. TOUJOURS vérifier le vrai
-     * code de sortie, jamais seulement l'affichage.
-     *
-     * ----------------------------------------------------------------------------
-     *  CE QU'ON RETIRE, ET CE QU'ON GARDE PRÉCIEUSEMENT
-     * ----------------------------------------------------------------------------
-     *
-     * On ne retire que les événements au PASSÉ (created, updated, saved…), sur
-     * lesquels les observateurs sont accrochés.
-     *
-     * Surtout PAS withoutEvents() ni flushEventListeners() : le modèle de base
-     * (App\Models\Model) génère l'UUID dans l'événement « creating » — au PRÉSENT.
-     * Les tuer tous ferait échouer chaque insertion, avec un message qui ne
-     * mentionnerait jamais les événements.
-     *
-     * ----------------------------------------------------------------------------
-     *  UN DÉFAUT DE PRODUCTION, PAS SEULEMENT DE TEST
-     * ----------------------------------------------------------------------------
-     *
-     * register_shutdown_function n'a rien à faire dans un observateur Eloquent. Dans
-     * un worker de queue (Horizon), le processus vit des heures : la fonction ne se
-     * déclenche donc PAS à la fin de chaque job, et le « static $scheduled » persiste
-     * d'un job à l'autre — un même achat ne serait planifié qu'une seule fois pour
-     * toute la vie du worker. Ces recalculs de hash sont vraisemblablement
-     * inopérants côté queue. Ticket à ouvrir ; la bonne primitive est DB::afterCommit.
-     *
-     * Conséquence assumée ici : ces tests ne couvrent pas le calcul du hash, qui est
-     * la responsabilité des observateurs, pas de store().
-     */
-    private function neutralizeShutdownObservers(): void
-    {
-        $pastEvents = ['created', 'updated', 'saved', 'deleted', 'restored', 'forceDeleted'];
-
-        foreach ([Purchase::class, PurchaseItem::class] as $model) {
-            foreach ($pastEvents as $event) {
-                Event::forget("eloquent.{$event}: {$model}");
-            }
-        }
-    }
-
-    /**
-     * generateRef() lit storage/app/references.json avec file_get_contents().
-     *
-     * ⚠️ Ce fichier n'est PAS dans le dépôt (tout storage/app est gitignoré). S'il
-     * manque, file_get_contents renvoie false, json_decode(false) renvoie null, et
-     * « in_array($code, null) » lève une TypeError en PHP 8 : store() plante
-     * intégralement. Sur un clone frais ou un déploiement neuf, AUCUN achat ne peut
-     * donc aboutir.
-     *
-     * C'est un vrai défaut, à traiter dans un ticket dédié (generateRef devrait
-     * survivre à l'absence du fichier). Ici, on se contente de le fabriquer pour
-     * pouvoir tester — sans le laisser derrière nous.
-     */
-    private function fakeReferencesFile(): void
-    {
-        $path = storage_path('app/references.json');
-
-        if (! file_exists($path)) {
-            file_put_contents($path, json_encode([]));
-            $this->referencesFileCreated = true;
-        }
     }
 
     /** La charge utile qu'envoie le mobile. */
