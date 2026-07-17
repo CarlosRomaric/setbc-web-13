@@ -79,10 +79,41 @@ class PreventSameRequestSync
             return response()->json(['error' => 'Too Many Requests'], 429);
         }
 
-        // Determine the DBMS and adjust the query accordingly
-        $dbms = env('DB_CONNECTION', 'mysql'); // Default to MySQL if not set
-        // $dbms = 'mysql';
-        $dbms = 'sqlserver';
+        /**
+         * ON DEMANDE AU MOTEUR RÉELLEMENT CONNECTÉ — on ne le suppose plus.
+         *
+         * Les deux requêtes ci-dessous font la même chose, mais dans deux dialectes :
+         * GROUP_CONCAT n'existe que sur MySQL, STRING_AGG ... WITHIN GROUP que sur
+         * SQL Server. Envoyer l'une à l'autre lève une erreur de syntaxe.
+         *
+         * Le choix se faisait auparavant à la main :
+         *
+         *     $dbms = env('DB_CONNECTION', 'mysql');
+         *     // $dbms = 'mysql';
+         *     $dbms = 'sqlserver';      // ← on basculait cette ligne à la main
+         *
+         * C'était juste pour la production et la qualité (SQL Server), mais cela
+         * rendait la branche MySQL inatteignable : sur les machines de développement,
+         * la requête SQL Server partait vers MariaDB, échouait, et AUCUN achat ne
+         * pouvait aboutir en local.
+         *
+         * getDriverName() renvoie le driver de la connexion ouverte : « mysql » en
+         * local, « sqlsrv » en qualité et en production. La bonne requête part donc
+         * toute seule, sans rien à basculer avant un déploiement — et sans rien à
+         * oublier de rebasculer après.
+         *
+         * ⚠️ Pourquoi PAS env('DB_CONNECTION') : env() ne fonctionne plus dès que la
+         * configuration est mise en cache (« php artisan config:cache », que fait
+         * « optimize »). Laravel saute alors le chargement du .env, env() renvoie
+         * null, et le défaut « mysql » l'emporterait — donc la requête MySQL partirait
+         * vers SQL Server en production. C'est très probablement ce que la ligne codée
+         * en dur évitait.
+         *
+         * Le comportement en production est INCHANGÉ : getDriverName() y vaut
+         * « sqlsrv », donc la branche SQL Server, exactement comme avant.
+         */
+        $dbms = DB::connection()->getDriverName();
+
         if ($dbms === 'mysql') {
             // MySQL raw query
             $exists = DB::select(DB::raw("
