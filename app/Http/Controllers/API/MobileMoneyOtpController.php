@@ -68,7 +68,7 @@ class MobileMoneyOtpController extends Controller
         // toujours la version nettoyée.
         $data = $request->validated();
 
-        $farmer = $this->findFarmer($data['matricule']);
+        $farmer = $this->findFarmer($data['phone']);
 
         if ($farmer === null) {
             return $this->error('FARMER_NOT_FOUND', 'Ce producteur est introuvable.', 404);
@@ -129,7 +129,7 @@ class MobileMoneyOtpController extends Controller
         // validated() et pas get() : voir l'explication dans send().
         $data = $request->validated();
 
-        $farmer = $this->findFarmer($data['matricule']);
+        $farmer = $this->findFarmer($data['phone']);
 
         if ($farmer === null) {
             return $this->error('FARMER_NOT_FOUND', 'Ce producteur est introuvable.', 404);
@@ -168,9 +168,22 @@ class MobileMoneyOtpController extends Controller
     // ROUAGES
     // ------------------------------------------------------------------------
 
-    private function findFarmer(string $matricule): ?Farmer
+    /**
+     * Retrouve le producteur par son numéro de téléphone.
+     *
+     * Pourquoi le numéro et non le matricule ? Parce que l'équipe mobile a demandé
+     * à ne plus transporter le matricule dans ces deux appels. Le numéro fait un
+     * identifiant sûr : farmers.phone porte une contrainte d'UNICITÉ au niveau du
+     * schéma (create_farmers_table), deux producteurs ne peuvent donc pas le
+     * partager et « first() » ne peut pas tomber sur le mauvais.
+     *
+     * ⚠️ Le numéro reçu est déjà normalisé par prepareForValidation(). Ne cherchez
+     * jamais avec la saisie brute : « +2250500000000 » ne correspond à aucune ligne
+     * de farmers.phone, qui stocke des numéros à 10 chiffres.
+     */
+    private function findFarmer(string $phone): ?Farmer
     {
-        return Farmer::query()->where('identifier', '=', $matricule)->first();
+        return Farmer::query()->where('phone', '=', $phone)->first();
     }
 
     /**

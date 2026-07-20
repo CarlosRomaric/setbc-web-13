@@ -71,7 +71,7 @@ class MobileMoneyOtpVerifyTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => $phone,
         ])->assertOk();
 
@@ -91,7 +91,7 @@ class MobileMoneyOtpVerifyTest extends TestCase
         $code = $this->demanderUnCode($farmer);
 
         $this->postJson('/api/v1/mobile-money/otp/verify', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
             'code' => $code,
         ])
@@ -112,7 +112,7 @@ class MobileMoneyOtpVerifyTest extends TestCase
         $this->demanderUnCode($farmer);
 
         $this->postJson('/api/v1/mobile-money/otp/verify', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
             'code' => '00000',
         ])
@@ -142,7 +142,7 @@ class MobileMoneyOtpVerifyTest extends TestCase
             ->update(['expires_at' => Carbon::now()->subMinute()]);
 
         $this->postJson('/api/v1/mobile-money/otp/verify', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
             'code' => $code,
         ])
@@ -164,14 +164,14 @@ class MobileMoneyOtpVerifyTest extends TestCase
 
         foreach (['00001', '00002', '00003'] as $mauvais) {
             $this->postJson('/api/v1/mobile-money/otp/verify', [
-                'matricule' => $farmer->identifier,
+                'phone' => $farmer->phone,
                 'mobile_money_phone' => '0700000001',
                 'code' => $mauvais,
             ]);
         }
 
         $this->postJson('/api/v1/mobile-money/otp/verify', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
             'code' => $bonCode,
         ])
@@ -185,7 +185,7 @@ class MobileMoneyOtpVerifyTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $this->postJson('/api/v1/mobile-money/otp/verify', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
             'code' => '12345',
         ])
@@ -202,7 +202,7 @@ class MobileMoneyOtpVerifyTest extends TestCase
         $farmer = Farmer::factory()->create();
 
         $this->postJson('/api/v1/mobile-money/otp/verify', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
             'code' => '12345',
         ])->assertUnauthorized();
@@ -220,7 +220,7 @@ class MobileMoneyOtpVerifyTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $this->postJson('/api/v1/mobile-money/otp/verify', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '070',
             'code' => '12345',
         ])
@@ -238,6 +238,12 @@ class MobileMoneyOtpVerifyTest extends TestCase
      * Ce test vérifie aussi, au passage, qu'un code demandé SANS indicatif se
      * vérifie AVEC : sans normalisation, ce seraient deux numéros distincts, et le
      * code « disparaîtrait » entre l'envoi et la vérification.
+     *
+     * Les DEUX numéros sont envoyés avec indicatif, car tous deux en ont besoin —
+     * et pour des raisons différentes. Pour « mobile_money_phone », il s'agit de
+     * retrouver l'OTP. Pour « phone », il s'agit de retrouver le PRODUCTEUR :
+     * farmers.phone stocke des numéros à 10 chiffres, donc un « +225… » non
+     * normalisé ne correspondrait à aucune ligne et renverrait FARMER_NOT_FOUND.
      */
     public function test_l_indicatif_est_normalise_a_l_envoi_comme_a_la_verification(): void
     {
@@ -245,7 +251,7 @@ class MobileMoneyOtpVerifyTest extends TestCase
         $code = $this->demanderUnCode($farmer, '0700000001');
 
         $this->postJson('/api/v1/mobile-money/otp/verify', [
-            'matricule' => $farmer->identifier,
+            'phone' => '+225' . $farmer->phone,
             'mobile_money_phone' => '+2250700000001',
             'code' => $code,
         ])

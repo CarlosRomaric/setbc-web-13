@@ -10,7 +10,8 @@ class VerifyOtpRequest extends MobileMoneyRequest
     public function rules(): array
     {
         return [
-            'matricule' => 'required|string|max:100',
+            // Le numéro du producteur identifie celui-ci — voir SendOtpRequest.
+            'phone' => 'required|digits:10',
             'mobile_money_phone' => 'required|digits:10',
 
             // La longueur du code vient de la configuration : si un jour on passe à
@@ -25,6 +26,8 @@ class VerifyOtpRequest extends MobileMoneyRequest
     public function messages(): array
     {
         return [
+            'phone.required' => 'Le numéro du producteur est obligatoire.',
+            'phone.digits' => 'Le numéro du producteur doit comporter 10 chiffres.',
             'code.required' => 'Le code reçu par SMS est obligatoire.',
             'code.digits' => 'Le code doit comporter ' . (int) config('otp.length') . ' chiffres.',
         ];
