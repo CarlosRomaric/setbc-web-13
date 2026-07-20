@@ -10,7 +10,10 @@ class SendOtpRequest extends MobileMoneyRequest
     public function rules(): array
     {
         return [
-            'matricule' => 'required|string|max:100',
+            // Le numéro du producteur : c'est lui qui l'identifie, farmers.phone
+            // portant une contrainte d'unicité (create_farmers_table). Il remplace
+            // le matricule, que l'équipe mobile ne souhaitait plus transporter.
+            'phone' => 'required|digits:10',
 
             // 10 chiffres : le format ivoirien, et celui de toute la base
             // (farmers.phone, users.phone). Le numéro a déjà été débarrassé de son
@@ -26,7 +29,8 @@ class SendOtpRequest extends MobileMoneyRequest
     public function messages(): array
     {
         return [
-            'matricule.required' => 'Le matricule du producteur est obligatoire.',
+            'phone.required' => 'Le numéro du producteur est obligatoire.',
+            'phone.digits' => 'Le numéro du producteur doit comporter 10 chiffres.',
             'mobile_money_phone.required' => 'Le numéro Mobile Money est obligatoire.',
             'mobile_money_phone.digits' => 'Le numéro Mobile Money doit comporter 10 chiffres.',
         ];

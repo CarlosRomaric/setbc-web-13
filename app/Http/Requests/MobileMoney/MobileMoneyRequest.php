@@ -41,12 +41,24 @@ abstract class MobileMoneyRequest extends FormRequest
     }
 
     /**
-     * Nettoie le numéro AVANT que les règles ne s'appliquent.
+     * Nettoie les numéros AVANT que les règles ne s'appliquent.
      *
      * Le mobile peut envoyer « +2250700000001 », « 07 00 00 00 01 » ou
      * « 0700000001 » : ce sont le même numéro, et refuser les deux premiers pour
      * un motif de mise en forme serait absurde — l'agent, lui, verrait un
      * « numéro invalide » incompréhensible sur un numéro parfaitement correct.
+     *
+     * DEUX numéros voyagent dans ces requêtes, et tous deux ont besoin du même
+     * nettoyage :
+     *
+     *   • « phone »              : le numéro du producteur, qui l'IDENTIFIE ;
+     *   • « mobile_money_phone » : le numéro saisi, CIBLE du SMS.
+     *
+     * Pour « phone », le nettoyage n'est pas cosmétique mais nécessaire : c'est la
+     * clé de recherche du producteur. La colonne farmers.phone stocke des numéros à
+     * 10 chiffres, donc un « +2250500000000 » non normalisé ne trouverait AUCUN
+     * producteur et renverrait un FARMER_NOT_FOUND parfaitement incompréhensible
+     * sur un numéro pourtant exact.
      *
      * ⚠️ On ne se sert PAS du helper maison remove_telephone_code() : il est cassé.
      * C'est une fonction globale dont le corps appelle « $this->str_replace_first() »,
@@ -57,25 +69,36 @@ abstract class MobileMoneyRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $phone = $this->input('mobile_money_phone');
+        $normalized = [];
 
-        if (! is_string($phone)) {
-            return;
+        foreach (['phone', 'mobile_money_phone'] as $field) {
+            $phone = $this->input($field);
+
+            if (! is_string($phone)) {
+                continue;
+            }
+
+            // Espaces, points et tirets : de la mise en forme, jamais du sens.
+            $phone = preg_replace('/[\s.\-]/', '', $phone);
+
+            // Indicatif ivoirien, avec ou sans le +.
+            $normalized[$field] = preg_replace('/^(\+225|00225|225)/', '', $phone);
         }
 
-        // Espaces, points et tirets : de la mise en forme, jamais du sens.
-        $phone = preg_replace('/[\s.\-]/', '', $phone);
-
-        // Indicatif ivoirien, avec ou sans le +.
-        $phone = preg_replace('/^(\+225|00225|225)/', '', $phone);
-
-        $this->merge(['mobile_money_phone' => $phone]);
+        $this->merge($normalized);
     }
 
     protected function failedValidation(Validator $validator)
     {
-        // Le numéro a son propre code d'erreur : c'est le champ que l'agent vient
-        // de taper, et le mobile doit pouvoir remettre le curseur dessus.
+        // Le numéro Mobile Money a son propre code d'erreur : c'est le champ que
+        // l'agent vient de taper, et le mobile doit pouvoir remettre le curseur
+        // dessus.
+        //
+        // « phone » n'y a délibérément PAS droit : ce n'est pas une saisie de
+        // l'agent mais le numéro du producteur déjà sélectionné, que le mobile
+        // envoie depuis sa propre base. Une erreur dessus signale un défaut du
+        // mobile, pas une faute de frappe — la traiter en INVALID_PHONE ferait
+        // clignoter le mauvais champ à l'écran.
         $errorCode = $validator->errors()->has('mobile_money_phone')
             ? 'INVALID_PHONE'
             : 'VALIDATION_ERROR';

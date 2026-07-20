@@ -89,7 +89,7 @@ class MobileMoneyOtpSendTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $response = $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ]);
 
@@ -120,7 +120,7 @@ class MobileMoneyOtpSendTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ])->assertOk();
 
@@ -156,7 +156,7 @@ class MobileMoneyOtpSendTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ])->assertOk();
 
@@ -183,7 +183,7 @@ class MobileMoneyOtpSendTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $response = $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ]);
 
@@ -218,7 +218,7 @@ class MobileMoneyOtpSendTest extends TestCase
         $farmer = Farmer::factory()->create();
 
         $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ])->assertUnauthorized();
 
@@ -226,7 +226,7 @@ class MobileMoneyOtpSendTest extends TestCase
     }
 
     /**
-     * Un matricule inconnu ne déclenche aucun SMS.
+     * Un numéro de producteur inconnu ne déclenche aucun SMS.
      *
      * ⚠️ ATTENTION AU FAUX VERT — la raison de la forme de ce test.
      *
@@ -242,8 +242,18 @@ class MobileMoneyOtpSendTest extends TestCase
     {
         Passport::actingAs($this->delegue());
 
+        // ⚠️ Le numéro doit être BIEN FORMÉ (10 chiffres) tout en n'appartenant à
+        // personne. S'il était mal formé, la validation le rejetterait en 422 avant
+        // même d'atteindre la recherche du producteur : le test passerait au vert
+        // sans jamais avoir exercé le cas « producteur introuvable ».
+        $inconnu = '0999999999';
+        $this->assertNull(
+            Farmer::query()->where('phone', $inconnu)->first(),
+            "Ce numéro est censé n'appartenir à aucun producteur."
+        );
+
         $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => 'FRM-INEXISTANT-0000',
+            'phone' => $inconnu,
             'mobile_money_phone' => '0700000001',
         ])
             ->assertStatus(404)
@@ -273,7 +283,7 @@ class MobileMoneyOtpSendTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $payload = [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ];
 
@@ -308,7 +318,7 @@ class MobileMoneyOtpSendTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '0700000001',
         ])
             ->assertStatus(502)
@@ -322,7 +332,7 @@ class MobileMoneyOtpSendTest extends TestCase
         Passport::actingAs($this->delegue());
 
         $this->postJson('/api/v1/mobile-money/otp/send', [
-            'matricule' => $farmer->identifier,
+            'phone' => $farmer->phone,
             'mobile_money_phone' => '070',
         ])
             ->assertStatus(422)
