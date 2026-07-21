@@ -7,6 +7,7 @@ use App\Http\Controllers\API\CertificationController;
 use App\Http\Controllers\API\ChargementController;
 use App\Http\Controllers\API\FarmerArchiveController;
 use App\Http\Controllers\API\FarmerController;
+use App\Http\Controllers\API\FarmerPayoutController;
 use App\Http\Controllers\API\FarmerHashController;
 use App\Http\Controllers\API\MobileMoneyOtpController;
 use App\Http\Controllers\API\PhoneCodeController;
@@ -136,6 +137,12 @@ Route::prefix('v1/')->group(function () {
 
     Route::get('payment-failed', [PaiementController::class, 'failed']);
     Route::post('payment-retry', [PaiementController::class, 'retry']); //TOMIGRATE
+
+    // Dépôt producteur + transfert mobile money automatique (Panelys)
+    Route::get('farmer-payouts', [FarmerPayoutController::class, 'index']);
+    Route::post('farmer-payouts', [FarmerPayoutController::class, 'store']);
+    Route::get('farmer-payouts/{id}', [FarmerPayoutController::class, 'show']);
+    Route::post('farmer-payouts/{id}/retry', [FarmerPayoutController::class, 'retry']);
 
     Route::get('storages', [StorageController::class, 'index']);
     Route::post('recharge/request', [RechargeRequestController::class, 'create']); //TOMIGRATE

@@ -6,9 +6,11 @@ use Redis;
 use Swift;
 use App\Models\User;
 use App\Models\Year;
+use App\Models\Farmer;
 use App\Models\Purchase;
 use App\Models\Depotvente;
 use App\Models\Speculation;
+use App\Models\PurchaseItem;
 use App\Models\Agribusiness;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -663,43 +665,67 @@ class PurchaseTable extends DataTableComponent
     {
         $search = $this->getFilter('search');
 
-        // Appliquer les filtres de recherche générale
+        // Recherche générale — optimisée pour la volumétrie :
+        //  - recherche par PRÉFIXE (« terme% ») → exploite les index (pas de joker en tête) ;
+        //  - entités liées résolues EN AMONT (1 requête indexée chacune) puis filtre par
+        //    clé étrangère indexée, au lieu de OR-EXISTS corrélés évalués par ligne ;
+        //  - listes d'ids plafonnées (300) pour rester sous la limite SQL Server (2100 paramètres),
+        //    en tenant compte des bindings déjà présents dans la requête du handler.
         if ($search) {
-            // Pour les recherches de numéros de téléphone, on privilégie la recherche par préfixe
-            // qui utilise efficacement les index
-            $phoneSearch = preg_replace('/[^0-9]/', '', $search); // Ne garder que les chiffres pour la recherche de téléphone
+            $like = $search . '%';
+            $phoneSearch = preg_replace('/[^0-9]/', '', $search); // chiffres uniquement (recherche téléphone par préfixe)
+            $cap = 300;
 
-            $query->where(function($q) use ($search, $phoneSearch) {
-                $q->where('purchases.reference', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.type', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.origin', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.status', 'like', '%' . $search . '%')
-                    ->orWhere('purchases.certifications', 'like', '%' . $search . '%')
-                    ->orWhereHas('purchaseItems', function ($q) use ($search) {
-                        $q->where('purchase_items.code', 'like', '%' . $search . '%'); // Spécifier le nom de la table
-                    })
-                    ->orWhereHas('farmer', function ($q) use ($search, $phoneSearch) {
-                        $q->where(function($subQ) use ($search, $phoneSearch) {
-                            $subQ->where('farmers.lastname', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.firstname', 'like', '%' . $search . '%')
-                                ->orWhereRaw("farmers.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
-                                ->orWhere('farmers.residence', 'like', '%' . $search . '%')
-                                ->orWhere('farmers.delegation', 'like', '%' . $search . '%');
-                        });
-                    })
-                    ->orWhereHas('user', function ($q) use ($search, $phoneSearch) {
-                        $q->where(function($subQ) use ($search, $phoneSearch) {
-                            $subQ->where('users.lastname', 'like', '%' . $search . '%')
-                                ->orWhere('users.firstname', 'like', '%' . $search . '%')
-                                ->orWhereRaw("users.phone LIKE ?", [$phoneSearch . '%']) // Recherche par préfixe pour les numéros de téléphone
-                                ->orWhere('users.email', 'like', '%' . $search . '%')
-                                ->orWhere('users.username', 'like', '%' . $search . '%');
-                        });
-                    })
-                    ->orWhereHas('year', function ($q) use ($search) {
-                        $q->where('years.name', 'like', '%' . $search . '%')
-                            ->orWhere('years.price', 'like', '%' . $search . '%');
-                    });
+            $farmerIds = Farmer::query()
+                ->where(function ($q) use ($like, $phoneSearch) {
+                    $q->where('lastname', 'like', $like)
+                        ->orWhere('firstname', 'like', $like)
+                        ->orWhere('residence', 'like', $like)
+                        ->orWhere('delegation', 'like', $like);
+                    if ($phoneSearch !== '') {
+                        $q->orWhere('phone', 'like', $phoneSearch . '%');
+                    }
+                })
+                ->limit($cap)->pluck('id');
+
+            $userIds = User::query()
+                ->where(function ($q) use ($like, $phoneSearch) {
+                    $q->where('lastname', 'like', $like)
+                        ->orWhere('firstname', 'like', $like)
+                        ->orWhere('email', 'like', $like)
+                        ->orWhere('username', 'like', $like);
+                    if ($phoneSearch !== '') {
+                        $q->orWhere('phone', 'like', $phoneSearch . '%');
+                    }
+                })
+                ->limit($cap)->pluck('id');
+
+            $purchaseIdsByCode = PurchaseItem::where('code', 'like', $like)
+                ->limit($cap)->pluck('purchase_id');
+
+            $yearIds = Year::where('name', 'like', $like)
+                ->orWhere('price', 'like', $like)
+                ->limit($cap)->pluck('id');
+
+            $query->where(function ($q) use ($like, $farmerIds, $userIds, $purchaseIdsByCode, $yearIds) {
+                $q->where('purchases.reference', 'like', $like)
+                    ->orWhere('purchases.type', 'like', $like)
+                    ->orWhere('purchases.origin', 'like', $like)
+                    ->orWhere('purchases.status', 'like', $like)
+                    ->orWhere('purchases.certifications', 'like', $like);
+
+                if ($farmerIds->isNotEmpty()) {
+                    $q->orWhereIn('purchases.farmer_id', $farmerIds);
+                }
+                if ($userIds->isNotEmpty()) {
+                    $q->orWhereIn('purchases.user_id', $userIds);
+                }
+                if ($purchaseIdsByCode->isNotEmpty()) {
+                    $q->orWhereIn('purchases.id', $purchaseIdsByCode);
+                }
+                if ($yearIds->isNotEmpty()) {
+                    $q->orWhereIn('purchases.year_id', $yearIds);
+                }
             });
         }
 
@@ -739,11 +765,12 @@ class PurchaseTable extends DataTableComponent
                             $startDate = $value['start'] ?? null;
                             $endDate = $value['end'] ?? null;
 
+                            // Bornes datetime (au lieu de whereDate) pour exploiter l'index sur created_at.
                             if ($startDate) {
-                                $query->whereDate('purchases.created_at', '>=', $startDate);
+                                $query->where('purchases.created_at', '>=', $startDate . ' 00:00:00');
                             }
                             if ($endDate) {
-                                $query->whereDate('purchases.created_at', '<=', $endDate);
+                                $query->where('purchases.created_at', '<=', $endDate . ' 23:59:59');
                             }
                         }
                         break;
