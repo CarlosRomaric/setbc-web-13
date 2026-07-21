@@ -7,15 +7,17 @@ use App\Jobs\SendSmsJob;
 use App\Models\FarmerPayout;
 use App\Models\User;
 use App\Services\PanelysPushClient;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
-use Tests\CreatesPayoutTestSchema;
 use Tests\TestCase;
 
 class FarmerPayoutPollingTest extends TestCase
 {
-    use CreatesPayoutTestSchema;
+    // MySQL setbc_testing, isolé par transaction — même stratégie que toute la suite.
+    // Voir l'explication en tête de FarmerPayoutApiTest.
+    use DatabaseTransactions;
 
     /** @var User */
     protected $delegue;
@@ -23,8 +25,6 @@ class FarmerPayoutPollingTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->createPayoutTestSchema();
 
         $this->delegue = User::factory()->create(['phone' => '0505050505']);
     }

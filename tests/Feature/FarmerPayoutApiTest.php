@@ -5,15 +5,21 @@ namespace Tests\Feature;
 use App\Models\Farmer;
 use App\Models\FarmerPayout;
 use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Laravel\Passport\Passport;
-use Tests\CreatesPayoutTestSchema;
 use Tests\TestCase;
 
 class FarmerPayoutApiTest extends TestCase
 {
-    use CreatesPayoutTestSchema;
+    // On tourne sur la MÊME base que tout le reste de la suite : MySQL setbc_testing,
+    // isolé par transaction (annulée après chaque test). C'est un choix DÉLIBÉRÉ : la
+    // production tourne sur SQL Server, et MySQL en reproduit les comportements
+    // sensibles (fonctions fenêtre, limite de 2100 paramètres, formats de date) que
+    // SQLite masquerait. La table farmer_payouts doit donc exister dans setbc_testing
+    // (migration 2026_07_14_000001 à appliquer une fois sur la base de test).
+    use DatabaseTransactions;
 
     /** @var User */
     protected $delegue;
@@ -24,8 +30,6 @@ class FarmerPayoutApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $this->createPayoutTestSchema();
 
         $this->delegue = User::factory()->create(['phone' => '0505050505']);
         $this->farmer = Farmer::factory()->create(['identifier' => 'MAT-001', 'phone' => '0701020304']);
