@@ -12,13 +12,18 @@
         </div>
     @endif
 
-    @php
-	    //$char = auth()->user()->type=="CONSEIL" || auth()->user()->type=="DELEGATION" ? 14 : 8
-        $char = 8;
-    @endphp
+    {{--
+        La longueur affichée est celle que le serveur applique réellement : on la
+        lit dans PasswordPolicy plutôt que de la réécrire ici. Si un jour la
+        politique passe à 12 caractères, ce texte suivra tout seul.
 
+        Auparavant, cette page définissait « $char = 8 » et le postait au serveur
+        dans un champ CACHÉ, qui s'en servait comme longueur minimale. La règle de
+        sécurité était donc dictée par le navigateur — voir l'explication complète
+        dans UserController::update_password. Le champ a été supprimé.
+    --}}
     <div class="alert alert-info" style="background: #063844;color: #fff;">
-       Le mot de passe doit comporter : <br> - Au moins <b>{{ $char }} caractères</b> <br> - Inclure au moins <b>une lettre majuscule</b> <br> - <b>Un chiffre</b>.
+       Le mot de passe doit comporter : <br> - Au moins <b>{{ \App\Services\Auth\PasswordPolicy::MIN_LENGTH }} caractères</b> <br> - Inclure au moins <b>une lettre majuscule</b>, <b>une lettre minuscule</b> <br> - <b>Un chiffre</b>.
     </div>
 
     <form method="post">
@@ -100,7 +105,6 @@
                 <p class="text-sm text-red-500">{{ $message }}</p>
                 @enderror
             </div> <br>
-            <input name="char" type="hidden" value="{{$char}}" ?>
             <div class="w-full px-3 mb-6 md:mb-0">
                 <button class="btn-primary btn btn-block" style="width:100%"  type="submit">
                     {{ __('Enregistrer') }}

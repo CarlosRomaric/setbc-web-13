@@ -213,6 +213,18 @@
 
         <!-- Developer Tools Grid -->
         <div class="row g-4">
+            <!-- Lanceur de tests -->
+            <div class="col-md-6 col-lg-4">
+                <div class="text-center developer-card">
+                    <i class="fas fa-flask-vial tool-icon"></i>
+                    <h3>Lanceur de tests</h3>
+                    <p class="text-muted">Lancer la suite de tests, suivre son évolution et comprendre ce que chaque test protège</p>
+                    <a href="{{ route('developer.tests') }}" class="btn btn-developer">
+                        Ouvrir
+                    </a>
+                </div>
+            </div>
+
             <!-- System Information -->
             <div class="col-md-6 col-lg-4">
                 <div class="text-center developer-card">

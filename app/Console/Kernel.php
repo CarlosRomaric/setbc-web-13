@@ -28,6 +28,9 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('chargement:statut')->everyThreeMinutes();
+
+        // Règlement des transferts mobile money producteurs (backoff géré par la commande)
+        $schedule->command('farmer-payouts:check-status')->everyTwoMinutes()->withoutOverlapping();
         // $schedule->command('zip:allSealeds')->withoutOverlapping()->everyTenMinutes();
 
         // Purchase ZIP generation - Optimized with incremental updates

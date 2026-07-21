@@ -19,7 +19,8 @@ class VerifyCsrfToken extends Middleware
         'signup-step-1',
         'signup-step-2',
         '/api/openai',
-        'askai'
+        'askai',
+        'qr-code-generator'
 
     ];
 }

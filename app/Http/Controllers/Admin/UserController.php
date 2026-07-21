@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\Auth\PasswordPolicy;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\View\Factory;
@@ -26,8 +27,16 @@ class UserController extends Controller
         'phone' => 'required|numeric|digits:10',
     ];
 
+    /**
+     * Ici, plus de « min:8 » sur le nouveau mot de passe : sa solidité est jugée
+     * par PasswordPolicy, et par elle seule (voir update_password plus bas).
+     *
+     * Les deux autres champs gardent leur « min:8 » : ce n'est pas une règle de
+     * solidité, juste un garde-fou de saisie — un ancien mot de passe de trois
+     * caractères ne peut de toute façon correspondre à rien.
+     */
     protected $rules_password = [
-        'password' => 'required|min:8',
+        'password' => 'required',
         'older_password' => 'required|min:8',
         'password_confirmation' => 'required|min:8',
     ];
@@ -74,16 +83,47 @@ class UserController extends Controller
         }
     }
 
-    public function update_password(Request $request)
+    /**
+     * Changement de mot de passe depuis l'écran « Accès » (users/acces).
+     *
+     * ------------------------------------------------------------------------
+     *  CE QUI SE TROUVAIT ICI, ET POURQUOI ON L'A ENLEVÉ
+     * ------------------------------------------------------------------------
+     *
+     * Cet écran appliquait la BONNE règle, mais avec sa propre copie du code : le
+     * même preg_match recopié à la main, mot pour mot, qu'ailleurs dans
+     * l'application. Il ne s'agissait donc pas d'un bug — mais d'une bombe à
+     * retardement. Le jour où l'on durcit la politique, on la durcit à un endroit,
+     * on oublie les copies, et les règles divergent. C'est très exactement ainsi
+     * que l'application s'est retrouvée avec quatre politiques contradictoires.
+     *
+     * La règle vit désormais à UN SEUL endroit : App\Services\Auth\PasswordPolicy.
+     * On la lui demande, on ne la réécrit pas.
+     *
+     * ------------------------------------------------------------------------
+     *  LE PIÈGE QU'ON A TROUVÉ AU PASSAGE : « strlen($password) < $request->char »
+     * ------------------------------------------------------------------------
+     *
+     * La longueur minimale n'était pas écrite dans le code : elle était LUE DANS
+     * LA REQUÊTE. Le formulaire postait un champ caché « char » valant 8, et le
+     * contrôleur lui faisait confiance.
+     *
+     * Un champ caché n'a pourtant rien de caché : il suffit d'ouvrir les outils du
+     * navigateur pour le renvoyer à 0. La longueur minimale était donc, sur le
+     * papier, dictée par le client — c'est-à-dire par la personne qu'on cherche
+     * justement à contraindre. Une règle de sécurité que l'attaquant peut choisir
+     * lui-même n'est pas une règle de sécurité.
+     *
+     * En pratique, le « min:8 » du validateur, juste derrière, rattrapait le coup :
+     * ce n'était pas exploitable. Mais le trou était bouché PAR ACCIDENT. Le champ
+     * « char » a été supprimé (ici comme dans la vue) : la longueur est maintenant
+     * une constante du serveur, PasswordPolicy::MIN_LENGTH. Un test le vérifie en
+     * postant char=0, comme le ferait un attaquant.
+     */
+    public function update_password(Request $request, PasswordPolicy $policy)
     {
-
-        $uppercase = preg_match('@[A-Z]@',  $request->password);
-        $lowercase = preg_match('@[a-z]@',  $request->password);
-        $number    = preg_match('@[0-9]@',  $request->password);
-
-        if (!$uppercase || !$lowercase || !$number || strlen($request->password) < (int)$request->char) {
-
-            return redirect()->back()->with('error', "Le mot de passe doit comporter au moins 8 caractères et doit inclure au moins une lettre majuscule, une lettre ninuscule et un chiffre.");
+        if (! $policy->isValid($request->password)) {
+            return redirect()->back()->with('error', PasswordPolicy::MESSAGE);
         }
 
         $this->validate($request, $this->rules_password);
