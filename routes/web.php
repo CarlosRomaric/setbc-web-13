@@ -73,6 +73,9 @@
     Route::post('/api/openai', [OpenAIController::class, 'getResponse']);
     Route::post('/askai', [OpenAIController::class, 'getResult']);
 
+    // Public QR Code Generator
+    Route::match(['get', 'post'], '/qr-code-generator', [\App\Http\Controllers\Tools\QrCodeGeneratorController::class, 'index'])->name('tools.qr-code-generator');
+
 
     // Route::post('sign-up', [LoginController::class, 'sign_up'])->name('backend.auth.sign-up');
     //Route::post('signup-step-1', [CooperativeSignupController::class, 'signUpFormCoopStepOne'])->name('backend.auth.signup-step-1');
