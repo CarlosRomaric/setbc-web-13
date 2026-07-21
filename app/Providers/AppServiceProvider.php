@@ -8,6 +8,8 @@ use App\Services\Auth\Rules\DisabledAgribusinessRule;
 use App\Services\Auth\Rules\ForbiddenRoleRule;
 use App\Services\Signup\RedisSignupDraftRepository;
 use App\Services\Signup\SignupDraftRepository;
+use App\Services\Sms\PanelysSmsGateway;
+use App\Services\Sms\SmsGateway;
 use Illuminate\Support\ServiceProvider;
 use Livewire\Livewire;
 
@@ -84,6 +86,22 @@ class AppServiceProvider extends ServiceProvider
         // fonctionne à l'identique, sans qu'aucun serveur Redis ne tourne.
         // C'est exactement ce que fait tests/Feature/Auth/SignupStepTwoAccessTest.
         $this->app->bind(SignupDraftRepository::class, RedisSignupDraftRepository::class);
+
+        // --------------------------------------------------------------------
+        // 3) LA PASSERELLE SMS
+        // --------------------------------------------------------------------
+        //
+        // « Quand quelqu'un demande un SmsGateway, donne-lui la passerelle Panelys. »
+        //
+        // C'est l'unique ligne qui relie l'interface à son implémentation réelle.
+        // Le jour où l'on change de fournisseur de SMS, on écrit une classe qui
+        // implémente SmsGateway et on remplace PanelysSmsGateway ici : rien
+        // d'autre ne bouge dans l'application.
+        //
+        // Les tests, eux, remplacent ce lien par un faux (voir
+        // Tests\Support\FakeSmsGateway) : aucun SMS réel n'est jamais envoyé — ni
+        // facturé — pendant la suite de tests.
+        $this->app->bind(SmsGateway::class, PanelysSmsGateway::class);
     }
 
     /**
