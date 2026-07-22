@@ -18,7 +18,7 @@
 
     {{-- Supprimer : ouvre une confirmation avant la suppression réelle. --}}
     <a href="#" class="flex items-center text-center my-2 mx-1" wire:click.prevent="askDelete('{{ $row->id }}')">
-        <span class="inline-block bg-white hover:bg-red-50 text-red-600 font-semibold py-2 px-4 border border-red-300 outline-none focus:shadow-outline rounded shadow mx-1">
+        <span class="inline-block bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 border border-red-600 outline-none focus:shadow-outline rounded shadow mx-1">
             Supprimer <i class="fa fa-trash" aria-hidden="true"></i>
         </span>
     </a>
