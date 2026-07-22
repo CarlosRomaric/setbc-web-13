@@ -2,7 +2,8 @@
 
 namespace Tests\Feature\Guide;
 
-use App\Http\Livewire\Guide\ManageGuideQuestions;
+use App\Http\Livewire\Guide\CreateGuideQuestion;
+use App\Http\Livewire\Guide\GuideQuestionTable;
 use App\Models\GuideQuestion;
 use App\Models\Role;
 use App\Models\User;
@@ -69,8 +70,9 @@ class ManageGuideQuestionsTest extends TestCase
 
     public function test_un_developer_ajoute_une_question_ciblee(): void
     {
+        // Le formulaire vit désormais dans un popup (CreateGuideQuestion).
         Livewire::actingAs($this->developer())
-            ->test(ManageGuideQuestions::class)
+            ->test(CreateGuideQuestion::class)
             ->set('question', 'Comment enregistrer un achat ?')
             ->set('answer', 'Ouvrez le menu Achats, puis Nouvel achat.')
             ->set('selectedAudiences', ['COOPERATIVE', 'ADG'])
@@ -87,7 +89,7 @@ class ManageGuideQuestionsTest extends TestCase
     public function test_une_question_sans_public_est_refusee(): void
     {
         Livewire::actingAs($this->developer())
-            ->test(ManageGuideQuestions::class)
+            ->test(CreateGuideQuestion::class)
             ->set('question', 'Question orpheline')
             ->set('answer', 'Une réponse.')
             ->set('selectedAudiences', [])
@@ -107,9 +109,9 @@ class ManageGuideQuestionsTest extends TestCase
         ]);
         $q->audiences()->create(['audience' => 'COOPERATIVE']);
 
+        // Le popup s'ouvre pré-rempli quand on lui passe l'id de la question.
         Livewire::actingAs($this->developer())
-            ->test(ManageGuideQuestions::class)
-            ->call('edit', $q->id)
+            ->test(CreateGuideQuestion::class, ['questionId' => $q->id])
             ->assertSet('question', 'Ancienne question')
             ->assertSet('selectedAudiences', ['COOPERATIVE'])
             ->set('question', 'Nouvelle question')
@@ -129,8 +131,9 @@ class ManageGuideQuestionsTest extends TestCase
             'question' => 'Q', 'answer' => 'R', 'position' => 0, 'is_active' => true,
         ]);
 
+        // Basculer publiée/masquée est une action de la liste (GuideQuestionTable).
         Livewire::actingAs($this->developer())
-            ->test(ManageGuideQuestions::class)
+            ->test(GuideQuestionTable::class)
             ->call('toggleActive', $q->id);
 
         $this->assertFalse($q->fresh()->is_active);
@@ -143,11 +146,13 @@ class ManageGuideQuestionsTest extends TestCase
         ]);
         $q->audiences()->create(['audience' => 'ADG']);
 
+        // askDelete retient la question et ouvre la confirmation ; performDelete
+        // (déclenché par le « Oui » de SweetAlert) supprime réellement.
         Livewire::actingAs($this->developer())
-            ->test(ManageGuideQuestions::class)
-            ->call('confirmDelete', $q->id)
-            ->assertSet('confirmingDeleteId', $q->id)
-            ->call('delete', $q->id);
+            ->test(GuideQuestionTable::class)
+            ->call('askDelete', $q->id)
+            ->assertSet('pendingDeleteId', $q->id)
+            ->call('performDelete');
 
         $this->assertNull(GuideQuestion::find($q->id));
         // Le ciblage part avec la question (clé étrangère en cascade).
