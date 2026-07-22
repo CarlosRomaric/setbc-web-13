@@ -345,35 +345,38 @@ return [
                     'file' => 'tests/Feature/Guide/InteractiveGuideWidgetTest.php',
                     'filter' => 'InteractiveGuideWidgetTest',
                     'type' => 'feature',
-                    'count' => 5,
+                    'count' => 7,
                     'what' => "Le composant Livewire monté pour un utilisateur rend ses questions ET leurs "
                         . "réponses (nécessaires à la lecture vocale), et rien qui appartienne à un autre "
                         . "public. Sans question visible, il ne rend rien du tout. Le champ de recherche "
-                        . "n'apparaît qu'à partir de 6 questions.",
-                    'why' => "Vérifie que le volet BRANCHE bien la règle de ciblage (déjà testée à part) et "
-                        . "que le contenu est rendu en HTML par le serveur — donc lisible par un lecteur "
-                        . "d'écran, pas caché dans un tableau JavaScript.",
+                        . "n'apparaît qu'à partir de 6 questions. La PORTE d'affichage (canSee) dépend de la "
+                        . "permission GUIDE CONSULTATION.",
+                    'why' => "Vérifie que le volet BRANCHE bien la règle de ciblage (déjà testée à part), que le "
+                        . "contenu est rendu en HTML par le serveur — donc lisible par un lecteur d'écran — et "
+                        . "que l'affichage est bien piloté par une permission, pas par un rôle en dur.",
                     'guards' => [
                         "La réponse est présente dans la page (et pas seulement la question) : c'est elle que lit la synthèse vocale.",
                         "Aucune bulle d'aide vide : sans contenu pour son public, le bouton flottant n'apparaît pas.",
                         "Le champ de recherche n'apparaît qu'au-delà de 5 questions (inutile sur une liste courte).",
+                        "Sans la permission GUIDE CONSULTATION, le volet est masqué ; avec elle, il s'affiche.",
                     ],
                 ],
 
                 'guide-manage' => [
-                    'name' => 'La gestion du guide (réservée au DEVELOPER)',
+                    'name' => 'La gestion du guide (permission GUIDE GESTION)',
                     'file' => 'tests/Feature/Guide/ManageGuideQuestionsTest.php',
                     'filter' => 'ManageGuideQuestionsTest',
                     'type' => 'feature',
-                    'count' => 6,
-                    'what' => "L'écran où un DEVELOPER ajoute/édite/publie/supprime les questions et choisit "
-                        . "leurs publics. Un non-DEVELOPER reçoit 403 ; une question sans public est refusée ; "
-                        . "l'édition remplace les publics au lieu de les cumuler ; la suppression se confirme.",
-                    'why' => "Ce contenu s'affiche à des utilisateurs qui maîtrisent mal l'outil : il ne doit "
-                        . "être modifiable que par un profil technique, et une saisie incohérente (aucun public) "
-                        . "ne doit jamais atteindre la base.",
+                    'count' => 7,
+                    'what' => "L'écran où un gestionnaire ajoute/édite/publie/supprime les questions et choisit "
+                        . "leurs publics. Sans la permission GUIDE GESTION, la page renvoie 403 ; avec elle, la "
+                        . "porte s'ouvre. Une question sans public est refusée ; l'édition remplace les publics "
+                        . "au lieu de les cumuler ; la suppression se confirme.",
+                    'why' => "Ce contenu s'affiche à des utilisateurs qui maîtrisent mal l'outil : il ne doit être "
+                        . "modifiable que par les rôles à qui un admin a donné GUIDE GESTION, et une saisie "
+                        . "incohérente (aucun public) ne doit jamais atteindre la base.",
                     'guards' => [
-                        "L'accès est refusé à un non-DEVELOPER (rôle coopérative, ADG…) — 403 sur la page.",
+                        "L'accès est refusé sans la permission GUIDE GESTION — 403 sur la page ; accordé avec elle, quel que soit le rôle.",
                         "Éditer REMPLACE les publics cochés : on ne laisse pas traîner un ancien ciblage.",
                         "Supprimer une question emporte son ciblage (clé étrangère en cascade).",
                     ],

@@ -7,6 +7,7 @@ use App\Http\Livewire\Guide\GuideQuestionTable;
 use App\Models\GuideQuestion;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\GuideAudience;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -14,17 +15,19 @@ use Tests\TestCase;
 
 /**
  * ============================================================================
- *  LA GESTION DU GUIDE EST RÉSERVÉE AU DEVELOPER — ET FAIT SON TRAVAIL
+ *  LA GESTION DU GUIDE EXIGE LA PERMISSION « GUIDE GESTION » — ET FAIT SON TRAVAIL
  * ============================================================================
  *
  * Deux préoccupations :
- *   1. l'ACCÈS : seul le DEVELOPER entre (la page ET chaque action du composant) ;
+ *   1. l'ACCÈS : seul un détenteur de la permission GUIDE GESTION entre (la page
+ *      ET chaque action du composant) ; sans elle, 403 ;
  *   2. le CONTENU : créer, éditer (avec re-synchro des publics), publier/masquer,
  *      supprimer — et refuser une question sans public.
  */
 class ManageGuideQuestionsTest extends TestCase
 {
     use DatabaseTransactions;
+    use GrantsGuidePermissions;
 
     private function userWithRole(string $roleName): User
     {
@@ -40,17 +43,22 @@ class ManageGuideQuestionsTest extends TestCase
         return $user;
     }
 
-    private function developer(): User
+    /** Un gestionnaire du guide : un utilisateur à qui on a donné GUIDE GESTION. */
+    private function manager(): User
     {
-        return $this->userWithRole('DEVELOPER');
+        $user = $this->userWithRole('DEVELOPER');
+        $this->grantGuidePermission($user, GuideAudience::PERMISSION_MANAGE);
+
+        return $user;
     }
 
     // ------------------------------------------------------------------------
     // ACCÈS
     // ------------------------------------------------------------------------
 
-    public function test_la_route_refuse_un_non_developer(): void
+    public function test_la_route_refuse_sans_la_permission_gestion(): void
     {
+        // Un admin coopérative n'a PAS la permission de gestion : porte fermée.
         $coop = $this->userWithRole('ADMIN. COOPERATIVE');
 
         $this->actingAs($coop)
@@ -58,11 +66,23 @@ class ManageGuideQuestionsTest extends TestCase
             ->assertForbidden();
     }
 
-    // NB : l'accès est prouvé par le test de route ci-dessus (un non-DEVELOPER
-    // reçoit 403). Chaque action d'écriture du composant applique EXACTEMENT le
-    // même garde (authorizeDeveloper -> abort 403) ; le vérifier via le faux
-    // endpoint HTTP de Livewire revient à tester la gestion d'exception du
-    // framework, pas notre logique — on s'en tient donc au test de route.
+    public function test_la_permission_gestion_ouvre_l_acces(): void
+    {
+        // La porte du contrôleur ET des composants, c'est GuideAudience::canManage.
+        // Avec la permission, elle s'ouvre — quel que soit le rôle : c'est la
+        // permission qui décide, plus le rôle en dur. (On teste la décision, pas le
+        // rendu complet du layout, qui dépend d'un contexte de session hors sujet.)
+        $manager = $this->manager();
+        $coop = $this->userWithRole('ADMIN. COOPERATIVE');
+
+        $this->assertTrue(GuideAudience::canManage($manager));
+        $this->assertFalse(GuideAudience::canManage($coop));
+    }
+
+    // NB : l'accès est prouvé par les tests de route ci-dessus. Chaque action
+    // d'écriture du composant applique EXACTEMENT le même garde (authorizeManager
+    // -> abort 403) ; le vérifier via le faux endpoint HTTP de Livewire revient à
+    // tester la gestion d'exception du framework, pas notre logique.
 
     // ------------------------------------------------------------------------
     // CONTENU
@@ -71,7 +91,7 @@ class ManageGuideQuestionsTest extends TestCase
     public function test_un_developer_ajoute_une_question_ciblee(): void
     {
         // Le formulaire vit désormais dans un popup (CreateGuideQuestion).
-        Livewire::actingAs($this->developer())
+        Livewire::actingAs($this->manager())
             ->test(CreateGuideQuestion::class)
             ->set('question', 'Comment enregistrer un achat ?')
             ->set('answer', 'Ouvrez le menu Achats, puis Nouvel achat.')
@@ -88,7 +108,7 @@ class ManageGuideQuestionsTest extends TestCase
 
     public function test_une_question_sans_public_est_refusee(): void
     {
-        Livewire::actingAs($this->developer())
+        Livewire::actingAs($this->manager())
             ->test(CreateGuideQuestion::class)
             ->set('question', 'Question orpheline')
             ->set('answer', 'Une réponse.')
@@ -110,7 +130,7 @@ class ManageGuideQuestionsTest extends TestCase
         $q->audiences()->create(['audience' => 'COOPERATIVE']);
 
         // Le popup s'ouvre pré-rempli quand on lui passe l'id de la question.
-        Livewire::actingAs($this->developer())
+        Livewire::actingAs($this->manager())
             ->test(CreateGuideQuestion::class, ['questionId' => $q->id])
             ->assertSet('question', 'Ancienne question')
             ->assertSet('selectedAudiences', ['COOPERATIVE'])
@@ -132,7 +152,7 @@ class ManageGuideQuestionsTest extends TestCase
         ]);
 
         // Basculer publiée/masquée est une action de la liste (GuideQuestionTable).
-        Livewire::actingAs($this->developer())
+        Livewire::actingAs($this->manager())
             ->test(GuideQuestionTable::class)
             ->call('toggleActive', $q->id);
 
@@ -148,7 +168,7 @@ class ManageGuideQuestionsTest extends TestCase
 
         // askDelete retient la question et ouvre la confirmation ; performDelete
         // (déclenché par le « Oui » de SweetAlert) supprime réellement.
-        Livewire::actingAs($this->developer())
+        Livewire::actingAs($this->manager())
             ->test(GuideQuestionTable::class)
             ->call('askDelete', $q->id)
             ->assertSet('pendingDeleteId', $q->id)

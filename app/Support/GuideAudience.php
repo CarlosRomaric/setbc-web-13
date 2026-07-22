@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * ============================================================================
@@ -21,9 +22,27 @@ use App\Models\User;
  * La correspondance rôle -> public s'appuie sur les helpers existants du User
  * (UserRoleTrait), pour rester cohérent avec la façon dont TOUT le back-office
  * décide déjà « côté coopérative ou non » (voir backend/layouts/app.blade.php).
+ *
+ * ----------------------------------------------------------------------------
+ * DEUX PORTES, DEUX PERMISSIONS
+ * ----------------------------------------------------------------------------
+ * L'ACCÈS (voir le volet, ouvrir la gestion) n'est plus décidé par le rôle en
+ * dur mais par des PERMISSIONS, qu'un admin attribue aux rôles dans l'UI :
+ *   - GUIDE CONSULTATION -> voir le volet « Besoin d'aide ? » ;
+ *   - GUIDE GESTION      -> le lien + la page /guide + les écritures + l'aperçu.
+ * Les publics (COOPERATIVE/ADG) continuent, eux, de décider QUELLES questions
+ * s'affichent (forUser) : la permission ouvre la porte, le public choisit le
+ * contenu. Le seeder GuidePermissionSeeder rattache d'office ces permissions
+ * aux rôles qui voyaient déjà le guide, pour ne rien casser au déploiement.
  */
 class GuideAudience
 {
+    /** Permission pour CONSULTER le volet d'aide. */
+    public const PERMISSION_CONSULT = 'GUIDE CONSULTATION';
+
+    /** Permission pour GÉRER le contenu (et le prévisualiser). */
+    public const PERMISSION_MANAGE = 'GUIDE GESTION';
+
     /**
      * Les clés de public reconnues, telles que définies dans config/guide.php.
      *
@@ -76,26 +95,44 @@ class GuideAudience
     }
 
     /**
-     * Cet utilisateur peut-il PRÉVISUALISER le guide ?
+     * Cet utilisateur peut-il GÉRER le contenu du guide ?
      *
-     * Le DEVELOPER rédige le contenu (voir l'écran de gestion) : il doit pouvoir
-     * le voir tel que les coopératives le verront, sans avoir à se connecter avec
-     * un compte coopérative. En aperçu, il voit TOUTES les questions actives, tous
-     * publics confondus — le volet le lui signale par un badge « Aperçu ».
-     *
-     * Ce n'est pas un public au sens strict (le DEVELOPER n'est ni coopérative ni
-     * ADG) : c'est pour cela que la méthode est distincte de isAudience().
+     * C'est la porte du lien « Guide interactif », de la page /guide et de chaque
+     * écriture. Pilotée par la permission GUIDE GESTION (attribuée d'office au
+     * rôle DEVELOPER par le seeder, mais qu'un admin peut donner à un autre rôle).
      */
-    public static function canPreview(?User $user): bool
+    public static function canManage(?User $user): bool
     {
-        return $user !== null && $user->isDeveloper();
+        return $user !== null && Gate::forUser($user)->allows(self::PERMISSION_MANAGE);
     }
 
     /**
-     * Doit-on afficher le volet à cet utilisateur ? (vrai public OU aperçu)
+     * Cet utilisateur peut-il PRÉVISUALISER le guide ?
+     *
+     * Le gestionnaire rédige le contenu : il doit pouvoir le voir tel que les
+     * coopératives le verront, sans avoir à se connecter avec un compte
+     * coopérative. En aperçu, il voit TOUTES les questions actives, tous publics
+     * confondus — le volet le lui signale par un badge « Aperçu ». Prévisualiser,
+     * c'est donc simplement pouvoir gérer.
+     */
+    public static function canPreview(?User $user): bool
+    {
+        return self::canManage($user);
+    }
+
+    /**
+     * Doit-on afficher le volet à cet utilisateur ?
+     *
+     * Vrai s'il a la permission de CONSULTER (le cas normal : coopérative, ADG…)
+     * OU s'il peut gérer le contenu (aperçu du rédacteur). Le public (forUser)
+     * décidera ensuite QUELLES questions ; ici on décide seulement de la porte.
      */
     public static function canSee(?User $user): bool
     {
-        return self::isAudience($user) || self::canPreview($user);
+        if ($user === null) {
+            return false;
+        }
+
+        return Gate::forUser($user)->allows(self::PERMISSION_CONSULT) || self::canPreview($user);
     }
 }

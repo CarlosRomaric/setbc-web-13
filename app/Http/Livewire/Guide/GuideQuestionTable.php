@@ -10,7 +10,7 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
 
 /**
  * ============================================================================
- *  LA LISTE DES QUESTIONS DU GUIDE (rôle DEVELOPER)
+ *  LA LISTE DES QUESTIONS DU GUIDE (permission GUIDE GESTION)
  * ============================================================================
  *
  * Un tableau de données (recherche, tri, pagination) bâti sur le même socle que
@@ -20,11 +20,12 @@ use Rappasoft\LaravelLivewireTables\DataTableComponent;
  *
  * ⚠️ SÉCURITÉ : un composant Livewire reçoit ses propres requêtes réseau SANS
  * repasser par la route du contrôleur. On reprotège donc CHAQUE action qui écrit
- * (basculer l'état, supprimer) avec le même contrôle de rôle DEVELOPER.
+ * (basculer l'état, supprimer) avec la permission GUIDE GESTION (authorizeManager).
  */
 class GuideQuestionTable extends DataTableComponent
 {
     use LivewireAlert;
+    use AuthorizesGuideManagement;
 
     /**
      * - refreshList : émis par le popup après un enregistrement → on re-interroge
@@ -44,12 +45,6 @@ class GuideQuestionTable extends DataTableComponent
 
     /** La question dont on attend la confirmation de suppression (sinon null). */
     public ?string $pendingDeleteId = null;
-
-    /** Le garde de rôle, appelé au montage ET avant chaque écriture. */
-    private function authorizeDeveloper(): void
-    {
-        abort_unless(optional(auth()->user())->isDeveloper(), 403);
-    }
 
     public function columns(): array
     {
@@ -85,7 +80,7 @@ class GuideQuestionTable extends DataTableComponent
 
     public function query(): Builder
     {
-        $this->authorizeDeveloper();
+        $this->authorizeManager();
 
         return GuideQuestion::query()
             ->with('audiences')
@@ -103,7 +98,7 @@ class GuideQuestionTable extends DataTableComponent
     /** Basculer publiée ↔ masquée. */
     public function toggleActive(string $id): void
     {
-        $this->authorizeDeveloper();
+        $this->authorizeManager();
 
         $q = GuideQuestion::findOrFail($id);
         $q->update(['is_active' => ! $q->is_active]);
@@ -115,7 +110,7 @@ class GuideQuestionTable extends DataTableComponent
      */
     public function askDelete(string $id): void
     {
-        $this->authorizeDeveloper();
+        $this->authorizeManager();
 
         $this->pendingDeleteId = $id;
 
@@ -137,7 +132,7 @@ class GuideQuestionTable extends DataTableComponent
     /** Second temps : la suppression réelle, une fois la confirmation reçue. */
     public function performDelete(): void
     {
-        $this->authorizeDeveloper();
+        $this->authorizeManager();
 
         if (! $this->pendingDeleteId) {
             return;

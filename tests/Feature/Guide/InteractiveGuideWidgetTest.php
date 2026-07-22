@@ -6,6 +6,7 @@ use App\Http\Livewire\InteractiveGuide;
 use App\Models\GuideQuestion;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\GuideAudience;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -19,11 +20,13 @@ use Tests\TestCase;
  * La règle « qui voit quoi » est déjà verrouillée par GuideQuestionVisibilityTest.
  * Ici on vérifie que le COMPOSANT la branche bien : monté pour un utilisateur
  * donné, il rend ses questions (et leurs réponses, nécessaires à la lecture
- * vocale), et rien d'autre.
+ * vocale), et rien d'autre. On vérifie aussi la PORTE d'affichage (canSee), qui
+ * dépend désormais des permissions GUIDE CONSULTATION / GUIDE GESTION.
  */
 class InteractiveGuideWidgetTest extends TestCase
 {
     use DatabaseTransactions;
+    use GrantsGuidePermissions;
 
     private function userWithRole(string $roleName): User
     {
@@ -70,17 +73,19 @@ class InteractiveGuideWidgetTest extends TestCase
             ->assertDontSee('Comment clôturer la journée ADG ?');
     }
 
-    public function test_un_developer_voit_toutes_les_questions_en_apercu(): void
+    public function test_un_gestionnaire_voit_toutes_les_questions_en_apercu(): void
     {
-        // Le DEVELOPER rédige le contenu : il doit pouvoir le prévisualiser en
-        // entier, tous publics confondus, sans compte coopérative — avec un badge
-        // « Aperçu » qui lui rappelle qu'il voit plus que chaque public réel.
+        // Le gestionnaire (permission GUIDE GESTION) rédige le contenu : il doit
+        // pouvoir le prévisualiser en entier, tous publics confondus, sans compte
+        // coopérative — avec un badge « Aperçu » qui lui rappelle qu'il voit plus
+        // que chaque public réel.
         $this->question('Question coopérative', ['COOPERATIVE']);
         $this->question('Question ADG', ['ADG']);
 
-        $dev = $this->userWithRole('DEVELOPER');
+        $manager = $this->userWithRole('DEVELOPER');
+        $this->grantGuidePermission($manager, GuideAudience::PERMISSION_MANAGE);
 
-        Livewire::actingAs($dev)
+        Livewire::actingAs($manager)
             ->test(InteractiveGuide::class)
             ->assertSee('Question coopérative')
             ->assertSee('Question ADG')
@@ -137,5 +142,30 @@ class InteractiveGuideWidgetTest extends TestCase
             ->test(InteractiveGuide::class)
             ->assertSee('Question coopérative 1')       // le volet est bien rendu…
             ->assertDontSee('Rechercher une question'); // …mais sans champ de recherche
+    }
+
+    // ------------------------------------------------------------------------
+    // LA PORTE D'AFFICHAGE DÉPEND DE LA PERMISSION DE CONSULTATION
+    // ------------------------------------------------------------------------
+    //
+    // canSee décide si on MONTE le volet (le layout l'entoure de ce test). Ce
+    // n'est plus le rôle en dur : il faut la permission GUIDE CONSULTATION (ou
+    // GUIDE GESTION, pour l'aperçu du rédacteur).
+
+    public function test_le_volet_est_masque_sans_permission_de_consultation(): void
+    {
+        // Un délégué n'a aucune permission du guide (et le seeder ne lui en donne
+        // jamais) : la porte reste fermée, de façon déterministe.
+        $delegue = $this->userWithRole('DELEGUE');
+
+        $this->assertFalse(GuideAudience::canSee($delegue));
+    }
+
+    public function test_le_volet_est_visible_avec_la_permission_de_consultation(): void
+    {
+        $coop = $this->userWithRole('ADMIN. COOPERATIVE');
+        $this->grantGuidePermission($coop, GuideAudience::PERMISSION_CONSULT);
+
+        $this->assertTrue(GuideAudience::canSee($coop));
     }
 }

@@ -8,6 +8,9 @@ use Illuminate\Validation\Rule;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
 
+// La garde d'accès (authorizeManager) vit dans le trait partagé avec la table :
+// une seule définition de « qui peut gérer le guide », pour les deux composants.
+
 /**
  * ============================================================================
  *  LE FORMULAIRE D'UNE QUESTION DU GUIDE — DANS UN POPUP (rôle DEVELOPER)
@@ -28,6 +31,7 @@ use Jantinnerezo\LivewireAlert\LivewireAlert;
 class CreateGuideQuestion extends ModalComponent
 {
     use LivewireAlert;
+    use AuthorizesGuideManagement;
 
     /** null = on crée ; sinon = l'UUID de la question en cours d'édition. */
     public ?string $editingId = null;
@@ -72,7 +76,7 @@ class CreateGuideQuestion extends ModalComponent
      */
     public function mount(?string $questionId = null): void
     {
-        $this->authorizeDeveloper();
+        $this->authorizeManager();
 
         if ($questionId !== null) {
             $q = GuideQuestion::with('audiences')->findOrFail($questionId);
@@ -86,15 +90,9 @@ class CreateGuideQuestion extends ModalComponent
         }
     }
 
-    /** Le garde de rôle, appelé au montage ET avant l'écriture. */
-    private function authorizeDeveloper(): void
-    {
-        abort_unless(optional(auth()->user())->isDeveloper(), 403);
-    }
-
     public function save(): void
     {
-        $this->authorizeDeveloper();
+        $this->authorizeManager();
 
         $data = $this->validate();
 
