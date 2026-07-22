@@ -357,6 +357,25 @@ return [
                         "Aucune bulle d'aide vide : sans contenu pour son public, le bouton flottant n'apparaît pas.",
                     ],
                 ],
+
+                'guide-manage' => [
+                    'name' => 'La gestion du guide (réservée au DEVELOPER)',
+                    'file' => 'tests/Feature/Guide/ManageGuideQuestionsTest.php',
+                    'filter' => 'ManageGuideQuestionsTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "L'écran où un DEVELOPER ajoute/édite/publie/supprime les questions et choisit "
+                        . "leurs publics. Un non-DEVELOPER reçoit 403 ; une question sans public est refusée ; "
+                        . "l'édition remplace les publics au lieu de les cumuler ; la suppression se confirme.",
+                    'why' => "Ce contenu s'affiche à des utilisateurs qui maîtrisent mal l'outil : il ne doit "
+                        . "être modifiable que par un profil technique, et une saisie incohérente (aucun public) "
+                        . "ne doit jamais atteindre la base.",
+                    'guards' => [
+                        "L'accès est refusé à un non-DEVELOPER (rôle coopérative, ADG…) — 403 sur la page.",
+                        "Éditer REMPLACE les publics cochés : on ne laisse pas traîner un ancien ciblage.",
+                        "Supprimer une question emporte son ciblage (clé étrangère en cascade).",
+                    ],
+                ],
             ],
         ],
     ],
