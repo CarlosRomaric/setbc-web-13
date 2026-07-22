@@ -312,5 +312,34 @@ return [
                 ],
             ],
         ],
+
+        // ====================================================================
+        'guide' => [
+            'label' => 'Guide interactif',
+            'icon' => 'fa-question-circle',
+            'summary' => "Une FAQ intégrée pour les utilisateurs coopérative et ADG, qui maîtrisent mal "
+                . "le système : un volet flottant présente des questions ciblées par public, avec lecture "
+                . "vocale de la réponse. Le contenu est saisi par un DEVELOPER, sans toucher au code.",
+            'tests' => [
+
+                'guide-visibility' => [
+                    'name' => 'Chaque public ne voit que ses questions',
+                    'file' => 'tests/Feature/Guide/GuideQuestionVisibilityTest.php',
+                    'filter' => 'GuideQuestionVisibilityTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le ciblage : un admin coopérative voit les questions « COOPERATIVE », un ADG "
+                        . "voit les « ADG », une question peut viser les deux, les inactives n'apparaissent "
+                        . "pour personne, et l'ordre suit la position.",
+                    'why' => "C'est le cœur du guide. Une réponse affichée au mauvais public serait au mieux "
+                        . "inutile, au pire trompeuse. La règle de correspondance rôle → public vit à un seul "
+                        . "endroit (App\\Support\\GuideAudience) ; ce test la verrouille.",
+                    'guards' => [
+                        "Un profil hors cible (délégué, agent Panelys…) n'appartient à AUCUN public : le volet ne s'affiche pas pour lui.",
+                        "« whereIn([]) » d'une liste de publics vide ne renvoie RIEN — surtout pas tout.",
+                    ],
+                ],
+            ],
+        ],
     ],
 ];
