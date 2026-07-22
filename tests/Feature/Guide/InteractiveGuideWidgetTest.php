@@ -100,4 +100,42 @@ class InteractiveGuideWidgetTest extends TestCase
             ->assertDontSee("Besoin d'aide")
             ->assertDontSee('Question réservée aux ADG');
     }
+
+    // ------------------------------------------------------------------------
+    // LE CHAMP DE RECHERCHE N'APPARAÎT QUE QUAND IL SERT
+    // ------------------------------------------------------------------------
+    //
+    // Un champ « Rechercher » au-dessus de 2 ou 3 questions serait du bruit : on
+    // ne l'affiche qu'à partir de 6 questions (là où le défilement commence). Le
+    // filtrage lui-même est en JavaScript côté navigateur (non testable ici) ;
+    // on verrouille donc seulement la DÉCISION de seuil, via la présence du champ.
+
+    public function test_la_recherche_apparait_au_dela_de_cinq_questions(): void
+    {
+        for ($i = 1; $i <= 6; $i++) {
+            $this->question("Question coopérative $i", ['COOPERATIVE']);
+        }
+
+        $admin = $this->userWithRole('ADMIN. COOPERATIVE');
+
+        Livewire::actingAs($admin)
+            ->test(InteractiveGuide::class)
+            // On cible le placeholder : il n'existe que dans l'input, contrairement à
+            // « data-guide-search » qui apparaît aussi dans le script (querySelector).
+            ->assertSee('Rechercher une question');
+    }
+
+    public function test_la_recherche_est_absente_sur_une_liste_courte(): void
+    {
+        for ($i = 1; $i <= 3; $i++) {
+            $this->question("Question coopérative $i", ['COOPERATIVE']);
+        }
+
+        $admin = $this->userWithRole('ADMIN. COOPERATIVE');
+
+        Livewire::actingAs($admin)
+            ->test(InteractiveGuide::class)
+            ->assertSee('Question coopérative 1')       // le volet est bien rendu…
+            ->assertDontSee('Rechercher une question'); // …mais sans champ de recherche
+    }
 }

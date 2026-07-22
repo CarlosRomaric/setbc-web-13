@@ -345,16 +345,18 @@ return [
                     'file' => 'tests/Feature/Guide/InteractiveGuideWidgetTest.php',
                     'filter' => 'InteractiveGuideWidgetTest',
                     'type' => 'feature',
-                    'count' => 2,
+                    'count' => 5,
                     'what' => "Le composant Livewire monté pour un utilisateur rend ses questions ET leurs "
                         . "réponses (nécessaires à la lecture vocale), et rien qui appartienne à un autre "
-                        . "public. Sans question visible, il ne rend rien du tout.",
+                        . "public. Sans question visible, il ne rend rien du tout. Le champ de recherche "
+                        . "n'apparaît qu'à partir de 6 questions.",
                     'why' => "Vérifie que le volet BRANCHE bien la règle de ciblage (déjà testée à part) et "
                         . "que le contenu est rendu en HTML par le serveur — donc lisible par un lecteur "
                         . "d'écran, pas caché dans un tableau JavaScript.",
                     'guards' => [
                         "La réponse est présente dans la page (et pas seulement la question) : c'est elle que lit la synthèse vocale.",
                         "Aucune bulle d'aide vide : sans contenu pour son public, le bouton flottant n'apparaît pas.",
+                        "Le champ de recherche n'apparaît qu'au-delà de 5 questions (inutile sur une liste courte).",
                     ],
                 ],
 

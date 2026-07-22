@@ -65,6 +65,26 @@
 
             .guide-list.is-hidden { display:none; }
 
+            /* Champ de recherche : filtre la liste au fil de la frappe (JS natif). */
+            .guide-search { position:relative; margin-bottom:12px; }
+            .guide-search svg {
+                position:absolute; left:12px; top:50%; transform:translateY(-50%);
+                width:16px; height:16px; color:#9aa9ad; pointer-events:none;
+            }
+            .guide-search input {
+                width:100%; box-sizing:border-box;              /* box-sizing explicite : ne pas dépendre d'un reset */
+                padding:11px 12px 11px 36px;                    /* place à gauche pour la loupe */
+                border:1px solid var(--guide-line); border-radius:11px;
+                font-family:inherit; font-size:14px; color:var(--guide-ink);
+                background:#fff; outline:none;
+                transition:border-color .1s ease;
+            }
+            .guide-search input:focus { border-color:var(--guide-accent); }
+            .guide-search input::placeholder { color:#9aa9ad; }
+
+            /* Message affiché quand la recherche ne renvoie aucune question. */
+            .guide-no-results { padding:18px 6px; font-size:13.5px; color:#8a999d; text-align:center; }
+
             .guide-q {
                 display:flex; align-items:center; gap:10px; width:100%; text-align:left;
                 background:#f5f8f8; border:1px solid var(--guide-line); border-radius:11px;
@@ -134,6 +154,25 @@
 
                     {{-- LISTE (rendue par le serveur) --}}
                     <div class="guide-list" data-guide-list>
+
+                        {{-- Recherche : inutile sur une liste courte, on ne l'affiche qu'à
+                             partir de 6 questions (au moment où le défilement commence). --}}
+                        @if ($questions->count() > 5)
+                            <div class="guide-search">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                     stroke-linecap="round" stroke-linejoin="round">
+                                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                                </svg>
+                                <input type="text" data-guide-search
+                                       placeholder="Rechercher une question…"
+                                       aria-label="Rechercher une question">
+                            </div>
+
+                            <div class="guide-no-results" data-guide-no-results style="display:none">
+                                Aucune question ne correspond à votre recherche.
+                            </div>
+                        @endif
+
                         @foreach ($questions as $q)
                             <button type="button" class="guide-q" data-guide-select="{{ $q->id }}">
                                 <svg class="guide-q-ico" viewBox="0 0 24 24" width="18" height="18" fill="none"
@@ -196,6 +235,33 @@
                     var supportsTTS = ('speechSynthesis' in window);
                     var speakingBtn = null;
 
+                    // ---- Recherche (filtre côté client) --------------------
+                    var searchInput = root.querySelector('[data-guide-search]');   // absent si liste courte
+                    var noResults = root.querySelector('[data-guide-no-results]');
+                    var qButtons = root.querySelectorAll('[data-guide-select]');
+
+                    // On enlève accents + casse des DEUX côtés : « delegue » retrouve
+                    // « Délégué ». (NFD sépare la lettre de son accent, qu'on efface.)
+                    function normalize(s) {
+                        return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                    }
+                    function applyFilter() {
+                        if (!searchInput) return;
+                        var query = normalize(searchInput.value.trim());
+                        var visible = 0;
+                        qButtons.forEach(function (b) {
+                            var match = (query === '') || (normalize(b.textContent).indexOf(query) !== -1);
+                            b.style.display = match ? '' : 'none';   // '' = revient au flex de la feuille de style
+                            if (match) visible++;
+                        });
+                        if (noResults) noResults.style.display = (visible === 0) ? 'block' : 'none';
+                    }
+                    function resetSearch() {
+                        if (searchInput) searchInput.value = '';
+                        applyFilter();
+                    }
+                    if (searchInput) searchInput.addEventListener('input', applyFilter);
+
                     function stopSpeak() {
                         if (supportsTTS) window.speechSynthesis.cancel();
                         if (speakingBtn) { setSpeaking(speakingBtn, false); speakingBtn = null; }
@@ -215,7 +281,7 @@
                         stopSpeak();
                     }
                     function openPanel() { root.classList.add('is-open'); }
-                    function closePanel() { root.classList.remove('is-open'); showList(); }
+                    function closePanel() { root.classList.remove('is-open'); showList(); resetSearch(); }
 
                     fab.addEventListener('click', openPanel);
                     closeBtn.addEventListener('click', closePanel);
