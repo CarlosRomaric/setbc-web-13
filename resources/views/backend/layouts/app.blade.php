@@ -440,6 +440,18 @@ function popup_year(){
 
 </script>
 @stack('scripts')
+
+{{--
+    Guide interactif : volet d'aide flottant. On ne le monte QUE pour les publics
+    concernés (admin coopérative, superviseur, ADG) — inutile de charger ses
+    questions pour un délégué ou un agent. La règle « qui est un public » vit dans
+    App\Support\GuideAudience, au même endroit que celle utilisée par le composant.
+--}}
+@auth
+    @if (\App\Support\GuideAudience::canSee(auth()->user()))
+        @livewire('interactive-guide')
+    @endif
+@endauth
 </body>
 
 </html>

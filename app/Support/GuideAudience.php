@@ -74,4 +74,28 @@ class GuideAudience
     {
         return self::forUser($user) !== [];
     }
+
+    /**
+     * Cet utilisateur peut-il PRÉVISUALISER le guide ?
+     *
+     * Le DEVELOPER rédige le contenu (voir l'écran de gestion) : il doit pouvoir
+     * le voir tel que les coopératives le verront, sans avoir à se connecter avec
+     * un compte coopérative. En aperçu, il voit TOUTES les questions actives, tous
+     * publics confondus — le volet le lui signale par un badge « Aperçu ».
+     *
+     * Ce n'est pas un public au sens strict (le DEVELOPER n'est ni coopérative ni
+     * ADG) : c'est pour cela que la méthode est distincte de isAudience().
+     */
+    public static function canPreview(?User $user): bool
+    {
+        return $user !== null && $user->isDeveloper();
+    }
+
+    /**
+     * Doit-on afficher le volet à cet utilisateur ? (vrai public OU aperçu)
+     */
+    public static function canSee(?User $user): bool
+    {
+        return self::isAudience($user) || self::canPreview($user);
+    }
 }
