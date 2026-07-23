@@ -102,6 +102,10 @@ class GuideQuestionTable extends DataTableComponent
 
         $q = GuideQuestion::findOrFail($id);
         $q->update(['is_active' => ! $q->is_active]);
+
+        // Le volet d'aperçu écoute « refreshList » : il reflète tout de suite
+        // qu'une question vient d'être masquée ou re-publiée.
+        $this->emit('refreshList');
     }
 
     /**
@@ -141,6 +145,9 @@ class GuideQuestionTable extends DataTableComponent
         // La suppression emporte le ciblage (clé étrangère en cascade).
         GuideQuestion::findOrFail($this->pendingDeleteId)->delete();
         $this->pendingDeleteId = null;
+
+        // L'aperçu écoute « refreshList » : la question disparaît aussi du volet.
+        $this->emit('refreshList');
 
         $this->alert('success', 'Question supprimée.', [
             'position' => 'top-end',

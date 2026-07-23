@@ -98,7 +98,9 @@ class ManageGuideQuestionsTest extends TestCase
             ->set('selectedAudiences', ['COOPERATIVE', 'ADG'])
             ->set('position', 10)
             ->call('save')
-            ->assertHasNoErrors();
+            ->assertHasNoErrors()
+            // Le volet d'aperçu écoute ce signal pour se rafraîchir.
+            ->assertEmitted('refreshList');
 
         $q = GuideQuestion::where('question', 'Comment enregistrer un achat ?')->first();
         $this->assertNotNull($q);
@@ -154,7 +156,8 @@ class ManageGuideQuestionsTest extends TestCase
         // Basculer publiée/masquée est une action de la liste (GuideQuestionTable).
         Livewire::actingAs($this->manager())
             ->test(GuideQuestionTable::class)
-            ->call('toggleActive', $q->id);
+            ->call('toggleActive', $q->id)
+            ->assertEmitted('refreshList');   // le volet d'aperçu se rafraîchit
 
         $this->assertFalse($q->fresh()->is_active);
     }
@@ -172,7 +175,8 @@ class ManageGuideQuestionsTest extends TestCase
             ->test(GuideQuestionTable::class)
             ->call('askDelete', $q->id)
             ->assertSet('pendingDeleteId', $q->id)
-            ->call('performDelete');
+            ->call('performDelete')
+            ->assertEmitted('refreshList');   // le volet d'aperçu se rafraîchit
 
         $this->assertNull(GuideQuestion::find($q->id));
         // Le ciblage part avec la question (clé étrangère en cascade).

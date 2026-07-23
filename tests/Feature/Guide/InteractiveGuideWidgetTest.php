@@ -92,6 +92,25 @@ class InteractiveGuideWidgetTest extends TestCase
             ->assertSee('Aperçu');
     }
 
+    public function test_l_apercu_se_met_a_jour_quand_le_contenu_change(): void
+    {
+        // Le volet écoute « refreshList » (émis par les écrans de gestion après
+        // ajout/édition/suppression) et se re-rend : l'aperçu du rédacteur reflète
+        // le changement sans recharger la page.
+        $manager = $this->userWithRole('DEVELOPER');
+        $this->grantGuidePermission($manager, GuideAudience::PERMISSION_MANAGE);
+
+        $component = Livewire::actingAs($manager)
+            ->test(InteractiveGuide::class)
+            ->assertDontSee('Question ajoutée en direct');
+
+        // La question est créée « ailleurs » ; on simule le signal de rafraîchissement.
+        $this->question('Question ajoutée en direct', ['COOPERATIVE']);
+
+        $component->emit('refreshList')
+            ->assertSee('Question ajoutée en direct');
+    }
+
     public function test_le_volet_ne_rend_rien_sans_question_visible(): void
     {
         // Un admin coopérative, mais aucune question publiée pour son public :

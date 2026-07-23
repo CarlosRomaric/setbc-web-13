@@ -345,12 +345,12 @@ return [
                     'file' => 'tests/Feature/Guide/InteractiveGuideWidgetTest.php',
                     'filter' => 'InteractiveGuideWidgetTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 8,
                     'what' => "Le composant Livewire monté pour un utilisateur rend ses questions ET leurs "
                         . "réponses (nécessaires à la lecture vocale), et rien qui appartienne à un autre "
                         . "public. Sans question visible, il ne rend rien du tout. Le champ de recherche "
                         . "n'apparaît qu'à partir de 6 questions. La PORTE d'affichage (canSee) dépend de la "
-                        . "permission GUIDE CONSULTATION.",
+                        . "permission GUIDE CONSULTATION. Et sur « refreshList », l'aperçu se re-rend tout seul.",
                     'why' => "Vérifie que le volet BRANCHE bien la règle de ciblage (déjà testée à part), que le "
                         . "contenu est rendu en HTML par le serveur — donc lisible par un lecteur d'écran — et "
                         . "que l'affichage est bien piloté par une permission, pas par un rôle en dur.",
@@ -359,6 +359,7 @@ return [
                         "Aucune bulle d'aide vide : sans contenu pour son public, le bouton flottant n'apparaît pas.",
                         "Le champ de recherche n'apparaît qu'au-delà de 5 questions (inutile sur une liste courte).",
                         "Sans la permission GUIDE CONSULTATION, le volet est masqué ; avec elle, il s'affiche.",
+                        "Le volet écoute « refreshList » : l'aperçu du rédacteur se met à jour sans recharger la page.",
                     ],
                 ],
 

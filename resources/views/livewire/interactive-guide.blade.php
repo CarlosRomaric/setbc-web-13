@@ -16,11 +16,20 @@
     pas la classe « is-open »). Rien ne s'ouvre tout seul.
 
     Style AUTONOME (classes « guide-* ») pour survivre à un « purge » Tailwind ;
-    icônes en SVG en ligne. Si l'utilisateur n'a aucune question, on n'affiche RIEN.
+    icônes en SVG en ligne.
+
+    ⚠️ Le MARKUP du volet est conditionnel (rien à afficher = pas de bouton), mais
+    le <style> et le <script> restent TOUJOURS présents. Pourquoi ? L'aperçu du
+    rédacteur se met à jour tout seul : quand il ajoute la 1re question, Livewire
+    re-rend ce composant et le volet apparaît — or Livewire n'exécute PAS un
+    <script> ré-inséré. En laissant le script hors du @if, il est déjà chargé au
+    premier rendu de la page et pilote le volet quel qu'en soit le moment.
+
+    ⚠️ Interactivité en DÉLÉGATION D'ÉVÉNEMENT sur le document (un seul écouteur) :
+    les questions ré-injectées par un re-render restent cliquables sans ré-init.
 --}}
 <div>
-    @if ($questions->isNotEmpty())
-        <style>
+    <style>
             .guide-root { --guide-accent:#678635; --guide-accent-d:#526b2a; --guide-ink:#15292f; --guide-line:#e4eaeb; }
 
             .guide-fab {
@@ -118,6 +127,7 @@
             .guide-voice-hint { font-size:11.5px; color:#8a999d; margin-top:8px; }
         </style>
 
+        @if ($questions->isNotEmpty())
         <div class="guide-root" data-guide>
 
             {{-- Bouton flottant --}}
@@ -220,119 +230,143 @@
                 </div>
             </div>
         </div>
+        @endif
 
         <script>
             (function () {
-                function initGuide(root) {
-                    if (root.__guideReady) return;   // ne pas ré-attacher deux fois
-                    root.__guideReady = true;
+                // Une seule fois par page : le script vit hors du bloc conditionnel,
+                // il est chargé au premier rendu et jamais ré-exécuté par Livewire.
+                if (window.__guideDelegated) return;
+                window.__guideDelegated = true;
 
-                    var fab = root.querySelector('[data-guide-open]');
-                    var closeBtn = root.querySelector('[data-guide-close]');
+                var supportsTTS = ('speechSynthesis' in window);
+                var speakingBtn = null;
+                var panelOpen = false;   // mémorisé pour ré-appliquer l'état après un re-render
+
+                // On enlève accents + casse des DEUX côtés : « delegue » retrouve
+                // « Délégué ». (NFD sépare la lettre de son accent, qu'on efface.)
+                function normalize(s) {
+                    return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+                }
+                function setSpeaking(btn, on) {
+                    btn.classList.toggle('is-speaking', on);
+                    var lbl = btn.querySelector('[data-guide-listen-label]');
+                    if (lbl) lbl.textContent = on ? 'Arrêter la lecture' : 'Écouter la réponse';
+                }
+                function stopSpeak() {
+                    if (supportsTTS) window.speechSynthesis.cancel();
+                    if (speakingBtn) { setSpeaking(speakingBtn, false); speakingBtn = null; }
+                }
+                function showList(root) {
                     var list = root.querySelector('[data-guide-list]');
-                    var subtitle = root.querySelector('[data-guide-subtitle]');
-                    var details = root.querySelectorAll('[data-guide-detail]');
-                    var supportsTTS = ('speechSynthesis' in window);
-                    var speakingBtn = null;
-
-                    // ---- Recherche (filtre côté client) --------------------
-                    var searchInput = root.querySelector('[data-guide-search]');   // absent si liste courte
-                    var noResults = root.querySelector('[data-guide-no-results]');
-                    var qButtons = root.querySelectorAll('[data-guide-select]');
-
-                    // On enlève accents + casse des DEUX côtés : « delegue » retrouve
-                    // « Délégué ». (NFD sépare la lettre de son accent, qu'on efface.)
-                    function normalize(s) {
-                        return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-                    }
-                    function applyFilter() {
-                        if (!searchInput) return;
-                        var query = normalize(searchInput.value.trim());
-                        var visible = 0;
-                        qButtons.forEach(function (b) {
-                            var match = (query === '') || (normalize(b.textContent).indexOf(query) !== -1);
-                            b.style.display = match ? '' : 'none';   // '' = revient au flex de la feuille de style
-                            if (match) visible++;
-                        });
-                        if (noResults) noResults.style.display = (visible === 0) ? 'block' : 'none';
-                    }
-                    function resetSearch() {
-                        if (searchInput) searchInput.value = '';
-                        applyFilter();
-                    }
-                    if (searchInput) searchInput.addEventListener('input', applyFilter);
-
-                    function stopSpeak() {
-                        if (supportsTTS) window.speechSynthesis.cancel();
-                        if (speakingBtn) { setSpeaking(speakingBtn, false); speakingBtn = null; }
-                    }
-                    function showList() {
-                        list.classList.remove('is-hidden');
-                        details.forEach(function (d) { d.classList.remove('is-current'); });
-                        if (subtitle) subtitle.textContent = 'Choisissez une question';
-                        stopSpeak();
-                    }
-                    function showDetail(id) {
-                        list.classList.add('is-hidden');
-                        details.forEach(function (d) {
-                            d.classList.toggle('is-current', d.getAttribute('data-guide-detail') === id);
-                        });
-                        if (subtitle) subtitle.textContent = 'Réponse';
-                        stopSpeak();
-                    }
-                    function openPanel() { root.classList.add('is-open'); }
-                    function closePanel() { root.classList.remove('is-open'); showList(); resetSearch(); }
-
-                    fab.addEventListener('click', openPanel);
-                    closeBtn.addEventListener('click', closePanel);
+                    if (list) list.classList.remove('is-hidden');
+                    root.querySelectorAll('[data-guide-detail]').forEach(function (d) { d.classList.remove('is-current'); });
+                    var sub = root.querySelector('[data-guide-subtitle]');
+                    if (sub) sub.textContent = 'Choisissez une question';
+                    stopSpeak();
+                }
+                function showDetail(root, id) {
+                    var list = root.querySelector('[data-guide-list]');
+                    if (list) list.classList.add('is-hidden');
+                    root.querySelectorAll('[data-guide-detail]').forEach(function (d) {
+                        d.classList.toggle('is-current', d.getAttribute('data-guide-detail') === id);
+                    });
+                    var sub = root.querySelector('[data-guide-subtitle]');
+                    if (sub) sub.textContent = 'Réponse';
+                    stopSpeak();
+                }
+                function applyFilter(root) {
+                    var input = root.querySelector('[data-guide-search]');
+                    if (!input) return;
+                    var query = normalize(input.value.trim());
+                    var visible = 0;
                     root.querySelectorAll('[data-guide-select]').forEach(function (b) {
-                        b.addEventListener('click', function () { showDetail(b.getAttribute('data-guide-select')); });
+                        var match = (query === '') || (normalize(b.textContent).indexOf(query) !== -1);
+                        b.style.display = match ? '' : 'none';   // '' = revient au flex de la feuille de style
+                        if (match) visible++;
                     });
-                    root.querySelectorAll('[data-guide-back]').forEach(function (b) {
-                        b.addEventListener('click', showList);
-                    });
+                    var nr = root.querySelector('[data-guide-no-results]');
+                    if (nr) nr.style.display = (visible === 0) ? 'block' : 'none';
+                }
+                function resetSearch(root) {
+                    var input = root.querySelector('[data-guide-search]');
+                    if (input) { input.value = ''; applyFilter(root); }
+                }
 
-                    // ---- Lecture vocale ------------------------------------
-                    function setSpeaking(btn, on) {
-                        btn.classList.toggle('is-speaking', on);
-                        var lbl = btn.querySelector('[data-guide-listen-label]');
-                        if (lbl) lbl.textContent = on ? 'Arrêter la lecture' : 'Écouter la réponse';
-                    }
-                    root.querySelectorAll('[data-guide-listen]').forEach(function (btn) {
-                        if (!supportsTTS) {
-                            btn.style.display = 'none';
-                            var hint = btn.parentNode.querySelector('[data-guide-voice-hint]');
-                            if (hint) hint.style.display = 'block';
-                            return;
-                        }
-                        btn.addEventListener('click', function () {
-                            if (speakingBtn === btn) { stopSpeak(); return; }
-                            stopSpeak();
-                            var answer = btn.parentNode.querySelector('[data-guide-answer]').textContent;
-                            var u = new SpeechSynthesisUtterance(answer);
-                            u.lang = 'fr-FR';
-                            var fr = window.speechSynthesis.getVoices().find(function (v) {
-                                return v.lang && v.lang.toLowerCase().indexOf('fr') === 0;
-                            });
-                            if (fr) u.voice = fr;
-                            u.onend = function () { setSpeaking(btn, false); speakingBtn = null; };
-                            u.onerror = function () { setSpeaking(btn, false); speakingBtn = null; };
-                            speakingBtn = btn;
-                            setSpeaking(btn, true);
-                            window.speechSynthesis.speak(u);
+                // ---- CLICS : un seul écouteur délégué, il survit aux re-render ----
+                document.addEventListener('click', function (e) {
+                    var t = e.target;
+                    if (!t || !t.closest) return;
+                    var root = t.closest('[data-guide]');
+                    if (!root) return;
+
+                    if (t.closest('[data-guide-open]'))  { panelOpen = true;  root.classList.add('is-open'); return; }
+                    if (t.closest('[data-guide-close]')) { panelOpen = false; root.classList.remove('is-open'); showList(root); resetSearch(root); return; }
+                    if (t.closest('[data-guide-back]'))  { showList(root); return; }
+
+                    var sel = t.closest('[data-guide-select]');
+                    if (sel) { showDetail(root, sel.getAttribute('data-guide-select')); return; }
+
+                    var listen = t.closest('[data-guide-listen]');
+                    if (listen) {
+                        if (!supportsTTS) return;
+                        if (speakingBtn === listen) { stopSpeak(); return; }
+                        stopSpeak();
+                        var ans = listen.parentNode.querySelector('[data-guide-answer]');
+                        var u = new SpeechSynthesisUtterance(ans ? ans.textContent : '');
+                        u.lang = 'fr-FR';
+                        var fr = window.speechSynthesis.getVoices().find(function (v) {
+                            return v.lang && v.lang.toLowerCase().indexOf('fr') === 0;
                         });
+                        if (fr) u.voice = fr;
+                        u.onend = function () { setSpeaking(listen, false); speakingBtn = null; };
+                        u.onerror = function () { setSpeaking(listen, false); speakingBtn = null; };
+                        speakingBtn = listen;
+                        setSpeaking(listen, true);
+                        window.speechSynthesis.speak(u);
+                        return;
+                    }
+                });
+
+                // ---- RECHERCHE : écouteur délégué (filtre au fil de la frappe) ----
+                document.addEventListener('input', function (e) {
+                    if (e.target && e.target.matches && e.target.matches('[data-guide-search]')) {
+                        var root = e.target.closest('[data-guide]');
+                        if (root) applyFilter(root);
+                    }
+                });
+
+                // Sans synthèse vocale : masquer les boutons « Écouter » (au chargement
+                // ET après chaque re-render, car de nouveaux boutons peuvent apparaître).
+                function hideUnsupportedTTS() {
+                    if (supportsTTS) return;
+                    document.querySelectorAll('[data-guide-listen]').forEach(function (btn) {
+                        btn.style.display = 'none';
+                        var hint = btn.parentNode.querySelector('[data-guide-voice-hint]');
+                        if (hint) hint.style.display = 'block';
                     });
                 }
+                hideUnsupportedTTS();
 
-                function boot() {
-                    document.querySelectorAll('[data-guide]').forEach(initGuide);
+                // Après un re-render Livewire (ajout / édition / (dé)publication /
+                // suppression), le volet est re-rendu FERMÉ et sur la liste. On
+                // ré-applique l'état ouvert si l'utilisateur l'avait ouvert, et on
+                // re-masque les boutons vocaux si besoin.
+                function onProcessed() {
+                    var root = document.querySelector('[data-guide]');
+                    if (root) root.classList.toggle('is-open', panelOpen);
+                    hideUnsupportedTTS();
                 }
-                if (document.readyState === 'loading') {
-                    document.addEventListener('DOMContentLoaded', boot);
-                } else {
-                    boot();
+                function hookLivewire() {
+                    if (window.Livewire && window.Livewire.hook) {
+                        window.Livewire.hook('message.processed', onProcessed);
+                        return true;
+                    }
+                    return false;
+                }
+                if (!hookLivewire()) {
+                    document.addEventListener('livewire:load', hookLivewire);
                 }
             })();
         </script>
-    @endif
 </div>

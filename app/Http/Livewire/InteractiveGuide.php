@@ -29,6 +29,20 @@ use Livewire\Component;
 class InteractiveGuide extends Component
 {
     /**
+     * Se re-rendre quand le contenu du guide change.
+     *
+     * Les composants de gestion (popup, table) émettent « refreshList » après un
+     * ajout / une édition / une (dé)publication / une suppression. En écoutant le
+     * même signal, l'APERÇU du rédacteur se met à jour tout seul, sans recharger
+     * la page. $refresh = action magique de Livewire « recalcule et re-rends ».
+     *
+     * (Pour un utilisateur normal — coopérative, ADG — ce signal n'est jamais
+     * émis dans sa session : il n'a pas les écrans de gestion. L'écoute est donc
+     * sans effet pour lui, et sans coût.)
+     */
+    protected $listeners = ['refreshList' => '$refresh'];
+
+    /**
      * Les questions à afficher pour l'utilisateur connecté.
      *
      * En APERÇU (DEVELOPER), on montre toutes les questions actives, tous publics
