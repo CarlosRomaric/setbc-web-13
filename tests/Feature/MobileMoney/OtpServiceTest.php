@@ -5,6 +5,7 @@ namespace Tests\Feature\MobileMoney;
 use App\Models\Farmer;
 use App\Models\OtpVerification;
 use App\Models\User;
+use App\Services\MobileMoney\MobileMoneyPhoneTakenException;
 use App\Services\MobileMoney\OtpResult;
 use App\Services\MobileMoney\OtpService;
 use App\Services\MobileMoney\OtpThrottledException;
@@ -74,8 +75,12 @@ class OtpServiceTest extends TestCase
         $otp = $this->service->send($farmer, '0700000001', $this->delegue());
 
         $this->assertCount(1, $this->sms->sent);
-        $this->assertSame(['0700000001'], $this->sms->recipients());
+        // Le code part sur le téléphone DU PRODUCTEUR, pas sur le numéro Mobile
+        // Money saisi : c'est ce qui prouve son consentement (voir OtpService).
+        $this->assertSame([$farmer->phone], $this->sms->recipients());
         $this->assertMatchesRegularExpression('/\b\d{5}\b/', $this->sms->lastMessage());
+        // …et le SMS rappelle quel numéro est confirmé, pour qu'il ne valide pas à l'aveugle.
+        $this->assertStringContainsString('0700000001', $this->sms->lastMessage());
 
         $this->assertSame('0700000001', $otp->mobile_money_phone);
         $this->assertNull($otp->verified_at);
@@ -206,6 +211,74 @@ class OtpServiceTest extends TestCase
 
         $this->assertTrue($resultat->isValid());
         $this->assertNotNull($otp->fresh()->verified_at);
+    }
+
+    // ------------------------------------------------------------------------
+    // L'ENREGISTREMENT DU NUMÉRO SUR LA FICHE DU PRODUCTEUR
+    // ------------------------------------------------------------------------
+
+    /**
+     * La confirmation est le SEUL moment où l'on a la preuve de l'accord du
+     * producteur : c'est donc là, et pas à l'achat, que le numéro se rattache
+     * définitivement à sa fiche.
+     */
+    public function test_un_code_valide_enregistre_le_numero_sur_le_producteur(): void
+    {
+        $farmer = $this->farmer();
+        $this->assertNull($farmer->phone_mobile_money, 'Aucun numéro ne doit être rattaché au départ.');
+
+        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
+
+        $this->assertSame('0700000001', $farmer->fresh()->phone_mobile_money);
+    }
+
+    /** Un code faux ne rattache rien : seule une confirmation réussie engage. */
+    public function test_un_code_faux_n_enregistre_aucun_numero(): void
+    {
+        $farmer = $this->farmer();
+
+        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->service->verify($farmer, '0700000001', '00000');
+
+        $this->assertNull($farmer->fresh()->phone_mobile_money);
+    }
+
+    /**
+     * Un compte Mobile Money n'appartient qu'à UN producteur.
+     *
+     * Sans cette règle, deux producteurs pourraient désigner le même compte et
+     * l'argent du premier finirait chez le second. Le refus tombe AVANT l'envoi :
+     * on ne paie pas un SMS pour un numéro qu'on refusera de toute façon.
+     */
+    public function test_un_numero_deja_pris_par_un_autre_producteur_est_refuse(): void
+    {
+        $autre = $this->farmer();
+        $autre->phone_mobile_money = '0700000001';
+        $autre->save();
+
+        $farmer = $this->farmer();
+
+        $this->expectException(MobileMoneyPhoneTakenException::class);
+
+        try {
+            $this->service->send($farmer, '0700000001', $this->delegue());
+        } finally {
+            $this->assertCount(0, $this->sms->sent, 'Aucun SMS ne doit partir pour un numéro déjà pris.');
+        }
+    }
+
+    /** Re-confirmer SON PROPRE numéro reste possible : l'unicité ne vise que les autres. */
+    public function test_un_producteur_peut_reconfirmer_son_propre_numero(): void
+    {
+        $farmer = $this->farmer();
+        $farmer->phone_mobile_money = '0700000001';
+        $farmer->save();
+
+        $otp = $this->service->send($farmer, '0700000001', $this->delegue());
+
+        $this->assertSame('0700000001', $otp->mobile_money_phone);
+        $this->assertCount(1, $this->sms->sent);
     }
 
     public function test_un_mauvais_code_est_refuse_et_decompte_un_essai(): void

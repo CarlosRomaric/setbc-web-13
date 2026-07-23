@@ -41,7 +41,7 @@ use Tests\TestCase;
  *      intenable pour un code qui autorise un paiement.
  *
  * Les points 1 et 2 sont vérifiés dans MobileMoneyOtpVerifyTest. Le point 4 est
- * vérifié ici, par test_le_sms_part_uniquement_au_numero_saisi().
+ * vérifié ici, par test_le_sms_part_a_un_seul_destinataire().
  *
  * ----------------------------------------------------------------------------
  *  AUCUN SMS RÉEL N'EST ENVOYÉ
@@ -107,14 +107,20 @@ class MobileMoneyOtpSendTest extends TestCase
     }
 
     /**
-     * Le numéro à vérifier n'appartient pas forcément au producteur en base.
+     * ⚠️ LE TEST QUI PORTE TOUTE LA SÉCURITÉ DU PARCOURS.
      *
-     * C'est explicitement prévu : « le numéro utilisé pour recevoir l'OTP n'est
-     * pas forcément associé à un compte Push ». Le producteur peut donner le
-     * numéro d'un proche. Le SMS doit donc partir au numéro SAISI, et surtout pas
-     * au numéro enregistré sur sa fiche.
+     * Le code part sur le TÉLÉPHONE DU PRODUCTEUR (farmers.phone), jamais sur le
+     * numéro Mobile Money saisi.
+     *
+     * Envoyer au numéro saisi ne prouverait qu'une chose : que quelqu'un détient
+     * cette SIM. Un délégué pourrait saisir SON propre numéro, recevoir le code
+     * lui-même et détourner les paiements — le producteur n'aurait rien vu passer.
+     * En visant sa fiche, on prouve ce qui compte : que le PRODUCTEUR consent.
+     *
+     * Si ce test tombe parce que quelqu'un a « corrigé » la cible du SMS, ce n'est
+     * pas le test qu'il faut ajuster.
      */
-    public function test_le_code_part_au_numero_saisi_et_non_a_celui_de_la_fiche(): void
+    public function test_le_code_part_au_telephone_du_producteur_et_non_au_numero_saisi(): void
     {
         $farmer = Farmer::factory()->create(['phone' => '0500000000']);
         Passport::actingAs($this->delegue());
@@ -124,7 +130,27 @@ class MobileMoneyOtpSendTest extends TestCase
             'mobile_money_phone' => '0700000001',
         ])->assertOk();
 
-        $this->assertSame(['0700000001'], $this->sms->recipients());
+        $this->assertSame(['0500000000'], $this->sms->recipients());
+    }
+
+    /**
+     * Le SMS rappelle QUEL numéro Mobile Money est en train d'être confirmé.
+     *
+     * Sans ce rappel, le producteur approuverait à l'aveugle : il recevrait un
+     * code sans savoir vers quel compte son argent partira, et sa confirmation ne
+     * prouverait plus rien. Le numéro doit donc figurer en toutes lettres.
+     */
+    public function test_le_sms_rappelle_le_numero_mobile_money_confirme(): void
+    {
+        $farmer = Farmer::factory()->create(['phone' => '0500000000']);
+        Passport::actingAs($this->delegue());
+
+        $this->postJson('/api/v1/mobile-money/otp/send', [
+            'phone' => $farmer->phone,
+            'mobile_money_phone' => '0700000001',
+        ])->assertOk();
+
+        $this->assertStringContainsString('0700000001', $this->sms->lastMessage());
     }
 
     /**
@@ -150,7 +176,33 @@ class MobileMoneyOtpSendTest extends TestCase
      * tombe si quelqu'un ajoute un destinataire « pour déboguer » et oublie de
      * l'enlever.
      */
-    public function test_le_sms_part_uniquement_au_numero_saisi(): void
+    /**
+     * Un compte Mobile Money déjà rattaché à un autre producteur est refusé.
+     *
+     * 409 « conflit » et non 422 : la demande est parfaitement bien formée, c'est
+     * l'état des données qui s'y oppose. Le mobile peut ainsi distinguer « tu as
+     * mal saisi » de « ce numéro appartient à quelqu'un d'autre ».
+     */
+    public function test_un_numero_deja_pris_est_refuse_sans_sms(): void
+    {
+        $autre = Farmer::factory()->create(['phone' => '0500000009']);
+        $autre->phone_mobile_money = '0700000001';
+        $autre->save();
+
+        $farmer = Farmer::factory()->create(['phone' => '0500000000']);
+        Passport::actingAs($this->delegue());
+
+        $this->postJson('/api/v1/mobile-money/otp/send', [
+            'phone' => $farmer->phone,
+            'mobile_money_phone' => '0700000001',
+        ])
+            ->assertStatus(409)
+            ->assertJson(['success' => false, 'error_code' => 'MOBILE_MONEY_PHONE_TAKEN']);
+
+        $this->assertCount(0, $this->sms->sent, "Aucun SMS ne doit partir pour un numéro déjà pris.");
+    }
+
+    public function test_le_sms_part_a_un_seul_destinataire(): void
     {
         $farmer = Farmer::factory()->create();
         Passport::actingAs($this->delegue());
