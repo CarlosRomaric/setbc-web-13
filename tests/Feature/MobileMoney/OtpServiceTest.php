@@ -378,74 +378,9 @@ class OtpServiceTest extends TestCase
         $this->assertSame(OtpResult::NOT_FOUND, $resultat->code);
     }
 
-    // ------------------------------------------------------------------------
-    // L'AUTORISATION ET LA CONSOMMATION
-    // ------------------------------------------------------------------------
-
-    public function test_un_numero_confirme_autorise_le_paiement(): void
-    {
-        $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
-        $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
-
-        $this->assertNotNull($this->service->authorizationFor($farmer, '0700000001'));
-    }
-
-    public function test_un_numero_non_confirme_n_autorise_rien(): void
-    {
-        $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
-
-        $this->assertNull($this->service->authorizationFor($farmer, '0700000001'));
-    }
-
-    /**
-     * ⚠️ Le défaut n°2 de phone_codes : une confirmation autorise UN paiement.
-     *
-     * Là-bas, le code n'est jamais consommé : il reste rejouable indéfiniment. Ici,
-     * une fois qu'un achat s'en est servi, la confirmation est éteinte. Sans cela,
-     * un délégué ferait confirmer un numéro une fois, puis y enverrait autant de
-     * paiements qu'il le souhaite.
-     */
-    public function test_une_confirmation_ne_sert_qu_une_seule_fois(): void
-    {
-        $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
-        $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
-
-        $otp = $this->service->authorizationFor($farmer, '0700000001');
-        $this->assertTrue($this->service->consume($otp, 'P-111-222'));
-
-        // La référence de l'achat est inscrite : c'est le lien transaction ↔ numéro.
-        $this->assertSame('P-111-222', $otp->fresh()->purchase_reference);
-
-        // Et la confirmation n'autorise plus rien.
-        $this->assertNull($this->service->authorizationFor($farmer, '0700000001'));
-    }
-
-    /**
-     * Deux achats ne peuvent pas consommer la même confirmation.
-     *
-     * consume() s'appuie sur une mise à jour CONDITIONNELLE (« where
-     * purchase_reference is null ») : c'est la base qui arbitre, en une opération
-     * atomique. Le second appel voit zéro ligne modifiée et renvoie false. Un test
-     * « if déjà consommé » suivi d'un « save() » laisserait, lui, une fenêtre entre
-     * les deux — et deux paiements passeraient.
-     */
-    public function test_deux_achats_ne_peuvent_pas_consommer_la_meme_confirmation(): void
-    {
-        $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
-        $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
-
-        $otp = $this->service->authorizationFor($farmer, '0700000001');
-
-        $this->assertTrue($this->service->consume($otp, 'P-111-222'));
-        $this->assertFalse(
-            $this->service->consume($otp, 'P-333-444'),
-            'Un second achat a consommé la même confirmation !'
-        );
-
-        $this->assertSame('P-111-222', $otp->fresh()->purchase_reference);
-    }
+    // NB : il n'y a PLUS de notion d'autorisation ni de consommation côté achat.
+    // Une fois le numéro confirmé, il vit sur la fiche du producteur
+    // (farmers.phone_mobile_money) et l'achat le lit là directement — une
+    // confirmation vaut pour tous les achats suivants. Le parcours d'achat est
+    // couvert par PurchasePaymentMethodTest.
 }

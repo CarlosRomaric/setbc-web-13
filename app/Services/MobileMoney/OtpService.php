@@ -18,10 +18,14 @@ use Illuminate\Support\Facades\Hash;
  * Avant qu'un franc ne parte vers ce numéro, il faut la preuve que le PRODUCTEUR
  * l'a bien désigné. Cette classe orchestre cette preuve :
  *
- *   send()             -> tire un code, l'envoie par SMS, l'enregistre haché
- *   verify()           -> le producteur a dicté le code : est-il le bon ?
- *   authorizationFor() -> « ce numéro a-t-il été confirmé ? » (posée par l'achat)
- *   consume()          -> l'achat a utilisé la confirmation : elle est éteinte
+ *   send()   -> tire un code, l'envoie par SMS au producteur, l'enregistre haché
+ *   verify() -> le producteur a dicté le code : est-il le bon ? Si oui, le numéro
+ *               est enregistré sur sa fiche (farmers.phone_mobile_money)
+ *
+ * Une fois le numéro sur la fiche, l'achat le lit directement là (voir
+ * PurchaseController::store) : il n'y a rien à « consommer », une confirmation
+ * vaut pour tous les achats suivants tant que le producteur ne change pas de
+ * numéro. C'est pourquoi ce service ne porte plus de méthode côté achat.
  *
  * ----------------------------------------------------------------------------
  *  ⚠️ LE CODE PART SUR LE TÉLÉPHONE DU PRODUCTEUR, PAS SUR LE NUMÉRO SAISI
@@ -162,13 +166,6 @@ class OtpService
             return OtpResult::expired();
         }
 
-        // Un code déjà consommé par un achat ne peut pas resservir. Sans ce
-        // contrôle, une seule confirmation autoriserait une série de paiements —
-        // le défaut exact de phone_codes, dont le code n'est jamais consommé.
-        if ($otp->isConsumed()) {
-            return OtpResult::notFound();
-        }
-
         // L'essai est décompté AVANT de savoir s'il est bon : sinon, il suffirait
         // d'essayer indéfiniment tant qu'on se trompe. C'est le compteur qui rend
         // un code à 5 chiffres acceptable (3 chances sur 90 000).
@@ -209,51 +206,6 @@ class OtpService
 
         $farmer->phone_mobile_money = $mobileMoneyPhone;
         $farmer->save();
-    }
-
-    // ------------------------------------------------------------------------
-    // CE QUE L'ACHAT VIENT DEMANDER
-    // ------------------------------------------------------------------------
-
-    /**
-     * « Ce numéro a-t-il été confirmé par le producteur, et puis-je m'en servir ? »
-     *
-     * C'est la question que PurchaseController::store posera avant de laisser
-     * partir un paiement vers un numéro qui n'est pas celui du producteur. Renvoie
-     * la confirmation utilisable, ou null s'il n'y en a pas.
-     *
-     * Toute la règle tient dans authorizesPayment() : confirmé, non consommé, non
-     * expiré.
-     */
-    public function authorizationFor(Farmer $farmer, string $mobileMoneyPhone): ?OtpVerification
-    {
-        $otp = $this->latestFor($farmer, $mobileMoneyPhone);
-
-        return ($otp !== null && $otp->authorizesPayment()) ? $otp : null;
-    }
-
-    /**
-     * L'achat s'est servi de cette confirmation : elle est éteinte.
-     *
-     * Renvoie false si quelqu'un a été plus rapide — c'est-à-dire si la
-     * confirmation avait déjà été consommée entre-temps. La mise à jour est
-     * CONDITIONNELLE (« where purchase_reference is null ») et c'est le point
-     * essentiel : c'est la base de données qui arbitre, en une seule opération
-     * atomique. Deux requêtes simultanées ne peuvent donc pas consommer le même
-     * OTP — la seconde verra zéro ligne modifiée. Un « if (déjà consommé) » en PHP
-     * suivi d'un « save() » laisserait, lui, une fenêtre entre les deux.
-     */
-    public function consume(OtpVerification $otp, string $purchaseReference): bool
-    {
-        $updated = OtpVerification::query()
-            ->where('id', '=', $otp->id)
-            ->whereNull('purchase_reference')
-            ->update([
-                'purchase_reference' => $purchaseReference,
-                'updated_at' => Carbon::now(),
-            ]);
-
-        return $updated === 1;
     }
 
     // ------------------------------------------------------------------------
@@ -383,7 +335,6 @@ class OtpService
         OtpVerification::query()
             ->where('farmer_id', '=', $farmer->id)
             ->where('mobile_money_phone', '=', $mobileMoneyPhone)
-            ->whereNull('purchase_reference')
             ->where('expires_at', '>', Carbon::now())
             ->update([
                 'expires_at' => Carbon::now(),
