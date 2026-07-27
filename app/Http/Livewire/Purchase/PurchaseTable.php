@@ -169,11 +169,6 @@ class PurchaseTable extends DataTableComponent
                     return view('backend.purchase.origin', compact('row'));
                 }),
 
-            Column::make('Mode de paiement', 'gateway')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.purchase.payment-method', compact('row'));
-                }),
-
             Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
                     if ($row->purchaseItems->isEmpty()) {
@@ -346,9 +341,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.year_id',
                 'purchases.user_id',
                 'purchases.farmer_id',
-                'purchases.reference_synchro',
-                'purchases.gateway',
-                'purchases.mobile_money_phone'
+                'purchases.reference_synchro'
             ])
             ->with([
                 'user:id,firstname,lastname,phone',
@@ -397,9 +390,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.year_id',
                 'purchases.user_id',
                 'purchases.farmer_id',
-                'purchases.reference_synchro',
-                'purchases.gateway',
-                'purchases.mobile_money_phone'
+                'purchases.reference_synchro'
             ])
             ->with([
                 'user:id,firstname,lastname,phone',
@@ -444,9 +435,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.year_id',
                 'purchases.user_id',
                 'purchases.farmer_id',
-                'purchases.reference_synchro',
-                'purchases.gateway',
-                'purchases.mobile_money_phone'
+                'purchases.reference_synchro'
             ])
             ->whereIn('user_id', $users)
             ->orderByDesc('created_at')
@@ -492,9 +481,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.year_id',
                 'purchases.user_id',
                 'purchases.farmer_id',
-                'purchases.reference_synchro',
-                'purchases.gateway',
-                'purchases.mobile_money_phone'
+                'purchases.reference_synchro'
             ])
             ->whereIn('user_id', $users)
             ->orderByDesc('created_at')
@@ -537,9 +524,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.year_id',
                 'purchases.user_id',
                 'purchases.farmer_id',
-                'purchases.reference_synchro',
-                'purchases.gateway',
-                'purchases.mobile_money_phone'
+                'purchases.reference_synchro'
             ])
             ->whereIn('user_id', $users)
             ->orderByDesc('created_at')
@@ -576,9 +561,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.year_id',
                 'purchases.user_id',
                 'purchases.farmer_id',
-                'purchases.reference_synchro',
-                'purchases.gateway',
-                'purchases.mobile_money_phone'
+                'purchases.reference_synchro'
             ])
             ->orderByDesc('created_at')
             ->with([
@@ -614,9 +597,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.year_id',
                 'purchases.user_id',
                 'purchases.farmer_id',
-                'purchases.reference_synchro',
-                'purchases.gateway',
-                'purchases.mobile_money_phone'
+                'purchases.reference_synchro'
             ])
             ->orderByDesc('created_at')
             ->with([
@@ -655,9 +636,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.year_id',
                 'purchases.user_id',
                 'purchases.farmer_id',
-                'purchases.reference_synchro',
-                'purchases.gateway',
-                'purchases.mobile_money_phone'
+                'purchases.reference_synchro'
             ])
             ->orderByDesc('created_at')
             ->with([
@@ -779,20 +758,6 @@ class PurchaseTable extends DataTableComponent
                             case 'PAIEMENT NON EFFECTUÉ':
                                 $query->whereNull('status');
                                 break;
-                        }
-                        break;
-                    case 'mode_paiement':
-                        // « Direct » = tout ce qui n'est PAS « MOBILE MONEY » : le
-                        // gateway vide/NULL (achat direct) comme les achats
-                        // antérieurs à cette fonctionnalité. Même règle que
-                        // Purchase::getGatewayLabelAttribute().
-                        if ($value === 'MOBILE_MONEY') {
-                            $query->where('purchases.gateway', Purchase::GATEWAY_MOBILE_MONEY);
-                        } elseif ($value === 'DIRECT') {
-                            $query->where(function ($q) {
-                                $q->whereNull('purchases.gateway')
-                                    ->orWhere('purchases.gateway', '!=', Purchase::GATEWAY_MOBILE_MONEY);
-                            });
                         }
                         break;
                     case 'periode':
