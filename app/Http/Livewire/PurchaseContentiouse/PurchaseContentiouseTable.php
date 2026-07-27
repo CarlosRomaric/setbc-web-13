@@ -97,20 +97,6 @@ class PurchaseContentiouseTable extends DataTableComponent
                     return $row->user->lastname . ' ' . $row->user->firstname;
                 })
                 ->sortable(),
-            Column::make('Mode de paiement', 'code')
-                ->format(function ($value, $column, $row) {
-                    // Une ligne litigieuse est un scellé (code), pas un achat : on
-                    // remonte à l'achat via le scellé pour connaître son mode de
-                    // paiement. Même détour que les colonnes Quantité et Actions
-                    // ci-dessus.
-                    $item = PurchaseItem::where('code', '=', $row->code)->first();
-                    $purchase = $item ? Purchase::find($item->purchase_id) : null;
-                    if (is_null($purchase)) {
-                        return '';
-                    }
-
-                    return view('backend.purchase.payment-method', ['row' => $purchase]);
-                }),
             Column::make('Actions', 'id')
                 ->format(function ($value, $column, $row) {
                     $nameOne = "";
