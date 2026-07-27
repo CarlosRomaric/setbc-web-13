@@ -25,8 +25,9 @@ use Illuminate\Http\JsonResponse;
  *   POST /api/v1/mobile-money/otp/send    -> un code part par SMS au TÉLÉPHONE
  *                                            DU PRODUCTEUR (farmers.phone)
  *   POST /api/v1/mobile-money/otp/verify  -> le producteur l'a dicté : est-il bon ?
- *                                            Si oui, le numéro est ENREGISTRÉ sur
- *                                            le producteur (farmers.phone_mobile_money)
+ *                                            Si oui, le numéro devient le numéro
+ *                                            Mobile Money ACTIF du producteur
+ *                                            (table farmer_mobile_money_numbers)
  *
  * ⚠️ Le code ne part PAS sur le numéro Mobile Money saisi : cela ne prouverait
  * que la détention d'une SIM, pas l'accord du producteur. Voir OtpService.
