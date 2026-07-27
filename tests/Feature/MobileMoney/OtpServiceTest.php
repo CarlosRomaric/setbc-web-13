@@ -3,6 +3,7 @@
 namespace Tests\Feature\MobileMoney;
 
 use App\Models\Farmer;
+use App\Models\FarmerMobileMoneyNumber;
 use App\Models\OtpVerification;
 use App\Models\User;
 use App\Services\MobileMoney\MobileMoneyPhoneTakenException;
@@ -225,12 +226,13 @@ class OtpServiceTest extends TestCase
     public function test_un_code_valide_enregistre_le_numero_sur_le_producteur(): void
     {
         $farmer = $this->farmer();
-        $this->assertNull($farmer->phone_mobile_money, 'Aucun numéro ne doit être rattaché au départ.');
+        $this->assertNull($farmer->activeMobileMoneyNumber, 'Aucun numéro actif au départ.');
 
         $this->service->send($farmer, '0700000001', $this->delegue());
         $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
 
-        $this->assertSame('0700000001', $farmer->fresh()->phone_mobile_money);
+        // Le numéro confirmé devient le numéro Mobile Money ACTIF du producteur.
+        $this->assertSame('0700000001', $farmer->fresh()->activeMobileMoneyPhone());
     }
 
     /** Un code faux ne rattache rien : seule une confirmation réussie engage. */
@@ -241,7 +243,7 @@ class OtpServiceTest extends TestCase
         $this->service->send($farmer, '0700000001', $this->delegue());
         $this->service->verify($farmer, '0700000001', '00000');
 
-        $this->assertNull($farmer->fresh()->phone_mobile_money);
+        $this->assertNull($farmer->fresh()->activeMobileMoneyNumber);
     }
 
     /**
@@ -254,8 +256,11 @@ class OtpServiceTest extends TestCase
     public function test_un_numero_deja_pris_par_un_autre_producteur_est_refuse(): void
     {
         $autre = $this->farmer();
-        $autre->phone_mobile_money = '0700000001';
-        $autre->save();
+        FarmerMobileMoneyNumber::create([
+            'farmer_id' => $autre->id,
+            'phone' => '0700000001',
+            'status' => FarmerMobileMoneyNumber::STATUS_ACTIVE,
+        ]);
 
         $farmer = $this->farmer();
 
@@ -272,8 +277,11 @@ class OtpServiceTest extends TestCase
     public function test_un_producteur_peut_reconfirmer_son_propre_numero(): void
     {
         $farmer = $this->farmer();
-        $farmer->phone_mobile_money = '0700000001';
-        $farmer->save();
+        FarmerMobileMoneyNumber::create([
+            'farmer_id' => $farmer->id,
+            'phone' => '0700000001',
+            'status' => FarmerMobileMoneyNumber::STATUS_ACTIVE,
+        ]);
 
         $otp = $this->service->send($farmer, '0700000001', $this->delegue());
 
@@ -379,8 +387,8 @@ class OtpServiceTest extends TestCase
     }
 
     // NB : il n'y a PLUS de notion d'autorisation ni de consommation côté achat.
-    // Une fois le numéro confirmé, il vit sur la fiche du producteur
-    // (farmers.phone_mobile_money) et l'achat le lit là directement — une
-    // confirmation vaut pour tous les achats suivants. Le parcours d'achat est
-    // couvert par PurchasePaymentMethodTest.
+    // Une fois confirmé, le numéro devient le numéro Mobile Money ACTIF du
+    // producteur (table farmer_mobile_money_numbers) et l'achat le lit là
+    // directement — une confirmation vaut pour tous les achats suivants. Le
+    // parcours d'achat est couvert par PurchaseGatewayTest.
 }

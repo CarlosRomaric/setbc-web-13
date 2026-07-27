@@ -3,10 +3,12 @@
 namespace App\Services\MobileMoney;
 
 use App\Models\Farmer;
+use App\Models\FarmerMobileMoneyNumber;
 use App\Models\OtpVerification;
 use App\Models\User;
 use App\Services\Sms\SmsGateway;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -20,9 +22,10 @@ use Illuminate\Support\Facades\Hash;
  *
  *   send()   -> tire un code, l'envoie par SMS au producteur, l'enregistre haché
  *   verify() -> le producteur a dicté le code : est-il le bon ? Si oui, le numéro
- *               est enregistré sur sa fiche (farmers.phone_mobile_money)
+ *               devient son numéro Mobile Money ACTIF (table
+ *               farmer_mobile_money_numbers)
  *
- * Une fois le numéro sur la fiche, l'achat le lit directement là (voir
+ * Une fois le numéro actif, l'achat le lit directement là (voir
  * PurchaseController::store) : il n'y a rien à « consommer », une confirmation
  * vaut pour tous les achats suivants tant que le producteur ne change pas de
  * numéro. C'est pourquoi ce service ne porte plus de méthode côté achat.
@@ -185,27 +188,71 @@ class OtpService
         $otp->save();
 
         // Le producteur vient de confirmer : ce numéro devient SON compte Mobile
-        // Money. C'est ici, et pas à l'achat, que l'enregistrement a lieu — la
-        // confirmation est le seul moment où l'on a la preuve de son accord.
-        $this->registerConfirmedNumber($farmer, $mobileMoneyPhone);
+        // Money actif. C'est ici, et pas à l'achat, que l'enregistrement a lieu —
+        // la confirmation est le seul moment où l'on a la preuve de son accord. On
+        // rattache l'auteur de la demande (le délégué), lu sur la ligne d'OTP.
+        $this->registerConfirmedNumber($farmer, $mobileMoneyPhone, $otp->created_by);
 
         return OtpResult::valid();
     }
 
     /**
-     * Rattache définitivement le numéro confirmé au producteur.
+     * Fait de ce numéro le numéro Mobile Money ACTIF du producteur.
      *
-     * On n'écrit que si la valeur change : réécrire le même numéro salirait
-     * updated_at et ferait croire à une modification qui n'a pas eu lieu.
+     * Trois cas, un seul invariant en sortie : le producteur a exactement un numéro
+     * ACTIVE, et c'est celui-ci.
+     *
+     *   1. c'est déjà son actif   -> rien à faire (idempotent, pas de updated_at sali) ;
+     *   2. il figure en INACTIVE  -> on le réactive (le producteur y revient) ;
+     *   3. il est inconnu         -> on l'ajoute en ACTIVE.
+     *
+     * Dans les cas 2 et 3, l'ancien actif — s'il existait — bascule d'abord en
+     * INACTIVE. Le tout dans une TRANSACTION : sur MySQL, c'est le seul rempart
+     * contre deux actifs simultanés (l'index filtré n'existe que sur SQL Server).
+     * Sans elle, un incident entre la bascule et l'activation laisserait le
+     * producteur soit sans numéro, soit avec deux.
      */
-    private function registerConfirmedNumber(Farmer $farmer, string $mobileMoneyPhone): void
+    private function registerConfirmedNumber(Farmer $farmer, string $mobileMoneyPhone, ?string $createdBy): void
     {
-        if ($farmer->phone_mobile_money === $mobileMoneyPhone) {
+        $current = $farmer->activeMobileMoneyNumber;
+
+        if ($current && $current->phone === $mobileMoneyPhone) {
             return;
         }
 
-        $farmer->phone_mobile_money = $mobileMoneyPhone;
-        $farmer->save();
+        DB::transaction(function () use ($farmer, $mobileMoneyPhone, $createdBy) {
+            FarmerMobileMoneyNumber::query()
+                ->where('farmer_id', '=', $farmer->id)
+                ->where('status', '=', FarmerMobileMoneyNumber::STATUS_ACTIVE)
+                ->update([
+                    'status' => FarmerMobileMoneyNumber::STATUS_INACTIVE,
+                    'updated_at' => Carbon::now(),
+                ]);
+
+            $existing = FarmerMobileMoneyNumber::query()
+                ->where('farmer_id', '=', $farmer->id)
+                ->where('phone', '=', $mobileMoneyPhone)
+                ->first();
+
+            if ($existing) {
+                $existing->status = FarmerMobileMoneyNumber::STATUS_ACTIVE;
+                $existing->save();
+
+                return;
+            }
+
+            FarmerMobileMoneyNumber::create([
+                'farmer_id' => $farmer->id,
+                'phone' => $mobileMoneyPhone,
+                'status' => FarmerMobileMoneyNumber::STATUS_ACTIVE,
+                'created_by' => $createdBy,
+            ]);
+        });
+
+        // La relation mise en cache sur l'objet est devenue fausse (on vient de
+        // changer les lignes en base) : on la recharge pour que la suite de la
+        // requête lise le bon numéro actif.
+        $farmer->unsetRelation('activeMobileMoneyNumber');
     }
 
     // ------------------------------------------------------------------------
@@ -275,9 +322,13 @@ class OtpService
      */
     private function guardAgainstTakenNumber(Farmer $farmer, string $mobileMoneyPhone): void
     {
-        $taken = Farmer::query()
-            ->where('phone_mobile_money', '=', $mobileMoneyPhone)
-            ->whereKeyNot($farmer->getKey())
+        // On ne regarde que les numéros ACTIFS : un numéro qu'un autre producteur a
+        // eu par le passé (désormais INACTIVE) est libre. Seul l'actif d'un autre
+        // producteur bloque — c'est lui qui recevrait l'argent.
+        $taken = FarmerMobileMoneyNumber::query()
+            ->where('phone', '=', $mobileMoneyPhone)
+            ->where('status', '=', FarmerMobileMoneyNumber::STATUS_ACTIVE)
+            ->where('farmer_id', '!=', $farmer->getKey())
             ->exists();
 
         if ($taken) {

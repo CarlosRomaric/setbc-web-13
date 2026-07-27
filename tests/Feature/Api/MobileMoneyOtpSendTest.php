@@ -186,8 +186,11 @@ class MobileMoneyOtpSendTest extends TestCase
     public function test_un_numero_deja_pris_est_refuse_sans_sms(): void
     {
         $autre = Farmer::factory()->create(['phone' => '0500000009']);
-        $autre->phone_mobile_money = '0700000001';
-        $autre->save();
+        \App\Models\FarmerMobileMoneyNumber::create([
+            'farmer_id' => $autre->id,
+            'phone' => '0700000001',
+            'status' => \App\Models\FarmerMobileMoneyNumber::STATUS_ACTIVE,
+        ]);
 
         $farmer = Farmer::factory()->create(['phone' => '0500000000']);
         Passport::actingAs($this->delegue());
