@@ -118,6 +118,10 @@ class PurchaseTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.origin', compact('row'));
                 }),
+            Column::make('Mode de paiement', 'gateway')
+                ->format(function ($value, $column, $row) {
+                    return view('backend.purchase.payment-method', compact('row'));
+                }),
             Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
                     // return format_amount($row->purchaseItems->reduce(function ($total, $item) {

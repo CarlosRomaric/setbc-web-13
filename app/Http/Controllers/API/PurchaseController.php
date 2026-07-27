@@ -7,6 +7,7 @@ use Exception;
 use Carbon\Carbon;
 use App\Models\Year;
 use App\Models\Farmer;
+use App\Models\FarmerMobileMoneyNumber;
 use App\Models\Sealed;
 use App\Jobs\SendSmsJob;
 use App\Models\Purchase;
@@ -64,6 +65,62 @@ class PurchaseController extends Controller
         $secondPrefix = random_int(100, 999);
 
         return "P-{$firstPrefix}-{$secondPrefix}";
+    }
+
+    /**
+     * Deux numéros Mobile Money désignent-ils la même ligne ?
+     *
+     * On compare les 10 DERNIERS chiffres de chacun, une fois tout ce qui n'est
+     * pas un chiffre retiré. Ainsi « 0576919999 » (fiche), « 0576919999 »
+     * (receiver_reference) et même un « +225 0576919999 » ou un préfixe séparé se
+     * ramènent au même « 576919999 » et se reconnaissent, sans qu'on ait à deviner
+     * le format exact que le mobile enverra.
+     *
+     * Deux valeurs vides ne « correspondent » jamais : une comparaison de vide à
+     * vide laisserait passer un achat Mobile Money sans destination réelle.
+     */
+    private function sameMobileMoneyNumber(?string $a, ?string $b): bool
+    {
+        $lastTenDigits = static function (?string $number): string {
+            return substr(preg_replace('/\D/', '', (string) $number), -10);
+        };
+
+        $normalizedA = $lastTenDigits($a);
+
+        return $normalizedA !== '' && $normalizedA === $lastTenDigits($b);
+    }
+
+    /**
+     * Complète le numéro Mobile Money actif avec les infos de routage transmises à
+     * l'achat (préfixe pays, point de vente).
+     *
+     * Ces deux valeurs n'existent pas au moment de la confirmation OTP (le parcours
+     * OTP ne les transporte pas) : c'est l'achat qui nous les apporte. On les
+     * conserve sur le numéro pour qu'il porte tout ce qu'il faut au versement
+     * Mobile Money à venir.
+     *
+     * On n'écrit que si quelque chose change : réécrire à l'identique salirait
+     * updated_at à chaque achat sans aucune raison.
+     */
+    private function fillMobileMoneyRoutingInfo(FarmerMobileMoneyNumber $number, Request $request): void
+    {
+        $prefix = $request->get('receiver_prefix');
+        $posId = $request->get('pos_id');
+        $changed = false;
+
+        if (! empty($prefix) && $number->receiver_prefix !== $prefix) {
+            $number->receiver_prefix = $prefix;
+            $changed = true;
+        }
+
+        if (! empty($posId) && $number->pos_id !== $posId) {
+            $number->pos_id = $posId;
+            $changed = true;
+        }
+
+        if ($changed) {
+            $number->save();
+        }
     }
 
     private function generateRef()
@@ -200,50 +257,72 @@ class PurchaseController extends Controller
         }
 
         // --------------------------------------------------------------------
-        //  OÙ LE PRODUCTEUR VEUT-IL ÊTRE PAYÉ ?
+        //  PAR QUEL CANAL LE PRODUCTEUR EST-IL PAYÉ ?
         // --------------------------------------------------------------------
         //
-        // Le délégué pose la question au producteur, et le mobile nous transmet la
-        // réponse dans « payment_method » : sur sa carte PUSH, ou sur son compte
-        // Mobile Money.
-        //
-        // La valeur par défaut est PUSH, et ce n'est pas un choix par défaut : les
-        // versions du mobile qui ignorent encore ce champ envoient des achats
-        // normaux, dont l'argent part réellement sur le compte push. Écrire PUSH
-        // dit donc la vérité. (Le NULL en base reste réservé aux achats ANTÉRIEURS
-        // à cette fonctionnalité — voir la migration.)
-        $paymentMethod = $request->get('payment_method') ?: Purchase::PAYMENT_PUSH;
+        // Le mobile nous nomme le canal dans « gateway ». Une seule valeur est
+        // nommée : « MOBILE MONEY ». Pour un achat direct (carte push), le mobile
+        // n'envoie RIEN — gateway reste donc null, et c'est le sens attendu (voir
+        // la migration). Inutile de valider une liste : tout ce qui n'est pas
+        // « MOBILE MONEY » est un achat direct.
+        $gateway = $request->get('gateway');
+        $isMobileMoney = ($gateway === Purchase::GATEWAY_MOBILE_MONEY);
 
-        if (! in_array($paymentMethod, Purchase::paymentMethods(), true)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Le mode de paiement est invalide.',
-                'meta' => []
-            ], 400);
-        }
-
-        // ⚠️ LE NUMÉRO VIENT DE LA FICHE DU PRODUCTEUR, JAMAIS DE LA REQUÊTE.
+        // ⚠️ LA DESTINATION VIENT DU NUMÉRO ACTIF DE LA FICHE, PAS DE LA REQUÊTE.
         //
-        // C'est le point de sécurité de tout ce parcours. Sur la fiche, le numéro
-        // n'a pu arriver qu'après confirmation par un code SMS envoyé AU PRODUCTEUR
-        // (voir OtpService). Accepter à la place un numéro transmis par le mobile
-        // rouvrirait exactement la faille que l'OTP referme : un délégué glisserait
-        // le sien au moment de l'achat, et l'argent partirait chez lui.
+        // C'est le point de sécurité de tout ce parcours. Le numéro actif n'a pu le
+        // devenir qu'après confirmation par un code SMS envoyé AU PRODUCTEUR (voir
+        // OtpService). Le mobile transmet bien un numéro destinataire
+        // (receiver_reference), mais on ne lui fait pas confiance sur parole : on
+        // exige qu'il CORRESPONDE au numéro actif confirmé. Sans ce contrôle, un
+        // délégué glisserait le sien à l'achat, et l'argent partirait chez lui.
         $mobileMoneyPhone = null;
 
-        if ($paymentMethod === Purchase::PAYMENT_MOBILE_MONEY) {
-            // Pas de numéro confirmé = pas de destination. On refuse plutôt que de
-            // laisser passer un achat « Mobile Money » qui n'irait nulle part.
-            if (empty($farmer->phone_mobile_money)) {
+        // Les montants d'un règlement Mobile Money. Renseignés seulement pour ce
+        // canal ; NULL pour un achat direct (voir la migration).
+        //
+        // ⚠️ Pour l'instant, ON NE FAIT QUE LES ENREGISTRER : l'argent continue de
+        // partir sur le compte push (transfert plus bas dans cette méthode), car
+        // l'API de versement Mobile Money n'existe pas encore. Ces deux colonnes
+        // conservent l'intention, prêtes pour le jour où le cash-out sera branché.
+        $depositAmount = null;
+        $payoutAmount = null;
+
+        if ($isMobileMoney) {
+            $activeNumber = $farmer->activeMobileMoneyNumber;
+
+            // Pas de numéro actif = pas de destination confirmée. On refuse plutôt
+            // que de laisser passer un achat « Mobile Money » qui n'irait nulle part.
+            if (is_null($activeNumber)) {
                 return response()->json([
                     'success' => false,
-                    'message' => "Ce producteur n'a pas encore de numéro Mobile Money confirmé. "
-                        . "Faites-lui confirmer un numéro avant de choisir ce mode de paiement.",
+                    'message' => "Ce producteur n'a pas de numero Mobile Money actif confirme. "
+                        . "Faites-lui confirmer un numero avant un achat Mobile Money.",
                     'meta' => []
                 ], 400);
             }
 
-            $mobileMoneyPhone = $farmer->phone_mobile_money;
+            // Le numéro envoyé par le mobile doit être celui, confirmé, de la fiche.
+            if (! $this->sameMobileMoneyNumber($request->get('receiver_reference'), $activeNumber->phone)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Le numero Mobile Money de l'achat ne correspond pas au numero "
+                        . "actif confirme par le producteur.",
+                    'meta' => []
+                ], 400);
+            }
+
+            // On fige le numéro CONFIRMÉ (celui de la fiche), jamais la saisie brute.
+            $mobileMoneyPhone = $activeNumber->phone;
+
+            // Le mobile transmet, à l'achat, les infos de routage (préfixe pays,
+            // point de vente) qui manqueront au versement Mobile Money. On les
+            // complète sur le numéro actif pour qu'il soit « appelable » le jour venu.
+            $this->fillMobileMoneyRoutingInfo($activeNumber, $request);
+
+            // Les deux montants du règlement, tels que le mobile les a calculés.
+            $depositAmount = $request->get('deposit_amount');
+            $payoutAmount = $request->get('payout_amount');
         }
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
@@ -259,11 +338,15 @@ class PurchaseController extends Controller
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
             'setbc_reference' => $reference,
-            // Le canal choisi, et — s'il s'agit du Mobile Money — la destination
-            // exacte des fonds, figée ici. Le producteur pourra changer de numéro
-            // plus tard : cette photo dira toujours où CET achat est parti.
-            'payment_method' => $paymentMethod,
+            // Le canal tel que le mobile le nomme (« MOBILE MONEY » ou rien), et —
+            // pour un achat Mobile Money — la destination exacte des fonds, figée
+            // ici. Le producteur pourra changer de numéro plus tard : cette photo
+            // dira toujours où CET achat est parti.
+            'gateway' => $isMobileMoney ? Purchase::GATEWAY_MOBILE_MONEY : null,
             'mobile_money_phone' => $mobileMoneyPhone,
+            // Montants d'un règlement Mobile Money : enregistrés, pas encore versés.
+            'deposit_amount' => $depositAmount,
+            'payout_amount' => $payoutAmount,
             'created_at' => Carbon::now()->format('Ymd H:i'),
             'updated_at' => Carbon::now()->format('Ymd H:i')
 
