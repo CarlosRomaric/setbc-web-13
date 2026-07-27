@@ -100,10 +100,6 @@ class PurchaseTable extends DataTableComponent
                 ->format(function ($value, $column, $row) {
                     return view('backend.purchase.amount', compact('row'));
                 }),
-            Column::make('Mode de paiement', 'gateway')
-                ->format(function ($value, $column, $row) {
-                    return view('backend.purchase.payment-method', compact('row'));
-                }),
             Column::make('Delegue ou pisteur', 'id')
                 ->format(function ($value, $column, $row) {
                     return $row->user ? $row->user->lastname . " " . $row->user->firstname : "";
