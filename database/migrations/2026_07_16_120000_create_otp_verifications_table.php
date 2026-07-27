@@ -26,17 +26,18 @@ use Illuminate\Support\Facades\Schema;
  *      rien ne le vérifie : un code de l'an dernier fonctionne encore. D'où
  *      « expires_at » — l'expiration existe dans le schéma, pas dans un texte.
  *
- *   2. Le code n'y est jamais consommé : il reste rejouable indéfiniment. D'où
- *      « purchase_reference » : une fois renseignée, l'OTP a servi et ne peut
- *      plus resservir.
- *
- *   3. Sa colonne « code » est UNIQUE globalement, sur 90 000 valeurs possibles.
+ *   2. Sa colonne « code » est UNIQUE globalement, sur 90 000 valeurs possibles.
  *      Deux producteurs ne peuvent donc pas tirer le même code — ce qui n'a aucun
  *      sens et finit mathématiquement en collision. Ici, « code_hash » n'est ni
  *      unique ni indexé : on retrouve la ligne par (producteur, numéro).
  *
- *   4. Elle stocke le code EN CLAIR. Ici il est haché : une fuite de la base ne
+ *   3. Elle stocke le code EN CLAIR. Ici il est haché : une fuite de la base ne
  *      donne aucun code utilisable.
+ *
+ * (Le code n'est volontairement PAS « consommé » par un achat : une fois le
+ * numéro confirmé, il est enregistré sur la fiche du producteur — voir
+ * farmers.phone_mobile_money — et l'achat le lit là. Une confirmation vaut donc
+ * pour tous les achats suivants, tant que le producteur ne change pas de numéro.)
  *
  * ----------------------------------------------------------------------------
  *  COMPATIBILITÉ MySQL (local) / SQL SERVER (qualité + production)
@@ -98,16 +99,6 @@ class CreateOtpVerificationsTable extends Migration
             /** Posé quand le producteur a dicté le bon code : la preuve du consentement. */
             $table->dateTime('verified_at')->nullable();
 
-            /**
-             * La référence de l'achat qui a utilisé cet OTP.
-             *
-             * Renseignée APRÈS coup, car l'achat n'existe pas encore au moment de
-             * l'envoi du code : PurchaseController::store crée l'achat et génère sa
-             * référence dans le même appel. C'est aussi ce qui rend l'OTP à usage
-             * unique — on n'accepte de l'inscrire que si la colonne est nulle.
-             */
-            $table->string('purchase_reference', 100)->nullable();
-
             /** Le délégué à l'origine de la demande : la traçabilité. */
             $table->uuid('created_by');
 
@@ -118,9 +109,6 @@ class CreateOtpVerificationsTable extends Migration
 
             /** Purge des lignes périmées. */
             $table->index('expires_at');
-
-            /** Lecture par l'API de transfert : « à quel numéro pour cet achat ? ». */
-            $table->index('purchase_reference');
         });
     }
 

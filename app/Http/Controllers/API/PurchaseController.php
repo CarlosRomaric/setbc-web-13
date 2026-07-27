@@ -199,6 +199,52 @@ class PurchaseController extends Controller
             ], 400);
         }
 
+        // --------------------------------------------------------------------
+        //  OÙ LE PRODUCTEUR VEUT-IL ÊTRE PAYÉ ?
+        // --------------------------------------------------------------------
+        //
+        // Le délégué pose la question au producteur, et le mobile nous transmet la
+        // réponse dans « payment_method » : sur sa carte PUSH, ou sur son compte
+        // Mobile Money.
+        //
+        // La valeur par défaut est PUSH, et ce n'est pas un choix par défaut : les
+        // versions du mobile qui ignorent encore ce champ envoient des achats
+        // normaux, dont l'argent part réellement sur le compte push. Écrire PUSH
+        // dit donc la vérité. (Le NULL en base reste réservé aux achats ANTÉRIEURS
+        // à cette fonctionnalité — voir la migration.)
+        $paymentMethod = $request->get('payment_method') ?: Purchase::PAYMENT_PUSH;
+
+        if (! in_array($paymentMethod, Purchase::paymentMethods(), true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Le mode de paiement est invalide.',
+                'meta' => []
+            ], 400);
+        }
+
+        // ⚠️ LE NUMÉRO VIENT DE LA FICHE DU PRODUCTEUR, JAMAIS DE LA REQUÊTE.
+        //
+        // C'est le point de sécurité de tout ce parcours. Sur la fiche, le numéro
+        // n'a pu arriver qu'après confirmation par un code SMS envoyé AU PRODUCTEUR
+        // (voir OtpService). Accepter à la place un numéro transmis par le mobile
+        // rouvrirait exactement la faille que l'OTP referme : un délégué glisserait
+        // le sien au moment de l'achat, et l'argent partirait chez lui.
+        $mobileMoneyPhone = null;
+
+        if ($paymentMethod === Purchase::PAYMENT_MOBILE_MONEY) {
+            // Pas de numéro confirmé = pas de destination. On refuse plutôt que de
+            // laisser passer un achat « Mobile Money » qui n'irait nulle part.
+            if (empty($farmer->phone_mobile_money)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Ce producteur n'a pas encore de numéro Mobile Money confirmé. "
+                        . "Faites-lui confirmer un numéro avant de choisir ce mode de paiement.",
+                    'meta' => []
+                ], 400);
+            }
+
+            $mobileMoneyPhone = $farmer->phone_mobile_money;
+        }
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => $reference,
@@ -213,6 +259,11 @@ class PurchaseController extends Controller
             'year_id' => $year->id,
             'certifications' => $request->get('certifications'),
             'setbc_reference' => $reference,
+            // Le canal choisi, et — s'il s'agit du Mobile Money — la destination
+            // exacte des fonds, figée ici. Le producteur pourra changer de numéro
+            // plus tard : cette photo dira toujours où CET achat est parti.
+            'payment_method' => $paymentMethod,
+            'mobile_money_phone' => $mobileMoneyPhone,
             'created_at' => Carbon::now()->format('Ymd H:i'),
             'updated_at' => Carbon::now()->format('Ymd H:i')
 
