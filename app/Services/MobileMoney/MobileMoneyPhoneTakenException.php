@@ -12,10 +12,11 @@ use RuntimeException;
  * premier finirait chez le second — une fraude simple à monter et très difficile
  * à démêler après coup.
  *
- * La base de données porte la même règle (index unique filtré sur
- * farmers.phone_mobile_money) : elle est le dernier rempart, contre les écritures
- * simultanées notamment. Cette exception, elle, sert à refuser TÔT — avant même
- * d'envoyer un SMS facturé pour un numéro qu'on n'accepterait pas.
+ * La base de données porte la même règle sur SQL Server (index unique filtré sur
+ * le numéro ACTIF de farmer_mobile_money_numbers) : elle est le dernier rempart,
+ * contre les écritures simultanées notamment. Cette exception, elle, sert à
+ * refuser TÔT — avant même d'envoyer un SMS facturé pour un numéro qu'on
+ * n'accepterait pas.
  */
 class MobileMoneyPhoneTakenException extends RuntimeException
 {
