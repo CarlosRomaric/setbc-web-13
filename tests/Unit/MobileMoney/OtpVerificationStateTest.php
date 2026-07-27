@@ -8,34 +8,28 @@ use Tests\TestCase;
 
 /**
  * ============================================================================
- *  « CET OTP AUTORISE-T-IL UN PAIEMENT ? » — LA RÈGLE, ET RIEN QUE LA RÈGLE
+ *  L'ÉTAT D'UN OTP — LES PRÉDICATS DONT DÉPEND LA VÉRIFICATION
  * ============================================================================
  *
- * OtpVerification::authorizesPayment() est la phrase dont dépend toute la
- * sécurité du dispositif. Elle dit : le producteur a confirmé le numéro, personne
- * ne s'est déjà servi de cette confirmation, et elle n'est pas vieille.
+ * Un OtpVerification ne DÉCIDE rien : il répond à des questions sur son propre
+ * état, et OtpService s'en sert pour accepter ou refuser un code. Ce fichier met
+ * ces réponses à l'épreuve.
  *
- * Ce fichier la met à l'épreuve cas par cas. Aucune base de données n'est
- * touchée : on construit des objets en mémoire, on lit leur réponse. Les tests
- * s'exécutent donc en quelques millisecondes — et surtout, ils décrivent la règle
- * sans le bruit du HTTP, des SMS ou de SQL.
+ * Aucune base de données n'est touchée : on construit des objets en mémoire, on
+ * lit leur réponse. Les tests s'exécutent en quelques millisecondes et décrivent
+ * la règle sans le bruit du HTTP, des SMS ou de SQL.
  *
- * Deux des trois conditions verrouillent ici des défauts BIEN RÉELS de la table
- * phone_codes, qui rend le même service ailleurs dans l'application :
- *
- *   - là-bas, un code n'expire jamais (le SMS promet 24h, rien ne le vérifie) ;
- *   - là-bas, un code n'est jamais consommé : il reste rejouable à l'infini.
- *
- * Si quelqu'un « simplifie » un jour authorizesPayment(), ces tests diront
- * précisément laquelle des trois protections il vient de retirer.
+ * L'expiration verrouille ici un défaut BIEN RÉEL de la table phone_codes, qui
+ * rend le même service ailleurs : là-bas, le SMS promet « 24h » et rien ne le
+ * vérifie — un code de l'an dernier ouvre encore la porte.
  */
 class OtpVerificationStateTest extends TestCase
 {
     /**
      * Construit un OTP EN MÉMOIRE, sans jamais l'enregistrer.
      *
-     * « new » plutôt que « create » : on teste une règle de décision, pas une
-     * requête SQL. Rien n'est écrit, rien n'est lu, aucune connexion n'est ouverte.
+     * « new » plutôt que « create » : on teste des prédicats, pas une requête SQL.
+     * Rien n'est écrit, rien n'est lu, aucune connexion n'est ouverte.
      */
     private function otp(array $attributes = []): OtpVerification
     {
@@ -45,71 +39,46 @@ class OtpVerificationStateTest extends TestCase
             'expires_at' => Carbon::now()->addMinutes(15),
             'attempts' => 0,
             'verified_at' => null,
-            'purchase_reference' => null,
         ], $attributes));
     }
 
     // ------------------------------------------------------------------------
-    // LE SEUL CAS QUI AUTORISE UN PAIEMENT
+    // CONFIRMÉ OU NON
     // ------------------------------------------------------------------------
 
-    public function test_un_otp_verifie_frais_et_inutilise_autorise_le_paiement(): void
+    public function test_un_otp_sans_verified_at_n_est_pas_verifie(): void
     {
-        $otp = $this->otp(['verified_at' => Carbon::now()]);
+        $this->assertFalse($this->otp(['verified_at' => null])->isVerified());
+    }
 
-        $this->assertTrue($otp->authorizesPayment());
+    public function test_un_otp_avec_verified_at_est_verifie(): void
+    {
+        $this->assertTrue($this->otp(['verified_at' => Carbon::now()])->isVerified());
     }
 
     // ------------------------------------------------------------------------
-    // LES TROIS CAS QUI L'INTERDISENT
+    // L'EXPIRATION
     // ------------------------------------------------------------------------
-
-    /** Sans confirmation du producteur, il ne s'est rien passé. */
-    public function test_un_otp_jamais_verifie_n_autorise_rien(): void
-    {
-        $otp = $this->otp(['verified_at' => null]);
-
-        $this->assertFalse($otp->authorizesPayment());
-    }
 
     /**
      * ⚠️ Le défaut n°1 de phone_codes : le code qui n'expire jamais.
      *
      * Là-bas, le SMS annonce « valide 24h » et verify() ne regarde jamais la date.
-     * Un code de l'an dernier ouvre encore la porte. Ici, l'expiration s'applique
-     * MÊME à un code déjà vérifié : une confirmation d'il y a trois semaines
-     * n'autorise pas un paiement aujourd'hui.
+     * Ici, l'expiration existe dans le schéma et s'applique MÊME à un code déjà
+     * vérifié : une confirmation d'il y a trois semaines ne vaut plus rien.
      */
-    public function test_un_otp_verifie_mais_expire_n_autorise_plus_rien(): void
+    public function test_un_otp_dont_la_date_est_passee_est_expire(): void
     {
-        $otp = $this->otp([
-            'verified_at' => Carbon::now()->subMinutes(30),
-            'expires_at' => Carbon::now()->subMinute(),
-        ]);
+        $otp = $this->otp(['expires_at' => Carbon::now()->subMinute()]);
 
-        $this->assertTrue($otp->isVerified(), 'Le producteur avait bien confirmé...');
-        $this->assertTrue($otp->isExpired(), '...mais la confirmation a expiré.');
-        $this->assertFalse($otp->authorizesPayment());
+        $this->assertTrue($otp->isExpired());
     }
 
-    /**
-     * ⚠️ Le défaut n°2 de phone_codes : le code jamais consommé, donc rejouable.
-     *
-     * Une confirmation autorise UN paiement, pas une série. Dès qu'un achat s'en
-     * est servi (purchase_reference renseignée), elle est éteinte. Sans cette
-     * règle, un délégué pourrait faire confirmer un numéro une fois, puis y
-     * envoyer autant de paiements qu'il veut — c'est très exactement la
-     * « réutilisation croisée » qu'on veut interdire.
-     */
-    public function test_un_otp_deja_utilise_par_un_achat_n_autorise_plus_rien(): void
+    public function test_un_otp_dont_la_date_est_a_venir_n_est_pas_expire(): void
     {
-        $otp = $this->otp([
-            'verified_at' => Carbon::now(),
-            'purchase_reference' => 'P-123-456',
-        ]);
+        $otp = $this->otp(['expires_at' => Carbon::now()->addMinutes(15)]);
 
-        $this->assertTrue($otp->isConsumed());
-        $this->assertFalse($otp->authorizesPayment());
+        $this->assertFalse($otp->isExpired());
     }
 
     // ------------------------------------------------------------------------

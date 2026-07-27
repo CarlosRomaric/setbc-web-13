@@ -14,14 +14,39 @@ use Illuminate\Support\Facades\Hash;
  *  TOUTE LA LOGIQUE DE L'OTP MOBILE MONEY, À UN SEUL ENDROIT
  * ============================================================================
  *
- * Un délégué saisit un numéro Mobile Money qui n'est pas celui du producteur.
- * Avant qu'un franc ne parte vers ce numéro, il faut la preuve que le producteur
- * le contrôle. Cette classe orchestre cette preuve :
+ * Un délégué saisit le numéro Mobile Money que le producteur souhaite utiliser.
+ * Avant qu'un franc ne parte vers ce numéro, il faut la preuve que le PRODUCTEUR
+ * l'a bien désigné. Cette classe orchestre cette preuve :
  *
- *   send()             -> tire un code, l'envoie par SMS, l'enregistre haché
- *   verify()           -> le producteur a dicté le code : est-il le bon ?
- *   authorizationFor() -> « ce numéro a-t-il été confirmé ? » (posée par l'achat)
- *   consume()          -> l'achat a utilisé la confirmation : elle est éteinte
+ *   send()   -> tire un code, l'envoie par SMS au producteur, l'enregistre haché
+ *   verify() -> le producteur a dicté le code : est-il le bon ? Si oui, le numéro
+ *               est enregistré sur sa fiche (farmers.phone_mobile_money)
+ *
+ * Une fois le numéro sur la fiche, l'achat le lit directement là (voir
+ * PurchaseController::store) : il n'y a rien à « consommer », une confirmation
+ * vaut pour tous les achats suivants tant que le producteur ne change pas de
+ * numéro. C'est pourquoi ce service ne porte plus de méthode côté achat.
+ *
+ * ----------------------------------------------------------------------------
+ *  ⚠️ LE CODE PART SUR LE TÉLÉPHONE DU PRODUCTEUR, PAS SUR LE NUMÉRO SAISI
+ * ----------------------------------------------------------------------------
+ *
+ * C'est le cœur du dispositif, et ce n'est pas un détail d'implémentation.
+ *
+ * Envoyer le code au NUMÉRO MOBILE MONEY saisi ne prouverait qu'une chose : que
+ * quelqu'un détient cette carte SIM. Rien n'empêcherait un délégué de saisir SON
+ * propre numéro, de recevoir le code lui-même et de détourner les paiements — le
+ * producteur n'aurait jamais rien vu passer.
+ *
+ * En l'envoyant sur farmers.phone — le numéro du producteur, déjà connu et unique
+ * en base — on prouve ce qui compte vraiment : que le PRODUCTEUR consent à ce que
+ * son argent parte vers ce compte. Il reçoit le code, le lit, et le dicte.
+ *
+ * Corollaire : le SMS DOIT rappeler le numéro Mobile Money concerné. Sans cela le
+ * producteur approuverait à l'aveugle, et le dispositif ne vaudrait plus rien.
+ *
+ * Ce que l'on ne vérifie plus, en contrepartie : que la SIM Mobile Money est bien
+ * active. C'est assumé — l'objectif est le consentement, pas la validité de la SIM.
  *
  * ----------------------------------------------------------------------------
  *  POURQUOI UN SERVICE, ET PAS TOUT ÇA DANS LE CONTRÔLEUR ?
@@ -71,13 +96,22 @@ class OtpService
      */
     public function send(Farmer $farmer, string $mobileMoneyPhone, User $delegate): OtpVerification
     {
+        // Refuser AVANT d'envoyer : un SMS facturé pour un numéro qu'on
+        // n'accepterait pas de toute façon serait de l'argent jeté.
+        $this->guardAgainstTakenNumber($farmer, $mobileMoneyPhone);
+
         $this->guardAgainstFlooding($farmer, $mobileMoneyPhone);
 
         $code = $this->generateCode();
 
         // 1. Le SMS d'abord : s'il ne part pas, une exception remonte et rien
         //    n'est écrit.
-        $this->sms->send($mobileMoneyPhone, $this->message($code));
+        //
+        //    ⚠️ La CIBLE est « $farmer->phone », jamais « $mobileMoneyPhone » —
+        //    voir l'explication en tête de classe. Inverser ces deux variables
+        //    ferait sauter toute la sécurité du parcours sans casser un seul test
+        //    de forme : c'est la ligne à relire deux fois.
+        $this->sms->send($farmer->phone, $this->message($code, $mobileMoneyPhone));
 
         // 2. Le SMS est parti : le code précédent n'a plus lieu d'être. On le fait
         //    expirer plutôt que de le supprimer — une preuve ne s'efface pas, elle
@@ -112,6 +146,10 @@ class OtpService
      */
     public function verify(Farmer $farmer, string $mobileMoneyPhone, string $code): OtpResult
     {
+        // Contrôlé AVANT tout le reste : un numéro entre-temps rattaché à un autre
+        // producteur ne doit pas consommer un essai, ni pouvoir être enregistré.
+        $this->guardAgainstTakenNumber($farmer, $mobileMoneyPhone);
+
         $otp = $this->latestFor($farmer, $mobileMoneyPhone);
 
         if ($otp === null) {
@@ -126,13 +164,6 @@ class OtpService
 
         if ($otp->isExpired()) {
             return OtpResult::expired();
-        }
-
-        // Un code déjà consommé par un achat ne peut pas resservir. Sans ce
-        // contrôle, une seule confirmation autoriserait une série de paiements —
-        // le défaut exact de phone_codes, dont le code n'est jamais consommé.
-        if ($otp->isConsumed()) {
-            return OtpResult::notFound();
         }
 
         // L'essai est décompté AVANT de savoir s'il est bon : sinon, il suffirait
@@ -153,52 +184,28 @@ class OtpService
         $otp->verified_at = Carbon::now();
         $otp->save();
 
+        // Le producteur vient de confirmer : ce numéro devient SON compte Mobile
+        // Money. C'est ici, et pas à l'achat, que l'enregistrement a lieu — la
+        // confirmation est le seul moment où l'on a la preuve de son accord.
+        $this->registerConfirmedNumber($farmer, $mobileMoneyPhone);
+
         return OtpResult::valid();
     }
 
-    // ------------------------------------------------------------------------
-    // CE QUE L'ACHAT VIENT DEMANDER
-    // ------------------------------------------------------------------------
-
     /**
-     * « Ce numéro a-t-il été confirmé par le producteur, et puis-je m'en servir ? »
+     * Rattache définitivement le numéro confirmé au producteur.
      *
-     * C'est la question que PurchaseController::store posera avant de laisser
-     * partir un paiement vers un numéro qui n'est pas celui du producteur. Renvoie
-     * la confirmation utilisable, ou null s'il n'y en a pas.
-     *
-     * Toute la règle tient dans authorizesPayment() : confirmé, non consommé, non
-     * expiré.
+     * On n'écrit que si la valeur change : réécrire le même numéro salirait
+     * updated_at et ferait croire à une modification qui n'a pas eu lieu.
      */
-    public function authorizationFor(Farmer $farmer, string $mobileMoneyPhone): ?OtpVerification
+    private function registerConfirmedNumber(Farmer $farmer, string $mobileMoneyPhone): void
     {
-        $otp = $this->latestFor($farmer, $mobileMoneyPhone);
+        if ($farmer->phone_mobile_money === $mobileMoneyPhone) {
+            return;
+        }
 
-        return ($otp !== null && $otp->authorizesPayment()) ? $otp : null;
-    }
-
-    /**
-     * L'achat s'est servi de cette confirmation : elle est éteinte.
-     *
-     * Renvoie false si quelqu'un a été plus rapide — c'est-à-dire si la
-     * confirmation avait déjà été consommée entre-temps. La mise à jour est
-     * CONDITIONNELLE (« where purchase_reference is null ») et c'est le point
-     * essentiel : c'est la base de données qui arbitre, en une seule opération
-     * atomique. Deux requêtes simultanées ne peuvent donc pas consommer le même
-     * OTP — la seconde verra zéro ligne modifiée. Un « if (déjà consommé) » en PHP
-     * suivi d'un « save() » laisserait, lui, une fenêtre entre les deux.
-     */
-    public function consume(OtpVerification $otp, string $purchaseReference): bool
-    {
-        $updated = OtpVerification::query()
-            ->where('id', '=', $otp->id)
-            ->whereNull('purchase_reference')
-            ->update([
-                'purchase_reference' => $purchaseReference,
-                'updated_at' => Carbon::now(),
-            ]);
-
-        return $updated === 1;
+        $farmer->phone_mobile_money = $mobileMoneyPhone;
+        $farmer->save();
     }
 
     // ------------------------------------------------------------------------
@@ -228,11 +235,23 @@ class OtpService
         return (string) random_int($min, $max);
     }
 
-    private function message(string $code): string
+    /**
+     * Le texte du SMS reçu par le producteur.
+     *
+     * ⚠️ Le numéro Mobile Money y figure EXPRÈS. Le producteur doit pouvoir lire
+     * ce qu'il autorise avant de dicter le code : sans ce rappel, il confirmerait
+     * un numéro qu'il n'a jamais vu, et la confirmation ne prouverait plus rien.
+     *
+     * Pas d'accents : les passerelles SMS basculent en encodage UCS-2 dès qu'un
+     * caractère non-GSM apparaît, ce qui divise par deux la longueur utile et
+     * coupe le message en deux SMS facturés.
+     */
+    private function message(string $code, string $mobileMoneyPhone): string
     {
         $appName = config('app.name');
 
-        return "[$appName] Code de confirmation de votre numero Mobile Money : $code. "
+        return "[$appName] Code $code pour confirmer le numero Mobile Money "
+            . "$mobileMoneyPhone comme destinataire de vos paiements. "
             . "Valable " . (int) config('otp.ttl_minutes') . " minutes. "
             . "Ne le communiquez qu'a l'agent qui vous accompagne.";
     }
@@ -243,6 +262,27 @@ class OtpService
         return OtpVerification::query()
             ->forFarmerAndPhone($farmer->id, $mobileMoneyPhone)
             ->first();
+    }
+
+    /**
+     * Refuse si ce numéro Mobile Money appartient déjà à un AUTRE producteur.
+     *
+     * Le « whereKeyNot » est essentiel : re-confirmer SON PROPRE numéro doit
+     * rester possible (le producteur peut refaire le parcours, ou changer d'avis
+     * puis revenir). Sans cette exclusion, on lui interdirait son propre compte.
+     *
+     * @throws MobileMoneyPhoneTakenException
+     */
+    private function guardAgainstTakenNumber(Farmer $farmer, string $mobileMoneyPhone): void
+    {
+        $taken = Farmer::query()
+            ->where('phone_mobile_money', '=', $mobileMoneyPhone)
+            ->whereKeyNot($farmer->getKey())
+            ->exists();
+
+        if ($taken) {
+            throw new MobileMoneyPhoneTakenException();
+        }
     }
 
     /**
@@ -295,7 +335,6 @@ class OtpService
         OtpVerification::query()
             ->where('farmer_id', '=', $farmer->id)
             ->where('mobile_money_phone', '=', $mobileMoneyPhone)
-            ->whereNull('purchase_reference')
             ->where('expires_at', '>', Carbon::now())
             ->update([
                 'expires_at' => Carbon::now(),

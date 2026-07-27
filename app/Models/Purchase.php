@@ -8,6 +8,24 @@ use Illuminate\Support\Facades\DB;
 
 class Purchase extends Model
 {
+    /**
+     * Les deux canaux de paiement possibles (colonne payment_method).
+     *
+     * L'argent arrive toujours d'abord sur le compte PUSH du producteur ; il y
+     * reste (PUSH) ou part vers son compte Mobile Money confirmé (MOBILE_MONEY).
+     * Ces constantes sont la source unique des valeurs écrites en base : la
+     * migration ne pose pas de contrainte CHECK (syntaxe trop dépendante du
+     * moteur), c'est donc ici qu'on tient la liste.
+     */
+    public const PAYMENT_PUSH = 'PUSH';
+    public const PAYMENT_MOBILE_MONEY = 'MOBILE_MONEY';
+
+    /** @return array<int, string> */
+    public static function paymentMethods(): array
+    {
+        return [self::PAYMENT_PUSH, self::PAYMENT_MOBILE_MONEY];
+    }
+
     protected $appends = ['purchase_type'];
 
     public static function boot()
