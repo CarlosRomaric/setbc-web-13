@@ -160,6 +160,19 @@ class Farmer extends Model
         return optional($this->activeMobileMoneyNumber)->phone;
     }
 
+    /**
+     * Représentation du producteur pour l'archive téléchargée par le mobile
+     * (/api/v1/farmers-archive) : toutes ses colonnes, plus receiver_reference =
+     * son numéro Mobile Money ACTIF (null s'il n'en a aucun). Le mobile s'en sert
+     * comme destinataire lors d'un achat réglé par Mobile Money.
+     */
+    public function toArchiveArray(): array
+    {
+        return array_merge($this->toArray(), [
+            'receiver_reference' => $this->activeMobileMoneyPhone(),
+        ]);
+    }
+
     public function totalWeigthCorrectQuery($id)
     {
         $farmer = Farmer::find($id);
