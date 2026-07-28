@@ -46,6 +46,48 @@ class Purchase extends Model
         return $this->gateway === self::GATEWAY_MOBILE_MONEY;
     }
 
+    /**
+     * Les opérateurs Mobile Money reconnus, identifiés par le préfixe du numéro
+     * (numérotation ivoirienne à 10 chiffres) :
+     *   07… -> Orange   05… -> MTN   01… -> Moov
+     */
+    public const MM_OPERATOR_ORANGE = 'ORANGE';
+    public const MM_OPERATOR_MTN = 'MTN';
+    public const MM_OPERATOR_MOOV = 'MOOV';
+
+    private const MM_OPERATOR_BY_PREFIX = [
+        '07' => self::MM_OPERATOR_ORANGE,
+        '05' => self::MM_OPERATOR_MTN,
+        '01' => self::MM_OPERATOR_MOOV,
+    ];
+
+    /**
+     * L'opérateur Mobile Money de l'achat, déduit du numéro destinataire
+     * (mobile_money_phone), ou null si l'achat n'est pas Mobile Money ou si le
+     * préfixe n'est pas reconnu.
+     *
+     * On normalise d'abord le numéro en sa forme nationale à 10 chiffres : on ne
+     * garde que les chiffres puis les 10 derniers (ainsi un éventuel indicatif pays
+     * comme 225 est écarté). Le préfixe, ce sont les deux premiers chiffres.
+     */
+    public function mobileMoneyOperator(): ?string
+    {
+        if (! $this->isMobileMoney()) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D/', '', (string) $this->mobile_money_phone);
+
+        if (strlen($digits) < 10) {
+            return null;
+        }
+
+        $national = substr($digits, -10);
+        $prefix = substr($national, 0, 2);
+
+        return self::MM_OPERATOR_BY_PREFIX[$prefix] ?? null;
+    }
+
     protected $appends = ['purchase_type'];
 
     public static function boot()
