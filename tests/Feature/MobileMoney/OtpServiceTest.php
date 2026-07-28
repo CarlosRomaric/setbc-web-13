@@ -3,8 +3,10 @@
 namespace Tests\Feature\MobileMoney;
 
 use App\Models\Farmer;
+use App\Models\FarmerMobileMoneyNumber;
 use App\Models\OtpVerification;
 use App\Models\User;
+use App\Services\MobileMoney\MobileMoneyPhoneTakenException;
 use App\Services\MobileMoney\OtpResult;
 use App\Services\MobileMoney\OtpService;
 use App\Services\MobileMoney\OtpThrottledException;
@@ -74,8 +76,12 @@ class OtpServiceTest extends TestCase
         $otp = $this->service->send($farmer, '0700000001', $this->delegue());
 
         $this->assertCount(1, $this->sms->sent);
-        $this->assertSame(['0700000001'], $this->sms->recipients());
+        // Le code part sur le téléphone DU PRODUCTEUR, pas sur le numéro Mobile
+        // Money saisi : c'est ce qui prouve son consentement (voir OtpService).
+        $this->assertSame([$farmer->phone], $this->sms->recipients());
         $this->assertMatchesRegularExpression('/\b\d{5}\b/', $this->sms->lastMessage());
+        // …et le SMS rappelle quel numéro est confirmé, pour qu'il ne valide pas à l'aveugle.
+        $this->assertStringContainsString('0700000001', $this->sms->lastMessage());
 
         $this->assertSame('0700000001', $otp->mobile_money_phone);
         $this->assertNull($otp->verified_at);
@@ -208,6 +214,81 @@ class OtpServiceTest extends TestCase
         $this->assertNotNull($otp->fresh()->verified_at);
     }
 
+    // ------------------------------------------------------------------------
+    // L'ENREGISTREMENT DU NUMÉRO SUR LA FICHE DU PRODUCTEUR
+    // ------------------------------------------------------------------------
+
+    /**
+     * La confirmation est le SEUL moment où l'on a la preuve de l'accord du
+     * producteur : c'est donc là, et pas à l'achat, que le numéro se rattache
+     * définitivement à sa fiche.
+     */
+    public function test_un_code_valide_enregistre_le_numero_sur_le_producteur(): void
+    {
+        $farmer = $this->farmer();
+        $this->assertNull($farmer->activeMobileMoneyNumber, 'Aucun numéro actif au départ.');
+
+        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
+
+        // Le numéro confirmé devient le numéro Mobile Money ACTIF du producteur.
+        $this->assertSame('0700000001', $farmer->fresh()->activeMobileMoneyPhone());
+    }
+
+    /** Un code faux ne rattache rien : seule une confirmation réussie engage. */
+    public function test_un_code_faux_n_enregistre_aucun_numero(): void
+    {
+        $farmer = $this->farmer();
+
+        $this->service->send($farmer, '0700000001', $this->delegue());
+        $this->service->verify($farmer, '0700000001', '00000');
+
+        $this->assertNull($farmer->fresh()->activeMobileMoneyNumber);
+    }
+
+    /**
+     * Un compte Mobile Money n'appartient qu'à UN producteur.
+     *
+     * Sans cette règle, deux producteurs pourraient désigner le même compte et
+     * l'argent du premier finirait chez le second. Le refus tombe AVANT l'envoi :
+     * on ne paie pas un SMS pour un numéro qu'on refusera de toute façon.
+     */
+    public function test_un_numero_deja_pris_par_un_autre_producteur_est_refuse(): void
+    {
+        $autre = $this->farmer();
+        FarmerMobileMoneyNumber::create([
+            'farmer_id' => $autre->id,
+            'phone' => '0700000001',
+            'status' => FarmerMobileMoneyNumber::STATUS_ACTIVE,
+        ]);
+
+        $farmer = $this->farmer();
+
+        $this->expectException(MobileMoneyPhoneTakenException::class);
+
+        try {
+            $this->service->send($farmer, '0700000001', $this->delegue());
+        } finally {
+            $this->assertCount(0, $this->sms->sent, 'Aucun SMS ne doit partir pour un numéro déjà pris.');
+        }
+    }
+
+    /** Re-confirmer SON PROPRE numéro reste possible : l'unicité ne vise que les autres. */
+    public function test_un_producteur_peut_reconfirmer_son_propre_numero(): void
+    {
+        $farmer = $this->farmer();
+        FarmerMobileMoneyNumber::create([
+            'farmer_id' => $farmer->id,
+            'phone' => '0700000001',
+            'status' => FarmerMobileMoneyNumber::STATUS_ACTIVE,
+        ]);
+
+        $otp = $this->service->send($farmer, '0700000001', $this->delegue());
+
+        $this->assertSame('0700000001', $otp->mobile_money_phone);
+        $this->assertCount(1, $this->sms->sent);
+    }
+
     public function test_un_mauvais_code_est_refuse_et_decompte_un_essai(): void
     {
         $farmer = $this->farmer();
@@ -305,74 +386,9 @@ class OtpServiceTest extends TestCase
         $this->assertSame(OtpResult::NOT_FOUND, $resultat->code);
     }
 
-    // ------------------------------------------------------------------------
-    // L'AUTORISATION ET LA CONSOMMATION
-    // ------------------------------------------------------------------------
-
-    public function test_un_numero_confirme_autorise_le_paiement(): void
-    {
-        $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
-        $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
-
-        $this->assertNotNull($this->service->authorizationFor($farmer, '0700000001'));
-    }
-
-    public function test_un_numero_non_confirme_n_autorise_rien(): void
-    {
-        $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
-
-        $this->assertNull($this->service->authorizationFor($farmer, '0700000001'));
-    }
-
-    /**
-     * ⚠️ Le défaut n°2 de phone_codes : une confirmation autorise UN paiement.
-     *
-     * Là-bas, le code n'est jamais consommé : il reste rejouable indéfiniment. Ici,
-     * une fois qu'un achat s'en est servi, la confirmation est éteinte. Sans cela,
-     * un délégué ferait confirmer un numéro une fois, puis y enverrait autant de
-     * paiements qu'il le souhaite.
-     */
-    public function test_une_confirmation_ne_sert_qu_une_seule_fois(): void
-    {
-        $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
-        $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
-
-        $otp = $this->service->authorizationFor($farmer, '0700000001');
-        $this->assertTrue($this->service->consume($otp, 'P-111-222'));
-
-        // La référence de l'achat est inscrite : c'est le lien transaction ↔ numéro.
-        $this->assertSame('P-111-222', $otp->fresh()->purchase_reference);
-
-        // Et la confirmation n'autorise plus rien.
-        $this->assertNull($this->service->authorizationFor($farmer, '0700000001'));
-    }
-
-    /**
-     * Deux achats ne peuvent pas consommer la même confirmation.
-     *
-     * consume() s'appuie sur une mise à jour CONDITIONNELLE (« where
-     * purchase_reference is null ») : c'est la base qui arbitre, en une opération
-     * atomique. Le second appel voit zéro ligne modifiée et renvoie false. Un test
-     * « if déjà consommé » suivi d'un « save() » laisserait, lui, une fenêtre entre
-     * les deux — et deux paiements passeraient.
-     */
-    public function test_deux_achats_ne_peuvent_pas_consommer_la_meme_confirmation(): void
-    {
-        $farmer = $this->farmer();
-        $this->service->send($farmer, '0700000001', $this->delegue());
-        $this->service->verify($farmer, '0700000001', $this->sms->lastCode());
-
-        $otp = $this->service->authorizationFor($farmer, '0700000001');
-
-        $this->assertTrue($this->service->consume($otp, 'P-111-222'));
-        $this->assertFalse(
-            $this->service->consume($otp, 'P-333-444'),
-            'Un second achat a consommé la même confirmation !'
-        );
-
-        $this->assertSame('P-111-222', $otp->fresh()->purchase_reference);
-    }
+    // NB : il n'y a PLUS de notion d'autorisation ni de consommation côté achat.
+    // Une fois confirmé, le numéro devient le numéro Mobile Money ACTIF du
+    // producteur (table farmer_mobile_money_numbers) et l'achat le lit là
+    // directement — une confirmation vaut pour tous les achats suivants. Le
+    // parcours d'achat est couvert par PurchaseGatewayTest.
 }

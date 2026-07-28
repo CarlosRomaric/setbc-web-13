@@ -166,7 +166,12 @@ class FarmerTable extends DataTableComponent
                             $linkTwo = route('backend.farmers.show', ['farmer' => $value]);
                         }
 
-                        return view('backend.farmer.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'row'));
+                        // Bouton "Numéro Mobile Money" : réservé à qui peut éditer le producteur,
+                        // puisqu'il permet d'activer/désactiver un numéro. On passe l'id du
+                        // producteur ; la vue ouvre la modale d'historique des numéros.
+                        $mobileMoneyFarmerId = Gate::check('PRODUCTEUR EDITION') ? $row->id : null;
+
+                        return view('backend.farmer.actions', compact('nameOne', 'nameTwo', 'linkTwo', 'mobileMoneyFarmerId', 'row'));
                     }
                     return null;
                 })

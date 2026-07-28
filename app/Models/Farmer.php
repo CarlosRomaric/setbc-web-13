@@ -132,6 +132,34 @@ class Farmer extends Model
         return $this->hasMany(Purchase::class);
     }
 
+    /**
+     * Tous les numéros Mobile Money que ce producteur a désignés — actifs comme
+     * anciens. L'historique complet vit ici depuis le retrait de la colonne
+     * phone_mobile_money.
+     */
+    public function mobileMoneyNumbers()
+    {
+        return $this->hasMany(FarmerMobileMoneyNumber::class);
+    }
+
+    /**
+     * Le numéro Mobile Money COURANT du producteur, ou null s'il n'en a aucun.
+     *
+     * Un seul numéro est actif à la fois (garanti par OtpService + l'index filtré
+     * SQL Server), donc « hasOne » est exact : il n'y a jamais d'ambiguïté.
+     */
+    public function activeMobileMoneyNumber()
+    {
+        return $this->hasOne(FarmerMobileMoneyNumber::class)
+            ->where('status', '=', FarmerMobileMoneyNumber::STATUS_ACTIVE);
+    }
+
+    /** Le numéro Mobile Money actif sous forme de chaîne, ou null. Raccourci de lecture. */
+    public function activeMobileMoneyPhone(): ?string
+    {
+        return optional($this->activeMobileMoneyNumber)->phone;
+    }
+
     public function totalWeigthCorrectQuery($id)
     {
         $farmer = Farmer::find($id);

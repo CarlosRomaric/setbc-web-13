@@ -9,14 +9,15 @@ use Carbon\Carbon;
  *  UNE DEMANDE DE CODE POUR CONFIRMER UN NUMÉRO MOBILE MONEY
  * ============================================================================
  *
- * Une ligne = un code envoyé par SMS à un numéro Mobile Money, et la trace de ce
- * qu'il est devenu : vérifié ou non, utilisé par quel achat, par quel délégué.
+ * Une ligne = un code envoyé par SMS au producteur pour confirmer un numéro
+ * Mobile Money, et la trace de ce qu'il est devenu : vérifié ou non, par quel
+ * délégué.
  *
  * Le modèle de base (App\Models\Model) fournit déjà l'UUID automatique et
  * $guarded = [] : rien à redéclarer ici.
  *
  * Ce modèle ne DÉCIDE rien : il ne fait que répondre à des questions sur son
- * propre état. Toute la logique (génération, envoi, consommation) vit dans
+ * propre état. Toute la logique (génération, envoi) vit dans
  * App\Services\MobileMoney\OtpService. Un modèle qui envoie des SMS serait
  * impossible à tester sans base ni réseau.
  */
@@ -65,36 +66,6 @@ class OtpVerification extends Model
     public function isVerified(): bool
     {
         return $this->verified_at !== null;
-    }
-
-    /**
-     * Cet OTP a-t-il déjà servi à payer un achat ?
-     *
-     * C'est la référence d'achat qui fait foi : dès qu'elle est renseignée, le
-     * code a rempli son office et ne peut plus resservir. C'est ce qui empêche
-     * qu'une seule confirmation autorise deux paiements — le défaut n°2 de
-     * phone_codes, dont le code n'est jamais consommé.
-     */
-    public function isConsumed(): bool
-    {
-        return $this->purchase_reference !== null;
-    }
-
-    /**
-     * Cet OTP autorise-t-il un paiement, ici et maintenant ?
-     *
-     * Les trois conditions se lisent d'un coup, et c'est voulu : c'est la règle
-     * de sécurité du dispositif, elle doit tenir en une phrase. Le producteur a
-     * confirmé (verified_at), personne ne s'en est déjà servi (isConsumed), et la
-     * confirmation n'est pas vieille (isExpired).
-     *
-     * L'expiration s'applique donc AUSSI après vérification : un code confirmé il
-     * y a trois semaines n'autorise rien aujourd'hui. Entre la confirmation et le
-     * paiement, il ne s'écoule normalement que quelques secondes.
-     */
-    public function authorizesPayment(): bool
-    {
-        return $this->isVerified() && ! $this->isConsumed() && ! $this->isExpired();
     }
 
     /** Essais restants avant que le code ne soit définitivement mort. */

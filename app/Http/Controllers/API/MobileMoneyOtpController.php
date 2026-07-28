@@ -7,6 +7,7 @@ use App\Http\Requests\MobileMoney\SendOtpRequest;
 use App\Http\Requests\MobileMoney\VerifyOtpRequest;
 use App\Models\Farmer;
 use App\Models\OtpVerification;
+use App\Services\MobileMoney\MobileMoneyPhoneTakenException;
 use App\Services\MobileMoney\OtpResult;
 use App\Services\MobileMoney\OtpService;
 use App\Services\MobileMoney\OtpThrottledException;
@@ -18,12 +19,18 @@ use Illuminate\Http\JsonResponse;
  *  LES DEUX PORTES D'ENTRÉE DE LA CONFIRMATION MOBILE MONEY
  * ============================================================================
  *
- * Le délégué saisit un numéro Mobile Money qui n'est pas celui du producteur.
- * Avant qu'un franc ne parte, on veut la preuve que le producteur contrôle ce
- * numéro :
+ * Le délégué saisit le numéro Mobile Money que le producteur veut utiliser. Avant
+ * qu'un franc ne parte, on veut la preuve que le PRODUCTEUR l'a bien désigné :
  *
- *   POST /api/v1/mobile-money/otp/send    -> un code part par SMS au numéro
+ *   POST /api/v1/mobile-money/otp/send    -> un code part par SMS au TÉLÉPHONE
+ *                                            DU PRODUCTEUR (farmers.phone)
  *   POST /api/v1/mobile-money/otp/verify  -> le producteur l'a dicté : est-il bon ?
+ *                                            Si oui, le numéro devient le numéro
+ *                                            Mobile Money ACTIF du producteur
+ *                                            (table farmer_mobile_money_numbers)
+ *
+ * ⚠️ Le code ne part PAS sur le numéro Mobile Money saisi : cela ne prouverait
+ * que la détention d'une SIM, pas l'accord du producteur. Voir OtpService.
  *
  * Ce contrôleur ne DÉCIDE rien. Il lit une requête, pose la question à OtpService,
  * et traduit la réponse en JSON. Toute la logique — génération, hachage,
@@ -89,6 +96,11 @@ class MobileMoneyOtpController extends Controller
                 429,
                 ['retry_after' => $e->retryAfter]
             );
+        } catch (MobileMoneyPhoneTakenException $e) {
+            // 409 « conflit » : la demande est bien formée, mais elle se heurte à
+            // l'état actuel des données — ce numéro appartient à quelqu'un d'autre.
+            // Aucun SMS n'a été envoyé.
+            return $this->error('MOBILE_MONEY_PHONE_TAKEN', $e->getMessage(), 409);
         } catch (SmsGatewayException $e) {
             // Le SMS n'est PAS parti, et on le dit. C'est tout l'intérêt d'avoir
             // une passerelle qui lève une exception au lieu de l'enterrer dans un
@@ -106,8 +118,11 @@ class MobileMoneyOtpController extends Controller
 
         return response()->json([
             'success' => true,
+            // ⚠️ On annonce le téléphone DU PRODUCTEUR, car c'est là que le code
+            // est parti — et non le numéro Mobile Money saisi. Afficher ce dernier
+            // ferait attendre le délégué devant le mauvais téléphone.
             'message' => "Un code à " . (int) config('otp.length') . " chiffres a été envoyé au "
-                . "{$otp->mobile_money_phone}. Demandez-le au producteur.",
+                . "{$farmer->phone} (téléphone du producteur). Demandez-le-lui.",
             'data' => [
                 // ⚠️ Le code ne figure PAS ici, et ne doit JAMAIS y figurer : il ne
                 // voyage que par SMS. S'il apparaissait dans cette réponse, le
@@ -135,16 +150,23 @@ class MobileMoneyOtpController extends Controller
             return $this->error('FARMER_NOT_FOUND', 'Ce producteur est introuvable.', 404);
         }
 
-        $result = $service->verify(
-            $farmer,
-            $data['mobile_money_phone'],
-            $data['code']
-        );
+        try {
+            $result = $service->verify(
+                $farmer,
+                $data['mobile_money_phone'],
+                $data['code']
+            );
+        } catch (MobileMoneyPhoneTakenException $e) {
+            // Le numéro a été rattaché à un autre producteur entre l'envoi et la
+            // vérification : on refuse sans consommer d'essai.
+            return $this->error('MOBILE_MONEY_PHONE_TAKEN', $e->getMessage(), 409);
+        }
 
         if ($result->isValid()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Numéro Mobile Money confirmé. Le paiement peut se poursuivre.',
+                'message' => 'Numéro Mobile Money confirmé et enregistré pour ce producteur. '
+                    . 'Le paiement peut se poursuivre.',
                 'data' => [
                     // Le numéro NORMALISÉ : c'est celui que le mobile devra
                     // transmettre à l'achat, et il doit être identique à celui que

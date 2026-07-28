@@ -8,6 +8,44 @@ use Illuminate\Support\Facades\DB;
 
 class Purchase extends Model
 {
+    /**
+     * Le canal de paiement, tel que le mobile nous le nomme (colonne gateway).
+     *
+     * Le mobile ne met ce champ QUE pour le Mobile Money, avec la valeur brute
+     * « MOBILE MONEY » (deux mots, un espace). Un achat direct (carte push)
+     * n'envoie rien : la colonne reste alors NULL. Il n'y a donc qu'une seule
+     * valeur nommée à connaître, et c'est celle-ci.
+     */
+    public const GATEWAY_MOBILE_MONEY = 'MOBILE MONEY';
+
+    /** Le libellé montré à l'utilisateur pour un achat Mobile Money. */
+    public const LABEL_MOBILE_MONEY = 'Mobile Money';
+
+    /** Le libellé montré pour un achat direct (gateway vide/NULL). */
+    public const LABEL_DIRECT = 'Direct';
+
+    /**
+     * Le canal de paiement, prêt à afficher.
+     *
+     * gateway = « MOBILE MONEY » -> « Mobile Money » ; tout le reste (NULL, vide,
+     * anciens achats) -> « Direct ». Un achat direct ne porte aucune valeur de
+     * gateway, exactement comme les achats antérieurs à cette fonctionnalité :
+     * les deux se lisent donc « Direct » sans cas particulier.
+     *
+     * Accessible en Blade via {{ $purchase->gateway_label }} dès que la colonne
+     * gateway est présente dans le SELECT.
+     */
+    public function getGatewayLabelAttribute(): string
+    {
+        return $this->isMobileMoney() ? self::LABEL_MOBILE_MONEY : self::LABEL_DIRECT;
+    }
+
+    /** Vrai si l'achat a été payé vers un compte Mobile Money. */
+    public function isMobileMoney(): bool
+    {
+        return $this->gateway === self::GATEWAY_MOBILE_MONEY;
+    }
+
     protected $appends = ['purchase_type'];
 
     public static function boot()
