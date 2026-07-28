@@ -194,27 +194,44 @@
                                     {{ $purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->weight;}, 0) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white">
-                                <td class="w-full px-6 py-4 border-t">
-                                    <div class="font-bold text-md">Mode de paiement</div>
-                                </td>
-                                <td class="w-full px-6 py-4 border-t">
-                                    @if($purchase->isMobileMoney())
-                                        <span class="inline-block px-2 py-1 text-xs font-bold text-white uppercase bg-purple-600 rounded">Mobile Money</span>
+                            {{-- La ligne n'apparaît que pour un achat Mobile Money : on y montre le
+                                 logo de l'opérateur et le numéro destinataire. Un achat classique
+                                 n'affiche aucune ligne « mode de paiement ». --}}
+                            @if($purchase->isMobileMoney())
+                                @php
+                                    // Logo de l'opérateur d'après le préfixe du numéro (07 Orange, 05 MTN, 01 Moov).
+                                    $mmLogos = [
+                                        \App\Models\Purchase::MM_OPERATOR_ORANGE => 'orange.jpeg',
+                                        \App\Models\Purchase::MM_OPERATOR_MTN    => 'mtn.jpeg',
+                                        \App\Models\Purchase::MM_OPERATOR_MOOV   => 'moov.jpeg',
+                                    ];
+                                    $mmOperator = $purchase->mobileMoneyOperator();
+                                    $mmLogo = $mmOperator ? ($mmLogos[$mmOperator] ?? null) : null;
+                                @endphp
+                                <tr class="bg-white">
+                                    <td class="w-full px-6 py-4 border-t">
+                                        <div class="font-bold text-md">Numéro mobile money</div>
+                                    </td>
+                                    <td class="w-full px-6 py-4 border-t">
+                                        @if($mmLogo)
+                                            <img src="{{ asset('assets/images/'.$mmLogo) }}" alt="{{ $mmOperator }}" title="Mobile Money — {{ $mmOperator }}" style="height:28px; display:inline-block; vertical-align:middle;">
+                                        @else
+                                            <span class="inline-block px-2 py-1 text-xs font-bold text-white uppercase bg-purple-600 rounded">Mobile Money</span>
+                                        @endif
                                         @if(!empty($purchase->mobile_money_phone))
                                             <span class="ml-2 text-gray-700">{{ $purchase->mobile_money_phone }}</span>
                                         @endif
-                                    @else
-                                        <span class="inline-block px-2 py-1 text-xs font-bold text-white uppercase bg-gray-500 rounded">Direct</span>
-                                    @endif
-                                </td>
-                            </tr>
+                                    </td>
+                                </tr>
+                            @endif
                             <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
                                 <td class="w-full px-6 py-4 border-t">
-                                    <div class="font-bold text-md">Montant réglé via PUSH (FCFA)</div>
+                                    <div class="font-bold text-md">
+                                        {{ $purchase->isMobileMoney() ? 'Montant sur compte Mobile Money (FCFA)' : 'Montant réglé via PUSH (FCFA)' }}
+                                    </div>
                                 </td>
                                 <td class="w-full px-6 py-4 border-t">
-                                    {{ format_amount($purchase->amount_push) }}
+                                    {{ format_amount($purchase->isMobileMoney() ? $purchase->deposit_amount : $purchase->amount_push) }}
                                 </td>
                             </tr>
                             <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
@@ -222,7 +239,9 @@
                                     <div class="font-bold text-md">Montant Espèce (FCFA)</div>
                                 </td>
                                 <td class="w-full px-6 py-4 border-t">
-                                @if($purchase->depotVentes->first())
+                                @if($purchase->isMobileMoney())
+                                    {{ format_amount($purchase->payout_amount) }}
+                                @elseif($purchase->depotVentes->first())
                                     {{ format_amount($purchase->cash_amount) }}
                                 @else
                                     {{ ($totalAmount = $purchase->purchaseItems->reduce(function ($total, $item) { return $total + $item->amount; }, 0) - $purchase->amount_push) < 0 ? "Les données seront mises à jour une fois la synchronisation du terminal effectuée." : format_amount($totalAmount) }}
