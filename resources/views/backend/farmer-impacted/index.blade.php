@@ -1,5 +1,5 @@
 @extends('backend.layouts.app')
-@section('section-title') Liste des producteurs Impactés @endsection
+@section('section-title') Liste des producteurs Actifs @endsection
 @section('content')
 <div class="my-10">
 
