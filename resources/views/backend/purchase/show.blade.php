@@ -226,9 +226,22 @@
                             @endif
                             <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
                                 <td class="w-full px-6 py-4 border-t">
-                                    <div class="font-bold text-md">
-                                        {{ $purchase->isMobileMoney() ? 'Montant sur compte Mobile Money (FCFA)' : 'Montant réglé via PUSH (FCFA)' }}
-                                    </div>
+                                    <div class="font-bold text-md">Mode de paiement</div>
+                                </td>
+                                <td class="w-full px-6 py-4 border-t">
+                                    @if($purchase->isMobileMoney())
+                                        <span class="inline-block px-2 py-1 text-xs font-bold text-white uppercase bg-purple-600 rounded">Mobile Money</span>
+                                        @if(!empty($purchase->mobile_money_phone))
+                                            <span class="ml-2 text-gray-700">{{ $purchase->mobile_money_phone }}</span>
+                                        @endif
+                                    @else
+                                        <span class="inline-block px-2 py-1 text-xs font-bold text-white uppercase bg-gray-500 rounded">Direct</span>
+                                    @endif
+                                </td>
+                            </tr>
+                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                                <td class="w-full px-6 py-4 border-t">
+                                    <div class="font-bold text-md">Montant réglé via PUSH (FCFA)</div>
                                 </td>
                                 <td class="w-full px-6 py-4 border-t">
                                     {{ format_amount($purchase->isMobileMoney() ? $purchase->deposit_amount : $purchase->amount_push) }}

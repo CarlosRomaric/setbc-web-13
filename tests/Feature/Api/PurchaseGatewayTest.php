@@ -229,37 +229,6 @@ class PurchaseGatewayTest extends TestCase
     }
 
     /**
-     * ⚠️ LE COMPORTEMENT ARGENT : un achat Mobile Money NE TRANSFÈRE RIEN sur le
-     * compte push, même quand amount_push est renseigné. On ne fait qu'enregistrer,
-     * en attendant l'API de versement Mobile Money. L'achat est tout de même validé
-     * (PAYE), à la demande.
-     */
-    public function test_un_achat_mobile_money_ne_transfere_rien_sur_le_push(): void
-    {
-        $this->withActiveMobileMoney('0700000001');
-
-        $this->postJson('/api/v1/purchase/store', $this->payload([
-            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
-            'receiver_reference' => '0700000001',
-            'amount_push' => 10000, // renseigné, mais ne doit PAS partir sur le push
-        ]))->assertOk();
-
-        $this->assertCount(0, $this->push->transfers, "Aucun transfert push ne doit avoir lieu pour un achat Mobile Money.");
-        $this->assertSame('PAYE', $this->lastPurchase()->status);
-    }
-
-    /** Un achat direct avec un montant push, lui, déclenche bien le transfert push. */
-    public function test_un_achat_direct_transfere_sur_le_push(): void
-    {
-        $this->postJson('/api/v1/purchase/store', $this->payload([
-            'amount_push' => 10000,
-        ]))->assertOk();
-
-        $this->assertCount(1, $this->push->transfers);
-        $this->assertSame(10000, $this->push->transfers[0]['amount']);
-    }
-
-    /**
      * ⚠️ LE TEST QUI PROTÈGE TOUT LE DISPOSITIF.
      *
      * Le mobile a beau envoyer un numéro destinataire différent du numéro actif

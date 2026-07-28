@@ -2,9 +2,6 @@
 
 namespace App\Models;
 
-use Carbon\Carbon;
-use Illuminate\Support\Facades\DB;
-
 /**
  * ============================================================================
  *  UN NUMÉRO MOBILE MONEY DÉSIGNÉ PAR UN PRODUCTEUR
@@ -53,49 +50,5 @@ class FarmerMobileMoneyNumber extends Model
     public function isActive(): bool
     {
         return $this->status === self::STATUS_ACTIVE;
-    }
-
-    /**
-     * Faire de CE numéro le seul numéro actif du producteur.
-     *
-     * On bascule d'abord tout autre numéro actif du même producteur en INACTIVE,
-     * PUIS on active celui-ci — dans cet ordre, et dans une transaction, pour ne
-     * jamais avoir deux numéros actifs en même temps (ce que l'index unique filtré
-     * de SQL Server refuserait de toute façon). Sur MySQL, c'est ce code qui tient
-     * la règle « un seul actif à la fois ».
-     */
-    public function activate(): void
-    {
-        if ($this->isActive()) {
-            return;
-        }
-
-        DB::transaction(function () {
-            self::query()
-                ->where('farmer_id', '=', $this->farmer_id)
-                ->where('id', '!=', $this->id)
-                ->where('status', '=', self::STATUS_ACTIVE)
-                ->update([
-                    'status' => self::STATUS_INACTIVE,
-                    'updated_at' => Carbon::now(),
-                ]);
-
-            $this->status = self::STATUS_ACTIVE;
-            $this->save();
-        });
-    }
-
-    /**
-     * Désactiver ce numéro. Le producteur se retrouve alors sans numéro actif :
-     * un achat Mobile Money sera refusé tant qu'il n'en réactive pas un.
-     */
-    public function deactivate(): void
-    {
-        if (! $this->isActive()) {
-            return;
-        }
-
-        $this->status = self::STATUS_INACTIVE;
-        $this->save();
     }
 }

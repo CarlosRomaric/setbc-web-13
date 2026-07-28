@@ -281,10 +281,10 @@ class PurchaseController extends Controller
         // Les montants d'un règlement Mobile Money. Renseignés seulement pour ce
         // canal ; NULL pour un achat direct (voir la migration).
         //
-        // ⚠️ Pour un achat Mobile Money, l'argent NE PART PLUS sur le compte push
-        // (voir le bloc de transfert plus bas, qui saute le push dans ce cas). On ne
-        // fait qu'ENREGISTRER ces deux montants : le versement réel vers le Mobile
-        // Money se fera quand l'API Panelys de cash-out existera.
+        // ⚠️ Pour l'instant, ON NE FAIT QUE LES ENREGISTRER : l'argent continue de
+        // partir sur le compte push (transfert plus bas dans cette méthode), car
+        // l'API de versement Mobile Money n'existe pas encore. Ces deux colonnes
+        // conservent l'intention, prêtes pour le jour où le cash-out sera branché.
         $depositAmount = null;
         $payoutAmount = null;
 
