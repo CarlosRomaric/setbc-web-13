@@ -792,6 +792,15 @@ class PurchaseTable extends DataTableComponent
                                 break;
                         }
                         break;
+                    case 'canal_paiement':
+                        // Mobile Money = gateway « MOBILE MONEY ». PUSH = tout le reste
+                        // (gateway NULL des achats classiques, ou toute autre valeur).
+                        if ($value === 'MOBILE_MONEY') {
+                            $query->paidByMobileMoney();
+                        } elseif ($value === 'PUSH') {
+                            $query->paidByPush();
+                        }
+                        break;
                     case 'periode':
                         if (is_array($value)) {
                             $startDate = $value['start'] ?? null;

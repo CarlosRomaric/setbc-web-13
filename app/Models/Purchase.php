@@ -88,6 +88,29 @@ class Purchase extends Model
         return self::MM_OPERATOR_BY_PREFIX[$prefix] ?? null;
     }
 
+    /**
+     * Filtre : les achats réglés par Mobile Money (gateway « MOBILE MONEY »).
+     * Utilisable en requête via Purchase::paidByMobileMoney().
+     */
+    public function scopePaidByMobileMoney(Builder $query): Builder
+    {
+        return $query->where('purchases.gateway', '=', self::GATEWAY_MOBILE_MONEY);
+    }
+
+    /**
+     * Filtre : les achats réglés par PUSH, c'est-à-dire tout ce qui n'est PAS
+     * Mobile Money — les achats classiques (gateway NULL) comme toute autre valeur.
+     *
+     * Nommé paidByPush et non « push » : Eloquent réserve déjà Model::push().
+     */
+    public function scopePaidByPush(Builder $query): Builder
+    {
+        return $query->where(function (Builder $q) {
+            $q->whereNull('purchases.gateway')
+                ->orWhere('purchases.gateway', '!=', self::GATEWAY_MOBILE_MONEY);
+        });
+    }
+
     protected $appends = ['purchase_type'];
 
     public static function boot()
