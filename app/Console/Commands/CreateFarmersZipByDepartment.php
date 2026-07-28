@@ -62,14 +62,18 @@ class CreateFarmersZipByDepartment extends Command
             Farmer::whereHas('departementRelation', function ($query) use ($departments) {
                 $query->whereIn('name', $departments);
             })
+            // Numéro Mobile Money actif chargé en amont : une seule requête par lot,
+            // pas une par producteur, pour l'ajout du receiver_reference plus bas.
+            ->with('activeMobileMoneyNumber')
             ->orderBy('id') // Required for chunkById
             ->chunkById($chunkSize, function ($farmers) use ($file, &$isFirst, &$totalProcessed) {
                 foreach ($farmers as $farmer) {
                     if (!$isFirst) {
                         fwrite($file, ',');
                     }
-                    // Convert to array to reduce memory footprint
-                    fwrite($file, json_encode($farmer->toArray()));
+                    // Représentation d'archive : le producteur + son receiver_reference
+                    // (numéro Mobile Money actif). Voir Farmer::toArchiveArray().
+                    fwrite($file, json_encode($farmer->toArchiveArray()));
                     $isFirst = false;
                     $totalProcessed++;
                 }
