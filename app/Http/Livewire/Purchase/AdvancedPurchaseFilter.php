@@ -12,6 +12,7 @@ class AdvancedPurchaseFilter extends Component
     public $availableFilters = [
         'reference' => 'Référence d\'achat',
         'type_achat' => 'Type d\'achat',
+        'canal_paiement' => 'Canal de paiement',
         'periode' => 'Période (dates)',
         'delegue_nom' => 'Nom du délégué',
         'delegue_prenom' => 'Prénom du délégué',
