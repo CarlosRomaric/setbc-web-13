@@ -444,7 +444,20 @@ class PurchaseController extends Controller
         isset($metadata->purchase_items) && is_array($metadata->purchase_items) && array_map(fn($item) => [$item->created_at = Carbon::now()->format('Ymd H:i:s'), $item->updated_at = Carbon::now()->format('Ymd H:i:s')], $metadata->purchase_items);
         $metadata = json_encode($metadata);
 
-        if ($amountPush > 0) {
+        if ($isMobileMoney) {
+            // ⚠️ ACHAT MOBILE MONEY : on N'ENVOIE PLUS l'argent sur le compte push.
+            //
+            // Le producteur a choisi d'être réglé sur son compte Mobile Money :
+            // l'argent ne doit donc pas atterrir sur le push. Mais l'API Panelys de
+            // versement Mobile Money n'existe pas encore — alors on ne transfère
+            // rien pour l'instant, on se contente d'ENREGISTRER (gateway + montants,
+            // déjà écrits plus haut). Le versement réel se fera ici le jour où
+            // l'API sera disponible.
+            //
+            // On simule un succès pour que la suite marque l'achat PAYE et envoie le
+            // reçu, comme un achat normal : côté terrain, la pesée est validée.
+            $result = ['success' => true, 'data' => ['transactionId' => $reference]];
+        } elseif ($amountPush > 0) {
             try {
                 $result = PanelysPush::transferByMatricule($amountPush, $posId, $senderNumber, $farmer->identifier, $reference, $metadata);
                 Log::info(json_encode($result));

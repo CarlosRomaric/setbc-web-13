@@ -68,6 +68,15 @@
                         <option value="PAIEMENT EFFECTUÉ">PAIEMENT EFFECTUÉ</option>
                         <option value="PAIEMENT NON EFFECTUÉ">PAIEMENT NON EFFECTUÉ</option>
                     </select>
+                @elseif($filter === 'canal_paiement')
+                    <select
+                        wire:model="filterValues.{{ $filter }}"
+                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                    >
+                        <option value="">Tous</option>
+                        <option value="PUSH">PUSH</option>
+                        <option value="MOBILE_MONEY">Mobile Money</option>
+                    </select>
                 @elseif($filter === 'periode')
                     <div class="space-y-2">
                         <div>

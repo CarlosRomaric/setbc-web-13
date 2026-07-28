@@ -336,6 +336,10 @@ class PurchaseTable extends DataTableComponent
                 'purchases.status',
                 'purchases.certifications',
                 'purchases.amount_push',
+                'purchases.gateway',
+                'purchases.mobile_money_phone',
+                'purchases.deposit_amount',
+                'purchases.payout_amount',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -385,6 +389,10 @@ class PurchaseTable extends DataTableComponent
                 'purchases.certifications',
                 'purchases.amount_push',
                 'purchases.cash_amount',
+                'purchases.gateway',
+                'purchases.mobile_money_phone',
+                'purchases.deposit_amount',
+                'purchases.payout_amount',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -430,6 +438,10 @@ class PurchaseTable extends DataTableComponent
                 'purchases.certifications',
                 'purchases.amount_push',
                 'purchases.cash_amount',
+                'purchases.gateway',
+                'purchases.mobile_money_phone',
+                'purchases.deposit_amount',
+                'purchases.payout_amount',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -476,6 +488,10 @@ class PurchaseTable extends DataTableComponent
                 'purchases.status',
                 'purchases.certifications',
                 'purchases.amount_push',
+                'purchases.gateway',
+                'purchases.mobile_money_phone',
+                'purchases.deposit_amount',
+                'purchases.payout_amount',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -519,6 +535,10 @@ class PurchaseTable extends DataTableComponent
                 'purchases.certifications',
                 'purchases.amount_push',
                 'purchases.cash_amount',
+                'purchases.gateway',
+                'purchases.mobile_money_phone',
+                'purchases.deposit_amount',
+                'purchases.payout_amount',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -556,6 +576,10 @@ class PurchaseTable extends DataTableComponent
                 'purchases.certifications',
                 'purchases.amount_push',
                 'purchases.cash_amount',
+                'purchases.gateway',
+                'purchases.mobile_money_phone',
+                'purchases.deposit_amount',
+                'purchases.payout_amount',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -592,6 +616,10 @@ class PurchaseTable extends DataTableComponent
                 'purchases.certifications',
                 'purchases.amount_push',
                 'purchases.cash_amount',
+                'purchases.gateway',
+                'purchases.mobile_money_phone',
+                'purchases.deposit_amount',
+                'purchases.payout_amount',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -631,6 +659,10 @@ class PurchaseTable extends DataTableComponent
                 'purchases.certifications',
                 'purchases.amount_push',
                 'purchases.cash_amount',
+                'purchases.gateway',
+                'purchases.mobile_money_phone',
+                'purchases.deposit_amount',
+                'purchases.payout_amount',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -758,6 +790,15 @@ class PurchaseTable extends DataTableComponent
                             case 'PAIEMENT NON EFFECTUÉ':
                                 $query->whereNull('status');
                                 break;
+                        }
+                        break;
+                    case 'canal_paiement':
+                        // Mobile Money = gateway « MOBILE MONEY ». PUSH = tout le reste
+                        // (gateway NULL des achats classiques, ou toute autre valeur).
+                        if ($value === 'MOBILE_MONEY') {
+                            $query->paidByMobileMoney();
+                        } elseif ($value === 'PUSH') {
+                            $query->paidByPush();
                         }
                         break;
                     case 'periode':
