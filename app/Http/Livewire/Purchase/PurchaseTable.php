@@ -171,6 +171,14 @@ class PurchaseTable extends DataTableComponent
 
             Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
+                    // Le montant total tel que le mobile l'a transmis fait foi quand
+                    // il est là (voir Purchase::displayTotalAmount()). Les achats
+                    // antérieurs au champ retombent sur la somme des sacs — et sur
+                    // Redis tant que le terminal n'a pas synchronisé sa pesée.
+                    if (! is_null($row->total_amount_purchase)) {
+                        return format_amount($row->displayTotalAmount());
+                    }
+
                     if ($row->purchaseItems->isEmpty()) {
                         // Get the Redis instance
                         $redis = app('redis');
@@ -336,10 +344,13 @@ class PurchaseTable extends DataTableComponent
                 'purchases.status',
                 'purchases.certifications',
                 'purchases.amount_push',
+                // Requise par la colonne « Montant réglé » : c'est elle qui porte la
+                // part espèces, sur un achat Mobile Money comme sur un achat direct.
+                'purchases.cash_amount',
                 'purchases.gateway',
                 'purchases.mobile_money_phone',
                 'purchases.deposit_amount',
-                'purchases.payout_amount',
+                'purchases.total_amount_purchase',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -392,7 +403,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.gateway',
                 'purchases.mobile_money_phone',
                 'purchases.deposit_amount',
-                'purchases.payout_amount',
+                'purchases.total_amount_purchase',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -441,7 +452,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.gateway',
                 'purchases.mobile_money_phone',
                 'purchases.deposit_amount',
-                'purchases.payout_amount',
+                'purchases.total_amount_purchase',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -488,10 +499,13 @@ class PurchaseTable extends DataTableComponent
                 'purchases.status',
                 'purchases.certifications',
                 'purchases.amount_push',
+                // Requise par la colonne « Montant réglé » : c'est elle qui porte la
+                // part espèces, sur un achat Mobile Money comme sur un achat direct.
+                'purchases.cash_amount',
                 'purchases.gateway',
                 'purchases.mobile_money_phone',
                 'purchases.deposit_amount',
-                'purchases.payout_amount',
+                'purchases.total_amount_purchase',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -538,7 +552,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.gateway',
                 'purchases.mobile_money_phone',
                 'purchases.deposit_amount',
-                'purchases.payout_amount',
+                'purchases.total_amount_purchase',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -579,7 +593,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.gateway',
                 'purchases.mobile_money_phone',
                 'purchases.deposit_amount',
-                'purchases.payout_amount',
+                'purchases.total_amount_purchase',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -619,7 +633,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.gateway',
                 'purchases.mobile_money_phone',
                 'purchases.deposit_amount',
-                'purchases.payout_amount',
+                'purchases.total_amount_purchase',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',
@@ -662,7 +676,7 @@ class PurchaseTable extends DataTableComponent
                 'purchases.gateway',
                 'purchases.mobile_money_phone',
                 'purchases.deposit_amount',
-                'purchases.payout_amount',
+                'purchases.total_amount_purchase',
                 'purchases.created_at',
                 'purchases.date_paiement',
                 'purchases.year_id',

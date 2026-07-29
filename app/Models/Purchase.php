@@ -47,6 +47,30 @@ class Purchase extends Model
     }
 
     /**
+     * Le montant TOTAL de l'achat, prêt à afficher.
+     *
+     * Deux sources, dans cet ordre :
+     *   1. total_amount_purchase — le total tel que le mobile l'a transmis. C'est
+     *      la source qui fait foi.
+     *   2. la somme des sacs pesés — pour les achats antérieurs à ce champ, qui
+     *      l'ont à NULL. Sans ce repli, tout l'historique afficherait 0.
+     *
+     * Les deux affichages du total (colonne « Montant » de l'historique, ligne
+     * « Montant total » du détail) passent par ici, pour qu'ils ne puissent pas
+     * diverger.
+     */
+    public function displayTotalAmount(): float
+    {
+        if (! is_null($this->total_amount_purchase)) {
+            return (float) $this->total_amount_purchase;
+        }
+
+        return (float) $this->purchaseItems->reduce(function ($total, $item) {
+            return $total + $item->amount;
+        }, 0);
+    }
+
+    /**
      * Les opérateurs Mobile Money reconnus, identifiés par le préfixe du numéro
      * (numérotation ivoirienne à 10 chiffres) :
      *   07… -> Orange   05… -> MTN   01… -> Moov
