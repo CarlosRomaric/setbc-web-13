@@ -298,6 +298,24 @@ return [
                         "Compte le nombre de requêtes SQL exécutées : si quelqu'un réintroduit un N+1, le test devient rouge.",
                     ],
                 ],
+                'purchase-total' => [
+                    'name' => 'Montant total affiché d\'un achat',
+                    'file' => 'tests/Unit/Purchase/DisplayTotalAmountTest.php',
+                    'filter' => 'DisplayTotalAmountTest',
+                    'type' => 'unit',
+                    'count' => 4,
+                    'what' => "Le total d'un achat, affiché à deux endroits : la colonne « Montant » de "
+                        . "l'historique et la ligne « Montant total » du détail. Les deux passent par "
+                        . "Purchase::displayTotalAmount().",
+                    'why' => "Le total est désormais transmis par le mobile (total_amount_purchase), mais "
+                        . "les achats antérieurs à ce champ ne l'ont pas. Sans repli sur la somme des sacs, "
+                        . "TOUT l'historique afficherait 0.",
+                    'guards' => [
+                        "Vérifie qu'un total transmis à ZÉRO n'est pas confondu avec « absent » — sinon "
+                            . "l'écran repartirait sur la somme des sacs et afficherait un montant faux.",
+                        "Vérifie que les deux écrans lisent la même méthode, donc ne peuvent pas diverger.",
+                    ],
+                ],
                 'mobile-money-gateway' => [
                     'name' => 'Achat Mobile Money — canal et montants',
                     'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',

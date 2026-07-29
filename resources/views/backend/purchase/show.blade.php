@@ -258,7 +258,10 @@
                                     <div class="font-bold text-md">Montant total (FCFA)</div>
                                 </td>
                                 <td class="w-full px-6 py-4 border-t">
-                                    {{ format_amount($purchase->purchaseItems->reduce(function ($total, $item) {return $total + $item->amount;}, 0)) }}
+                                    {{-- Le montant total transmis par le mobile fait foi quand il est là ;
+                                         sinon on retombe sur la somme des sacs, comme avant.
+                                         Voir Purchase::displayTotalAmount(). --}}
+                                    {{ format_amount($purchase->displayTotalAmount()) }}
                                 </td>
                             </tr>
                             <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">

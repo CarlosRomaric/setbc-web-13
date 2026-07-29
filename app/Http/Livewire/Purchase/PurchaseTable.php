@@ -171,6 +171,14 @@ class PurchaseTable extends DataTableComponent
 
             Column::make('Montant (FCFA)', 'id')
                 ->format(function ($value, $column, $row) {
+                    // Le montant total tel que le mobile l'a transmis fait foi quand
+                    // il est là (voir Purchase::displayTotalAmount()). Les achats
+                    // antérieurs au champ retombent sur la somme des sacs — et sur
+                    // Redis tant que le terminal n'a pas synchronisé sa pesée.
+                    if (! is_null($row->total_amount_purchase)) {
+                        return format_amount($row->displayTotalAmount());
+                    }
+
                     if ($row->purchaseItems->isEmpty()) {
                         // Get the Redis instance
                         $redis = app('redis');
