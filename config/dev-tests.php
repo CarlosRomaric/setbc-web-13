@@ -298,6 +298,27 @@ return [
                         "Compte le nombre de requêtes SQL exécutées : si quelqu'un réintroduit un N+1, le test devient rouge.",
                     ],
                 ],
+                'mobile-money-gateway' => [
+                    'name' => 'Achat Mobile Money — canal et montants',
+                    'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',
+                    'filter' => 'PurchaseGatewayTest',
+                    'type' => 'feature',
+                    'count' => 14,
+                    'what' => "L'enregistrement d'un achat payé sur un compte Mobile Money : le canal "
+                        . "retenu, le numéro destinataire figé au moment de l'achat, et la répartition "
+                        . "du montant total entre compte Mobile Money, carte push et espèces.",
+                    'why' => "C'est de l'argent réel. Une erreur de canal ou de destinataire envoie les "
+                        . "fonds au mauvais endroit ; une erreur de répartition fait croire à la "
+                        . "coopérative qu'elle a versé des espèces qu'elle n'a jamais sorties.",
+                    'guards' => [
+                        "Refuse un achat dont le numéro destinataire ne correspond pas au numéro confirmé "
+                            . "par OTP — sans ce garde-fou, un délégué pourrait glisser le sien.",
+                        "Vérifie qu'un achat Mobile Money ne crédite JAMAIS la carte push.",
+                        "Vérifie que la part espèces d'un achat Mobile Money est celle transmise par le "
+                            . "mobile : elle valait le TOTAL de l'achat avant correction (l'ancien calcul "
+                            . "« total − amount_push » n'a pas de sens quand le push n'est jamais crédité).",
+                    ],
+                ],
                 'farmers-archive' => [
                     'name' => 'Archive des producteurs — receiver_reference',
                     'file' => 'tests/Feature/Console/FarmersArchiveReceiverReferenceTest.php',

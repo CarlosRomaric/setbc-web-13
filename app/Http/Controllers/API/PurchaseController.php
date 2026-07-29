@@ -278,15 +278,14 @@ class PurchaseController extends Controller
         // délégué glisserait le sien à l'achat, et l'argent partirait chez lui.
         $mobileMoneyPhone = null;
 
-        // Les montants d'un règlement Mobile Money. Renseignés seulement pour ce
-        // canal ; NULL pour un achat direct (voir la migration).
+        // La part versée sur le compte MOBILE MONEY du producteur. Renseignée pour
+        // ce seul parcours ; NULL pour un achat direct.
         //
         // ⚠️ Pour un achat Mobile Money, l'argent NE PART PLUS sur le compte push
         // (voir le bloc de transfert plus bas, qui saute le push dans ce cas). On ne
-        // fait qu'ENREGISTRER ces deux montants : le versement réel vers le Mobile
-        // Money se fera quand l'API Panelys de cash-out existera.
+        // fait qu'ENREGISTRER ce montant : le versement réel vers le Mobile Money se
+        // fera quand l'API Panelys de cash-out existera.
         $depositAmount = null;
-        $payoutAmount = null;
 
         if ($isMobileMoney) {
             $activeNumber = $farmer->activeMobileMoneyNumber;
@@ -320,10 +319,34 @@ class PurchaseController extends Controller
             // complète sur le numéro actif pour qu'il soit « appelable » le jour venu.
             $this->fillMobileMoneyRoutingInfo($activeNumber, $request);
 
-            // Les deux montants du règlement, tels que le mobile les a calculés.
+            // La part versée sur le compte Mobile Money, telle que le mobile l'a
+            // calculée. Le reste de la répartition (espèces, carte push) est lu
+            // juste en dessous, car il vaut pour LES DEUX parcours.
             $depositAmount = $request->get('deposit_amount');
-            $payoutAmount = $request->get('payout_amount');
         }
+
+        // --------------------------------------------------------------------
+        //  LA RÉPARTITION DU MONTANT DE L'ACHAT
+        // --------------------------------------------------------------------
+        //
+        // Le mobile calcule la répartition et nous transmet chaque part. Le serveur
+        // les ENREGISTRE telles quelles, sans les recalculer :
+        //
+        //   total_amount_purchase -> le montant TOTAL de l'achat.
+        //   cash_amount           -> la part réglée en ESPÈCES (les DEUX parcours).
+        //   amount_push           -> la part créditée sur la CARTE PUSH.
+        //   deposit_amount        -> la part versée en MOBILE MONEY.
+        //
+        // ⚠️ cash_amount n'était pas transmis avant : il était déduit ici même
+        // (« total − amount_push »). Ce calcul rendait le TOTAL de l'achat sur un
+        // parcours Mobile Money, où la carte push n'est jamais créditée — la page de
+        // détail affichait donc toute la pesée comme remise en main propre.
+        //
+        // Repli : si un mobile encore déployé n'envoie pas cash_amount, on retombe
+        // sur l'ancien calcul plus bas, plutôt que d'écrire NULL dans une colonne
+        // que lisent les statistiques, le scoring et les exports.
+        $totalAmountPurchase = $request->get('total_amount_purchase');
+        $cashAmountSent = $request->get('cash_amount');
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => $reference,
@@ -344,9 +367,11 @@ class PurchaseController extends Controller
             // dira toujours où CET achat est parti.
             'gateway' => $isMobileMoney ? Purchase::GATEWAY_MOBILE_MONEY : null,
             'mobile_money_phone' => $mobileMoneyPhone,
-            // Montants d'un règlement Mobile Money : enregistrés, pas encore versés.
+            // La part Mobile Money : enregistrée, pas encore versée. Elle reste NULL
+            // sur un achat direct, où elle n'aurait aucun sens.
             'deposit_amount' => $depositAmount,
-            'payout_amount' => $payoutAmount,
+            // Le montant total de l'achat, lui, vaut pour les deux parcours.
+            'total_amount_purchase' => $totalAmountPurchase,
             'created_at' => Carbon::now()->format('Ymd H:i'),
             'updated_at' => Carbon::now()->format('Ymd H:i')
 
@@ -419,7 +444,25 @@ class PurchaseController extends Controller
         //     }
         // }
 
-        $cash_amount = $total - $amountPush;
+        // --------------------------------------------------------------------
+        //  CE QUE LE PRODUCTEUR A REÇU EN ESPÈCES
+        // --------------------------------------------------------------------
+        //
+        // La part espèces est désormais TRANSMISE par le mobile, pour les deux
+        // parcours (voir la lecture de cash_amount plus haut).
+        //
+        // Le repli « total − amount_push » ne sert plus qu'aux mobiles encore
+        // déployés qui n'envoient pas encore ce champ. ⚠️ Il ne vaut QUE pour un
+        // achat direct : sur un parcours Mobile Money la carte push n'est jamais
+        // créditée, amount_push y vaut 0, et la soustraction rendrait le total de
+        // l'achat. Sans cash_amount transmis, on préfère donc 0 à un montant faux.
+        if (! is_null($cashAmountSent)) {
+            $cash_amount = $cashAmountSent;
+        } elseif ($isMobileMoney) {
+            $cash_amount = 0;
+        } else {
+            $cash_amount = $total - $amountPush;
+        }
 
         $id = $purchase->id;
         $sql = "UPDATE purchases

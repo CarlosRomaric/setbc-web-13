@@ -189,9 +189,21 @@ class PurchaseGatewayTest extends TestCase
     }
 
     /**
-     * Un règlement Mobile Money enregistre ses deux montants sur l'achat, et
-     * complète le numéro actif avec ses infos de routage (préfixe pays, point de
-     * vente). Rien n'est encore VERSÉ — on ne fait qu'enregistrer.
+     * ============================================================================
+     *  LA RÉPARTITION DU MONTANT D'UN ACHAT
+     * ============================================================================
+     *
+     * Le mobile calcule la répartition et transmet chaque part ; le serveur les
+     * enregistre telles quelles, sans les recalculer :
+     *
+     *   total_amount_purchase -> le montant TOTAL de l'achat.
+     *   cash_amount           -> la part réglée en ESPÈCES (les DEUX parcours).
+     *   amount_push           -> la part créditée sur la CARTE PUSH.
+     *   deposit_amount        -> la part versée en MOBILE MONEY.
+     *
+     * Ici : 10 000 F de pesée, dont 6 300 F sur le compte Mobile Money et 3 700 F
+     * en espèces. L'achat complète aussi le numéro actif avec ses infos de routage
+     * (préfixe pays, point de vente). Rien n'est encore VERSÉ — on enregistre.
      */
     public function test_un_achat_mobile_money_enregistre_les_montants_et_le_routage(): void
     {
@@ -202,30 +214,94 @@ class PurchaseGatewayTest extends TestCase
             'receiver_reference' => '0700000001',
             'receiver_prefix' => '225',
             'pos_id' => '1143',
+            'total_amount_purchase' => 10000,
             'deposit_amount' => 6300,
-            'payout_amount' => 63000,
+            'cash_amount' => 3700,
+            'amount_push' => 0,
         ]))->assertOk();
 
         $purchase = $this->lastPurchase();
+        $this->assertEquals(10000, $purchase->total_amount_purchase);
         $this->assertEquals(6300, $purchase->deposit_amount);
-        $this->assertEquals(63000, $purchase->payout_amount);
+        $this->assertEquals(3700, $purchase->cash_amount);
 
         $number = $this->farmer->activeMobileMoneyNumber()->first();
         $this->assertSame('225', $number->receiver_prefix);
         $this->assertSame('1143', $number->pos_id);
     }
 
-    /** Un achat direct ne porte aucun montant Mobile Money : les colonnes restent NULL. */
+    /**
+     * ⚠️ LE BUG DE LA LIGNE « MONTANT ESPÈCE » SUR LE DÉTAIL D'UNE TRANSACTION.
+     *
+     * cash_amount était DÉDUIT côté serveur, « total − amount_push », pour tous les
+     * achats. Or un achat Mobile Money ne crédite jamais la carte push : amount_push
+     * y vaut 0, donc la soustraction rendait le TOTAL de l'achat. La page de détail
+     * affichait ainsi l'intégralité de la pesée comme si elle avait été remise en
+     * main propre, alors que l'essentiel était parti sur le compte Mobile Money.
+     *
+     * La part espèces est désormais celle que le mobile transmet — surtout PAS le
+     * total de l'achat.
+     */
+    public function test_la_part_especes_d_un_achat_mobile_money_n_est_pas_le_total(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+            'total_amount_purchase' => 10000,
+            'deposit_amount' => 6300,
+            'cash_amount' => 3700,
+            'amount_push' => 0,
+        ]))->assertOk();
+
+        $purchase = $this->lastPurchase();
+
+        $this->assertEquals(3700, $purchase->cash_amount, "La part espèces doit être celle transmise par le mobile.");
+        $this->assertNotEquals(10000, $purchase->cash_amount, "La part espèces ne doit JAMAIS valoir le total de l'achat.");
+    }
+
+    /**
+     * Le repli pour les mobiles encore déployés : sans cash_amount transmis, un
+     * achat DIRECT retombe sur l'ancien calcul « total − amount_push ». Ici 10 000 F
+     * de pesée dont 4 000 F sur la carte push, donc 6 000 F en espèces.
+     */
+    public function test_un_achat_direct_sans_cash_amount_retombe_sur_total_moins_push(): void
+    {
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'amount_push' => 4000,
+        ]))->assertOk();
+
+        $this->assertEquals(6000, $this->lastPurchase()->cash_amount);
+    }
+
+    /**
+     * Le même repli, côté Mobile Money, ne doit SURTOUT PAS reprendre l'ancien
+     * calcul : il rendrait le total de l'achat. Sans cash_amount transmis, on
+     * préfère zéro à un montant faux.
+     */
+    public function test_un_achat_mobile_money_sans_cash_amount_ne_retombe_pas_sur_le_total(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+            'deposit_amount' => 10000,
+            'amount_push' => 0,
+        ]))->assertOk();
+
+        $this->assertEquals(0, $this->lastPurchase()->cash_amount);
+    }
+
+    /** Un achat direct ne porte aucun montant Mobile Money : la colonne reste NULL. */
     public function test_un_achat_direct_ne_porte_aucun_montant_mobile_money(): void
     {
         $this->postJson('/api/v1/purchase/store', $this->payload([
             'deposit_amount' => 6300,
-            'payout_amount' => 63000,
         ]))->assertOk();
 
-        $purchase = $this->lastPurchase();
-        $this->assertNull($purchase->deposit_amount);
-        $this->assertNull($purchase->payout_amount);
+        $this->assertNull($this->lastPurchase()->deposit_amount);
     }
 
     /**

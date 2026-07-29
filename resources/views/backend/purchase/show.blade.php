@@ -239,8 +239,11 @@
                                     <div class="font-bold text-md">Montant Espèce (FCFA)</div>
                                 </td>
                                 <td class="w-full px-6 py-4 border-t">
+                                {{-- La part espèces vient de cash_amount, transmise par le mobile
+                                     pour les deux parcours. Elle valait autrefois le TOTAL de l'achat
+                                     sur un règlement Mobile Money, faute d'être calculée à part. --}}
                                 @if($purchase->isMobileMoney())
-                                    {{ format_amount($purchase->payout_amount) }}
+                                    {{ format_amount($purchase->cash_amount) }}
                                 @elseif($purchase->depotVentes->first())
                                     {{ format_amount($purchase->cash_amount) }}
                                 @else
