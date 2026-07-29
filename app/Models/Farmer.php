@@ -168,7 +168,16 @@ class Farmer extends Model
      */
     public function toArchiveArray(): array
     {
-        return array_merge($this->toArray(), [
+        $data = $this->toArray();
+
+        // zip:farmer précharge la relation activeMobileMoneyNumber (pour éviter une
+        // requête SQL par producteur). Quand une relation est préchargée, toArray()
+        // la sérialise automatiquement — ici sous la clé active_mobile_money_number,
+        // qui dupliquerait l'information sous forme d'objet. On la retire : dans
+        // l'archive, le numéro actif ne doit apparaître QUE via receiver_reference.
+        unset($data['active_mobile_money_number']);
+
+        return array_merge($data, [
             'receiver_reference' => $this->activeMobileMoneyPhone(),
         ]);
     }
