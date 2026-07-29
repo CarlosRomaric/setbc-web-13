@@ -13,20 +13,23 @@ use Tests\TestCase;
  *
  * La vue backend.purchase.amount montre deux montants. Selon le parcours :
  *   - Mobile Money -> montant sur le compte Mobile Money (deposit_amount) et
- *                     part en espèces (payout_amount) ;
+ *                     part en espèces (cash_amount) ;
  *   - classique    -> montant carte/push (amount_push) et part en espèces.
+ *
+ * La part espèces se lit dans cash_amount pour LES DEUX parcours : c'est la
+ * colonne qui la porte depuis que le mobile la transmet.
  *
  * Ces tests figent ce basculement en rendant directement la vue.
  */
 class PurchaseAmountColumnTest extends TestCase
 {
-    /** Un achat Mobile Money affiche deposit_amount et payout_amount. */
+    /** Un achat Mobile Money affiche deposit_amount et cash_amount. */
     public function test_un_achat_mobile_money_affiche_les_montants_mobile_money(): void
     {
         $purchase = new Purchase();
         $purchase->gateway = Purchase::GATEWAY_MOBILE_MONEY;
         $purchase->deposit_amount = 8000;
-        $purchase->payout_amount = 2000;
+        $purchase->cash_amount = 2000;
 
         $html = view('backend.purchase.amount', ['row' => $purchase])->render();
 
@@ -43,7 +46,7 @@ class PurchaseAmountColumnTest extends TestCase
         $purchase->gateway = Purchase::GATEWAY_MOBILE_MONEY;
         $purchase->mobile_money_phone = '0700000201';
         $purchase->deposit_amount = 8000;
-        $purchase->payout_amount = 2000;
+        $purchase->cash_amount = 2000;
 
         $html = view('backend.purchase.amount', ['row' => $purchase])->render();
 

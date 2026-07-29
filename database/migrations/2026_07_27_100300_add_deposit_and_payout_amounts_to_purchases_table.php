@@ -16,6 +16,11 @@ use Illuminate\Support\Facades\Schema;
  *   deposit_amount -> le montant versé sur le compte MOBILE MONEY du producteur.
  *   payout_amount  -> le montant réglé en ESPÈCES.
  *
+ * ⚠️ CE SENS A CHANGÉ DEPUIS. payout_amount a été renommée total_amount_purchase
+ * et porte le MONTANT TOTAL de l'achat ; la part espèces vit dans cash_amount, pour
+ * les deux parcours. Voir la migration
+ * 2026_07_29_100000_rename_payout_amount_to_total_amount_purchase_on_purchases.
+ *
  * ⚠️ POUR L'INSTANT, ON NE FAIT QUE LES ENREGISTRER. L'API de versement Mobile
  * Money n'existe pas encore : ces colonnes conservent l'intention (« voilà ce qui
  * devra partir en Mobile Money, voilà ce qui a été payé en espèces »). Le jour où

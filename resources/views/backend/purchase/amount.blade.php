@@ -3,8 +3,11 @@
 
     Deux parcours possibles :
     - Achat MOBILE MONEY : on montre le montant versé sur le compte Mobile Money
-      du producteur (deposit_amount) et la part réglée en espèces (payout_amount).
+      du producteur (deposit_amount) et la part réglée en espèces (cash_amount).
     - Achat classique : on garde l'affichage historique carte (amount_push) / espèces.
+
+    La part espèces vient de cash_amount dans LES DEUX cas : c'est la colonne qui
+    porte cette information depuis que le mobile la transmet.
 --}}
 @php
     // Logo de l'opérateur Mobile Money, choisi d'après le préfixe du numéro
@@ -30,7 +33,7 @@
         </div>
         <div class="font-bold text-blue-600 uppercase" style="display: flex;" title="Montant en espèces">
             <img width="30px" style="margin: 5px" src="{{asset('assets/images/cash.png')}}" alt="cash">
-            <span style="padding: 10px;;color:#678635">{{ format_amount($row->payout_amount) }}</span>
+            <span style="padding: 10px;;color:#678635">{{ format_amount($row->cash_amount) }}</span>
         </div>
 
     @else
