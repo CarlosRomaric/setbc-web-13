@@ -298,6 +298,24 @@ return [
                         "Compte le nombre de requêtes SQL exécutées : si quelqu'un réintroduit un N+1, le test devient rouge.",
                     ],
                 ],
+                'farmers-archive' => [
+                    'name' => 'Archive des producteurs — receiver_reference',
+                    'file' => 'tests/Feature/Console/FarmersArchiveReceiverReferenceTest.php',
+                    'filter' => 'FarmersArchiveReceiverReferenceTest',
+                    'type' => 'feature',
+                    'count' => 3,
+                    'what' => "Le contenu du fichier JSON zippé que l'application mobile télécharge via "
+                        . "/api/v1/farmers-archive : chaque producteur y porte un champ receiver_reference "
+                        . "égal à son numéro Mobile Money ACTIF (null s'il n'en a aucun).",
+                    'why' => "C'est ce champ que le mobile utilise comme destinataire d'un paiement Mobile "
+                        . "Money. S'il est faux, absent, ou s'il retient un ANCIEN numéro, l'argent part "
+                        . "vers le mauvais téléphone.",
+                    'guards' => [
+                        "Vérifie qu'un ancien numéro (statut inactif) n'est jamais retenu.",
+                        "Vérifie que l'objet de la relation préchargée (active_mobile_money_number) ne fuite "
+                            . "pas dans le JSON : seul receiver_reference doit porter l'information.",
+                    ],
+                ],
                 'factories' => [
                     'name' => 'Fabriques de données de test',
                     'file' => 'tests/Feature/FactoriesSmokeTest.php',
