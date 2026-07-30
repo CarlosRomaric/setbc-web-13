@@ -197,9 +197,14 @@ class PurchaseGatewayTest extends TestCase
      * enregistre telles quelles, sans les recalculer :
      *
      *   total_amount_purchase -> le montant TOTAL de l'achat.
-     *   cash_amount           -> la part réglée en ESPÈCES (les DEUX parcours).
+     *   amount_cash           -> la part réglée en ESPÈCES (les DEUX parcours).
      *   amount_push           -> la part créditée sur la CARTE PUSH.
      *   deposit_amount        -> la part versée en MOBILE MONEY.
+     *
+     * ⚠️ « amount_cash » est bien le nom envoyé par le mobile ; la colonne, elle,
+     * s'appelle « cash_amount ». Les mêmes mots dans l'ordre inverse. Voir le test
+     * dédié plus bas, qui verrouille précisément ce point. Les trois autres champs,
+     * eux, portent bien le nom de leur colonne.
      *
      * Ici : 10 000 F de pesée, dont 6 300 F sur le compte Mobile Money et 3 700 F
      * en espèces. L'achat complète aussi le numéro actif avec ses infos de routage
@@ -216,7 +221,7 @@ class PurchaseGatewayTest extends TestCase
             'pos_id' => '1143',
             'total_amount_purchase' => 10000,
             'deposit_amount' => 6300,
-            'cash_amount' => 3700,
+            'amount_cash' => 3700,
             'amount_push' => 0,
         ]))->assertOk();
 
@@ -251,7 +256,7 @@ class PurchaseGatewayTest extends TestCase
             'receiver_reference' => '0700000001',
             'total_amount_purchase' => 10000,
             'deposit_amount' => 6300,
-            'cash_amount' => 3700,
+            'amount_cash' => 3700,
             'amount_push' => 0,
         ]))->assertOk();
 
@@ -262,11 +267,61 @@ class PurchaseGatewayTest extends TestCase
     }
 
     /**
-     * Le repli pour les mobiles encore déployés : sans cash_amount transmis, un
+     * ⚠️ LE NOM DU CHAMP N'EST PAS LE MÊME DES DEUX CÔTÉS.
+     *
+     * Le mobile envoie la part espèces sous « amount_cash ». La colonne, elle,
+     * s'appelle « cash_amount » : les mêmes mots, dans l'ordre inverse. Le serveur
+     * lisait la requête avec le nom de la COLONNE, ne trouvait donc rien, et la part
+     * espèces n'était jamais enregistrée — elle retombait sur le repli.
+     *
+     * Ce test envoie EXACTEMENT ce que le mobile envoie. S'il devient rouge, c'est
+     * que quelqu'un a « harmonisé » les deux noms côté serveur sans que le mobile
+     * ait changé. Seule la part espèces est concernée : deposit_amount,
+     * amount_push et total_amount_purchase portent bien le nom de leur colonne.
+     */
+    public function test_la_part_especes_est_lue_sous_le_nom_amount_cash(): void
+    {
+        $this->withActiveMobileMoney('0700000001');
+
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'gateway' => Purchase::GATEWAY_MOBILE_MONEY,
+            'receiver_reference' => '0700000001',
+            'total_amount_purchase' => 10000,
+            'deposit_amount' => 6300,
+            // Le nom tel que le mobile l'envoie — surtout pas « cash_amount ».
+            'amount_cash' => 3700,
+            'amount_push' => 0,
+        ]))->assertOk();
+
+        $this->assertEquals(3700, $this->lastPurchase()->cash_amount);
+    }
+
+    /**
+     * Un montant à ZÉRO est un montant RENSEIGNÉ : il doit être enregistré tel quel,
+     * et non déclencher le repli.
+     *
+     * Le cas se produit dès qu'un achat est réglé intégralement, sans espèces. Ici
+     * un achat DIRECT : 10 000 F de pesée, 4 000 F sur la carte push, et le mobile
+     * annonce 0 F d'espèces. Le repli, lui, aurait calculé 6 000 F — c'est ce que
+     * donnerait un test de présence trop naïf (empty(), ou un simple if sur la
+     * valeur), qui prend zéro pour « absent ».
+     */
+    public function test_une_part_especes_a_zero_est_enregistree_telle_quelle(): void
+    {
+        $this->postJson('/api/v1/purchase/store', $this->payload([
+            'amount_cash' => 0,
+            'amount_push' => 4000,
+        ]))->assertOk();
+
+        $this->assertEquals(0, $this->lastPurchase()->cash_amount);
+    }
+
+    /**
+     * Le repli pour les mobiles encore déployés : sans part espèces transmise, un
      * achat DIRECT retombe sur l'ancien calcul « total − amount_push ». Ici 10 000 F
      * de pesée dont 4 000 F sur la carte push, donc 6 000 F en espèces.
      */
-    public function test_un_achat_direct_sans_cash_amount_retombe_sur_total_moins_push(): void
+    public function test_un_achat_direct_sans_part_especes_retombe_sur_total_moins_push(): void
     {
         $this->postJson('/api/v1/purchase/store', $this->payload([
             'amount_push' => 4000,
@@ -277,10 +332,10 @@ class PurchaseGatewayTest extends TestCase
 
     /**
      * Le même repli, côté Mobile Money, ne doit SURTOUT PAS reprendre l'ancien
-     * calcul : il rendrait le total de l'achat. Sans cash_amount transmis, on
+     * calcul : il rendrait le total de l'achat. Sans part espèces transmise, on
      * préfère zéro à un montant faux.
      */
-    public function test_un_achat_mobile_money_sans_cash_amount_ne_retombe_pas_sur_le_total(): void
+    public function test_un_achat_mobile_money_sans_part_especes_ne_retombe_pas_sur_le_total(): void
     {
         $this->withActiveMobileMoney('0700000001');
 

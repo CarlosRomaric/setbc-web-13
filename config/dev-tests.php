@@ -343,7 +343,7 @@ return [
                     'file' => 'tests/Feature/Api/PurchaseGatewayTest.php',
                     'filter' => 'PurchaseGatewayTest',
                     'type' => 'feature',
-                    'count' => 14,
+                    'count' => 16,
                     'what' => "L'enregistrement d'un achat payé sur un compte Mobile Money : le canal "
                         . "retenu, le numéro destinataire figé au moment de l'achat, et la répartition "
                         . "du montant total entre compte Mobile Money, carte push et espèces.",
@@ -357,6 +357,11 @@ return [
                         "Vérifie que la part espèces d'un achat Mobile Money est celle transmise par le "
                             . "mobile : elle valait le TOTAL de l'achat avant correction (l'ancien calcul "
                             . "« total − amount_push » n'a pas de sens quand le push n'est jamais crédité).",
+                        "Vérifie que la part espèces est lue sous le nom « amount_cash », celui que le "
+                            . "mobile envoie — et non « cash_amount », le nom de la COLONNE. Les mêmes mots "
+                            . "dans l'ordre inverse : lire le mauvais laissait la part espèces vide.",
+                        "Vérifie qu'une part espèces à ZÉRO est enregistrée telle quelle, et ne déclenche "
+                            . "pas le repli : un achat réglé intégralement sans espèces est un cas normal.",
                     ],
                 ],
                 'farmers-archive' => [
