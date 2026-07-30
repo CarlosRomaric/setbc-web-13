@@ -13,6 +13,39 @@ class Agribusiness extends Model
         return $this->hasMany(AgribusinessSealed::class);
     }
 
+    /**
+     * La fiche d'inscription de la coopérative.
+     *
+     * ⚠️ Le lien ne passe PAS par un id. Les deux tables se rejoignent par le
+     * matricule de la coopérative, qui ne porte pas le même nom de chaque côté :
+     *
+     *   agribusinesses.reference  =  agribusiness_signs.matricule
+     *
+     * C'est cette fiche qui garde les informations du PCA (président du conseil
+     * d'administration), dont son numéro de téléphone.
+     */
+    public function agribusinessSign()
+    {
+        return $this->hasOne(AgribusinessSign::class, 'matricule', 'reference');
+    }
+
+    /**
+     * Le numéro de téléphone du PCA de la coopérative, ou null s'il est inconnu.
+     *
+     * C'est ce numéro que l'interface présente comme le « Numéro PUSH
+     * Coopérative » : c'est lui qui reçoit les opérations PUSH de la coopérative.
+     *
+     * Il vaut null pour une coopérative sans fiche d'inscription rattachée — les
+     * plus anciennes, créées avant le parcours d'inscription en ligne, ou celles
+     * dont le matricule ne correspond à aucune fiche.
+     */
+    public function pcaPhone(): ?string
+    {
+        $phone = optional($this->agribusinessSign)->phone_pca;
+
+        return filled($phone) ? $phone : null;
+    }
+
     public function deleguePurchases()
     {
         return $this->hasManyThrough(Purchase::class, User::class)
