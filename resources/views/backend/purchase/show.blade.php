@@ -169,8 +169,25 @@
                     <h1 class="text-xl font-bold">Details de la transaction</h1>
                     <hr>
                     <div class="w-full py-2">
+                        @php
+                            // Alternance stricte des fonds de ligne : gris, blanc, gris, blanc…
+                            //
+                            // Les classes étaient écrites en dur sur chaque <tr>, ce qui ne pouvait
+                            // pas tenir : la ligne « Numéro mobile money » ci-dessous n'apparaît que
+                            // pour un achat Mobile Money, et son absence décalait toute la suite —
+                            // on obtenait deux fonds gris consécutifs sur un achat direct.
+                            //
+                            // Le compteur, lui, n'avance que sur les lignes RÉELLEMENT rendues :
+                            // l'alternance reste donc juste dans les deux cas.
+                            $rowIndex = 0;
+                            $rowClass = function () use (&$rowIndex) {
+                                $background = $rowIndex++ % 2 === 0 ? 'bg-gray-100' : 'bg-white';
+
+                                return $background . ' hover:bg-gray-200 focus-within:bg-gray-200';
+                            };
+                        @endphp
                         <table class="w-full whitespace-nowrap">
-                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="{{ $rowClass() }}">
                                 <td class="w-full px-6 py-4 border-t">
                                     <div class="font-bold text-md">Date de la transaction</div>
                                 </td>
@@ -178,7 +195,7 @@
                                     {{ date('d-m-Y H:i:s', strtotime($purchase->created_at)) }}
                                 </td>
                             </tr>
-                            <tr class="bg-white">
+                            <tr class="{{ $rowClass() }}">
                                 <td class="w-full px-6 py-4 border-t">
                                     <div class="font-bold text-md">Référence de la transaction</div>
                                 </td>
@@ -186,7 +203,7 @@
                                     {{ $purchase->reference }}
                                 </td>
                             </tr>
-                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="{{ $rowClass() }}">
                                 <td class="w-full px-6 py-4 border-t">
                                     <div class="font-bold text-md">Quantité totale (Kg)</div>
                                 </td>
@@ -208,7 +225,7 @@
                                     $mmOperator = $purchase->mobileMoneyOperator();
                                     $mmLogo = $mmOperator ? ($mmLogos[$mmOperator] ?? null) : null;
                                 @endphp
-                                <tr class="bg-white">
+                                <tr class="{{ $rowClass() }}">
                                     <td class="w-full px-6 py-4 border-t">
                                         <div class="font-bold text-md">Numéro mobile money</div>
                                     </td>
@@ -224,7 +241,7 @@
                                     </td>
                                 </tr>
                             @endif
-                            <tr class="bg-gray-100 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="{{ $rowClass() }}">
                                 <td class="w-full px-6 py-4 border-t">
                                     <div class="font-bold text-md">
                                         {{ $purchase->isMobileMoney() ? 'Montant sur compte Mobile Money (FCFA)' : 'Montant réglé via PUSH (FCFA)' }}
@@ -234,7 +251,7 @@
                                     {{ format_amount($purchase->isMobileMoney() ? $purchase->deposit_amount : $purchase->amount_push) }}
                                 </td>
                             </tr>
-                            <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="{{ $rowClass() }}">
                             <td class="w-full px-6 py-4 border-t">
                                     <div class="font-bold text-md">Montant Espèce (FCFA)</div>
                                 </td>
@@ -252,7 +269,7 @@
 
                                 </td>
                             </tr>
-                            <tr class="bg-white">
+                            <tr class="{{ $rowClass() }}">
 
                                 <td class="w-full px-6 py-4 border-t">
                                     <div class="font-bold text-md">Montant total (FCFA)</div>
@@ -264,7 +281,7 @@
                                     {{ format_amount($purchase->displayTotalAmount()) }}
                                 </td>
                             </tr>
-                            <tr class="bg-gray-200 hover:bg-gray-200 focus-within:bg-gray-200">
+                            <tr class="{{ $rowClass() }}">
                                 <td class="w-full px-6 py-4 border-t">
                                     <div class="font-bold text-md">Opération effectuée par</div>
                                 </td>
