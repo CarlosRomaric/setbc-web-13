@@ -333,20 +333,25 @@ class PurchaseController extends Controller
         // les ENREGISTRE telles quelles, sans les recalculer :
         //
         //   total_amount_purchase -> le montant TOTAL de l'achat.
-        //   cash_amount           -> la part réglée en ESPÈCES (les DEUX parcours).
+        //   amount_cash           -> la part réglée en ESPÈCES (les DEUX parcours).
         //   amount_push           -> la part créditée sur la CARTE PUSH.
         //   deposit_amount        -> la part versée en MOBILE MONEY.
         //
-        // ⚠️ cash_amount n'était pas transmis avant : il était déduit ici même
-        // (« total − amount_push »). Ce calcul rendait le TOTAL de l'achat sur un
-        // parcours Mobile Money, où la carte push n'est jamais créditée — la page de
-        // détail affichait donc toute la pesée comme remise en main propre.
+        // ⚠️ LA PART ESPÈCES NE PORTE PAS LE MÊME NOM DES DEUX CÔTÉS.
+        // Le mobile l'envoie sous « amount_cash », la colonne s'appelle
+        // « cash_amount » : les mêmes mots, dans l'ordre inverse. Lire la requête
+        // avec le nom de la COLONNE ne trouvait rien, et la part espèces n'était
+        // jamais enregistrée.
         //
-        // Repli : si un mobile encore déployé n'envoie pas cash_amount, on retombe
-        // sur l'ancien calcul plus bas, plutôt que d'écrire NULL dans une colonne
-        // que lisent les statistiques, le scoring et les exports.
+        // filled() plutôt que has() : un champ présent mais vide ne doit pas écraser
+        // le repli par une chaîne vide. Un montant à ZÉRO, lui, compte bien comme
+        // renseigné — c'est le cas d'un achat entièrement réglé en Mobile Money.
+        //
+        // Repli : si un mobile encore déployé n'envoie pas ce champ, on retombe sur
+        // l'ancien calcul plus bas, plutôt que d'écrire NULL dans une colonne que
+        // lisent les statistiques, le scoring et les exports.
         $totalAmountPurchase = $request->get('total_amount_purchase');
-        $cashAmountSent = $request->get('cash_amount');
+        $cashAmountSent = $request->filled('amount_cash') ? $request->get('amount_cash') : null;
 
         $purchase = Purchase::firstOrCreate(['reference_synchro' => $request->get('id')], [
             'reference' => $reference,
@@ -449,13 +454,13 @@ class PurchaseController extends Controller
         // --------------------------------------------------------------------
         //
         // La part espèces est désormais TRANSMISE par le mobile, pour les deux
-        // parcours (voir la lecture de cash_amount plus haut).
+        // parcours, sous le nom « amount_cash » (voir sa lecture plus haut).
         //
         // Le repli « total − amount_push » ne sert plus qu'aux mobiles encore
         // déployés qui n'envoient pas encore ce champ. ⚠️ Il ne vaut QUE pour un
         // achat direct : sur un parcours Mobile Money la carte push n'est jamais
         // créditée, amount_push y vaut 0, et la soustraction rendrait le total de
-        // l'achat. Sans cash_amount transmis, on préfère donc 0 à un montant faux.
+        // l'achat. Sans part espèces transmise, on préfère donc 0 à un montant faux.
         if (! is_null($cashAmountSent)) {
             $cash_amount = $cashAmountSent;
         } elseif ($isMobileMoney) {
