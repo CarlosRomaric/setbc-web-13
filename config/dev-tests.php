@@ -396,5 +396,77 @@ return [
                 ],
             ],
         ],
+
+        // ====================================================================
+        'guide' => [
+            'label' => 'Guide interactif',
+            'icon' => 'fa-question-circle',
+            'summary' => "Une FAQ intégrée pour les utilisateurs coopérative et ADG, qui maîtrisent mal "
+                . "le système : un volet flottant présente des questions ciblées par public, avec lecture "
+                . "vocale de la réponse. Le contenu est saisi par un DEVELOPER, sans toucher au code.",
+            'tests' => [
+
+                'guide-visibility' => [
+                    'name' => 'Chaque public ne voit que ses questions',
+                    'file' => 'tests/Feature/Guide/GuideQuestionVisibilityTest.php',
+                    'filter' => 'GuideQuestionVisibilityTest',
+                    'type' => 'feature',
+                    'count' => 6,
+                    'what' => "Le ciblage : un admin coopérative voit les questions « COOPERATIVE », un ADG "
+                        . "voit les « ADG », une question peut viser les deux, les inactives n'apparaissent "
+                        . "pour personne, et l'ordre suit la position.",
+                    'why' => "C'est le cœur du guide. Une réponse affichée au mauvais public serait au mieux "
+                        . "inutile, au pire trompeuse. La règle de correspondance rôle → public vit à un seul "
+                        . "endroit (App\\Support\\GuideAudience) ; ce test la verrouille.",
+                    'guards' => [
+                        "Un profil hors cible (délégué, agent Panelys…) n'appartient à AUCUN public : le volet ne s'affiche pas pour lui.",
+                        "« whereIn([]) » d'une liste de publics vide ne renvoie RIEN — surtout pas tout.",
+                    ],
+                ],
+
+                'guide-widget' => [
+                    'name' => 'Le volet affiche les bonnes questions',
+                    'file' => 'tests/Feature/Guide/InteractiveGuideWidgetTest.php',
+                    'filter' => 'InteractiveGuideWidgetTest',
+                    'type' => 'feature',
+                    'count' => 8,
+                    'what' => "Le composant Livewire monté pour un utilisateur rend ses questions ET leurs "
+                        . "réponses (nécessaires à la lecture vocale), et rien qui appartienne à un autre "
+                        . "public. Sans question visible, il ne rend rien du tout. Le champ de recherche "
+                        . "n'apparaît qu'à partir de 6 questions. La PORTE d'affichage (canSee) dépend de la "
+                        . "permission GUIDE CONSULTATION. Et sur « refreshList », l'aperçu se re-rend tout seul.",
+                    'why' => "Vérifie que le volet BRANCHE bien la règle de ciblage (déjà testée à part), que le "
+                        . "contenu est rendu en HTML par le serveur — donc lisible par un lecteur d'écran — et "
+                        . "que l'affichage est bien piloté par une permission, pas par un rôle en dur.",
+                    'guards' => [
+                        "La réponse est présente dans la page (et pas seulement la question) : c'est elle que lit la synthèse vocale.",
+                        "Aucune bulle d'aide vide : sans contenu pour son public, le bouton flottant n'apparaît pas.",
+                        "Le champ de recherche n'apparaît qu'au-delà de 5 questions (inutile sur une liste courte).",
+                        "Sans la permission GUIDE CONSULTATION, le volet est masqué ; avec elle, il s'affiche.",
+                        "Le volet écoute « refreshList » : l'aperçu du rédacteur se met à jour sans recharger la page.",
+                    ],
+                ],
+
+                'guide-manage' => [
+                    'name' => 'La gestion du guide (permission GUIDE GESTION)',
+                    'file' => 'tests/Feature/Guide/ManageGuideQuestionsTest.php',
+                    'filter' => 'ManageGuideQuestionsTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "L'écran où un gestionnaire ajoute/édite/publie/supprime les questions et choisit "
+                        . "leurs publics. Sans la permission GUIDE GESTION, la page renvoie 403 ; avec elle, la "
+                        . "porte s'ouvre. Une question sans public est refusée ; l'édition remplace les publics "
+                        . "au lieu de les cumuler ; la suppression se confirme.",
+                    'why' => "Ce contenu s'affiche à des utilisateurs qui maîtrisent mal l'outil : il ne doit être "
+                        . "modifiable que par les rôles à qui un admin a donné GUIDE GESTION, et une saisie "
+                        . "incohérente (aucun public) ne doit jamais atteindre la base.",
+                    'guards' => [
+                        "L'accès est refusé sans la permission GUIDE GESTION — 403 sur la page ; accordé avec elle, quel que soit le rôle.",
+                        "Éditer REMPLACE les publics cochés : on ne laisse pas traîner un ancien ciblage.",
+                        "Supprimer une question emporte son ciblage (clé étrangère en cascade).",
+                    ],
+                ],
+            ],
+        ],
     ],
 ];
