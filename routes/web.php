@@ -319,6 +319,12 @@
                 Route::get('/', [ReclamationController::class, 'index'])->name('reclamations.index');
             });
 
+            // Guide interactif — gestion du contenu (réservée au rôle DEVELOPER,
+            // vérifié dans le contrôleur et le composant).
+            Route::prefix('guide')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\GuideQuestionController::class, 'index'])->name('guide.index');
+            });
+
             Route::get('/deployment-logs', function () {
                 return view('backend.deployment.index');
             })->name('deployment.logs');
