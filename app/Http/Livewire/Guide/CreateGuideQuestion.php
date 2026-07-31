@@ -4,6 +4,7 @@ namespace App\Http\Livewire\Guide;
 
 use App\Models\GuideQuestion;
 use App\Support\GuideAudience;
+use App\Support\GuideHtml;
 use Illuminate\Validation\Rule;
 use LivewireUI\Modal\ModalComponent;
 use Jantinnerezo\LivewireAlert\LivewireAlert;
@@ -83,7 +84,14 @@ class CreateGuideQuestion extends ModalComponent
 
             $this->editingId = $q->id;
             $this->question = $q->question;
-            $this->answer = $q->answer;
+
+            // Une réponse saisie AVANT l'éditeur enrichi est du texte brut. Chargée
+            // telle quelle, l'éditeur en ferait un seul bloc sans paragraphes. On la
+            // convertit à l'ouverture : la modifier suffit donc à la faire basculer
+            // définitivement en HTML, sans reprise de données à lancer.
+            $this->answer = GuideHtml::looksLikePlainText($q->answer)
+                ? GuideHtml::fromPlainText($q->answer)
+                : $q->answer;
             $this->selectedAudiences = $q->audienceKeys();
             $this->position = (int) $q->position;
             $this->isActive = (bool) $q->is_active;
@@ -93,6 +101,25 @@ class CreateGuideQuestion extends ModalComponent
     public function save(): void
     {
         $this->authorizeManager();
+
+        // ⚠️ ON NETTOIE AVANT DE VALIDER, PAS APRÈS.
+        //
+        // La réponse arrive du navigateur sous forme de HTML (l'éditeur enrichi).
+        // On ne lui fait pas confiance : GuideHtml ne garde que les balises et les
+        // attributs d'une liste blanche. Voir cette classe pour le détail — c'est
+        // ce qui empêche un script enregistré ici de s'exécuter ensuite chez tous
+        // les lecteurs du guide.
+        //
+        // L'ordre compte : nettoyer ensuite laisserait passer la validation à un
+        // contenu qui, une fois épuré, ne contient plus rien d'affichable — par
+        // exemple une réponse composée du seul mot-clé « <script> ». On remet donc
+        // le champ à vide dans ce cas, pour que la règle « required » le refuse
+        // avec son message habituel.
+        $this->answer = GuideHtml::clean($this->answer);
+
+        if (GuideHtml::isBlank($this->answer)) {
+            $this->answer = '';
+        }
 
         $data = $this->validate();
 
