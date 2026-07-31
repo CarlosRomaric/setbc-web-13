@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\GuideHtml;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -37,6 +38,33 @@ class GuideQuestion extends Model
     public function audienceKeys(): array
     {
         return $this->audiences->pluck('audience')->all();
+    }
+
+    /**
+     * La réponse prête à être insérée dans la page, sans échappement.
+     *
+     * C'est le SEUL endroit qui autorise l'affichage brut de ce contenu. Deux
+     * raisons de passer par ici plutôt que d'écrire {!! $q->answer !!} :
+     *
+     * 1. LES ANCIENNES RÉPONSES. Celles saisies avant l'éditeur enrichi sont du
+     *    texte brut avec de vrais retours à la ligne. Affichées telles quelles en
+     *    HTML, elles s'écraseraient sur une seule ligne. On les convertit à la
+     *    volée, ce qui évite de dépendre du bon déroulement d'une reprise de
+     *    données.
+     *
+     * 2. UNE SECONDE BARRIÈRE. Le nettoyage a normalement déjà eu lieu à
+     *    l'enregistrement (voir CreateGuideQuestion::save). Le refaire ici coûte
+     *    peu et couvre ce que le formulaire ne voit pas : une ligne insérée
+     *    directement en base, ou importée. La règle « on n'affiche jamais de HTML
+     *    non vérifié » ne souffre alors aucune exception.
+     */
+    public function answerHtml(): string
+    {
+        if (GuideHtml::looksLikePlainText($this->answer)) {
+            return GuideHtml::fromPlainText($this->answer);
+        }
+
+        return GuideHtml::clean($this->answer);
     }
 
     // ------------------------------------------------------------------------

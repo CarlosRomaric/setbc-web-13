@@ -23,12 +23,38 @@
                 @error('question') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
             </div>
 
-            {{-- Réponse --}}
+            {{-- Réponse : éditeur de texte enrichi (Trix) --}}
             <div class="w-full px-3 mb-6">
-                <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="answer">Réponse</label>
-                <textarea wire:model.defer="answer" id="answer" rows="5"
-                    placeholder="La réponse, en langage simple. Les retours à la ligne sont conservés."
-                    class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('answer') ? ' border-red-500' : '' }} rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white"></textarea>
+                <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="guide-answer-editor">Réponse</label>
+
+                {{--
+                    LE CHAMP QUE LIVEWIRE SURVEILLE.
+                    Trix y recopie son HTML tout seul (c'est le rôle de l'attribut
+                    « input » sur <trix-editor> plus bas). Le .defer évite qu'une
+                    requête parte à chaque touche : la valeur monte au serveur au
+                    moment où l'on clique sur Enregistrer.
+                --}}
+                <input type="hidden" id="guide-answer-input" wire:model.defer="answer" value="{{ $answer }}">
+
+                {{--
+                    ⚠️ wire:ignore EST INDISPENSABLE ICI.
+                    Trix construit sa propre structure HTML (barre d'outils, zone de
+                    saisie). À chaque aller-retour, Livewire réécrit le DOM du
+                    composant — et emporterait cette structure avec lui : l'éditeur
+                    se retrouverait vidé ou dédoublé. wire:ignore lui dit de ne plus
+                    toucher à cette portion.
+                --}}
+                <div wire:ignore>
+                    <trix-editor
+                        id="guide-answer-editor"
+                        input="guide-answer-input"
+                        placeholder="La réponse, en langage simple. Utilisez la barre d'outils pour mettre en forme."
+                        class="guide-trix-editor bg-gray-100 rounded{{ $errors->has('answer') ? ' border-red-500' : '' }}"></trix-editor>
+                </div>
+
+                <p class="text-xs text-gray-400 mt-1">
+                    Gras, italique, titres, listes et liens sont conservés. Les images ne le sont pas.
+                </p>
                 @error('answer') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
             </div>
 

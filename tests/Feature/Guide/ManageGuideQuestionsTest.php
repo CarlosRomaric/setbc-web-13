@@ -108,6 +108,99 @@ class ManageGuideQuestionsTest extends TestCase
         $this->assertTrue($q->is_active);
     }
 
+    // ------------------------------------------------------------------------
+    // L'ÉDITEUR DE TEXTE ENRICHI
+    // ------------------------------------------------------------------------
+
+    /**
+     * ⚠️ LE TEST DE SÉCURITÉ DE CE FORMULAIRE.
+     *
+     * La réponse arrive du navigateur sous forme de HTML, et le volet d'aide
+     * l'affiche sans l'échapper. Si du JavaScript pouvait être enregistré ici, il
+     * s'exécuterait ensuite chez CHAQUE lecteur du guide, avec sa session.
+     *
+     * Le nettoyage a lieu à l'enregistrement : ce qui est écrit en base est déjà
+     * sûr. Le détail des règles est couvert par GuideHtmlTest ; ce test-ci vérifie
+     * que le formulaire les APPELLE bien — c'est le maillon qu'un refactor peut
+     * laisser tomber sans que rien d'autre ne le signale.
+     */
+    public function test_le_html_dangereux_est_nettoye_a_l_enregistrement(): void
+    {
+        Livewire::actingAs($this->manager())
+            ->test(CreateGuideQuestion::class)
+            ->set('question', 'Question piégée')
+            ->set('answer', '<p onclick="alert(1)">Bonjour</p><script>alert(2)</script>')
+            ->set('selectedAudiences', ['COOPERATIVE'])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $stored = GuideQuestion::where('question', 'Question piégée')->value('answer');
+
+        $this->assertStringNotContainsString('<script', $stored);
+        $this->assertStringNotContainsString('onclick', $stored);
+        $this->assertStringNotContainsString('alert', $stored);
+        // Le texte légitime, lui, est conservé.
+        $this->assertStringContainsString('Bonjour', $stored);
+    }
+
+    /** La mise en forme légitime doit survivre : sinon l'éditeur ne sert à rien. */
+    public function test_la_mise_en_forme_est_conservee_a_l_enregistrement(): void
+    {
+        Livewire::actingAs($this->manager())
+            ->test(CreateGuideQuestion::class)
+            ->set('question', 'Question mise en forme')
+            ->set('answer', '<p>Voici <strong>la marche à suivre</strong> :</p><ul><li>Ouvrir</li></ul>')
+            ->set('selectedAudiences', ['COOPERATIVE'])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $stored = GuideQuestion::where('question', 'Question mise en forme')->value('answer');
+
+        $this->assertStringContainsString('<strong>', $stored);
+        $this->assertStringContainsString('<ul>', $stored);
+    }
+
+    /**
+     * Une réponse qui ne contient QUE des balises interdites est vide une fois
+     * nettoyée. Elle doit être refusée comme un champ vide.
+     *
+     * ⚠️ C'est ce qui impose de nettoyer AVANT de valider : dans l'autre ordre, la
+     * règle « required » verrait un champ rempli et laisserait passer une question
+     * dont la réponse serait ensuite blanche à l'écran.
+     */
+    public function test_une_reponse_reduite_a_rien_apres_nettoyage_est_refusee(): void
+    {
+        Livewire::actingAs($this->manager())
+            ->test(CreateGuideQuestion::class)
+            ->set('question', 'Question creuse')
+            ->set('answer', '<script>alert(1)</script>')
+            ->set('selectedAudiences', ['COOPERATIVE'])
+            ->call('save')
+            ->assertHasErrors(['answer']);
+
+        $this->assertSame(0, GuideQuestion::where('question', 'Question creuse')->count());
+    }
+
+    /**
+     * Une réponse d'avant l'éditeur enrichi est du texte brut. À l'ouverture du
+     * formulaire, elle est convertie en HTML : la modifier suffit donc à la faire
+     * basculer, sans reprise de données à lancer.
+     */
+    public function test_une_ancienne_reponse_en_texte_brut_est_convertie_a_l_ouverture(): void
+    {
+        $q = GuideQuestion::create([
+            'question' => 'Question ancienne',
+            'answer' => "Première ligne\n\nSecond paragraphe",
+            'position' => 0,
+            'is_active' => true,
+        ]);
+        $q->audiences()->create(['audience' => 'COOPERATIVE']);
+
+        Livewire::actingAs($this->manager())
+            ->test(CreateGuideQuestion::class, ['questionId' => $q->id])
+            ->assertSet('answer', '<p>Première ligne</p><p>Second paragraphe</p>');
+    }
+
     public function test_une_question_sans_public_est_refusee(): void
     {
         Livewire::actingAs($this->manager())

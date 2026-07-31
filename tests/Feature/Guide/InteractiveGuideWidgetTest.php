@@ -73,6 +73,72 @@ class InteractiveGuideWidgetTest extends TestCase
             ->assertDontSee('Comment clôturer la journée ADG ?');
     }
 
+    /**
+     * La réponse est rendue en HTML, pas échappée : sans ça, le lecteur verrait
+     * « &lt;strong&gt; » au lieu du gras.
+     */
+    public function test_la_mise_en_forme_est_rendue_et_non_echappee(): void
+    {
+        $q = GuideQuestion::create([
+            'question' => 'Question mise en forme',
+            'answer' => '<p>Voici <strong>l\'essentiel</strong></p><ul><li>Un point</li></ul>',
+            'position' => 0,
+            'is_active' => true,
+        ]);
+        $q->audiences()->create(['audience' => 'COOPERATIVE']);
+
+        // assertSeeHtml compare le HTML BRUT du rendu ; assertSee, lui, échapperait
+        // la valeur cherchée et ne dirait donc rien d'utile ici.
+        Livewire::actingAs($this->userWithRole('ADMIN. COOPERATIVE'))
+            ->test(InteractiveGuide::class)
+            ->assertSeeHtml('<strong>')
+            ->assertSeeHtml('<li>Un point</li>')
+            ->assertDontSeeHtml('&lt;strong&gt;');
+    }
+
+    /**
+     * ⚠️ SECONDE BARRIÈRE. Le nettoyage a lieu à l'enregistrement, mais une ligne
+     * peut arriver autrement — insertion directe en base, import, ancienne
+     * commande. L'affichage re-nettoie, pour que la règle « on n'affiche jamais de
+     * HTML non vérifié » ne souffre aucune exception.
+     */
+    public function test_un_script_glisse_directement_en_base_n_est_pas_rendu(): void
+    {
+        $q = GuideQuestion::create([
+            'question' => 'Question piégée',
+            'answer' => '<p>Bonjour</p><script>alert(1)</script>',
+            'position' => 0,
+            'is_active' => true,
+        ]);
+        $q->audiences()->create(['audience' => 'COOPERATIVE']);
+
+        Livewire::actingAs($this->userWithRole('ADMIN. COOPERATIVE'))
+            ->test(InteractiveGuide::class)
+            ->assertDontSeeHtml('<script>alert(1)</script>')
+            ->assertSee('Bonjour');
+    }
+
+    /**
+     * Une ancienne réponse en texte brut garde ses sauts de ligne : ils deviennent
+     * des paragraphes. Sans cette conversion, tout s'écraserait sur une ligne, la
+     * CSS qui gérait ça (white-space: pre-line) ayant été retirée.
+     */
+    public function test_une_ancienne_reponse_en_texte_brut_reste_lisible(): void
+    {
+        $q = GuideQuestion::create([
+            'question' => 'Question ancienne',
+            'answer' => "Première ligne\n\nSecond paragraphe",
+            'position' => 0,
+            'is_active' => true,
+        ]);
+        $q->audiences()->create(['audience' => 'COOPERATIVE']);
+
+        Livewire::actingAs($this->userWithRole('ADMIN. COOPERATIVE'))
+            ->test(InteractiveGuide::class)
+            ->assertSeeHtml('<p>Première ligne</p>')
+            ->assertSeeHtml('<p>Second paragraphe</p>');
+    }
+
     public function test_un_gestionnaire_voit_toutes_les_questions_en_apercu(): void
     {
         // Le gestionnaire (permission GUIDE GESTION) rédige le contenu : il doit

@@ -384,6 +384,32 @@ return [
                 . "vocale de la réponse. Le contenu est saisi par un DEVELOPER, sans toucher au code.",
             'tests' => [
 
+                'guide-html' => [
+                    'name' => 'Nettoyage du HTML des réponses',
+                    'file' => 'tests/Unit/Guide/GuideHtmlTest.php',
+                    'filter' => 'GuideHtmlTest',
+                    'type' => 'unit',
+                    'count' => 19,
+                    'what' => "La liste blanche appliquée aux réponses saisies dans l'éditeur de texte "
+                        . "enrichi : quelles balises et quels attributs survivent, et ce que deviennent les "
+                        . "anciennes réponses écrites en texte brut.",
+                    'why' => "⚠️ LE TEST DE SÉCURITÉ DU GUIDE. Depuis l'éditeur enrichi, la réponse est "
+                        . "affichée SANS être échappée — c'est la seule façon d'obtenir du gras et des "
+                        . "listes. Si du JavaScript pouvait être enregistré, il s'exécuterait ensuite chez "
+                        . "CHAQUE lecteur du guide, avec sa session et ses droits. Une ligne enregistrée "
+                        . "une seule fois suffirait.",
+                    'guards' => [
+                        "Une balise <script> ou <style> part AVEC son contenu : le code ne s'affiche pas non plus.",
+                        "⚠️ Les attributs d'événement (onclick, onerror…) sont retirés : on peut exécuter du "
+                            . "JavaScript SANS aucune balise <script>, c'est ce que rate un filtrage qui ne "
+                            . "regarderait que les balises.",
+                        "Un href « javascript: » est neutralisé, mais le texte du lien reste lisible.",
+                        "Une balise inconnue est déballée : on perd la mise en forme, jamais l'information.",
+                        "Un contenu réduit à rien après nettoyage est reconnu comme vide, pour que la "
+                            . "validation le refuse au lieu d'enregistrer une réponse blanche.",
+                    ],
+                ],
+
                 'guide-visibility' => [
                     'name' => 'Chaque public ne voit que ses questions',
                     'file' => 'tests/Feature/Guide/GuideQuestionVisibilityTest.php',
@@ -407,7 +433,7 @@ return [
                     'file' => 'tests/Feature/Guide/InteractiveGuideWidgetTest.php',
                     'filter' => 'InteractiveGuideWidgetTest',
                     'type' => 'feature',
-                    'count' => 8,
+                    'count' => 11,
                     'what' => "Le composant Livewire monté pour un utilisateur rend ses questions ET leurs "
                         . "réponses (nécessaires à la lecture vocale), et rien qui appartienne à un autre "
                         . "public. Sans question visible, il ne rend rien du tout. Le champ de recherche "
@@ -422,6 +448,11 @@ return [
                         "Le champ de recherche n'apparaît qu'au-delà de 5 questions (inutile sur une liste courte).",
                         "Sans la permission GUIDE CONSULTATION, le volet est masqué ; avec elle, il s'affiche.",
                         "Le volet écoute « refreshList » : l'aperçu du rédacteur se met à jour sans recharger la page.",
+                        "La mise en forme est rendue en HTML, pas échappée — sinon le lecteur verrait « &lt;strong&gt; » au lieu du gras.",
+                        "⚠️ SECONDE BARRIÈRE : un script glissé DIRECTEMENT en base (import, requête SQL) "
+                            . "n'est pas rendu non plus. L'affichage re-nettoie, pour que la règle « on "
+                            . "n'affiche jamais de HTML non vérifié » ne souffre aucune exception.",
+                        "Une ancienne réponse en texte brut garde ses sauts de ligne : ils deviennent des paragraphes.",
                     ],
                 ],
 
@@ -430,7 +461,7 @@ return [
                     'file' => 'tests/Feature/Guide/ManageGuideQuestionsTest.php',
                     'filter' => 'ManageGuideQuestionsTest',
                     'type' => 'feature',
-                    'count' => 7,
+                    'count' => 11,
                     'what' => "L'écran où un gestionnaire ajoute/édite/publie/supprime les questions et choisit "
                         . "leurs publics. Sans la permission GUIDE GESTION, la page renvoie 403 ; avec elle, la "
                         . "porte s'ouvre. Une question sans public est refusée ; l'édition remplace les publics "
@@ -442,6 +473,13 @@ return [
                         "L'accès est refusé sans la permission GUIDE GESTION — 403 sur la page ; accordé avec elle, quel que soit le rôle.",
                         "Éditer REMPLACE les publics cochés : on ne laisse pas traîner un ancien ciblage.",
                         "Supprimer une question emporte son ciblage (clé étrangère en cascade).",
+                        "⚠️ Le formulaire APPELLE bien le nettoyage HTML — c'est le maillon qu'un refactor "
+                            . "peut laisser tomber sans que rien d'autre ne le signale (les règles elles-mêmes "
+                            . "sont couvertes par « Nettoyage du HTML des réponses »).",
+                        "Le nettoyage a lieu AVANT la validation : une réponse réduite à rien une fois épurée "
+                            . "est refusée, au lieu de passer pour remplie puis de s'afficher blanche.",
+                        "Ouvrir une ancienne réponse en texte brut la convertit en HTML : la modifier suffit "
+                            . "à la faire basculer, sans reprise de données à lancer.",
                     ],
                 ],
             ],
