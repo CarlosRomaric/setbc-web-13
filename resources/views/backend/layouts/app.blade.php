@@ -262,7 +262,7 @@
 				$link = explode('/',url()->current())[5] ?? '';
 				$link2 =  explode('/',url()->current())[3] ?? '';
 				$link3 =  explode('/',url()->current())[4] ?? '';
-				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes','delegues', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko', 'cooperatives', 'pisteurs', 'producteurs','certifications','gestion-scelles','producteurs-pre-enregistrer','backup'];
+				$link2_array = ['demandes-creations-delegues', 'users', 'chargements', 'historique-chargements', 'adgs', 'roles', 'acheteurs', 'historique-achat', 'generer-scelles', 'rechargements', 'alertes', 'campagnes','delegues', 'delegations', 'delegation', 'magasins', 'paiement-attente', 'magasiniers', 'alerte-recharges', 'fournisseurs', 'permissions', 'producteurs-importation', 'producteurs-ko', 'cooperatives', 'pisteurs', 'producteurs','certifications','gestion-scelles','producteurs-pre-enregistrer','backup','guide'];
 				$link_array = ['show', 'permissions'];
 				$link3_array = ['show', 'permissions', 'agribusinesses_sign'];
 			@endphp
@@ -440,6 +440,18 @@ function popup_year(){
 
 </script>
 @stack('scripts')
+
+{{--
+    Guide interactif : volet d'aide flottant. On ne le monte QUE pour qui a la
+    permission GUIDE CONSULTATION (ou GUIDE GESTION, pour l'aperçu du rédacteur) —
+    inutile de charger ses questions pour les autres. La règle d'accès vit dans
+    App\Support\GuideAudience::canSee, au même endroit que celle du composant.
+--}}
+@auth
+    @if (\App\Support\GuideAudience::canSee(auth()->user()))
+        @livewire('interactive-guide')
+    @endif
+@endauth
 </body>
 
 </html>
