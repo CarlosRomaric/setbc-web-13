@@ -114,7 +114,48 @@
                 padding:4px 0; margin-bottom:10px;
             }
             .guide-question-title { font-size:16px; font-weight:700; line-height:1.3; margin-bottom:10px; }
-            .guide-answer { font-size:14.5px; line-height:1.6; color:#2c3f44; white-space:pre-line; }
+
+            /*
+             * La réponse est du HTML mis en forme dans l'éditeur enrichi.
+             *
+             * ⚠️ PAS de white-space:pre-line ici. Cette règle servait quand la
+             * réponse était du texte brut : elle transformait les retours à la
+             * ligne en sauts visibles. Avec de vrais <p>, elle doublerait tous les
+             * espacements.
+             *
+             * ⚠️ Les règles ci-dessous ne sont pas décoratives, elles sont
+             * NÉCESSAIRES. Le reset de Tailwind supprime puces, marges et graisses
+             * par défaut : sans elles, une liste s'afficherait comme des lignes
+             * nues, sans puces, et les titres auraient la taille du texte courant.
+             */
+            .guide-answer { font-size:14.5px; line-height:1.6; color:#2c3f44; }
+            .guide-answer > *:first-child { margin-top:0; }
+            .guide-answer > *:last-child { margin-bottom:0; }
+            .guide-answer p { margin:0 0 10px; }
+            .guide-answer strong, .guide-answer b { font-weight:700; }
+            .guide-answer em, .guide-answer i { font-style:italic; }
+            .guide-answer u { text-decoration:underline; }
+            .guide-answer del, .guide-answer s, .guide-answer strike { text-decoration:line-through; }
+            .guide-answer h1 { font-size:18px; font-weight:700; margin:14px 0 8px; }
+            .guide-answer h2 { font-size:16.5px; font-weight:700; margin:14px 0 8px; }
+            .guide-answer h3, .guide-answer h4 { font-size:15px; font-weight:700; margin:12px 0 6px; }
+            .guide-answer ul, .guide-answer ol { margin:0 0 10px; padding-left:22px; }
+            .guide-answer ul { list-style:disc; }
+            .guide-answer ol { list-style:decimal; }
+            .guide-answer li { margin-bottom:4px; }
+            /* Une liste imbriquée change de puce, comme le ferait un navigateur. */
+            .guide-answer ul ul { list-style:circle; }
+            .guide-answer ul ul ul { list-style:square; }
+            .guide-answer a { color:var(--guide-accent); text-decoration:underline; }
+            .guide-answer blockquote {
+                margin:0 0 10px; padding:4px 0 4px 12px;
+                border-left:3px solid var(--guide-accent); color:#4a5c61;
+            }
+            .guide-answer pre {
+                margin:0 0 10px; padding:10px; background:#f2f5f6; border-radius:6px;
+                font-size:13px; overflow-x:auto; white-space:pre-wrap;
+            }
+            .guide-answer code { font-family:monospace; font-size:13px; }
 
             .guide-listen {
                 display:inline-flex; align-items:center; gap:8px; margin-top:16px;
@@ -211,7 +252,14 @@
                             </button>
 
                             <div class="guide-question-title">{{ $q->question }}</div>
-                            <div class="guide-answer" data-guide-answer>{{ $q->answer }}</div>
+                            {{--
+                                Affichage NON échappé, seul cas de l'application. La réponse
+                                est du HTML mis en forme par l'éditeur enrichi. Elle est
+                                nettoyée deux fois — à l'enregistrement et ici même, via
+                                GuideQuestion::answerHtml(). Ne jamais remplacer cet appel
+                                par $q->answer : ce serait afficher du HTML non vérifié.
+                            --}}
+                            <div class="guide-answer" data-guide-answer>{!! $q->answerHtml() !!}</div>
 
                             <button type="button" class="guide-listen" data-guide-listen>
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
@@ -313,7 +361,16 @@
                         if (speakingBtn === listen) { stopSpeak(); return; }
                         stopSpeak();
                         var ans = listen.parentNode.querySelector('[data-guide-answer]');
-                        var u = new SpeechSynthesisUtterance(ans ? ans.textContent : '');
+                        /*
+                         * innerText et non textContent : la réponse est du HTML mis
+                         * en forme. textContent recolle les blocs sans séparateur —
+                         * « <p>Un</p><p>Deux</p> » se lirait « UnDeux ». innerText
+                         * tient compte du rendu et insère les retours à la ligne, ce
+                         * qui donne à la synthèse vocale ses respirations.
+                         * textContent reste en repli pour les navigateurs anciens.
+                         */
+                        var spoken = ans ? (ans.innerText || ans.textContent) : '';
+                        var u = new SpeechSynthesisUtterance(spoken);
                         u.lang = 'fr-FR';
                         var fr = window.speechSynthesis.getVoices().find(function (v) {
                             return v.lang && v.lang.toLowerCase().indexOf('fr') === 0;
