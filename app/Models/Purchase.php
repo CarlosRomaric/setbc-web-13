@@ -100,21 +100,7 @@ class Purchase extends Model
             return null;
         }
 
-        return self::operatorForPhone($this->mobile_money_phone);
-    }
-
-    /**
-     * L'opérateur d'un numéro QUELCONQUE, sans achat autour.
-     *
-     * Même déduction que ci-dessus, mais utilisable avant qu'un achat existe :
-     * l'application mobile demande les frais Mobile Money à partir du seul numéro
-     * saisi par le délégué (voir API\MobileMoneyFeeController). La table des
-     * préfixes reste ainsi écrite à UN SEUL endroit — la dupliquer, c'était
-     * s'exposer à ce qu'un nouvel opérateur soit ajouté ici et oublié là.
-     */
-    public static function operatorForPhone(?string $phone): ?string
-    {
-        $digits = preg_replace('/\D/', '', (string) $phone);
+        $digits = preg_replace('/\D/', '', (string) $this->mobile_money_phone);
 
         if (strlen($digits) < 10) {
             return null;

@@ -325,11 +325,11 @@
                 Route::get('/', [\App\Http\Controllers\Admin\GuideQuestionController::class, 'index'])->name('guide.index');
             });
 
-            // Frais Mobile Money — la grille affichée dans l'application mobile.
-            // Accès piloté par la permission FRAIS MOBILE MONEY GESTION, vérifiée
-            // dans le contrôleur ET dans les composants Livewire.
-            Route::prefix('frais-mobile-money')->group(function () {
-                Route::get('/', [\App\Http\Controllers\Admin\MobileMoneyFeeController::class, 'index'])->name('mobile-money-fees.index');
+            // Frais — le barème affiché dans l'application mobile (Mobile Money,
+            // carte push, règlement mixte). Accès piloté par la permission FRAIS
+            // GESTION, vérifiée dans le contrôleur ET dans les composants Livewire.
+            Route::prefix('frais')->group(function () {
+                Route::get('/', [\App\Http\Controllers\Admin\FeeController::class, 'index'])->name('fees.index');
             });
 
             Route::get('/deployment-logs', function () {

@@ -360,84 +360,48 @@ return [
                             . "pas dans le JSON : seul receiver_reference doit porter l'information.",
                     ],
                 ],
-                'mobile-money-fees-calcul' => [
-                    'name' => 'Frais Mobile Money — le calcul d\'une règle',
-                    'file' => 'tests/Unit/MobileMoney/MobileMoneyFeeComputationTest.php',
-                    'filter' => 'MobileMoneyFeeComputationTest',
-                    'type' => 'unit',
-                    'count' => 9,
-                    'what' => "L'arithmétique d'UNE règle tarifaire appliquée à un montant : montant fixe, "
-                        . "pourcentage, mixte (les deux additionnés), plancher, plafond, arrondi au franc "
-                        . "et bornes de tranche.",
-                    'why' => "Ces montants sont affichés au producteur au moment où il vend sa récolte. "
-                        . "Une erreur d'arrondi ou un plafond ignoré, et c'est la parole de la coopérative "
-                        . "qui est mise en doute devant le vendeur.",
-                    'guards' => [
-                        "Fige la convention du taux : on saisit 1.5 pour 1,5 %, PAS 0.015. Si quelqu'un "
-                            . "« corrige » un jour la division par 100, les frais seraient divisés par cent.",
-                        "Vérifie que le plafond s'applique APRÈS le calcul (« 1 %, au maximum 2 000 F ») — "
-                            . "le cas le plus fréquent chez les opérateurs, et celui qu'on oublie.",
-                    ],
-                ],
-                'mobile-money-fees-grille' => [
-                    'name' => 'Frais Mobile Money — choix de la règle',
-                    'file' => 'tests/Feature/MobileMoney/FeeCalculatorResolutionTest.php',
-                    'filter' => 'FeeCalculatorResolutionTest',
+                'fees-api' => [
+                    'name' => 'Frais — API mobile',
+                    'file' => 'tests/Feature/Api/FeesApiTest.php',
+                    'filter' => 'FeesApiTest',
                     'type' => 'feature',
-                    'count' => 8,
-                    'what' => "La question posée AVANT le calcul : parmi toutes les règles saisies, "
-                        . "laquelle s'applique à ce montant chez cet opérateur ? Priorité du tarif nommé "
-                        . "sur la règle générale, tranches, règles désactivées, empreinte de la grille.",
-                    'why' => "C'est le point où une grille se met à mentir sans prévenir : deux règles qui "
-                        . "se chevauchent donnent toujours un résultat, mais pas forcément celui que le "
-                        . "gestionnaire croyait avoir saisi.",
-                    'guards' => [
-                        "Vérifie qu'aucune règle correspondante renvoie RIEN, et jamais « 0 F » — répondre "
-                            . "zéro, c'est affirmer que le transfert est gratuit, et le producteur le croirait.",
-                        "Vérifie que l'empreinte de la grille change quand un tarif change : sans elle, les "
-                            . "appareils garderaient indéfiniment l'ancien tarif hors ligne.",
-                    ],
-                ],
-                'mobile-money-fees-api' => [
-                    'name' => 'Frais Mobile Money — API mobile',
-                    'file' => 'tests/Feature/Api/MobileMoneyFeesApiTest.php',
-                    'filter' => 'MobileMoneyFeesApiTest',
-                    'type' => 'feature',
-                    'count' => 8,
-                    'what' => "Les deux endpoints consommés par l'application mobile : /mobile-money/fees "
-                        . "(toute la grille + une « version », à garder pour l'affichage HORS LIGNE) et "
-                        . "/mobile-money/fees/quote (les frais d'un montant précis).",
+                    'count' => 5,
+                    'what' => "L'endpoint /api/v1/fees consommé par l'application mobile : les frais d'un "
+                        . "règlement Mobile Money, ceux d'un règlement sur la carte push, le total d'un "
+                        . "règlement mixte, et une « version » que le mobile garde avec sa copie locale.",
                     'why' => "Le délégué travaille en brousse : s'il fallait un appel serveur pour afficher "
-                        . "les frais, l'information disparaîtrait là où elle est le plus utile.",
+                        . "les frais, l'information disparaîtrait là où elle est le plus utile. Le mobile "
+                        . "récupère le barème à la synchro et l'affiche hors ligne.",
                     'guards' => [
-                        "Vérifie que les deux routes exigent une authentification : le groupe « v1/ » de "
+                        "Vérifie que la route exige une authentification : le groupe « v1/ » de "
                             . "routes/api.php ne porte AUCUN middleware, c'est le contrôleur qui doit le "
                             . "déclarer — l'oublier ne provoque aucune erreur, l'endpoint devient public.",
-                        "Vérifie qu'une grille incomplète répond 200 avec data à null, et non une erreur "
-                            . "rouge au délégué pour un tarif simplement pas encore saisi.",
+                        "Vérifie qu'un règlement mixte additionne bien les deux frais, et que ce total est "
+                            . "calculé côté serveur : deux implémentations, ce sont deux occasions de "
+                            . "diverger, et c'est le producteur qui verrait la différence.",
+                        "Vérifie que sans barème saisi la réponse est 200 avec data à null, jamais « 0 F » : "
+                            . "zéro affirmerait que le règlement est gratuit, et le producteur le croirait.",
                     ],
                 ],
-                'mobile-money-fees-gestion' => [
-                    'name' => 'Frais Mobile Money — écran de gestion',
-                    'file' => 'tests/Feature/MobileMoney/ManageMobileMoneyFeesTest.php',
-                    'filter' => 'ManageMobileMoneyFeesTest',
+                'fees-gestion' => [
+                    'name' => 'Frais — écran de gestion',
+                    'file' => 'tests/Feature/Fee/ManageFeesTest.php',
+                    'filter' => 'ManageFeesTest',
                     'type' => 'feature',
                     'count' => 11,
-                    'what' => "L'écran où un gestionnaire saisit la grille : la permission FRAIS MOBILE "
-                        . "MONEY GESTION qui garde la porte, puis l'ajout, la modification, "
-                        . "l'activation/désactivation, la suppression en deux temps et les refus de saisie.",
-                    'why' => "Ces tarifs s'affichent à des milliers de producteurs au moment où ils vendent "
+                    'what' => "L'écran où un gestionnaire saisit le barème : la permission FRAIS GESTION qui "
+                        . "garde la porte, la saisie, la mise en vigueur, le retrait, la modification et la "
+                        . "suppression en deux temps.",
+                    'why' => "Ces montants s'affichent à des milliers de producteurs au moment où ils vendent "
                         . "leur récolte. Une valeur fausse engage la parole de la coopérative sur le terrain.",
                     'guards' => [
-                        "Vérifie qu'un champ facultatif laissé vide devient NULL et non 0 : « pas de "
-                            . "plafond » et « plafond à zéro franc » se ressemblent à l'écran et donnent des "
-                            . "résultats opposés.",
-                        "Non-régression : « 1 %, au maximum 2 000 F » — un plafond SANS plancher, le tarif "
-                            . "le plus répandu chez les opérateurs — était refusé par la validation.",
-                        "Refuse deux règles au même départ de tranche pour un même opérateur : elles se "
-                            . "recouvriraient, et le choix deviendrait inexplicable devant la grille affichée.",
-                        "Refuse un taux supérieur à 100 % : c'est la confusion classique entre pourcentage "
-                            . "(1.5) et fraction (0.015).",
+                        "LA règle qui porte l'écran : un seul barème en vigueur à la fois. Si deux restaient "
+                            . "actifs, c'est l'ordre de tri qui déciderait lequel s'applique — déterministe, "
+                            . "et inexplicable devant la liste affichée.",
+                        "Vérifie que le cache est vidé quand le barème change : sinon un tarif corrigé "
+                            . "resterait invisible aux délégués pendant une heure, sans erreur ni message.",
+                        "Vérifie que des frais négatifs sont refusés, mais que zéro reste accepté — un canal "
+                            . "sans frais est un cas normal.",
                     ],
                 ],
                 'factories' => [
