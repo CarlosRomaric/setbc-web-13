@@ -16,9 +16,8 @@ use LivewireUI\Modal\ModalComponent;
  * d'une ligne. Le même popup sert donc à CRÉER et à MODIFIER : c'est la présence
  * d'un id au montage qui fait la différence.
  *
- * Deux montants seulement, et le total mixte affiché en direct — le producteur
- * qui règle une partie sur sa carte et une partie sur son compte Mobile Money
- * supporte les deux frais, et c'est ce total-là qui lui sera montré.
+ * Deux montants seulement : les frais d'un règlement Mobile Money et ceux d'un
+ * règlement sur la carte push.
  *
  * ⚠️ SÉCURITÉ : un composant Livewire reçoit ses propres requêtes réseau SANS
  * repasser par la route du contrôleur. On reprotège l'ouverture du popup ET
@@ -123,18 +122,6 @@ class CreateFee extends ModalComponent
             'timer' => 3000,
             'toast' => true,
         ]);
-    }
-
-    /**
-     * Le total d'un règlement mixte, mis à jour pendant la saisie.
-     *
-     * C'est le montant que verra un producteur réglé en partie sur sa carte et en
-     * partie sur son compte Mobile Money. L'afficher ici évite au gestionnaire de
-     * découvrir le total sur le terrain.
-     */
-    public function getFeesMixteProperty(): int
-    {
-        return (int) $this->feesMobileMoney + (int) $this->feesPush;
     }
 
     public function render()

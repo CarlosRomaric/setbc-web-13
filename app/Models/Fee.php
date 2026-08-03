@@ -16,10 +16,8 @@ use Illuminate\Support\Facades\DB;
  * versement Mobile Money, « fees_push » pour un versement sur la carte push.
  * L'application mobile les affiche avant la validation d'un achat.
  *
- * Un règlement MIXTE (une partie push, une partie Mobile Money) additionne les
- * deux : c'est ce que renvoie feesMixte(). On ne stocke pas ce total, il se
- * déduit — une donnée dérivée rangée en base, c'est une donnée qui finit par
- * contredire celles dont elle vient.
+ * Ce sont les deux SEULES valeurs du barème : aucune autre n'est stockée, ni
+ * dérivée.
  *
  * ⚠️ Ces frais sont INFORMATIFS : rien n'est retranché, rien n'est facturé. Voir
  * la migration create_fees_table pour ce qu'il faudrait ajouter le jour où ils
@@ -90,16 +88,6 @@ class Fee extends Model
         return Cache::remember(self::CACHE_KEY, $seconds, function () {
             return self::query()->active()->orderByDesc('created_at')->first();
         });
-    }
-
-    /**
-     * Les frais d'un règlement MIXTE : une partie sur la carte push, une partie
-     * sur le compte Mobile Money. Les deux canaux sont sollicités, donc les deux
-     * frais s'appliquent.
-     */
-    public function feesMixte(): int
-    {
-        return (int) $this->fees_mobile_money + (int) $this->fees_push;
     }
 
     /**

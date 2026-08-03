@@ -365,10 +365,10 @@ return [
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
                     'filter' => 'FeesApiTest',
                     'type' => 'feature',
-                    'count' => 5,
+                    'count' => 4,
                     'what' => "L'endpoint /api/v1/fees consommé par l'application mobile : les frais d'un "
-                        . "règlement Mobile Money, ceux d'un règlement sur la carte push, le total d'un "
-                        . "règlement mixte, et une « version » que le mobile garde avec sa copie locale.",
+                        . "règlement Mobile Money, ceux d'un règlement sur la carte push, et une "
+                        . "« version » que le mobile garde avec sa copie locale.",
                     'why' => "Le délégué travaille en brousse : s'il fallait un appel serveur pour afficher "
                         . "les frais, l'information disparaîtrait là où elle est le plus utile. Le mobile "
                         . "récupère le barème à la synchro et l'affiche hors ligne.",
@@ -376,9 +376,7 @@ return [
                         "Vérifie que la route exige une authentification : le groupe « v1/ » de "
                             . "routes/api.php ne porte AUCUN middleware, c'est le contrôleur qui doit le "
                             . "déclarer — l'oublier ne provoque aucune erreur, l'endpoint devient public.",
-                        "Vérifie qu'un règlement mixte additionne bien les deux frais, et que ce total est "
-                            . "calculé côté serveur : deux implémentations, ce sont deux occasions de "
-                            . "diverger, et c'est le producteur qui verrait la différence.",
+                        "Vérifie qu'un barème passé dans l'historique n'est plus envoyé aux appareils.",
                         "Vérifie que sans barème saisi la réponse est 200 avec data à null, jamais « 0 F » : "
                             . "zéro affirmerait que le règlement est gratuit, et le producteur le croirait.",
                     ],

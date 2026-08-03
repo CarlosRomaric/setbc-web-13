@@ -111,8 +111,6 @@ class ManageFeesTest extends TestCase
         $this->assertSame(100, (int) $fee->fees_mobile_money);
         $this->assertSame(50, (int) $fee->fees_push);
         $this->assertTrue($fee->is_active);
-        // Le total mixte n'est pas stocké : il se déduit des deux montants.
-        $this->assertSame(150, $fee->feesMixte());
     }
 
     /** Des frais négatifs n'ont pas de sens : la saisie est refusée. */

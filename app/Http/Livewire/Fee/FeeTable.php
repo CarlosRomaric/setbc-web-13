@@ -65,14 +65,6 @@ class FeeTable extends DataTableComponent
                     return number_format((int) $value, 0, ',', ' ') . ' F';
                 }),
 
-            // Le total d'un règlement mixte. Il n'est PAS stocké : il se déduit des
-            // deux colonnes précédentes. L'afficher ici évite au gestionnaire de
-            // faire l'addition de tête pour vérifier ce que verra le producteur.
-            Column::make('Règlement mixte')
-                ->format(function ($value, $column, $row) {
-                    return number_format($row->feesMixte(), 0, ',', ' ') . ' F';
-                }),
-
             Column::make('Saisi le', 'created_at')
                 ->sortable(),
 

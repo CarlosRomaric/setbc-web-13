@@ -13,9 +13,8 @@ use Illuminate\Http\JsonResponse;
  *
  *   GET /api/v1/fees
  *
- * Renvoie le barème en vigueur : les frais d'un règlement Mobile Money, ceux
- * d'un règlement sur la carte push, et le total d'un règlement MIXTE (les deux
- * canaux, donc les deux frais).
+ * Renvoie le barème en vigueur : les frais d'un règlement Mobile Money et ceux
+ * d'un règlement sur la carte push.
  *
  * ----------------------------------------------------------------------------
  *  POURQUOI LE BARÈME ENTIER, ET PAS UN CALCUL PAR ACHAT ?
@@ -69,11 +68,6 @@ class FeeController extends Controller
             'data' => [
                 'fees_mobile_money' => (int) $fee->fees_mobile_money,
                 'fees_push' => (int) $fee->fees_push,
-                // Règlement mixte : une partie sur la carte push, une partie sur le
-                // compte Mobile Money. Les deux canaux sont sollicités, donc les
-                // deux frais s'appliquent. Calculé ici pour que le mobile n'ait pas
-                // à réimplémenter la règle de son côté.
-                'fees_mixte' => $fee->feesMixte(),
                 'currency' => config('fees.currency', 'XOF'),
             ],
             'message' => 'Barème des frais.',

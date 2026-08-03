@@ -16,9 +16,7 @@ use Illuminate\Support\Facades\Schema;
  *   fees_push         -> les frais d'un règlement sur la carte push
  *
  * L'application mobile les affiche au délégué et au producteur avant de valider
- * un achat. Pour un règlement MIXTE (une partie sur la carte push, une partie sur
- * le compte Mobile Money), les deux frais s'additionnent — c'est un simple calcul
- * fait à l'affichage, il n'y a donc pas de troisième colonne à stocker.
+ * un achat. Ce sont les deux seules valeurs du barème.
  *
  * ⚠️ CES FRAIS SONT PUREMENT INFORMATIFS.
  * On ne retranche RIEN du montant versé au producteur, on ne facture rien : on

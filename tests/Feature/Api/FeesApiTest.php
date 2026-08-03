@@ -16,9 +16,9 @@ use Tests\TestCase;
  *
  *   GET /api/v1/fees
  *
- * Renvoie les frais d'un règlement Mobile Money, ceux d'un règlement sur la carte
- * push, et le total d'un règlement MIXTE — plus une « version » que le mobile
- * garde avec sa copie locale pour savoir s'il doit retélécharger.
+ * Renvoie les frais d'un règlement Mobile Money et ceux d'un règlement sur la
+ * carte push — plus une « version » que le mobile garde avec sa copie locale
+ * pour savoir s'il doit retélécharger.
  *
  * ⚠️ Ces frais sont INFORMATIFS : rien n'est prélevé, rien n'est retranché du
  * montant versé au producteur. L'API ne fait qu'informer.
@@ -83,27 +83,6 @@ class FeesApiTest extends TestCase
         // La « version » est ce qui permet au mobile de savoir s'il doit
         // retélécharger : sans elle, la copie hors ligne ne peut pas se tenir à jour.
         $this->assertNotEmpty($response->json('meta.version'));
-    }
-
-    /**
-     * Un règlement MIXTE sollicite les deux canaux : les deux frais s'additionnent.
-     *
-     * Le total est calculé côté serveur pour que le mobile n'ait pas à
-     * réimplémenter la règle — deux implémentations, ce sont deux occasions de
-     * diverger, et c'est le producteur qui verrait la différence.
-     */
-    public function test_le_reglement_mixte_additionne_les_deux_frais(): void
-    {
-        Fee::create([
-            'fees_mobile_money' => 100,
-            'fees_push' => 50,
-            'is_active' => true,
-        ]);
-        Passport::actingAs($this->delegue());
-
-        $this->getJson('/api/v1/fees')
-            ->assertOk()
-            ->assertJsonPath('data.fees_mixte', 150);
     }
 
     /** Un barème passé dans l'historique n'est plus envoyé aux appareils. */

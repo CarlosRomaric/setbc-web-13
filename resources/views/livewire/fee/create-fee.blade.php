@@ -16,14 +16,12 @@
             </p>
 
             <div class="flex flex-wrap w-full mb-6">
-                {{-- Frais Mobile Money.
-                     wire:model (et non .defer) : le total mixte ci-dessous doit
-                     suivre la saisie, sinon l'aperçu montrerait l'ancien montant. --}}
+                {{-- Frais Mobile Money --}}
                 <div class="w-full md:w-1/2 px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="feesMobileMoney">
                         Frais Mobile Money ({{ $currency }})
                     </label>
-                    <input type="number" min="0" step="1" wire:model="feesMobileMoney" id="feesMobileMoney"
+                    <input type="number" min="0" step="1" wire:model.defer="feesMobileMoney" id="feesMobileMoney"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('feesMobileMoney') ? ' border-red-500' : '' }} rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white">
                     <p class="text-xs text-gray-400 mt-1">Un règlement sur le compte Mobile Money du producteur</p>
                     @error('feesMobileMoney') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
@@ -34,32 +32,10 @@
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="feesPush">
                         Frais carte push ({{ $currency }})
                     </label>
-                    <input type="number" min="0" step="1" wire:model="feesPush" id="feesPush"
+                    <input type="number" min="0" step="1" wire:model.defer="feesPush" id="feesPush"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('feesPush') ? ' border-red-500' : '' }} rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white">
                     <p class="text-xs text-gray-400 mt-1">Un règlement sur la carte push du producteur</p>
                     @error('feesPush') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
-                </div>
-            </div>
-
-            {{--
-                LE TOTAL D'UN RÈGLEMENT MIXTE.
-
-                Il n'est pas saisi et n'est pas stocké : il se déduit des deux
-                montants ci-dessus. L'afficher évite au gestionnaire de découvrir
-                sur le terrain ce que verra un producteur réglé sur les deux canaux.
-            --}}
-            <div class="w-full px-3 mb-6">
-                <div class="p-4 rounded" style="background:#f2f5f6;">
-                    <p class="text-sm text-gray-600">
-                        Pour un règlement <b>mixte</b> (une partie carte push, une partie Mobile Money),
-                        le producteur verra&nbsp;:
-                        <span class="text-lg font-bold ml-2" style="color:#4d6b10;">
-                            {{ number_format($this->feesMixte, 0, ',', ' ') }} F
-                        </span>
-                    </p>
-                    <p class="text-xs text-gray-400 mt-2">
-                        Les deux canaux sont sollicités, donc les deux frais s'additionnent.
-                    </p>
                 </div>
             </div>
 

@@ -175,8 +175,8 @@ Route::prefix('v1/')->group(function () {
 
     /**
      * Le barème des frais — l'information affichée au délégué et au producteur
-     * avant de valider un achat : frais Mobile Money, frais carte push, et le
-     * total d'un règlement mixte. Purement indicatif : rien n'est prélevé.
+     * avant de valider un achat : frais Mobile Money et frais carte push.
+     * Purement indicatif : rien n'est prélevé.
      *
      * Le mobile le garde en local (avec la « version » renvoyée) pour pouvoir
      * l'afficher HORS LIGNE — le cas normal en brousse.

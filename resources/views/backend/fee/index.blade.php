@@ -19,10 +19,6 @@
                 retranché de ce que reçoit le producteur.
             </p>
             <p class="text-sm text-gray-600 mt-2">
-                Un règlement <b>mixte</b> (une partie sur la carte push, une partie sur le compte Mobile
-                Money) sollicite les deux canaux : les deux frais s'additionnent.
-            </p>
-            <p class="text-sm text-gray-600 mt-2">
                 Un seul barème est en vigueur à la fois ; les précédents restent visibles ici comme
                 historique. Un barème enregistré est vu par les appareils à leur prochaine synchronisation.
             </p>
