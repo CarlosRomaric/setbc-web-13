@@ -65,9 +65,10 @@ class FeesApiTest extends TestCase
 
     public function test_le_bareme_en_vigueur_est_renvoye_avec_sa_version(): void
     {
+        // Des TAUX, en pourcentage : 1 % côté Mobile Money, 20 % côté carte push.
         Fee::create([
-            'fees_mobile_money' => 100,
-            'fees_push' => 50,
+            'fees_mobile_money' => 1,
+            'fees_push' => 20,
             'is_active' => true,
         ]);
         Passport::actingAs($this->delegue());
@@ -76,9 +77,13 @@ class FeesApiTest extends TestCase
 
         $response->assertOk()
             ->assertJson(['success' => true])
-            ->assertJsonPath('data.fees_mobile_money', 100)
-            ->assertJsonPath('data.fees_push', 50)
-            ->assertJsonPath('data.currency', 'XOF');
+            ->assertJsonPath('data.fees_mobile_money', 1)
+            ->assertJsonPath('data.fees_push', 20);
+
+        // ⚠️ Aucune devise dans la réponse, et c'est volontaire : ce sont des
+        // pourcentages, pas des montants. Un champ « currency » ferait croire au
+        // mobile qu'il tient des francs, et il afficherait « 1 F » au lieu de 1 %.
+        $this->assertArrayNotHasKey('currency', $response->json('data'));
 
         // La « version » est ce qui permet au mobile de savoir s'il doit
         // retélécharger : sans elle, la copie hors ligne ne peut pas se tenir à jour.

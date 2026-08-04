@@ -5,26 +5,13 @@
  *  CONFIGURATION DES FRAIS
  * ============================================================================
  *
- * Ce fichier ne contient PAS les montants. Les frais vivent en base, dans la
- * table « fees », parce qu'ils sont décidés par le métier et qu'un gestionnaire
- * doit pouvoir les corriger sans déploiement (écran « Frais »).
+ * Ce fichier ne contient PAS les taux. Les frais vivent en base, dans la table
+ * « fees », parce qu'ils sont décidés par le métier et qu'un gestionnaire doit
+ * pouvoir les corriger sans déploiement (écran « Frais »).
  *
  * Ne reste ici que ce qui relève de la technique.
  */
 return [
-
-    /*
-    |--------------------------------------------------------------------------
-    | La devise des montants
-    |--------------------------------------------------------------------------
-    |
-    | Le franc CFA n'a pas de centimes : les frais sont des entiers. Cette clé
-    | n'est là que pour être renvoyée à l'application mobile, qui s'en sert pour
-    | l'affichage.
-    |
-    */
-
-    'currency' => 'XOF',
 
     /*
     |--------------------------------------------------------------------------
