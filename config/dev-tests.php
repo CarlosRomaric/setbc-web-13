@@ -388,8 +388,8 @@ return [
                     'filter' => 'FeesApiTest',
                     'type' => 'feature',
                     'count' => 4,
-                    'what' => "L'endpoint /api/v1/fees consommé par l'application mobile : les frais d'un "
-                        . "règlement Mobile Money, ceux d'un règlement sur la carte push, et une "
+                    'what' => "L'endpoint /api/v1/fees consommé par l'application mobile : le taux de frais "
+                        . "d'un règlement Mobile Money, celui d'un règlement sur la carte push, et une "
                         . "« version » que le mobile garde avec sa copie locale.",
                     'why' => "Le délégué travaille en brousse : s'il fallait un appel serveur pour afficher "
                         . "les frais, l'information disparaîtrait là où elle est le plus utile. Le mobile "
@@ -398,8 +398,10 @@ return [
                         "Vérifie que la route exige une authentification : le groupe « v1/ » de "
                             . "routes/api.php ne porte AUCUN middleware, c'est le contrôleur qui doit le "
                             . "déclarer — l'oublier ne provoque aucune erreur, l'endpoint devient public.",
+                        "Vérifie qu'AUCUNE devise n'est renvoyée : ce sont des pourcentages, pas des "
+                            . "montants. Un champ « currency » ferait afficher « 1 F » au lieu de 1 %.",
                         "Vérifie qu'un barème passé dans l'historique n'est plus envoyé aux appareils.",
-                        "Vérifie que sans barème saisi la réponse est 200 avec data à null, jamais « 0 F » : "
+                        "Vérifie que sans barème saisi la réponse est 200 avec data à null, jamais « 0 % » : "
                             . "zéro affirmerait que le règlement est gratuit, et le producteur le croirait.",
                     ],
                 ],
@@ -408,20 +410,24 @@ return [
                     'file' => 'tests/Feature/Fee/ManageFeesTest.php',
                     'filter' => 'ManageFeesTest',
                     'type' => 'feature',
-                    'count' => 11,
-                    'what' => "L'écran où un gestionnaire saisit le barème : la permission FRAIS GESTION qui "
-                        . "garde la porte, la saisie, la mise en vigueur, le retrait, la modification et la "
-                        . "suppression en deux temps.",
-                    'why' => "Ces montants s'affichent à des milliers de producteurs au moment où ils vendent "
+                    'count' => 13,
+                    'what' => "L'écran où un gestionnaire saisit le barème (deux taux en pourcentage) : la "
+                        . "permission FRAIS GESTION qui garde la porte, la saisie, la mise en vigueur, le "
+                        . "retrait, la modification et la suppression en deux temps.",
+                    'why' => "Ces taux s'affichent à des milliers de producteurs au moment où ils vendent "
                         . "leur récolte. Une valeur fausse engage la parole de la coopérative sur le terrain.",
                     'guards' => [
                         "LA règle qui porte l'écran : un seul barème en vigueur à la fois. Si deux restaient "
                             . "actifs, c'est l'ordre de tri qui déciderait lequel s'applique — déterministe, "
                             . "et inexplicable devant la liste affichée.",
-                        "Vérifie que le cache est vidé quand le barème change : sinon un tarif corrigé "
+                        "Vérifie que le cache est vidé quand le barème change : sinon un taux corrigé "
                             . "resterait invisible aux délégués pendant une heure, sans erreur ni message.",
-                        "Vérifie que des frais négatifs sont refusés, mais que zéro reste accepté — un canal "
-                            . "sans frais est un cas normal.",
+                        "Vérifie qu'un taux à virgule (1,5) est REFUSÉ : la colonne est entière, il y serait "
+                            . "tronqué à 1 en silence et le gestionnaire croirait avoir saisi 1,5 %.",
+                        "Vérifie qu'un taux au-delà de 100 % est refusé — souvent un montant en francs tapé "
+                            . "dans un champ qui attend un pourcentage.",
+                        "Vérifie qu'un taux négatif est refusé, mais que zéro reste accepté — un canal sans "
+                            . "frais est un cas normal.",
                     ],
                 ],
                 'factories' => [

@@ -12,9 +12,11 @@ use Illuminate\Support\Facades\DB;
  *  UN BARÈME DE FRAIS
  * ============================================================================
  *
- * Ce que coûte un règlement selon le canal : « fees_mobile_money » pour un
+ * Le TAUX de frais appliqué selon le canal : « fees_mobile_money » pour un
  * versement Mobile Money, « fees_push » pour un versement sur la carte push.
- * L'application mobile les affiche avant la validation d'un achat.
+ * Les deux sont en POURCENTAGE (1 = 1 %, 20 = 20 %), pas en francs : c'est
+ * l'application mobile qui applique le taux au montant de l'achat et l'affiche
+ * avant la validation.
  *
  * Ce sont les deux SEULES valeurs du barème : aucune autre n'est stockée, ni
  * dérivée.
