@@ -10,13 +10,16 @@ use Illuminate\Support\Facades\Schema;
  *  LES FRAIS AFFICHÉS AU PRODUCTEUR
  * ============================================================================
  *
- * Une ligne = un BARÈME : ce que coûte un règlement selon le canal utilisé.
+ * Une ligne = un BARÈME : le TAUX de frais appliqué selon le canal de règlement.
  *
- *   fees_mobile_money -> les frais d'un règlement par Mobile Money
- *   fees_push         -> les frais d'un règlement sur la carte push
+ *   fees_mobile_money -> le taux d'un règlement par Mobile Money
+ *   fees_push         -> le taux d'un règlement sur la carte push
  *
- * L'application mobile les affiche au délégué et au producteur avant de valider
- * un achat. Ce sont les deux seules valeurs du barème.
+ * Les deux sont exprimés en POURCENTAGE : 1 signifie 1 %, 20 signifie 20 %. Ce
+ * n'est donc pas un montant, et il n'y a aucune devise à stocker — c'est
+ * l'application mobile qui applique le taux au montant de l'achat, qu'elle est
+ * seule à connaître, et qui l'affiche au délégué et au producteur avant de
+ * valider.
  *
  * ⚠️ CES FRAIS SONT PUREMENT INFORMATIFS.
  * On ne retranche RIEN du montant versé au producteur, on ne facture rien : on
@@ -53,14 +56,17 @@ class CreateFeesTable extends Migration
             $table->uuid('id')->primary();
 
             /**
-             * Les frais d'un règlement Mobile Money, en FCFA.
+             * Le taux d'un règlement Mobile Money, en pourcentage (1 = 1 %).
              *
-             * Un entier : le franc CFA n'a pas de centimes. Le prendre en décimal
-             * n'apporterait que des « 100,00 » à afficher et des arrondis à gérer.
+             * ⚠️ ENTIER, DONC PAS DE TAUX À VIRGULE. « 1,5 % » n'est pas
+             * représentable ici, et la validation du formulaire le refuse plutôt
+             * que de le laisser tronquer à 1 en silence. Le jour où un taux
+             * fractionnaire sera nécessaire, il faudra d'abord passer ces deux
+             * colonnes en decimal — c'est un choix de schéma, pas de saisie.
              */
             $table->unsignedBigInteger('fees_mobile_money')->default(0);
 
-            /** Les frais d'un règlement sur la carte push, en FCFA. */
+            /** Le taux d'un règlement sur la carte push, en pourcentage (20 = 20 %). */
             $table->unsignedBigInteger('fees_push')->default(0);
 
             /** Le barème en vigueur. Un seul à la fois — voir le modèle Fee. */

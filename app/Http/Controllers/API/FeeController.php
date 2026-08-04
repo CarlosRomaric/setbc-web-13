@@ -13,8 +13,9 @@ use Illuminate\Http\JsonResponse;
  *
  *   GET /api/v1/fees
  *
- * Renvoie le barème en vigueur : les frais d'un règlement Mobile Money et ceux
- * d'un règlement sur la carte push.
+ * Renvoie le barème en vigueur : le TAUX de frais d'un règlement Mobile Money et
+ * celui d'un règlement sur la carte push, tous deux en POURCENTAGE (1 = 1 %,
+ * 20 = 20 %). C'est le mobile qui applique le taux au montant de l'achat.
  *
  * ----------------------------------------------------------------------------
  *  POURQUOI LE BARÈME ENTIER, ET PAS UN CALCUL PAR ACHAT ?
@@ -52,7 +53,7 @@ class FeeController extends Controller
 
         // Aucun barème saisi. Ce n'est PAS une erreur : on répond 200 avec data à
         // null, pour que le mobile masque simplement la ligne « frais » plutôt que
-        // d'afficher une erreur au délégué — ou, pire, « 0 F », qui affirmerait que
+        // d'afficher une erreur au délégué — ou, pire, « 0 % », qui affirmerait que
         // le règlement est gratuit et que le producteur croirait.
         if ($fee === null) {
             return response()->json([
@@ -65,10 +66,12 @@ class FeeController extends Controller
 
         return response()->json([
             'success' => true,
+            // Deux TAUX, exprimés en pourcentage : 1 signifie 1 %, 20 signifie
+            // 20 %. Il n'y a donc aucune devise à transmettre — c'est au mobile
+            // d'appliquer le taux au montant de l'achat qu'il est seul à connaître.
             'data' => [
                 'fees_mobile_money' => (int) $fee->fees_mobile_money,
                 'fees_push' => (int) $fee->fees_push,
-                'currency' => config('fees.currency', 'XOF'),
             ],
             'message' => 'Barème des frais.',
             'meta' => [

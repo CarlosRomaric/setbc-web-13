@@ -11,30 +11,37 @@
 
         <x-slot name="content">
             <p class="text-sm text-gray-500 mb-5 px-3">
-                Les frais affichés au délégué et au producteur avant la validation d'un achat, selon le
-                canal de règlement. <b>Rien n'est prélevé.</b>
+                Les taux de frais affichés au délégué et au producteur avant la validation d'un achat,
+                selon le canal de règlement. <b>Rien n'est prélevé.</b>
             </p>
 
             <div class="flex flex-wrap w-full mb-6">
-                {{-- Frais Mobile Money --}}
+                {{-- Taux Mobile Money.
+                     max=100 sur le champ ET dans la validation serveur : l'attribut
+                     HTML n'est qu'un confort de saisie, le navigateur n'est jamais
+                     ce qui garantit une règle. --}}
                 <div class="w-full md:w-1/2 px-3 mb-6 md:mb-0">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="feesMobileMoney">
-                        Frais Mobile Money ({{ $currency }})
+                        Frais Mobile Money (%)
                     </label>
-                    <input type="number" min="0" step="1" wire:model.defer="feesMobileMoney" id="feesMobileMoney"
+                    <input type="number" min="0" max="100" step="1" wire:model.defer="feesMobileMoney" id="feesMobileMoney"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('feesMobileMoney') ? ' border-red-500' : '' }} rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white">
-                    <p class="text-xs text-gray-400 mt-1">Un règlement sur le compte Mobile Money du producteur</p>
+                    <p class="text-xs text-gray-400 mt-1">
+                        Un règlement sur le compte Mobile Money du producteur. Saisissez <b>1</b> pour 1 %.
+                    </p>
                     @error('feesMobileMoney') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                 </div>
 
-                {{-- Frais carte push --}}
+                {{-- Taux carte push --}}
                 <div class="w-full md:w-1/2 px-3">
                     <label class="block uppercase tracking-wide text-gray-700 text-xs font-bold mb-2" for="feesPush">
-                        Frais carte push ({{ $currency }})
+                        Frais carte push (%)
                     </label>
-                    <input type="number" min="0" step="1" wire:model.defer="feesPush" id="feesPush"
+                    <input type="number" min="0" max="100" step="1" wire:model.defer="feesPush" id="feesPush"
                         class="appearance-none block w-full bg-gray-100 text-gray-700 border{{ $errors->has('feesPush') ? ' border-red-500' : '' }} rounded py-3 px-4 leading-tight focus:outline-none focus:bg-white">
-                    <p class="text-xs text-gray-400 mt-1">Un règlement sur la carte push du producteur</p>
+                    <p class="text-xs text-gray-400 mt-1">
+                        Un règlement sur la carte push du producteur. Saisissez <b>20</b> pour 20 %.
+                    </p>
                     @error('feesPush') <p class="text-red-500 text-sm mt-1">{{ $message }}</p> @enderror
                 </div>
             </div>

@@ -21,7 +21,7 @@ use Tests\TestCase;
  * Deux préoccupations, comme pour le guide interactif :
  *
  *   1. l'ACCÈS : seul un détenteur de la permission FRAIS GESTION entre. Ces
- *      montants s'affichent à des milliers de producteurs — une valeur fausse
+ *      taux s'affichent à des milliers de producteurs — une valeur fausse
  *      engage la parole de la coopérative sur le terrain.
  *   2. le CONTENU : saisir un barème, le mettre en vigueur, le retirer, le
  *      supprimer — et surtout ne JAMAIS laisser deux barèmes en vigueur en même
@@ -96,10 +96,11 @@ class ManageFeesTest extends TestCase
 
     public function test_un_gestionnaire_saisit_un_bareme(): void
     {
+        // Des TAUX, en pourcentage : 1 % côté Mobile Money, 20 % côté carte push.
         Livewire::actingAs($this->manager())
             ->test(CreateFee::class)
-            ->set('feesMobileMoney', 100)
-            ->set('feesPush', 50)
+            ->set('feesMobileMoney', 1)
+            ->set('feesPush', 20)
             ->set('isActive', true)
             ->call('save')
             ->assertHasNoErrors()
@@ -108,17 +109,54 @@ class ManageFeesTest extends TestCase
         $fee = Fee::first();
 
         $this->assertNotNull($fee);
-        $this->assertSame(100, (int) $fee->fees_mobile_money);
-        $this->assertSame(50, (int) $fee->fees_push);
+        $this->assertSame(1, (int) $fee->fees_mobile_money);
+        $this->assertSame(20, (int) $fee->fees_push);
         $this->assertTrue($fee->is_active);
     }
 
-    /** Des frais négatifs n'ont pas de sens : la saisie est refusée. */
-    public function test_des_frais_negatifs_sont_refuses(): void
+    /** Un taux négatif n'a pas de sens : la saisie est refusée. */
+    public function test_un_taux_negatif_est_refuse(): void
     {
         Livewire::actingAs($this->manager())
             ->test(CreateFee::class)
-            ->set('feesMobileMoney', -100)
+            ->set('feesMobileMoney', -1)
+            ->set('feesPush', 0)
+            ->call('save')
+            ->assertHasErrors('feesMobileMoney');
+
+        $this->assertSame(0, Fee::count());
+    }
+
+    /**
+     * Au-delà de 100 %, les frais dépasseraient le montant même de l'achat.
+     * C'est toujours une erreur de saisie — souvent un montant en francs tapé
+     * dans un champ qui attend un pourcentage.
+     */
+    public function test_un_taux_superieur_a_cent_pour_cent_est_refuse(): void
+    {
+        Livewire::actingAs($this->manager())
+            ->test(CreateFee::class)
+            ->set('feesMobileMoney', 150)
+            ->set('feesPush', 0)
+            ->call('save')
+            ->assertHasErrors('feesMobileMoney');
+
+        $this->assertSame(0, Fee::count());
+    }
+
+    /**
+     * ⚠️ UN TAUX À VIRGULE EST REFUSÉ, ET C'EST VOLONTAIRE.
+     *
+     * La colonne est entière : « 1,5 » y serait tronqué à 1 EN SILENCE, et le
+     * gestionnaire repartirait convaincu d'avoir enregistré 1,5 %. Mieux vaut un
+     * refus visible. Le jour où un taux fractionnaire sera nécessaire, il faudra
+     * d'abord passer la colonne en decimal — voir la migration.
+     */
+    public function test_un_taux_a_virgule_est_refuse(): void
+    {
+        Livewire::actingAs($this->manager())
+            ->test(CreateFee::class)
+            ->set('feesMobileMoney', 1.5)
             ->set('feesPush', 0)
             ->call('save')
             ->assertHasErrors('feesMobileMoney');
@@ -153,26 +191,26 @@ class ManageFeesTest extends TestCase
      */
     public function test_un_nouveau_bareme_retire_le_precedent(): void
     {
-        $ancien = $this->fee(100, 50, true);
+        $ancien = $this->fee(1, 20, true);
 
         Livewire::actingAs($this->manager())
             ->test(CreateFee::class)
-            ->set('feesMobileMoney', 200)
-            ->set('feesPush', 75)
+            ->set('feesMobileMoney', 2)
+            ->set('feesPush', 30)
             ->set('isActive', true)
             ->call('save')
             ->assertHasNoErrors();
 
         $this->assertFalse((bool) $ancien->fresh()->is_active);
         $this->assertSame(1, Fee::query()->active()->count());
-        $this->assertSame(200, (int) Fee::current()->fees_mobile_money);
+        $this->assertSame(2, (int) Fee::current()->fees_mobile_money);
     }
 
     /** Remettre un ancien barème en vigueur retire celui qui l'était. */
     public function test_remettre_un_ancien_bareme_en_vigueur_retire_l_autre(): void
     {
-        $ancien = $this->fee(100, 50, false);
-        $courant = $this->fee(200, 75, true);
+        $ancien = $this->fee(1, 20, false);
+        $courant = $this->fee(2, 30, true);
 
         Livewire::actingAs($this->manager())
             ->test(FeeTable::class)
@@ -185,12 +223,12 @@ class ManageFeesTest extends TestCase
 
     /**
      * Retirer le barème en vigueur sans en mettre un autre est un choix légitime :
-     * mieux vaut ne rien annoncer qu'annoncer un montant faux. L'application
-     * mobile masque alors la ligne des frais.
+     * mieux vaut ne rien annoncer qu'annoncer un taux faux. L'application mobile
+     * masque alors la ligne des frais.
      */
     public function test_retirer_le_bareme_laisse_l_application_sans_frais(): void
     {
-        $fee = $this->fee(100, 50, true);
+        $fee = $this->fee(1, 20, true);
 
         Livewire::actingAs($this->manager())
             ->test(FeeTable::class)
@@ -206,22 +244,22 @@ class ManageFeesTest extends TestCase
 
     public function test_un_gestionnaire_modifie_un_bareme_existant(): void
     {
-        $fee = $this->fee(100, 50, true);
+        $fee = $this->fee(1, 20, true);
 
         Livewire::actingAs($this->manager())
             ->test(CreateFee::class, ['feeId' => $fee->id])
-            ->set('feesMobileMoney', 250)
+            ->set('feesMobileMoney', 5)
             ->call('save')
             ->assertHasNoErrors();
 
-        $this->assertSame(250, (int) $fee->fresh()->fees_mobile_money);
+        $this->assertSame(5, (int) $fee->fresh()->fees_mobile_money);
         // Et on n'a pas créé un doublon au passage.
         $this->assertSame(1, Fee::count());
     }
 
     public function test_la_suppression_n_a_lieu_qu_apres_confirmation(): void
     {
-        $fee = $this->fee(100, 50, false);
+        $fee = $this->fee(1, 20, false);
 
         $component = Livewire::actingAs($this->manager())
             ->test(FeeTable::class)
@@ -250,20 +288,20 @@ class ManageFeesTest extends TestCase
      */
     public function test_le_cache_est_vide_quand_le_bareme_change(): void
     {
-        $this->fee(100, 50, true);
+        $this->fee(1, 20, true);
 
         // On force la mise en cache.
-        $this->assertSame(100, (int) Fee::current()->fees_mobile_money);
+        $this->assertSame(1, (int) Fee::current()->fees_mobile_money);
 
         Livewire::actingAs($this->manager())
             ->test(CreateFee::class)
-            ->set('feesMobileMoney', 300)
-            ->set('feesPush', 75)
+            ->set('feesMobileMoney', 3)
+            ->set('feesPush', 30)
             ->set('isActive', true)
             ->call('save')
             ->assertHasNoErrors();
 
-        // Sans le vidage du cache, on lirait encore 100 ici.
-        $this->assertSame(300, (int) Fee::current()->fees_mobile_money);
+        // Sans le vidage du cache, on lirait encore 1 ici.
+        $this->assertSame(3, (int) Fee::current()->fees_mobile_money);
     }
 }

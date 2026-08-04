@@ -16,8 +16,8 @@ use LivewireUI\Modal\ModalComponent;
  * d'une ligne. Le même popup sert donc à CRÉER et à MODIFIER : c'est la présence
  * d'un id au montage qui fait la différence.
  *
- * Deux montants seulement : les frais d'un règlement Mobile Money et ceux d'un
- * règlement sur la carte push.
+ * Deux taux seulement, en pourcentage : celui d'un règlement Mobile Money et
+ * celui d'un règlement sur la carte push.
  *
  * ⚠️ SÉCURITÉ : un composant Livewire reçoit ses propres requêtes réseau SANS
  * repasser par la route du contrôleur. On reprotège l'ouverture du popup ET
@@ -46,22 +46,32 @@ class CreateFee extends ModalComponent
     protected function rules(): array
     {
         return [
-            // integer|min:0 — les frais sont des entiers de francs (le franc CFA
-            // n'a pas de centimes) et ne peuvent pas être négatifs.
-            'feesMobileMoney' => 'required|integer|min:0',
-            'feesPush' => 'required|integer|min:0',
+            /**
+             * Des TAUX en pourcentage : on saisit 1 pour 1 %, 20 pour 20 %.
+             *
+             * - integer : la colonne en base est entière. Tant qu'elle l'est, un
+             *   « 1,5 » saisi serait tronqué à 1 en silence — mieux vaut le refuser
+             *   franchement. Le jour où un taux à virgule sera nécessaire, il
+             *   faudra d'abord passer la colonne en decimal.
+             * - max:100 : au-delà de 100 %, les frais dépasseraient le montant même
+             *   de l'achat. C'est toujours une erreur de saisie.
+             */
+            'feesMobileMoney' => 'required|integer|min:0|max:100',
+            'feesPush' => 'required|integer|min:0|max:100',
         ];
     }
 
     protected function messages(): array
     {
         return [
-            'feesMobileMoney.required' => 'Indiquez les frais Mobile Money (0 s\'il n\'y en a pas).',
-            'feesMobileMoney.integer' => 'Les frais doivent être un nombre entier de francs.',
-            'feesMobileMoney.min' => 'Les frais ne peuvent pas être négatifs.',
-            'feesPush.required' => 'Indiquez les frais de la carte push (0 s\'il n\'y en a pas).',
-            'feesPush.integer' => 'Les frais doivent être un nombre entier de francs.',
-            'feesPush.min' => 'Les frais ne peuvent pas être négatifs.',
+            'feesMobileMoney.required' => 'Indiquez le taux Mobile Money (0 s\'il n\'y a pas de frais).',
+            'feesMobileMoney.integer' => 'Le taux doit être un nombre entier de pourcent (1 pour 1 %).',
+            'feesMobileMoney.min' => 'Le taux ne peut pas être négatif.',
+            'feesMobileMoney.max' => 'Le taux ne peut pas dépasser 100 %.',
+            'feesPush.required' => 'Indiquez le taux de la carte push (0 s\'il n\'y a pas de frais).',
+            'feesPush.integer' => 'Le taux doit être un nombre entier de pourcent (1 pour 1 %).',
+            'feesPush.min' => 'Le taux ne peut pas être négatif.',
+            'feesPush.max' => 'Le taux ne peut pas dépasser 100 %.',
         ];
     }
 
@@ -126,8 +136,6 @@ class CreateFee extends ModalComponent
 
     public function render()
     {
-        return view('livewire.fee.create-fee', [
-            'currency' => config('fees.currency', 'XOF'),
-        ]);
+        return view('livewire.fee.create-fee');
     }
 }
