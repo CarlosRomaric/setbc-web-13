@@ -91,6 +91,14 @@ class FarmerTable extends DataTableComponent
      */
     private const SEARCH_ID_CAP = 300;
 
+    /**
+     * La campagne de référence, mémorisée le temps d'un affichage (voir
+     * selectedYear()). Privées : Livewire ne sérialise que les propriétés
+     * publiques, elles ne polluent donc pas l'état du composant.
+     */
+    private $selectedYear = null;
+    private bool $selectedYearResolved = false;
+
 
 
     public function filters(): array
@@ -113,31 +121,45 @@ class FarmerTable extends DataTableComponent
         $this->emit('openModal', 'farmer.farmer-excel', ['userId' => $userId]);
     }
 
+    /**
+     * Les lignes de l'export Excel.
+     *
+     * Mêmes totaux que l'écran, et donc mêmes sous-requêtes : ils arrivent déjà
+     * calculés, sans un seul appel par ligne.
+     *
+     * ⚠️ On utilise cursor() et non get() : l'export n'est pas paginé, il traverse
+     * tout le périmètre de l'utilisateur. Avec get(), la totalité des producteurs
+     * est hydratée en mémoire d'un coup — sur le périmètre d'un administrateur, en
+     * production, c'est la mémoire de PHP qui lâche. cursor() les fait défiler un
+     * par un.
+     *
+     * 🐞 Bug corrigé au passage : la colonne « Département/Délégation » était
+     * entourée de BACKTICKS et non de guillemets. En PHP, les backticks ne sont
+     * pas une chaîne — c'est l'opérateur d'exécution shell. La cellule ne contenait
+     * donc pas ce qu'on croyait : elle contenait la sortie d'une commande système
+     * (vide, en général), et exposait au passage une exécution de shell pilotée par
+     * des données de la base.
+     */
     public function getDataForExcel()
     {
         $data = [];
-        foreach ($this->query()->get() as $row) {
-            $year = (new GetSelectedYear())->run();
 
-            $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
-                return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                    return $t + $item->weight;
-                }, 0));
-            }, 0);
+        foreach ($this->query()->cursor() as $row) {
+            $delegation = optional(optional($row->agribusiness)->delegation)->delegation_name ?: '-';
 
-            $amount_no_push = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
-            $amount_push = format_amount($row->totalPushAmountQuery($row->id));
+            $amountPush = format_amount($row->push_amount);
+            $amountNoPush = format_amount($row->paid_amount - $row->push_amount);
 
             $data[] = [
                 'Matricule' => $row->identifier,
                 'Nom et prénoms' => $row->civility . ' ' . $row->lastname . ' ' . $row->firstname . ' ' . $row->phone,
-                'Département/Délégation' => `$row->agribusiness ? $row->agribusiness->departement :. '-'.$row->agribusiness && $row->agribusiness->delegation ? $row->agribusiness->delegation->delegation_name : ''`,
-                'Qte vendue /Quota' => $weight . ' / ' . $row->getQuotaFarmers(),
-                'Montant réglé (FCFA)' => format_amount($row->totalAmountQuery($row->id)),
-                'Montant réglé en PUSH / CASH (FCFA)' => $amount_push . ' / ' . $amount_no_push,
-
+                'Département/Délégation' => $delegation,
+                'Qte vendue /Quota' => ($row->sold_weight + 0) . ' / ' . $row->getQuotaFarmers(),
+                'Montant réglé (FCFA)' => format_amount($row->paid_amount),
+                'Montant réglé en PUSH / CASH (FCFA)' => $amountPush . ' / ' . $amountNoPush,
             ];
         }
+
         return $data;
     }
 
@@ -180,27 +202,30 @@ class FarmerTable extends DataTableComponent
                     return view('backend.farmer.department', compact('row'));
                 })
                 ->sortable(),
+            /**
+             * ⚠️ CES TROIS CELLULES NE DOIVENT DÉCLENCHER AUCUNE REQUÊTE.
+             *
+             * Les totaux arrivent déjà calculés par la base, portés par la requête
+             * de la liste (voir totalsSubqueries()). Rappeler ici une méthode du
+             * modèle — même « juste pour une petite valeur » — réintroduirait le
+             * N+1 qu'on vient de retirer, et rien à l'écran ne le signalerait.
+             * FarmerTableAggregatesTest garde cette porte.
+             */
             Column::make('Quantité vendue (kg) ')
                 ->format(function ($value, $column, $row) {
-                    $year = (new GetSelectedYear())->run();
-
-                    $weight = $row->purchases()->where('year_id', $year->id)->get()->reduce(function ($total, $purchase) {
-                        return $total + ($purchase->purchaseItems->reduce(function ($t, $item) {
-                            return $t + $item->weight;
-                        }, 0));
-                    }, 0);
-                    return $weight;
+                    return $row->sold_weight + 0;
                 }),
             Column::make('Montant réglé (FCFA)')
                 ->format(function ($value, $column, $row) {
-                    return format_amount($row->totalAmountQuery($row->id));
+                    return format_amount($row->paid_amount);
                 }),
             Column::make('Montant réglé en PUSH / ESPECES (FCFA)', 'amount_push')
                 ->format(function ($value, $column, $row) {
-                    //$data['amount_no_push'] = format_amount($row->totalCashQuery($row->id));
+                    // La part espèces est la différence : ce qui a été réglé moins
+                    // ce qui est parti sur la carte push.
+                    $data['amount_push'] = format_amount($row->push_amount);
+                    $data['amount_no_push'] = format_amount($row->paid_amount - $row->push_amount);
 
-                    $data['amount_push'] = format_amount($row->totalPushAmountQuery($row->id));
-                    $data['amount_no_push'] = format_amount($row->totalAmountQuery($row->id) - $row->totalPushAmountQuery($row->id));
                     return view('backend.farmer.amount', compact('data'));
                 }),
             Column::make('Actions', 'id')
@@ -309,6 +334,7 @@ class FarmerTable extends DataTableComponent
                 'agribusiness:id,name,sigle,delegation_id',
                 'agribusiness.delegation:id,delegation_name',
             ])
+            ->addSelect($this->totalsSubqueries())
             /**
              * ⚠️ UN TRI EXPLICITE EST OBLIGATOIRE, PAS COSMÉTIQUE.
              *
@@ -319,6 +345,93 @@ class FarmerTable extends DataTableComponent
              * Invisible sur 50 lignes en local, garanti sur un million en prod.
              */
             ->orderByDesc('farmers.created_at');
+    }
+
+    /**
+     * ============================================================================
+     *  LES TROIS TOTAUX, CALCULÉS PAR LA BASE
+     * ============================================================================
+     *
+     * Ces sous-requêtes voyagent avec le SELECT principal : la base les évalue
+     * pour les seules lignes de la page, en un aller-retour. C'est ce qui remplace
+     * les appels PHP ligne par ligne d'avant.
+     *
+     * ----------------------------------------------------------------------------
+     *  CE QU'ON REMPLACE, ET POURQUOI ÇA COÛTAIT SI CHER
+     * ----------------------------------------------------------------------------
+     *
+     * Chaque cellule appelait une méthode du modèle qui repartait de zéro :
+     *
+     *     totalAmountQuery($id)     -> Farmer::find($id) (le producteur est DÉJÀ là),
+     *                                  puis $farmer->purchases (1 requête),
+     *                                  puis les sacs de CHAQUE achat (N requêtes)
+     *     totalPushAmountQuery($id) -> exactement le même travail, une seconde fois,
+     *                                  avec en prime un with('purchaseItems') dont
+     *                                  le résultat n'était jamais lu
+     *     colonne « Quantité »      -> une requête de plus sur les achats
+     *
+     * Pour une page de 25 producteurs ayant chacun quelques achats, on dépassait
+     * facilement la centaine de requêtes — pour afficher trois nombres.
+     *
+     * ⚠️ Ces sous-requêtes ne pèsent PAS sur le comptage de la pagination : Laravel
+     * retire les colonnes du SELECT avant de faire son « count(*) »
+     * (Query\Builder::runPaginationCountQuery). Sans cela, on les évaluerait pour
+     * le million de lignes — le remède serait pire que le mal.
+     *
+     * @return array<string, \Illuminate\Database\Query\Builder>
+     */
+    private function totalsSubqueries(): array
+    {
+        $year = $this->selectedYear();
+
+        // Quantité vendue : les sacs des achats de CE producteur, sur la campagne
+        // en cours uniquement (c'est ce que filtrait la colonne d'origine).
+        $soldWeight = DB::table('purchase_items')
+            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->selectRaw('COALESCE(SUM(purchase_items.weight), 0)')
+            ->whereColumn('purchases.farmer_id', 'farmers.id');
+
+        if ($year) {
+            $soldWeight->where('purchases.year_id', '=', $year->id);
+        } else {
+            // Aucune campagne en cours : on affiche 0, on n'additionne pas tout.
+            $soldWeight->whereRaw('1 = 0');
+        }
+
+        // Montant réglé : les sacs de TOUS les achats, campagnes confondues.
+        // Pas de filtre d'année — c'est le périmètre qu'avait totalAmountQuery(),
+        // et le changer serait une décision métier, pas un effet de bord.
+        $paidAmount = DB::table('purchase_items')
+            ->join('purchases', 'purchases.id', '=', 'purchase_items.purchase_id')
+            ->selectRaw('COALESCE(SUM(purchase_items.amount), 0)')
+            ->whereColumn('purchases.farmer_id', 'farmers.id');
+
+        // Part réglée sur la carte push : une colonne des achats, pas des sacs.
+        $pushAmount = DB::table('purchases')
+            ->selectRaw('COALESCE(SUM(purchases.amount_push), 0)')
+            ->whereColumn('purchases.farmer_id', 'farmers.id');
+
+        return [
+            'sold_weight' => $soldWeight,
+            'paid_amount' => $paidAmount,
+            'push_amount' => $pushAmount,
+        ];
+    }
+
+    /**
+     * La campagne de référence, résolue UNE SEULE FOIS par affichage.
+     *
+     * L'ancienne colonne appelait GetSelectedYear à chaque ligne : 25 requêtes
+     * pour une valeur identique 25 fois.
+     */
+    private function selectedYear()
+    {
+        if (! $this->selectedYearResolved) {
+            $this->selectedYear = (new GetSelectedYear())->run();
+            $this->selectedYearResolved = true;
+        }
+
+        return $this->selectedYear;
     }
 
     /**

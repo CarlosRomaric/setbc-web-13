@@ -385,6 +385,32 @@ return [
                             . "sans que l'utilisateur comprenne pourquoi.",
                     ],
                 ],
+                'farmer-aggregates' => [
+                    'name' => 'Liste des producteurs — totaux et coût des requêtes',
+                    'file' => 'tests/Feature/Farmer/FarmerTableAggregatesTest.php',
+                    'filter' => 'FarmerTableAggregatesTest',
+                    'type' => 'feature',
+                    'count' => 7,
+                    'what' => "Les trois totaux affichés par ligne (quantité vendue sur la campagne en "
+                        . "cours, montant réglé, répartition PUSH / espèces), désormais calculés par la "
+                        . "base en une seule requête au lieu d'appels PHP ligne par ligne.",
+                    'why' => "Ces totaux relançaient des requêtes pour CHAQUE ligne : Farmer::find(), puis "
+                        . "tous les achats, puis les sacs de chacun — deux fois, car deux méthodes "
+                        . "faisaient le même travail. Mesuré sur la base de dev : 69 requêtes et 197 ms "
+                        . "pour 10 producteurs, contre 1 requête et 9 ms après.",
+                    'guards' => [
+                        "Compte les requêtes : lire les totaux après chargement doit en déclencher ZÉRO. "
+                            . "Si quelqu'un remet un appel de modèle dans une colonne « juste pour cette "
+                            . "petite valeur », le test devient rouge — rien d'autre ne le signalerait.",
+                        "Vérifie que le nombre de requêtes ne dépend PAS du nombre de lignes affichées : "
+                            . "c'est la formulation exacte du problème corrigé.",
+                        "Fige les périmètres, qui diffèrent d'un total à l'autre : la quantité vendue ne "
+                            . "compte que la campagne en cours, le montant réglé compte TOUTES les "
+                            . "campagnes. Les confondre fausserait des chiffres d'argent.",
+                        "Vérifie qu'un total ne déborde pas d'un producteur sur l'autre — l'erreur type "
+                            . "d'une jointure mal fermée, invisible jusqu'à la réclamation.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',
