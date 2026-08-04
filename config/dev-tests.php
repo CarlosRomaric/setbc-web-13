@@ -360,6 +360,48 @@ return [
                             . "pas dans le JSON : seul receiver_reference doit porter l'information.",
                     ],
                 ],
+                'fees-api' => [
+                    'name' => 'Frais — API mobile',
+                    'file' => 'tests/Feature/Api/FeesApiTest.php',
+                    'filter' => 'FeesApiTest',
+                    'type' => 'feature',
+                    'count' => 4,
+                    'what' => "L'endpoint /api/v1/fees consommé par l'application mobile : les frais d'un "
+                        . "règlement Mobile Money, ceux d'un règlement sur la carte push, et une "
+                        . "« version » que le mobile garde avec sa copie locale.",
+                    'why' => "Le délégué travaille en brousse : s'il fallait un appel serveur pour afficher "
+                        . "les frais, l'information disparaîtrait là où elle est le plus utile. Le mobile "
+                        . "récupère le barème à la synchro et l'affiche hors ligne.",
+                    'guards' => [
+                        "Vérifie que la route exige une authentification : le groupe « v1/ » de "
+                            . "routes/api.php ne porte AUCUN middleware, c'est le contrôleur qui doit le "
+                            . "déclarer — l'oublier ne provoque aucune erreur, l'endpoint devient public.",
+                        "Vérifie qu'un barème passé dans l'historique n'est plus envoyé aux appareils.",
+                        "Vérifie que sans barème saisi la réponse est 200 avec data à null, jamais « 0 F » : "
+                            . "zéro affirmerait que le règlement est gratuit, et le producteur le croirait.",
+                    ],
+                ],
+                'fees-gestion' => [
+                    'name' => 'Frais — écran de gestion',
+                    'file' => 'tests/Feature/Fee/ManageFeesTest.php',
+                    'filter' => 'ManageFeesTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "L'écran où un gestionnaire saisit le barème : la permission FRAIS GESTION qui "
+                        . "garde la porte, la saisie, la mise en vigueur, le retrait, la modification et la "
+                        . "suppression en deux temps.",
+                    'why' => "Ces montants s'affichent à des milliers de producteurs au moment où ils vendent "
+                        . "leur récolte. Une valeur fausse engage la parole de la coopérative sur le terrain.",
+                    'guards' => [
+                        "LA règle qui porte l'écran : un seul barème en vigueur à la fois. Si deux restaient "
+                            . "actifs, c'est l'ordre de tri qui déciderait lequel s'applique — déterministe, "
+                            . "et inexplicable devant la liste affichée.",
+                        "Vérifie que le cache est vidé quand le barème change : sinon un tarif corrigé "
+                            . "resterait invisible aux délégués pendant une heure, sans erreur ni message.",
+                        "Vérifie que des frais négatifs sont refusés, mais que zéro reste accepté — un canal "
+                            . "sans frais est un cas normal.",
+                    ],
+                ],
                 'factories' => [
                     'name' => 'Fabriques de données de test',
                     'file' => 'tests/Feature/FactoriesSmokeTest.php',

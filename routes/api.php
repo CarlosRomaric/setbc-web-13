@@ -9,6 +9,7 @@ use App\Http\Controllers\API\FarmerArchiveController;
 use App\Http\Controllers\API\FarmerController;
 use App\Http\Controllers\API\FarmerPayoutController;
 use App\Http\Controllers\API\FarmerHashController;
+use App\Http\Controllers\API\FeeController;
 use App\Http\Controllers\API\MobileMoneyOtpController;
 use App\Http\Controllers\API\PhoneCodeController;
 use App\Http\Controllers\API\PurchaseController;
@@ -171,6 +172,19 @@ Route::prefix('v1/')->group(function () {
      */
     Route::post('mobile-money/otp/send', [MobileMoneyOtpController::class, 'send']);
     Route::post('mobile-money/otp/verify', [MobileMoneyOtpController::class, 'verify']);
+
+    /**
+     * Le barème des frais — l'information affichée au délégué et au producteur
+     * avant de valider un achat : frais Mobile Money et frais carte push.
+     * Purement indicatif : rien n'est prélevé.
+     *
+     * Le mobile le garde en local (avec la « version » renvoyée) pour pouvoir
+     * l'afficher HORS LIGNE — le cas normal en brousse.
+     *
+     * ⚠️ Même remarque que pour l'OTP juste au-dessus : c'est le contrôleur qui
+     * porte auth:api, pas ce groupe de routes.
+     */
+    Route::get('fees', [FeeController::class, 'index']);
 
     Route::get('balance', [PushController::class, 'balance']);
     Route::post('transfer', [PushController::class, 'transfer']); //TOMIGRATE
