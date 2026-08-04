@@ -53,16 +53,16 @@ class FeeTable extends DataTableComponent
     public function columns(): array
     {
         return [
-            Column::make('Frais Mobile Money', 'fees_mobile_money')
+            Column::make('Frais Mobile Money (%)', 'fees_mobile_money')
                 ->sortable()
                 ->format(function ($value) {
-                    return number_format((int) $value, 0, ',', ' ') . ' F';
+                    return number_format((int) $value, 0, ',', ' ');
                 }),
 
-            Column::make('Frais carte push', 'fees_push')
+            Column::make('Frais carte push (%)', 'fees_push')
                 ->sortable()
                 ->format(function ($value) {
-                    return number_format((int) $value, 0, ',', ' ') . ' F';
+                    return number_format((int) $value, 0, ',', ' ');
                 }),
 
             Column::make('Saisi le', 'created_at')
