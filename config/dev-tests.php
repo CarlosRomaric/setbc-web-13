@@ -360,6 +360,31 @@ return [
                             . "pas dans le JSON : seul receiver_reference doit porter l'information.",
                     ],
                 ],
+                'farmer-search' => [
+                    'name' => 'Recherche de producteurs — cloisonnement et volumétrie',
+                    'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
+                    'filter' => 'FarmerTableSearchTest',
+                    'type' => 'feature',
+                    'count' => 11,
+                    'what' => "La liste des producteurs (FarmerTable) : qui voit quoi selon son profil "
+                        . "(coopérative, délégation, administrateur), la recherche générale et les "
+                        . "critères nommés du filtre avancé.",
+                    'why' => "Il y a plus d'UN MILLION de producteurs en production. Cet écran est à la "
+                        . "fois le plus exposé en volume et le plus sensible en confidentialité : chaque "
+                        . "coopérative ne doit voir que ses propres producteurs.",
+                    'guards' => [
+                        "🔐 FUITE DE DONNÉES CORRIGÉE : les « orWhere » de la recherche n'étaient pas "
+                            . "groupés. Comme AND lie plus fort que OR, taper un nom ou un numéro faisait "
+                            . "SORTIR la requête du cloisonnement et affichait les producteurs des autres "
+                            . "coopératives — sans erreur, sans message. Quatre tests gardent cette porte "
+                            . "(téléphone, nom, matricule, filtre avancé).",
+                        "Vérifie qu'une délégation reste bornée à sa délégation, y compris en recherchant.",
+                        "Fige la recherche par PRÉFIXE (« terme% ») : le « %terme% » d'avant interdisait "
+                            . "l'usage des index et balayait le million de lignes à chaque frappe.",
+                        "Vérifie qu'un critère laissé vide n'est pas appliqué — sinon la liste se viderait "
+                            . "sans que l'utilisateur comprenne pourquoi.",
+                    ],
+                ],
                 'fees-api' => [
                     'name' => 'Frais — API mobile',
                     'file' => 'tests/Feature/Api/FeesApiTest.php',

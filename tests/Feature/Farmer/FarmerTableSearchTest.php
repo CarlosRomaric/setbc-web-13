@@ -1,0 +1,359 @@
+<?php
+
+namespace Tests\Feature\Farmer;
+
+use App\Http\Livewire\Farmer\FarmerTable;
+use App\Models\Agribusiness;
+use App\Models\Delegation;
+use App\Models\Farmer;
+use App\Models\Purchase;
+use App\Models\User;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * ============================================================================
+ *  LA RECHERCHE DE PRODUCTEURS (FarmerTable)
+ * ============================================================================
+ *
+ * Cet écran liste des producteurs — **plus d'un million en production**, sur SQL
+ * Server. Deux exigences, et la première prime sur la seconde :
+ *
+ *   1. 🔐 **LE CLOISONNEMENT NE DOIT JAMAIS SAUTER.** Une coopérative ne voit que
+ *      SES producteurs, une délégation que ceux de sa délégation. Y compris — et
+ *      surtout — pendant une recherche.
+ *   2. La recherche doit rester tenable à cette volumétrie.
+ *
+ * ----------------------------------------------------------------------------
+ *  ⚠️ CE FICHIER DOCUMENTE UNE FUITE DE DONNÉES RÉELLE
+ * ----------------------------------------------------------------------------
+ *
+ * L'ancienne recherche écrivait, à la suite du cloisonnement :
+ *
+ *     ->when($search, function ($query, $search) {
+ *         $query->where('identifier', 'like', ...)
+ *               ->orWhere('phone', 'like', ...)      // ⚠️ PAS dans un groupe
+ *               ->orWhere(function ($q) { ... });
+ *     })
+ *
+ * Ces `orWhere` ne sont **pas enfermés dans une parenthèse**. En SQL, `AND` lie
+ * plus fort que `OR`, si bien que :
+ *
+ *     WHERE EXISTS(cloisonnement) AND identifier LIKE ? OR phone LIKE ? OR (...)
+ *
+ * se lit en réalité :
+ *
+ *     WHERE (EXISTS(cloisonnement) AND identifier LIKE ?)
+ *        OR (phone LIKE ?)
+ *        OR (...)
+ *
+ * Autrement dit : **dès qu'on tape un numéro ou un nom, le cloisonnement est
+ * contourné** et l'utilisateur voit des producteurs d'autres coopératives. Aucune
+ * erreur, aucun message — juste des lignes en trop, que personne ne remarque tant
+ * qu'on ne les cherche pas.
+ *
+ * Les tests de cette classe **échouaient** sur l'ancien code. Ils ne figent donc
+ * pas le comportement existant : ils figent le comportement ATTENDU, et c'est
+ * volontaire — on ne caractérise pas une fuite de données, on la corrige.
+ */
+class FarmerTableSearchTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    /** Une coopérative, avec son administrateur et son délégué. */
+    private function cooperative(string $name): array
+    {
+        $agribusiness = Agribusiness::factory()->create(['name' => $name]);
+
+        $admin = User::factory()->create([
+            'type' => 'COOPERATIVE',
+            'agribusiness_id' => $agribusiness->id,
+        ]);
+
+        $delegue = User::factory()->create([
+            'type' => 'DELEGUE',
+            'agribusiness_id' => $agribusiness->id,
+        ]);
+
+        return [$agribusiness, $admin, $delegue];
+    }
+
+    /**
+     * Rend un producteur visible d'une coopérative : c'est l'ACHAT qui crée le
+     * lien, pas une colonne sur le producteur (voir FarmerTable::query()).
+     */
+    private function farmerOf(User $delegue, array $attributes = []): Farmer
+    {
+        $farmer = Farmer::factory()->create($attributes);
+
+        Purchase::factory()->forFarmer($farmer)->byUser($delegue)->create();
+
+        return $farmer;
+    }
+
+    /**
+     * Les matricules affichés par le tableau pour cet utilisateur.
+     *
+     * ⚠️ Le terme de recherche vit dans `filters.search`, PAS dans une propriété
+     * `search` : c'est le socle DataTableComponent qui le range là
+     * (`WithFilters::getFilter()`). Le poser au mauvais endroit donne un test qui
+     * passe sans rien filtrer — donc un test qui ne prouve rien.
+     */
+    private function visibleIdentifiers(User $user, array $set = []): array
+    {
+        $component = Livewire::actingAs($user)->test(FarmerTable::class);
+
+        foreach ($set as $key => $value) {
+            $component->set($key === 'search' ? 'filters.search' : $key, $value);
+        }
+
+        return $component->instance()->query()->pluck('identifier')->all();
+    }
+
+    // ------------------------------------------------------------------------
+    // 🔐 LE CLOISONNEMENT — LA PARTIE QUI COMPTE
+    // ------------------------------------------------------------------------
+
+    /** Sans recherche, une coopérative ne voit que ses producteurs. */
+    public function test_une_cooperative_ne_voit_que_ses_producteurs(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+        [, , $autreDelegue] = $this->cooperative('COOP B');
+
+        $mien = $this->farmerOf($delegue, ['lastname' => 'KOUASSI']);
+        $autre = $this->farmerOf($autreDelegue, ['lastname' => 'KOUAME']);
+
+        $visibles = $this->visibleIdentifiers($admin);
+
+        $this->assertContains($mien->identifier, $visibles);
+        $this->assertNotContains($autre->identifier, $visibles);
+    }
+
+    /**
+     * ⚠️ LE TEST QUI PORTE TOUTE LA SÉCURITÉ DE CET ÉCRAN.
+     *
+     * Rechercher un NUMÉRO ne doit pas faire apparaître le producteur d'une autre
+     * coopérative. C'est exactement ce que faisait l'ancien code : le `orWhere`
+     * non groupé sortait du cloisonnement (voir l'en-tête de classe).
+     *
+     * Si ce test tombe un jour parce que quelqu'un a « simplifié » la recherche en
+     * enlevant la parenthèse, ce n'est pas le test qu'il faut ajuster.
+     */
+    public function test_la_recherche_par_telephone_ne_fait_pas_fuiter_une_autre_cooperative(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+        [, , $autreDelegue] = $this->cooperative('COOP B');
+
+        $this->farmerOf($delegue, ['phone' => '0700000001']);
+        $espion = $this->farmerOf($autreDelegue, ['phone' => '0700000002']);
+
+        // On cherche le préfixe commun aux deux numéros.
+        $visibles = $this->visibleIdentifiers($admin, ['search' => '07000000']);
+
+        $this->assertNotContains(
+            $espion->identifier,
+            $visibles,
+            "FUITE : la recherche par téléphone laisse voir un producteur d'une autre coopérative."
+        );
+    }
+
+    /** Même exigence sur le nom : le cloisonnement prime sur le critère. */
+    public function test_la_recherche_par_nom_ne_fait_pas_fuiter_une_autre_cooperative(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+        [, , $autreDelegue] = $this->cooperative('COOP B');
+
+        $this->farmerOf($delegue, ['lastname' => 'TRAORE']);
+        $espion = $this->farmerOf($autreDelegue, ['lastname' => 'TRAORE']);
+
+        $visibles = $this->visibleIdentifiers($admin, ['search' => 'TRAORE']);
+
+        $this->assertNotContains(
+            $espion->identifier,
+            $visibles,
+            "FUITE : la recherche par nom laisse voir un producteur d'une autre coopérative."
+        );
+    }
+
+    /** Et sur le matricule. */
+    public function test_la_recherche_par_matricule_ne_fait_pas_fuiter_une_autre_cooperative(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+        [, , $autreDelegue] = $this->cooperative('COOP B');
+
+        $this->farmerOf($delegue, ['identifier' => 'FRMAA00001']);
+        $espion = $this->farmerOf($autreDelegue, ['identifier' => 'FRMAA00002']);
+
+        $visibles = $this->visibleIdentifiers($admin, ['search' => 'FRMAA']);
+
+        $this->assertNotContains(
+            $espion->identifier,
+            $visibles,
+            "FUITE : la recherche par matricule laisse voir un producteur d'une autre coopérative."
+        );
+    }
+
+    /** Une délégation reste bornée à sa délégation, recherche comprise. */
+    public function test_une_delegation_ne_voit_que_sa_delegation_meme_en_recherchant(): void
+    {
+        $maDelegation = Delegation::factory()->create();
+        $autreDelegation = Delegation::factory()->create();
+
+        $maCoop = Agribusiness::factory()->create(['delegation_id' => $maDelegation->id]);
+        $autreCoop = Agribusiness::factory()->create(['delegation_id' => $autreDelegation->id]);
+
+        $monDelegue = User::factory()->create(['type' => 'DELEGUE', 'agribusiness_id' => $maCoop->id]);
+        $autreDelegue = User::factory()->create(['type' => 'DELEGUE', 'agribusiness_id' => $autreCoop->id]);
+
+        $agent = User::factory()->create([
+            'type' => 'DELEGATION',
+            'delegation_id' => $maDelegation->id,
+        ]);
+
+        $mien = $this->farmerOf($monDelegue, ['lastname' => 'BAMBA']);
+        $espion = $this->farmerOf($autreDelegue, ['lastname' => 'BAMBA']);
+
+        $visibles = $this->visibleIdentifiers($agent, ['search' => 'BAMBA']);
+
+        $this->assertContains($mien->identifier, $visibles);
+        $this->assertNotContains(
+            $espion->identifier,
+            $visibles,
+            "FUITE : la recherche laisse voir un producteur d'une autre délégation."
+        );
+    }
+
+    // ------------------------------------------------------------------------
+    // LA RECHERCHE ELLE-MÊME
+    // ------------------------------------------------------------------------
+
+    public function test_la_recherche_trouve_par_matricule_nom_prenom_et_telephone(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+
+        $cible = $this->farmerOf($delegue, [
+            'identifier' => 'FRMZZ99999',
+            'lastname' => 'YEBOUA',
+            'firstname' => 'Adjoua',
+            'phone' => '0511223344',
+        ]);
+        $this->farmerOf($delegue, [
+            'identifier' => 'FRMQQ11111',
+            'lastname' => 'DIABATE',
+            'firstname' => 'Moussa',
+            'phone' => '0799887766',
+        ]);
+
+        foreach (['FRMZZ', 'YEBOUA', 'Adjoua', '0511'] as $terme) {
+            $this->assertSame(
+                [$cible->identifier],
+                $this->visibleIdentifiers($admin, ['search' => $terme]),
+                "La recherche « {$terme} » n'a pas trouvé le bon producteur, et lui seul."
+            );
+        }
+    }
+
+    /**
+     * ⚠️ CHANGEMENT DE COMPORTEMENT ASSUMÉ — recherche par PRÉFIXE.
+     *
+     * L'ancienne recherche utilisait `LIKE '%terme%'`. Un joker en tête de motif
+     * **interdit à la base d'utiliser un index** : sur plus d'un million de
+     * producteurs, chaque frappe déclenchait un balayage complet de la table.
+     *
+     * On cherche donc désormais par PRÉFIXE (`terme%`), comme le fait déjà
+     * PurchaseTable. Conséquence à connaître : chercher « BOUA » ne trouve plus
+     * « YEBOUA ». C'est le prix d'une recherche qui répond, et le compromis retenu
+     * — les utilisateurs tapent un début de nom ou de matricule, pas un milieu.
+     */
+    public function test_la_recherche_porte_sur_le_debut_du_terme_et_non_le_milieu(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+
+        $farmer = $this->farmerOf($delegue, ['lastname' => 'YEBOUA']);
+
+        $this->assertContains($farmer->identifier, $this->visibleIdentifiers($admin, ['search' => 'YEB']));
+        $this->assertNotContains($farmer->identifier, $this->visibleIdentifiers($admin, ['search' => 'BOUA']));
+    }
+
+    /** Un numéro saisi avec des espaces ou un indicatif reste trouvable. */
+    public function test_le_telephone_se_cherche_quel_que_soit_le_formatage_saisi(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+
+        $farmer = $this->farmerOf($delegue, ['phone' => '0700000001']);
+
+        foreach (['07 00 00', '07-00-00'] as $saisie) {
+            $this->assertContains(
+                $farmer->identifier,
+                $this->visibleIdentifiers($admin, ['search' => $saisie]),
+                "Le numéro saisi « {$saisie} » n'a pas été retrouvé."
+            );
+        }
+    }
+
+    // ------------------------------------------------------------------------
+    // LES FILTRES AVANCÉS
+    // ------------------------------------------------------------------------
+
+    public function test_les_filtres_avances_ciblent_un_champ_precis(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+
+        $cible = $this->farmerOf($delegue, [
+            'identifier' => 'FRMAB12345',
+            'lastname' => 'KONE',
+            'firstname' => 'Awa',
+            'phone' => '0102030405',
+        ]);
+        $this->farmerOf($delegue, [
+            'identifier' => 'FRMCD67890',
+            'lastname' => 'SANGARE',
+            'firstname' => 'Bakary',
+            'phone' => '0506070809',
+        ]);
+
+        $cas = [
+            ['matricule' => 'FRMAB'],
+            ['nom' => 'KONE'],
+            ['prenom' => 'Awa'],
+            ['telephone' => '01 02 03'],
+        ];
+
+        foreach ($cas as $filtre) {
+            $this->assertSame(
+                [$cible->identifier],
+                $this->visibleIdentifiers($admin, ['advancedFilters' => $filtre]),
+                'Le filtre ' . key($filtre) . " n'a pas isolé le bon producteur."
+            );
+        }
+    }
+
+    /** Un filtre avancé ne contourne pas le cloisonnement non plus. */
+    public function test_un_filtre_avance_ne_fait_pas_fuiter_une_autre_cooperative(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+        [, , $autreDelegue] = $this->cooperative('COOP B');
+
+        $this->farmerOf($delegue, ['lastname' => 'OUATTARA']);
+        $espion = $this->farmerOf($autreDelegue, ['lastname' => 'OUATTARA']);
+
+        $visibles = $this->visibleIdentifiers($admin, ['advancedFilters' => ['nom' => 'OUATTARA']]);
+
+        $this->assertNotContains($espion->identifier, $visibles);
+    }
+
+    /** Un filtre vide ne restreint rien (sinon la liste se viderait sans raison). */
+    public function test_un_filtre_vide_est_ignore(): void
+    {
+        [, $admin, $delegue] = $this->cooperative('COOP A');
+
+        $farmer = $this->farmerOf($delegue);
+
+        $visibles = $this->visibleIdentifiers($admin, [
+            'advancedFilters' => ['nom' => '', 'telephone' => ''],
+        ]);
+
+        $this->assertContains($farmer->identifier, $visibles);
+    }
+}
