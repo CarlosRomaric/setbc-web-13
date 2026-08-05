@@ -224,6 +224,76 @@ class FarmerTableSearchTest extends TestCase
         );
     }
 
+    /**
+     * L'ADMINISTRATEUR voit les producteurs ayant acheté auprès d'un DÉLÉGUÉ — et
+     * eux seuls. Un producteur dont le seul achat vient d'un autre profil (agent
+     * de délégation, compte de service…) ne lui apparaît pas.
+     *
+     * Cette branche du cloisonnement n'était couverte par aucun test. Elle l'est
+     * maintenant, parce que la requête qui la porte a été réécrite : sans ce
+     * filet, on ne saurait pas si la réécriture change QUI voit QUOI — la seule
+     * chose qu'une optimisation n'a pas le droit de changer.
+     */
+    public function test_un_administrateur_ne_voit_que_les_producteurs_passes_par_un_delegue(): void
+    {
+        [$agribusiness, , $delegue] = $this->cooperative('COOP A');
+
+        // Un compte de la même coopérative, mais qui n'est PAS délégué.
+        $nonDelegue = User::factory()->create([
+            'type' => 'COOPERATIVE',
+            'agribusiness_id' => $agribusiness->id,
+        ]);
+
+        $viaDelegue = $this->farmerOf($delegue, ['lastname' => 'TOURE']);
+        $viaAutre = $this->farmerOf($nonDelegue, ['lastname' => 'TOURE']);
+
+        $visibles = $this->visibleIdentifiers($this->userWithRole('ADMINISTRATEUR'));
+
+        $this->assertContains($viaDelegue->identifier, $visibles);
+        $this->assertNotContains($viaAutre->identifier, $visibles);
+    }
+
+    /**
+     * Le DÉVELOPPEUR est le seul profil sans cloisonnement : il voit tout, y
+     * compris un producteur qui n'a encore aucun achat — ce qui le distingue de
+     * l'administrateur, dont la vue passe forcément par un achat.
+     */
+    public function test_un_developpeur_voit_tout_y_compris_un_producteur_sans_achat(): void
+    {
+        [, , $delegue] = $this->cooperative('COOP A');
+
+        $avecAchat = $this->farmerOf($delegue, ['lastname' => 'YAO']);
+        $sansAchat = Farmer::factory()->create(['lastname' => 'YAO']);
+
+        $visibles = $this->visibleIdentifiers($this->userWithRole('DEVELOPER'));
+
+        $this->assertContains($avecAchat->identifier, $visibles);
+        $this->assertContains($sansAchat->identifier, $visibles);
+    }
+
+    /**
+     * Un utilisateur porteur d'un rôle donné.
+     *
+     * ⚠️ Le rôle passe par le pivot « role_user », pas par une colonne de users :
+     * isAdmin() / isDeveloper() interrogent hasRole(). Poser « type » ne suffirait
+     * pas, et le test tomberait dans la mauvaise branche du cloisonnement sans
+     * qu'on s'en aperçoive.
+     */
+    private function userWithRole(string $roleName): User
+    {
+        $user = User::factory()->create();
+        $role = \App\Models\Role::firstOrCreate(['name' => $roleName]);
+
+        \Illuminate\Support\Facades\DB::table('role_user')->insert([
+            'role_id' => $role->id,
+            'user_id' => $user->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return $user;
+    }
+
     // ------------------------------------------------------------------------
     // LA RECHERCHE ELLE-MÊME
     // ------------------------------------------------------------------------

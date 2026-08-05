@@ -365,10 +365,10 @@ return [
                     'file' => 'tests/Feature/Farmer/FarmerTableSearchTest.php',
                     'filter' => 'FarmerTableSearchTest',
                     'type' => 'feature',
-                    'count' => 11,
+                    'count' => 13,
                     'what' => "La liste des producteurs (FarmerTable) : qui voit quoi selon son profil "
-                        . "(coopérative, délégation, administrateur), la recherche générale et les "
-                        . "critères nommés du filtre avancé.",
+                        . "(coopérative, délégation, administrateur, développeur), la recherche générale "
+                        . "et les critères nommés du filtre avancé.",
                     'why' => "Il y a plus d'UN MILLION de producteurs en production. Cet écran est à la "
                         . "fois le plus exposé en volume et le plus sensible en confidentialité : chaque "
                         . "coopérative ne doit voir que ses propres producteurs.",
@@ -383,6 +383,11 @@ return [
                             . "l'usage des index et balayait le million de lignes à chaque frappe.",
                         "Vérifie qu'un critère laissé vide n'est pas appliqué — sinon la liste se viderait "
                             . "sans que l'utilisateur comprenne pourquoi.",
+                        "Couvre les QUATRE profils, y compris administrateur et développeur, qui ne "
+                            . "l'étaient pas. C'est ce filet qui a permis de réécrire le cloisonnement "
+                            . "(EXISTS imbriqués → une seule condition avec jointures) en prouvant que "
+                            . "QUI voit QUOI n'avait pas bougé — la seule chose qu'une optimisation n'a "
+                            . "pas le droit de changer.",
                     ],
                 ],
                 'farmer-aggregates' => [

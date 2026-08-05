@@ -437,8 +437,16 @@ class FarmerTable extends DataTableComponent
     /**
      * 🔐 LE CLOISONNEMENT : qui a le droit de voir quels producteurs.
      *
-     * Le lien producteur - coopérative passe par les ACHATS (c'est le délégué qui
-     * achète qui rattache le producteur), d'où les « whereHas('purchases') ».
+     * Le lien producteur - coopérative passe par les ACHATS : c'est le délégué qui
+     * achète qui rattache le producteur. Toutes les branches passent donc par un
+     * « il existe un achat de ce producteur, fait par un utilisateur tel que… ».
+     *
+     * ⚠️ NE PAS SIMPLIFIER EN LISANT « farmers.agribusiness_id ». Cette colonne
+     * existe et paraît dire la même chose, mais ce n'est PAS elle qui fait foi ici :
+     * la visibilité découle de l'achat. Les deux peuvent diverger (producteur
+     * transféré, saisi par une coopérative et acheté par une autre), et remplacer
+     * l'une par l'autre changerait silencieusement qui voit quoi. C'est une
+     * décision métier, pas une optimisation.
      */
     private function scopedQuery(): Builder
     {
@@ -446,12 +454,9 @@ class FarmerTable extends DataTableComponent
 
         // Une délégation voit les producteurs des coopératives de SA délégation.
         if ($user->type === 'DELEGATION') {
-            return $this->baseQuery()->whereHas('purchases', function ($query) use ($user) {
-                $query->whereHas('user', function ($query) use ($user) {
-                    $query->whereHas('agribusiness', function ($query) use ($user) {
-                        $query->where('delegation_id', '=', $user->delegation_id);
-                    });
-                });
+            return $this->purchasedBy(function ($q) use ($user) {
+                $q->join('agribusinesses', 'agribusinesses.id', '=', 'users.agribusiness_id')
+                    ->where('agribusinesses.delegation_id', '=', $user->delegation_id);
             });
         }
 
@@ -462,10 +467,8 @@ class FarmerTable extends DataTableComponent
 
         // L'administrateur voit les producteurs ayant acheté auprès d'un délégué.
         if ($user->isAdmin()) {
-            return $this->baseQuery()->whereHas('purchases', function ($query) {
-                $query->whereHas('user', function ($query) {
-                    $query->where('type', 'DELEGUE');
-                });
+            return $this->purchasedBy(function ($q) {
+                $q->where('users.type', '=', 'DELEGUE');
             });
         }
 
@@ -483,10 +486,66 @@ class FarmerTable extends DataTableComponent
             return $this->baseQuery()->whereRaw('1 = 0');
         }
 
-        return $this->baseQuery()->whereHas('purchases', function ($query) use ($agribusinessId) {
-            $query->whereHas('user', function ($query) use ($agribusinessId) {
-                $query->where('agribusiness_id', $agribusinessId);
-            });
+        return $this->purchasedBy(function ($q) use ($agribusinessId) {
+            $q->where('users.agribusiness_id', '=', $agribusinessId);
+        });
+    }
+
+    /**
+     * ============================================================================
+     *  « CE PRODUCTEUR A-T-IL UN ACHAT FAIT PAR UN UTILISATEUR TEL QUE… ? »
+     * ============================================================================
+     *
+     * Une seule condition d'existence, avec les jointures posées à l'intérieur.
+     *
+     * ----------------------------------------------------------------------------
+     *  POURQUOI PAS whereHas IMBRIQUÉ, QUI ÉTAIT PLUS COURT À ÉCRIRE
+     * ----------------------------------------------------------------------------
+     *
+     * L'écriture précédente empilait deux à trois « whereHas », ce qui produit des
+     * EXISTS emboîtés les uns dans les autres :
+     *
+     *     EXISTS (SELECT * FROM purchases WHERE purchases.farmer_id = farmers.id
+     *             AND EXISTS (SELECT * FROM users WHERE users.id = purchases.user_id
+     *                         AND EXISTS (SELECT * FROM agribusinesses WHERE …)))
+     *
+     * Le résultat est juste, mais la base n'a plus d'angle d'attaque : le seul
+     * point d'entrée du bloc extérieur est « purchases », sans critère propre. Le
+     * plan mesuré sur la base de développement le dit sans détour :
+     *
+     *     table=purchases  type=ALL  key=AUCUN   -> BALAYAGE COMPLET de la table
+     *
+     * Sur la base de développement, « purchases » ne contient que 178 lignes : le
+     * balayage ne coûte rien et le problème est INVISIBLE. En production, cette
+     * table est l'une des plus grosses de l'application. C'est la raison pour
+     * laquelle on lit ici un plan d'exécution plutôt qu'un chronomètre — le
+     * chronomètre local dirait « 2 ms » et on passerait à côté.
+     *
+     * Aplatie en une seule condition avec jointures, la même question se lit :
+     *
+     *     table=users      type=ref  key=idx_users_agribusiness_id   (7 lignes)
+     *     table=purchases  type=ref  key=purchases_user_id_index     (2 lignes)
+     *     table=farmers    type=eq_ref key=PRIMARY
+     *
+     * La base part du critère le plus sélectif — les quelques utilisateurs de la
+     * coopérative — et remonte par des index. Plus aucun balayage.
+     *
+     * ⚠️ Le résultat est IDENTIQUE à l'ancienne écriture : une jointure interne sur
+     * une clé étrangère répond exactement à la même question qu'un EXISTS imbriqué.
+     * Les tests de cloisonnement de FarmerTableSearchTest couvrent les quatre
+     * profils et le vérifient — c'est la seule preuve qui compte ici.
+     *
+     * @param callable $constrainUsers reçoit la sous-requête, déjà jointe à « users »
+     */
+    private function purchasedBy(callable $constrainUsers): Builder
+    {
+        return $this->baseQuery()->whereExists(function ($q) use ($constrainUsers) {
+            $q->selectRaw('1')
+                ->from('purchases')
+                ->join('users', 'users.id', '=', 'purchases.user_id')
+                ->whereColumn('purchases.farmer_id', 'farmers.id');
+
+            $constrainUsers($q);
         });
     }
 
