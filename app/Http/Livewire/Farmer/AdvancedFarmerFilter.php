@@ -43,12 +43,10 @@ class AdvancedFarmerFilter extends Component
      * une erreur).
      */
     public $availableFilters = [
-        'matricule'   => 'Matricule',
-        'nom'         => 'Nom du producteur',
-        'prenom'      => 'Prénom du producteur',
-        'telephone'   => 'Téléphone producteur',
-        'cooperative' => 'Coopérative',
-        'periode'     => 'Période (dates)',
+        'matricule' => 'Matricule',
+        'nom'       => 'Nom du producteur',
+        'prenom'    => 'Prénom du producteur',
+        'telephone' => 'Téléphone producteur',
     ];
 
     protected $listeners = [
@@ -80,17 +78,6 @@ class AdvancedFarmerFilter extends Component
         // retrouverait jamais « 0700000001 » stocké sans séparateur.
         if (isset($cleaned['telephone'])) {
             $cleaned['telephone'] = preg_replace('/[^0-9]/', '', $cleaned['telephone']);
-        }
-
-        // Deux dates saisies à l'envers : on les remet dans l'ordre plutôt que de
-        // renvoyer une liste vide que l'utilisateur ne saurait pas expliquer.
-        if (isset($cleaned['periode']) && is_array($cleaned['periode'])) {
-            $start = $cleaned['periode']['start'] ?? null;
-            $end   = $cleaned['periode']['end'] ?? null;
-
-            if ($start && $end && $start > $end) {
-                $cleaned['periode'] = ['start' => $end, 'end' => $start];
-            }
         }
 
         $this->emit('applyAdvancedFilters', $cleaned);

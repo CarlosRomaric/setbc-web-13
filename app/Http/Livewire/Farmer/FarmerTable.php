@@ -741,36 +741,11 @@ class FarmerTable extends DataTableComponent
                     }
                     break;
 
-                case 'cooperative':
-                    $ids = Agribusiness::query()
-                        ->where(function ($q) use ($value) {
-                            $q->where('name', 'like', $value . '%')
-                                ->orWhere('sigle', 'like', $value . '%');
-                        })
-                        ->limit(self::SEARCH_ID_CAP)
-                        ->pluck('id');
-
-                    // Aucune coopérative ne correspond -> aucun producteur. Sans ce
-                    // cas, un whereIn vide n'aurait aucun effet et l'utilisateur
-                    // croirait regarder une liste filtrée.
-                    $query->whereIn('farmers.agribusiness_id', $ids->isEmpty() ? [null] : $ids->all());
-                    break;
-
-                case 'periode':
-                    if (is_array($value)) {
-                        $start = $value['start'] ?? null;
-                        $end = $value['end'] ?? null;
-
-                        // Bornes datetime plutôt que whereDate : whereDate applique
-                        // une fonction à la colonne, ce qui empêche l'index de servir.
-                        if ($start) {
-                            $query->where('farmers.created_at', '>=', $start . ' 00:00:00');
-                        }
-                        if ($end) {
-                            $query->where('farmers.created_at', '<=', $end . ' 23:59:59');
-                        }
-                    }
-                    break;
+                    // ⚠️ Les critères « cooperative » et « periode » ont été RETIRÉS
+                    // de cet écran. Un critère émis mais non traité ici est ignoré
+                    // sans erreur : si l'un des deux devait revenir, il faudrait le
+                    // rajouter DANS ce switch autant que dans AdvancedFarmerFilter,
+                    // sans quoi le champ s'afficherait et ne filtrerait rien.
             }
         }
     }

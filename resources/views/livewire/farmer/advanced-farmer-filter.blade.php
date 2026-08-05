@@ -56,49 +56,25 @@
                     </button>
                 </div>
 
-                @if($filter === 'periode')
-                    <div class="space-y-2">
-                        <div>
-                            <label class="block mb-1 text-xs text-gray-600">Date de début</label>
-                            <input
-                                type="date"
-                                wire:model="filterValues.{{ $filter }}.start"
-                                class="block w-full px-3 py-2 text-sm text-gray-700 bg-white border rounded form-control"
-                                max="{{ date('Y-m-d') }}"
-                            >
-                        </div>
-                        <div>
-                            <label class="block mb-1 text-xs text-gray-600">Date de fin</label>
-                            <input
-                                type="date"
-                                wire:model="filterValues.{{ $filter }}.end"
-                                class="block w-full px-3 py-2 text-sm text-gray-700 bg-white border rounded form-control"
-                                max="{{ date('Y-m-d') }}"
-                            >
-                        </div>
-                        @if(isset($filterValues[$filter]['start']) && isset($filterValues[$filter]['end']))
-                            @if($filterValues[$filter]['start'] > $filterValues[$filter]['end'])
-                                <p class="mt-1 text-xs text-red-600">
-                                    ⚠ La date de début doit être antérieure à la date de fin
-                                </p>
-                            @endif
-                        @endif
-                    </div>
-                @else
-                    <input
-                        type="text"
-                        wire:model="filterValues.{{ $filter }}"
-                        placeholder="Entrez {{ strtolower($availableFilters[$filter]) }}"
-                        class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
-                        @if($filter === 'telephone') onkeypress="return allowOnlyNumbersFarmer(event)" @endif
-                    >
-                    {{--
-                        Rappel affiché à l'utilisateur : la recherche porte sur le DÉBUT
-                        de la valeur. Sans cette phrase, chercher « BOUA » pour trouver
-                        « YEBOUA » ne renvoie rien et passe pour une panne.
-                    --}}
-                    <p class="mt-1 text-xs text-gray-400">Recherche sur le début de la valeur</p>
-                @endif
+                {{--
+                    Tous les critères restants sont du texte simple. Le bloc de
+                    saisie de dates qui vivait ici a été retiré avec le critère
+                    « Période » ; s'il devait revenir, il faudrait aussi le
+                    retraiter dans FarmerTable::applySearchFilters().
+                --}}
+                <input
+                    type="text"
+                    wire:model="filterValues.{{ $filter }}"
+                    placeholder="Entrez {{ strtolower($availableFilters[$filter]) }}"
+                    class="block w-full px-3 py-2 text-gray-700 bg-white border rounded form-control"
+                    @if($filter === 'telephone') onkeypress="return allowOnlyNumbersFarmer(event)" @endif
+                >
+                {{--
+                    Rappel affiché à l'utilisateur : la recherche porte sur le DÉBUT
+                    de la valeur. Sans cette phrase, chercher « BOUA » pour trouver
+                    « YEBOUA » ne renvoie rien et passe pour une panne.
+                --}}
+                <p class="mt-1 text-xs text-gray-400">Recherche sur le début de la valeur</p>
             </div>
         @endforeach
 
